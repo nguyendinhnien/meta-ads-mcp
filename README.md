@@ -1,1 +1,17 @@
+
 # p25002_the_creator
+
+```bash
+npm install
+
+# Test QC
+npm run build-qc
+http-server ./out -p 8081
+ngrok http --url=sincerely-positive-sparrow.ngrok-free.app 8081
+
+# Test start
+npm run build
+npm run start
+ngrok http --url=sincerely-positive-sparrow.ngrok-free.app 3000
+
+```
