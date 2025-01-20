@@ -1,4 +1,4 @@
-/** @type {import('next').NextConfig} */
+import type { NextConfig } from 'next';
 import withBundleAnalyzer from '@next/bundle-analyzer';
 
 const isWeb = process.env.NEXT_PUBLIC_IS_WEB === 'true';  
@@ -9,8 +9,13 @@ const bundleAnalyzer = withBundleAnalyzer({
 });
 
 
-const nextConfig = {
+const nextConfig: NextConfig = {
   ...(isWeb ? { output: 'export'} : {}),
+  experimental: {
+    turbo: {
+      // ...
+    },
+  },
   images: {
     unoptimized: true,
     localPatterns: [
