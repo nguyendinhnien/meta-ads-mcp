@@ -1,15 +1,13 @@
 
+
 export type UserConfig = {
+  userCode: string;
+  fullName: string;
   username: string;
-  displayName: string;
   avatar: string;
   uId: number;
-  inGameUId: number;
-  social: string;
-  // sessionKey: string;
-  gold: number;
-  g: number;
-  gameValid: boolean;
+  permission: object;
+  manageAdAccounts: Array<string>;
 };
 
 export type TaskConfig = {

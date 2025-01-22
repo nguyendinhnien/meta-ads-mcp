@@ -1,11 +1,7 @@
 "use client";
-import { useEffect, useMemo, useState, Suspense } from "react";
+import { useState } from "react";
 import { useKeys } from "@/providers/keys-provider";
-import AvatarCircles from "@/components/ui/avatar-circles";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { Item } from "@/components/layout/pages/workspace/Item";
-import { TaskConfig } from "@/lib/types";
 import { Card, CardHeader, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import {
@@ -17,11 +13,8 @@ import {
 } from "@/components/ui/select";
 import {
   ChevronDown,
-  ChevronUp,
   Edit,
-  Grid,
   LayoutGridIcon,
-  ImageIcon,
 } from "lucide-react";
 import Image from "next/image";
 

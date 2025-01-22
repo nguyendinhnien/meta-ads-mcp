@@ -11,11 +11,10 @@ const bundleAnalyzer = withBundleAnalyzer({
 
 const nextConfig: NextConfig = {
   ...(isWeb ? { output: 'export'} : {}),
-  experimental: {
+  /* experimental: {
     turbo: {
-      // ...
     },
-  },
+  }, */
   images: {
     unoptimized: true,
     localPatterns: [

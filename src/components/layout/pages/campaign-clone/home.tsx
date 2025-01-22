@@ -3,10 +3,8 @@ import { useEffect, useState, Suspense } from "react";
 
 import { SkeletonLoading } from "@/components/layout/pages/campaign-clone/SkeletonLoading";
 import { Header } from "@/components/layout/pages/campaign-clone/header";
-import { Board } from "@/components/layout/pages/campaign-clone/board";
 import { Clone } from "@/components/layout/pages/campaign-clone/clone";
 import { useSearchParams } from "next/navigation";
-import { useKeys } from "@/providers/keys-provider";
 
 export const CampaignCloneSection = () => {
   return (
@@ -17,7 +15,6 @@ export const CampaignCloneSection = () => {
 };
 
 function BoardComponent() {
-  const {keys,  } = useKeys();
 
   const searchParams = useSearchParams();
   const params = new URLSearchParams(searchParams.toString());

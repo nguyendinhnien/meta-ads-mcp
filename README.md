@@ -4,6 +4,11 @@
 ```bash
 npm install
 
+npx shadcn@latest add form
+npx shadcn@latest add "https://magicui.design/r/rainbow-button"
+
+
+
 # Test QC
 npm run build-qc
 http-server ./out -p 8081

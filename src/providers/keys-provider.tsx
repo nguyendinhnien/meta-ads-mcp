@@ -5,7 +5,7 @@ import { UserConfig } from "@/lib/types";
 
 // Define or import the Keys type
 type Keys = {
-  options: any;
+  options: object;
   userInfo?: UserConfig;
 };
 

@@ -1,0 +1,132 @@
+"use client";
+
+import { useState } from "react";
+import { toast } from "sonner";
+import { useCookies } from 'react-cookie';
+import { useRouter } from 'next/navigation'
+import { useKeys } from "@/providers/keys-provider";
+import jwt from "jsonwebtoken";
+import {formatUser} from "@/lib/utils";
+
+import {signInApi,getUserInfoApi } from "@/lib/api";
+import { UserConfig } from "../types";
+
+export const useApiSignIn = () => {
+  const [isLoading, setIsLoading] = useState(false);
+  const [isError, setIsError] = useState(false);
+  const [cookies, setCookie] = useCookies(["the_creator_access_token"]);
+  const { keys, setKeys } = useKeys();
+
+
+  const signIn = async (username: string, password:string, captcha:string) => {
+    if (username.trim().length < 3 || password.trim().length < 3) {
+      toast.error("Please provide the username/password");
+      return;
+    }
+    setIsLoading(true);
+    try {
+      const res = await signInApi(username, password, captcha);
+
+      // Get sid
+      if (res.result =="success") {
+        setCookie("the_creator_access_token", res.access_token, { path: '/' });
+        console.log(res);
+        const decoded = jwt.decode(res.access_token);
+        console.log(decoded);
+        const user = {
+          ...(typeof decoded === "object" && decoded !== null
+            ? decoded
+            : {}),
+        };
+        if (user)  {
+          const u = {
+            userCode: user.user_code,
+            username: user.username,
+            email: user.email,
+            fullName: user.full_name,
+            avatar: user.avatar,
+          };
+          setKeys((prevKeys) => ({ ...prevKeys, userInfo: formatUser(u) || undefined }));
+        }
+
+      } else {
+        if (res.error) {
+          toast.error(res.error.description);
+          return { result: "fail", errorMessage: "" };
+        }
+      }
+      return { result: "success", errorMessage: "" };
+    } catch (error: unknown) {
+      setIsError(true);
+      if (error instanceof Error) {
+        console.error('Error fetching data:', error.message);
+      } else {
+        console.error('Unknown error occurred');
+      }
+      toast.error("Failed to fetch");
+      return { result: "error", errorMessage: "Failed to fetch" };
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const getUserInfo = async () => {
+
+    try {
+      const res = await getUserInfoApi();
+
+      // Get sid
+      if (res.result =="success") {
+        const user = res.user;
+        if (user)  {
+          const u = {
+            fullName: user.full_name,
+            avatar: user.avatar,
+            permission: user.permission,
+            manageAdAccounts: user.manage_ad_accounts,
+            ...keys?.userInfo
+          };
+          setKeys((prevKeys) => ({ ...prevKeys, userInfo: formatUser(u) || undefined }));
+        }
+
+      } else {
+        if (res.error) {
+          toast.error(res.error.description);
+          return { result: "fail", errorMessage: "" };
+        }
+      }
+      return { result: "success", errorMessage: "" };
+    } catch (error: unknown) {
+      if (error instanceof Error) {
+        console.error('Error fetching data:', error.message);
+      } else {
+        console.error('Unknown error occurred');
+      }
+      toast.error("Failed to fetch");
+      return { result: "error", errorMessage: "Failed to fetch" };
+    } finally {
+    }
+  };
+
+  const signInWithSocial = async (accessTokenSocial: string, social:string) => {
+    if (accessTokenSocial.trim() == '' || social.trim() == '') {
+      toast.error("Please provide the access token");
+      return;
+    }
+    setIsLoading(true);
+    try {
+      // await getZpsToken(social, accessTokenSocial);
+
+      return { result: "success", errorMessage: "" };
+    } catch (error) {
+      setIsError(true);
+      console.error("Error fetch:", error);
+      // toast.error("Failed to fetch");
+      return { result: "error", errorMessage: "Failed to fetch" };
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  return { isLoading, isError, signIn, signInWithSocial, getUserInfo };
+};
