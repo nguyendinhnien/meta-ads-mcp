@@ -1,26 +1,28 @@
 "use client";
 import { useEffect, useState, Suspense } from "react";
 
-import { SkeletonLoading } from "@/components/layout/pages/campaign-clone/SkeletonLoading";
-import { Header } from "@/components/layout/pages/campaign-clone/header";
-import { Clone } from "@/components/layout/pages/campaign-clone/clone";
+import { SkeletonLoading } from "./SkeletonLoading";
+import { Header } from "./header";
+import { ListCampaigns } from "./list";
+import { BoardCampaigns } from "./board";
+
 import { useSearchParams } from "next/navigation";
 import { useKeys } from "@/providers/keys-provider";
 
 export const CampaignsSection = () => {
   return (
     <Suspense>
-      <BoardComponent />
+      <MainComponent />
     </Suspense>
   );
 };
 
-function BoardComponent() {
+function MainComponent() {
 
   const searchParams = useSearchParams();
   const params = new URLSearchParams(searchParams.toString());
   const { keys } = useKeys();
-  // const id = params.get("id") ?? "";
+  const id = params.get("id") ?? "";
 
   const userInfo = keys.userInfo;
 
@@ -32,11 +34,24 @@ function BoardComponent() {
   }, [inited]);
   if (!inited) return;
 
-  console.log(userInfo);
+  const isLoading = false;
+
+  const defaultView = "list";
 
   return (
     <>
-      Hello {userInfo?.userCode}
+      {isLoading ? (
+        <>
+          <SkeletonLoading />
+        </>
+      ) : (
+        <>
+          <Header id={id}/>
+
+          {(keys.options?.campaigns?.layout=="list" || defaultView=="list") && <ListCampaigns id={id} />}
+          {keys.options?.campaigns?.layout=="board" && <BoardCampaigns id={id} />}
+        </>
+      )}
     </>
   );
 }

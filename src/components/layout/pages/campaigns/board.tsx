@@ -27,7 +27,7 @@ import {
   restrictToWindowEdges
 } from '@dnd-kit/modifiers';
 
-export const Board = ({ id }: { id: string }) => {
+export const BoardCampaigns = ({ id }: { id: string }) => {
   const { keys, setKeys } = useKeys();
 
   const avatarUrls = [

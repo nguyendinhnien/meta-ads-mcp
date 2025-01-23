@@ -14,7 +14,7 @@ import {
   Settings2,
   SquareTerminal,
   GalleryVerticalEnd,
-  AudioWaveform
+  AudioWaveform, TagsIcon
 } from "lucide-react"
 
 import { NavMain } from "@/components/nav-main"
@@ -57,63 +57,52 @@ const data = {
   ],
   navMain: [
     {
-      title: "Playground",
+      title: "Tags",
       url: "#",
+      icon: TagsIcon,
+      isDisabled: true,
+      items:[]
+    },
+    {
+      title: "Facebook Ad",
+      url: "/fb/campaigns",
       icon: SquareTerminal,
       isActive: true,
+
       items: [
         {
-          title: "History",
+          title: "Campaigns",
           url: "#",
         },
         {
-          title: "Starred",
+          title: "Queue",
           url: "#",
+          isDisabled: true,
         },
         {
-          title: "Settings",
+          title: "Configurations",
           url: "#",
+          isDisabled: true,
         },
       ],
     },
     {
-      title: "Models",
+      title: "Google Ad",
       url: "#",
       icon: Bot,
+      isDisabled: true,
+
       items: [
         {
-          title: "Genesis",
+          title: "Campaigns",
           url: "#",
         },
         {
-          title: "Explorer",
+          title: "Queue",
           url: "#",
         },
         {
-          title: "Quantum",
-          url: "#",
-        },
-      ],
-    },
-    {
-      title: "Documentation",
-      url: "#",
-      icon: BookOpen,
-      items: [
-        {
-          title: "Introduction",
-          url: "#",
-        },
-        {
-          title: "Get Started",
-          url: "#",
-        },
-        {
-          title: "Tutorials",
-          url: "#",
-        },
-        {
-          title: "Changelog",
+          title: "Configurations",
           url: "#",
         },
       ],
@@ -122,6 +111,7 @@ const data = {
       title: "Settings",
       url: "#",
       icon: Settings2,
+      isDisabled: true,
       items: [
         {
           title: "General",
@@ -147,28 +137,27 @@ const data = {
       title: "Support",
       url: "#",
       icon: LifeBuoy,
+      isDisabled: true,
     },
     {
       title: "Feedback",
       url: "#",
       icon: Send,
+      isDisabled: true,
     },
   ],
   projects: [
     {
-      name: "Design Engineering",
+      name: "FB - Truco",
       url: "#",
       icon: Frame,
+      isDisabled: true,
     },
     {
-      name: "Sales & Marketing",
+      name: "GG - Tongits",
       url: "#",
-      icon: PieChart,
-    },
-    {
-      name: "Travel",
-      url: "#",
-      icon: Map,
+      icon: Frame,
+      isDisabled: true,
     },
   ],
 }

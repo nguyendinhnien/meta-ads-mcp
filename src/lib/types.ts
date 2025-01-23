@@ -5,6 +5,7 @@ export type UserConfig = {
   fullName: string;
   username: string;
   avatar: string;
+  email: string;
   uId: number;
   permission: object;
   manageAdAccounts: Array<string>;

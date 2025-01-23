@@ -4,7 +4,7 @@
 ```bash
 npm install
 
-npx shadcn@latest add form
+npx shadcn@latest add calendar popover
 npx shadcn@latest add "https://magicui.design/r/rainbow-button"
 
 

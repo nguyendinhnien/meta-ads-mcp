@@ -25,26 +25,29 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar"
 
+import {cn} from "@/lib/utils"
+
 export function NavProjects({
   projects,
 }: {
   projects: {
     name: string
     url: string
-    icon: LucideIcon
+    icon: LucideIcon,
+    isDisabled?: boolean
   }[]
 }) {
   const { isMobile } = useSidebar()
 
   return (
     <SidebarGroup className="group-data-[collapsible=icon]:hidden">
-      <SidebarGroupLabel>Projects</SidebarGroupLabel>
+      <SidebarGroupLabel>Tags</SidebarGroupLabel>
       <SidebarMenu>
         {projects.map((item) => (
           <SidebarMenuItem key={item.name}>
             <SidebarMenuButton asChild>
-              <a href={item.url}>
-                <item.icon />
+              <a href={item.url} className={cn(item.isDisabled && "opacity-20 pointer-events-none")}>
+                <item.icon />test
                 <span>{item.name}</span>
               </a>
             </SidebarMenuButton>
@@ -52,7 +55,7 @@ export function NavProjects({
               <DropdownMenuTrigger asChild>
                 <SidebarMenuAction showOnHover>
                   <MoreHorizontal />
-                  <span className="sr-only">More</span>
+                  <span className={cn("sr-only", item.isDisabled && "opacity-20 pointer-events-none")}>More</span>
                 </SidebarMenuAction>
               </DropdownMenuTrigger>
               <DropdownMenuContent

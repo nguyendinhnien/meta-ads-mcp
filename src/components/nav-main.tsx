@@ -19,6 +19,8 @@ import {
   SidebarMenuSubItem,
 } from "@/components/ui/sidebar"
 
+import {cn} from "@/lib/utils"
+
 export function NavMain({
   items,
 }: {
@@ -27,6 +29,7 @@ export function NavMain({
     url: string
     icon: LucideIcon
     isActive?: boolean
+    isDisabled?: boolean
     items?: {
       title: string
       url: string
@@ -38,10 +41,10 @@ export function NavMain({
       <SidebarGroupLabel>Platform</SidebarGroupLabel>
       <SidebarMenu>
         {items.map((item) => (
-          <Collapsible key={item.title} asChild defaultOpen={item.isActive}>
+          <Collapsible key={item.title} asChild defaultOpen={item.isActive} disabled={item.isDisabled}>
             <SidebarMenuItem>
               <SidebarMenuButton asChild tooltip={item.title}>
-                <a href={item.url}>
+                <a href={item.url} className={cn(item.isDisabled && "opacity-20 pointer-events-none")}>
                   <item.icon />
                   <span>{item.title}</span>
                 </a>
@@ -49,7 +52,7 @@ export function NavMain({
               {item.items?.length ? (
                 <>
                   <CollapsibleTrigger asChild>
-                    <SidebarMenuAction className="data-[state=open]:rotate-90">
+                    <SidebarMenuAction className={cn("data-[state=open]:rotate-90", item.isDisabled && "opacity-20 pointer-events-none")}>
                       <ChevronRight />
                       <span className="sr-only">Toggle</span>
                     </SidebarMenuAction>

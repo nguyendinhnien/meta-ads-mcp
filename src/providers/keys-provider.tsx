@@ -5,13 +5,23 @@ import { UserConfig } from "@/lib/types";
 
 // Define or import the Keys type
 type Keys = {
-  options: object;
+  options: {
+    campaigns: {
+      layout: string;
+    };
+    workspace: {
+      layout: string;
+    };
+  };
   userInfo?: UserConfig;
 };
 
 const [KeysProvider, useKeys] = providerFactory(() => {
   const [keys, setKeys] = useLocalStorage<Keys>("the_creator_keys", {
     options: {
+      campaigns: {
+        layout: "list",
+      },
       workspace: {
         layout: "board",
       },
