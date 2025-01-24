@@ -36,7 +36,7 @@ const data = {
   user: {
     name: "quangdn3",
     email: "m@example.com",
-    avatar: "/avatars/shadcn.jpg",
+    avatar: "/assets/images/quangdn3.jpg",
   },
   teams: [
     {
