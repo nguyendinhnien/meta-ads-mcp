@@ -2,7 +2,7 @@
 import { useKeys } from "@/providers/keys-provider";
 import { useRouter } from "next/navigation"; // For Client
 import { useEffect } from "react";
-import { useApiSignIn } from "@/lib/hooks/use-api-authentication";
+import { useApiAuthentication } from "@/lib/hooks/use-api-authentication";
 
 export default function RootLayout({
   children,
@@ -11,7 +11,7 @@ export default function RootLayout({
 }>) {
   const { keys } = useKeys();
   const router = useRouter();
-  const { getUserInfo } = useApiSignIn();
+  const { getUserInfo } = useApiAuthentication();
 
   useEffect(() => {
     // Redirect if not authenticated

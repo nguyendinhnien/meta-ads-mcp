@@ -57,14 +57,14 @@ export const Clone = ({ id }: { id: string }) => {
                 Clone #22
               </Button>
             </div>
-            <Button
+            {/* <Button
               variant="outline"
               size="sm"
               className="mt-4 flex items-center gap-2"
             >
               <Edit className="w-4 h-4" />
               Edit Campaign
-            </Button>
+            </Button> */}
           </CardContent>
         </Card>
 

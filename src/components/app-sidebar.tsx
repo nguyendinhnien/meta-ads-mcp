@@ -72,7 +72,7 @@ const data = {
       items: [
         {
           title: "Campaigns",
-          url: "#",
+          url: "/fb/campaigns",
         },
         {
           title: "Queue",
@@ -170,7 +170,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton size="lg" asChild>
-              <a href="#">
+              <a href="/">
                 <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
                   <Image
                     src="/assets/images/zps_icon_square_bg_white.jpg"

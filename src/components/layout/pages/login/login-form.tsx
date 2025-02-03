@@ -11,9 +11,9 @@ import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useReCaptcha } from "next-recaptcha-v3";
+// import { useReCaptcha } from "next-recaptcha-v3";
 
-import { useApiSignIn } from "@/lib/hooks/use-api-authentication";
+import { useApiAuthentication } from "@/lib/hooks/use-api-authentication";
 import {
   Form,
   FormControl,
@@ -42,9 +42,9 @@ export function LoginFormComponent({
   ...props
 }: React.ComponentProps<"div">) {
   const router = useRouter();
-  const { executeRecaptcha } = useReCaptcha();
+  // const { executeRecaptcha } = useReCaptcha();
 
-  const { isLoading, signIn, signInWithSocial } = useApiSignIn();
+  const { isLoading, signIn, signInWithSocial } = useApiAuthentication();
   // const params = useSearchParams();
   // const token = params.get("code") ?? "";
   const form = useForm<z.infer<typeof formSchema>>({
@@ -58,11 +58,12 @@ export function LoginFormComponent({
 
   const onSubmit = async (values: z.infer<typeof formSchema>) => {
     const { username, password } = values;
-    const captcha = await executeRecaptcha("form_submit");
+    // const captcha = await executeRecaptcha("form_submit");
+    const captcha = "";
 
     const resultSignIn = await signIn(username, password, captcha);
     if (resultSignIn && resultSignIn.result === "success") {
-      router.push(`/campaigns`);
+      router.push(`/`);
     }
   };
 

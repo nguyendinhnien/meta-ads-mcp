@@ -14,7 +14,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { CopyIcon } from "lucide-react";
+import { CopyIcon, ExternalLinkIcon } from "lucide-react";
 import Image from "next/image";
 import { useRouter } from "next/navigation"; // For Client
 
@@ -36,7 +36,7 @@ export const ListCampaigns = ({ id }: { id: string }) => {
 
   const campaigns = [
     {
-      campaign_platform_id: "234234234234",
+      campaign_platform_id: "120213495339140705",
       campaign: "A|116|XXX|AND|IN|450||2023-09-24||BR|AAA mdi",
       delivery: "Completed",
       bidStrategy: "Highest volume",
@@ -81,7 +81,12 @@ export const ListCampaigns = ({ id }: { id: string }) => {
 
   const handleClone = (campaign_platform_id:string) => {
     console.log("Clone");
-    router.push(`/campaign-clone/?id=${campaign_platform_id}`);
+    router.push(`/fb/campaign-clone/?id=${campaign_platform_id}`);
+  }
+  const handleViewFacebook = (campaign_platform_id:string) => {
+    // https://adsmanager.facebook.com/adsmanager/manage/adsets?act=301031781327416&business_id=1067440066604697&global_scope_id=1067440066604697&nav_entry_point=lep_237&selected_campaign_ids=120213495339140705&treenav=false&breakdown_regrouping=true&nav_source=no_referrer
+    // Open URL
+    window.open(`https://adsmanager.facebook.com/adsmanager/manage/adsets?act=301031781327416&business_id=1067440066604697&global_scope_id=1067440066604697&nav_entry_point=lep_237&selected_campaign_ids=${campaign_platform_id}&treenav=false&breakdown_regrouping=true&nav_source=no_referrer`, "_blank");
   }
 
   return (
@@ -90,9 +95,9 @@ export const ListCampaigns = ({ id }: { id: string }) => {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>
+              {/* <TableHead>
                 <Checkbox aria-label="Select All" />
-              </TableHead>
+              </TableHead> */}
               <TableHead>Campaign</TableHead>
               <TableHead>Action</TableHead>
               <TableHead>Delivery</TableHead>
@@ -104,14 +109,17 @@ export const ListCampaigns = ({ id }: { id: string }) => {
           <TableBody>
             {campaigns.map((campaign, index) => (
               <TableRow key={index}>
-                <TableCell>
+                {/* <TableCell>
                   <Checkbox aria-label={`Select ${campaign.campaign}`} />
-                </TableCell>
+                </TableCell> */}
                 <TableCell className="text-base font-bold">{campaign.campaign}</TableCell>
                 <TableCell>
                   <div className="flex space-x-2">
                     {campaign.campaign_platform_id &&<Button onClick={() => handleClone(campaign.campaign_platform_id)} variant="outline" size="sm">
                       <CopyIcon/>
+                    </Button>}
+                    {campaign.campaign_platform_id &&<Button onClick={() => handleViewFacebook(campaign.campaign_platform_id)} variant="outline" size="sm">
+                      <ExternalLinkIcon/>
                     </Button>}
                   </div>
                 </TableCell>

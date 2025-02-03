@@ -32,6 +32,8 @@ import {
 import { useEffect, useState } from "react";
 
 import { useKeys } from "@/providers/keys-provider";
+import { useApiAuthentication } from "@/lib/hooks/use-api-authentication";
+import { useRouter } from "next/navigation";
 
 
 export function NavUser({
@@ -43,8 +45,10 @@ export function NavUser({
     avatar: string
   }
 }) {
+  const { signOut } = useApiAuthentication();
   const { isMobile } = useSidebar()
   const { keys } = useKeys();
+  const router = useRouter();
 
   // Set initial state
   const [inited, setInited] = useState(false);
@@ -55,11 +59,15 @@ export function NavUser({
 
   if (!inited) return;
 
-
   const userInfo = keys.userInfo;
 
   if (!userInfo) return null;
 
+
+  const handleSignOut = () => {
+    signOut();
+    router.push("/login");
+  }
 
   return (
     <SidebarMenu className="animate-in fade-in duration-500">
@@ -108,7 +116,7 @@ export function NavUser({
             </DropdownMenuGroup>
             <DropdownMenuSeparator /> */}
             <DropdownMenuGroup>
-              <DropdownMenuItem>
+              <DropdownMenuItem disabled>
                 <BadgeCheck />
                 Account
               </DropdownMenuItem>
@@ -122,7 +130,7 @@ export function NavUser({
               </DropdownMenuItem> */}
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
-            <DropdownMenuItem>
+            <DropdownMenuItem onClick={() => handleSignOut()}>
               <LogOut />
               Log out
             </DropdownMenuItem>

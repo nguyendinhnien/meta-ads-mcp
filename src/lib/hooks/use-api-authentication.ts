@@ -11,10 +11,10 @@ import {formatUser} from "@/lib/utils";
 import {signInApi,getUserInfoApi } from "@/lib/api";
 import { UserConfig } from "../types";
 
-export const useApiSignIn = () => {
+export const useApiAuthentication = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [isError, setIsError] = useState(false);
-  const [cookies, setCookie] = useCookies(["the_creator_access_token"]);
+  const [cookies, setCookie, removeCookie] = useCookies(["the_creator_access_token"]);
   const { keys, setKeys } = useKeys();
 
 
@@ -30,9 +30,7 @@ export const useApiSignIn = () => {
       // Get sid
       if (res.result =="success") {
         setCookie("the_creator_access_token", res.access_token, { path: '/' });
-        console.log(res);
         const decoded = jwt.decode(res.access_token);
-        console.log(decoded);
         const user = {
           ...(typeof decoded === "object" && decoded !== null
             ? decoded
@@ -86,6 +84,7 @@ export const useApiSignIn = () => {
             manageAdAccounts: user.manage_ad_accounts,
             ...keys?.userInfo
           };
+          console.log(u);
           setKeys((prevKeys) => ({ ...prevKeys, userInfo: formatUser(u) || undefined }));
         }
 
@@ -128,5 +127,12 @@ export const useApiSignIn = () => {
     }
   };
 
-  return { isLoading, isError, signIn, signInWithSocial, getUserInfo };
+  const signOut = () => {
+    removeCookie("the_creator_access_token", { path: "/" });
+    // remove property userInfo from keys
+    delete keys?.userInfo;
+    setKeys(keys);
+  };
+
+  return { isLoading, isError, signIn, signInWithSocial, getUserInfo, signOut };
 };
