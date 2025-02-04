@@ -43,6 +43,7 @@ export const useApiAuthentication = () => {
             email: user.email,
             fullName: user.full_name,
             avatar: user.avatar,
+            manageAdAccounts: user.manage_ad_accounts,
           };
           setKeys((prevKeys) => ({ ...prevKeys, userInfo: formatUser(u) || undefined }));
         }
@@ -78,13 +79,12 @@ export const useApiAuthentication = () => {
         const user = res.user;
         if (user)  {
           const u = {
+            ...keys?.userInfo,
             fullName: user.full_name,
             avatar: user.avatar,
             permission: user.permission,
             manageAdAccounts: user.manage_ad_accounts,
-            ...keys?.userInfo
           };
-          console.log(u);
           setKeys((prevKeys) => ({ ...prevKeys, userInfo: formatUser(u) || undefined }));
         }
 

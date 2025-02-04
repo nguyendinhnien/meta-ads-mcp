@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { Separator } from "@/components/ui/separator";
 import {
@@ -28,7 +28,9 @@ import {
   CheckIcon,
   ListIcon,
   CalendarIcon,
+  RefreshCcwIcon,
 } from "lucide-react";
+import { useApiCampaign } from "@/lib/hooks/use-api-campaign";
 
 import { addDays, format } from "date-fns";
 import { DateRange } from "react-day-picker";
@@ -51,11 +53,31 @@ import {
 } from "@/components/ui/dropdown-menu";
 
 import DatePickerWithRange from "@/components/custom/date-picker-with-range";
+import { useSearchParams } from "next/navigation";
 
 import { useKeys } from "@/providers/keys-provider";
 
-export const Header = ({ id }: { id: string }) => {
+export const Header = () => {
   const { keys, setKeys } = useKeys();
+
+  const searchParams = useSearchParams();
+  const params = new URLSearchParams(searchParams.toString());
+  const { isLoading, isError, doSyncCampaign } = useApiCampaign();
+
+  const adId = params.get("adId") ?? "";
+  const search = params.get("search") ?? "";
+  const defaultFromDate = addDays(new Date(), -90);
+  const from_date = params.get("from")
+    ? new Date(params.get("from")!)
+    : defaultFromDate;
+  const to_date = params.get("to") ? new Date(params.get("to")!) : new Date();
+
+  const [searchVal, setSearchVal] = useState<string>(search);
+
+  const [date, setDate] = useState<DateRange | undefined>({
+    from: from_date, // 90 days ago
+    to: to_date, // today
+  });
 
   const handleLayoutChange = (layout: string) => {
     const options = keys?.options ?? {};
@@ -64,10 +86,55 @@ export const Header = ({ id }: { id: string }) => {
       options: { ...options, campaigns: { layout } },
     }));
   };
-  const [date, setDate] = useState<DateRange | undefined>({
-    from: new Date(2022, 0, 20),
-    to: addDays(new Date(2022, 0, 20), 20),
-  });
+
+  const handleChangeAdAccount = (adId: string) => {
+    // change state address bar
+    const url = new URL(window.location.href);
+    url.searchParams.set("adId", adId);
+    window.history.pushState({}, "", url.toString());
+  };
+
+  const handleSyncCampaign = async () => {
+    console.log("Syncing campaigns...");
+    await doSyncCampaign({ adId });
+  };
+
+  const handleDate = (date?: DateRange) => {
+    setDate(date);
+    const url = new URL(window.location.href);
+    if (date?.from && date?.to) {
+      url.searchParams.set("from", format(date.from, "yyyy-MM-dd"));
+      url.searchParams.set("to", format(date.to, "yyyy-MM-dd"));
+    } else {
+      url.searchParams.delete("from");
+      url.searchParams.delete("to");
+    }
+    window.history.pushState({}, "", url.toString());
+  };
+
+  const [searchTimeout, setSearchTimeout] = useState<NodeJS.Timeout>();
+
+  const handleSearch = (e: React.ChangeEvent<HTMLInputElement>) => {
+    // Clear any existing timeout
+    if (searchTimeout) {
+      clearTimeout(searchTimeout);
+    }
+
+    // Set new timeout
+    const timeout = setTimeout(() => {
+      setSearchVal(e.target.value);
+      const url = new URL(window.location.href);
+      url.searchParams.set("search", e.target.value);
+      window.history.pushState({}, "", url.toString());
+    }, 500);
+
+    setSearchTimeout(timeout);
+  };
+
+  const userInfo = keys.userInfo;
+  const adAccounts = userInfo?.manageAdAccounts;
+
+  const defaultAdId = adAccounts?.[0].id ?? "";
 
   return (
     <header className="flex shrink-0 mt-2 items-centerX items-start gap-2 flex-col">
@@ -88,7 +155,12 @@ export const Header = ({ id }: { id: string }) => {
               </BreadcrumbList>
             </Breadcrumb>
           </div>
-          <Button>Create Campaign</Button>
+          <div className="flex items-center gap-2">
+            <Button variant={"outline"} onClick={handleSyncCampaign}>
+              <RefreshCcwIcon />
+            </Button>
+            <Button disabled>Create Campaign</Button>
+          </div>
         </div>
       </div>
       <div className="px-4 mb-4 flex gap-2">
@@ -97,7 +169,7 @@ export const Header = ({ id }: { id: string }) => {
             <TabsTrigger value="list">
               <ListIcon className="w-4 mr-2" /> List
             </TabsTrigger>
-            <TabsTrigger value="board">
+            <TabsTrigger value="board" disabled>
               <SquareKanbanIcon className="w-4 mr-2" /> Board
             </TabsTrigger>
           </TabsList>
@@ -109,17 +181,30 @@ export const Header = ({ id }: { id: string }) => {
               </TabsContent> */}
         </Tabs>
 
-        <Select defaultValue="default">
-          <SelectTrigger className="w-[300px]">
-            <SelectValue placeholder="Ad account #17858828858252" />
+        <Select
+          defaultValue={adId ?? defaultAdId}
+          onValueChange={handleChangeAdAccount}
+        >
+          <SelectTrigger className="w-[250px]">
+            <SelectValue placeholder="" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="default">Ad account #17858828858252</SelectItem>
+            {adAccounts?.map((adAccount) => (
+              <SelectItem key={adAccount.id} value={adAccount.id}>
+                {adAccount.name} ({adAccount.id})
+              </SelectItem>
+            ))}
+            {/* <SelectItem value="default">Ad account #17858828858252</SelectItem> */}
           </SelectContent>
         </Select>
 
-        <Input type="text" placeholder="Search..." />
-        <DatePickerWithRange />
+        <Input
+          onChange={handleSearch}
+          type="text"
+          defaultValue={searchVal}
+          placeholder="Search..."
+        />
+        <DatePickerWithRange dateDefault={date} handleDate={handleDate} />
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>

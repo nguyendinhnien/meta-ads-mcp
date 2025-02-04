@@ -58,3 +58,53 @@ export async function getUserInfoApi() {
     // throw error;
   }
 }
+
+
+export async function getListCampaignsByIdApi({adId, page, search}:{adId:string; page:number; search:string}) {
+
+  const url = generateBaseApiUrl() + `/v1/campaigns/`;
+
+  const fields = {
+    ad_account_id: adId, page, search
+  };
+  const query = qs.stringify(fields);
+
+  try {
+    const response = await axiosInstance.get(`${url}?${query}`, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("getListCampaignsByIdApi Error:", error);
+    throw error;
+  }
+
+}
+
+export async function doSyncCampaignApi({adId}:{adId:string}) {
+
+  const url = generateBaseApiUrl()+"/v1/campaign/sync/";
+  const fields = {
+    adId,
+  };
+
+  try {
+    const response = await axiosInstance.post(url, fields, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("signInApi Error:", error);
+    throw error;
+  }
+
+}

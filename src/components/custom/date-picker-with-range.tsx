@@ -14,18 +14,30 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover"
 
+interface DatePickerWithRangeProps {
+  className?: string;
+  dateDefault?: DateRange;
+  handleDate: (date?: DateRange) => void;
+}
+
 export default function DatePickerWithRange({
   className,
-}: React.HTMLAttributes<HTMLDivElement>) {
+  dateDefault,
+  handleDate
+}: DatePickerWithRangeProps) {
   const [date, setDate] = React.useState<DateRange | undefined>({
-    from: new Date(2025, 0, 20),
-    to: addDays(new Date(2025, 0, 20), 15),
+    from: dateDefault?.from,
+    to: dateDefault?.to,
   })
 
   const [open, setOpen] = React.useState(false)
 
   const handleUpdate = () => {
+    handleDate(date);
     setOpen(false);
+  }
+  const handleClear = () => {
+    setDate(undefined);
   }
 
   return (
@@ -67,7 +79,7 @@ export default function DatePickerWithRange({
           <div className="flex justify-end gap-2 p-2">
             <Button
               variant="outline"
-              onClick={() => setDate(undefined)}
+              onClick={handleClear}
             >
               Clear
             </Button>
