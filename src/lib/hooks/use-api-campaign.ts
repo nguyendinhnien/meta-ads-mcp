@@ -6,7 +6,8 @@ import { useRouter } from "next/navigation";
 import { CampaignConfig } from "@/lib/types";
 
 import {
-  getListCampaignsByIdApi, doSyncCampaignApi
+  getListCampaignsByIdApi, doSyncCampaignApi, getCampaignByCampaignIdApi,
+  getFbCampaignApi, getFbListAdsetsApi, getFbListAdsApi
 } from "@/lib/api";
 import { formatCampaign } from "@/lib/utils";
 
@@ -14,10 +15,10 @@ export const useApiCampaign = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [isError, setIsError] = useState(false);
 
-  const getListCampaigns = async ({adId, page, search}:{adId: string;page:number;search:string}) => {
+  const getListCampaigns = async ({adId, page, search, from, to}:{adId: string;page:number;search:string; from: string; to:string}) => {
     setIsLoading(true);
     try {
-      const response = await getListCampaignsByIdApi({adId, page, search});
+      const response = await getListCampaignsByIdApi({adId, page, search, from, to});
       if (response.result !="success") {
         throw new Error(response.errorMessage);
       }
@@ -37,6 +38,83 @@ export const useApiCampaign = () => {
       setIsLoading(false);
     }
   };
+
+  const getCampaign = async ({campaignCode}:{campaignCode:string;}) => {
+    setIsLoading(true);
+    try {
+      const response = await getCampaignByCampaignIdApi({campaignCode});
+      if (response.result !="success") {
+        throw new Error(response.errorMessage);
+      }
+      return {
+        campaign: formatCampaign(response.data),
+      };
+    } catch (error) {
+      setIsError(true);
+      console.error("Error fetch:", error);
+      return {};
+      // toast.error("Failed to fetch");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+  const getFbCampaign = async ({adAccountId, campaignId}:{adAccountId: string; campaignId:string}) => {
+    setIsLoading(true);
+    try {
+      const response = await getFbCampaignApi({adAccountId, campaignId});
+      if (response.result !="success") {
+        throw new Error(response.errorMessage);
+      }
+      return {
+        campaign: response.campaign,
+      };
+    } catch (error) {
+      setIsError(true);
+      console.error("Error fetch:", error);
+      return {};
+      // toast.error("Failed to fetch");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+  const getFbListAdsets = async ({adAccountId, campaignId}:{adAccountId: string; campaignId:string}) => {
+    setIsLoading(true);
+    try {
+      const response = await getFbListAdsetsApi({adAccountId, campaignId});
+      if (response.result !="success") {
+        throw new Error(response.errorMessage);
+      }
+      return {
+        adsets: response.adsets,
+      };
+    } catch (error) {
+      setIsError(true);
+      console.error("Error fetch:", error);
+      return {};
+      // toast.error("Failed to fetch");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+  const getFbListAds = async ({adAccountId, campaignId}:{adAccountId: string; campaignId:string}) => {
+    setIsLoading(true);
+    try {
+      const response = await getFbListAdsApi({adAccountId, campaignId});
+      if (response.result !="success") {
+        throw new Error(response.errorMessage);
+      }
+      return {
+        ads: response.ads,
+      };
+    } catch (error) {
+      setIsError(true);
+      console.error("Error fetch:", error);
+      return {};
+      // toast.error("Failed to fetch");
+    } finally {
+      setIsLoading(false);
+    }
+  };
   const doSyncCampaign = async ({adId}:{adId: string}) => {
     setIsLoading(true);
     try {
@@ -45,8 +123,7 @@ export const useApiCampaign = () => {
         throw new Error(response.errorMessage);
       }
       return {
-        campaigns: response.data.records
-          .map(formatCampaign),
+        stats: response.stats,
       };
     } catch (error) {
       setIsError(true);
@@ -58,5 +135,5 @@ export const useApiCampaign = () => {
     }
   };
 
-  return { isLoading, isError, getListCampaigns, doSyncCampaign };
+  return { isLoading, isError, getListCampaigns, doSyncCampaign, getCampaign, getFbCampaign, getFbListAdsets, getFbListAds };
 };

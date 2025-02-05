@@ -50,6 +50,7 @@ export const formatCampaign = (data: any) => {
     createdAt: data.created_at,
     updatedAt: data.updated_at,
     isActive: data.is_active,
+    adAccountId: data.ad_account_id,
     adAccount: formatAdAccount(data.ad_account),
   };
 
@@ -57,11 +58,11 @@ export const formatCampaign = (data: any) => {
 
 };
 export const formatAdAccount = (data: any) => {
-  if (!data.adAccountCode) {
+  if (!data.ad_account_code) {
     return null;
   }
   let obj = {
-    adAccountCode: data.adAccountCode,
+    adAccountCode: data.ad_account_code,
     adAccountId: data.ad_account_id,
     adAccountName: data.ad_account_name,
     adAccountType: data.ad_account_type,
@@ -119,13 +120,24 @@ function replaceParam(key: string, sourceURL: string, strReplace: string): strin
   }
   return rtn;
 }
-export function formatCurrency(amount: number, locale: string = 'vi-VN', currency: string = 'VND'): string {
+export function formatCurrency(amount: number, locale: string = 'en-US', currency: string = 'USD'): string {
   // if amount is not a number, return empty string
   if (isNaN(amount)) return '';
+
   return new Intl.NumberFormat(locale, { style: 'currency', currency }).format(amount);
 }
 export const formatNumberWithThousandSeparator = (number: number) => {
   // if number is not a number, return empty string
   if (isNaN(number) || number==0) return '';
   return new Intl.NumberFormat('en-US').format(number);
+};
+
+// create function to show date time in format from 2025-02-05T13:49:34+0700
+export const formatDateTime = (dateTime: string) => {
+  // if dateTime is not a string, return empty string
+  if (typeof dateTime !== 'string') return '';
+  // create new Date object from dateTime string
+  const date = new Date(dateTime);
+  // return formatted date time
+  return date.toLocaleString();
 };

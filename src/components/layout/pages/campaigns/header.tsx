@@ -29,6 +29,7 @@ import {
   ListIcon,
   CalendarIcon,
   RefreshCcwIcon,
+  Loader2Icon
 } from "lucide-react";
 import { useApiCampaign } from "@/lib/hooks/use-api-campaign";
 
@@ -95,14 +96,16 @@ export const Header = () => {
   };
 
   const handleSyncCampaign = async () => {
-    console.log("Syncing campaigns...");
     await doSyncCampaign({ adId });
+    // Reload page
+    location.reload();
   };
 
   const handleDate = (date?: DateRange) => {
     setDate(date);
     const url = new URL(window.location.href);
     if (date?.from && date?.to) {
+      url.searchParams.set("page", "1");
       url.searchParams.set("from", format(date.from, "yyyy-MM-dd"));
       url.searchParams.set("to", format(date.to, "yyyy-MM-dd"));
     } else {
@@ -124,6 +127,7 @@ export const Header = () => {
     const timeout = setTimeout(() => {
       setSearchVal(e.target.value);
       const url = new URL(window.location.href);
+      url.searchParams.set("page", "1");
       url.searchParams.set("search", e.target.value);
       window.history.pushState({}, "", url.toString());
     }, 500);
@@ -156,8 +160,8 @@ export const Header = () => {
             </Breadcrumb>
           </div>
           <div className="flex items-center gap-2">
-            <Button variant={"outline"} onClick={handleSyncCampaign}>
-              <RefreshCcwIcon />
+            <Button disabled={isLoading} variant={"outline"} onClick={handleSyncCampaign}>
+              {isLoading?<Loader2Icon className="h-5 w-5 animate-spin" />: <RefreshCcwIcon />}
             </Button>
             <Button disabled>Create Campaign</Button>
           </div>
@@ -208,7 +212,7 @@ export const Header = () => {
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost">
+            <Button variant="ghost" disabled>
               <FilterIcon /> Filter
             </Button>
           </DropdownMenuTrigger>
@@ -218,15 +222,15 @@ export const Header = () => {
             <DropdownMenuGroup>
               <DropdownMenuItem className="cursor-pointer">
                 <CheckIcon />
-                <span>All tasks</span>
+                <span>All campaigns</span>
               </DropdownMenuItem>
               <DropdownMenuItem className="cursor-pointer">
                 <CheckIcon className="opacity-0" />
-                <span>All active tasks</span>
+                <span>Active campaigns</span>
               </DropdownMenuItem>
               <DropdownMenuItem className="cursor-pointer">
                 <CheckIcon className="opacity-0" />
-                <span>My active tasks</span>{" "}
+                <span>Disabled campaigns</span>{" "}
               </DropdownMenuItem>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />

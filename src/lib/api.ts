@@ -60,12 +60,102 @@ export async function getUserInfoApi() {
 }
 
 
-export async function getListCampaignsByIdApi({adId, page, search}:{adId:string; page:number; search:string}) {
+export async function getListCampaignsByIdApi({adId, page, search, from, to}:{adId:string; page:number; search:string, from: string; to:string}) {
 
   const url = generateBaseApiUrl() + `/v1/campaigns/`;
 
   const fields = {
-    ad_account_id: adId, page, search
+    ad_account_id: adId, page, search, from, to
+  };
+  const query = qs.stringify(fields);
+
+  try {
+    const response = await axiosInstance.get(`${url}?${query}`, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("getListCampaignsByIdApi Error:", error);
+    throw error;
+  }
+
+}
+export async function getFbListAdsetsApi({adAccountId, campaignId}:{adAccountId:string; campaignId:string}) {
+
+  const url = generateBaseApiUrl() + `/v1/facebook/adsets/${adAccountId}/${campaignId}`;
+  const fields = { };
+  const query = qs.stringify(fields);
+
+  try {
+    const response = await axiosInstance.get(`${url}?${query}`, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("getListCampaignsByIdApi Error:", error);
+    throw error;
+  }
+
+}
+export async function getFbListAdsApi({adAccountId, campaignId}:{adAccountId:string; campaignId:string}) {
+
+  const url = generateBaseApiUrl() + `/v1/facebook/ads/${adAccountId}/${campaignId}`;
+  const fields = { };
+  const query = qs.stringify(fields);
+
+  try {
+    const response = await axiosInstance.get(`${url}?${query}`, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("getListCampaignsByIdApi Error:", error);
+    throw error;
+  }
+
+}
+export async function getFbCampaignApi({adAccountId, campaignId}:{adAccountId:string; campaignId:string}) {
+
+  const url = generateBaseApiUrl() + `/v1/facebook/campaigns/${adAccountId}/${campaignId}`;
+  const fields = { };
+  const query = qs.stringify(fields);
+
+  try {
+    const response = await axiosInstance.get(`${url}?${query}`, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("getListCampaignsByIdApi Error:", error);
+    throw error;
+  }
+
+}
+export async function getCampaignByCampaignIdApi({campaignCode}:{campaignCode:string;}) {
+
+  const url = generateBaseApiUrl() + `/v1/campaigns/${campaignCode}`;
+
+  const fields = {
   };
   const query = qs.stringify(fields);
 
@@ -88,9 +178,9 @@ export async function getListCampaignsByIdApi({adId, page, search}:{adId:string;
 
 export async function doSyncCampaignApi({adId}:{adId:string}) {
 
-  const url = generateBaseApiUrl()+"/v1/campaign/sync/";
+  const url = generateBaseApiUrl()+"/v1/campaigns/sync/";
   const fields = {
-    adId,
+    ad_id: adId,
   };
 
   try {

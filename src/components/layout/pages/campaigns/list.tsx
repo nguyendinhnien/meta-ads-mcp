@@ -47,6 +47,8 @@ export const ListCampaigns = () => {
   const adId = params.get("adId") ?? "";
   const page = parseInt(params.get("page") ?? "1");
   const search = params.get("search") ?? "";
+  const from = params.get("from") ?? "";
+  const to = params.get("to") ?? "";
   const userInfo = keys.userInfo;
 
   if (!userInfo || !adId) return null;
@@ -55,9 +57,9 @@ export const ListCampaigns = () => {
 
   const [activeId, setActiveId] = useState<number | null>(null);
 
-  const handleClone = (campaign_platform_id: string) => {
+  const handleClone = (campaignCode: string) => {
     console.log("Clone");
-    router.push(`/fb/campaign-clone/?id=${campaign_platform_id}`);
+    router.push(`/fb/campaign-clone/?campaignCode=${campaignCode}`);
   };
   const handleViewFacebook = (campaign_platform_id: string) => {
     // Open URL
@@ -72,8 +74,8 @@ export const ListCampaigns = () => {
 
   useEffect(() => {
     const fetchCampaigns = async () => {
-      
-      const responseData = await getListCampaigns({ adId, page, search });
+
+      const responseData = await getListCampaigns({ adId, page, search, from, to });
       const campaigns = responseData?.campaigns ?? [];
       const totalPages = responseData?.totalPages ?? 0;
 
@@ -92,7 +94,7 @@ export const ListCampaigns = () => {
       log_action: "LIST_CAMPAIGN",
       adAccountId: adId,
     });
-  }, [adId, page, search]);
+  }, [adId, page, search, from, to]);
 
   const handlePage = (e: any, type: string) => {
     e.preventDefault();
@@ -165,7 +167,7 @@ export const ListCampaigns = () => {
                   <div className="flex space-x-2">
                     {campaign.campaignPlatformId && (
                       <Button
-                        onClick={() => handleClone(campaign.campaignPlatformId)}
+                        onClick={() => handleClone(campaign.campaignCode)}
                         variant="outline"
                         size="sm"
                       >

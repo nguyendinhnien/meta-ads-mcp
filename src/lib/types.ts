@@ -31,6 +31,7 @@ export type CampaignConfig = {
   createdAt: string;
   updatedAt: string;
   isActive: boolean;
+  adAccountId: string;
   adAccount: AdAccountConfig;
 };
 export type AdAccountConfig = {
