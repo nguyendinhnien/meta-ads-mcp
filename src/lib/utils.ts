@@ -1,12 +1,16 @@
-import { clsx, type ClassValue } from "clsx"
-import { twMerge } from "tailwind-merge"
-import { CampaignConfig, UserConfig, AdAccountConfig } from "@/lib/types";
-import axiosInstance from '@/lib/axios-instance';
+import { clsx, type ClassValue } from "clsx";
+import { twMerge } from "tailwind-merge";
+import {
+  CampaignConfig,
+  UserConfig,
+  AdAccountConfig,
+  NameCampaignConfig,
+} from "@/lib/types";
+import axiosInstance from "@/lib/axios-instance";
 
 export function cn(...inputs: ClassValue[]) {
-  return twMerge(clsx(inputs))
+  return twMerge(clsx(inputs));
 }
-
 
 export const generateBaseApiUrl = () => {
   return process.env.NEXT_PUBLIC_URL_API;
@@ -26,11 +30,12 @@ export const formatUser = (data: any) => {
   obj = {
     ...obj,
     ...(data.permission && { permission: data.permission ?? {} }),
-    ...(data.manageAdAccounts && { manageAdAccounts: data.manageAdAccounts ?? [] }),
+    ...(data.manageAdAccounts && {
+      manageAdAccounts: data.manageAdAccounts ?? [],
+    }),
   };
 
   return obj as UserConfig;
-
 };
 
 export const formatCampaign = (data: any) => {
@@ -55,7 +60,6 @@ export const formatCampaign = (data: any) => {
   };
 
   return obj as CampaignConfig;
-
 };
 export const formatAdAccount = (data: any) => {
   if (!data.ad_account_code) {
@@ -70,24 +74,30 @@ export const formatAdAccount = (data: any) => {
   };
 
   return obj as AdAccountConfig;
-
 };
 
-
-export async function collectLog({adAccountId = '', userCode = '', log_action = '', extra_1 = '', extra_2 = '', extra_3 = '', extra_4 = '', extra_5 = ''}) {
-
-  var url = generateBaseApiUrl() + '/v1/collect?';
-  var path = replaceParam("code", window.location.href,"XXXXX");
-  path = replaceParam("token", path,"XXXXX");
-  url += 'path=' + encodeURIComponent(path);
-  url += '&user_code=' + userCode;
-  url += '&ad_account_id=' + adAccountId;
-  url += '&log_action=' + log_action;
-  url += '&extra_1=' + extra_1;
-  url += '&extra_2=' + extra_2;
-  url += '&extra_3=' + extra_3;
-  url += '&extra_4=' + extra_4;
-  url += '&extra_5=' + extra_5;
+export async function collectLog({
+  adAccountId = "",
+  userCode = "",
+  log_action = "",
+  extra_1 = "",
+  extra_2 = "",
+  extra_3 = "",
+  extra_4 = "",
+  extra_5 = "",
+}) {
+  var url = generateBaseApiUrl() + "/v1/collect?";
+  var path = replaceParam("code", window.location.href, "XXXXX");
+  path = replaceParam("token", path, "XXXXX");
+  url += "path=" + encodeURIComponent(path);
+  url += "&user_code=" + userCode;
+  url += "&ad_account_id=" + adAccountId;
+  url += "&log_action=" + log_action;
+  url += "&extra_1=" + extra_1;
+  url += "&extra_2=" + extra_2;
+  url += "&extra_3=" + extra_3;
+  url += "&extra_4=" + extra_4;
+  url += "&extra_5=" + extra_5;
   try {
     const response = await axiosInstance.get(`${url}`);
     const data = response.data;
@@ -98,11 +108,13 @@ export async function collectLog({adAccountId = '', userCode = '', log_action = 
   } catch (error) {
   } finally {
   }
-
 }
 
-
-function replaceParam(key: string, sourceURL: string, strReplace: string): string {
+function replaceParam(
+  key: string,
+  sourceURL: string,
+  strReplace: string
+): string {
   let rtn = sourceURL.split("?")[0],
     param: string,
     params_arr: string[] = [],
@@ -120,24 +132,109 @@ function replaceParam(key: string, sourceURL: string, strReplace: string): strin
   }
   return rtn;
 }
-export function formatCurrency(amount: number, locale: string = 'en-US', currency: string = 'USD'): string {
+export function formatCurrency(
+  amount: number,
+  locale: string = "en-US",
+  currency: string = "USD"
+): string {
   // if amount is not a number, return empty string
-  if (isNaN(amount)) return '';
+  if (isNaN(amount)) return "";
 
-  return new Intl.NumberFormat(locale, { style: 'currency', currency }).format(amount);
+  return new Intl.NumberFormat(locale, { style: "currency", currency }).format(
+    amount
+  );
 }
 export const formatNumberWithThousandSeparator = (number: number) => {
   // if number is not a number, return empty string
-  if (isNaN(number) || number==0) return '';
-  return new Intl.NumberFormat('en-US').format(number);
+  if (isNaN(number) || number == 0) return "";
+  return new Intl.NumberFormat("en-US").format(number);
 };
 
 // create function to show date time in format from 2025-02-05T13:49:34+0700
 export const formatDateTime = (dateTime: string) => {
   // if dateTime is not a string, return empty string
-  if (typeof dateTime !== 'string') return '';
+  if (typeof dateTime !== "string") return "";
   // create new Date object from dateTime string
   const date = new Date(dateTime);
   // return formatted date time
   return date.toLocaleString();
+};
+
+export const parseCampaign = (
+  fbCampaign: any,
+  overwriteCampaign: any,
+  fbAdsets: any,
+  fbAds: any
+): any => {
+  const nameParts = fbCampaign.name.split("|");
+  const nameFormatted = formatNameCampaign(nameParts);
+  const nameObj = {
+    ...nameFormatted,
+    note: nameFormatted.note + " " + overwriteCampaign?.nameObj.note,
+  };
+
+  const adsets = fbAdsets.map((adset: any) => {
+    const newAds = fbAds.filter((ad: any) => ad.adset_id === adset.id);
+
+    const newAdset = {
+      ...adset,
+      ads: newAds,
+    };
+    return formatAdset(newAdset);
+  });
+
+  const campaignDefault = {
+    nameObj,
+    name: Object.values(nameObj).join("|"),
+    objective: overwriteCampaign.objective,
+    status: overwriteCampaign.status,
+    special_ad_categories: overwriteCampaign.special_ad_categories,
+    adsets,
+  };
+
+  return campaignDefault;
+};
+
+export const convertCampaignToFacebookPayload = (campaign: any): any => {
+  const payload = {
+    name: campaign.name,
+    objective: campaign.objective,
+    status: campaign.status,
+    special_ad_categories: campaign.special_ad_categories,
+  };
+
+  return payload;
+};
+
+const formatAdset = (fbAdset: any): any => {
+  const newAdset = {
+    ...fbAdset,
+    ads: fbAdset.ads.map((ad: any) => formatAd(ad)),
+  };
+  return newAdset;
+};
+const formatAd = (fbAd: any): any => {
+  const newAd = {
+    ...fbAd,
+  };
+  return newAd;
+};
+
+const formatNameCampaign = (parts: string[]) => {
+  let obj = {
+    projectName: parts[0],
+    productCode: parts[1],
+    planCode: parts[2],
+    platform: parts[3],
+    campaignType: parts[4],
+    appCode: parts[5],
+    targetCode: parts[6],
+    date: parts[7],
+    isYoutube: parts[8],
+    country: parts[9],
+    isAppsflyer: parts[10],
+    note: parts[11],
+  };
+
+  return obj as NameCampaignConfig;
 };

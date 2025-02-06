@@ -41,3 +41,17 @@ export type AdAccountConfig = {
   adAccountType: string;
   isActive: boolean;
 };
+export type NameCampaignConfig = {
+  projectName: string;
+  productCode: string;
+  planCode: string;
+  platform: string;
+  campaignType: string;
+  appCode: string;
+  targetCode: string;
+  date: string;
+  isYoutube: string;
+  country: string;
+  isAppsflyer: string;
+  note: string;
+};

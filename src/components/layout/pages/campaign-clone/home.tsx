@@ -66,6 +66,7 @@ function BoardComponent() {
 
   const [fbCampaign, setFbCampaign] = useState<Record<string, any>>({});
   const [fbAdsets, setFbAdsets] = useState<Record<string, any>>({});
+  const [fbAds, setFbAds] = useState<Record<string, any>>({});
 
   useEffect(() => {
     if (!campaignCode || !userInfo) return;
@@ -102,7 +103,6 @@ function BoardComponent() {
       });
       const fbAdsetsData = fbAdsetsResponse?.adsets ?? null;
       setFbAdsets(fbAdsetsData);
-      console.log("fbAdsetsData",fbAdsetsData);
 
       setGatherValue((val) => val + 25);
 
@@ -111,7 +111,8 @@ function BoardComponent() {
         adAccountId,
         campaignId,
       });
-      const fbAds = fbAdsResponse?.ads ?? null;
+      const fbAdsData = fbAdsResponse?.ads ?? null;
+      setFbAds(fbAdsData);
       setGatherValue((val) => val + 25);
 
       setTimeout(() => {
@@ -125,7 +126,7 @@ function BoardComponent() {
 
       const total_daily_budget: number = (fbAdsetsData as AdSet[]).reduce(
         (acc: number, adset: AdSet): number => {
-          return acc + parseInt(adset.daily_budget)/100;
+          return acc + parseInt(adset.daily_budget) / 100;
         },
         0
       );
@@ -146,6 +147,7 @@ function BoardComponent() {
 
   if (!inited || !userInfo) return;
 
+
   return (
     <>
       <>
@@ -161,8 +163,10 @@ function BoardComponent() {
         {campaign && fbCampaign && gatherValue > 100 && (
           <Clone
             userInfo={userInfo}
-            fbCampaign={fbCampaign}
             campaign={campaign}
+            fbCampaign={fbCampaign}
+            fbAdsets={fbAdsets}
+            fbAds={fbAds}
           />
         )}
       </>

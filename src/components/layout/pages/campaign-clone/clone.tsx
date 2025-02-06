@@ -11,26 +11,41 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { ChevronDown, Edit, LayoutGridIcon } from "lucide-react";
+import { ChevronDown, Edit, LayoutGridIcon, TrashIcon } from "lucide-react";
 import Image from "next/image";
 import { CampaignConfig, UserConfig } from "@/lib/types";
-import { formatDateTime, formatCurrency, formatNumberWithThousandSeparator } from "@/lib/utils";
+import { Adset } from "@/components/layout/pages/campaign-clone/adset";
+import { useApiCampaign } from "@/lib/hooks/use-api-campaign";
+
+import {
+  formatDateTime,
+  formatCurrency,
+  formatNumberWithThousandSeparator,
+  parseCampaign,
+} from "@/lib/utils";
 
 export const Clone = ({
   campaign,
   userInfo,
   fbCampaign,
+  fbAdsets,
+  fbAds,
 }: {
   campaign: CampaignConfig;
   userInfo: UserConfig;
   fbCampaign: any;
+  fbAdsets: any;
+  fbAds: any;
 }) => {
   const { keys, setKeys } = useKeys();
+  const {
+    isLoading,
+    doCopyCampaigns,
+  } = useApiCampaign();
 
-  // console.log(fbCampaign);
-  // console.log(campaign);
-
-  const [adAccountIdClone, setAdAccountIdClone] = useState(campaign.adAccountId);
+  const [adAccountIdClone, setAdAccountIdClone] = useState(
+    campaign.adAccountId
+  );
   const handleAccountChange = (value: string) => {
     setAdAccountIdClone(value);
   };
@@ -45,18 +60,54 @@ export const Clone = ({
   };
 
   // create array from quantity
-  const quantityArray = Array.from({ length: quantityClone }, (_, index) => index + 1);
-
+  const quantityArray = Array.from(
+    { length: quantityClone },
+    (_, index) => index + 1
+  );
 
   const [cloneCampaigns, setCloneCampaigns] = useState<any[]>([]);
 
   const handleAddCampaign = () => {
+    // Campaign
     const stt = cloneCampaigns.length + 1;
-    const defaultCampaign = {
-      name: "S|097||AND|BP|405||2024-04-22||ID|Copy Campaign " + stt,
-    };
-    setCloneCampaigns((campaigns) => [...campaigns, defaultCampaign]);
-  }
+    const newCampaign = parseCampaign(
+      fbCampaign,
+      {
+        nameObj: { note: "- Copy " + stt },
+        objective: fbCampaign.objective,
+        special_ad_categories: fbCampaign.special_ad_categories,
+        status: "PAUSED",
+      },
+      fbAdsets, fbAds,
+    );
+
+    setCloneCampaigns((campaigns) => [...campaigns, newCampaign]);
+  };
+
+  const handleRemoveCampaign = () => {
+    setCloneCampaigns((campaigns) => campaigns.slice(0, -1));
+  };
+
+  const handleCopyNow = async () => {
+    await doCopyCampaigns({ cloneCampaigns });
+  };
+
+  console.log(cloneCampaigns);
+
+  const totalCampaigns = cloneCampaigns.length;
+  const totalAdsets = cloneCampaigns.reduce(
+    (total, campaign) => total + campaign.adsets.length,
+    0
+  );
+  const totalAds = cloneCampaigns.reduce(
+    (total, campaign) =>
+      total +
+      campaign.adsets.reduce(
+        (totalAdset: number, adset: any) => totalAdset + adset.ads.length,
+        0
+      ),
+    0
+  );
 
   return (
     <div className="p-6 max-w-6xl mx-auto space-y-6">
@@ -128,11 +179,19 @@ export const Clone = ({
             <div className="space-y-2">
               <div className="flex justify-between">
                 <span>Reach</span>
-                <span>{formatNumberWithThousandSeparator(fbCampaign.insights?.reach)}</span>
+                <span>
+                  {formatNumberWithThousandSeparator(
+                    fbCampaign.insights?.reach
+                  )}
+                </span>
               </div>
               <div className="flex justify-between">
                 <span>Impression</span>
-                <span>{formatNumberWithThousandSeparator(fbCampaign.insights?.impressions)}</span>
+                <span>
+                  {formatNumberWithThousandSeparator(
+                    fbCampaign.insights?.impressions
+                  )}
+                </span>
               </div>
               <div className="flex justify-between">
                 <span>Cost per result</span>
@@ -154,13 +213,20 @@ export const Clone = ({
           <p className="text-sm text-gray-500">Configuration to copy</p>
         </div>
         <div className="flex items-center gap-4">
-          <Select defaultValue={adAccountIdClone} onValueChange={handleAccountChange}>
+          <Select
+            defaultValue={adAccountIdClone}
+            onValueChange={handleAccountChange}
+          >
             <SelectTrigger className="w-[300px]">
               <SelectValue placeholder="" />
             </SelectTrigger>
             <SelectContent>
               {userInfo.manageAdAccounts?.map((adAccount) => (
-                <SelectItem disabled={campaign.adAccountId!=adAccount.id} key={adAccount.id} value={adAccount.id}>
+                <SelectItem
+                  disabled={campaign.adAccountId != adAccount.id}
+                  key={adAccount.id}
+                  value={adAccount.id}
+                >
                   {adAccount.name} ({adAccount.id})
                 </SelectItem>
               ))}
@@ -177,122 +243,42 @@ export const Clone = ({
       {/* Clones Section */}
       <div className="space-y-6">
         {/* Clone Cards */}
-        {cloneCampaigns.map((camp,indx) => (
-          <Card key={`camp-${indx}`} className="mb-4">
+        {cloneCampaigns.map((camp: any, indx: number) => (
+          <Card key={`camp-${indx}`} className="mb-4 relative">
+            <Button onClick={handleRemoveCampaign} variant={"ghost"} className="absolute right-0"><TrashIcon/></Button>
             <CardHeader className="pb-2 ">
               <h3 className="font-bold flex flex-row items-center gap-2">
                 {camp.name}
               </h3>
             </CardHeader>
             <CardContent>
-              <div className="space-y-4XXXX">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <LayoutGridIcon className="w-6 h-6" />
-                    <span>Banner bản chơi ingame remake video</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Select defaultValue="brazil">
-                      <SelectTrigger className="w-[120px]">
-                        <SelectValue placeholder="Brazil" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="brazil">Brazil</SelectItem>
-                        <SelectItem value="singapore">Singapore</SelectItem>
-                      </SelectContent>
-                    </Select>
-                    <Select defaultValue="football">
-                      <SelectTrigger className="w-[140px]">
-                        <SelectValue placeholder="BR - Football" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="football">BR - Football</SelectItem>
-                        <SelectItem value="automotive">
-                          BR - Automotive
-                        </SelectItem>
-                      </SelectContent>
-                    </Select>
-                    <Button variant="outline" size="sm">
-                      Daily Budget: 35$
-                    </Button>
-                    <Button variant="ghost" size="sm">
-                      <ChevronDown className="w-4 h-4" />
-                    </Button>
-                  </div>
-                </div>
-                <div className="ms-3 flex flex-col gap-2">
-                  <div className="flex items-center gap-2">
-                    {/* <ImageIcon className="w-6 h-6" /> */}
-                    <Image
-                      className="rounded-md"
-                      src="/assets/images/temp/ad_1.png"
-                      alt="ZPS logo"
-                      width={30}
-                      height={30}
-                      priority
-                    />
-                    <span>Bàn chơi ngang</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    {/* <ImageIcon className="w-6 h-6" /> */}
-                    <Image
-                      className="rounded-md"
-                      src="/assets/images/temp/ad_2.png"
-                      alt="ZPS logo"
-                      width={30}
-                      height={30}
-                      priority
-                    />
-                    <span>Bàn chơi dọc</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    {/* <ImageIcon className="w-6 h-6" /> */}
-                    <Image
-                      className="rounded-md"
-                      src="/assets/images/temp/ad_3.png"
-                      alt="ZPS logo"
-                      width={30}
-                      height={30}
-                      priority
-                    />
-                    <span>Bàn chơi năm mới 1</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    {/* <ImageIcon className="w-6 h-6" /> */}
-                    <Image
-                      className="rounded-md"
-                      src="/assets/images/temp/ad_4.png"
-                      alt="ZPS logo"
-                      width={30}
-                      height={30}
-                      priority
-                    />
-                    <span>Bàn chơi năm mới 2</span>
-                  </div>
-                </div>
-              </div>
+              {camp.adsets.map((adset: any, indx2: number) => (
+                <Adset key={`adset-${indx}-${indx2}`} adset={adset} />
+              ))}
             </CardContent>
           </Card>
         ))}
 
         {/* Summary */}
-        {cloneCampaigns.length>0 && <div className="flex justify-between items-center mt-8">
-          <div className="grid grid-cols-3 gap-8">
-            <div className="text-center">
-              <div className="font-medium">Campaigns</div>
-              <div className="text-2xl">{cloneCampaigns.length}</div>
+        {cloneCampaigns.length > 0 && (
+          <div className="flex justify-between items-center mt-8">
+            <div className="grid grid-cols-3 gap-8">
+              <div className="text-center">
+                <div className="font-medium">Campaigns</div>
+                <div className="text-2xl">{totalCampaigns}</div>
+              </div>
+              <div className="text-center">
+                <div className="font-medium">Ad sets</div>
+                <div className="text-2xl">{totalAdsets}</div>
+              </div>
+              <div className="text-center">
+                <div className="font-medium">Ads</div>
+                <div className="text-2xl">{totalAds}</div>
+              </div>
             </div>
-            <div className="text-center">
-              <div className="font-medium">Ad sets</div>
-              <div className="text-2xl">4</div>
-            </div>
-            <div className="text-center">
-              <div className="font-medium">Ads</div>
-              <div className="text-2xl">18</div>
-            </div>
+            <Button onClick={handleCopyNow} className="bg-blue-700 text-white">Copy now</Button>
           </div>
-          <Button className="bg-blue-700 text-white">Copy now</Button>
-        </div>}
+        )}
       </div>
     </div>
   );

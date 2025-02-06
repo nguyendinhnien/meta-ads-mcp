@@ -6,8 +6,8 @@ import { useRouter } from "next/navigation";
 import { CampaignConfig } from "@/lib/types";
 
 import {
-  getListCampaignsByIdApi, doSyncCampaignApi, getCampaignByCampaignIdApi,
-  getFbCampaignApi, getFbListAdsetsApi, getFbListAdsApi
+  getListCampaignsByIdApi, getCampaignByCampaignIdApi, getFbCampaignApi, getFbListAdsetsApi, getFbListAdsApi,
+  doSyncCampaignApi, doCopyCampaignApi
 } from "@/lib/api";
 import { formatCampaign } from "@/lib/utils";
 
@@ -134,6 +134,25 @@ export const useApiCampaign = () => {
       setIsLoading(false);
     }
   };
+  const doCopyCampaigns = async ({cloneCampaigns}:{cloneCampaigns: any}) => {
+    setIsLoading(true);
+    try {
+      const response = await doCopyCampaignApi({cloneCampaigns});
+      if (response.result !="success") {
+        throw new Error(response.errorMessage);
+      }
+      return {
+        stats: response.stats,
+      };
+    } catch (error) {
+      setIsError(true);
+      console.error("Error fetch:", error);
+      return {};
+      // toast.error("Failed to fetch");
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
-  return { isLoading, isError, getListCampaigns, doSyncCampaign, getCampaign, getFbCampaign, getFbListAdsets, getFbListAds };
+  return { isLoading, isError, getListCampaigns, getCampaign, getFbCampaign, getFbListAdsets, getFbListAds, doSyncCampaign, doCopyCampaigns, };
 };

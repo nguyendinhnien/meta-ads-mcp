@@ -198,3 +198,25 @@ export async function doSyncCampaignApi({adId}:{adId:string}) {
   }
 
 }
+export async function doCopyCampaignApi({cloneCampaigns}:{cloneCampaigns:any}) {
+
+  const url = generateBaseApiUrl()+"/v1/campaigns/copy-queue/";
+  const fields = {
+    campaigns: cloneCampaigns,
+  };
+
+  try {
+    const response = await axiosInstance.post(url, fields, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("signInApi Error:", error);
+    throw error;
+  }
+
+}
