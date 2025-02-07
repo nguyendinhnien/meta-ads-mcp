@@ -16,7 +16,6 @@ import {Ad} from "@/components/layout/pages/campaign-clone/ad";
 import Image from "next/image";
 
 export const Adset = ({ adset }: { adset: any }) => {
-  console.log(adset);
 
   return (
     <div className="mb-4">

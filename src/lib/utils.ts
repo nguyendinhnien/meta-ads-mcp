@@ -190,18 +190,146 @@ export const parseCampaign = (
     status: overwriteCampaign.status,
     special_ad_categories: overwriteCampaign.special_ad_categories,
     adsets,
+    storeAppInfo: null,
   };
 
   return campaignDefault;
 };
 
 export const convertCampaignToFacebookPayload = (campaign: any): any => {
+
+  const storeAppInfo = campaign.storeAppInfo ?? null;
+  /* const storeAppInfo = {
+    id: "1455621764764715",
+    url: "http://play.google.com/store/apps/details?id=gsn.game.cacheta",
+  }; */
+
+  console.log(campaign.adsets);
+  const adsets = campaign.adsets.map((adset:any) => {
+    return convertAdsetToFacebookPayload(adset,storeAppInfo);
+  });
+
+  const creatives = campaign.adsets.reduce((acc: any, adset: any) => {
+    const ads = adset.ads.map((ad: any) => ad.creative);
+    return [...acc, ...ads];
+  }, []);
+
+  const newCreatives = creatives.map((creative: any) => {
+    return convertCreativeToFacebookPayload(creative, storeAppInfo);
+  });
+
   const payload = {
     name: campaign.name,
     objective: campaign.objective,
     status: campaign.status,
     special_ad_categories: campaign.special_ad_categories,
+    adsets,
+    creatives: newCreatives,
   };
+
+  return payload;
+};
+export const convertAdsetToFacebookPayload = (adset: any, storeAppInfo:any): any => {
+
+  const ads = adset.ads.map(convertAdToFacebookPayload);
+
+  const promoted_object = storeAppInfo ? {
+    application_id: storeAppInfo.id,
+    object_store_url: storeAppInfo.url,
+  } : adset.promoted_object;
+
+  const payload = {
+    campaign_id: adset.campaign_id,
+    name: adset.name, // TODO: allow change
+    // start_time is epoch time now
+    start_time: Math.floor(Date.now() / 1000),
+    daily_budget: adset.daily_budget, // TODO: allow change
+    bid_strategy: adset.bid_strategy,
+    billing_event: adset.billing_event,
+    optimization_goal: adset.optimization_goal,
+    targeting: adset.targeting, // TODO: allow change target platform iOS/Android
+    promoted_object: promoted_object,
+    attribution_spec: adset.attribution_spec,
+    status: "PAUSED",
+    ads,
+  };
+
+  return payload;
+};
+
+export const convertAdToFacebookPayload = (ad: any): any => {
+
+  const payload = {
+    adset_id: ad.adset_id,
+    name: ad.name, // TODO: allow change
+    creative: {
+        creative_id: ad.creative.id, // TODO: replace with new creative id
+    },
+    status: "PAUSED",
+  };
+
+  return payload;
+};
+export const convertCreativeToFacebookPayload = (creative: any, storeAppInfo:any): any => {
+
+  const payload = {
+    name: creative.name,
+    object_story_spec: creative.object_story_spec,
+    asset_feed_spec: convertAssetFeedSpecToFacebookPayload(creative.asset_feed_spec, storeAppInfo), // TODO: change link_urls.website_url to store link iOS/Android
+  };
+
+  return payload;
+};
+export const convertAssetFeedSpecToFacebookPayload = (asset_feed_spec: any, storeAppInfo: any): any => {
+  type PayloadType = {
+    ad_formats: any;
+    call_to_action_types: any;
+    descriptions: any;
+    link_urls: any;
+    titles: any;
+    bodies: any;
+    asset_customization_rules: any;
+    optimization_type: any;
+    images?: any[];
+    videos?: any[];
+  };
+
+  const link_urls = storeAppInfo ? asset_feed_spec.link_urls.map((link: any) => {
+    const newLink = {
+      ...link,
+      website_url: storeAppInfo.url,
+    };
+    return newLink;
+  }) : asset_feed_spec.link_urls;
+
+  let payload: PayloadType = {
+    ad_formats: asset_feed_spec.ad_formats,
+    call_to_action_types: asset_feed_spec.call_to_action_types,
+    descriptions: asset_feed_spec.descriptions,
+    link_urls: link_urls,
+    titles: asset_feed_spec.titles,
+    bodies: asset_feed_spec.bodies,
+    asset_customization_rules: asset_feed_spec.asset_customization_rules,
+    optimization_type: asset_feed_spec.optimization_type,
+  };
+
+  if (asset_feed_spec.images) {
+    payload.images = asset_feed_spec.images;
+  } else if (asset_feed_spec.videos) {
+    payload.videos = asset_feed_spec.videos;
+  }
+
+  // Remove all key name id from any objects in payload
+  const removeId = (obj: any) => {
+    for (let key in obj) {
+      if (key === "id") {
+        delete obj[key];
+      } else if (typeof obj[key] === "object") {
+        removeId(obj[key]);
+      }
+    }
+  };
+  removeId(payload);
 
   return payload;
 };
@@ -238,3 +366,4 @@ const formatNameCampaign = (parts: string[]) => {
 
   return obj as NameCampaignConfig;
 };
+

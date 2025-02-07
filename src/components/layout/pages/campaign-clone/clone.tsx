@@ -11,10 +11,23 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { ChevronDown, Edit, LayoutGridIcon, TrashIcon } from "lucide-react";
+import { ChevronDown, Edit, LayoutGridIcon, TrashIcon, EditIcon } from "lucide-react";
 import Image from "next/image";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+
 import { CampaignConfig, UserConfig } from "@/lib/types";
 import { Adset } from "@/components/layout/pages/campaign-clone/adset";
+import { UpdateCampaign } from "./update-campaign";
 import { useApiCampaign } from "@/lib/hooks/use-api-campaign";
 
 import {
@@ -38,10 +51,7 @@ export const Clone = ({
   fbAds: any;
 }) => {
   const { keys, setKeys } = useKeys();
-  const {
-    isLoading,
-    doCopyCampaigns,
-  } = useApiCampaign();
+  const { isLoading, doCopyCampaigns } = useApiCampaign();
 
   const [adAccountIdClone, setAdAccountIdClone] = useState(
     campaign.adAccountId
@@ -49,21 +59,6 @@ export const Clone = ({
   const handleAccountChange = (value: string) => {
     setAdAccountIdClone(value);
   };
-  const [quantity, setQuantity] = useState(0);
-  const handleQuantityChange = (e: any) => {
-    e.preventDefault();
-    setQuantity(e.target.value);
-  };
-  const [quantityClone, setQuantityClone] = useState(0);
-  const handleUpdateQuantity = () => {
-    setQuantityClone(quantity);
-  };
-
-  // create array from quantity
-  const quantityArray = Array.from(
-    { length: quantityClone },
-    (_, index) => index + 1
-  );
 
   const [cloneCampaigns, setCloneCampaigns] = useState<any[]>([]);
 
@@ -78,7 +73,8 @@ export const Clone = ({
         special_ad_categories: fbCampaign.special_ad_categories,
         status: "PAUSED",
       },
-      fbAdsets, fbAds,
+      fbAdsets,
+      fbAds
     );
 
     setCloneCampaigns((campaigns) => [...campaigns, newCampaign]);
@@ -91,8 +87,6 @@ export const Clone = ({
   const handleCopyNow = async () => {
     await doCopyCampaigns({ cloneCampaigns });
   };
-
-  console.log(cloneCampaigns);
 
   const totalCampaigns = cloneCampaigns.length;
   const totalAdsets = cloneCampaigns.reduce(
@@ -108,6 +102,19 @@ export const Clone = ({
       ),
     0
   );
+
+  const handleUpdateCampaign = (campaign: any) => {
+    setCloneCampaigns((campaigns) => {
+      const index = campaigns.findIndex((c) => c.id === campaign.id);
+      if (index === -1) return campaigns;
+
+      return [
+        ...campaigns.slice(0, index),
+        campaign,
+        ...campaigns.slice(index + 1),
+      ];
+    });
+  };
 
   return (
     <div className="p-6 max-w-6xl mx-auto space-y-6">
@@ -245,11 +252,21 @@ export const Clone = ({
         {/* Clone Cards */}
         {cloneCampaigns.map((camp: any, indx: number) => (
           <Card key={`camp-${indx}`} className="mb-4 relative">
-            <Button onClick={handleRemoveCampaign} variant={"ghost"} className="absolute right-0"><TrashIcon/></Button>
-            <CardHeader className="pb-2 ">
+            <CardHeader className="pb-3 flex flex-row justify-between items-center">
               <h3 className="font-bold flex flex-row items-center gap-2">
                 {camp.name}
               </h3>
+              <div className="flex items-center gap-2">
+                <UpdateCampaign campaign={camp} handleUpdateCampaign={handleUpdateCampaign} />
+
+                <Button
+                  onClick={handleRemoveCampaign}
+                  variant="outline"
+                  // className="absolute right-0"
+                >
+                  <TrashIcon />
+                </Button>
+              </div>
             </CardHeader>
             <CardContent>
               {camp.adsets.map((adset: any, indx2: number) => (
@@ -276,7 +293,26 @@ export const Clone = ({
                 <div className="text-2xl">{totalAds}</div>
               </div>
             </div>
-            <Button onClick={handleCopyNow} className="bg-blue-700 text-white">Copy now</Button>
+
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button className="bg-blue-700 text-white">Copy now</Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    This action cannot be undone.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogAction onClick={handleCopyNow}>
+                    Copy now
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
           </div>
         )}
       </div>

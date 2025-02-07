@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { useCookies } from "react-cookie";
 import { useRouter } from "next/navigation";
 import { CampaignConfig } from "@/lib/types";
+import {convertCampaignToFacebookPayload} from "@/lib/utils";
 
 import {
   getListCampaignsByIdApi, getCampaignByCampaignIdApi, getFbCampaignApi, getFbListAdsetsApi, getFbListAdsApi,
@@ -136,7 +137,22 @@ export const useApiCampaign = () => {
   };
   const doCopyCampaigns = async ({cloneCampaigns}:{cloneCampaigns: any}) => {
     setIsLoading(true);
-    try {
+
+    // Clone Image
+
+    // Reformat campaign
+    const campaignsFormatted = cloneCampaigns.map((campaign: any) => {
+      const newCampaign = convertCampaignToFacebookPayload(campaign);
+      return newCampaign;
+    });
+
+    console.log(campaignsFormatted);
+
+    // Start create queue for each campaign
+
+
+
+    /* try {
       const response = await doCopyCampaignApi({cloneCampaigns});
       if (response.result !="success") {
         throw new Error(response.errorMessage);
@@ -151,7 +167,7 @@ export const useApiCampaign = () => {
       // toast.error("Failed to fetch");
     } finally {
       setIsLoading(false);
-    }
+    } */
   };
 
   return { isLoading, isError, getListCampaigns, getCampaign, getFbCampaign, getFbListAdsets, getFbListAds, doSyncCampaign, doCopyCampaigns, };

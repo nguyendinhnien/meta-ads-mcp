@@ -58,7 +58,6 @@ export const ListCampaigns = () => {
   const [activeId, setActiveId] = useState<number | null>(null);
 
   const handleClone = (campaignCode: string) => {
-    console.log("Clone");
     router.push(`/fb/campaign-clone/?campaignCode=${campaignCode}`);
   };
   const handleViewFacebook = (campaign_platform_id: string) => {

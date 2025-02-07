@@ -15,7 +15,6 @@ import { Button } from "@/components/ui/button";
 import Image from "next/image";
 
 export const Ad = ({ ad }: { ad: any }) => {
-  console.log(ad);
   return (
     <div className="flex items-center gap-2">
       <Image
