@@ -34,6 +34,7 @@ function BoardComponent() {
     getFbCampaign,
     getFbListAdsets,
     getFbListAds,
+    getFbAudiences,
   } = useApiCampaign();
   const { keys } = useKeys();
   const searchParams = useSearchParams();
@@ -67,10 +68,12 @@ function BoardComponent() {
   const [fbCampaign, setFbCampaign] = useState<Record<string, any>>({});
   const [fbAdsets, setFbAdsets] = useState<Record<string, any>>({});
   const [fbAds, setFbAds] = useState<Record<string, any>>({});
+  const [fbAudiences, setFbAudiences] = useState<Record<string, any>>({});
 
   useEffect(() => {
     if (!campaignCode || !userInfo) return;
     const fetchCampaignAndGatherData = async () => {
+
       const campaignData = await getCampaign({
         campaignCode,
       });
@@ -115,9 +118,21 @@ function BoardComponent() {
       setFbAds(fbAdsData);
       setGatherValue((val) => val + 25);
 
+
+      // Get audiences
+      const fbAudiencesResponse = await getFbAudiences({
+        adAccountId,
+      });
+      const fbAudiencesData = fbAudiencesResponse?.custom_audiences ?? null;
+      setFbAudiences(fbAudiencesData);
+
+
       setTimeout(() => {
         setGatherValue(101);
       }, 1000);
+
+
+
 
       // Stats
       interface AdSet {
@@ -167,6 +182,7 @@ function BoardComponent() {
             fbCampaign={fbCampaign}
             fbAdsets={fbAdsets}
             fbAds={fbAds}
+            fbAudiences={fbAudiences}
           />
         )}
       </>

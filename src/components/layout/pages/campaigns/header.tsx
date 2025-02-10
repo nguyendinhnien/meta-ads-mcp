@@ -138,7 +138,12 @@ export const Header = () => {
   const userInfo = keys.userInfo;
   const adAccounts = userInfo?.manageAdAccounts;
 
+
   const defaultAdId = adAccounts?.[0].id ?? "";
+
+  if (!userInfo || !adAccounts || !adId) {
+    return null;
+  }
 
   return (
     <header className="flex shrink-0 mt-2 items-centerX items-start gap-2 flex-col">
@@ -190,7 +195,7 @@ export const Header = () => {
           onValueChange={handleChangeAdAccount}
         >
           <SelectTrigger className="w-[250px]">
-            <SelectValue placeholder="" />
+            <SelectValue placeholder={adId ?? defaultAdId} />
           </SelectTrigger>
           <SelectContent>
             {adAccounts?.map((adAccount) => (

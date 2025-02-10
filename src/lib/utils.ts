@@ -5,6 +5,8 @@ import {
   UserConfig,
   AdAccountConfig,
   NameCampaignConfig,
+  AppConfig,
+  CountryConfig
 } from "@/lib/types";
 import axiosInstance from "@/lib/axios-instance";
 
@@ -36,6 +38,31 @@ export const formatUser = (data: any) => {
   };
 
   return obj as UserConfig;
+};
+
+export const formatApp = (data: any) => {
+  if (!data.application_id) {
+    return null;
+  }
+  let obj = {
+    platform: data.platform,
+    name: data.name,
+    applicationId: data.application_id,
+    storeUrl: data.store_url,
+  };
+
+  return obj as AppConfig;
+};
+export const formatCountry = (data: any) => {
+  if (!data.country_code) {
+    return null;
+  }
+  let obj = {
+    code: data.country_code,
+    name: data.name_country,
+  };
+
+  return obj as CountryConfig;
 };
 
 export const formatCampaign = (data: any) => {
@@ -164,7 +191,9 @@ export const parseCampaign = (
   fbCampaign: any,
   overwriteCampaign: any,
   fbAdsets: any,
-  fbAds: any
+  fbAds: any,
+  apps: any,
+  countries: any,
 ): any => {
   const nameParts = fbCampaign.name.split("|");
   const nameFormatted = formatNameCampaign(nameParts);
@@ -182,6 +211,12 @@ export const parseCampaign = (
     };
     return formatAdset(newAdset);
   });
+  // find promoted_object in first adsets
+  const firstAppInAdsets = adsets[0]?.promoted_object ?? {};
+  const appInfo = apps?.find((app: any) => app.applicationId === firstAppInAdsets.application_id);
+  // Find country in first adsets
+  // const firstCountryInAdsets = adsets[0]?.targeting?.geo_locations?.countries[0] ?? "";
+  const firstCountry = countries?.find((country: any) => country.code === nameFormatted.country.toLocaleLowerCase()) ?? {};
 
   const campaignDefault = {
     nameObj,
@@ -190,7 +225,8 @@ export const parseCampaign = (
     status: overwriteCampaign.status,
     special_ad_categories: overwriteCampaign.special_ad_categories,
     adsets,
-    storeAppInfo: null,
+    storeAppInfo: appInfo,
+    country: firstCountry
   };
 
   return campaignDefault;
@@ -198,15 +234,8 @@ export const parseCampaign = (
 
 export const convertCampaignToFacebookPayload = (campaign: any): any => {
 
-  const storeAppInfo = campaign.storeAppInfo ?? null;
-  /* const storeAppInfo = {
-    id: "1455621764764715",
-    url: "http://play.google.com/store/apps/details?id=gsn.game.cacheta",
-  }; */
-
-  console.log(campaign.adsets);
   const adsets = campaign.adsets.map((adset:any) => {
-    return convertAdsetToFacebookPayload(adset,storeAppInfo);
+    return convertAdsetToFacebookPayload(adset,campaign);
   });
 
   const creatives = campaign.adsets.reduce((acc: any, adset: any) => {
@@ -215,7 +244,7 @@ export const convertCampaignToFacebookPayload = (campaign: any): any => {
   }, []);
 
   const newCreatives = creatives.map((creative: any) => {
-    return convertCreativeToFacebookPayload(creative, storeAppInfo);
+    return convertCreativeToFacebookPayload(creative, campaign);
   });
 
   const payload = {
@@ -227,60 +256,77 @@ export const convertCampaignToFacebookPayload = (campaign: any): any => {
     creatives: newCreatives,
   };
 
+  removeId(payload);
+
   return payload;
 };
-export const convertAdsetToFacebookPayload = (adset: any, storeAppInfo:any): any => {
+export const convertAdsetToFacebookPayload = (adset: any, campaign:any): any => {
 
   const ads = adset.ads.map(convertAdToFacebookPayload);
 
-  const promoted_object = storeAppInfo ? {
-    application_id: storeAppInfo.id,
-    object_store_url: storeAppInfo.url,
+  const promoted_object = campaign.storeAppInfo ? {
+    application_id: campaign.storeAppInfo.applicationId,
+    object_store_url: campaign.storeAppInfo.storeUrl,
   } : adset.promoted_object;
 
   const payload = {
-    campaign_id: adset.campaign_id,
-    name: adset.name, // TODO: allow change
+    // campaign_id
+    name: adset.name,
     // start_time is epoch time now
     start_time: Math.floor(Date.now() / 1000),
-    daily_budget: adset.daily_budget, // TODO: allow change
+    daily_budget: adset.daily_budget,
     bid_strategy: adset.bid_strategy,
     billing_event: adset.billing_event,
     optimization_goal: adset.optimization_goal,
-    targeting: adset.targeting, // TODO: allow change target platform iOS/Android
+    targeting: convertTargetingToFacebookPayload(adset.targeting,campaign),
     promoted_object: promoted_object,
     attribution_spec: adset.attribution_spec,
-    status: "PAUSED",
+    status: "ACTIVE",
     ads,
   };
 
   return payload;
 };
+export const convertTargetingToFacebookPayload = (targeting: any, campaign: any): any => {
+
+  const newTargeting = {
+    ...targeting,
+    user_os: campaign.platform === "iOS" ? ["iOS"] : ["Android"],
+    geo_locations: {
+      ...targeting.geo_locations,
+      countries: [campaign.country.code.toUpperCase()],
+    },
+  }
+  delete newTargeting.user_device;
+
+  return newTargeting;
+}
 
 export const convertAdToFacebookPayload = (ad: any): any => {
 
   const payload = {
-    adset_id: ad.adset_id,
+    // adset_id
     name: ad.name, // TODO: allow change
     creative: {
         creative_id: ad.creative.id, // TODO: replace with new creative id
     },
-    status: "PAUSED",
+    status: "ACTIVE",
   };
 
   return payload;
 };
-export const convertCreativeToFacebookPayload = (creative: any, storeAppInfo:any): any => {
+export const convertCreativeToFacebookPayload = (creative: any, campaign:any): any => {
 
   const payload = {
+    id: creative.id,
     name: creative.name,
     object_story_spec: creative.object_story_spec,
-    asset_feed_spec: convertAssetFeedSpecToFacebookPayload(creative.asset_feed_spec, storeAppInfo), // TODO: change link_urls.website_url to store link iOS/Android
+    asset_feed_spec: convertAssetFeedSpecToFacebookPayload(creative.asset_feed_spec, campaign), // TODO: change link_urls.website_url to store link iOS/Android
   };
 
   return payload;
 };
-export const convertAssetFeedSpecToFacebookPayload = (asset_feed_spec: any, storeAppInfo: any): any => {
+export const convertAssetFeedSpecToFacebookPayload = (asset_feed_spec: any, campaign: any): any => {
   type PayloadType = {
     ad_formats: any;
     call_to_action_types: any;
@@ -294,10 +340,10 @@ export const convertAssetFeedSpecToFacebookPayload = (asset_feed_spec: any, stor
     videos?: any[];
   };
 
-  const link_urls = storeAppInfo ? asset_feed_spec.link_urls.map((link: any) => {
+  const link_urls = campaign.storeAppInfo ? asset_feed_spec.link_urls.map((link: any) => {
     const newLink = {
       ...link,
-      website_url: storeAppInfo.url,
+      website_url: campaign.storeAppInfo.storeUrl,
     };
     return newLink;
   }) : asset_feed_spec.link_urls;
@@ -319,19 +365,22 @@ export const convertAssetFeedSpecToFacebookPayload = (asset_feed_spec: any, stor
     payload.videos = asset_feed_spec.videos;
   }
 
-  // Remove all key name id from any objects in payload
-  const removeId = (obj: any) => {
-    for (let key in obj) {
-      if (key === "id") {
-        delete obj[key];
-      } else if (typeof obj[key] === "object") {
+
+  return payload;
+};
+
+
+// Remove all key name id from any objects in payload
+const removeId = (obj: any) => {
+  for (let key in obj) {
+    if (key === "id") {
+      delete obj[key];
+    } else if (typeof obj[key] === "object") {
+      if (key != "custom_audiences" && key != "creatives") {
         removeId(obj[key]);
       }
     }
-  };
-  removeId(payload);
-
-  return payload;
+  }
 };
 
 const formatAdset = (fbAdset: any): any => {
@@ -339,6 +388,13 @@ const formatAdset = (fbAdset: any): any => {
     ...fbAdset,
     ads: fbAdset.ads.map((ad: any) => formatAd(ad)),
   };
+
+  /* delete newAdset.campaign;
+  delete newAdset.campaign_id;
+  delete newAdset.id;
+  delete newAdset.created_time;
+  delete newAdset.budget_remaining; */
+
   return newAdset;
 };
 const formatAd = (fbAd: any): any => {

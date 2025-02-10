@@ -55,3 +55,14 @@ export type NameCampaignConfig = {
   isAppsflyer: string;
   note: string;
 };
+
+export type AppConfig = {
+  platform: string;
+  name: string;
+  applicationId: string;
+  storeUrl: string;
+};
+export type CountryConfig = {
+  code: string;
+  name: string;
+};

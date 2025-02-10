@@ -11,7 +11,7 @@ export default function RootLayout({
 }>) {
   const { keys } = useKeys();
   const router = useRouter();
-  const { getUserInfo } = useApiAuthentication();
+  const { getUserInfo, getGeneralData } = useApiAuthentication();
 
   useEffect(() => {
     // Redirect if not authenticated
@@ -23,10 +23,13 @@ export default function RootLayout({
   }, [router, keys]);
 
   useEffect(() => {
-    const fetchUserInfo = async () => {
-      await getUserInfo();
+    const fetchInfo = async () => {
+      const userInfo = await getUserInfo();
+      if (!userInfo) {
+        router.push("/login");
+      }
     };
-    fetchUserInfo();
+    fetchInfo();
 
   }, []);
 

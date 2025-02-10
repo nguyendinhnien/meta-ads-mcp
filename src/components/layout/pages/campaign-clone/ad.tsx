@@ -25,7 +25,7 @@ export const Ad = ({ ad }: { ad: any }) => {
         height={30}
         priority
       />
-      <span>{ad.name}</span>
+      <small>{ad.name}</small>
     </div>
   );
 };

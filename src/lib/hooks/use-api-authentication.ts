@@ -6,9 +6,9 @@ import { useCookies } from 'react-cookie';
 import { useRouter } from 'next/navigation'
 import { useKeys } from "@/providers/keys-provider";
 import jwt from "jsonwebtoken";
-import {formatUser} from "@/lib/utils";
+import {formatUser, formatApp, formatCountry} from "@/lib/utils";
 
-import {signInApi,getUserInfoApi } from "@/lib/api";
+import {signInApi,getUserInfoApi,getGeneralDataApi } from "@/lib/api";
 import { UserConfig } from "../types";
 
 export const useApiAuthentication = () => {
@@ -85,7 +85,44 @@ export const useApiAuthentication = () => {
             permission: user.permission,
             manageAdAccounts: user.manage_ad_accounts,
           };
-          setKeys((prevKeys) => ({ ...prevKeys, userInfo: formatUser(u) || undefined }));
+
+          // Get Data
+          const res = await getGeneralDataApi();
+          setKeys((prevKeys) => ({ ...prevKeys, userInfo: formatUser(u) || undefined, apps: res.apps.map(formatApp) || undefined , countries: res.countries.map(formatCountry) || undefined }));
+
+          return formatUser(u);
+        } else {
+          return { result: "fail", errorMessage: "Unknown error" };
+        }
+
+      } else {
+        if (res.error) {
+          toast.error(res.error.description);
+          return null;
+        }
+      }
+      return { result: "success", errorMessage: "" };
+    } catch (error: unknown) {
+      if (error instanceof Error) {
+        console.error('Error fetching data:', error.message);
+      } else {
+        console.error('Unknown error occurred');
+      }
+      toast.error("Failed to fetch");
+      return { result: "error", errorMessage: "Failed to fetch" };
+    } finally {
+    }
+  };
+  const getGeneralData = async () => {
+
+    try {
+      const res = await getGeneralDataApi();
+
+      // Get sid
+      if (res.result =="success") {
+        const apps = res.apps;
+        if (apps)  {
+          setKeys((prevKeys) => ({ ...prevKeys, apps: apps.map(formatApp) || undefined }));
         }
 
       } else {
@@ -134,5 +171,5 @@ export const useApiAuthentication = () => {
     setKeys(keys);
   };
 
-  return { isLoading, isError, signIn, signInWithSocial, getUserInfo, signOut };
+  return { isLoading, isError, signIn, signInWithSocial, getUserInfo, signOut, getGeneralData };
 };

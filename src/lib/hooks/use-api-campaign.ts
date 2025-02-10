@@ -7,7 +7,7 @@ import { CampaignConfig } from "@/lib/types";
 import {convertCampaignToFacebookPayload} from "@/lib/utils";
 
 import {
-  getListCampaignsByIdApi, getCampaignByCampaignIdApi, getFbCampaignApi, getFbListAdsetsApi, getFbListAdsApi,
+  getListCampaignsByIdApi, getCampaignByCampaignIdApi, getFbCampaignApi, getFbListAdsetsApi, getFbListAdsApi, getFbAudiencesApi,
   doSyncCampaignApi, doCopyCampaignApi
 } from "@/lib/api";
 import { formatCampaign } from "@/lib/utils";
@@ -116,6 +116,25 @@ export const useApiCampaign = () => {
       setIsLoading(false);
     }
   };
+  const getFbAudiences = async ({adAccountId}:{adAccountId: string;}) => {
+    setIsLoading(true);
+    try {
+      const response = await getFbAudiencesApi({adAccountId});
+      if (response.result !="success") {
+        throw new Error(response.errorMessage);
+      }
+      return {
+        custom_audiences: response.custom_audiences,
+      };
+    } catch (error) {
+      setIsError(true);
+      console.error("Error fetch:", error);
+      return {};
+      // toast.error("Failed to fetch");
+    } finally {
+      setIsLoading(false);
+    }
+  };
   const doSyncCampaign = async ({adId}:{adId: string}) => {
     setIsLoading(true);
     try {
@@ -170,5 +189,5 @@ export const useApiCampaign = () => {
     } */
   };
 
-  return { isLoading, isError, getListCampaigns, getCampaign, getFbCampaign, getFbListAdsets, getFbListAds, doSyncCampaign, doCopyCampaigns, };
+  return { isLoading, isError, getListCampaigns, getCampaign, getFbCampaign, getFbListAdsets, getFbListAds, getFbAudiences, doSyncCampaign, doCopyCampaigns, };
 };

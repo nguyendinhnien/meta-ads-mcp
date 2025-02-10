@@ -35,7 +35,7 @@ function MainComponent() {
     const url = new URL(window.location.href);
     url.searchParams.set("adId", defaultId);
     window.history.pushState({}, "", url.toString());
-  }, [adId]);
+  }, [adId, defaultId]);
 
   const [inited, setInited] = useState(false);
   useEffect(() => {

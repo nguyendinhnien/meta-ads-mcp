@@ -58,6 +58,34 @@ export async function getUserInfoApi() {
     // throw error;
   }
 }
+export async function getGeneralDataApi() {
+
+  // version default v1
+  const url = generateBaseApiUrl() + `/v1/general/data`;
+  const query = qs.stringify({});
+
+  try {
+    if (!url) {
+      throw new Error("Invalid URL");
+    }
+    const response = await axiosInstance.get(`${url}?${query}`, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+
+    if (axios.isAxiosError(error) && error.response) {
+      return error.response.data;
+    }
+    throw error;
+    // throw error;
+  }
+}
 
 
 export async function getListCampaignsByIdApi({adId, page, search, from, to}:{adId:string; page:number; search:string, from: string; to:string}) {
@@ -110,6 +138,28 @@ export async function getFbListAdsetsApi({adAccountId, campaignId}:{adAccountId:
 export async function getFbListAdsApi({adAccountId, campaignId}:{adAccountId:string; campaignId:string}) {
 
   const url = generateBaseApiUrl() + `/v1/facebook/ads/${adAccountId}/${campaignId}`;
+  const fields = { };
+  const query = qs.stringify(fields);
+
+  try {
+    const response = await axiosInstance.get(`${url}?${query}`, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("getListCampaignsByIdApi Error:", error);
+    throw error;
+  }
+
+}
+export async function getFbAudiencesApi({adAccountId}:{adAccountId:string}) {
+
+  const url = generateBaseApiUrl() + `/v1/facebook/audiences/${adAccountId}`;
   const fields = { };
   const query = qs.stringify(fields);
 

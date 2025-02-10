@@ -1,7 +1,7 @@
 "use client";
 import useLocalStorage from "@/lib/hooks/use-localstorage";
 import { providerFactory } from "@/lib/provider-factory";
-import { UserConfig } from "@/lib/types";
+import { UserConfig, AppConfig, CountryConfig } from "@/lib/types";
 
 // Define or import the Keys type
 type Keys = {
@@ -14,6 +14,8 @@ type Keys = {
     };
   };
   userInfo?: UserConfig;
+  apps?: AppConfig[];
+  countries?: CountryConfig[];
 };
 
 const [KeysProvider, useKeys] = providerFactory(() => {

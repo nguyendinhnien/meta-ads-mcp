@@ -51,11 +51,13 @@ export const ListCampaigns = () => {
   const to = params.get("to") ?? "";
   const userInfo = keys.userInfo;
 
-  if (!userInfo || !adId) return null;
+  const [campaigns, setCampaigns] = useState<CampaignConfig[]>([]);
+  const [totalPages, setTotalPages] = useState<number>(0);
 
-  const [items, setItems] = useState([1, 2, 3]);
 
-  const [activeId, setActiveId] = useState<number | null>(null);
+  // const [items, setItems] = useState([1, 2, 3]);
+
+  // const [activeId, setActiveId] = useState<number | null>(null);
 
   const handleClone = (campaignCode: string) => {
     router.push(`/fb/campaign-clone/?campaignCode=${campaignCode}`);
@@ -68,10 +70,10 @@ export const ListCampaigns = () => {
     );
   };
 
-  const [campaigns, setCampaigns] = useState<CampaignConfig[]>([]);
-  const [totalPages, setTotalPages] = useState<number>(0);
 
   useEffect(() => {
+    if (!userInfo || !adId) return;
+
     const fetchCampaigns = async () => {
 
       const responseData = await getListCampaigns({ adId, page, search, from, to });
@@ -107,6 +109,7 @@ export const ListCampaigns = () => {
     url.searchParams.set("page", newPage.toString());
     window.history.pushState({}, "", url.toString());
   };
+
 
   return (
     <div className="flex flex-1 flex-row gap-4 mx-4 mb-4 p-2 min-h-[100vh] rounded-xl bg-muted/30 md:min-h-min">

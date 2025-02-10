@@ -11,7 +11,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { ChevronDown, Edit, LayoutGridIcon, TrashIcon, EditIcon } from "lucide-react";
+import {
+  ChevronDown,
+  Edit,
+  LayoutGridIcon,
+  TrashIcon,
+  EditIcon,
+} from "lucide-react";
 import Image from "next/image";
 import {
   AlertDialog,
@@ -25,10 +31,12 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 
-import { CampaignConfig, UserConfig } from "@/lib/types";
+import { CampaignConfig, UserConfig, AppConfig } from "@/lib/types";
 import { Adset } from "@/components/layout/pages/campaign-clone/adset";
-import { UpdateCampaign } from "./update-campaign";
+import { ButtonUpdateCampaign } from "./update-campaign";
 import { useApiCampaign } from "@/lib/hooks/use-api-campaign";
+
+import {AppleIcon, GoogleIcon} from "@/components/custom/icons";
 
 import {
   formatDateTime,
@@ -42,16 +50,19 @@ export const Clone = ({
   userInfo,
   fbCampaign,
   fbAdsets,
-  fbAds,
+  fbAds, fbAudiences
 }: {
   campaign: CampaignConfig;
   userInfo: UserConfig;
   fbCampaign: any;
   fbAdsets: any;
-  fbAds: any;
+  fbAds: any; fbAudiences: any;
 }) => {
   const { keys, setKeys } = useKeys();
   const { isLoading, doCopyCampaigns } = useApiCampaign();
+
+  const apps = keys?.apps??[];
+  const countries = keys?.countries??[];
 
   const [adAccountIdClone, setAdAccountIdClone] = useState(
     campaign.adAccountId
@@ -64,21 +75,26 @@ export const Clone = ({
 
   const handleAddCampaign = () => {
     // Campaign
-    const stt = cloneCampaigns.length + 1;
+    const indx = cloneCampaigns.length + 1;
+
+
     const newCampaign = parseCampaign(
       fbCampaign,
       {
-        nameObj: { note: "- Copy " + stt },
+        nameObj: { note: "- Copy " + indx },
         objective: fbCampaign.objective,
         special_ad_categories: fbCampaign.special_ad_categories,
         status: "PAUSED",
       },
       fbAdsets,
-      fbAds
+      fbAds,
+      keys.apps,
+      keys.countries,
     );
 
     setCloneCampaigns((campaigns) => [...campaigns, newCampaign]);
   };
+
 
   const handleRemoveCampaign = () => {
     setCloneCampaigns((campaigns) => campaigns.slice(0, -1));
@@ -103,8 +119,28 @@ export const Clone = ({
     0
   );
 
-  const handleUpdateCampaign = (campaign: any) => {
+  const handleUpdateCampaign = (indx: number, campaign: any) => {
     setCloneCampaigns((campaigns) => {
+      // const index = campaigns.findIndex((c) => c.id === campaign.id);
+      // if (index === -1) return campaigns;
+
+      return [
+        ...campaigns.slice(0, indx),
+        campaign,
+        ...campaigns.slice(indx + 1),
+      ];
+    });
+  };
+  const handleUpdateAdset = (indx: number, indx2: number, adset: any) => {
+
+    setCloneCampaigns((campaigns) => {
+      const newCampaigns = [...campaigns];
+      newCampaigns[indx].adsets[indx2] = adset;
+      return newCampaigns;
+    });
+
+
+    /* setCloneCampaigns((campaigns) => {
       const index = campaigns.findIndex((c) => c.id === campaign.id);
       if (index === -1) return campaigns;
 
@@ -113,8 +149,9 @@ export const Clone = ({
         campaign,
         ...campaigns.slice(index + 1),
       ];
-    });
+    }); */
   };
+
 
   return (
     <div className="p-6 max-w-6xl mx-auto space-y-6">
@@ -253,11 +290,18 @@ export const Clone = ({
         {cloneCampaigns.map((camp: any, indx: number) => (
           <Card key={`camp-${indx}`} className="mb-4 relative">
             <CardHeader className="pb-3 flex flex-row justify-between items-center">
-              <h3 className="font-bold flex flex-row items-center gap-2">
-                {camp.name}
-              </h3>
+              <div className="flex flex-col">
+                <h3 className="font-bold ">{camp.name}</h3>
+                <small className="flex flex-row gap-2">{camp.storeAppInfo?.platform=='iOs'?<AppleIcon size={18}/>:<GoogleIcon size={16}/>} {camp.storeAppInfo?.name}</small>
+              </div>
               <div className="flex items-center gap-2">
-                <UpdateCampaign campaign={camp} handleUpdateCampaign={handleUpdateCampaign} />
+                <ButtonUpdateCampaign
+                  indx={indx}
+                  countries={countries}
+                  apps={apps}
+                  campaign={camp}
+                  handleUpdateCampaign={handleUpdateCampaign}
+                />
 
                 <Button
                   onClick={handleRemoveCampaign}
@@ -270,7 +314,7 @@ export const Clone = ({
             </CardHeader>
             <CardContent>
               {camp.adsets.map((adset: any, indx2: number) => (
-                <Adset key={`adset-${indx}-${indx2}`} adset={adset} />
+                <Adset key={`adset-${indx}-${indx2}`} adset={adset} fbAudiences={fbAudiences} indx={indx}  indx2={indx2} handleUpdateAdset={handleUpdateAdset} />
               ))}
             </CardContent>
           </Card>
