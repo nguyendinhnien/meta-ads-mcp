@@ -4,6 +4,7 @@ import { useKeys } from "@/providers/keys-provider";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { toast } from "sonner";
 import {
   Select,
   SelectContent,
@@ -17,26 +18,25 @@ import {
   LayoutGridIcon,
   TrashIcon,
   EditIcon,
+  Loader2Icon,
 } from "lucide-react";
 import Image from "next/image";
 import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 
 import { CampaignConfig, UserConfig, AppConfig } from "@/lib/types";
 import { Adset } from "@/components/layout/pages/campaign-clone/adset";
 import { ButtonUpdateCampaign } from "./update-campaign";
 import { useApiCampaign } from "@/lib/hooks/use-api-campaign";
 
-import {AppleIcon, GoogleIcon} from "@/components/custom/icons";
+import { AppleIcon, GoogleIcon } from "@/components/custom/icons";
 
 import {
   formatDateTime,
@@ -50,19 +50,22 @@ export const Clone = ({
   userInfo,
   fbCampaign,
   fbAdsets,
-  fbAds, fbAudiences
+  fbAds,
+  fbAudiences,
 }: {
   campaign: CampaignConfig;
   userInfo: UserConfig;
   fbCampaign: any;
   fbAdsets: any;
-  fbAds: any; fbAudiences: any;
+  fbAds: any;
+  fbAudiences: any;
 }) => {
   const { keys, setKeys } = useKeys();
-  const { isLoading, doCopyCampaigns } = useApiCampaign();
+  const { isLoading, doCreateQueueFacebook } = useApiCampaign();
+  const [openCopyDialog, setOpenCopyDialog] = useState(false);
 
-  const apps = keys?.apps??[];
-  const countries = keys?.countries??[];
+  const apps = keys?.apps ?? [];
+  const countries = keys?.countries ?? [];
 
   const [adAccountIdClone, setAdAccountIdClone] = useState(
     campaign.adAccountId
@@ -77,7 +80,6 @@ export const Clone = ({
     // Campaign
     const indx = cloneCampaigns.length + 1;
 
-
     const newCampaign = parseCampaign(
       fbCampaign,
       {
@@ -89,19 +91,23 @@ export const Clone = ({
       fbAdsets,
       fbAds,
       keys.apps,
-      keys.countries,
+      keys.countries
     );
 
     setCloneCampaigns((campaigns) => [...campaigns, newCampaign]);
   };
-
 
   const handleRemoveCampaign = () => {
     setCloneCampaigns((campaigns) => campaigns.slice(0, -1));
   };
 
   const handleCopyNow = async () => {
-    await doCopyCampaigns({ cloneCampaigns });
+    const res = await doCreateQueueFacebook({ adAccountId: campaign.adAccountId, fbCampaign, cloneCampaigns });
+    if (res.result === "success") {
+      toast.success(res.stats.total + " queues created successfully, please wait for the process execution");
+      setOpenCopyDialog(false);
+      setCloneCampaigns([]);
+    }
   };
 
   const totalCampaigns = cloneCampaigns.length;
@@ -132,13 +138,11 @@ export const Clone = ({
     });
   };
   const handleUpdateAdset = (indx: number, indx2: number, adset: any) => {
-
     setCloneCampaigns((campaigns) => {
       const newCampaigns = [...campaigns];
       newCampaigns[indx].adsets[indx2] = adset;
       return newCampaigns;
     });
-
 
     /* setCloneCampaigns((campaigns) => {
       const index = campaigns.findIndex((c) => c.id === campaign.id);
@@ -151,7 +155,6 @@ export const Clone = ({
       ];
     }); */
   };
-
 
   return (
     <div className="p-6 max-w-6xl mx-auto space-y-6">
@@ -292,7 +295,14 @@ export const Clone = ({
             <CardHeader className="pb-3 flex flex-row justify-between items-center">
               <div className="flex flex-col">
                 <h3 className="font-bold ">{camp.name}</h3>
-                <small className="flex flex-row gap-2">{camp.storeAppInfo?.platform=='iOs'?<AppleIcon size={18}/>:<GoogleIcon size={16}/>} {camp.storeAppInfo?.name}</small>
+                <small className="flex flex-row gap-2">
+                  {camp.storeAppInfo?.platform == "iOs" ? (
+                    <AppleIcon size={18} />
+                  ) : (
+                    <GoogleIcon size={16} />
+                  )}{" "}
+                  {camp.storeAppInfo?.name}
+                </small>
               </div>
               <div className="flex items-center gap-2">
                 <ButtonUpdateCampaign
@@ -314,7 +324,14 @@ export const Clone = ({
             </CardHeader>
             <CardContent>
               {camp.adsets.map((adset: any, indx2: number) => (
-                <Adset key={`adset-${indx}-${indx2}`} adset={adset} fbAudiences={fbAudiences} indx={indx}  indx2={indx2} handleUpdateAdset={handleUpdateAdset} />
+                <Adset
+                  key={`adset-${indx}-${indx2}`}
+                  adset={adset}
+                  fbAudiences={fbAudiences}
+                  indx={indx}
+                  indx2={indx2}
+                  handleUpdateAdset={handleUpdateAdset}
+                />
               ))}
             </CardContent>
           </Card>
@@ -338,25 +355,31 @@ export const Clone = ({
               </div>
             </div>
 
-            <AlertDialog>
-              <AlertDialogTrigger asChild>
+            <Dialog open={openCopyDialog} onOpenChange={setOpenCopyDialog}>
+              <DialogTrigger asChild>
                 <Button className="bg-blue-700 text-white">Copy now</Button>
-              </AlertDialogTrigger>
-              <AlertDialogContent>
-                <AlertDialogHeader>
-                  <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
-                  <AlertDialogDescription>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Are you absolutely sure?</DialogTitle>
+                  <DialogDescription>
                     This action cannot be undone.
-                  </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                  <AlertDialogCancel>Cancel</AlertDialogCancel>
-                  <AlertDialogAction onClick={handleCopyNow}>
-                    Copy now
-                  </AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
+                  </DialogDescription>
+                </DialogHeader>
+                <DialogFooter>
+                  <Button variant={"outline"} disabled={isLoading} onClick={() => setOpenCopyDialog(false)}>
+                    Cancel
+                  </Button>
+                  <Button disabled={isLoading} onClick={handleCopyNow}>
+                    {isLoading ? (
+                      <Loader2Icon className="h-5 w-5 animate-spin" />
+                    ) : (
+                      <span>Copy now</span>
+                    )}
+                  </Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
           </div>
         )}
       </div>

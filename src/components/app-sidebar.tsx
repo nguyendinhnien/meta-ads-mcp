@@ -56,14 +56,14 @@ const data = {
     },
   ],
   navMain: [
-    {
+    /* {
       title: "Tags",
       url: "#",
       icon: TagsIcon,
       isDisabled: true,
       items:[]
-    },
-    {
+    }, */
+    /* {
       title: "Facebook Ad",
       url: "/fb/campaigns",
       icon: SquareTerminal,
@@ -76,8 +76,8 @@ const data = {
         },
         {
           title: "Queue",
-          url: "#",
-          isDisabled: true,
+          url: "/fb/queue",
+          isDisabled: false,
         },
         {
           title: "Configurations",
@@ -85,8 +85,8 @@ const data = {
           isDisabled: true,
         },
       ],
-    },
-    {
+    }, */
+    /* {
       title: "Google Ad",
       url: "#",
       icon: Bot,
@@ -106,8 +106,8 @@ const data = {
           url: "#",
         },
       ],
-    },
-    {
+    }, */
+    /* {
       title: "Settings",
       url: "#",
       icon: Settings2,
@@ -130,7 +130,7 @@ const data = {
           url: "#",
         },
       ],
-    },
+    }, */
   ],
   navSecondary: [
     {

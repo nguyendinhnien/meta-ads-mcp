@@ -6,7 +6,7 @@ import {
   AdAccountConfig,
   NameCampaignConfig,
   AppConfig,
-  CountryConfig
+  CountryConfig, QueueConfig
 } from "@/lib/types";
 import axiosInstance from "@/lib/axios-instance";
 
@@ -79,14 +79,30 @@ export const formatCampaign = (data: any) => {
     reach: data.reach,
     budgetRemain: data.budget_remain,
     status: data.status,
-    createdAt: data.created_at,
-    updatedAt: data.updated_at,
+    createdTime: data.created_time,
+    updatedTime: data.updated_time,
     isActive: data.is_active,
     adAccountId: data.ad_account_id,
     adAccount: formatAdAccount(data.ad_account),
   };
 
   return obj as CampaignConfig;
+};
+export const formatQueue = (data: any) => {
+  if (!data.id_queue) {
+    return null;
+  }
+  let obj = {
+    idQueue: data.id_queue,
+    adAccountId: data.ad_account_id,
+    runByOrder: data.run_by_order,
+    action: data.action,
+    status: data.status,
+    createdTime: data.created_time,
+    updatedTime: data.updated_time,
+  };
+
+  return obj as QueueConfig;
 };
 export const formatAdAccount = (data: any) => {
   if (!data.ad_account_code) {
@@ -308,7 +324,7 @@ export const convertAdToFacebookPayload = (ad: any): any => {
     // adset_id
     name: ad.name, // TODO: allow change
     creative: {
-        creative_id: ad.creative.id, // TODO: replace with new creative id
+        need_replace_creative_id: ad.creative.id, // TODO: replace with new creative id
     },
     status: "ACTIVE",
   };
@@ -318,10 +334,10 @@ export const convertAdToFacebookPayload = (ad: any): any => {
 export const convertCreativeToFacebookPayload = (creative: any, campaign:any): any => {
 
   const payload = {
-    id: creative.id,
+    need_replace_id: creative.id,
     name: creative.name,
     object_story_spec: creative.object_story_spec,
-    asset_feed_spec: convertAssetFeedSpecToFacebookPayload(creative.asset_feed_spec, campaign), // TODO: change link_urls.website_url to store link iOS/Android
+    asset_feed_spec: convertAssetFeedSpecToFacebookPayload(creative.asset_feed_spec, campaign),
   };
 
   return payload;
@@ -364,7 +380,7 @@ export const convertAssetFeedSpecToFacebookPayload = (asset_feed_spec: any, camp
   } else if (asset_feed_spec.videos) {
     payload.videos = asset_feed_spec.videos;
   }
-
+  removeId(payload);
 
   return payload;
 };

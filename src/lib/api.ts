@@ -113,6 +113,55 @@ export async function getListCampaignsByIdApi({adId, page, search, from, to}:{ad
   }
 
 }
+export async function getListQueueByIdApi({adId, page, search, from, to}:{adId?:string; page?:number; search?:string, from?: string; to?:string}) {
+
+  const url = generateBaseApiUrl() + `/v1/queue/facebook/`;
+
+  const fields = {
+    ad_account_id: adId, page, search, from, to
+  };
+  const query = qs.stringify(fields);
+
+  try {
+    const response = await axiosInstance.get(`${url}?${query}`, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("getListCampaignsByIdApi Error:", error);
+    throw error;
+  }
+
+}
+export async function getStatsFacebookQueueByIdApi() {
+
+  const url = generateBaseApiUrl() + `/v1/queue/facebook/stats/`;
+
+  const fields = {
+  };
+  const query = qs.stringify(fields);
+
+  try {
+    const response = await axiosInstance.get(`${url}?${query}`, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("getListCampaignsByIdApi Error:", error);
+    throw error;
+  }
+
+}
 export async function getFbListAdsetsApi({adAccountId, campaignId}:{adAccountId:string; campaignId:string}) {
 
   const url = generateBaseApiUrl() + `/v1/facebook/adsets/${adAccountId}/${campaignId}`;
@@ -248,12 +297,34 @@ export async function doSyncCampaignApi({adId}:{adId:string}) {
   }
 
 }
-export async function doCopyCampaignApi({cloneCampaigns}:{cloneCampaigns:any}) {
+export async function doCreateQueueFacebookApi({adAccountId, fbCampaign, campaigns}:{adAccountId:any;fbCampaign: any; campaigns:any}) {
 
-  const url = generateBaseApiUrl()+"/v1/campaigns/copy-queue/";
+  const url = generateBaseApiUrl()+"/v1/queue/facebook/";
   const fields = {
-    campaigns: cloneCampaigns,
+    ad_id: adAccountId,
+    campaigns,
+    fb_campaign: fbCampaign
   };
+
+  try {
+    const response = await axiosInstance.post(url, fields, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("signInApi Error:", error);
+    throw error;
+  }
+
+}
+export async function runFacebookQueueApi() {
+
+  const url = generateBaseApiUrl()+"/v1/queue/facebook/run/";
+  const fields = {};
 
   try {
     const response = await axiosInstance.post(url, fields, {

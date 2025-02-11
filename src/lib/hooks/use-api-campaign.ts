@@ -8,7 +8,7 @@ import {convertCampaignToFacebookPayload} from "@/lib/utils";
 
 import {
   getListCampaignsByIdApi, getCampaignByCampaignIdApi, getFbCampaignApi, getFbListAdsetsApi, getFbListAdsApi, getFbAudiencesApi,
-  doSyncCampaignApi, doCopyCampaignApi
+  doSyncCampaignApi, doCreateQueueFacebookApi
 } from "@/lib/api";
 import { formatCampaign } from "@/lib/utils";
 
@@ -154,7 +154,7 @@ export const useApiCampaign = () => {
       setIsLoading(false);
     }
   };
-  const doCopyCampaigns = async ({cloneCampaigns}:{cloneCampaigns: any}) => {
+  const doCreateQueueFacebook = async ({adAccountId, fbCampaign, cloneCampaigns}:{adAccountId:any;fbCampaign: any; cloneCampaigns: any}) => {
     setIsLoading(true);
 
     // Clone Image
@@ -165,29 +165,27 @@ export const useApiCampaign = () => {
       return newCampaign;
     });
 
-    console.log(campaignsFormatted);
-
-    // Start create queue for each campaign
-
-
-
-    /* try {
-      const response = await doCopyCampaignApi({cloneCampaigns});
+    try {
+      const response = await doCreateQueueFacebookApi({adAccountId, fbCampaign, campaigns: campaignsFormatted});
       if (response.result !="success") {
         throw new Error(response.errorMessage);
       }
       return {
+        result: response.result,
         stats: response.stats,
       };
     } catch (error) {
       setIsError(true);
       console.error("Error fetch:", error);
-      return {};
-      // toast.error("Failed to fetch");
+      toast.error("Failed to create queue");
+      return {
+        result: 'error',
+        message: error,
+      };
     } finally {
       setIsLoading(false);
-    } */
+    }
   };
 
-  return { isLoading, isError, getListCampaigns, getCampaign, getFbCampaign, getFbListAdsets, getFbListAds, getFbAudiences, doSyncCampaign, doCopyCampaigns, };
+  return { isLoading, isError, getListCampaigns, getCampaign, getFbCampaign, getFbListAdsets, getFbListAds, getFbAudiences, doSyncCampaign, doCreateQueueFacebook, };
 };
