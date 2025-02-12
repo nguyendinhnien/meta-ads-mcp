@@ -323,21 +323,22 @@ export async function doCreateQueueFacebookApi({adAccountId, fbCampaign, campaig
 }
 export async function runFacebookQueueApi() {
 
+
   const url = generateBaseApiUrl()+"/v1/queue/facebook/run/";
   const fields = {};
-
+  const query = qs.stringify(fields);
   try {
-    const response = await axiosInstance.post(url, fields, {
+    const response = await axiosInstance.get(`${url}?${query}`, {
       headers: {
         "Content-Type": "application/json",
       },
     });
+
     const data = response.data;
 
     return data;
   } catch (error) {
-    console.error("signInApi Error:", error);
+    console.error("getListCampaignsByIdApi Error:", error);
     throw error;
   }
-
 }

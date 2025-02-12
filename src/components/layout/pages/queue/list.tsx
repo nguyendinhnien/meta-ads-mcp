@@ -154,7 +154,7 @@ export const ListQueue = () => {
                 <TableCell>{queue.status}</TableCell>
                 <TableCell>{formatDateTime(queue.createdTime)}</TableCell>
                 <TableCell>
-                  {(queue.updatedTime != queue.updatedTime) && formatDateTime(queue.updatedTime)}
+                  {(queue.createdTime != queue.updatedTime) && formatDateTime(queue.updatedTime)}
                 </TableCell>
               </TableRow>
             ))}

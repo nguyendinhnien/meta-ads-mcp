@@ -66,6 +66,7 @@ export const useApiQueue = () => {
         return {
           result: response.result,
           stats: response.stats,
+          action: response.action,
         };
       } catch (error) {
         setIsError(true);

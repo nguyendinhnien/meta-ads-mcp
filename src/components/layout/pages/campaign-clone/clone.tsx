@@ -102,11 +102,22 @@ export const Clone = ({
   };
 
   const handleCopyNow = async () => {
-    const res = await doCreateQueueFacebook({ adAccountId: campaign.adAccountId, fbCampaign, cloneCampaigns });
+    const res = await doCreateQueueFacebook({
+      adAccountId: campaign.adAccountId,
+      fbCampaign,
+      cloneCampaigns,
+    });
     if (res.result === "success") {
-      toast.success(res.stats.total + " queues created successfully, please wait for the process execution");
+      toast.success(
+        res.stats.total +
+          " queues created successfully, please wait for the process execution"
+      );
       setOpenCopyDialog(false);
       setCloneCampaigns([]);
+      // settimeout 5s to reload page
+      /* setTimeout(() => {
+        location.reload();
+      }, 5000); */
     }
   };
 
@@ -172,12 +183,12 @@ export const Clone = ({
             <h2 className="text-lg font-semibold mb-2">Original Campaign</h2>
             <div className="text-blue-600">{fbCampaign.name}</div>
             <div className="flex gap-2 mt-4">
-              <Button variant="outline" size="sm">
+              {/* <Button variant="outline" size="sm">
                 Truco ?
               </Button>
               <Button variant="outline" size="sm">
                 Clone #22 ?
-              </Button>
+              </Button> */}
             </div>
             {/* <Button
               variant="outline"
@@ -283,7 +294,7 @@ export const Clone = ({
             <span>Quantity</span>
             <Input type="number" className="w-20" defaultValue={quantity} onChange={handleQuantityChange} />
           </div> */}
-          <Button onClick={handleAddCampaign}>Add campaign</Button>
+          <Button onClick={handleAddCampaign}>Copy</Button>
         </div>
       </div>
 
@@ -367,7 +378,11 @@ export const Clone = ({
                   </DialogDescription>
                 </DialogHeader>
                 <DialogFooter>
-                  <Button variant={"outline"} disabled={isLoading} onClick={() => setOpenCopyDialog(false)}>
+                  <Button
+                    variant={"outline"}
+                    disabled={isLoading}
+                    onClick={() => setOpenCopyDialog(false)}
+                  >
                     Cancel
                   </Button>
                   <Button disabled={isLoading} onClick={handleCopyNow}>
