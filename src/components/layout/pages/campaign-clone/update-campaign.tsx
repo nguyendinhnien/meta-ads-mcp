@@ -75,7 +75,7 @@ export const ButtonUpdateCampaign = ({
   /* const handleUpdateApp = (appId: string) => {
     setApplicationId(appId);
   };
-  const appsIos = apps.filter((app: AppConfig) => app.platform === "iOs");
+  const appsIos = apps.filter((app: AppConfig) => app.platform === "iOS");
   const appsAndroid = apps.filter(
     (app: AppConfig) => app.platform === "Android"
   ); */
@@ -98,7 +98,7 @@ export const ButtonUpdateCampaign = ({
     const nameObj = {
       ...viewCampaign.nameObj,
       ...(countrySelected && { country: countrySelected?.code.toUpperCase() }),
-      ...(appSelected && { platform: appSelected?.platform == "iOs" ? "IOS" : "AND" }),
+      ...(appSelected && { platform: appSelected?.platform == "iOS" ? "IOS" : "AND" }),
       note: note,
     };
     const newCampaign = {

@@ -67,6 +67,7 @@ export const useApiCampaign = () => {
         throw new Error(response.errorMessage);
       }
       return {
+        result: response.result,
         campaign: response.campaign,
       };
     } catch (error) {
@@ -86,6 +87,7 @@ export const useApiCampaign = () => {
         throw new Error(response.errorMessage);
       }
       return {
+        result: response.result,
         adsets: response.adsets,
       };
     } catch (error) {
@@ -105,6 +107,7 @@ export const useApiCampaign = () => {
         throw new Error(response.errorMessage);
       }
       return {
+        result: response.result,
         ads: response.ads,
       };
     } catch (error) {
@@ -124,6 +127,7 @@ export const useApiCampaign = () => {
         throw new Error(response.errorMessage);
       }
       return {
+        result: response.result,
         custom_audiences: response.custom_audiences,
       };
     } catch (error) {
@@ -143,6 +147,7 @@ export const useApiCampaign = () => {
         throw new Error(response.errorMessage);
       }
       return {
+        result: response.result,
         stats: response.stats,
       };
     } catch (error) {

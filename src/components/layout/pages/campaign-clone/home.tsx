@@ -94,6 +94,11 @@ function BoardComponent() {
         adAccountId,
         campaignId,
       });
+      if (fbCampaignResponse?.result !== "success") {
+        setGatherError(true);
+        return;
+      }
+
       const fbCampaignData = fbCampaignResponse?.campaign ?? null;
       setFbCampaign(fbCampaignData);
 
@@ -104,6 +109,10 @@ function BoardComponent() {
         adAccountId,
         campaignId,
       });
+      if (fbAdsetsResponse?.result !== "success") {
+        setGatherError(true);
+        return;
+      }
       const fbAdsetsData = fbAdsetsResponse?.adsets ?? null;
       setFbAdsets(fbAdsetsData);
 
@@ -114,6 +123,10 @@ function BoardComponent() {
         adAccountId,
         campaignId,
       });
+      if (fbAdsResponse?.result !== "success") {
+        setGatherError(true);
+        return;
+      }
       const fbAdsData = fbAdsResponse?.ads ?? null;
       setFbAds(fbAdsData);
       setGatherValue((val) => val + 25);
@@ -123,6 +136,10 @@ function BoardComponent() {
       const fbAudiencesResponse = await getFbAudiences({
         adAccountId,
       });
+      if (fbAudiencesResponse?.result !== "success") {
+        setGatherError(true);
+        return;
+      }
       const fbAudiencesData = fbAudiencesResponse?.custom_audiences ?? null;
       setFbAudiences(fbAudiencesData);
 
@@ -130,8 +147,6 @@ function BoardComponent() {
       setTimeout(() => {
         setGatherValue(101);
       }, 1000);
-
-
 
 
       // Stats

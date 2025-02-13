@@ -49,6 +49,7 @@ export const formatApp = (data: any) => {
     name: data.name,
     applicationId: data.application_id,
     storeUrl: data.store_url,
+    deepLink: data.deep_link,
   };
 
   return obj as AppConfig;
@@ -197,10 +198,27 @@ export const formatNumberWithThousandSeparator = (number: number) => {
 export const formatDateTime = (dateTime: string) => {
   // if dateTime is not a string, return empty string
   if (typeof dateTime !== "string") return "";
+
   // create new Date object from dateTime string
   const date = new Date(dateTime);
+
+  var offset = new Date().getTimezoneOffset();
+  date.setHours(date.getHours() - offset/60);
+
+  // Options for date formatting
+  const options: Intl.DateTimeFormatOptions = {
+    timeZone: 'Asia/Ho_Chi_Minh', // Vietnam timezone
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: false
+  };
+
   // return formatted date time
-  return date.toLocaleString();
+  return date.toLocaleString('vi-VN', options);
 };
 
 export const parseCampaign = (
@@ -307,13 +325,15 @@ export const convertTargetingToFacebookPayload = (targeting: any, campaign: any)
 
   const newTargeting = {
     ...targeting,
-    user_os: campaign.platform === "iOS" ? ["iOS"] : ["Android"],
+    user_os: campaign.storeAppInfo.platform === "iOS" ? ["iOS"] : ["Android"],
     geo_locations: {
       ...targeting.geo_locations,
       countries: [campaign.country.code.toUpperCase()],
     },
+    // targeting_optimization: 'none'
   }
   delete newTargeting.user_device;
+  // delete newTargeting.flexible_spec;
 
   return newTargeting;
 }
@@ -324,7 +344,7 @@ export const convertAdToFacebookPayload = (ad: any): any => {
     // adset_id
     name: ad.name, // TODO: allow change
     creative: {
-        need_replace_creative_id: ad.creative.id, // TODO: replace with new creative id
+        need_replace_creative_id: ad.creative.id,
     },
     status: "ACTIVE",
   };
@@ -333,11 +353,14 @@ export const convertAdToFacebookPayload = (ad: any): any => {
 };
 export const convertCreativeToFacebookPayload = (creative: any, campaign:any): any => {
 
+  delete creative.degrees_of_freedom_spec.creative_features_spec.standard_enhancements;
+
   const payload = {
     need_replace_id: creative.id,
     name: creative.name,
     object_story_spec: creative.object_story_spec,
     asset_feed_spec: convertAssetFeedSpecToFacebookPayload(creative.asset_feed_spec, campaign),
+    degrees_of_freedom_spec: creative.degrees_of_freedom_spec,
   };
 
   return payload;
@@ -357,9 +380,11 @@ export const convertAssetFeedSpecToFacebookPayload = (asset_feed_spec: any, camp
   };
 
   const link_urls = campaign.storeAppInfo ? asset_feed_spec.link_urls.map((link: any) => {
+    delete link.deep_link
     const newLink = {
       ...link,
       website_url: campaign.storeAppInfo.storeUrl,
+      ...(campaign.storeAppInfo.deepLink && { deep_link: campaign.storeAppInfo.deepLink }),
     };
     return newLink;
   }) : asset_feed_spec.link_urls;
@@ -392,7 +417,8 @@ const removeId = (obj: any) => {
     if (key === "id") {
       delete obj[key];
     } else if (typeof obj[key] === "object") {
-      if (key != "custom_audiences" && key != "creatives") {
+      let excludeKeys = ["custom_audiences", "creatives", "excluded_custom_audiences","flexible_spec"];
+      if (!excludeKeys.includes(key)) {
         removeId(obj[key]);
       }
     }

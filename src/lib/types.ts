@@ -61,6 +61,7 @@ export type AppConfig = {
   name: string;
   applicationId: string;
   storeUrl: string;
+  deepLink: string;
 };
 export type CountryConfig = {
   code: string;

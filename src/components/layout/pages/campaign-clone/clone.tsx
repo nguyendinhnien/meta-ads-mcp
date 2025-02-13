@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
+import {convertCampaignToFacebookPayload} from "@/lib/utils";
 import {
   Select,
   SelectContent,
@@ -94,14 +95,25 @@ export const Clone = ({
       keys.countries
     );
 
+
     setCloneCampaigns((campaigns) => [...campaigns, newCampaign]);
   };
+  console.log(cloneCampaigns);
 
   const handleRemoveCampaign = () => {
     setCloneCampaigns((campaigns) => campaigns.slice(0, -1));
   };
 
   const handleCopyNow = async () => {
+
+
+    // Reformat campaign
+        /* const campaignsFormatted = cloneCampaigns.map((campaign: any) => {
+          const newCampaign = convertCampaignToFacebookPayload(campaign);
+          return newCampaign;
+        });
+        console.log(campaignsFormatted); */
+
     const res = await doCreateQueueFacebook({
       adAccountId: campaign.adAccountId,
       fbCampaign,
@@ -114,10 +126,6 @@ export const Clone = ({
       );
       setOpenCopyDialog(false);
       setCloneCampaigns([]);
-      // settimeout 5s to reload page
-      /* setTimeout(() => {
-        location.reload();
-      }, 5000); */
     }
   };
 
@@ -307,7 +315,7 @@ export const Clone = ({
               <div className="flex flex-col">
                 <h3 className="font-bold ">{camp.name}</h3>
                 <small className="flex flex-row gap-2">
-                  {camp.storeAppInfo?.platform == "iOs" ? (
+                  {camp.storeAppInfo?.platform == "iOS" ? (
                     <AppleIcon size={18} />
                   ) : (
                     <GoogleIcon size={16} />
