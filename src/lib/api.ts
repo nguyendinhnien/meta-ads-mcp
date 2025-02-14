@@ -297,11 +297,12 @@ export async function doSyncCampaignApi({adId}:{adId:string}) {
   }
 
 }
-export async function doCreateQueueFacebookApi({adAccountId, fbCampaign, campaigns}:{adAccountId:any;fbCampaign: any; campaigns:any}) {
+export async function doCreateQueueFacebookApi({adAccountId, originalAdAccountId, fbCampaign, campaigns}:{adAccountId:any;originalAdAccountId:any;fbCampaign: any; campaigns:any}) {
 
   const url = generateBaseApiUrl()+"/v1/queue/facebook/";
   const fields = {
-    ad_id: adAccountId,
+    ad_account_id: adAccountId,
+    original_ad_account_id: originalAdAccountId,
     campaigns,
     fb_campaign: fbCampaign
   };

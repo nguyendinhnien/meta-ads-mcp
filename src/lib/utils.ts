@@ -6,7 +6,8 @@ import {
   AdAccountConfig,
   NameCampaignConfig,
   AppConfig,
-  CountryConfig, QueueConfig
+  CountryConfig,
+  QueueConfig,
 } from "@/lib/types";
 import axiosInstance from "@/lib/axios-instance";
 
@@ -101,6 +102,8 @@ export const formatQueue = (data: any) => {
     status: data.status,
     createdTime: data.created_time,
     updatedTime: data.updated_time,
+    facebookResponse: data.facebook_response,
+    message: data.message,
   };
 
   return obj as QueueConfig;
@@ -203,31 +206,31 @@ export const formatDateTime = (dateTime: string) => {
   const date = new Date(dateTime);
 
   var offset = new Date().getTimezoneOffset();
-  date.setHours(date.getHours() - offset/60);
+  date.setHours(date.getHours() - offset / 60);
 
   // Options for date formatting
   const options: Intl.DateTimeFormatOptions = {
-    timeZone: 'Asia/Ho_Chi_Minh', // Vietnam timezone
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    hour12: false
+    timeZone: "Asia/Ho_Chi_Minh", // Vietnam timezone
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: false,
   };
 
   // return formatted date time
-  return date.toLocaleString('vi-VN', options);
+  return date.toLocaleString("vi-VN", options);
 };
 
-export const parseCampaign = (
+export const parseCampaignFacebook = (
   fbCampaign: any,
   overwriteCampaign: any,
   fbAdsets: any,
   fbAds: any,
   apps: any,
-  countries: any,
+  countries: any
 ): any => {
   const nameParts = fbCampaign.name.split("|");
   const nameFormatted = formatNameCampaign(nameParts);
@@ -247,10 +250,16 @@ export const parseCampaign = (
   });
   // find promoted_object in first adsets
   const firstAppInAdsets = adsets[0]?.promoted_object ?? {};
-  const appInfo = apps?.find((app: any) => app.applicationId === firstAppInAdsets.application_id);
+  const appInfo = apps?.find(
+    (app: any) => app.applicationId === firstAppInAdsets.application_id
+  );
   // Find country in first adsets
   // const firstCountryInAdsets = adsets[0]?.targeting?.geo_locations?.countries[0] ?? "";
-  const firstCountry = countries?.find((country: any) => country.code === nameFormatted.country.toLocaleLowerCase()) ?? {};
+  const firstCountry =
+    countries?.find(
+      (country: any) =>
+        country.code === nameFormatted.country.toLocaleLowerCase()
+    ) ?? {};
 
   const campaignDefault = {
     nameObj,
@@ -258,18 +267,19 @@ export const parseCampaign = (
     objective: overwriteCampaign.objective,
     status: overwriteCampaign.status,
     special_ad_categories: overwriteCampaign.special_ad_categories,
+    is_skadnetwork_attribution: appInfo.platform === "iOS",
+    promoted_object: firstAppInAdsets,
     adsets,
     storeAppInfo: appInfo,
-    country: firstCountry
+    country: firstCountry,
   };
 
   return campaignDefault;
 };
 
 export const convertCampaignToFacebookPayload = (campaign: any): any => {
-
-  const adsets = campaign.adsets.map((adset:any) => {
-    return convertAdsetToFacebookPayload(adset,campaign);
+  const adsets = campaign.adsets.map((adset: any) => {
+    return convertAdsetToFacebookPayload(adset, campaign);
   });
 
   const creatives = campaign.adsets.reduce((acc: any, adset: any) => {
@@ -284,8 +294,14 @@ export const convertCampaignToFacebookPayload = (campaign: any): any => {
   const payload = {
     name: campaign.name,
     objective: campaign.objective,
-    status: campaign.status,
+    // status: campaign.status,
+    status: "PAUSED",
     special_ad_categories: campaign.special_ad_categories,
+    is_skadnetwork_attribution: campaign.storeAppInfo.platform === "iOS",
+    promoted_object: {
+      application_id: campaign.storeAppInfo.applicationId,
+      object_store_url: campaign.storeAppInfo.storeUrl,
+    },
     adsets,
     creatives: newCreatives,
   };
@@ -294,14 +310,18 @@ export const convertCampaignToFacebookPayload = (campaign: any): any => {
 
   return payload;
 };
-export const convertAdsetToFacebookPayload = (adset: any, campaign:any): any => {
-
+export const convertAdsetToFacebookPayload = (
+  adset: any,
+  campaign: any
+): any => {
   const ads = adset.ads.map(convertAdToFacebookPayload);
 
-  const promoted_object = campaign.storeAppInfo ? {
-    application_id: campaign.storeAppInfo.applicationId,
-    object_store_url: campaign.storeAppInfo.storeUrl,
-  } : adset.promoted_object;
+  const promoted_object = campaign.storeAppInfo
+    ? {
+        application_id: campaign.storeAppInfo.applicationId,
+        object_store_url: campaign.storeAppInfo.storeUrl,
+      }
+    : adset.promoted_object;
 
   const payload = {
     // campaign_id
@@ -312,7 +332,7 @@ export const convertAdsetToFacebookPayload = (adset: any, campaign:any): any => 
     bid_strategy: adset.bid_strategy,
     billing_event: adset.billing_event,
     optimization_goal: adset.optimization_goal,
-    targeting: convertTargetingToFacebookPayload(adset.targeting,campaign),
+    targeting: convertTargetingToFacebookPayload(adset.targeting, campaign),
     promoted_object: promoted_object,
     attribution_spec: adset.attribution_spec,
     status: "ACTIVE",
@@ -321,51 +341,66 @@ export const convertAdsetToFacebookPayload = (adset: any, campaign:any): any => 
 
   return payload;
 };
-export const convertTargetingToFacebookPayload = (targeting: any, campaign: any): any => {
-
+export const convertTargetingToFacebookPayload = (
+  targeting: any,
+  campaign: any
+): any => {
   const newTargeting = {
     ...targeting,
-    user_os: campaign.storeAppInfo.platform === "iOS" ? ["iOS"] : ["Android"],
+    user_os:
+      campaign.storeAppInfo.platform === "iOS"
+        ? ["iOS_ver_14.0_and_above"]
+        : ["Android"],
     geo_locations: {
       ...targeting.geo_locations,
       countries: [campaign.country.code.toUpperCase()],
     },
     // targeting_optimization: 'none'
-  }
+  };
   delete newTargeting.user_device;
+  delete newTargeting.age_max;
+  delete newTargeting.age_min;
   // delete newTargeting.flexible_spec;
 
   return newTargeting;
-}
+};
 
 export const convertAdToFacebookPayload = (ad: any): any => {
-
   const payload = {
     // adset_id
     name: ad.name, // TODO: allow change
     creative: {
-        need_replace_creative_id: ad.creative.id,
+      need_replace_creative_id: ad.creative.id,
     },
     status: "ACTIVE",
   };
 
   return payload;
 };
-export const convertCreativeToFacebookPayload = (creative: any, campaign:any): any => {
-
-  delete creative.degrees_of_freedom_spec.creative_features_spec.standard_enhancements;
+export const convertCreativeToFacebookPayload = (
+  creative: any,
+  campaign: any
+): any => {
+  delete creative.degrees_of_freedom_spec.creative_features_spec
+    .standard_enhancements;
 
   const payload = {
     need_replace_id: creative.id,
     name: creative.name,
     object_story_spec: creative.object_story_spec,
-    asset_feed_spec: convertAssetFeedSpecToFacebookPayload(creative.asset_feed_spec, campaign),
+    asset_feed_spec: convertAssetFeedSpecToFacebookPayload(
+      creative.asset_feed_spec,
+      campaign
+    ),
     degrees_of_freedom_spec: creative.degrees_of_freedom_spec,
   };
 
   return payload;
 };
-export const convertAssetFeedSpecToFacebookPayload = (asset_feed_spec: any, campaign: any): any => {
+export const convertAssetFeedSpecToFacebookPayload = (
+  asset_feed_spec: any,
+  campaign: any
+): any => {
   type PayloadType = {
     ad_formats: any;
     call_to_action_types: any;
@@ -379,15 +414,19 @@ export const convertAssetFeedSpecToFacebookPayload = (asset_feed_spec: any, camp
     videos?: any[];
   };
 
-  const link_urls = campaign.storeAppInfo ? asset_feed_spec.link_urls.map((link: any) => {
-    delete link.deep_link
-    const newLink = {
-      ...link,
-      website_url: campaign.storeAppInfo.storeUrl,
-      ...(campaign.storeAppInfo.deepLink && { deep_link: campaign.storeAppInfo.deepLink }),
-    };
-    return newLink;
-  }) : asset_feed_spec.link_urls;
+  const link_urls = campaign.storeAppInfo
+    ? asset_feed_spec.link_urls.map((link: any) => {
+        delete link.deep_link;
+        const newLink = {
+          ...link,
+          website_url: campaign.storeAppInfo.storeUrl,
+          ...(campaign.storeAppInfo.deepLink && {
+            deep_link: campaign.storeAppInfo.deepLink,
+          }),
+        };
+        return newLink;
+      })
+    : asset_feed_spec.link_urls;
 
   let payload: PayloadType = {
     ad_formats: asset_feed_spec.ad_formats,
@@ -410,14 +449,18 @@ export const convertAssetFeedSpecToFacebookPayload = (asset_feed_spec: any, camp
   return payload;
 };
 
-
 // Remove all key name id from any objects in payload
 const removeId = (obj: any) => {
   for (let key in obj) {
     if (key === "id") {
       delete obj[key];
     } else if (typeof obj[key] === "object") {
-      let excludeKeys = ["custom_audiences", "creatives", "excluded_custom_audiences","flexible_spec"];
+      let excludeKeys = [
+        "custom_audiences",
+        "creatives",
+        "excluded_custom_audiences",
+        "flexible_spec",
+      ];
       if (!excludeKeys.includes(key)) {
         removeId(obj[key]);
       }
@@ -464,4 +507,3 @@ const formatNameCampaign = (parts: string[]) => {
 
   return obj as NameCampaignConfig;
 };
-

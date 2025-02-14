@@ -4,9 +4,10 @@ import { toast } from "sonner";
 import { useCookies } from "react-cookie";
 import { useRouter } from "next/navigation";
 import { QueueConfig } from "@/lib/types";
+import {convertCampaignToFacebookPayload} from "@/lib/utils";
 
 import {
-  getListQueueByIdApi, runFacebookQueueApi, getStatsFacebookQueueByIdApi
+  getListQueueByIdApi, runFacebookQueueApi, getStatsFacebookQueueByIdApi, doCreateQueueFacebookApi
 } from "@/lib/api";
 import { formatQueue } from "@/lib/utils";
 
@@ -81,5 +82,38 @@ export const useApiQueue = () => {
       }
     };
 
-  return { isLoading, isError, getListQueue,runFacebookQueue, getStatsFacebookQueue };
+    const doCreateQueueFacebook = async ({adAccountId, originalAdAccountId, fbCampaign, cloneCampaigns}:{adAccountId:any;originalAdAccountId:any;fbCampaign: any; cloneCampaigns: any}) => {
+      setIsLoading(true);
+
+      // Clone Image
+
+      // Reformat campaign
+      const campaignsFormatted = cloneCampaigns.map((campaign: any) => {
+        const newCampaign = convertCampaignToFacebookPayload(campaign);
+        return newCampaign;
+      });
+
+      try {
+        const response = await doCreateQueueFacebookApi({adAccountId, originalAdAccountId, fbCampaign, campaigns: campaignsFormatted});
+        if (response.result !="success") {
+          throw new Error(response.errorMessage);
+        }
+        return {
+          result: response.result,
+          stats: response.stats,
+        };
+      } catch (error) {
+        setIsError(true);
+        console.error("Error fetch:", error);
+        toast.error("Failed to create queue");
+        return {
+          result: 'error',
+          message: error,
+        };
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+  return { isLoading, isError, getListQueue,runFacebookQueue, doCreateQueueFacebook, getStatsFacebookQueue };
 };

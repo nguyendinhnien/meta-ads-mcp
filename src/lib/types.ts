@@ -75,4 +75,6 @@ export type QueueConfig = {
   action: string;
   createdTime: string;
   updatedTime: string;
+  facebookResponse: any;
+  message: string;
 };

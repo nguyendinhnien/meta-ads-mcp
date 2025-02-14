@@ -11,6 +11,17 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { useSearchParams } from "next/navigation";
 import {
   cn,
@@ -28,8 +39,9 @@ import {
   PaginationNext,
   PaginationPrevious,
 } from "@/components/ui/pagination";
-import { CopyIcon, ExternalLinkIcon } from "lucide-react";
+import { CopyIcon, ExternalLinkIcon, InfoIcon } from "lucide-react";
 import { useRouter } from "next/navigation"; // For Client
+import { Badge } from "@/components/ui/badge"
 
 import { useApiQueue } from "@/lib/hooks/use-api-queue";
 import { QueueConfig } from "@/lib/types";
@@ -52,13 +64,13 @@ export const ListQueue = () => {
 
   const [listQueue, setListQueue] = useState<QueueConfig[]>([]);
   const [totalPages, setTotalPages] = useState<number>(0);
+  const [openInfo, setOpenInfo] = useState<boolean>(false);
+  const [infoMessage, setInfoMessage] = useState<string>("");
 
   useEffect(() => {
     if (!userInfo) return;
 
     const fetchCampaigns = async () => {
-
-
       const responseData = await getListQueue({ adId, page, search, from, to });
       const listQueue = responseData?.queue ?? [];
       const totalPages = responseData?.totalPages ?? 0;
@@ -92,12 +104,17 @@ export const ListQueue = () => {
     url.searchParams.set("page", newPage.toString());
     window.history.pushState({}, "", url.toString());
   };
-
+  const handleInfo = (queue: QueueConfig) => (e: any) => {
+    e.preventDefault();
+    setInfoMessage(
+      `Response: ${JSON.stringify(queue.facebookResponse)}\n${queue.message?`Message: ${queue.message}`:""}`
+    );
+    setOpenInfo(true);
+  }
 
   return (
     <div className="flex flex-1 flex-row gap-4 mx-4 mb-4 p-2 min-h-[100vh] rounded-xl bg-muted/30 md:min-h-min">
       <div className="p-4 bg-white rounded-xl shadow-md w-full relative">
-
         {/* Make overlay loading */}
         {/* <div className="absolute top-0 left-0 z-50 w-full h-full bg-white bg-opacity-90">
           <div className="p-10 text-center ">Loading...</div>
@@ -106,9 +123,7 @@ export const ListQueue = () => {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>
-                No.
-              </TableHead>
+              <TableHead>No.</TableHead>
               <TableHead>Account ID</TableHead>
               <TableHead>Action</TableHead>
               <TableHead>Status</TableHead>
@@ -142,19 +157,20 @@ export const ListQueue = () => {
 
             {listQueue.map((queue, index) => (
               <TableRow key={index}>
-                <TableCell>
-                {queue.runByOrder}
-                </TableCell>
+                <TableCell>{queue.idQueue}</TableCell>
                 <TableCell className="text-base font-bold">
                   {queue.adAccountId}
                 </TableCell>
-                <TableCell>
-                {queue.action}
+                <TableCell>{queue.action}</TableCell>
+                <TableCell className="flex items-center gap-2">
+                  <Badge className={cn(queue.status=="done"?"bg-blue-500":"bg-red-500")}>{queue.status}</Badge>
+
+                  <Button variant={"ghost"} onClick={handleInfo(queue)}><InfoIcon/></Button>
                 </TableCell>
-                <TableCell>{queue.status}</TableCell>
                 <TableCell>{formatDateTime(queue.createdTime)}</TableCell>
                 <TableCell>
-                  {(queue.createdTime != queue.updatedTime) && formatDateTime(queue.updatedTime)}
+                  {queue.createdTime != queue.updatedTime &&
+                    formatDateTime(queue.updatedTime)}
                 </TableCell>
               </TableRow>
             ))}
@@ -183,6 +199,19 @@ export const ListQueue = () => {
           </TableBody>
         </Table>
       </div>
+      <AlertDialog open={openInfo} onOpenChange={setOpenInfo}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2">
+              Queue Information
+            </AlertDialogTitle>
+            <AlertDialogDescription className="whitespace-pre-line">{infoMessage}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Close</AlertDialogCancel>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 };

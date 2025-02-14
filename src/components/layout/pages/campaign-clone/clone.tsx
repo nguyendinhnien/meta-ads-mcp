@@ -36,6 +36,7 @@ import { CampaignConfig, UserConfig, AppConfig } from "@/lib/types";
 import { Adset } from "@/components/layout/pages/campaign-clone/adset";
 import { ButtonUpdateCampaign } from "./update-campaign";
 import { useApiCampaign } from "@/lib/hooks/use-api-campaign";
+import { useApiQueue } from "@/lib/hooks/use-api-queue";
 
 import { AppleIcon, GoogleIcon } from "@/components/custom/icons";
 
@@ -43,7 +44,7 @@ import {
   formatDateTime,
   formatCurrency,
   formatNumberWithThousandSeparator,
-  parseCampaign,
+  parseCampaignFacebook,
 } from "@/lib/utils";
 
 export const Clone = ({
@@ -62,7 +63,8 @@ export const Clone = ({
   fbAudiences: any;
 }) => {
   const { keys, setKeys } = useKeys();
-  const { isLoading, doCreateQueueFacebook } = useApiCampaign();
+  // const { isLoading, doCreateQueueFacebook } = useApiCampaign();
+  const { isLoading, doCreateQueueFacebook } = useApiQueue();
   const [openCopyDialog, setOpenCopyDialog] = useState(false);
 
   const apps = keys?.apps ?? [];
@@ -81,12 +83,13 @@ export const Clone = ({
     // Campaign
     const indx = cloneCampaigns.length + 1;
 
-    const newCampaign = parseCampaign(
+    const newCampaign = parseCampaignFacebook(
       fbCampaign,
       {
         nameObj: { note: "- Copy " + indx },
         objective: fbCampaign.objective,
         special_ad_categories: fbCampaign.special_ad_categories,
+        is_skadnetwork_attribution: fbCampaign.is_skadnetwork_attribution,
         status: "PAUSED",
       },
       fbAdsets,
@@ -115,7 +118,8 @@ export const Clone = ({
         console.log(campaignsFormatted); */
 
     const res = await doCreateQueueFacebook({
-      adAccountId: campaign.adAccountId,
+      adAccountId: adAccountIdClone,
+      originalAdAccountId: campaign.adAccountId,
       fbCampaign,
       cloneCampaigns,
     });
@@ -289,7 +293,6 @@ export const Clone = ({
             <SelectContent>
               {userInfo.manageAdAccounts?.map((adAccount) => (
                 <SelectItem
-                  disabled={campaign.adAccountId != adAccount.id}
                   key={adAccount.id}
                   value={adAccount.id}
                 >
