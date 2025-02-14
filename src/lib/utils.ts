@@ -298,10 +298,10 @@ export const convertCampaignToFacebookPayload = (campaign: any): any => {
     status: "PAUSED",
     special_ad_categories: campaign.special_ad_categories,
     is_skadnetwork_attribution: campaign.storeAppInfo.platform === "iOS",
-    promoted_object: {
+    ...(campaign.storeAppInfo.platform === "iOS" && {promoted_object: {
       application_id: campaign.storeAppInfo.applicationId,
       object_store_url: campaign.storeAppInfo.storeUrl,
-    },
+    }}),
     adsets,
     creatives: newCreatives,
   };
