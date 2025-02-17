@@ -175,6 +175,19 @@ function BoardComponent() {
     });
   }, [campaignCode]);
 
+  const handleChangeAccount = async (newAdAccountId: string) => {
+    // Get audiences
+    const fbAudiencesResponse = await getFbAudiences({
+      adAccountId: newAdAccountId,
+    });
+    if (fbAudiencesResponse?.result !== "success") {
+      setGatherError(true);
+      return;
+    }
+    const fbAudiencesData = fbAudiencesResponse?.custom_audiences ?? null;
+    setFbAudiences(fbAudiencesData);
+  };
+
   if (!inited || !userInfo) return;
 
 
@@ -198,6 +211,7 @@ function BoardComponent() {
             fbAdsets={fbAdsets}
             fbAds={fbAds}
             fbAudiences={fbAudiences}
+            handleChangeAccount={handleChangeAccount}
           />
         )}
       </>

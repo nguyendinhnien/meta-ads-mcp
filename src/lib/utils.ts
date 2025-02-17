@@ -298,10 +298,12 @@ export const convertCampaignToFacebookPayload = (campaign: any): any => {
     status: "PAUSED",
     special_ad_categories: campaign.special_ad_categories,
     is_skadnetwork_attribution: campaign.storeAppInfo.platform === "iOS",
-    ...(campaign.storeAppInfo.platform === "iOS" && {promoted_object: {
-      application_id: campaign.storeAppInfo.applicationId,
-      object_store_url: campaign.storeAppInfo.storeUrl,
-    }}),
+    ...(campaign.storeAppInfo.platform === "iOS" && {
+      promoted_object: {
+        application_id: campaign.storeAppInfo.applicationId,
+        object_store_url: campaign.storeAppInfo.storeUrl,
+      },
+    }),
     adsets,
     creatives: newCreatives,
   };
@@ -355,6 +357,9 @@ export const convertTargetingToFacebookPayload = (
       ...targeting.geo_locations,
       countries: [campaign.country.code.toUpperCase()],
     },
+    targeting_automation: {
+      advantage_audience: 0,
+    },
     // targeting_optimization: 'none'
   };
   delete newTargeting.user_device;
@@ -368,7 +373,7 @@ export const convertTargetingToFacebookPayload = (
 export const convertAdToFacebookPayload = (ad: any): any => {
   const payload = {
     // adset_id
-    name: ad.name, // TODO: allow change
+    name: ad.name,
     creative: {
       need_replace_creative_id: ad.creative.id,
     },

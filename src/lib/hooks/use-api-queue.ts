@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { useCookies } from "react-cookie";
 import { useRouter } from "next/navigation";
 import { QueueConfig } from "@/lib/types";
-import {convertCampaignToFacebookPayload} from "@/lib/utils";
+// import {convertCampaignToFacebookPayload} from "@/lib/utils";
 
 import {
   getListQueueByIdApi, runFacebookQueueApi, getStatsFacebookQueueByIdApi, doCreateQueueFacebookApi
@@ -88,13 +88,13 @@ export const useApiQueue = () => {
       // Clone Image
 
       // Reformat campaign
-      const campaignsFormatted = cloneCampaigns.map((campaign: any) => {
+      /* const campaignsFormatted = cloneCampaigns.map((campaign: any) => {
         const newCampaign = convertCampaignToFacebookPayload(campaign);
         return newCampaign;
-      });
+      }); */
 
       try {
-        const response = await doCreateQueueFacebookApi({adAccountId, originalAdAccountId, fbCampaign, campaigns: campaignsFormatted});
+        const response = await doCreateQueueFacebookApi({adAccountId, originalAdAccountId, fbCampaign, campaigns: cloneCampaigns});
         if (response.result !="success") {
           throw new Error(response.errorMessage);
         }

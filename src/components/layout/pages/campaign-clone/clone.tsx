@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
-import {convertCampaignToFacebookPayload} from "@/lib/utils";
+import { convertCampaignToFacebookPayload } from "@/lib/utils";
 import {
   Select,
   SelectContent,
@@ -46,6 +46,7 @@ import {
   formatNumberWithThousandSeparator,
   parseCampaignFacebook,
 } from "@/lib/utils";
+import { set } from "date-fns";
 
 export const Clone = ({
   campaign,
@@ -54,6 +55,7 @@ export const Clone = ({
   fbAdsets,
   fbAds,
   fbAudiences,
+  handleChangeAccount,
 }: {
   campaign: CampaignConfig;
   userInfo: UserConfig;
@@ -61,11 +63,16 @@ export const Clone = ({
   fbAdsets: any;
   fbAds: any;
   fbAudiences: any;
+  handleChangeAccount: Function;
 }) => {
   const { keys, setKeys } = useKeys();
   // const { isLoading, doCreateQueueFacebook } = useApiCampaign();
   const { isLoading, doCreateQueueFacebook } = useApiQueue();
   const [openCopyDialog, setOpenCopyDialog] = useState(false);
+  const [openChangeAccountDialog, setOpenChangeAccountDialog] = useState(false);
+  const [tempChangeAccountId, setTempChangeAccountId] = useState(
+    campaign.adAccountId
+  );
 
   const apps = keys?.apps ?? [];
   const countries = keys?.countries ?? [];
@@ -73,8 +80,20 @@ export const Clone = ({
   const [adAccountIdClone, setAdAccountIdClone] = useState(
     campaign.adAccountId
   );
-  const handleAccountChange = (value: string) => {
-    setAdAccountIdClone(value);
+  const handleAccountChange = () => {
+    setCloneCampaigns([]);
+    setAdAccountIdClone(tempChangeAccountId);
+    handleChangeAccount(tempChangeAccountId);
+    setOpenChangeAccountDialog(false);
+  };
+
+  const handleSelectAccount = (value: string) => {
+    setOpenChangeAccountDialog(true);
+    setTempChangeAccountId(value);
+  };
+  const handleCancelSelectAccount = () => {
+    setOpenChangeAccountDialog(false);
+    setTempChangeAccountId(adAccountIdClone);
   };
 
   const [cloneCampaigns, setCloneCampaigns] = useState<any[]>([]);
@@ -98,38 +117,36 @@ export const Clone = ({
       keys.countries
     );
 
-
     setCloneCampaigns((campaigns) => [...campaigns, newCampaign]);
   };
-  console.log(cloneCampaigns);
 
   const handleRemoveCampaign = () => {
     setCloneCampaigns((campaigns) => campaigns.slice(0, -1));
   };
 
   const handleCopyNow = async () => {
-
-
     // Reformat campaign
-        /* const campaignsFormatted = cloneCampaigns.map((campaign: any) => {
-          const newCampaign = convertCampaignToFacebookPayload(campaign);
-          return newCampaign;
-        });
-        console.log(campaignsFormatted); */
-
-    const res = await doCreateQueueFacebook({
-      adAccountId: adAccountIdClone,
-      originalAdAccountId: campaign.adAccountId,
-      fbCampaign,
-      cloneCampaigns,
-    });
-    if (res.result === "success") {
-      toast.success(
-        res.stats.total +
-          " queues created successfully, please wait for the process execution"
-      );
-      setOpenCopyDialog(false);
-      setCloneCampaigns([]);
+    if (1 != 1) {
+      const campaignsFormatted = cloneCampaigns.map((campaign: any) => {
+        const newCampaign = convertCampaignToFacebookPayload(campaign);
+        return newCampaign;
+      });
+      console.log(campaignsFormatted);
+    } else {
+      const res = await doCreateQueueFacebook({
+        adAccountId: adAccountIdClone,
+        originalAdAccountId: campaign.adAccountId,
+        fbCampaign,
+        cloneCampaigns,
+      });
+      if (res.result === "success") {
+        toast.success(
+          res.stats.total +
+            " queues created successfully, please wait for the process execution"
+        );
+        setOpenCopyDialog(false);
+        setCloneCampaigns([]);
+      }
     }
   };
 
@@ -284,18 +301,15 @@ export const Clone = ({
         </div>
         <div className="flex items-center gap-4">
           <Select
-            defaultValue={adAccountIdClone}
-            onValueChange={handleAccountChange}
+            value={tempChangeAccountId}
+            onValueChange={handleSelectAccount}
           >
             <SelectTrigger className="w-[300px]">
               <SelectValue placeholder="" />
             </SelectTrigger>
             <SelectContent>
               {userInfo.manageAdAccounts?.map((adAccount) => (
-                <SelectItem
-                  key={adAccount.id}
-                  value={adAccount.id}
-                >
+                <SelectItem key={adAccount.id} value={adAccount.id}>
                   {adAccount.name} ({adAccount.id})
                 </SelectItem>
               ))}
@@ -307,6 +321,35 @@ export const Clone = ({
           </div> */}
           <Button onClick={handleAddCampaign}>Copy</Button>
         </div>
+        <Dialog
+          open={openChangeAccountDialog}
+          onOpenChange={setOpenChangeAccountDialog}
+        >
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Are you absolutely sure?</DialogTitle>
+              <DialogDescription>
+                Your campaigns copied will be cleared.
+              </DialogDescription>
+            </DialogHeader>
+            <DialogFooter>
+              <Button
+                variant={"outline"}
+                disabled={isLoading}
+                onClick={handleCancelSelectAccount}
+              >
+                Cancel
+              </Button>
+              <Button disabled={isLoading} onClick={handleAccountChange}>
+                {isLoading ? (
+                  <Loader2Icon className="h-5 w-5 animate-spin" />
+                ) : (
+                  <span>Change Account</span>
+                )}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </div>
 
       {/* Clones Section */}
@@ -314,7 +357,7 @@ export const Clone = ({
         {/* Clone Cards */}
         {cloneCampaigns.map((camp: any, indx: number) => (
           <Card key={`camp-${indx}`} className="mb-4 relative">
-            <CardHeader className="pb-3 flex flex-row justify-between items-center">
+            <CardHeader className="pb-3 flex flex-row justify-between items-center bg-sky-50">
               <div className="flex flex-col">
                 <h3 className="font-bold ">{camp.name}</h3>
                 <small className="flex flex-row gap-2">

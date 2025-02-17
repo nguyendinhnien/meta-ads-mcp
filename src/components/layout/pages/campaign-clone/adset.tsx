@@ -52,15 +52,20 @@ export const Adset = ({
   const [openAudienceExclude, setOpenAudienceExclude] = useState(false);
   const [adsetSelect, setAdsetSelect] = useState(adset);
 
+  const findAudience = (audience: any,fbAudiences:any) => {
+    if (!audience) return null;
+    return fbAudiences.find((aud: any) => aud.id === audience.id);
+  }
+
   const [audienceSelected, setAudienceSelected] = useState(
     adset?.targeting?.custom_audiences
-      ? adset?.targeting?.custom_audiences[0]
+      ? findAudience(adset?.targeting?.custom_audiences[0],fbAudiences)
       : null
   );
 
   const [audienceExcluded, setAudienceExcluded] = useState(
     adset?.targeting?.excluded_custom_audiences
-      ? adset?.targeting?.excluded_custom_audiences[0]
+      ? findAudience(adset?.targeting?.excluded_custom_audiences[0],fbAudiences)
       : null
   );
 
@@ -68,10 +73,10 @@ export const Adset = ({
     const audience = fbAudiences.find(
       (audience: any) => audience.name === currentValue
     );
-    setAudienceSelected(audience);
+    setAudienceSelected(audience ?? null);
     setOpenAudienceSelect(false);
 
-    const newAdset = {
+    /* const newAdset = {
       ...adsetSelect,
       targeting: {
         ...adsetSelect.targeting,
@@ -80,8 +85,9 @@ export const Adset = ({
           name: audience.name,
         }] }: {custom_audiences: []}),
       },
-    };
-    console.log(newAdset);
+    }; */
+
+    const newAdset = updateAudience(audience?.name, audienceExcluded?.name);
 
     handleUpdateAdset(indx, indx2, newAdset);
 
@@ -90,10 +96,10 @@ export const Adset = ({
     const audience = fbAudiences.find(
       (audience: any) => audience.name === currentValue
     );
-    setAudienceExcluded(audience);
+    setAudienceExcluded(audience ?? null);
     setOpenAudienceExclude(false);
 
-    const newAdset = {
+    /* const newAdset = {
       ...adsetSelect,
       targeting: {
         ...adsetSelect.targeting,
@@ -102,18 +108,59 @@ export const Adset = ({
           name: audience.name,
         }] }: {excluded_custom_audiences: []}),
       },
-    };
+    }; */
+    const newAdset = updateAudience(audienceSelected?.name, audience?.name);
+    console.log("handleAudienceExclude",newAdset);
 
     handleUpdateAdset(indx, indx2, newAdset);
-
   };
+
+  const updateAudience = (audienceSelected: string, audienceExcluded: string) => {
+
+    const audience1 = fbAudiences.find(
+      (audience: any) => audience.name === audienceSelected
+    );
+    const audience2 = fbAudiences.find(
+      (audience: any) => audience.name === audienceExcluded
+    );
+
+    const newAdset = {
+      ...adsetSelect,
+      targeting: {
+        ...adsetSelect.targeting,
+        ...(audience2 ? { custom_audiences: [{
+          id: audience2.id,
+          name: audience2.name,
+        }] }: {custom_audiences: []}),
+        ...(audience1 ? { excluded_custom_audiences: [{
+          id: audience1.id,
+          name: audience1.name,
+        }] }: {excluded_custom_audiences: []}),
+      },
+    };
+
+    return newAdset;
+  };
+
+
   const handleData = (adset: any) => {
+
+
     handleUpdateAdset(indx, indx2, adset);
   };
 
+  useEffect(() => {
+    if (audienceSelected==null) {
+      handleAudienceSelect("");
+    }
+    if (audienceExcluded==null) {
+      handleAudienceExclude("");
+    }
+  }, []);
+
   return (
-    <div className="mb-4">
-      <Separator className="mb-4" />
+    <div className="mb-4 mt-4">
+      {/* <Separator className="mb-4" /> */}
 
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
@@ -264,6 +311,7 @@ export const Adset = ({
           <Ad ad={ad} key={`ad-${index}`}></Ad>
         ))}
       </div>
+      <Separator className="mt-4" />
     </div>
   );
 };

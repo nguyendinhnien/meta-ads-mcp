@@ -8,6 +8,7 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar"
+import {cn} from "@/lib/utils"
 
 export function NavSecondary({
   items,
@@ -17,6 +18,7 @@ export function NavSecondary({
     title: string
     url: string
     icon: LucideIcon
+    isDisabled: boolean
   }[]
 } & React.ComponentPropsWithoutRef<typeof SidebarGroup>) {
   return (
@@ -26,7 +28,9 @@ export function NavSecondary({
           {items.map((item) => (
             <SidebarMenuItem key={item.title}>
               <SidebarMenuButton asChild size="sm">
-                <a href={item.url}>
+                <a href={item.url} className={cn(
+                                    item.isDisabled && "opacity-20 pointer-events-none"
+                                  )}>
                   <item.icon />
                   <span>{item.title}</span>
                 </a>
