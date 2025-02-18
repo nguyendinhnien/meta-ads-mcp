@@ -1,10 +1,6 @@
 "use client";
 
 import {
-  SidebarTrigger,
-} from "@/components/ui/sidebar";
-import { Separator } from "@/components/ui/separator";
-import {
   Breadcrumb,
   BreadcrumbItem,
   BreadcrumbLink,
@@ -12,22 +8,20 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
+import { SidebarTrigger } from "@/components/ui/sidebar";
 import { CampaignConfig, UserConfig } from "@/lib/types";
+import { Separator } from "@/components/ui/separator";
 
-
-export const Header = ({ campaign, userInfo }: { campaign: CampaignConfig | null; userInfo: UserConfig}) => {
-
+export const Header = ({ campaign }: { campaign: CampaignConfig | null; userInfo: UserConfig }) => {
   return (
-    <header className="flex shrink-0 mt-2 items-centerX items-start gap-2 flex-col">
+    <header className="items-centerX mt-2 flex shrink-0 flex-col items-start gap-2">
       <div className="flex items-center gap-2 px-4">
         <SidebarTrigger className="-ml-1" />
         <Separator orientation="vertical" className="mr-2 h-4" />
         <Breadcrumb>
           <BreadcrumbList>
             <BreadcrumbItem className="hiddenX md:blockX">
-              <BreadcrumbLink href="#">
-              Facebook Ad
-              </BreadcrumbLink>
+              <BreadcrumbLink href="#">Facebook Ad</BreadcrumbLink>
             </BreadcrumbItem>
             <BreadcrumbSeparator className="hiddenX md:blockX" />
             <BreadcrumbItem>
@@ -36,7 +30,6 @@ export const Header = ({ campaign, userInfo }: { campaign: CampaignConfig | null
           </BreadcrumbList>
         </Breadcrumb>
       </div>
-
     </header>
   );
 };

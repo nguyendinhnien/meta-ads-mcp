@@ -2,20 +2,15 @@
 import { useEffect, useState, Suspense } from "react";
 
 import { SkeletonLoading } from "@/components/layout/pages/campaign-clone/SkeletonLoading";
+import { GatherLoading } from "@/components/layout/pages/campaign-clone/gather-loading";
 import { Header } from "@/components/layout/pages/campaign-clone/header";
 import { Clone } from "@/components/layout/pages/campaign-clone/clone";
-import { GatherLoading } from "@/components/layout/pages/campaign-clone/gather-loading";
-import { useSearchParams } from "next/navigation";
 import { useKeys } from "@/providers/keys-provider";
+import { useSearchParams } from "next/navigation";
 
+import { cn, collectLog, formatCurrency, formatNumberWithThousandSeparator } from "@/lib/utils";
 import { useApiCampaign } from "@/lib/hooks/use-api-campaign";
 import { CampaignConfig } from "@/lib/types";
-import {
-  cn,
-  collectLog,
-  formatCurrency,
-  formatNumberWithThousandSeparator,
-} from "@/lib/utils";
 import { set } from "date-fns";
 
 export const CampaignCloneSection = () => {
@@ -73,7 +68,6 @@ function BoardComponent() {
   useEffect(() => {
     if (!campaignCode || !userInfo) return;
     const fetchCampaignAndGatherData = async () => {
-
       const campaignData = await getCampaign({
         campaignCode,
       });
@@ -131,7 +125,6 @@ function BoardComponent() {
       setFbAds(fbAdsData);
       setGatherValue((val) => val + 25);
 
-
       // Get audiences
       const fbAudiencesResponse = await getFbAudiences({
         adAccountId,
@@ -143,11 +136,9 @@ function BoardComponent() {
       const fbAudiencesData = fbAudiencesResponse?.custom_audiences ?? null;
       setFbAudiences(fbAudiencesData);
 
-
       setTimeout(() => {
         setGatherValue(101);
       }, 1000);
-
 
       // Stats
       interface AdSet {
@@ -158,7 +149,7 @@ function BoardComponent() {
         (acc: number, adset: AdSet): number => {
           return acc + parseInt(adset.daily_budget) / 100;
         },
-        0
+        0,
       );
       setFbCampaign((prev) => ({
         ...prev,
@@ -190,16 +181,15 @@ function BoardComponent() {
 
   if (!inited || !userInfo) return;
 
-
   return (
     <>
       <>
         <Header userInfo={userInfo} campaign={campaign} />
 
         {gatherError && (
-          <div className="text-center mt-10">
+          <div className="mt-10 text-center">
             <h1 className="text-2xl font-bold">Campaign not found</h1>
-            <p className="text-gray-500 mt-2">Please try again</p>
+            <p className="mt-2 text-gray-500">Please try again</p>
           </div>
         )}
         <GatherLoading val={gatherValue} />
