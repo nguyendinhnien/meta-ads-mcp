@@ -104,6 +104,10 @@ export const formatQueue = (data: any) => {
     updatedTime: data.updated_time,
     facebookResponse: data.facebook_response,
     message: data.message,
+    fbCampaignId: data.fb_campaign_id,
+    fbAdsetId: data.fb_adset_id,
+    fbAdId: data.fb_ad_id,
+    facebookPayload: data.facebook_payload,
   };
 
   return obj as QueueConfig;

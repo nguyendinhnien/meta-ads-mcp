@@ -113,12 +113,12 @@ export async function getListCampaignsByIdApi({adId, page, search, from, to}:{ad
   }
 
 }
-export async function getListQueueByIdApi({adId, page, search, from, to}:{adId?:string; page?:number; search?:string, from?: string; to?:string}) {
+export async function getListQueueByIdApi({adId, page, search, from, to, status}:{adId?:string; page?:number; search?:string, from?: string; to?:string, status?: string}) {
 
   const url = generateBaseApiUrl() + `/v1/queue/facebook/`;
 
   const fields = {
-    ad_account_id: adId, page, search, from, to
+    ad_account_id: adId, page, search, from, to, status
   };
   const query = qs.stringify(fields);
 

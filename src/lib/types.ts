@@ -76,5 +76,9 @@ export type QueueConfig = {
   createdTime: string;
   updatedTime: string;
   facebookResponse: any;
+  facebookPayload: any;
   message: string;
+  fbCampaignId: string;
+  fbAdsetId: string;
+  fbAdId: string;
 };

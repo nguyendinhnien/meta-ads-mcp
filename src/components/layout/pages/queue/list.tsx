@@ -39,7 +39,7 @@ import {
   PaginationNext,
   PaginationPrevious,
 } from "@/components/ui/pagination";
-import { CopyIcon, ExternalLinkIcon, InfoIcon } from "lucide-react";
+import { CopyIcon, ExternalLinkIcon, InfoIcon, ExternalLink } from "lucide-react";
 import { useRouter } from "next/navigation"; // For Client
 import { Badge } from "@/components/ui/badge"
 
@@ -58,6 +58,7 @@ export const ListQueue = () => {
   const adId = params.get("adId") ?? "";
   const page = parseInt(params.get("page") ?? "1");
   const search = params.get("search") ?? "";
+  const status = params.get("status") ?? "";
   const from = params.get("from") ?? "";
   const to = params.get("to") ?? "";
   const userInfo = keys.userInfo;
@@ -71,7 +72,7 @@ export const ListQueue = () => {
     if (!userInfo) return;
 
     const fetchCampaigns = async () => {
-      const responseData = await getListQueue({ adId, page, search, from, to });
+      const responseData = await getListQueue({ adId, page, search, from, to, status });
       const listQueue = responseData?.queue ?? [];
       const totalPages = responseData?.totalPages ?? 0;
 
@@ -90,7 +91,7 @@ export const ListQueue = () => {
       log_action: "LIST_CAMPAIGN",
       adAccountId: adId,
     });
-  }, [adId, page, search, from, to]);
+  }, [adId, page, search, from, to, status]);
 
   const handlePage = (e: any, type: string) => {
     e.preventDefault();
@@ -111,6 +112,21 @@ export const ListQueue = () => {
     );
     setOpenInfo(true);
   }
+  const handleOpenLink = (queue: QueueConfig) => (e: any) => {
+    e.preventDefault();
+    let url = "";
+    if (queue.action == "create_campaign") {
+    url = `https://adsmanager.facebook.com/adsmanager/manage/campaigns/edit/standalone?act=${queue.adAccountId}&business_id=${process.env.NEXT_PUBLIC_BUSINESS_ID}&selected_campaign_ids=${queue.fbCampaignId}&current_step=0`;
+    } else if (queue.action == "create_adset") {
+    url = `https://adsmanager.facebook.com/adsmanager/manage/adsets/edit/standalone?act=${queue.adAccountId}&business_id=${process.env.NEXT_PUBLIC_BUSINESS_ID}&selected_adset_ids=${queue.fbAdsetId}&current_step=0`;
+    } else if (queue.action == "create_ad" || queue.action == "create_creative") {
+      url = `https://adsmanager.facebook.com/adsmanager/manage/ads/edit/standalone?act=${queue.adAccountId}&business_id=${process.env.NEXT_PUBLIC_BUSINESS_ID}&selected_campaign_ids=${queue.fbCampaignId}&selected_adset_ids=${queue.fbAdsetId}&selected_ad_ids=${queue.fbAdId}&current_step=0`;
+    }
+    if (url) {
+      window.open(url, "_blank");
+    }
+  }
+
 
   return (
     <div className="flex flex-1 flex-row gap-4 mx-4 mb-4 p-2 min-h-[100vh] rounded-xl bg-muted/30 md:min-h-min">
@@ -127,6 +143,7 @@ export const ListQueue = () => {
               <TableHead>Account ID</TableHead>
               <TableHead>Action</TableHead>
               <TableHead>Status</TableHead>
+              <TableHead></TableHead>
               <TableHead>Created</TableHead>
               <TableHead>Updated</TableHead>
             </TableRow>
@@ -134,7 +151,7 @@ export const ListQueue = () => {
           <TableBody>
             {isError && (
               <TableRow>
-                <TableCell colSpan={5} className="p-10 text-center">
+                <TableCell colSpan={7} className="p-10 text-center">
                   Error fetching data
                 </TableCell>
               </TableRow>
@@ -149,7 +166,7 @@ export const ListQueue = () => {
 
             {!isLoading && listQueue.length == 0 && (
               <TableRow>
-                <TableCell colSpan={6} className="p-10 text-center">
+                <TableCell colSpan={7} className="p-10 text-center">
                   No data found
                 </TableCell>
               </TableRow>
@@ -158,14 +175,17 @@ export const ListQueue = () => {
             {listQueue.map((queue, index) => (
               <TableRow key={index}>
                 <TableCell>{queue.idQueue}</TableCell>
-                <TableCell className="text-base font-bold">
-                  {queue.adAccountId}
+                <TableCell >
+                  <div className="text-base font-bold">{queue.adAccountId}</div>
+                  {queue.action!="create_creative" && queue.facebookPayload?.name}
                 </TableCell>
                 <TableCell>{queue.action}</TableCell>
-                <TableCell className="flex items-center gap-2">
+                <TableCell>
                   <Badge className={cn(queue.status=="done"?"bg-blue-500":"bg-red-500")}>{queue.status}</Badge>
-
+                </TableCell>
+                <TableCell className="flex items-center gap-2">
                   <Button variant={"ghost"} onClick={handleInfo(queue)}><InfoIcon/></Button>
+                  {queue.status=="done" && <Button variant={"ghost"} onClick={handleOpenLink(queue)}><ExternalLink/></Button>}
                 </TableCell>
                 <TableCell>{formatDateTime(queue.createdTime)}</TableCell>
                 <TableCell>
@@ -175,7 +195,7 @@ export const ListQueue = () => {
               </TableRow>
             ))}
             <TableRow>
-              <TableCell colSpan={6}>
+              <TableCell colSpan={7}>
                 <Pagination>
                   <PaginationContent>
                     <PaginationItem>

@@ -15,10 +15,10 @@ export const useApiQueue = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [isError, setIsError] = useState(false);
 
-  const getListQueue = async ({adId, page, search, from, to}:{adId?: string;page?:number;search?:string; from?: string; to?:string}) => {
+  const getListQueue = async ({adId, page, search, from, to, status}:{adId?: string;page?:number;search?:string; from?: string; to?:string; status?: string}) => {
     setIsLoading(true);
     try {
-      const response = await getListQueueByIdApi({adId, page, search, from, to});
+      const response = await getListQueueByIdApi({adId, page, search, from, to, status});
       if (response.result !="success") {
         throw new Error(response.errorMessage);
       }

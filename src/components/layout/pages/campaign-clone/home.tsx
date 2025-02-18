@@ -212,6 +212,7 @@ function BoardComponent() {
             fbAds={fbAds}
             fbAudiences={fbAudiences}
             handleChangeAccount={handleChangeAccount}
+            isLoading={isLoading}
           />
         )}
       </>

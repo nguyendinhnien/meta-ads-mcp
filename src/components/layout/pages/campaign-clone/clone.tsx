@@ -56,6 +56,7 @@ export const Clone = ({
   fbAds,
   fbAudiences,
   handleChangeAccount,
+  isLoading,
 }: {
   campaign: CampaignConfig;
   userInfo: UserConfig;
@@ -64,10 +65,11 @@ export const Clone = ({
   fbAds: any;
   fbAudiences: any;
   handleChangeAccount: Function;
+  isLoading: boolean;
 }) => {
   const { keys, setKeys } = useKeys();
   // const { isLoading, doCreateQueueFacebook } = useApiCampaign();
-  const { isLoading, doCreateQueueFacebook } = useApiQueue();
+  const { isLoading: isLoadingQueue, doCreateQueueFacebook } = useApiQueue();
   const [openCopyDialog, setOpenCopyDialog] = useState(false);
   const [openChangeAccountDialog, setOpenChangeAccountDialog] = useState(false);
   const [tempChangeAccountId, setTempChangeAccountId] = useState(
@@ -80,16 +82,20 @@ export const Clone = ({
   const [adAccountIdClone, setAdAccountIdClone] = useState(
     campaign.adAccountId
   );
-  const handleAccountChange = () => {
+  const handleAccountChange = (accountId: string) => {
     setCloneCampaigns([]);
-    setAdAccountIdClone(tempChangeAccountId);
-    handleChangeAccount(tempChangeAccountId);
+    setAdAccountIdClone(accountId);
+    handleChangeAccount(accountId);
     setOpenChangeAccountDialog(false);
   };
 
   const handleSelectAccount = (value: string) => {
-    setOpenChangeAccountDialog(true);
     setTempChangeAccountId(value);
+    if (cloneCampaigns.length === 0) {
+      handleAccountChange(value);
+    } else {
+      setOpenChangeAccountDialog(true);
+    }
   };
   const handleCancelSelectAccount = () => {
     setOpenChangeAccountDialog(false);
@@ -319,7 +325,13 @@ export const Clone = ({
             <span>Quantity</span>
             <Input type="number" className="w-20" defaultValue={quantity} onChange={handleQuantityChange} />
           </div> */}
-          <Button onClick={handleAddCampaign}>Copy</Button>
+          <Button onClick={handleAddCampaign} disabled={isLoading} className="w-[70px]">
+            {isLoading ? (
+              <Loader2Icon className="h-5 w-5 animate-spin" />
+            ) : (
+              <span>Copy</span>
+            )}
+          </Button>
         </div>
         <Dialog
           open={openChangeAccountDialog}
@@ -333,19 +345,11 @@ export const Clone = ({
               </DialogDescription>
             </DialogHeader>
             <DialogFooter>
-              <Button
-                variant={"outline"}
-                disabled={isLoading}
-                onClick={handleCancelSelectAccount}
-              >
+              <Button variant={"outline"} onClick={handleCancelSelectAccount}>
                 Cancel
               </Button>
-              <Button disabled={isLoading} onClick={handleAccountChange}>
-                {isLoading ? (
-                  <Loader2Icon className="h-5 w-5 animate-spin" />
-                ) : (
-                  <span>Change Account</span>
-                )}
+              <Button onClick={() => handleAccountChange(tempChangeAccountId)}>
+                <span>Change Account</span>
               </Button>
             </DialogFooter>
           </DialogContent>
@@ -434,13 +438,13 @@ export const Clone = ({
                 <DialogFooter>
                   <Button
                     variant={"outline"}
-                    disabled={isLoading}
+                    disabled={isLoadingQueue}
                     onClick={() => setOpenCopyDialog(false)}
                   >
                     Cancel
                   </Button>
-                  <Button disabled={isLoading} onClick={handleCopyNow}>
-                    {isLoading ? (
+                  <Button disabled={isLoadingQueue} onClick={handleCopyNow}>
+                    {isLoadingQueue ? (
                       <Loader2Icon className="h-5 w-5 animate-spin" />
                     ) : (
                       <span>Copy now</span>
