@@ -1,4 +1,3 @@
-
 # p25002_the_creator
 
 ```bash
@@ -6,6 +5,8 @@ npm install
 
 npx shadcn@latest add calendar popover
 npx shadcn@latest add "https://magicui.design/r/rainbow-button"
+
+npx shadcn@canary add
 
 
 
