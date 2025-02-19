@@ -164,7 +164,6 @@ const data = {
 };
 
 const AppSidebar = ({ ...props }: React.ComponentProps<typeof Sidebar>) => {
-  console.log("AppSidebar");
   return (
     <Sidebar variant="inset" {...props}>
       <SidebarHeader>

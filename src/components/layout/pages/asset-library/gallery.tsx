@@ -40,7 +40,7 @@ import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
 import { useRouter } from "next/navigation"; // For Client
 
-import { AlbumArtwork } from "./album-artwork";
+import { AssetComponent } from "./asset";
 
 import { useApiQueue } from "@/lib/hooks/use-api-queue";
 import { QueueConfig } from "@/lib/types";
@@ -206,10 +206,10 @@ export const GalleryAsset = () => {
         </div> */}
 
         <div className="relative">
-          <ScrollArea className="h-[200px] w-full">
-            <div className="flex space-x-4 pb-4">
+          <ScrollArea className="h-[600px] w-full">
+            <div className="flex flex-wrap gap-4 pb-4">
               {madeForYouAlbums.map((album, k) => (
-                <AlbumArtwork
+                <AssetComponent
                   key={`${k}-${album.name}`}
                   album={album}
                   tags={tags}
@@ -223,96 +223,6 @@ export const GalleryAsset = () => {
             <ScrollBar orientation="vertical" />
           </ScrollArea>
         </div>
-
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>No.</TableHead>
-              <TableHead>Account ID</TableHead>
-              <TableHead>Action</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead></TableHead>
-              <TableHead>Created</TableHead>
-              <TableHead>Updated</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {isError && (
-              <TableRow>
-                <TableCell colSpan={7} className="p-10 text-center">
-                  Error fetching data
-                </TableCell>
-              </TableRow>
-            )}
-            {/* {isLoading && (
-              <TableRow>
-                <TableCell colSpan={5} className="p-10 text-center">
-                  Loading...
-                </TableCell>
-              </TableRow>
-            )} */}
-
-            {!isLoading && listQueue.length == 0 && (
-              <TableRow>
-                <TableCell colSpan={7} className="p-10 text-center">
-                  No data found
-                </TableCell>
-              </TableRow>
-            )}
-
-            {listQueue.map((queue, index) => (
-              <TableRow key={index}>
-                <TableCell>{queue.idQueue}</TableCell>
-                <TableCell>
-                  <div className="text-base font-bold">{queue.adAccountId}</div>
-                  {queue.action != "create_creative" && queue.facebookPayload?.name}
-                </TableCell>
-                <TableCell>{queue.action}</TableCell>
-                <TableCell>
-                  <Badge className={cn(queue.status == "done" ? "bg-blue-500" : "bg-red-500")}>
-                    {queue.status}
-                  </Badge>
-                </TableCell>
-                <TableCell className="flex items-center gap-2">
-                  <Button variant={"ghost"} onClick={handleInfo(queue)}>
-                    <InfoIcon />
-                  </Button>
-                  {queue.status == "done" && (
-                    <Button variant={"ghost"} onClick={handleOpenLink(queue)}>
-                      <ExternalLink />
-                    </Button>
-                  )}
-                </TableCell>
-                <TableCell>{formatDateTime(queue.createdTime)}</TableCell>
-                <TableCell>
-                  {queue.createdTime != queue.updatedTime && formatDateTime(queue.updatedTime)}
-                </TableCell>
-              </TableRow>
-            ))}
-            <TableRow>
-              <TableCell colSpan={7}>
-                <Pagination>
-                  <PaginationContent>
-                    <PaginationItem>
-                      <PaginationPrevious
-                        className={cn(page == 1 && "disabled")}
-                        href="#"
-                        onClick={(e) => handlePage(e, "prev")}
-                      />
-                    </PaginationItem>
-                    <PaginationItem>
-                      <PaginationNext
-                        className={cn(totalPages <= page && "disabled")}
-                        href="#"
-                        onClick={(e) => handlePage(e, "next")}
-                      />
-                    </PaginationItem>
-                  </PaginationContent>
-                </Pagination>
-              </TableCell>
-            </TableRow>
-          </TableBody>
-        </Table>
       </div>
       <AlertDialog open={openInfo} onOpenChange={setOpenInfo}>
         <AlertDialogContent>

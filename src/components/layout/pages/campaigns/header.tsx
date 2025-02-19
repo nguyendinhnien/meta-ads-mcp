@@ -85,7 +85,6 @@ export const Header = () => {
   };
 
   const handleChangeAdAccount = (adId: string) => {
-    console.log("adId", adId);
     // change state address bar
     const url = new URL(window.location.href);
     url.searchParams.set("adId", adId);

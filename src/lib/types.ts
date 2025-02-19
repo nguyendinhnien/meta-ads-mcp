@@ -81,3 +81,24 @@ export type QueueConfig = {
   fbAdsetId: string;
   fbAdId: string;
 };
+
+export type FileAssetConfig = {
+  fileCode: string;
+  fileName: string;
+  filePath: string;
+  createdAt: number;
+};
+export type FileConfig = {
+  name: string;
+  size: number;
+  tmp_name: string;
+  type: string;
+  uploaded_file: string;
+  uploaded_file_thumb: string;
+};
+export type AssetConfig = {
+  assetCode: string;
+  assetName: string;
+  assetFilePath: string;
+  isActive: boolean;
+};

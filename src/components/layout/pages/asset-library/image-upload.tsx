@@ -3,10 +3,16 @@
 import { AudioWaveform, File, FileImage, FolderArchive, UploadCloud, Video, X } from "lucide-react";
 import axios, { AxiosProgressEvent, CancelTokenSource } from "axios";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { useEffect, useCallback, useState } from "react";
 import { Progress } from "@/components/ui/progress";
+import axiosInstance from "@/lib/axios-instance";
 import { Input } from "@/components/ui/input";
-import { useCallback, useState } from "react";
 import { useDropzone } from "react-dropzone";
+import { FileConfig } from "@/lib/types";
+import { toast } from "sonner";
+
+import { uploadFileApi } from "@/lib/api";
+
 interface FileUploadProgress {
   progress: number;
   File: File;
@@ -46,11 +52,17 @@ const OtherColor = {
   fillColor: "fill-gray-400",
 };
 
-export default function ImageUpload() {
-  const [uploadedFiles, setUploadedFiles] = useState<File[]>([]);
+interface ImageUploadProps {
+  filesExist: FileConfig[];
+  multiple?: boolean;
+  onSave: (files: FileConfig[]) => void;
+}
+
+export default function ImageUpload({ filesExist, onSave, multiple = true }: ImageUploadProps) {
+  const [uploadedFiles, setUploadedFiles] = useState<FileConfig[]>(filesExist);
   const [filesToUpload, setFilesToUpload] = useState<FileUploadProgress[]>([]);
 
-  const getFileIconAndColor = (file: File) => {
+  const getFileIconAndColor = (file: FileConfig | File) => {
     if (file.type.includes(FileTypes.Image)) {
       return {
         icon: <FileImage size={40} className={ImageColor.fillColor} />,
@@ -95,9 +107,9 @@ export default function ImageUpload() {
     const progress = Math.round((progressEvent.loaded / (progressEvent.total ?? 0)) * 100);
 
     if (progress === 100) {
-      setUploadedFiles((prevUploadedFiles) => {
+      /* setUploadedFiles((prevUploadedFiles) => {
         return [...prevUploadedFiles, file];
-      });
+      }); */
 
       setFilesToUpload((prevUploadProgress) => {
         return prevUploadProgress.filter((item) => item.File !== file);
@@ -121,22 +133,22 @@ export default function ImageUpload() {
     });
   };
 
-  const uploadImageToCloudinary = async (
+  const uploadFile = async (
     formData: FormData,
     onUploadProgress: (progressEvent: AxiosProgressEvent) => void,
     cancelSource: CancelTokenSource,
   ) => {
-    return axios.post(
-      `https://api.cloudinary.com/v1_1/${process.env.NEXT_PUBLIC_CLOUD_NAME}/image/upload`,
-      formData,
-      {
-        onUploadProgress,
-        cancelToken: cancelSource.token,
-      },
-    );
+    return uploadFileApi({ formData, onUploadProgress, cancelToken: cancelSource.token });
+
+    /* const url = "/1.0/saveFile";
+
+    return axiosInstance.post(url, formData, {
+      onUploadProgress,
+      cancelToken: cancelSource.token,
+    }); */
   };
 
-  const removeFile = (file: File) => {
+  const removeFile = (file: FileConfig | File) => {
     setFilesToUpload((prevUploadProgress) => {
       return prevUploadProgress.filter((item) => item.File !== file);
     });
@@ -144,6 +156,8 @@ export default function ImageUpload() {
     setUploadedFiles((prevUploadedFiles) => {
       return prevUploadedFiles.filter((item) => item !== file);
     });
+
+    onSave(uploadedFiles.filter((item) => item.name !== file.name));
   };
 
   const onDrop = useCallback(async (acceptedFiles: File[]) => {
@@ -160,33 +174,53 @@ export default function ImageUpload() {
       ];
     });
 
-    // cloudinary upload
+    const fileUploadBatch = acceptedFiles.map((file) => {
+      const formData = new FormData();
+      formData.append("file", file);
 
-    // const fileUploadBatch = acceptedFiles.map((file) => {
-    //   const formData = new FormData();
-    //   formData.append("file", file);
-    //   formData.append(
-    //     "upload_preset",
-    //     process.env.NEXT_PUBLIC_UPLOAD_PRESET as string
-    //   );
+      const cancelSource = axios.CancelToken.source();
+      return uploadFile(
+        formData,
+        (progressEvent) => onUploadProgress(progressEvent, file, cancelSource),
+        cancelSource,
+      );
+    });
 
-    //   const cancelSource = axios.CancelToken.source();
-    //   return uploadImageToCloudinary(
-    //     formData,
-    //     (progressEvent) => onUploadProgress(progressEvent, file, cancelSource),
-    //     cancelSource
-    //   );
-    // });
+    try {
+      const results = await Promise.all(fileUploadBatch);
+      const data: any[] = results
+        .map((result) => {
+          const da = result.data;
 
-    // try {
-    //   await Promise.all(fileUploadBatch);
-    //   alert("All files uploaded successfully");
-    // } catch (error) {
-    //   console.error("Error uploading files: ", error);
-    // }
+          if (da.result !== "success") {
+            toast.error("Error uploading file");
+          } else {
+            /* setUploadedFiles((prevUploadedFiles) => {
+            return [...prevUploadedFiles, da.item];
+          }); */
+            return da.data.files;
+          }
+        })
+        .filter((item) => item !== undefined);
+      console.log("data", data);
+
+      setUploadedFiles((prevUploadedFiles) => [...prevUploadedFiles, ...data]);
+
+      // console.log("uploadedFiles", uploadedFiles);
+      // console.log("data", data);
+      // onSave([...uploadedFiles, ...data]);
+    } catch (error) {
+      console.error("Error uploading files: ", error);
+    }
   }, []);
 
   const { getRootProps, getInputProps } = useDropzone({ onDrop });
+
+  useEffect(() => {
+    if (filesExist != uploadedFiles) {
+      onSave(uploadedFiles);
+    }
+  }, [uploadedFiles]);
 
   return (
     <div>
@@ -265,14 +299,14 @@ export default function ImageUpload() {
         </div>
       )}
 
-      {uploadedFiles.length > 0 && (
+      {false && uploadedFiles.length > 0 && (
         <div>
           <p className="text-muted-foreground my-2 mt-6 text-sm font-medium">Uploaded Files</p>
           <div className="space-y-2 pr-3">
-            {uploadedFiles.map((file) => {
+            {uploadedFiles.map((file, k) => {
               return (
                 <div
-                  key={file.lastModified}
+                  key={`file-${k}`}
                   className="group flex justify-between gap-2 overflow-hidden rounded-lg border border-slate-100 pr-2 transition-all hover:border-slate-300 hover:pr-0"
                 >
                   <div className="flex flex-1 items-center p-2">

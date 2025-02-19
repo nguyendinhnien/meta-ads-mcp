@@ -126,7 +126,6 @@ export const Clone = ({
         const newCampaign = convertCampaignToFacebookPayload(campaign);
         return newCampaign;
       });
-      console.log(campaignsFormatted);
     } else {
       const res = await doCreateQueueFacebook({
         adAccountId: adAccountIdClone,

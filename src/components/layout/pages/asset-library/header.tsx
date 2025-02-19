@@ -7,11 +7,6 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
-import { SidebarTrigger } from "@/components/ui/sidebar";
-import { Separator } from "@/components/ui/separator";
-import { Input } from "@/components/ui/input";
-import { useState, useEffect } from "react";
-
 import {
   SquareKanbanIcon,
   FilesIcon,
@@ -39,7 +34,12 @@ import {
 } from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useApiCampaign } from "@/lib/hooks/use-api-campaign";
+import { SidebarTrigger } from "@/components/ui/sidebar";
+import { Separator } from "@/components/ui/separator";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { FileAssetConfig } from "@/lib/types";
+import { useState, useEffect } from "react";
 
 import { DateRange } from "react-day-picker";
 import { addDays, format } from "date-fns";
@@ -47,18 +47,10 @@ import { addDays, format } from "date-fns";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-
 import DatePickerWithRange from "@/components/custom/date-picker-with-range";
+import { useApiAsset } from "@/lib/hooks/use-api-asset";
 import { useSearchParams } from "next/navigation";
+import UploadSection from "./upload-section";
 import ImageUpload from "./image-upload";
 
 import { useKeys } from "@/providers/keys-provider";
@@ -69,12 +61,18 @@ export const Header = () => {
   const searchParams = useSearchParams();
   const params = new URLSearchParams(searchParams.toString());
 
+  const { isLoading, isError, createAsset } = useApiAsset();
+
   const handleChangeStatus = (status: string) => {
     // change state address bar
     const url = new URL(window.location.href);
     url.searchParams.set("page", "1");
     url.searchParams.set("status", status);
     window.history.pushState({}, "", url.toString());
+  };
+
+  const handleCreateAsset = (files: FileAssetConfig[]) => {
+    createAsset({ files });
   };
 
   return (
@@ -111,24 +109,12 @@ export const Header = () => {
             <SelectItem value="failed">Failed</SelectItem>
           </SelectContent>
         </Select>
-        <Dialog>
-          <DialogTrigger asChild>
-            <Button className="rounded-full shadow" variant="outline">
-              File upload
-            </Button>
-          </DialogTrigger>
-          <DialogContent className="sm:max-w-[425px]">
-            <DialogHeader>
-              <DialogTitle className="text-center">Upload your files</DialogTitle>
-              <DialogDescription className="text-center">
-                The only file upload you will ever need
-              </DialogDescription>
-            </DialogHeader>
-            <div className="grid gap-4 py-4">
-              <ImageUpload />
-            </div>
-          </DialogContent>
-        </Dialog>
+        <UploadSection
+          disabled={isLoading}
+          multiple={true}
+          filesExist={[]}
+          onSave={(files) => handleCreateAsset(files)}
+        />
       </div>
     </header>
   );

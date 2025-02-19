@@ -20,7 +20,7 @@ interface Album {
   cover: string;
 }
 
-interface AlbumArtworkProps extends React.HTMLAttributes<HTMLDivElement> {
+interface AssetComponentProps extends React.HTMLAttributes<HTMLDivElement> {
   album: Album;
   aspectRatio?: "portrait" | "square";
   tags: string[];
@@ -28,7 +28,7 @@ interface AlbumArtworkProps extends React.HTMLAttributes<HTMLDivElement> {
   height?: number;
 }
 
-export function AlbumArtwork({
+export function AssetComponent({
   album,
   aspectRatio = "portrait",
   width,
@@ -36,7 +36,7 @@ export function AlbumArtwork({
   className,
   tags,
   ...props
-}: AlbumArtworkProps) {
+}: AssetComponentProps) {
   return (
     <div className={cn("space-y-3", className)} {...props}>
       <ContextMenu>
