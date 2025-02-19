@@ -27,7 +27,7 @@ export const Item = ({ item, id }: { item: TaskConfig; id: number }) => {
 
   return (
     <div ref={setNodeRef} style={style} {...attributes} {...listeners}>
-      <div className="py-3 px-4 rounded-lg border bg-card text-card-foreground transition shadow-sm hover:shadow-lg cursor-pointer">
+      <div className="py-3 px-4 rounded-lg border bg-card text-card-foreground transition shadow-xs hover:shadow-lg cursor-pointer">
         <div>{item.title}</div>
         <div className="flex gap-2 items-center justify-between mt-2">
           <Avatar className="w-7 h-7">

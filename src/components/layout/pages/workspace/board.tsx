@@ -74,7 +74,7 @@ export const Board = ({ id }: { id: string }) => {
     >
       <div className="flex flex-1 flex-row gap-4 mx-4 mb-4 p-4 min-h-[100vh] rounded-xl bg-muted/30 md:min-h-min">
         <div className="w-[280px]">
-          <div className="px-4 py-2 rounded-lg bg-yellow-50 shadow-sm">New</div>
+          <div className="px-4 py-2 rounded-lg bg-yellow-50 shadow-xs">New</div>
           <div className="flex flex-col gap-4 mt-4">
             <SortableContext
               items={items}
@@ -107,7 +107,7 @@ export const Board = ({ id }: { id: string }) => {
           </div>
         </div>
         <div className="w-[280px]">
-          <div className="px-4 py-2 rounded-lg bg-emerald-50 shadow-sm">
+          <div className="px-4 py-2 rounded-lg bg-emerald-50 shadow-xs">
             Planed
           </div>
           <div className="flex flex-col gap-4 mt-4">
@@ -125,7 +125,7 @@ export const Board = ({ id }: { id: string }) => {
           </div>
         </div>
         <div className="w-[280px]">
-          <div className="px-4 py-2 rounded-lg bg-emerald-50 shadow-sm">
+          <div className="px-4 py-2 rounded-lg bg-emerald-50 shadow-xs">
             In progress
           </div>
           <div className="flex flex-col gap-4 mt-4">
@@ -143,7 +143,7 @@ export const Board = ({ id }: { id: string }) => {
           </div>
         </div>
         <div className="w-[280px]">
-          <div className="px-4 py-2 rounded-lg bg-emerald-50 shadow-sm">
+          <div className="px-4 py-2 rounded-lg bg-emerald-50 shadow-xs">
             In review
           </div>
           <div className="flex flex-col gap-4 mt-4">
@@ -161,7 +161,7 @@ export const Board = ({ id }: { id: string }) => {
           </div>
         </div>
         <div className="w-[280px]">
-          <div className="px-4 py-2 rounded-lg bg-purple-50 shadow-sm">
+          <div className="px-4 py-2 rounded-lg bg-purple-50 shadow-xs">
             Completed
           </div>
           <div className="flex flex-col gap-4 mt-4">
