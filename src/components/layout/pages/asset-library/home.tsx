@@ -2,11 +2,11 @@
 import { useEffect, useState, Suspense } from "react";
 
 import { SkeletonLoading } from "./SkeletonLoading";
-import { Header } from "./header";
 import { ListQueue } from "./list";
+import { Header } from "./header";
 
-import { useSearchParams } from "next/navigation";
 import { useKeys } from "@/providers/keys-provider";
+import { useSearchParams } from "next/navigation";
 
 export const AssetLibrarySection = () => {
   return (
@@ -17,7 +17,6 @@ export const AssetLibrarySection = () => {
 };
 
 function MainComponent() {
-
   const searchParams = useSearchParams();
   const params = new URLSearchParams(searchParams.toString());
   const { keys } = useKeys();
@@ -44,7 +43,6 @@ function MainComponent() {
 
   if (!inited) return;
 
-
   const isLoading = false;
   const defaultView = "list";
 
@@ -65,7 +63,7 @@ function MainComponent() {
         </>
       ) : (
         <>
-          <Header/>
+          <Header />
           <ListQueue />
         </>
       )}
