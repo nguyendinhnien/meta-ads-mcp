@@ -317,7 +317,7 @@ export const Clone = ({
         {/* Clone Cards */}
         {cloneCampaigns.map((camp: any, indx: number) => (
           <Card key={`camp-${indx}`} className="relative mb-4">
-            <CardHeader className="flex flex-row items-center justify-between bg-sky-50 pb-3">
+            <CardHeader className="flex flex-row items-center justify-between rounded-t-xl bg-sky-50 pb-3">
               <div className="flex flex-col">
                 <h3 className="font-bold">{camp.name}</h3>
                 <small className="flex flex-row gap-2">

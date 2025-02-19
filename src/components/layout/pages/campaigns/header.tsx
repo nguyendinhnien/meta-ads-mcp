@@ -1,7 +1,4 @@
 "use client";
-import { useState, useEffect } from "react";
-import { SidebarTrigger } from "@/components/ui/sidebar";
-import { Separator } from "@/components/ui/separator";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -10,17 +7,11 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
+import { SidebarTrigger } from "@/components/ui/sidebar";
+import { Separator } from "@/components/ui/separator";
 import { Input } from "@/components/ui/input";
+import { useState, useEffect } from "react";
 
-import { Button } from "@/components/ui/button";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   SquareKanbanIcon,
   FilesIcon,
@@ -29,19 +20,26 @@ import {
   ListIcon,
   CalendarIcon,
   RefreshCcwIcon,
-  Loader2Icon
+  Loader2Icon,
 } from "lucide-react";
-import { useApiCampaign } from "@/lib/hooks/use-api-campaign";
-
-import { addDays, format } from "date-fns";
-import { DateRange } from "react-day-picker";
-
-import { cn } from "@/lib/utils";
 import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useApiCampaign } from "@/lib/hooks/use-api-campaign";
+import { Button } from "@/components/ui/button";
+
+import { AccountSelector } from "./account-selector";
+
+import { DateRange } from "react-day-picker";
+import { addDays, format } from "date-fns";
+
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { cn } from "@/lib/utils";
 
 import {
   DropdownMenu,
@@ -68,9 +66,7 @@ export const Header = () => {
   const adId = params.get("adId") ?? "";
   const search = params.get("search") ?? "";
   const defaultFromDate = addDays(new Date(), -90);
-  const from_date = params.get("from")
-    ? new Date(params.get("from")!)
-    : defaultFromDate;
+  const from_date = params.get("from") ? new Date(params.get("from")!) : defaultFromDate;
   const to_date = params.get("to") ? new Date(params.get("to")!) : new Date();
 
   const [searchVal, setSearchVal] = useState<string>(search);
@@ -89,6 +85,7 @@ export const Header = () => {
   };
 
   const handleChangeAdAccount = (adId: string) => {
+    console.log("adId", adId);
     // change state address bar
     const url = new URL(window.location.href);
     url.searchParams.set("adId", adId);
@@ -138,7 +135,6 @@ export const Header = () => {
   const userInfo = keys.userInfo;
   const adAccounts = userInfo?.manageAdAccounts;
 
-
   const defaultAdId = adAccounts?.[0].id ?? "";
 
   if (!userInfo || !adAccounts || !adId) {
@@ -146,8 +142,8 @@ export const Header = () => {
   }
 
   return (
-    <header className="flex shrink-0 mt-2 items-centerX items-start gap-2 flex-col">
-      <div className="px-4 w-full">
+    <header className="items-centerX mt-2 flex shrink-0 flex-col items-start gap-2">
+      <div className="w-full px-4">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <SidebarTrigger className="-ml-1" />
@@ -166,14 +162,14 @@ export const Header = () => {
           </div>
           <div className="flex items-center gap-2">
             <Button disabled={isLoading} variant={"outline"} onClick={handleSyncCampaign}>
-              {isLoading?<Loader2Icon className="h-5 w-5 animate-spin" />: <RefreshCcwIcon />}
+              {isLoading ? <Loader2Icon className="h-5 w-5 animate-spin" /> : <RefreshCcwIcon />}
             </Button>
             <Button disabled>Create Campaign</Button>
           </div>
         </div>
       </div>
-      <div className="px-4 mb-4 flex gap-2">
-        <Tabs defaultValue={"list"} onValueChange={handleLayoutChange}>
+      <div className="mb-4 flex justify-between gap-2 px-4">
+        {/* <Tabs defaultValue={"list"} onValueChange={handleLayoutChange}>
           <TabsList>
             <TabsTrigger value="list">
               <ListIcon className="w-4 mr-2" /> List
@@ -182,19 +178,16 @@ export const Header = () => {
               <SquareKanbanIcon className="w-4 mr-2" /> Board
             </TabsTrigger>
           </TabsList>
-          {/* <TabsContent value="account">
-                Make changes to your account here.
-              </TabsContent>
-              <TabsContent value="password">
-                Change your password here.
-              </TabsContent> */}
-        </Tabs>
+        </Tabs> */}
 
-        <Select
-          defaultValue={adId ?? defaultAdId}
-          onValueChange={handleChangeAdAccount}
-        >
-          <SelectTrigger className="w-[250px]">
+        <AccountSelector
+          adAccounts={adAccounts}
+          handleChangeAdAccount={handleChangeAdAccount}
+          defaultAdAccountId={adId ?? defaultAdId}
+        />
+
+        {/* <Select defaultValue={adId ?? defaultAdId} onValueChange={handleChangeAdAccount}>
+          <SelectTrigger className="w-[250px] [&>span]:truncate">
             <SelectValue placeholder={adId ?? defaultAdId} />
           </SelectTrigger>
           <SelectContent>
@@ -203,9 +196,8 @@ export const Header = () => {
                 {adAccount.name} ({adAccount.id})
               </SelectItem>
             ))}
-            {/* <SelectItem value="default">Ad account #17858828858252</SelectItem> */}
           </SelectContent>
-        </Select>
+        </Select> */}
 
         <Input
           onChange={handleSearch}

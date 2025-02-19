@@ -1,16 +1,4 @@
 "use client";
-import { useState, useEffect } from "react";
-import { useKeys } from "@/providers/keys-provider";
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -22,13 +10,20 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { useSearchParams } from "next/navigation";
 import {
-  cn,
-  collectLog,
-  formatDateTime,
-  formatNumberWithThousandSeparator,
-} from "@/lib/utils";
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { cn, collectLog, formatDateTime, formatNumberWithThousandSeparator } from "@/lib/utils";
+import { useKeys } from "@/providers/keys-provider";
+import { Checkbox } from "@/components/ui/checkbox";
+import { useSearchParams } from "next/navigation";
+import { Button } from "@/components/ui/button";
+import { useState, useEffect } from "react";
 
 import {
   Pagination,
@@ -40,8 +35,8 @@ import {
   PaginationPrevious,
 } from "@/components/ui/pagination";
 import { CopyIcon, ExternalLinkIcon, InfoIcon, ExternalLink } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { useRouter } from "next/navigation"; // For Client
-import { Badge } from "@/components/ui/badge"
 
 import { useApiQueue } from "@/lib/hooks/use-api-queue";
 import { QueueConfig } from "@/lib/types";
@@ -108,29 +103,28 @@ export const ListQueue = () => {
   const handleInfo = (queue: QueueConfig) => (e: any) => {
     e.preventDefault();
     setInfoMessage(
-      `Response: ${JSON.stringify(queue.facebookResponse)}\n${queue.message?`Message: ${queue.message}`:""}`
+      `Response: ${JSON.stringify(queue.facebookResponse)}\n${queue.message ? `Message: ${queue.message}` : ""}`,
     );
     setOpenInfo(true);
-  }
+  };
   const handleOpenLink = (queue: QueueConfig) => (e: any) => {
     e.preventDefault();
     let url = "";
     if (queue.action == "create_campaign") {
-    url = `https://adsmanager.facebook.com/adsmanager/manage/campaigns/edit/standalone?act=${queue.adAccountId}&business_id=${process.env.NEXT_PUBLIC_BUSINESS_ID}&selected_campaign_ids=${queue.fbCampaignId}&current_step=0`;
+      url = `https://adsmanager.facebook.com/adsmanager/manage/campaigns/edit/standalone?act=${queue.adAccountId}&business_id=${process.env.NEXT_PUBLIC_BUSINESS_ID}&selected_campaign_ids=${queue.fbCampaignId}&current_step=0`;
     } else if (queue.action == "create_adset") {
-    url = `https://adsmanager.facebook.com/adsmanager/manage/adsets/edit/standalone?act=${queue.adAccountId}&business_id=${process.env.NEXT_PUBLIC_BUSINESS_ID}&selected_adset_ids=${queue.fbAdsetId}&current_step=0`;
+      url = `https://adsmanager.facebook.com/adsmanager/manage/adsets/edit/standalone?act=${queue.adAccountId}&business_id=${process.env.NEXT_PUBLIC_BUSINESS_ID}&selected_adset_ids=${queue.fbAdsetId}&current_step=0`;
     } else if (queue.action == "create_ad" || queue.action == "create_creative") {
       url = `https://adsmanager.facebook.com/adsmanager/manage/ads/edit/standalone?act=${queue.adAccountId}&business_id=${process.env.NEXT_PUBLIC_BUSINESS_ID}&selected_campaign_ids=${queue.fbCampaignId}&selected_adset_ids=${queue.fbAdsetId}&selected_ad_ids=${queue.fbAdId}&current_step=0`;
     }
     if (url) {
       window.open(url, "_blank");
     }
-  }
-
+  };
 
   return (
-    <div className="flex flex-1 flex-row gap-4 mx-4 mb-4 p-2 min-h-[100vh] rounded-xl bg-muted/30 md:min-h-min">
-      <div className="p-4 bg-white rounded-xl shadow-md w-full relative">
+    <div className="bg-muted/30 mx-4 mb-4 flex min-h-[100vh] flex-1 flex-row gap-4 rounded-xl p-2 md:min-h-min">
+      <div className="relative w-full rounded-xl bg-white p-4 shadow-md">
         {/* Make overlay loading */}
         {/* <div className="absolute top-0 left-0 z-50 w-full h-full bg-white bg-opacity-90">
           <div className="p-10 text-center ">Loading...</div>
@@ -175,22 +169,29 @@ export const ListQueue = () => {
             {listQueue.map((queue, index) => (
               <TableRow key={index}>
                 <TableCell>{queue.idQueue}</TableCell>
-                <TableCell >
+                <TableCell>
                   <div className="text-base font-bold">{queue.adAccountId}</div>
-                  {queue.action!="create_creative" && queue.facebookPayload?.name}
+                  {queue.action != "create_creative" && queue.facebookPayload?.name}
                 </TableCell>
                 <TableCell>{queue.action}</TableCell>
                 <TableCell>
-                  <Badge className={cn(queue.status=="done"?"bg-blue-500":"bg-red-500")}>{queue.status}</Badge>
+                  <Badge className={cn(queue.status == "done" ? "bg-blue-500" : "bg-red-500")}>
+                    {queue.status}
+                  </Badge>
                 </TableCell>
                 <TableCell className="flex items-center gap-2">
-                  <Button variant={"ghost"} onClick={handleInfo(queue)}><InfoIcon/></Button>
-                  {queue.status=="done" && <Button variant={"ghost"} onClick={handleOpenLink(queue)}><ExternalLink/></Button>}
+                  <Button variant={"ghost"} onClick={handleInfo(queue)}>
+                    <InfoIcon />
+                  </Button>
+                  {queue.status == "done" && (
+                    <Button variant={"ghost"} onClick={handleOpenLink(queue)}>
+                      <ExternalLink />
+                    </Button>
+                  )}
                 </TableCell>
                 <TableCell>{formatDateTime(queue.createdTime)}</TableCell>
                 <TableCell>
-                  {queue.createdTime != queue.updatedTime &&
-                    formatDateTime(queue.updatedTime)}
+                  {queue.createdTime != queue.updatedTime && formatDateTime(queue.updatedTime)}
                 </TableCell>
               </TableRow>
             ))}
@@ -225,7 +226,9 @@ export const ListQueue = () => {
             <AlertDialogTitle className="flex items-center gap-2">
               Queue Information
             </AlertDialogTitle>
-            <AlertDialogDescription className="whitespace-pre-wrap">{infoMessage}</AlertDialogDescription>
+            <AlertDialogDescription className="whitespace-pre-wrap">
+              {infoMessage}
+            </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Close</AlertDialogCancel>

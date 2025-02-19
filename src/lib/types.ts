@@ -1,5 +1,3 @@
-
-
 export type UserConfig = {
   userCode: string;
   fullName: string;
@@ -8,7 +6,7 @@ export type UserConfig = {
   email: string;
   uId: number;
   permission: object;
-  manageAdAccounts: Array<{name:string;id:string}>;
+  manageAdAccounts: Array<{ name: string; id: string }>;
 };
 
 export type TaskConfig = {
@@ -67,6 +65,7 @@ export type CountryConfig = {
   code: string;
   name: string;
 };
+
 export type QueueConfig = {
   idQueue: number;
   adAccountId: string;

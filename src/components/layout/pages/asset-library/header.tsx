@@ -1,7 +1,4 @@
 "use client";
-import { useState, useEffect } from "react";
-import { SidebarTrigger } from "@/components/ui/sidebar";
-import { Separator } from "@/components/ui/separator";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -10,17 +7,11 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
+import { SidebarTrigger } from "@/components/ui/sidebar";
+import { Separator } from "@/components/ui/separator";
 import { Input } from "@/components/ui/input";
+import { useState, useEffect } from "react";
 
-import { Button } from "@/components/ui/button";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   SquareKanbanIcon,
   FilesIcon,
@@ -29,19 +20,32 @@ import {
   ListIcon,
   CalendarIcon,
   RefreshCcwIcon,
-  Loader2Icon
+  Loader2Icon,
 } from "lucide-react";
-import { useApiCampaign } from "@/lib/hooks/use-api-campaign";
-
-import { addDays, format } from "date-fns";
-import { DateRange } from "react-day-picker";
-
-import { cn } from "@/lib/utils";
 import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useApiCampaign } from "@/lib/hooks/use-api-campaign";
+import { Button } from "@/components/ui/button";
+
+import { DateRange } from "react-day-picker";
+import { addDays, format } from "date-fns";
+
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { cn } from "@/lib/utils";
 
 import {
   DropdownMenu,
@@ -55,6 +59,7 @@ import {
 
 import DatePickerWithRange from "@/components/custom/date-picker-with-range";
 import { useSearchParams } from "next/navigation";
+import ImageUpload from "./image-upload";
 
 import { useKeys } from "@/providers/keys-provider";
 
@@ -72,10 +77,9 @@ export const Header = () => {
     window.history.pushState({}, "", url.toString());
   };
 
-
   return (
-    <header className="flex shrink-0 mt-2 items-centerX items-start gap-2 flex-col">
-      <div className="px-4 w-full">
+    <header className="items-centerX mt-2 flex shrink-0 flex-col items-start gap-2">
+      <div className="w-full px-4">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <SidebarTrigger className="-ml-1" />
@@ -87,40 +91,44 @@ export const Header = () => {
                 </BreadcrumbItem>
                 <BreadcrumbSeparator className="hiddenX md:blockX" />
                 <BreadcrumbItem>
-                  <BreadcrumbPage>Queue</BreadcrumbPage>
+                  <BreadcrumbPage>Asset Library</BreadcrumbPage>
                 </BreadcrumbItem>
               </BreadcrumbList>
             </Breadcrumb>
           </div>
-
         </div>
       </div>
-      <div className="px-4 mb-4 flex items-center gap-2">
+      <div className="mb-4 flex items-center gap-2 px-4">
         <div>Filter:</div>
-        <Select
-          defaultValue={"all"}
-          onValueChange={handleChangeStatus}
-        >
+        <Select defaultValue={"all"} onValueChange={handleChangeStatus}>
           <SelectTrigger className="w-[250px]">
             <SelectValue placeholder="all" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">
-                  All
-                </SelectItem>
-            <SelectItem value="pending">
-                  Pending
-                </SelectItem>
-            <SelectItem value="done">
-                  Done
-                </SelectItem>
-            <SelectItem value="failed">
-                  Failed
-                </SelectItem>
-
+            <SelectItem value="all">All</SelectItem>
+            <SelectItem value="pending">Pending</SelectItem>
+            <SelectItem value="done">Done</SelectItem>
+            <SelectItem value="failed">Failed</SelectItem>
           </SelectContent>
         </Select>
-
+        <Dialog>
+          <DialogTrigger asChild>
+            <Button className="rounded-full shadow" variant="outline">
+              File upload
+            </Button>
+          </DialogTrigger>
+          <DialogContent className="sm:max-w-[425px]">
+            <DialogHeader>
+              <DialogTitle className="text-center">Upload your files</DialogTitle>
+              <DialogDescription className="text-center">
+                The only file upload you will ever need
+              </DialogDescription>
+            </DialogHeader>
+            <div className="grid gap-4 py-4">
+              <ImageUpload />
+            </div>
+          </DialogContent>
+        </Dialog>
       </div>
     </header>
   );

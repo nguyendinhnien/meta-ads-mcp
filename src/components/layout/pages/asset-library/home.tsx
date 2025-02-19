@@ -2,7 +2,7 @@
 import { useEffect, useState, Suspense } from "react";
 
 import { SkeletonLoading } from "./SkeletonLoading";
-import { ListQueue } from "./list";
+import { GalleryAsset } from "./gallery";
 import { Header } from "./header";
 
 import { useKeys } from "@/providers/keys-provider";
@@ -64,7 +64,7 @@ function MainComponent() {
       ) : (
         <>
           <Header />
-          <ListQueue />
+          <GalleryAsset />
         </>
       )}
     </>
