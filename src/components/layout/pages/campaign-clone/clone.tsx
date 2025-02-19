@@ -1,27 +1,4 @@
 "use client";
-import { useState } from "react";
-import { useKeys } from "@/providers/keys-provider";
-import { Button } from "@/components/ui/button";
-import { Card, CardHeader, CardContent } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { toast } from "sonner";
-import { convertCampaignToFacebookPayload } from "@/lib/utils";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
-  ChevronDown,
-  Edit,
-  LayoutGridIcon,
-  TrashIcon,
-  EditIcon,
-  Loader2Icon,
-} from "lucide-react";
-import Image from "next/image";
 import {
   Dialog,
   DialogContent,
@@ -31,11 +8,27 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { ChevronDown, Edit, LayoutGridIcon, TrashIcon, EditIcon, Loader2Icon } from "lucide-react";
+import { Card, CardHeader, CardContent } from "@/components/ui/card";
+import { convertCampaignToFacebookPayload } from "@/lib/utils";
+import { useKeys } from "@/providers/keys-provider";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { useState } from "react";
+import Image from "next/image";
+import { toast } from "sonner";
 
-import { CampaignConfig, UserConfig, AppConfig } from "@/lib/types";
 import { Adset } from "@/components/layout/pages/campaign-clone/adset";
-import { ButtonUpdateCampaign } from "./update-campaign";
+import { CampaignConfig, UserConfig, AppConfig } from "@/lib/types";
 import { useApiCampaign } from "@/lib/hooks/use-api-campaign";
+import { ButtonUpdateCampaign } from "./update-campaign";
 import { useApiQueue } from "@/lib/hooks/use-api-queue";
 
 import { AppleIcon, GoogleIcon } from "@/components/custom/icons";
@@ -72,16 +65,12 @@ export const Clone = ({
   const { isLoading: isLoadingQueue, doCreateQueueFacebook } = useApiQueue();
   const [openCopyDialog, setOpenCopyDialog] = useState(false);
   const [openChangeAccountDialog, setOpenChangeAccountDialog] = useState(false);
-  const [tempChangeAccountId, setTempChangeAccountId] = useState(
-    campaign.adAccountId
-  );
+  const [tempChangeAccountId, setTempChangeAccountId] = useState(campaign.adAccountId);
 
   const apps = keys?.apps ?? [];
   const countries = keys?.countries ?? [];
 
-  const [adAccountIdClone, setAdAccountIdClone] = useState(
-    campaign.adAccountId
-  );
+  const [adAccountIdClone, setAdAccountIdClone] = useState(campaign.adAccountId);
   const handleAccountChange = (accountId: string) => {
     setCloneCampaigns([]);
     setAdAccountIdClone(accountId);
@@ -120,7 +109,7 @@ export const Clone = ({
       fbAdsets,
       fbAds,
       keys.apps,
-      keys.countries
+      keys.countries,
     );
 
     setCloneCampaigns((campaigns) => [...campaigns, newCampaign]);
@@ -147,8 +136,7 @@ export const Clone = ({
       });
       if (res.result === "success") {
         toast.success(
-          res.stats.total +
-            " queues created successfully, please wait for the process execution"
+          res.stats.total + " queues created successfully, please wait for the process execution",
         );
         setOpenCopyDialog(false);
         setCloneCampaigns([]);
@@ -157,18 +145,12 @@ export const Clone = ({
   };
 
   const totalCampaigns = cloneCampaigns.length;
-  const totalAdsets = cloneCampaigns.reduce(
-    (total, campaign) => total + campaign.adsets.length,
-    0
-  );
+  const totalAdsets = cloneCampaigns.reduce((total, campaign) => total + campaign.adsets.length, 0);
   const totalAds = cloneCampaigns.reduce(
     (total, campaign) =>
       total +
-      campaign.adsets.reduce(
-        (totalAdset: number, adset: any) => totalAdset + adset.ads.length,
-        0
-      ),
-    0
+      campaign.adsets.reduce((totalAdset: number, adset: any) => totalAdset + adset.ads.length, 0),
+    0,
   );
 
   const handleUpdateCampaign = (indx: number, campaign: any) => {
@@ -176,11 +158,7 @@ export const Clone = ({
       // const index = campaigns.findIndex((c) => c.id === campaign.id);
       // if (index === -1) return campaigns;
 
-      return [
-        ...campaigns.slice(0, indx),
-        campaign,
-        ...campaigns.slice(indx + 1),
-      ];
+      return [...campaigns.slice(0, indx), campaign, ...campaigns.slice(indx + 1)];
     });
   };
   const handleUpdateAdset = (indx: number, indx2: number, adset: any) => {
@@ -203,7 +181,7 @@ export const Clone = ({
   };
 
   return (
-    <div className="p-6 max-w-6xl mx-auto space-y-6">
+    <div className="mx-auto max-w-6xl space-y-6 p-6">
       {/* Header Navigation */}
       {/* <div className="flex items-center gap-2 text-sm text-gray-600">
         <span>Campaigns</span>
@@ -212,12 +190,12 @@ export const Clone = ({
       </div> */}
 
       {/* Original Campaign Section */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         <Card className="md:col-span-1">
           <CardContent className="pt-6">
-            <h2 className="text-lg font-semibold mb-2">Original Campaign</h2>
+            <h2 className="mb-2 text-lg font-semibold">Original Campaign</h2>
             <div className="text-blue-600">{fbCampaign.name}</div>
-            <div className="flex gap-2 mt-4">
+            <div className="mt-4 flex gap-2">
               {/* <Button variant="outline" size="sm">
                 Truco ?
               </Button>
@@ -239,7 +217,7 @@ export const Clone = ({
         {/* Campaign Details */}
         <Card className="md:col-span-1">
           <CardContent className="pt-6">
-            <h2 className="text-lg font-semibold mb-4">Campaign Details</h2>
+            <h2 className="mb-4 text-lg font-semibold">Campaign Details</h2>
             <div className="space-y-2">
               <div className="flex justify-between">
                 <span>Status</span>
@@ -247,9 +225,7 @@ export const Clone = ({
               </div>
               <div className="flex justify-between">
                 <span>Daily Budget</span>
-                <span>
-                  {formatCurrency(fbCampaign.stats?.total_daily_budget)}
-                </span>
+                <span>{formatCurrency(fbCampaign.stats?.total_daily_budget)}</span>
               </div>
               {/* <div className="flex justify-between">
                 <span>Spend</span>
@@ -268,23 +244,15 @@ export const Clone = ({
         {/* Results */}
         <Card className="md:col-span-1">
           <CardContent className="pt-6">
-            <h2 className="text-lg font-semibold mb-4">Result</h2>
+            <h2 className="mb-4 text-lg font-semibold">Result</h2>
             <div className="space-y-2">
               <div className="flex justify-between">
                 <span>Reach</span>
-                <span>
-                  {formatNumberWithThousandSeparator(
-                    fbCampaign.insights?.reach
-                  )}
-                </span>
+                <span>{formatNumberWithThousandSeparator(fbCampaign.insights?.reach)}</span>
               </div>
               <div className="flex justify-between">
                 <span>Impression</span>
-                <span>
-                  {formatNumberWithThousandSeparator(
-                    fbCampaign.insights?.impressions
-                  )}
-                </span>
+                <span>{formatNumberWithThousandSeparator(fbCampaign.insights?.impressions)}</span>
               </div>
               <div className="flex justify-between">
                 <span>Cost per result</span>
@@ -300,16 +268,13 @@ export const Clone = ({
       </div>
 
       {/* Clone Configuration */}
-      <div className="flex items-center gap-4 mt-8">
+      <div className="mt-8 flex items-center gap-4">
         <div className="flex-1">
-          <h2 className="text-lg font-semibold mb-2">Copy Campaign</h2>
+          <h2 className="mb-2 text-lg font-semibold">Copy Campaign</h2>
           <p className="text-sm text-gray-500">Configuration to copy</p>
         </div>
         <div className="flex items-center gap-4">
-          <Select
-            value={tempChangeAccountId}
-            onValueChange={handleSelectAccount}
-          >
+          <Select value={tempChangeAccountId} onValueChange={handleSelectAccount}>
             <SelectTrigger className="w-[300px]">
               <SelectValue placeholder="" />
             </SelectTrigger>
@@ -326,23 +291,14 @@ export const Clone = ({
             <Input type="number" className="w-20" defaultValue={quantity} onChange={handleQuantityChange} />
           </div> */}
           <Button onClick={handleAddCampaign} disabled={isLoading} className="w-[70px]">
-            {isLoading ? (
-              <Loader2Icon className="h-5 w-5 animate-spin" />
-            ) : (
-              <span>Copy</span>
-            )}
+            {isLoading ? <Loader2Icon className="h-5 w-5 animate-spin" /> : <span>Copy</span>}
           </Button>
         </div>
-        <Dialog
-          open={openChangeAccountDialog}
-          onOpenChange={setOpenChangeAccountDialog}
-        >
+        <Dialog open={openChangeAccountDialog} onOpenChange={setOpenChangeAccountDialog}>
           <DialogContent>
             <DialogHeader>
               <DialogTitle>Are you absolutely sure?</DialogTitle>
-              <DialogDescription>
-                Your campaigns copied will be cleared.
-              </DialogDescription>
+              <DialogDescription>Your campaigns copied will be cleared.</DialogDescription>
             </DialogHeader>
             <DialogFooter>
               <Button variant={"outline"} onClick={handleCancelSelectAccount}>
@@ -360,10 +316,10 @@ export const Clone = ({
       <div className="space-y-6">
         {/* Clone Cards */}
         {cloneCampaigns.map((camp: any, indx: number) => (
-          <Card key={`camp-${indx}`} className="mb-4 relative">
-            <CardHeader className="pb-3 flex flex-row justify-between items-center bg-sky-50">
+          <Card key={`camp-${indx}`} className="relative mb-4">
+            <CardHeader className="flex flex-row items-center justify-between bg-sky-50 pb-3">
               <div className="flex flex-col">
-                <h3 className="font-bold ">{camp.name}</h3>
+                <h3 className="font-bold">{camp.name}</h3>
                 <small className="flex flex-row gap-2">
                   {camp.storeAppInfo?.platform == "iOS" ? (
                     <AppleIcon size={18} />
@@ -408,7 +364,7 @@ export const Clone = ({
 
         {/* Summary */}
         {cloneCampaigns.length > 0 && (
-          <div className="flex justify-between items-center mt-8">
+          <div className="mt-8 flex items-center justify-between">
             <div className="grid grid-cols-3 gap-8">
               <div className="text-center">
                 <div className="font-medium">Campaigns</div>
@@ -431,9 +387,7 @@ export const Clone = ({
               <DialogContent>
                 <DialogHeader>
                   <DialogTitle>Are you absolutely sure?</DialogTitle>
-                  <DialogDescription>
-                    This action cannot be undone.
-                  </DialogDescription>
+                  <DialogDescription>This action cannot be undone.</DialogDescription>
                 </DialogHeader>
                 <DialogFooter>
                   <Button

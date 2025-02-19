@@ -1,10 +1,10 @@
 "use client";
-import { useEffect, useMemo, useState, Suspense } from "react";
-import { useKeys } from "@/providers/keys-provider";
-import AvatarCircles from "@/components/ui/avatar-circles";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Button } from "@/components/ui/button";
 import { Item } from "@/components/layout/pages/workspace/Item";
+import { useEffect, useMemo, useState, Suspense } from "react";
+import AvatarCircles from "@/components/ui/avatar-circles";
+import { useKeys } from "@/providers/keys-provider";
+import { Button } from "@/components/ui/button";
 import { TaskConfig } from "@/lib/types";
 
 import {
@@ -22,10 +22,7 @@ import {
   sortableKeyboardCoordinates,
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
-import {
-  restrictToVerticalAxis,
-  restrictToWindowEdges
-} from '@dnd-kit/modifiers';
+import { restrictToVerticalAxis, restrictToWindowEdges } from "@dnd-kit/modifiers";
 
 export const Board = ({ id }: { id: string }) => {
   const { keys, setKeys } = useKeys();
@@ -42,7 +39,7 @@ export const Board = ({ id }: { id: string }) => {
     useSensor(PointerSensor),
     useSensor(KeyboardSensor, {
       coordinateGetter: sortableKeyboardCoordinates,
-    })
+    }),
   );
 
   function handleDragEnd(event: any) {
@@ -69,17 +66,15 @@ export const Board = ({ id }: { id: string }) => {
     <DndContext
       sensors={sensors}
       collisionDetection={closestCenter}
-      onDragStart={handleDragStart} onDragEnd={handleDragEnd}
+      onDragStart={handleDragStart}
+      onDragEnd={handleDragEnd}
       modifiers={[restrictToVerticalAxis, restrictToWindowEdges]}
     >
-      <div className="flex flex-1 flex-row gap-4 mx-4 mb-4 p-4 min-h-[100vh] rounded-xl bg-muted/30 md:min-h-min">
+      <div className="mx-4 mb-4 flex min-h-[100vh] flex-1 flex-row gap-4 rounded-xl bg-muted/30 p-4 md:min-h-min">
         <div className="w-[280px]">
-          <div className="px-4 py-2 rounded-lg bg-yellow-50 shadow-sm">New</div>
-          <div className="flex flex-col gap-4 mt-4">
-            <SortableContext
-              items={items}
-              strategy={verticalListSortingStrategy}
-            >
+          <div className="rounded-lg bg-yellow-50 px-4 py-2 shadow-sm">New</div>
+          <div className="mt-4 flex flex-col gap-4">
+            <SortableContext items={items} strategy={verticalListSortingStrategy}>
               <Item
                 id={1}
                 item={
@@ -95,8 +90,7 @@ export const Board = ({ id }: { id: string }) => {
                 id={2}
                 item={
                   {
-                    title:
-                      "Tạo nơi lưu trữ và download video mp4 cho sếp YenBT",
+                    title: "Tạo nơi lưu trữ và download video mp4 cho sếp YenBT",
                     displayName: "@quangdn3",
                     avatar: "https://github.com/shadcn.png",
                     date_str: "10 - 24 Nov (12d)",
@@ -107,10 +101,8 @@ export const Board = ({ id }: { id: string }) => {
           </div>
         </div>
         <div className="w-[280px]">
-          <div className="px-4 py-2 rounded-lg bg-emerald-50 shadow-sm">
-            Planed
-          </div>
-          <div className="flex flex-col gap-4 mt-4">
+          <div className="rounded-lg bg-emerald-50 px-4 py-2 shadow-sm">Planed</div>
+          <div className="mt-4 flex flex-col gap-4">
             <Item
               id={3}
               item={
@@ -125,10 +117,8 @@ export const Board = ({ id }: { id: string }) => {
           </div>
         </div>
         <div className="w-[280px]">
-          <div className="px-4 py-2 rounded-lg bg-emerald-50 shadow-sm">
-            In progress
-          </div>
-          <div className="flex flex-col gap-4 mt-4">
+          <div className="rounded-lg bg-emerald-50 px-4 py-2 shadow-sm">In progress</div>
+          <div className="mt-4 flex flex-col gap-4">
             <Item
               id={4}
               item={
@@ -143,10 +133,8 @@ export const Board = ({ id }: { id: string }) => {
           </div>
         </div>
         <div className="w-[280px]">
-          <div className="px-4 py-2 rounded-lg bg-emerald-50 shadow-sm">
-            In review
-          </div>
-          <div className="flex flex-col gap-4 mt-4">
+          <div className="rounded-lg bg-emerald-50 px-4 py-2 shadow-sm">In review</div>
+          <div className="mt-4 flex flex-col gap-4">
             <Item
               id={5}
               item={
@@ -161,10 +149,8 @@ export const Board = ({ id }: { id: string }) => {
           </div>
         </div>
         <div className="w-[280px]">
-          <div className="px-4 py-2 rounded-lg bg-purple-50 shadow-sm">
-            Completed
-          </div>
-          <div className="flex flex-col gap-4 mt-4">
+          <div className="rounded-lg bg-purple-50 px-4 py-2 shadow-sm">Completed</div>
+          <div className="mt-4 flex flex-col gap-4">
             <Item
               id={6}
               item={
