@@ -221,11 +221,11 @@ export const ListQueue = () => {
       </div>
       <AlertDialog open={openInfo} onOpenChange={setOpenInfo}>
         <AlertDialogContent>
-          <AlertDialogHeader>
+          <AlertDialogHeader className="overflow-auto">
             <AlertDialogTitle className="flex items-center gap-2">
               Queue Information
             </AlertDialogTitle>
-            <AlertDialogDescription className="whitespace-pre-line">{infoMessage}</AlertDialogDescription>
+            <AlertDialogDescription className="whitespace-pre-wrap">{infoMessage}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Close</AlertDialogCancel>

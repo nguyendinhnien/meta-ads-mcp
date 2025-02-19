@@ -83,6 +83,15 @@ export function NavMain({
                   </SidebarMenuSubButton>
                 </SidebarMenuSubItem>
                 <SidebarMenuSubItem>
+                  <SidebarMenuSubButton asChild>
+                    <div className="flex items-center justify-between gap-2">
+                    <a href="/fb/asset-library">
+                      <span>Asset Library</span>
+                    </a>
+                    </div>
+                  </SidebarMenuSubButton>
+                </SidebarMenuSubItem>
+                <SidebarMenuSubItem>
                   <SidebarMenuSubButton
                     asChild
                     className={cn("opacity-20 pointer-events-none")}
