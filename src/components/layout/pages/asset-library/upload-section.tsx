@@ -11,9 +11,9 @@ import {
 import { MoveRight, ImageUpIcon } from "lucide-react";
 import { cn, formatFileAsset } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { FileAssetConfig } from "@/lib/types";
 import ImageUpload from "./image-upload";
 import { Fancybox } from "@fancyapps/ui";
-import { FileConfig } from "@/lib/types";
 import Link from "next/link";
 
 Fancybox.bind('[data-fancybox="gallery"]', {
@@ -21,7 +21,7 @@ Fancybox.bind('[data-fancybox="gallery"]', {
 });
 
 interface UploadSectionProps {
-  filesExist: FileConfig[];
+  filesExist: FileAssetConfig[];
   onSave: (files: any) => void;
   multiple?: boolean;
   disabled?: boolean;
@@ -33,17 +33,21 @@ export default function UploadSection({
   multiple = true,
   disabled = false,
 }: UploadSectionProps) {
-  const [files, setFiles] = React.useState<FileConfig[]>(filesExist);
+  const [files, setFiles] = React.useState<FileAssetConfig[]>(filesExist);
 
   const [open, setOpen] = React.useState(false);
 
-  const handleSave = (files: FileConfig[]) => {
+  const handleSave = (files: FileAssetConfig[]) => {
     setFiles(files);
 
-    onSave(files.map(formatFileAsset));
-    if (multiple == false && files.length > 0) {
-      setOpen(false);
-    }
+    /* files.forEach((file) => {
+      onSave(file);
+    }); */
+    onSave(files);
+
+    // if (multiple == false && files.length > 0) {
+    setOpen(false);
+    // }
   };
 
   return (
@@ -65,7 +69,7 @@ export default function UploadSection({
         </DialogContent>
       </Dialog>
       {/* Show image */}
-      {files.length > 0 && (
+      {false && files.length > 0 && (
         <div className="flex flex-col gap-2">
           <div className={cn("oms-images-container", files.length == 1 ? "none-overlay" : "")}>
             <div className="flex w-full gap-2 overflow-auto">
@@ -73,13 +77,13 @@ export default function UploadSection({
                 <a
                   className="shrink-0"
                   key={"img-" + index}
-                  href={process.env.NEXT_PUBLIC_CDN_URL + file.uploaded_file}
+                  href={process.env.NEXT_PUBLIC_CDN_URL + file.filePath}
                   data-fancybox="gallery"
                   data-fancybox-index={index}
                 >
                   <img
-                    src={process.env.NEXT_PUBLIC_CDN_URL + file.uploaded_file_thumb}
-                    alt={file.name}
+                    src={process.env.NEXT_PUBLIC_CDN_URL + file.filePath}
+                    alt={file.fileName}
                     className="h-20 w-20 rounded-md object-cover"
                   />
                 </a>

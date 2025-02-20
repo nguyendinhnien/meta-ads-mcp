@@ -86,19 +86,23 @@ export type FileAssetConfig = {
   fileCode: string;
   fileName: string;
   filePath: string;
+  fileType: string;
   createdAt: number;
 };
-export type FileConfig = {
+/* export type FileConfig = {
   name: string;
   size: number;
   tmp_name: string;
   type: string;
   uploaded_file: string;
   uploaded_file_thumb: string;
-};
+}; */
 export type AssetConfig = {
   assetCode: string;
   assetName: string;
-  assetFilePath: string;
+  assetType: string;
+  filePath: string;
   isActive: boolean;
+  createdAt: number;
+  updatedAt: number;
 };

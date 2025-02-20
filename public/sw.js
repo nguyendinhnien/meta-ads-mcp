@@ -76,6 +76,9 @@ const fetchEvent = () => {
     if (request.method === "POST") {
       return;
     }
+    if (url.pathname.includes("__nextjs_original-stack-frame")) {
+      return;
+    }
 
     event.respondWith(cacheClone(request));
   });

@@ -162,6 +162,45 @@ export async function getListQueueByIdApi({
     throw error;
   }
 }
+export async function getListAssetsApi({
+  page,
+  search,
+  from,
+  to,
+  status,
+}: {
+  page?: number;
+  search?: string;
+  from?: string;
+  to?: string;
+  status?: string;
+}) {
+  const url = generateBaseApiUrl() + `/v1/assets/`;
+
+  const fields = {
+    page,
+    search,
+    from,
+    to,
+    status,
+  };
+  const query = qs.stringify(fields);
+
+  try {
+    const response = await axiosInstance.get(`${url}?${query}`, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("getListAssetsApi Error:", error);
+    throw error;
+  }
+}
 export async function getStatsFacebookQueueByIdApi() {
   const url = generateBaseApiUrl() + `/v1/queue/facebook/stats/`;
 
@@ -323,10 +362,10 @@ export async function doSyncCampaignApi({ adId }: { adId: string }) {
     throw error;
   }
 }
-export async function createAssetApi({ files }: { files: FileAssetConfig[] }) {
+export async function createAssetApi({ asset }: { asset: any }) {
   const url = generateBaseApiUrl() + "/v1/assets/";
   const fields = {
-    files: files,
+    ...asset,
   };
 
   try {

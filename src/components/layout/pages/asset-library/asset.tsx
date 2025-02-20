@@ -12,6 +12,7 @@ import {
   ContextMenuTrigger,
 } from "@/components/ui/context-menu";
 import { Badge } from "@/components/ui/badge";
+import { AssetConfig } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 interface Album {
@@ -21,7 +22,7 @@ interface Album {
 }
 
 interface AssetComponentProps extends React.HTMLAttributes<HTMLDivElement> {
-  album: Album;
+  asset: AssetConfig;
   aspectRatio?: "portrait" | "square";
   tags: string[];
   width?: number;
@@ -29,7 +30,7 @@ interface AssetComponentProps extends React.HTMLAttributes<HTMLDivElement> {
 }
 
 export function AssetComponent({
-  album,
+  asset,
   aspectRatio = "portrait",
   width,
   height,
@@ -41,17 +42,19 @@ export function AssetComponent({
     <div className={cn("space-y-3", className)} {...props}>
       <ContextMenu>
         <ContextMenuTrigger>
-          <div className="overflow-hidden rounded-md">
-            <Image
-              src={album.cover}
-              alt={album.name}
-              width={width}
-              height={height}
-              className={cn(
-                "h-auto w-auto object-cover transition-all hover:scale-105",
-                aspectRatio === "portrait" ? "aspect-[3/4]" : "aspect-square",
-              )}
-            />
+          <div className="overflow-hidden rounded-lg border border-gray-300">
+            <a className="shrink-0" href={asset.filePath} data-fancybox="gallery">
+              <Image
+                src={asset.filePath}
+                alt={asset.assetName}
+                width={width}
+                height={height}
+                className={cn(
+                  "h-auto w-auto object-cover transition-all hover:scale-105",
+                  aspectRatio === "portrait" ? "aspect-[3/4]" : "aspect-square",
+                )}
+              />
+            </a>
           </div>
         </ContextMenuTrigger>
         <ContextMenuContent className="w-40">
@@ -87,7 +90,7 @@ export function AssetComponent({
         </ContextMenuContent>
       </ContextMenu>
       <div className="mt-2 text-sm">
-        <h3 className="leading-none font-medium">{album.name}</h3>
+        <h3 className="truncate leading-none font-medium">{asset.assetName}</h3>
         <p className="mt-1">
           <Badge variant="outline">pusoy</Badge>
         </p>

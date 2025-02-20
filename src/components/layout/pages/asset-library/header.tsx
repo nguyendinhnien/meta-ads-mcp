@@ -71,8 +71,17 @@ export const Header = () => {
     window.history.pushState({}, "", url.toString());
   };
 
-  const handleCreateAsset = (files: FileAssetConfig[]) => {
-    createAsset({ files });
+  const handleCreateAsset = async (files: FileAssetConfig[]) => {
+    await Promise.all(
+      files.map(async (file) => {
+        await createAsset(file);
+      }),
+    );
+
+    const url = new URL(window.location.href);
+    url.searchParams.set("page", "1");
+    url.searchParams.set("rand", Math.random().toString());
+    window.history.pushState({}, "", url.toString());
   };
 
   return (

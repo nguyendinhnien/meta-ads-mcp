@@ -133,16 +133,20 @@ export const formatFileAsset = (data: any) => {
     fileCode: data.file_code,
     fileName: data.file_name,
     filePath: data.file_path,
+    fileType: data.file_type,
     createdAt: data.created_at,
   };
   return obj as FileAssetConfig;
 };
 export const formatAsset = (data: any) => {
   let obj = {
-    assetCode: data.as_code,
-    assetName: data.as_name,
-    assetFilePath: data.as_file_path,
+    assetCode: data.asset_code,
+    assetName: data.asset_name,
+    assetType: data.asset_type,
+    filePath: data.file_path,
     isActive: data.is_active,
+    createdAt: data.created_at,
+    updatedAt: data.updated_at,
   };
 
   return obj as AssetConfig;

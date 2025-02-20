@@ -7,10 +7,12 @@ import { useEffect, useCallback, useState } from "react";
 import { Progress } from "@/components/ui/progress";
 import axiosInstance from "@/lib/axios-instance";
 import { Input } from "@/components/ui/input";
+import { FileAssetConfig } from "@/lib/types";
 import { useDropzone } from "react-dropzone";
-import { FileConfig } from "@/lib/types";
+// import { formatFileAsset } from "@/lib/utils";
 import { toast } from "sonner";
 
+import { formatFileAsset } from "@/lib/utils";
 import { uploadFileApi } from "@/lib/api";
 
 interface FileUploadProgress {
@@ -53,38 +55,39 @@ const OtherColor = {
 };
 
 interface ImageUploadProps {
-  filesExist: FileConfig[];
+  filesExist: FileAssetConfig[];
   multiple?: boolean;
-  onSave: (files: FileConfig[]) => void;
+  onSave: (files: FileAssetConfig[]) => void;
 }
 
 export default function ImageUpload({ filesExist, onSave, multiple = true }: ImageUploadProps) {
-  const [uploadedFiles, setUploadedFiles] = useState<FileConfig[]>(filesExist);
+  const [uploadedFiles, setUploadedFiles] = useState<FileAssetConfig[]>(filesExist);
   const [filesToUpload, setFilesToUpload] = useState<FileUploadProgress[]>([]);
 
-  const getFileIconAndColor = (file: FileConfig | File) => {
-    if (file.type.includes(FileTypes.Image)) {
+  const getFileIconAndColor = (file: FileAssetConfig | File) => {
+    const fileType = "fileType" in file ? file.fileType : file.type;
+    if (fileType.includes(FileTypes.Image)) {
       return {
         icon: <FileImage size={40} className={ImageColor.fillColor} />,
         color: ImageColor.bgColor,
       };
     }
 
-    if (file.type.includes(FileTypes.Pdf)) {
+    if (fileType.includes(FileTypes.Pdf)) {
       return {
         icon: <File size={40} className={PdfColor.fillColor} />,
         color: PdfColor.bgColor,
       };
     }
 
-    if (file.type.includes(FileTypes.Audio)) {
+    if (fileType.includes(FileTypes.Audio)) {
       return {
         icon: <AudioWaveform size={40} className={AudioColor.fillColor} />,
         color: AudioColor.bgColor,
       };
     }
 
-    if (file.type.includes(FileTypes.Video)) {
+    if (fileType.includes(FileTypes.Video)) {
       return {
         icon: <Video size={40} className={VideoColor.fillColor} />,
         color: VideoColor.bgColor,
@@ -148,16 +151,16 @@ export default function ImageUpload({ filesExist, onSave, multiple = true }: Ima
     }); */
   };
 
-  const removeFile = (file: FileConfig | File) => {
+  const removeFile = (name: string) => {
     setFilesToUpload((prevUploadProgress) => {
-      return prevUploadProgress.filter((item) => item.File !== file);
+      return prevUploadProgress.filter((item) => item.File.name !== name);
     });
 
     setUploadedFiles((prevUploadedFiles) => {
-      return prevUploadedFiles.filter((item) => item !== file);
+      return prevUploadedFiles.filter((item) => item.fileName !== name);
     });
 
-    onSave(uploadedFiles.filter((item) => item.name !== file.name));
+    // onSave(uploadedFiles.filter((item) => item.fileName !== name));
   };
 
   const onDrop = useCallback(async (acceptedFiles: File[]) => {
@@ -198,17 +201,14 @@ export default function ImageUpload({ filesExist, onSave, multiple = true }: Ima
             /* setUploadedFiles((prevUploadedFiles) => {
             return [...prevUploadedFiles, da.item];
           }); */
-            return da.data.files;
+            return formatFileAsset(da.data.file);
           }
         })
         .filter((item) => item !== undefined);
-      console.log("data", data);
 
-      setUploadedFiles((prevUploadedFiles) => [...prevUploadedFiles, ...data]);
-
-      // console.log("uploadedFiles", uploadedFiles);
-      // console.log("data", data);
+      // setUploadedFiles((prevUploadedFiles) => [...prevUploadedFiles, ...data]);
       // onSave([...uploadedFiles, ...data]);
+      onSave([...data]);
     } catch (error) {
       console.error("Error uploading files: ", error);
     }
@@ -216,11 +216,11 @@ export default function ImageUpload({ filesExist, onSave, multiple = true }: Ima
 
   const { getRootProps, getInputProps } = useDropzone({ onDrop });
 
-  useEffect(() => {
+  /* useEffect(() => {
     if (filesExist != uploadedFiles) {
       onSave(uploadedFiles);
     }
-  }, [uploadedFiles]);
+  }, [uploadedFiles]); */
 
   return (
     <div>
@@ -285,7 +285,7 @@ export default function ImageUpload({ filesExist, onSave, multiple = true }: Ima
                       onClick={() => {
                         if (fileUploadProgress.source)
                           fileUploadProgress.source.cancel("Upload cancelled");
-                        removeFile(fileUploadProgress.File);
+                        removeFile(fileUploadProgress.File.name);
                       }}
                       className="hidden cursor-pointer items-center justify-center bg-red-500 px-2 text-white transition-all group-hover:flex"
                     >
@@ -313,12 +313,12 @@ export default function ImageUpload({ filesExist, onSave, multiple = true }: Ima
                     <div className="text-white">{getFileIconAndColor(file).icon}</div>
                     <div className="ml-2 w-full space-y-1">
                       <div className="flex justify-between text-sm">
-                        <p className="text-muted-foreground">{file.name.slice(0, 25)}</p>
+                        <p className="text-muted-foreground">{file.fileName.slice(0, 25)}</p>
                       </div>
                     </div>
                   </div>
                   <button
-                    onClick={() => removeFile(file)}
+                    onClick={() => removeFile(file.fileName)}
                     className="hidden items-center justify-center bg-red-500 px-2 text-white transition-all group-hover:flex"
                   >
                     <X size={20} />

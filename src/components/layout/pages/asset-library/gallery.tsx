@@ -18,6 +18,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { ChevronDown, Edit, LayoutGridIcon, TrashIcon, EditIcon, Loader2Icon } from "lucide-react";
 import { cn, collectLog, formatDateTime, formatNumberWithThousandSeparator } from "@/lib/utils";
 import { useKeys } from "@/providers/keys-provider";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -39,80 +40,16 @@ import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
 import { useRouter } from "next/navigation"; // For Client
+import { Fancybox } from "@fancyapps/ui";
 
 import { AssetComponent } from "./asset";
 
-import { useApiQueue } from "@/lib/hooks/use-api-queue";
-import { QueueConfig } from "@/lib/types";
+import { useApiAsset } from "@/lib/hooks/use-api-asset";
+import { AssetConfig } from "@/lib/types";
 
-interface Album {
-  name: string;
-  artist: string;
-  cover: string;
-}
-
-const madeForYouAlbums: Album[] = [
-  {
-    name: "Thinking Components",
-    artist: "Lena Logic",
-    cover: "https://images.unsplash.com/photo-1615247001958-f4bc92fa6a4a?w=300&dpr=2&q=80",
-  },
-  {
-    name: "Functional Fury",
-    artist: "Beth Binary",
-    cover: "https://images.unsplash.com/photo-1513745405825-efaf9a49315f?w=300&dpr=2&q=80",
-  },
-  {
-    name: "React Rendezvous",
-    artist: "Ethan Byte",
-    cover: "https://images.unsplash.com/photo-1614113489855-66422ad300a4?w=300&dpr=2&q=80",
-  },
-  {
-    name: "Stateful Symphony",
-    artist: "Beth Binary",
-    cover: "https://images.unsplash.com/photo-1446185250204-f94591f7d702?w=300&dpr=2&q=80",
-  },
-  {
-    name: "Async Awakenings",
-    artist: "Nina Netcode",
-    cover: "https://images.unsplash.com/photo-1468817814611-b7edf94b5d60?w=300&dpr=2&q=80",
-  },
-  {
-    name: "The Art of Reusability",
-    artist: "Lena Logic",
-    cover: "https://images.unsplash.com/photo-1490300472339-79e4adc6be4a?w=300&dpr=2&q=80",
-  },
-  {
-    name: "Thinking Components",
-    artist: "Lena Logic",
-    cover: "https://images.unsplash.com/photo-1615247001958-f4bc92fa6a4a?w=300&dpr=2&q=80",
-  },
-  {
-    name: "Functional Fury",
-    artist: "Beth Binary",
-    cover: "https://images.unsplash.com/photo-1513745405825-efaf9a49315f?w=300&dpr=2&q=80",
-  },
-  {
-    name: "React Rendezvous",
-    artist: "Ethan Byte",
-    cover: "https://images.unsplash.com/photo-1614113489855-66422ad300a4?w=300&dpr=2&q=80",
-  },
-  {
-    name: "Stateful Symphony",
-    artist: "Beth Binary",
-    cover: "https://images.unsplash.com/photo-1446185250204-f94591f7d702?w=300&dpr=2&q=80",
-  },
-  {
-    name: "Async Awakenings",
-    artist: "Nina Netcode",
-    cover: "https://images.unsplash.com/photo-1468817814611-b7edf94b5d60?w=300&dpr=2&q=80",
-  },
-  {
-    name: "The Art of Reusability",
-    artist: "Lena Logic",
-    cover: "https://images.unsplash.com/photo-1490300472339-79e4adc6be4a?w=300&dpr=2&q=80",
-  },
-];
+Fancybox.bind('[data-fancybox="gallery"]', {
+  // Your custom options
+});
 
 const tags = ["Pusoy", "Poker"];
 
@@ -120,20 +57,20 @@ export const GalleryAsset = () => {
   const { keys, setKeys } = useKeys();
   const router = useRouter();
 
-  const { isLoading, isError, getListQueue } = useApiQueue();
+  const { isLoading, isError, getListAssets } = useApiAsset();
 
   const searchParams = useSearchParams();
   const params = new URLSearchParams(searchParams.toString());
 
-  const adId = params.get("adId") ?? "";
   const page = parseInt(params.get("page") ?? "1");
   const search = params.get("search") ?? "";
   const status = params.get("status") ?? "";
   const from = params.get("from") ?? "";
   const to = params.get("to") ?? "";
+  const rand = params.get("rand") ?? "";
   const userInfo = keys.userInfo;
 
-  const [listQueue, setListQueue] = useState<QueueConfig[]>([]);
+  const [listAsset, setListAsset] = useState<AssetConfig[] | null>(null);
   const [totalPages, setTotalPages] = useState<number>(0);
   const [openInfo, setOpenInfo] = useState<boolean>(false);
   const [infoMessage, setInfoMessage] = useState<string>("");
@@ -141,27 +78,26 @@ export const GalleryAsset = () => {
   useEffect(() => {
     if (!userInfo) return;
 
-    const fetchCampaigns = async () => {
-      const responseData = await getListQueue({ adId, page, search, from, to, status });
-      const listQueue = responseData?.queue ?? [];
+    const fetchList = async () => {
+      const responseData = await getListAssets({ page, search, from, to, status });
+      const listAsset = responseData?.assets ?? [];
       const totalPages = responseData?.totalPages ?? 0;
 
       // sort with active
-      /* listQueue.sort((a: QueueConfig, b: QueueConfig) =>
+      /* listAsset.sort((a: AssetConfig, b: AssetConfig) =>
         a.isActive === b.isActive ? 0 : a.isActive ? -1 : 1
       ); */
-      setListQueue(listQueue);
+      setListAsset(listAsset);
       setTotalPages(totalPages);
     };
-    fetchCampaigns();
+    fetchList();
 
     // Collection logs
     collectLog({
       userCode: userInfo.userCode,
-      log_action: "LIST_CAMPAIGN",
-      adAccountId: adId,
+      log_action: "LIST_ASSET",
     });
-  }, [adId, page, search, from, to, status]);
+  }, [page, search, from, to, status, rand]);
 
   const handlePage = (e: any, type: string) => {
     e.preventDefault();
@@ -175,27 +111,6 @@ export const GalleryAsset = () => {
     url.searchParams.set("page", newPage.toString());
     window.history.pushState({}, "", url.toString());
   };
-  const handleInfo = (queue: QueueConfig) => (e: any) => {
-    e.preventDefault();
-    setInfoMessage(
-      `Response: ${JSON.stringify(queue.facebookResponse)}\n${queue.message ? `Message: ${queue.message}` : ""}`,
-    );
-    setOpenInfo(true);
-  };
-  const handleOpenLink = (queue: QueueConfig) => (e: any) => {
-    e.preventDefault();
-    let url = "";
-    if (queue.action == "create_campaign") {
-      url = `https://adsmanager.facebook.com/adsmanager/manage/campaigns/edit/standalone?act=${queue.adAccountId}&business_id=${process.env.NEXT_PUBLIC_BUSINESS_ID}&selected_campaign_ids=${queue.fbCampaignId}&current_step=0`;
-    } else if (queue.action == "create_adset") {
-      url = `https://adsmanager.facebook.com/adsmanager/manage/adsets/edit/standalone?act=${queue.adAccountId}&business_id=${process.env.NEXT_PUBLIC_BUSINESS_ID}&selected_adset_ids=${queue.fbAdsetId}&current_step=0`;
-    } else if (queue.action == "create_ad" || queue.action == "create_creative") {
-      url = `https://adsmanager.facebook.com/adsmanager/manage/ads/edit/standalone?act=${queue.adAccountId}&business_id=${process.env.NEXT_PUBLIC_BUSINESS_ID}&selected_campaign_ids=${queue.fbCampaignId}&selected_adset_ids=${queue.fbAdsetId}&selected_ad_ids=${queue.fbAdId}&current_step=0`;
-    }
-    if (url) {
-      window.open(url, "_blank");
-    }
-  };
 
   return (
     <div className="bg-muted/30 mx-4 mb-4 flex min-h-[100vh] flex-1 flex-row gap-4 rounded-xl p-2 md:min-h-min">
@@ -206,29 +121,66 @@ export const GalleryAsset = () => {
         </div> */}
 
         <div className="relative">
-          <ScrollArea className="h-[600px] w-full">
-            <div className="flex flex-wrap gap-4 pb-4">
-              {madeForYouAlbums.map((album, k) => (
+          {isError && (
+            <div className="w-full p-10 text-center text-red-500" role="alert">
+              Error fetching data
+            </div>
+          )}
+          {!isLoading && listAsset?.length == 0 && (
+            <div className="w-full p-10 text-center text-blue-500" role="alert">
+              No data found
+            </div>
+          )}
+
+          {isLoading && !listAsset && (
+            <div className="flex w-full justify-center p-5 text-blue-500" role="alert">
+              <Loader2Icon className={cn("h-10 w-10", "animate-spin")} />
+            </div>
+          )}
+          {/* <ScrollArea className="h-[600px] w-full"> */}
+          <div className="grid grid-cols-3 gap-4 pb-4 lg:grid-cols-4 xl:grid-cols-6">
+            {listAsset &&
+              listAsset.map((asset) => (
                 <AssetComponent
-                  key={`${k}-${album.name}`}
-                  album={album}
+                  key={asset.assetCode}
+                  asset={asset}
                   tags={tags}
-                  className="w-[150px]"
+                  className="w-full"
                   aspectRatio="square"
                   width={150}
                   height={150}
                 />
               ))}
-            </div>
-            <ScrollBar orientation="vertical" />
-          </ScrollArea>
+          </div>
+          {/* <ScrollBar orientation="vertical" />
+          </ScrollArea> */}
+          {listAsset && listAsset.length > 0 && (
+            <Pagination>
+              <PaginationContent>
+                <PaginationItem>
+                  <PaginationPrevious
+                    className={cn(page == 1 && "disabled")}
+                    href="#"
+                    onClick={(e) => handlePage(e, "prev")}
+                  />
+                </PaginationItem>
+                <PaginationItem>
+                  <PaginationNext
+                    className={cn(totalPages <= page && "disabled")}
+                    href="#"
+                    onClick={(e) => handlePage(e, "next")}
+                  />
+                </PaginationItem>
+              </PaginationContent>
+            </Pagination>
+          )}
         </div>
       </div>
       <AlertDialog open={openInfo} onOpenChange={setOpenInfo}>
         <AlertDialogContent>
           <AlertDialogHeader className="overflow-auto">
             <AlertDialogTitle className="flex items-center gap-2">
-              Queue Information
+              Asset Information
             </AlertDialogTitle>
             <AlertDialogDescription className="whitespace-pre-wrap">
               {infoMessage}

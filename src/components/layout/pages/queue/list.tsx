@@ -66,7 +66,7 @@ export const ListQueue = () => {
   useEffect(() => {
     if (!userInfo) return;
 
-    const fetchCampaigns = async () => {
+    const fetchList = async () => {
       const responseData = await getListQueue({ adId, page, search, from, to, status });
       const listQueue = responseData?.queue ?? [];
       const totalPages = responseData?.totalPages ?? 0;
@@ -78,12 +78,12 @@ export const ListQueue = () => {
       setListQueue(listQueue);
       setTotalPages(totalPages);
     };
-    fetchCampaigns();
+    fetchList();
 
     // Collection logs
     collectLog({
       userCode: userInfo.userCode,
-      log_action: "LIST_CAMPAIGN",
+      log_action: "LIST_QUEUE",
       adAccountId: adId,
     });
   }, [adId, page, search, from, to, status]);
