@@ -36,7 +36,7 @@ build:
       - Dockerfile
   needs: []
   tags:
-    - the-creator-api
+    - the-creator
 
 deploy:
   stage: deploy
@@ -56,5 +56,5 @@ deploy:
   needs:
     - job: build
   tags:
-    - the-creator-api
+    - the-creator
 
