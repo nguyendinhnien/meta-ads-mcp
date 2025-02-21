@@ -181,7 +181,7 @@ const AppSidebar = ({ ...props }: React.ComponentProps<typeof Sidebar>) => {
                   ></Image>
                 </div>
                 <div className="grid flex-1 text-left text-sm leading-tight">
-                  <span className="truncate font-semibold">The Creator</span>
+                  <span className="truncate font-semibold">UA-Booster</span>
                   <span className="truncate text-xs">ZPS</span>
                 </div>
               </a>

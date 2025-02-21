@@ -1,19 +1,20 @@
 "use client";
 import { Suspense, useCallback } from "react";
 
-import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import Image from "next/image";
-import { useRouter } from "next/navigation";
-import { useForm } from "react-hook-form";
-import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 // import { useReCaptcha } from "next-recaptcha-v3";
+import MicrosoftLogin from "react-microsoft-login";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { useRouter } from "next/navigation";
+import { useForm } from "react-hook-form";
+import { cn } from "@/lib/utils";
+import Image from "next/image";
+import { toast } from "sonner";
+import { z } from "zod";
 
-import { useApiAuthentication } from "@/lib/hooks/use-api-authentication";
 import {
   Form,
   FormControl,
@@ -22,6 +23,7 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
+import { useApiAuthentication } from "@/lib/hooks/use-api-authentication";
 import { Loader2, ArrowLeftIcon } from "lucide-react";
 
 const formSchema = z.object({
@@ -37,10 +39,7 @@ export const LoginForm = () => {
   );
 };
 
-export function LoginFormComponent({
-  className,
-  ...props
-}: React.ComponentProps<"div">) {
+export function LoginFormComponent({ className, ...props }: React.ComponentProps<"div">) {
   const router = useRouter();
   // const { executeRecaptcha } = useReCaptcha();
 
@@ -55,7 +54,6 @@ export function LoginFormComponent({
     },
   });
 
-
   const onSubmit = async (values: z.infer<typeof formSchema>) => {
     const { username, password } = values;
     // const captcha = await executeRecaptcha("form_submit");
@@ -66,7 +64,16 @@ export function LoginFormComponent({
       router.push(`/`);
     }
   };
-
+  const authHandler = async (err: any, data: any) => {
+    if (data?.accessToken) {
+      const resultSignIn = await signInWithSocial(data.accessToken, data.state ?? "", "microsoft");
+      if (resultSignIn && resultSignIn.result === "success") {
+        router.push(`/`);
+      }
+    } else {
+      toast.error("Sign in failed");
+    }
+  };
   return (
     <div className={cn("flex flex-col gap-6", className)} {...props}>
       <Card className="overflow-hidden">
@@ -76,8 +83,8 @@ export function LoginFormComponent({
               <div className="flex flex-col gap-6">
                 <div className="flex flex-col items-center text-center">
                   <h1 className="text-2xl font-bold">Welcome back</h1>
-                  <p className="text-balance text-muted-foreground">
-                    Login to your The Creator account
+                  <p className="text-muted-foreground text-balance">
+                    Login to your UA-Booster account
                   </p>
                 </div>
                 <div className="grid gap-2">
@@ -123,18 +130,14 @@ export function LoginFormComponent({
                   <Input name="password" type="password" required /> */}
                 </div>
                 <Button disabled={isLoading} className="w-full">
-                  {isLoading ? (
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  ) : (
-                    "Login"
-                  )}
+                  {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : "Login"}
                 </Button>
 
                 {/* <Button type="submit" className="w-full">
                   Login
                 </Button> */}
-                <div className="relative text-center text-sm after:absolute after:inset-0 after:top-1/2 after:z-0 after:flex after:items-center after:border-t after:border-border">
-                  <span className="relative z-10 bg-background px-2 text-muted-foreground">
+                <div className="after:border-border relative text-center text-sm after:absolute after:inset-0 after:top-1/2 after:z-0 after:flex after:items-center after:border-t">
+                  <span className="bg-background text-muted-foreground relative z-10 px-2">
                     Or continue with
                   </span>
                 </div>
@@ -157,16 +160,31 @@ export function LoginFormComponent({
                   </svg>
                   <span className="sr-only">Login with Google</span>
                 </Button> */}
-                  <Button variant="outline" className="w-full">
+                  <MicrosoftLogin
+                    clientId={process.env.NEXT_PUBLIC_MICROSOFT_OAUTH_APP_ID}
+                    authCallback={authHandler}
+                    tenantUrl={process.env.NEXT_PUBLIC_MICROSOFT_OAUTH_TENANT_URL}
+                  >
+                    <Button type="button" variant="outline" className="w-full">
+                      <Image
+                        alt=""
+                        src="/assets/images/microsoft_logo.svg"
+                        width={24}
+                        height={24}
+                      ></Image>
+                      {/* <img src="/assets/images/microsoft_logo.svg" width={24}></img> */}
+                      <span>Login with Microsoft</span>
+                    </Button>
+                  </MicrosoftLogin>
+                  {/* <Button variant="outline" className="w-full">
                     <Image
                       alt=""
                       src="/assets/images/microsoft_logo.svg"
                       width={24}
                       height={24}
                     ></Image>
-                    {/* <img src="/assets/images/microsoft_logo.svg" width={24}></img> */}
                     <span>Login with Microsoft</span>
-                  </Button>
+                  </Button> */}
                   {/* <Button variant="outline" className="w-full">
                   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
                     <path
@@ -187,7 +205,7 @@ export function LoginFormComponent({
               </div>
             </form>
           </Form>
-          <div className="relative hidden bg-muted md:block">
+          <div className="bg-muted relative hidden md:block">
             <Image
               alt=""
               fill={true}
@@ -206,7 +224,7 @@ export function LoginFormComponent({
         By clicking continue, you agree to our <a href="#">Terms of Service</a>{" "}
         and <a href="#">Privacy Policy</a>.
       </div> */}
-      <div className="text-balance text-center text-xs text-muted-foreground [&_a]:underline [&_a]:underline-offset-4 [&_a]:hover:text-primary">
+      <div className="text-muted-foreground [&_a]:hover:text-primary text-center text-xs text-balance [&_a]:underline [&_a]:underline-offset-4">
         ©{new Date().getFullYear()} ZingPlay. All rights reserved.
       </div>
     </div>

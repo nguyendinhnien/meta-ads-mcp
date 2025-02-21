@@ -1,14 +1,14 @@
 "use client";
 
-import { useState } from "react";
-import { toast } from "sonner";
-import { useCookies } from 'react-cookie';
-import { useRouter } from 'next/navigation'
+import { formatUser, formatApp, formatCountry } from "@/lib/utils";
 import { useKeys } from "@/providers/keys-provider";
+import { useRouter } from "next/navigation";
+import { useCookies } from "react-cookie";
+import { useState } from "react";
 import jwt from "jsonwebtoken";
-import {formatUser, formatApp, formatCountry} from "@/lib/utils";
+import { toast } from "sonner";
 
-import {signInApi,getUserInfoApi,getGeneralDataApi } from "@/lib/api";
+import { signInApi, signInSocialApi, getUserInfoApi, getGeneralDataApi } from "@/lib/api";
 import { UserConfig } from "../types";
 
 export const useApiAuthentication = () => {
@@ -17,8 +17,7 @@ export const useApiAuthentication = () => {
   const [cookies, setCookie, removeCookie] = useCookies(["the_creator_access_token"]);
   const { keys, setKeys } = useKeys();
 
-
-  const signIn = async (username: string, password:string, captcha:string) => {
+  const signIn = async (username: string, password: string, captcha: string) => {
     if (username.trim().length < 3 || password.trim().length < 3) {
       toast.error("Please provide the username/password");
       return;
@@ -28,15 +27,13 @@ export const useApiAuthentication = () => {
       const res = await signInApi(username, password, captcha);
 
       // Get sid
-      if (res.result =="success") {
-        setCookie("the_creator_access_token", res.access_token, { path: '/' });
+      if (res.result == "success") {
+        setCookie("the_creator_access_token", res.access_token, { path: "/" });
         const decoded = jwt.decode(res.access_token);
         const user = {
-          ...(typeof decoded === "object" && decoded !== null
-            ? decoded
-            : {}),
+          ...(typeof decoded === "object" && decoded !== null ? decoded : {}),
         };
-        if (user)  {
+        if (user) {
           const u = {
             userCode: user.user_code,
             username: user.username,
@@ -47,7 +44,6 @@ export const useApiAuthentication = () => {
           };
           setKeys((prevKeys) => ({ ...prevKeys, userInfo: formatUser(u) || undefined }));
         }
-
       } else {
         if (res.error) {
           toast.error(res.error.description);
@@ -58,9 +54,9 @@ export const useApiAuthentication = () => {
     } catch (error: unknown) {
       setIsError(true);
       if (error instanceof Error) {
-        console.error('Error fetching data:', error.message);
+        console.error("Error fetching data:", error.message);
       } else {
-        console.error('Unknown error occurred');
+        console.error("Unknown error occurred");
       }
       toast.error("Failed to fetch");
       return { result: "error", errorMessage: "Failed to fetch" };
@@ -70,14 +66,13 @@ export const useApiAuthentication = () => {
   };
 
   const getUserInfo = async () => {
-
     try {
       const res = await getUserInfoApi();
 
       // Get sid
-      if (res.result =="success") {
+      if (res.result == "success") {
         const user = res.user;
-        if (user)  {
+        if (user) {
           const u = {
             ...keys?.userInfo,
             fullName: user.full_name,
@@ -88,13 +83,17 @@ export const useApiAuthentication = () => {
 
           // Get Data
           const res = await getGeneralDataApi();
-          setKeys((prevKeys) => ({ ...prevKeys, userInfo: formatUser(u) || undefined, apps: res.apps.map(formatApp) || undefined , countries: res.countries.map(formatCountry) || undefined }));
+          setKeys((prevKeys) => ({
+            ...prevKeys,
+            userInfo: formatUser(u) || undefined,
+            apps: res.apps.map(formatApp) || undefined,
+            countries: res.countries.map(formatCountry) || undefined,
+          }));
 
           return formatUser(u);
         } else {
           return { result: "fail", errorMessage: "Unknown error" };
         }
-
       } else {
         if (res.error) {
           toast.error(res.error.description);
@@ -104,9 +103,9 @@ export const useApiAuthentication = () => {
       return { result: "success", errorMessage: "" };
     } catch (error: unknown) {
       if (error instanceof Error) {
-        console.error('Error fetching data:', error.message);
+        console.error("Error fetching data:", error.message);
       } else {
-        console.error('Unknown error occurred');
+        console.error("Unknown error occurred");
       }
       toast.error("Failed to fetch");
       return { result: "error", errorMessage: "Failed to fetch" };
@@ -114,17 +113,15 @@ export const useApiAuthentication = () => {
     }
   };
   const getGeneralData = async () => {
-
     try {
       const res = await getGeneralDataApi();
 
       // Get sid
-      if (res.result =="success") {
+      if (res.result == "success") {
         const apps = res.apps;
-        if (apps)  {
+        if (apps) {
           setKeys((prevKeys) => ({ ...prevKeys, apps: apps.map(formatApp) || undefined }));
         }
-
       } else {
         if (res.error) {
           toast.error(res.error.description);
@@ -134,9 +131,9 @@ export const useApiAuthentication = () => {
       return { result: "success", errorMessage: "" };
     } catch (error: unknown) {
       if (error instanceof Error) {
-        console.error('Error fetching data:', error.message);
+        console.error("Error fetching data:", error.message);
       } else {
-        console.error('Unknown error occurred');
+        console.error("Unknown error occurred");
       }
       toast.error("Failed to fetch");
       return { result: "error", errorMessage: "Failed to fetch" };
@@ -144,15 +141,40 @@ export const useApiAuthentication = () => {
     }
   };
 
-  const signInWithSocial = async (accessTokenSocial: string, social:string) => {
-    if (accessTokenSocial.trim() == '' || social.trim() == '') {
+  const signInWithSocial = async (accessTokenSocial: string, state: string, social: string) => {
+    if (accessTokenSocial.trim() == "" || social.trim() == "") {
       toast.error("Please provide the access token");
       return;
     }
     setIsLoading(true);
     try {
       // await getZpsToken(social, accessTokenSocial);
+      const res = await signInSocialApi(accessTokenSocial, state, social);
 
+      // Get sid
+      if (res.result == "success") {
+        setCookie("the_creator_access_token", res.access_token, { path: "/" });
+        const decoded = jwt.decode(res.access_token);
+        const user = {
+          ...(typeof decoded === "object" && decoded !== null ? decoded : {}),
+        };
+        if (user) {
+          const u = {
+            userCode: user.user_code,
+            username: user.username,
+            email: user.email,
+            fullName: user.full_name,
+            avatar: user.avatar,
+            manageAdAccounts: user.manage_ad_accounts,
+          };
+          setKeys((prevKeys) => ({ ...prevKeys, userInfo: formatUser(u) || undefined }));
+        }
+      } else {
+        if (res.error) {
+          toast.error(res.error.description);
+          return { result: "fail", errorMessage: "" };
+        }
+      }
       return { result: "success", errorMessage: "" };
     } catch (error) {
       setIsError(true);

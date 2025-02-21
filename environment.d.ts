@@ -8,6 +8,7 @@ declare global {
       NEXT_PUBLIC_MEASUREMENT_ID: string;
       NEXT_PUBLIC_BUSINESS_ID: string;
       NEXT_PUBLIC_CDN_URL: string;
+      NEXT_PUBLIC_MICROSOFT_OAUTH_APP_ID: string;
     }
   }
 }
