@@ -73,8 +73,8 @@
     "@types/jsonwebtoken": "^9.0.7",
     "@types/node": "^20",
     "@types/qs": "^6.9.18",
-    "@types/react": "^19.0.7",
-    "@types/react-dom": "19.0.3",
+    "@types/react": "19.0.0",
+    "@types/react-dom": "19.0.0",
     "env-cmd": "^10.1.0",
     "eslint": "^9.18.0",
     "eslint-config-next": "15.1.5",
@@ -87,8 +87,8 @@
     "webpack": "^5.97.1"
   },
   "overrides": {
-    "@types/react": "19.0.7",
-    "@types/react-dom": "19.0.3",
+    "@types/react": "19.0.0",
+    "@types/react-dom": "19.0.0",
     "react-is": "^19.0.0-rc-69d4b800-20241021"
   }
 }
