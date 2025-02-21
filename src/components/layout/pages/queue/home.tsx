@@ -2,11 +2,10 @@
 import { useEffect, useState, Suspense } from "react";
 
 import { SkeletonLoading } from "./SkeletonLoading";
-import { Header } from "./header";
 import { ListQueue } from "./list";
+import { Header } from "./header";
 
-import { useSearchParams } from "next/navigation";
-import { useKeys } from "@/providers/keys-provider";
+// import { useKeys } from "@/providers/keys-provider";
 
 export const QueueSection = () => {
   return (
@@ -17,17 +16,14 @@ export const QueueSection = () => {
 };
 
 function MainComponent() {
+  // const { keys } = useKeys();
 
-  const searchParams = useSearchParams();
-  const params = new URLSearchParams(searchParams.toString());
-  const { keys } = useKeys();
+  // const userInfo = keys.userInfo;
 
-  const userInfo = keys.userInfo;
+  // const adAccounts = userInfo?.manageAdAccounts;
 
-  const adAccounts = userInfo?.manageAdAccounts;
-
-  const defaultId = adAccounts?.[0].id ?? "";
-  const adId = params.get("adId") ?? "";
+  // const defaultId = adAccounts?.[0].id ?? "";
+  // const adId = params.get("adId") ?? "";
 
   /* useEffect(() => {
     if (adId != "") return;
@@ -43,7 +39,6 @@ function MainComponent() {
   }, [inited]);
 
   if (!inited) return;
-
 
   const isLoading = false;
   const defaultView = "list";
@@ -65,7 +60,7 @@ function MainComponent() {
         </>
       ) : (
         <>
-          <Header/>
+          <Header />
           <ListQueue />
         </>
       )}

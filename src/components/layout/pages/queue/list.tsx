@@ -1,14 +1,12 @@
 "use client";
 import {
   AlertDialog,
-  AlertDialogAction,
   AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import {
   Table,
@@ -18,9 +16,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { cn, collectLog, formatDateTime, formatNumberWithThousandSeparator } from "@/lib/utils";
+import { cn, collectLog, formatDateTime } from "@/lib/utils";
 import { useKeys } from "@/providers/keys-provider";
-import { Checkbox } from "@/components/ui/checkbox";
 import { useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { useState, useEffect } from "react";
@@ -28,22 +25,18 @@ import { useState, useEffect } from "react";
 import {
   Pagination,
   PaginationContent,
-  PaginationEllipsis,
   PaginationItem,
-  PaginationLink,
   PaginationNext,
   PaginationPrevious,
 } from "@/components/ui/pagination";
-import { CopyIcon, ExternalLinkIcon, InfoIcon, ExternalLink } from "lucide-react";
+import { InfoIcon, ExternalLink } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { useRouter } from "next/navigation"; // For Client
 
 import { useApiQueue } from "@/lib/hooks/use-api-queue";
 import { QueueConfig } from "@/lib/types";
 
 export const ListQueue = () => {
-  const { keys, setKeys } = useKeys();
-  const router = useRouter();
+  const { keys } = useKeys();
 
   const { isLoading, isError, getListQueue } = useApiQueue();
 

@@ -1,3 +1,4 @@
+// eslint-disable-no-img-element
 "use client";
 
 import React from "react";
@@ -10,11 +11,7 @@ interface AvatarCirclesProps {
   avatarUrls: string[];
 }
 
-const AvatarCircles = ({
-  numPeople,
-  className,
-  avatarUrls,
-}: AvatarCirclesProps) => {
+const AvatarCircles = ({ numPeople, className, avatarUrls }: AvatarCirclesProps) => {
   const numP = numPeople || 0;
 
   return (
@@ -31,12 +28,13 @@ const AvatarCircles = ({
       ))}
 
       {numP > 0 && (
-      <a
-        className="flex h-7 w-7 items-center justify-center rounded-full border-2 border-white bg-black text-center text-xs font-medium text-white hover:bg-gray-600 dark:border-gray-800 dark:bg-white dark:text-black"
-        href=""
-      >
-        +{numPeople}
-      </a>)}
+        <a
+          className="flex h-7 w-7 items-center justify-center rounded-full border-2 border-white bg-black text-center text-xs font-medium text-white hover:bg-gray-600 dark:border-gray-800 dark:bg-white dark:text-black"
+          href=""
+        >
+          +{numPeople}
+        </a>
+      )}
     </div>
   );
 };

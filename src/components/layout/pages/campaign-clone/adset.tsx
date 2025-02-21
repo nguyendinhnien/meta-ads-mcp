@@ -1,7 +1,7 @@
 import { Separator } from "@/components/ui/separator";
 import { ButtonUpdateAdset } from "./update-adset";
 import { cn, formatCurrency } from "@/lib/utils";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 
 import { Ad } from "@/components/layout/pages/campaign-clone/ad";
 import { Check, ChevronsUpDown } from "lucide-react";
@@ -18,6 +18,8 @@ import {
 } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
+import { useEffectOnce } from "@/lib/hooks/use-general";
+
 export const Adset = ({
   indx,
   indx2,
@@ -33,7 +35,7 @@ export const Adset = ({
 }) => {
   const [openAudienceSelect, setOpenAudienceSelect] = useState(false);
   const [openAudienceExclude, setOpenAudienceExclude] = useState(false);
-  const [adsetSelect, setAdsetSelect] = useState(adset);
+  const [adsetSelect] = useState(adset);
 
   const findAudience = (audience: any, fbAudiences: any) => {
     if (!audience) return null;
@@ -131,17 +133,19 @@ export const Adset = ({
     handleUpdateAdset(indx, indx2, adset);
   };
 
-  useEffect(() => {
-    if (audienceSelected == null) {
-      handleAudienceSelect("");
-    }
-    if (audienceExcluded == null) {
-      handleAudienceExclude("");
-    }
-  }, []);
+  useEffectOnce({
+    callback: () => {
+      if (audienceSelected == null) {
+        handleAudienceSelect("");
+      }
+      if (audienceExcluded == null) {
+        handleAudienceExclude("");
+      }
+    },
+  });
 
   return (
-    <div className="mb-4 mt-4">
+    <div className="mt-4 mb-4">
       {/* <Separator className="mb-4" /> */}
 
       <div className="flex items-center justify-between">

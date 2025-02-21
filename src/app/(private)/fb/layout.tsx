@@ -1,8 +1,9 @@
 "use client";
+import { useApiAuthentication } from "@/lib/hooks/use-api-authentication";
+import { useEffectOnce } from "@/lib/hooks/use-general";
 import { useKeys } from "@/providers/keys-provider";
 import { useRouter } from "next/navigation"; // For Client
 import { useEffect } from "react";
-import { useApiAuthentication } from "@/lib/hooks/use-api-authentication";
 
 export default function RootLayout({
   children,
@@ -11,7 +12,7 @@ export default function RootLayout({
 }>) {
   const { keys } = useKeys();
   const router = useRouter();
-  const { getUserInfo, getGeneralData } = useApiAuthentication();
+  const { getUserInfo } = useApiAuthentication();
 
   useEffect(() => {
     // Redirect if not authenticated
@@ -19,10 +20,9 @@ export default function RootLayout({
     if (!userInfo) {
       router.push("/login");
     }
-
   }, [router, keys]);
 
-  useEffect(() => {
+  /* useEffect(() => {
     const fetchInfo = async () => {
       const userInfo = await getUserInfo();
       if (!userInfo) {
@@ -30,9 +30,19 @@ export default function RootLayout({
       }
     };
     fetchInfo();
+  }, []); */
 
-  }, []);
-
+  useEffectOnce({
+    callback: () => {
+      const fetchInfo = async () => {
+        const userInfo = await getUserInfo();
+        if (!userInfo) {
+          router.push("/login");
+        }
+      };
+      fetchInfo();
+    },
+  });
 
   return <>{children}</>;
 }

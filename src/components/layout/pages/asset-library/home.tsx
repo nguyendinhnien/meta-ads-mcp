@@ -6,7 +6,6 @@ import { GalleryAsset } from "./gallery";
 import { Header } from "./header";
 
 import { useKeys } from "@/providers/keys-provider";
-import { useSearchParams } from "next/navigation";
 
 export const AssetLibrarySection = () => {
   return (
@@ -17,16 +16,14 @@ export const AssetLibrarySection = () => {
 };
 
 function MainComponent() {
-  const searchParams = useSearchParams();
-  const params = new URLSearchParams(searchParams.toString());
   const { keys } = useKeys();
 
-  const userInfo = keys.userInfo;
+  // const userInfo = keys.userInfo;
 
-  const adAccounts = userInfo?.manageAdAccounts;
+  // const adAccounts = userInfo?.manageAdAccounts;
 
-  const defaultId = adAccounts?.[0].id ?? "";
-  const adId = params.get("adId") ?? "";
+  // const defaultId = adAccounts?.[0].id ?? "";
+  // const adId = params.get("adId") ?? "";
 
   /* useEffect(() => {
     if (adId != "") return;
@@ -44,7 +41,7 @@ function MainComponent() {
   if (!inited) return;
 
   const isLoading = false;
-  const defaultView = "list";
+  // const defaultView = "list";
 
   /* if (adAccounts?.length == 0) {
     return (

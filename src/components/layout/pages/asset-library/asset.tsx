@@ -15,12 +15,6 @@ import { Badge } from "@/components/ui/badge";
 import { AssetConfig } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-interface Album {
-  name: string;
-  artist: string;
-  cover: string;
-}
-
 interface AssetComponentProps extends React.HTMLAttributes<HTMLDivElement> {
   asset: AssetConfig;
   aspectRatio?: "portrait" | "square";

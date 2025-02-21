@@ -1,22 +1,9 @@
 "use client";
 
-import {
-  BookOpen,
-  Bot,
-  Command,
-  Frame,
-  LifeBuoy,
-  Map,
-  PieChart,
-  Send,
-  Settings2,
-  SquareTerminal,
-  GalleryVerticalEnd,
-  AudioWaveform,
-  TagsIcon,
-} from "lucide-react";
+import { Command, Frame, LifeBuoy, Send, GalleryVerticalEnd, AudioWaveform } from "lucide-react";
 import Image from "next/image";
 import * as React from "react";
+import Link from "next/link";
 
 import {
   Sidebar,
@@ -28,7 +15,7 @@ import {
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
 import { NavSecondary } from "@/components/nav-secondary";
-import { NavProjects } from "@/components/nav-projects";
+// import { NavProjects } from "@/components/nav-projects";
 import { NavMain } from "@/components/nav-main";
 import { NavUser } from "@/components/nav-user";
 // import { TeamSwitcher } from "@/components/team-switcher"
@@ -171,7 +158,7 @@ const AppSidebar = ({ ...props }: React.ComponentProps<typeof Sidebar>) => {
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton size="lg" asChild>
-              <a href="/">
+              <Link href="/">
                 <div className="bg-sidebar-primary text-sidebar-primary-foreground flex aspect-square size-8 items-center justify-center rounded-lg">
                   <Image
                     src="/assets/images/zps_icon_square_bg_white.jpg"
@@ -184,7 +171,7 @@ const AppSidebar = ({ ...props }: React.ComponentProps<typeof Sidebar>) => {
                   <span className="truncate font-semibold">UA-Booster</span>
                   <span className="truncate text-xs">ZPS</span>
                 </div>
-              </a>
+              </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>

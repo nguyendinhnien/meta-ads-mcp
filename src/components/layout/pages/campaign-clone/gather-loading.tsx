@@ -1,22 +1,16 @@
 "use client";
-import { useState } from "react";
-import { useKeys } from "@/providers/keys-provider";
-import { Button } from "@/components/ui/button";
-import { Card, CardHeader, CardContent } from "@/components/ui/card";
 import { AnimatedCircularProgressBar } from "@/components/ui/animated-circular-progress-bar";
-import {cn } from "@/lib/utils";
-
+import { Card, CardContent } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
 
 export const GatherLoading = ({ val = 0 }: { val: number }) => {
   return (
-    <div className={cn("p-6 max-w-6xl mx-auto space-y-6",val>100 ? "hidden":"")}>
+    <div className={cn("mx-auto max-w-6xl space-y-6 p-6", val > 100 ? "hidden" : "")}>
       {/* Original Campaign Section */}
       <div className="grid grid-cols-1">
         <Card className="md:col-span-1">
-          <CardContent className="pt-6 flex flex-col items-center">
-            <h2 className="text-lg font-semibold mb-2">
-              Gathering data campaign
-            </h2>
+          <CardContent className="flex flex-col items-center pt-6">
+            <h2 className="mb-2 text-lg font-semibold">Gathering data campaign</h2>
             <div>
               <AnimatedCircularProgressBar
                 max={100}

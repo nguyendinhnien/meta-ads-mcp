@@ -1,7 +1,5 @@
 import { useState } from "react";
 
-import { SettingsIcon } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -11,33 +9,10 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectLabel,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { cn } from "@/lib/utils";
-import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-} from "@/components/ui/command";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
-import { AppConfig, CountryConfig } from "@/lib/types";
-import { Check, ChevronsUpDown } from "lucide-react";
+import { SettingsIcon } from "lucide-react";
 
 export const ButtonUpdateAdset = ({
   adset,
@@ -60,7 +35,7 @@ export const ButtonUpdateAdset = ({
   const updateViewAdset = () => {
     const newAdset = {
       ...viewAdset,
-      name
+      name,
     };
     setViewAdset(newAdset);
 
@@ -75,8 +50,8 @@ export const ButtonUpdateAdset = ({
         </Button>
       </DialogTrigger>
       <DialogContent
-        className="sm:max-w-[425px] max-w-[425px]"
-        onInteractOutside={(e) => {
+        className="max-w-[425px] sm:max-w-[425px]"
+        onInteractOutside={() => {
           // e.preventDefault();
         }}
       >
@@ -105,11 +80,11 @@ export const ButtonUpdateAdset = ({
             <Input
               type="number"
               id="daily_budget"
-              defaultValue={viewAdset.daily_budget/100}
+              defaultValue={viewAdset.daily_budget / 100}
               onChange={(e) =>
                 setViewAdset({
                   ...viewAdset,
-                  daily_budget: parseFloat(e.target.value)*100,
+                  daily_budget: parseFloat(e.target.value) * 100,
                 })
               }
             />

@@ -1,7 +1,7 @@
+/* eslint-disable */
 "use client";
 import { useEffect } from "react";
 import Script from "next/script";
-
 
 declare global {
   interface Window {
@@ -12,13 +12,12 @@ declare global {
 
 const GoogleAnalytics = () => {
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-
+    if (typeof window !== "undefined") {
       window.dataLayer = window.dataLayer || [];
       window.gtag = function () {
         window.dataLayer.push(arguments);
       };
-      window.gtag('js', new Date().toISOString(), {});
+      window.gtag("js", new Date().toISOString(), {});
       const measurementId = process.env.NEXT_PUBLIC_MEASUREMENT_ID;
       if (measurementId) {
         window.gtag("config", measurementId, {
@@ -28,7 +27,6 @@ const GoogleAnalytics = () => {
         console.error("NEXT_PUBLIC_MEASUREMENT_ID is not defined");
       }
     }
-
   }, []);
 
   return (

@@ -1,3 +1,4 @@
+// eslint-disable-no-img-element
 import React from "react";
 
 import {
@@ -8,13 +9,12 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { MoveRight, ImageUpIcon } from "lucide-react";
-import { cn, formatFileAsset } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { FileAssetConfig } from "@/lib/types";
+import { ImageUpIcon } from "lucide-react";
 import ImageUpload from "./image-upload";
 import { Fancybox } from "@fancyapps/ui";
-import Link from "next/link";
+import { cn } from "@/lib/utils";
 
 Fancybox.bind('[data-fancybox="gallery"]', {
   // Your custom options

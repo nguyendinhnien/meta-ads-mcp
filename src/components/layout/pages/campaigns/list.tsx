@@ -1,8 +1,4 @@
 "use client";
-import { useState, useEffect } from "react";
-import { useKeys } from "@/providers/keys-provider";
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import {
   Table,
   TableBody,
@@ -11,32 +7,27 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { cn, collectLog, formatCurrency, formatNumberWithThousandSeparator } from "@/lib/utils";
+import { useKeys } from "@/providers/keys-provider";
 import { useSearchParams } from "next/navigation";
-import {
-  cn,
-  collectLog,
-  formatCurrency,
-  formatNumberWithThousandSeparator,
-} from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { useState, useEffect } from "react";
 
 import {
   Pagination,
   PaginationContent,
-  PaginationEllipsis,
   PaginationItem,
-  PaginationLink,
   PaginationNext,
   PaginationPrevious,
 } from "@/components/ui/pagination";
 import { CopyIcon, ExternalLinkIcon } from "lucide-react";
-import Image from "next/image";
 import { useRouter } from "next/navigation"; // For Client
 
 import { useApiCampaign } from "@/lib/hooks/use-api-campaign";
 import { CampaignConfig } from "@/lib/types";
 
 export const ListCampaigns = () => {
-  const { keys, setKeys } = useKeys();
+  const { keys } = useKeys();
   const router = useRouter();
 
   const { isLoading, isError, getListCampaigns } = useApiCampaign();
@@ -54,7 +45,6 @@ export const ListCampaigns = () => {
   const [campaigns, setCampaigns] = useState<CampaignConfig[]>([]);
   const [totalPages, setTotalPages] = useState<number>(0);
 
-
   // const [items, setItems] = useState([1, 2, 3]);
 
   // const [activeId, setActiveId] = useState<number | null>(null);
@@ -66,16 +56,14 @@ export const ListCampaigns = () => {
     // Open URL
     window.open(
       `https://adsmanager.facebook.com/adsmanager/manage/adsets?act=${adId}&business_id=1067440066604697&global_scope_id=1067440066604697&nav_entry_point=lep_237&selected_campaign_ids=${campaign_platform_id}&treenav=false&breakdown_regrouping=true&nav_source=no_referrer`,
-      "_blank"
+      "_blank",
     );
   };
-
 
   useEffect(() => {
     if (!userInfo || !adId) return;
 
     const fetchCampaigns = async () => {
-
       const responseData = await getListCampaigns({ adId, page, search, from, to });
       const campaigns = responseData?.campaigns ?? [];
       const totalPages = responseData?.totalPages ?? 0;
@@ -110,11 +98,9 @@ export const ListCampaigns = () => {
     window.history.pushState({}, "", url.toString());
   };
 
-
   return (
-    <div className="flex flex-1 flex-row gap-4 mx-4 mb-4 p-2 min-h-[100vh] rounded-xl bg-muted/30 md:min-h-min">
-      <div className="p-4 bg-white rounded-xl shadow-md w-full relative">
-
+    <div className="bg-muted/30 mx-4 mb-4 flex min-h-[100vh] flex-1 flex-row gap-4 rounded-xl p-2 md:min-h-min">
+      <div className="relative w-full rounded-xl bg-white p-4 shadow-md">
         {/* Make overlay loading */}
         {/* <div className="absolute top-0 left-0 z-50 w-full h-full bg-white bg-opacity-90">
           <div className="p-10 text-center ">Loading...</div>
@@ -162,9 +148,7 @@ export const ListCampaigns = () => {
                 {/* <TableCell>
                   <Checkbox aria-label={`Select ${campaign.campaign}`} />
                 </TableCell> */}
-                <TableCell className="text-base font-bold">
-                  {campaign.campaignName}
-                </TableCell>
+                <TableCell className="text-base font-bold">{campaign.campaignName}</TableCell>
                 <TableCell>
                   <div className="flex space-x-2">
                     {campaign.campaignPlatformId && (
@@ -178,9 +162,7 @@ export const ListCampaigns = () => {
                     )}
                     {campaign.campaignPlatformId && (
                       <Button
-                        onClick={() =>
-                          handleViewFacebook(campaign.campaignPlatformId)
-                        }
+                        onClick={() => handleViewFacebook(campaign.campaignPlatformId)}
                         variant="outline"
                         size="sm"
                       >
@@ -193,9 +175,7 @@ export const ListCampaigns = () => {
                 {/* <TableCell>{campaign.delivery}</TableCell>
                 <TableCell>{campaign.bidStrategy}</TableCell> */}
                 <TableCell>{formatCurrency(campaign.budgetRemain)}</TableCell>
-                <TableCell>
-                  {formatNumberWithThousandSeparator(campaign.reach)}
-                </TableCell>
+                <TableCell>{formatNumberWithThousandSeparator(campaign.reach)}</TableCell>
               </TableRow>
             ))}
             <TableRow>

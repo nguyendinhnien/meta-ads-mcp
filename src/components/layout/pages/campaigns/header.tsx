@@ -10,26 +10,9 @@ import {
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { Separator } from "@/components/ui/separator";
 import { Input } from "@/components/ui/input";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 
-import {
-  SquareKanbanIcon,
-  FilesIcon,
-  FilterIcon,
-  CheckIcon,
-  ListIcon,
-  CalendarIcon,
-  RefreshCcwIcon,
-  Loader2Icon,
-} from "lucide-react";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { FilterIcon, CheckIcon, RefreshCcwIcon, Loader2Icon } from "lucide-react";
 import { useApiCampaign } from "@/lib/hooks/use-api-campaign";
 import { Button } from "@/components/ui/button";
 
@@ -37,9 +20,6 @@ import { AccountSelector } from "./account-selector";
 
 import { DateRange } from "react-day-picker";
 import { addDays, format } from "date-fns";
-
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { cn } from "@/lib/utils";
 
 import {
   DropdownMenu,
@@ -61,7 +41,7 @@ export const Header = () => {
 
   const searchParams = useSearchParams();
   const params = new URLSearchParams(searchParams.toString());
-  const { isLoading, isError, doSyncCampaign } = useApiCampaign();
+  const { isLoading, doSyncCampaign } = useApiCampaign();
 
   const adId = params.get("adId") ?? "";
   const search = params.get("search") ?? "";
@@ -76,13 +56,13 @@ export const Header = () => {
     to: to_date, // today
   });
 
-  const handleLayoutChange = (layout: string) => {
+  /* const handleLayoutChange = (layout: string) => {
     const options = keys?.options ?? {};
     setKeys((preKeys) => ({
       ...preKeys,
       options: { ...options, campaigns: { layout } },
     }));
-  };
+  }; */
 
   const handleChangeAdAccount = (adId: string) => {
     // change state address bar

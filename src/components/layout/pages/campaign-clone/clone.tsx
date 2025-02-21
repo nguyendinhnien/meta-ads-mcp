@@ -15,20 +15,17 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { ChevronDown, Edit, LayoutGridIcon, TrashIcon, EditIcon, Loader2Icon } from "lucide-react";
 import { Card, CardHeader, CardContent } from "@/components/ui/card";
-import { convertCampaignToFacebookPayload } from "@/lib/utils";
+// import { convertCampaignToFacebookPayload } from "@/lib/utils";
+import { TrashIcon, Loader2Icon } from "lucide-react";
 import { useKeys } from "@/providers/keys-provider";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { useState } from "react";
-import Image from "next/image";
 import { toast } from "sonner";
 
 import { Adset } from "@/components/layout/pages/campaign-clone/adset";
-import { CampaignConfig, UserConfig, AppConfig } from "@/lib/types";
-import { useApiCampaign } from "@/lib/hooks/use-api-campaign";
 import { ButtonUpdateCampaign } from "./update-campaign";
+import { CampaignConfig, UserConfig } from "@/lib/types";
 import { useApiQueue } from "@/lib/hooks/use-api-queue";
 
 import { AppleIcon, GoogleIcon } from "@/components/custom/icons";
@@ -39,7 +36,6 @@ import {
   formatNumberWithThousandSeparator,
   parseCampaignFacebook,
 } from "@/lib/utils";
-import { set } from "date-fns";
 
 export const Clone = ({
   campaign,
@@ -57,10 +53,10 @@ export const Clone = ({
   fbAdsets: any;
   fbAds: any;
   fbAudiences: any;
-  handleChangeAccount: Function;
+  handleChangeAccount: (accountId: string) => void;
   isLoading: boolean;
 }) => {
-  const { keys, setKeys } = useKeys();
+  const { keys } = useKeys();
   // const { isLoading, doCreateQueueFacebook } = useApiCampaign();
   const { isLoading: isLoadingQueue, doCreateQueueFacebook } = useApiQueue();
   const [openCopyDialog, setOpenCopyDialog] = useState(false);
@@ -122,10 +118,10 @@ export const Clone = ({
   const handleCopyNow = async () => {
     // Reformat campaign
     if (1 != 1) {
-      const campaignsFormatted = cloneCampaigns.map((campaign: any) => {
+      /* const campaignsFormatted = cloneCampaigns.map((campaign: any) => {
         const newCampaign = convertCampaignToFacebookPayload(campaign);
         return newCampaign;
-      });
+      }); */
     } else {
       const res = await doCreateQueueFacebook({
         adAccountId: adAccountIdClone,
@@ -267,49 +263,58 @@ export const Clone = ({
       </div>
 
       {/* Clone Configuration */}
-      <div className="mt-8 flex items-center gap-4">
-        <div className="flex-1">
-          <h2 className="mb-2 text-lg font-semibold">Copy Campaign</h2>
-          <p className="text-sm text-gray-500">Configuration to copy</p>
-        </div>
-        <div className="flex items-center gap-4">
-          <Select value={tempChangeAccountId} onValueChange={handleSelectAccount}>
-            <SelectTrigger className="w-[300px]">
-              <SelectValue placeholder="" />
-            </SelectTrigger>
-            <SelectContent>
-              {userInfo.manageAdAccounts?.map((adAccount) => (
-                <SelectItem key={adAccount.id} value={adAccount.id}>
-                  {adAccount.name} ({adAccount.id})
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          {/* <div className="flex items-center gap-2">
+      {fbAdsets.length > 0 ? (
+        <div className="mt-8 flex items-center gap-4">
+          <div className="flex-1">
+            <h2 className="mb-2 text-lg font-semibold">Copy Campaign</h2>
+            <p className="text-sm text-gray-500">Configuration to copy</p>
+          </div>
+          <div className="flex items-center gap-4">
+            <Select value={tempChangeAccountId} onValueChange={handleSelectAccount}>
+              <SelectTrigger className="w-[300px]">
+                <SelectValue placeholder="" />
+              </SelectTrigger>
+              <SelectContent>
+                {userInfo.manageAdAccounts?.map((adAccount) => (
+                  <SelectItem key={adAccount.id} value={adAccount.id}>
+                    {adAccount.name} ({adAccount.id})
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {/* <div className="flex items-center gap-2">
             <span>Quantity</span>
             <Input type="number" className="w-20" defaultValue={quantity} onChange={handleQuantityChange} />
           </div> */}
-          <Button onClick={handleAddCampaign} disabled={isLoading} className="w-[70px]">
-            {isLoading ? <Loader2Icon className="h-5 w-5 animate-spin" /> : <span>Copy</span>}
-          </Button>
+            <Button onClick={handleAddCampaign} disabled={isLoading} className="w-[70px]">
+              {isLoading ? <Loader2Icon className="h-5 w-5 animate-spin" /> : <span>Copy</span>}
+            </Button>
+          </div>
+          <Dialog open={openChangeAccountDialog} onOpenChange={setOpenChangeAccountDialog}>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Are you absolutely sure?</DialogTitle>
+                <DialogDescription>Your campaigns copied will be cleared.</DialogDescription>
+              </DialogHeader>
+              <DialogFooter>
+                <Button variant={"outline"} onClick={handleCancelSelectAccount}>
+                  Cancel
+                </Button>
+                <Button onClick={() => handleAccountChange(tempChangeAccountId)}>
+                  <span>Change Account</span>
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
         </div>
-        <Dialog open={openChangeAccountDialog} onOpenChange={setOpenChangeAccountDialog}>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Are you absolutely sure?</DialogTitle>
-              <DialogDescription>Your campaigns copied will be cleared.</DialogDescription>
-            </DialogHeader>
-            <DialogFooter>
-              <Button variant={"outline"} onClick={handleCancelSelectAccount}>
-                Cancel
-              </Button>
-              <Button onClick={() => handleAccountChange(tempChangeAccountId)}>
-                <span>Change Account</span>
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
-      </div>
+      ) : (
+        <div className="mt-8 flex items-center gap-4">
+          <div className="flex-1">
+            <h2 className="mb-2 text-lg font-semibold">Copy Campaign</h2>
+            <p className="text-sm text-gray-500">No adset found</p>
+          </div>
+        </div>
+      )}
 
       {/* Clones Section */}
       <div className="space-y-6">

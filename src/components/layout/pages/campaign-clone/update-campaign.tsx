@@ -10,15 +10,6 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectLabel,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
   Command,
   CommandEmpty,
   CommandGroup,
@@ -51,9 +42,7 @@ export const ButtonUpdateCampaign = ({
   const [open, setOpen] = useState(false);
   const [viewCampaign, setViewCampaign] = useState(campaign);
   const [note, setNote] = useState(campaign.nameObj.note);
-  const [applicationId, setApplicationId] = useState(
-    campaign.storeAppInfo?.applicationId || "none",
-  );
+
   const [appSelected, setAppSelected] = useState(campaign?.storeAppInfo ?? {});
   const [countrySelected, setCountrySelected] = useState(campaign?.country ?? {});
 
@@ -121,7 +110,7 @@ export const ButtonUpdateCampaign = ({
       </DialogTrigger>
       <DialogContent
         className="max-w-[425px] sm:max-w-[625px]"
-        onInteractOutside={(e) => {
+        onInteractOutside={() => {
           // e.preventDefault();
         }}
       >
