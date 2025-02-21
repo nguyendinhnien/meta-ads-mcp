@@ -26,11 +26,11 @@ export async function signInApi(username: string, password: string, captcha: str
     throw error;
   }
 }
-export async function signInSocialApi(accessToken: string, state: string, social: string) {
+export async function signInSocialApi(token: string, state: string, social: string) {
   const url = generateBaseApiUrl() + "/v1/auth/login/" + social + "/";
 
   const fields = {
-    access_token: accessToken,
+    token,
     state,
     social,
   };
