@@ -48,8 +48,8 @@ export function LoginFormComponent({ className, ...props }: React.ComponentProps
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      username: "quangdn3", // testabc4
-      password: "12354@", // 12345678
+      username: "",
+      password: "",
     },
   });
 
@@ -160,6 +160,8 @@ export function LoginFormComponent({ className, ...props }: React.ComponentProps
                   <span className="sr-only">Login with Google</span>
                 </Button> */}
                   <MicrosoftLogin
+                    // forceRedirectStrategy={true}
+                    graphScopes={["openid", "profile", "User.Read", "email"]}
                     clientId={process.env.NEXT_PUBLIC_MICROSOFT_OAUTH_APP_ID}
                     authCallback={authHandler}
                     tenantUrl={process.env.NEXT_PUBLIC_MICROSOFT_OAUTH_TENANT_URL}

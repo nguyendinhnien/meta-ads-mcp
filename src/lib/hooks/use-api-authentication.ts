@@ -140,15 +140,14 @@ export const useApiAuthentication = () => {
     }
   };
 
-  const signInWithSocial = async (accessTokenSocial: string, state: string, social: string) => {
-    if (accessTokenSocial.trim() == "" || social.trim() == "") {
+  const signInWithSocial = async (tokenSocial: string, state: string, social: string) => {
+    if (tokenSocial.trim() == "" || social.trim() == "") {
       toast.error("Please provide the access token");
       return;
     }
     setIsLoading(true);
     try {
-      // await getZpsToken(social, accessTokenSocial);
-      const res = await signInSocialApi(accessTokenSocial, state, social);
+      const res = await signInSocialApi(tokenSocial, state, social);
 
       // Get sid
       if (res.result == "success") {
