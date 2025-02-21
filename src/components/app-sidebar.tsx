@@ -1,7 +1,5 @@
-"use client"
+"use client";
 
-import * as React from "react"
-import Image from "next/image"
 import {
   BookOpen,
   Bot,
@@ -14,13 +12,12 @@ import {
   Settings2,
   SquareTerminal,
   GalleryVerticalEnd,
-  AudioWaveform, TagsIcon
-} from "lucide-react"
+  AudioWaveform,
+  TagsIcon,
+} from "lucide-react";
+import Image from "next/image";
+import * as React from "react";
 
-import { NavMain } from "@/components/nav-main"
-import { NavProjects } from "@/components/nav-projects"
-import { NavSecondary } from "@/components/nav-secondary"
-import { NavUser } from "@/components/nav-user"
 import {
   Sidebar,
   SidebarContent,
@@ -29,7 +26,11 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
-} from "@/components/ui/sidebar"
+} from "@/components/ui/sidebar";
+import { NavSecondary } from "@/components/nav-secondary";
+import { NavProjects } from "@/components/nav-projects";
+import { NavMain } from "@/components/nav-main";
+import { NavUser } from "@/components/nav-user";
 // import { TeamSwitcher } from "@/components/team-switcher"
 
 const data = {
@@ -160,26 +161,27 @@ const data = {
       isDisabled: true,
     },
   ],
-}
+};
 
-export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
+const AppSidebar = ({ ...props }: React.ComponentProps<typeof Sidebar>) => {
   return (
     <Sidebar variant="inset" {...props}>
       <SidebarHeader>
-      {/* <TeamSwitcher teams={data.teams} /> */}
+        {/* <TeamSwitcher teams={data.teams} /> */}
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton size="lg" asChild>
               <a href="/">
-                <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
+                <div className="bg-sidebar-primary text-sidebar-primary-foreground flex aspect-square size-8 items-center justify-center rounded-lg">
                   <Image
                     src="/assets/images/zps_icon_square_bg_white.jpg"
                     alt="ZPS"
                     width={32}
-                    height={32}></Image>
+                    height={32}
+                  ></Image>
                 </div>
                 <div className="grid flex-1 text-left text-sm leading-tight">
-                  <span className="truncate font-semibold">The Creator</span>
+                  <span className="truncate font-semibold">UA-Booster</span>
                   <span className="truncate text-xs">ZPS</span>
                 </div>
               </a>
@@ -193,8 +195,10 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         <NavSecondary items={data.navSecondary} className="mt-auto" />
       </SidebarContent>
       <SidebarFooter>
-        <NavUser user={data.user} />
+        <NavUser />
       </SidebarFooter>
     </Sidebar>
-  )
-}
+  );
+};
+
+export default React.memo(AppSidebar);

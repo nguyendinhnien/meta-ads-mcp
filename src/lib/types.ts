@@ -1,5 +1,3 @@
-
-
 export type UserConfig = {
   userCode: string;
   fullName: string;
@@ -8,7 +6,7 @@ export type UserConfig = {
   email: string;
   uId: number;
   permission: object;
-  manageAdAccounts: Array<{name:string;id:string}>;
+  manageAdAccounts: Array<{ name: string; id: string }>;
 };
 
 export type TaskConfig = {
@@ -67,6 +65,7 @@ export type CountryConfig = {
   code: string;
   name: string;
 };
+
 export type QueueConfig = {
   idQueue: number;
   adAccountId: string;
@@ -81,4 +80,29 @@ export type QueueConfig = {
   fbCampaignId: string;
   fbAdsetId: string;
   fbAdId: string;
+};
+
+export type FileAssetConfig = {
+  fileCode: string;
+  fileName: string;
+  filePath: string;
+  fileType: string;
+  createdAt: number;
+};
+/* export type FileConfig = {
+  name: string;
+  size: number;
+  tmp_name: string;
+  type: string;
+  uploaded_file: string;
+  uploaded_file_thumb: string;
+}; */
+export type AssetConfig = {
+  assetCode: string;
+  assetName: string;
+  assetType: string;
+  filePath: string;
+  isActive: boolean;
+  createdAt: number;
+  updatedAt: number;
 };

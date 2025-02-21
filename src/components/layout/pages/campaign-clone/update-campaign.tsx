@@ -1,7 +1,5 @@
 import { useState } from "react";
 
-import { EditIcon } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -11,8 +9,6 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -22,7 +18,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { cn } from "@/lib/utils";
 import {
   Command,
   CommandEmpty,
@@ -31,13 +26,14 @@ import {
   CommandItem,
   CommandList,
 } from "@/components/ui/command";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { AppConfig, CountryConfig } from "@/lib/types";
 import { Check, ChevronsUpDown } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { EditIcon } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 export const ButtonUpdateCampaign = ({
   indx,
@@ -48,7 +44,7 @@ export const ButtonUpdateCampaign = ({
 }: {
   indx: number;
   campaign: any;
-  handleUpdateCampaign: (indx: number,campaign: any) => void;
+  handleUpdateCampaign: (indx: number, campaign: any) => void;
   apps: AppConfig[];
   countries: CountryConfig[];
 }) => {
@@ -56,17 +52,12 @@ export const ButtonUpdateCampaign = ({
   const [viewCampaign, setViewCampaign] = useState(campaign);
   const [note, setNote] = useState(campaign.nameObj.note);
   const [applicationId, setApplicationId] = useState(
-    campaign.storeAppInfo?.applicationId || "none"
+    campaign.storeAppInfo?.applicationId || "none",
   );
-  const [appSelected, setAppSelected] = useState(
-    campaign?.storeAppInfo ?? {}
-  );
-  const [countrySelected, setCountrySelected] = useState(
-    campaign?.country ?? {}
-  );
+  const [appSelected, setAppSelected] = useState(campaign?.storeAppInfo ?? {});
+  const [countrySelected, setCountrySelected] = useState(campaign?.country ?? {});
 
   const handleUpdate = () => {
-
     const viewCampaign = updateViewCampaign(appSelected, countrySelected);
 
     handleUpdateCampaign(indx, viewCampaign);
@@ -92,9 +83,9 @@ export const ButtonUpdateCampaign = ({
     setOpenAppSelect(false);
 
     updateViewCampaign(app, countrySelected);
-  }
+  };
 
-  const updateViewCampaign = (appSelected:any, countrySelected:any) => {
+  const updateViewCampaign = (appSelected: any, countrySelected: any) => {
     const nameObj = {
       ...viewCampaign.nameObj,
       ...(countrySelected && { country: countrySelected?.code.toUpperCase() }),
@@ -111,7 +102,7 @@ export const ButtonUpdateCampaign = ({
     setViewCampaign(newCampaign);
 
     return newCampaign;
-  }
+  };
 
   const handleCountrySelect = (currentValue: string) => {
     const country = countries.find((country) => country.name === currentValue);
@@ -119,9 +110,7 @@ export const ButtonUpdateCampaign = ({
     setOpenCountrySelect(false);
 
     updateViewCampaign(appSelected, country);
-
-  }
-
+  };
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -130,9 +119,12 @@ export const ButtonUpdateCampaign = ({
           <EditIcon />
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-[625px] max-w-[425px]" onInteractOutside={(e) => {
+      <DialogContent
+        className="max-w-[425px] sm:max-w-[625px]"
+        onInteractOutside={(e) => {
           // e.preventDefault();
-        }}>
+        }}
+      >
         <DialogHeader>
           <DialogTitle>Edit Campaign</DialogTitle>
           <DialogDescription>
@@ -161,15 +153,17 @@ export const ButtonUpdateCampaign = ({
                 <Button
                   variant="outline"
                   role="combobox"
-                  className="w-100 justify-between col-span-1"
+                  className="col-span-1 w-full justify-between"
                 >
-                  {countrySelected
-                    ? `${countrySelected.name}`
-                    : "Select country..."}
+                  {countrySelected ? `${countrySelected.name}` : "Select country..."}
                   <ChevronsUpDown className="opacity-50" />
                 </Button>
               </PopoverTrigger>
-              <PopoverContent onOpenAutoFocus={(e) => e.preventDefault()} className="p-0" style={{ pointerEvents: "auto" }}>
+              <PopoverContent
+                onOpenAutoFocus={(e) => e.preventDefault()}
+                className="p-0"
+                style={{ pointerEvents: "auto" }}
+              >
                 <Command>
                   <CommandInput style={{ pointerEvents: "auto" }} placeholder="Search country..." />
                   <CommandList>
@@ -185,9 +179,7 @@ export const ButtonUpdateCampaign = ({
                           <Check
                             className={cn(
                               "ml-auto",
-                              countrySelected.code === country.code
-                                ? "opacity-100"
-                                : "opacity-0"
+                              countrySelected.code === country.code ? "opacity-100" : "opacity-0",
                             )}
                           />
                         </CommandItem>
@@ -207,15 +199,17 @@ export const ButtonUpdateCampaign = ({
                 <Button
                   variant="outline"
                   role="combobox"
-                  className="w-100 justify-between col-span-3"
+                  className="col-span-3 w-full justify-between"
                 >
-                  {appSelected
-                    ? `${appSelected.platform} - ${appSelected.name}`
-                    : "Select app..."}
+                  {appSelected ? `${appSelected.platform} - ${appSelected.name}` : "Select app..."}
                   <ChevronsUpDown className="opacity-50" />
                 </Button>
               </PopoverTrigger>
-              <PopoverContent onOpenAutoFocus={(e) => e.preventDefault()} className="p-0" style={{ pointerEvents: "auto" }}>
+              <PopoverContent
+                onOpenAutoFocus={(e) => e.preventDefault()}
+                className="p-0"
+                style={{ pointerEvents: "auto" }}
+              >
                 <Command>
                   <CommandInput style={{ pointerEvents: "auto" }} placeholder="Search app..." />
                   <CommandList>
@@ -233,7 +227,7 @@ export const ButtonUpdateCampaign = ({
                               "ml-auto",
                               appSelected.applicationId === app.applicationId
                                 ? "opacity-100"
-                                : "opacity-0"
+                                : "opacity-0",
                             )}
                           />
                         </CommandItem>
@@ -244,7 +238,6 @@ export const ButtonUpdateCampaign = ({
               </PopoverContent>
             </Popover>
           </div>
-
         </div>
         <DialogFooter>
           <Button onClick={handleUpdate}>Save changes</Button>

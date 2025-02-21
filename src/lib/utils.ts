@@ -1,5 +1,3 @@
-import { clsx, type ClassValue } from "clsx";
-import { twMerge } from "tailwind-merge";
 import {
   CampaignConfig,
   UserConfig,
@@ -8,8 +6,12 @@ import {
   AppConfig,
   CountryConfig,
   QueueConfig,
+  AssetConfig,
+  FileAssetConfig,
 } from "@/lib/types";
 import axiosInstance from "@/lib/axios-instance";
+import { clsx, type ClassValue } from "clsx";
+import { twMerge } from "tailwind-merge";
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -126,6 +128,29 @@ export const formatAdAccount = (data: any) => {
 
   return obj as AdAccountConfig;
 };
+export const formatFileAsset = (data: any) => {
+  let obj = {
+    fileCode: data.file_code,
+    fileName: data.file_name,
+    filePath: data.file_path,
+    fileType: data.file_type,
+    createdAt: data.created_at,
+  };
+  return obj as FileAssetConfig;
+};
+export const formatAsset = (data: any) => {
+  let obj = {
+    assetCode: data.asset_code,
+    assetName: data.asset_name,
+    assetType: data.asset_type,
+    filePath: data.file_path,
+    isActive: data.is_active,
+    createdAt: data.created_at,
+    updatedAt: data.updated_at,
+  };
+
+  return obj as AssetConfig;
+};
 
 export async function collectLog({
   adAccountId = "",
@@ -161,11 +186,7 @@ export async function collectLog({
   }
 }
 
-function replaceParam(
-  key: string,
-  sourceURL: string,
-  strReplace: string
-): string {
+function replaceParam(key: string, sourceURL: string, strReplace: string): string {
   let rtn = sourceURL.split("?")[0],
     param: string,
     params_arr: string[] = [],
@@ -186,14 +207,12 @@ function replaceParam(
 export function formatCurrency(
   amount: number,
   locale: string = "en-US",
-  currency: string = "USD"
+  currency: string = "USD",
 ): string {
   // if amount is not a number, return empty string
   if (isNaN(amount)) return "";
 
-  return new Intl.NumberFormat(locale, { style: "currency", currency }).format(
-    amount
-  );
+  return new Intl.NumberFormat(locale, { style: "currency", currency }).format(amount);
 }
 export const formatNumberWithThousandSeparator = (number: number) => {
   // if number is not a number, return empty string
@@ -234,7 +253,7 @@ export const parseCampaignFacebook = (
   fbAdsets: any,
   fbAds: any,
   apps: any,
-  countries: any
+  countries: any,
 ): any => {
   const nameParts = fbCampaign.name.split("|");
   const nameFormatted = formatNameCampaign(nameParts);
@@ -254,16 +273,12 @@ export const parseCampaignFacebook = (
   });
   // find promoted_object in first adsets
   const firstAppInAdsets = adsets[0]?.promoted_object ?? {};
-  const appInfo = apps?.find(
-    (app: any) => app.applicationId === firstAppInAdsets.application_id
-  );
+  const appInfo = apps?.find((app: any) => app.applicationId === firstAppInAdsets.application_id);
   // Find country in first adsets
   // const firstCountryInAdsets = adsets[0]?.targeting?.geo_locations?.countries[0] ?? "";
   const firstCountry =
-    countries?.find(
-      (country: any) =>
-        country.code === nameFormatted.country.toLocaleLowerCase()
-    ) ?? {};
+    countries?.find((country: any) => country.code === nameFormatted.country.toLocaleLowerCase()) ??
+    {};
 
   const campaignDefault = {
     nameObj,
@@ -316,10 +331,7 @@ export const convertCampaignToFacebookPayload = (campaign: any): any => {
 
   return payload;
 };
-export const convertAdsetToFacebookPayload = (
-  adset: any,
-  campaign: any
-): any => {
+export const convertAdsetToFacebookPayload = (adset: any, campaign: any): any => {
   const ads = adset.ads.map(convertAdToFacebookPayload);
 
   const promoted_object = campaign.storeAppInfo
@@ -347,16 +359,10 @@ export const convertAdsetToFacebookPayload = (
 
   return payload;
 };
-export const convertTargetingToFacebookPayload = (
-  targeting: any,
-  campaign: any
-): any => {
+export const convertTargetingToFacebookPayload = (targeting: any, campaign: any): any => {
   const newTargeting = {
     ...targeting,
-    user_os:
-      campaign.storeAppInfo.platform === "iOS"
-        ? ["iOS_ver_14.0_and_above"]
-        : ["Android"],
+    user_os: campaign.storeAppInfo.platform === "iOS" ? ["iOS_ver_14.0_and_above"] : ["Android"],
     geo_locations: {
       ...targeting.geo_locations,
       countries: [campaign.country.code.toUpperCase()],
@@ -386,30 +392,20 @@ export const convertAdToFacebookPayload = (ad: any): any => {
 
   return payload;
 };
-export const convertCreativeToFacebookPayload = (
-  creative: any,
-  campaign: any
-): any => {
-  delete creative.degrees_of_freedom_spec.creative_features_spec
-    .standard_enhancements;
+export const convertCreativeToFacebookPayload = (creative: any, campaign: any): any => {
+  delete creative.degrees_of_freedom_spec.creative_features_spec.standard_enhancements;
 
   const payload = {
     need_replace_id: creative.id,
     name: creative.name,
     object_story_spec: creative.object_story_spec,
-    asset_feed_spec: convertAssetFeedSpecToFacebookPayload(
-      creative.asset_feed_spec,
-      campaign
-    ),
+    asset_feed_spec: convertAssetFeedSpecToFacebookPayload(creative.asset_feed_spec, campaign),
     degrees_of_freedom_spec: creative.degrees_of_freedom_spec,
   };
 
   return payload;
 };
-export const convertAssetFeedSpecToFacebookPayload = (
-  asset_feed_spec: any,
-  campaign: any
-): any => {
+export const convertAssetFeedSpecToFacebookPayload = (asset_feed_spec: any, campaign: any): any => {
   type PayloadType = {
     ad_formats: any;
     call_to_action_types: any;

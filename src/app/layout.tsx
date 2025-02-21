@@ -1,10 +1,11 @@
+import GoogleAnalytics from "@/components/GoogleAnalytics";
+import { KeysProvider } from "@/providers/keys-provider";
+import ServiceWorker from "@/components/ServiceWorker";
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
-import { KeysProvider } from "@/providers/keys-provider";
-import GoogleAnalytics from "@/components/GoogleAnalytics";
-import ServiceWorker from "@/components/ServiceWorker";
-import { Toaster} from 'sonner';
+import { Toaster } from "sonner";
 
+import "@fancyapps/ui/dist/fancybox/fancybox.css";
 import "./globals.css";
 
 const geistSans = localFont({
@@ -61,7 +62,7 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: "#FFFFFF",
-  width: 'device-width',
+  width: "device-width",
   initialScale: 1,
   maximumScale: 1,
 };
@@ -73,15 +74,11 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
-      >
-        <ServiceWorker/>
-        <GoogleAnalytics/>
-        <Toaster/>
-        <KeysProvider>
-        {children}
-        </KeysProvider>
+      <body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
+        <ServiceWorker />
+        <GoogleAnalytics />
+        <Toaster />
+        <KeysProvider>{children}</KeysProvider>
       </body>
     </html>
   );

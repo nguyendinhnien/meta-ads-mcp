@@ -1,13 +1,13 @@
 "use client";
 import { useEffect, useState, Suspense } from "react";
 
+import { useKeys } from "@/providers/keys-provider";
 import { SkeletonLoading } from "./SkeletonLoading";
-import { Header } from "./header";
-import { ListCampaigns } from "./list";
-import { BoardCampaigns } from "./board";
+// import { BoardCampaigns } from "./board";
 
 import { useSearchParams } from "next/navigation";
-import { useKeys } from "@/providers/keys-provider";
+import { ListCampaigns } from "./list";
+import { Header } from "./header";
 
 export const CampaignsSection = () => {
   return (
@@ -18,7 +18,6 @@ export const CampaignsSection = () => {
 };
 
 function MainComponent() {
-
   const searchParams = useSearchParams();
   const params = new URLSearchParams(searchParams.toString());
   const { keys } = useKeys();
@@ -45,17 +44,14 @@ function MainComponent() {
 
   if (!inited) return;
 
-
   const isLoading = false;
   const defaultView = "list";
 
-
-
   if (adAccounts?.length == 0) {
     return (
-      <div className="text-center mt-10">
+      <div className="mt-10 text-center">
         <h1 className="text-2xl font-bold">No ad account found</h1>
-        <p className="text-gray-500 mt-2">Please add an ad account to continue</p>
+        <p className="mt-2 text-gray-500">Please add an ad account to continue</p>
       </div>
     );
   }
@@ -68,10 +64,12 @@ function MainComponent() {
         </>
       ) : (
         <>
-          <Header/>
+          <Header />
 
-          {(keys.options?.campaigns?.layout=="list" || defaultView=="list") && <ListCampaigns />}
-          {keys.options?.campaigns?.layout=="board" && <BoardCampaigns />}
+          {(keys.options?.campaigns?.layout == "list" || defaultView == "list") && (
+            <ListCampaigns />
+          )}
+          {/* {keys.options?.campaigns?.layout=="board" && <BoardCampaigns />} */}
         </>
       )}
     </>
