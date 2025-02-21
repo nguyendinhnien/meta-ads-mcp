@@ -38,16 +38,22 @@ export function AssetComponent({
         <ContextMenuTrigger>
           <div className="overflow-hidden rounded-lg border border-gray-300">
             <a className="shrink-0" href={asset.filePath} data-fancybox="gallery">
-              <Image
-                src={asset.filePath}
-                alt={asset.assetName}
-                width={width}
-                height={height}
-                className={cn(
-                  "h-auto w-auto object-cover transition-all hover:scale-105",
-                  aspectRatio === "portrait" ? "aspect-[3/4]" : "aspect-square",
-                )}
-              />
+              {asset.assetType == "image" ? (
+                <Image
+                  src={asset.filePath}
+                  alt={asset.assetName}
+                  width={width}
+                  height={height}
+                  className={cn(
+                    "h-auto w-auto object-cover transition-all hover:scale-105",
+                    aspectRatio === "portrait" ? "aspect-[3/4]" : "aspect-square",
+                  )}
+                />
+              ) : (
+                <div className={`flex h-[150px] w-full items-center justify-center bg-gray-200`}>
+                  Video
+                </div>
+              )}
             </a>
           </div>
         </ContextMenuTrigger>
