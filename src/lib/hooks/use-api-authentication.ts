@@ -1,15 +1,14 @@
+// eslint-disable-no-unused-vars
 "use client";
 
 import { formatUser, formatApp, formatCountry } from "@/lib/utils";
 import { useKeys } from "@/providers/keys-provider";
-import { useRouter } from "next/navigation";
 import { useCookies } from "react-cookie";
 import { useState } from "react";
 import jwt from "jsonwebtoken";
 import { toast } from "sonner";
 
 import { signInApi, signInSocialApi, getUserInfoApi, getGeneralDataApi } from "@/lib/api";
-import { UserConfig } from "../types";
 
 export const useApiAuthentication = () => {
   const [isLoading, setIsLoading] = useState(false);

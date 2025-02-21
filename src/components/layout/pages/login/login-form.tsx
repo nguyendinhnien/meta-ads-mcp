@@ -1,5 +1,5 @@
 "use client";
-import { Suspense, useCallback } from "react";
+import { Suspense } from "react";
 
 import { Card, CardContent } from "@/components/ui/card";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -7,7 +7,6 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import MicrosoftLogin from "react-microsoft-login";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { cn } from "@/lib/utils";
@@ -24,7 +23,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { useApiAuthentication } from "@/lib/hooks/use-api-authentication";
-import { Loader2, ArrowLeftIcon } from "lucide-react";
+import { Loader2 } from "lucide-react";
 
 const formSchema = z.object({
   username: z.string().min(2, "Username is required").max(255),

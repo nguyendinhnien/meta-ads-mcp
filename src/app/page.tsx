@@ -31,12 +31,6 @@ export default function Home() {
           >
             Dashboard - Example
           </Link>
-          <Link
-            className="bg-foreground text-background flex h-10 items-center justify-center gap-2 rounded-full border border-solid border-transparent px-4 text-sm transition-colors hover:bg-[#383838] sm:h-12 sm:px-5 sm:text-base dark:hover:bg-[#ccc]"
-            href="/workspace?id=proj-888s-3930d"
-          >
-            Workspace - Example
-          </Link>
         </div>
       </main>
       <footer className="row-start-3 flex flex-wrap items-center justify-center gap-6">

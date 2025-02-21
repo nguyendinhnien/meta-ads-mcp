@@ -1,45 +1,27 @@
 "use client";
 import {
   AlertDialog,
-  AlertDialogAction,
   AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { ChevronDown, Edit, LayoutGridIcon, TrashIcon, EditIcon, Loader2Icon } from "lucide-react";
-import { cn, collectLog, formatDateTime, formatNumberWithThousandSeparator } from "@/lib/utils";
+
 import { useKeys } from "@/providers/keys-provider";
-import { Checkbox } from "@/components/ui/checkbox";
 import { useSearchParams } from "next/navigation";
-import { Button } from "@/components/ui/button";
+import { cn, collectLog } from "@/lib/utils";
 import { useState, useEffect } from "react";
+import { Loader2Icon } from "lucide-react";
 
 import {
   Pagination,
   PaginationContent,
-  PaginationEllipsis,
   PaginationItem,
-  PaginationLink,
   PaginationNext,
   PaginationPrevious,
 } from "@/components/ui/pagination";
-import { CopyIcon, ExternalLinkIcon, InfoIcon, ExternalLink } from "lucide-react";
-import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
-import { Separator } from "@/components/ui/separator";
-import { Badge } from "@/components/ui/badge";
-import { useRouter } from "next/navigation"; // For Client
 import { Fancybox } from "@fancyapps/ui";
 
 import { AssetComponent } from "./asset";
@@ -54,8 +36,7 @@ Fancybox.bind('[data-fancybox="gallery"]', {
 const tags = ["Pusoy", "Poker"];
 
 export const GalleryAsset = () => {
-  const { keys, setKeys } = useKeys();
-  const router = useRouter();
+  const { keys } = useKeys();
 
   const { isLoading, isError, getListAssets } = useApiAsset();
 
@@ -73,7 +54,7 @@ export const GalleryAsset = () => {
   const [listAsset, setListAsset] = useState<AssetConfig[] | null>(null);
   const [totalPages, setTotalPages] = useState<number>(0);
   const [openInfo, setOpenInfo] = useState<boolean>(false);
-  const [infoMessage, setInfoMessage] = useState<string>("");
+  const [infoMessage] = useState<string>("");
 
   useEffect(() => {
     if (!userInfo) return;

@@ -1,12 +1,6 @@
 "use client";
 
-import {
-  SquareTerminal,
-  ListOrderedIcon,
-  Settings2,
-  ChevronRightIcon,
-  type LucideIcon,
-} from "lucide-react";
+import { Settings2, ChevronRightIcon, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 
 import {
@@ -21,7 +15,7 @@ import {
   SidebarMenuSubItem,
 } from "@/components/ui/sidebar";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { GoogleAdsIcon, FacebookIcon, AppleIcon, GoogleIcon } from "@/components/custom/icons";
+import { GoogleAdsIcon, FacebookIcon } from "@/components/custom/icons";
 import { RunQueue } from "@/components/layout/pages/queue/run-queue";
 import { cn } from "@/lib/utils";
 
@@ -96,9 +90,9 @@ export function NavMain({
                 </SidebarMenuSubItem>
                 <SidebarMenuSubItem>
                   <SidebarMenuSubButton asChild className={cn("pointer-events-none opacity-20")}>
-                    <a href="#">
+                    <Link href="#">
                       <span>Configurations</span>
-                    </a>
+                    </Link>
                   </SidebarMenuSubButton>
                 </SidebarMenuSubItem>
               </SidebarMenuSub>
@@ -108,10 +102,10 @@ export function NavMain({
         <Collapsible asChild defaultOpen={false} disabled={true}>
           <SidebarMenuItem>
             <SidebarMenuButton asChild tooltip="Google Ad">
-              <a href="/google/campaigns" className={cn("pointer-events-none opacity-20")}>
+              <Link href="/google/campaigns" className={cn("pointer-events-none opacity-20")}>
                 <GoogleAdsIcon />
                 <span>Google Ads</span>
-              </a>
+              </Link>
             </SidebarMenuButton>
             <CollapsibleTrigger asChild>
               <SidebarMenuAction
@@ -125,23 +119,23 @@ export function NavMain({
               <SidebarMenuSub>
                 <SidebarMenuSubItem>
                   <SidebarMenuSubButton asChild>
-                    <a href="/google/campaigns">
+                    <Link href="/google/campaigns">
                       <span>Campaigns</span>
-                    </a>
+                    </Link>
                   </SidebarMenuSubButton>
                 </SidebarMenuSubItem>
                 <SidebarMenuSubItem>
                   <SidebarMenuSubButton asChild>
-                    <a href="/google/queue">
+                    <Link href="/google/queue">
                       <span>Queue</span>
-                    </a>
+                    </Link>
                   </SidebarMenuSubButton>
                 </SidebarMenuSubItem>
                 <SidebarMenuSubItem>
                   <SidebarMenuSubButton asChild className={cn("pointer-events-none opacity-20")}>
-                    <a href="#">
+                    <Link href="#">
                       <span>Configurations</span>
-                    </a>
+                    </Link>
                   </SidebarMenuSubButton>
                 </SidebarMenuSubItem>
               </SidebarMenuSub>
@@ -151,10 +145,10 @@ export function NavMain({
         <Collapsible asChild defaultOpen={false} disabled={true}>
           <SidebarMenuItem>
             <SidebarMenuButton asChild tooltip="Settings">
-              <a href="/settings" className={cn("pointer-events-none opacity-20")}>
+              <Link href="/settings" className={cn("pointer-events-none opacity-20")}>
                 <Settings2 />
                 <span>Settings</span>
-              </a>
+              </Link>
             </SidebarMenuButton>
             <CollapsibleTrigger asChild>
               <SidebarMenuAction
@@ -168,9 +162,9 @@ export function NavMain({
               <SidebarMenuSub>
                 <SidebarMenuSubItem>
                   <SidebarMenuSubButton asChild>
-                    <a href="/">
+                    <Link href="/">
                       <span>General</span>
-                    </a>
+                    </Link>
                   </SidebarMenuSubButton>
                 </SidebarMenuSubItem>
               </SidebarMenuSub>

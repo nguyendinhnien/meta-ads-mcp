@@ -8,60 +8,21 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
 import {
-  SquareKanbanIcon,
-  FilesIcon,
-  FilterIcon,
-  CheckIcon,
-  ListIcon,
-  CalendarIcon,
-  RefreshCcwIcon,
-  Loader2Icon,
-} from "lucide-react";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
-import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useApiCampaign } from "@/lib/hooks/use-api-campaign";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { Separator } from "@/components/ui/separator";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { FileAssetConfig } from "@/lib/types";
-import { useState, useEffect } from "react";
 
-import { DateRange } from "react-day-picker";
-import { addDays, format } from "date-fns";
-
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { cn } from "@/lib/utils";
-
-import DatePickerWithRange from "@/components/custom/date-picker-with-range";
 import { useApiAsset } from "@/lib/hooks/use-api-asset";
-import { useSearchParams } from "next/navigation";
 import UploadSection from "./upload-section";
-import ImageUpload from "./image-upload";
-
-import { useKeys } from "@/providers/keys-provider";
 
 export const Header = () => {
-  const { keys, setKeys } = useKeys();
-
-  const searchParams = useSearchParams();
-  const params = new URLSearchParams(searchParams.toString());
-
-  const { isLoading, isError, createAsset } = useApiAsset();
+  const { isLoading, createAsset } = useApiAsset();
 
   const handleChangeStatus = (status: string) => {
     // change state address bar

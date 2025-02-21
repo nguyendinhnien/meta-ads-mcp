@@ -3,11 +3,10 @@
 import { AudioWaveform, File, FileImage, FolderArchive, UploadCloud, Video, X } from "lucide-react";
 import axios, { AxiosProgressEvent, CancelTokenSource } from "axios";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { useEffect, useCallback, useState } from "react";
 import { Progress } from "@/components/ui/progress";
-import axiosInstance from "@/lib/axios-instance";
 import { Input } from "@/components/ui/input";
 import { FileAssetConfig } from "@/lib/types";
+import { useCallback, useState } from "react";
 import { useDropzone } from "react-dropzone";
 // import { formatFileAsset } from "@/lib/utils";
 import { toast } from "sonner";
@@ -163,58 +162,61 @@ export default function ImageUpload({ filesExist, onSave, multiple = true }: Ima
     // onSave(uploadedFiles.filter((item) => item.fileName !== name));
   };
 
-  const onDrop = useCallback(async (acceptedFiles: File[]) => {
-    setFilesToUpload((prevUploadProgress) => {
-      return [
-        ...prevUploadProgress,
-        ...acceptedFiles.map((file) => {
-          return {
-            progress: 0,
-            File: file,
-            source: null,
-          };
-        }),
-      ];
-    });
+  const onDrop = useCallback(
+    async (acceptedFiles: File[]) => {
+      setFilesToUpload((prevUploadProgress) => {
+        return [
+          ...prevUploadProgress,
+          ...acceptedFiles.map((file) => {
+            return {
+              progress: 0,
+              File: file,
+              source: null,
+            };
+          }),
+        ];
+      });
 
-    const fileUploadBatch = acceptedFiles.map((file) => {
-      const formData = new FormData();
-      formData.append("file", file);
+      const fileUploadBatch = acceptedFiles.map((file) => {
+        const formData = new FormData();
+        formData.append("file", file);
 
-      const cancelSource = axios.CancelToken.source();
-      return uploadFile(
-        formData,
-        (progressEvent) => onUploadProgress(progressEvent, file, cancelSource),
-        cancelSource,
-      );
-    });
+        const cancelSource = axios.CancelToken.source();
+        return uploadFile(
+          formData,
+          (progressEvent) => onUploadProgress(progressEvent, file, cancelSource),
+          cancelSource,
+        );
+      });
 
-    try {
-      const results = await Promise.all(fileUploadBatch);
-      const data: any[] = results
-        .map((result) => {
-          const da = result.data;
+      try {
+        const results = await Promise.all(fileUploadBatch);
+        const data: any[] = results
+          .map((result) => {
+            const da = result.data;
 
-          if (da.result !== "success") {
-            toast.error("Error uploading file");
-          } else {
-            /* setUploadedFiles((prevUploadedFiles) => {
+            if (da.result !== "success") {
+              toast.error("Error uploading file");
+            } else {
+              /* setUploadedFiles((prevUploadedFiles) => {
             return [...prevUploadedFiles, da.item];
           }); */
-            return formatFileAsset(da.data.file);
-          }
-        })
-        .filter((item) => item !== undefined);
+              return formatFileAsset(da.data.file);
+            }
+          })
+          .filter((item) => item !== undefined);
 
-      // setUploadedFiles((prevUploadedFiles) => [...prevUploadedFiles, ...data]);
-      // onSave([...uploadedFiles, ...data]);
-      onSave([...data]);
-    } catch (error) {
-      console.error("Error uploading files: ", error);
-    }
-  }, []);
+        // setUploadedFiles((prevUploadedFiles) => [...prevUploadedFiles, ...data]);
+        // onSave([...uploadedFiles, ...data]);
+        onSave([...data]);
+      } catch (error) {
+        console.error("Error uploading files: ", error);
+      }
+    },
+    [onSave],
+  );
 
-  const { getRootProps, getInputProps } = useDropzone({ onDrop });
+  const { getRootProps, getInputProps } = useDropzone({ onDrop, multiple });
 
   /* useEffect(() => {
     if (filesExist != uploadedFiles) {

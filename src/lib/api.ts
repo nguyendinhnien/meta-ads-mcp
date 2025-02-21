@@ -1,6 +1,5 @@
 import axiosInstance from "@/lib/axios-instance";
 import { generateBaseApiUrl } from "@/lib/utils";
-import { FileAssetConfig } from "@/lib/types";
 import axios from "axios";
 import qs from "qs";
 

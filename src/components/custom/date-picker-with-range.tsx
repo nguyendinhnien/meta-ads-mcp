@@ -1,18 +1,14 @@
-"use client"
+"use client";
 
-import * as React from "react"
-import { addDays, format } from "date-fns"
-import { Calendar as CalendarIcon } from "lucide-react"
-import { DateRange } from "react-day-picker"
+import { Calendar as CalendarIcon } from "lucide-react";
+import { DateRange } from "react-day-picker";
+import { format } from "date-fns";
+import * as React from "react";
 
-import { cn } from "@/lib/utils"
-import { Button } from "@/components/ui/button"
-import { Calendar } from "@/components/ui/calendar"
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover"
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Calendar } from "@/components/ui/calendar";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 interface DatePickerWithRangeProps {
   className?: string;
@@ -23,22 +19,22 @@ interface DatePickerWithRangeProps {
 export default function DatePickerWithRange({
   className,
   dateDefault,
-  handleDate
+  handleDate,
 }: DatePickerWithRangeProps) {
   const [date, setDate] = React.useState<DateRange | undefined>({
     from: dateDefault?.from,
     to: dateDefault?.to,
-  })
+  });
 
-  const [open, setOpen] = React.useState(false)
+  const [open, setOpen] = React.useState(false);
 
   const handleUpdate = () => {
     handleDate(date);
     setOpen(false);
-  }
+  };
   const handleClear = () => {
     setDate(undefined);
-  }
+  };
 
   return (
     <div className={cn("grid gap-2", className)}>
@@ -49,15 +45,14 @@ export default function DatePickerWithRange({
             variant={"outline"}
             className={cn(
               "w-[300px] justify-start text-left font-normal",
-              !date && "text-muted-foreground"
+              !date && "text-muted-foreground",
             )}
           >
             <CalendarIcon />
             {date?.from ? (
               date.to ? (
                 <>
-                  {format(date.from, "LLL dd, y")} -{" "}
-                  {format(date.to, "LLL dd, y")}
+                  {format(date.from, "LLL dd, y")} - {format(date.to, "LLL dd, y")}
                 </>
               ) : (
                 format(date.from, "LLL dd, y")
@@ -77,10 +72,7 @@ export default function DatePickerWithRange({
             numberOfMonths={2}
           />
           <div className="flex justify-end gap-2 p-2">
-            <Button
-              variant="outline"
-              onClick={handleClear}
-            >
+            <Button variant="outline" onClick={handleClear}>
               Clear
             </Button>
             <Button onClick={handleUpdate}>Update</Button>
@@ -88,5 +80,5 @@ export default function DatePickerWithRange({
         </PopoverContent>
       </Popover>
     </div>
-  )
+  );
 }

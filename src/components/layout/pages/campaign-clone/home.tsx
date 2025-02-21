@@ -1,17 +1,15 @@
 "use client";
 import { useEffect, useState, Suspense } from "react";
 
-import { SkeletonLoading } from "@/components/layout/pages/campaign-clone/SkeletonLoading";
 import { GatherLoading } from "@/components/layout/pages/campaign-clone/gather-loading";
 import { Header } from "@/components/layout/pages/campaign-clone/header";
 import { Clone } from "@/components/layout/pages/campaign-clone/clone";
 import { useKeys } from "@/providers/keys-provider";
 import { useSearchParams } from "next/navigation";
 
-import { cn, collectLog, formatCurrency, formatNumberWithThousandSeparator } from "@/lib/utils";
 import { useApiCampaign } from "@/lib/hooks/use-api-campaign";
 import { CampaignConfig } from "@/lib/types";
-import { set } from "date-fns";
+import { collectLog } from "@/lib/utils";
 
 export const CampaignCloneSection = () => {
   return (
@@ -22,15 +20,8 @@ export const CampaignCloneSection = () => {
 };
 
 function BoardComponent() {
-  const {
-    isLoading,
-    isError,
-    getCampaign,
-    getFbCampaign,
-    getFbListAdsets,
-    getFbListAds,
-    getFbAudiences,
-  } = useApiCampaign();
+  const { isLoading, getCampaign, getFbCampaign, getFbListAdsets, getFbListAds, getFbAudiences } =
+    useApiCampaign();
   const { keys } = useKeys();
   const searchParams = useSearchParams();
 

@@ -1,7 +1,5 @@
 // use-open-ai.ts
 import { FileAssetConfig } from "@/lib/types";
-import { useRouter } from "next/navigation";
-import { useCookies } from "react-cookie";
 import { useState } from "react";
 import { toast } from "sonner";
 

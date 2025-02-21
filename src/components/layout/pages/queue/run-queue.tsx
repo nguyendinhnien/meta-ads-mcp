@@ -1,33 +1,10 @@
 "use client";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { TaskConfig } from "@/lib/types";
-import { useSortable } from "@dnd-kit/sortable";
-import { CSS } from "@dnd-kit/utilities";
-import { useState, useEffect, useRef } from "react";
 import { useApiQueue } from "@/lib/hooks/use-api-queue";
-import { QueueConfig } from "@/lib/types";
-import { Loader2Icon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
-import { Button } from "@/components/ui/button";
-import { AnimatedCircularProgressBar } from "@/components/ui/animated-circular-progress-bar";
-
-import { cn } from "@/lib/utils";
+import { useState, useEffect } from "react";
 
 export const RunQueue = () => {
-  const { isLoading, isError, runFacebookQueue, getStatsFacebookQueue } =
-    useApiQueue();
-
+  const { getStatsFacebookQueue } = useApiQueue();
 
   const [totalQueue, setTotalQueue] = useState(0);
   useEffect(() => {
@@ -37,7 +14,8 @@ export const RunQueue = () => {
     }, 10000);
     const getStatsQueue = async () => {
       const responseData = await getStatsFacebookQueue();
-      const totalQueueRun = (responseData?.stats?.pending ?? 0) + (responseData?.stats?.running ?? 0);
+      const totalQueueRun =
+        (responseData?.stats?.pending ?? 0) + (responseData?.stats?.running ?? 0);
       // Count total queue run done
       setTotalQueue(totalQueueRun);
       /* if (totalQueueRun > 0) {

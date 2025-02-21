@@ -47,7 +47,7 @@ export const formatApp = (data: any) => {
   if (!data.application_id) {
     return null;
   }
-  let obj = {
+  const obj = {
     platform: data.platform,
     name: data.name,
     applicationId: data.application_id,
@@ -61,7 +61,7 @@ export const formatCountry = (data: any) => {
   if (!data.country_code) {
     return null;
   }
-  let obj = {
+  const obj = {
     code: data.country_code,
     name: data.name_country,
   };
@@ -73,7 +73,7 @@ export const formatCampaign = (data: any) => {
   if (!data.campaign_code) {
     return null;
   }
-  let obj = {
+  const obj = {
     campaignCode: data.campaign_code,
     campaignPlatformId: data.campaign_platform_id,
     campaignName: data.campaign_name,
@@ -96,7 +96,7 @@ export const formatQueue = (data: any) => {
   if (!data.id_queue) {
     return null;
   }
-  let obj = {
+  const obj = {
     idQueue: data.id_queue,
     adAccountId: data.ad_account_id,
     runByOrder: data.run_by_order,
@@ -118,7 +118,7 @@ export const formatAdAccount = (data: any) => {
   if (!data.ad_account_code) {
     return null;
   }
-  let obj = {
+  const obj = {
     adAccountCode: data.ad_account_code,
     adAccountId: data.ad_account_id,
     adAccountName: data.ad_account_name,
@@ -129,7 +129,7 @@ export const formatAdAccount = (data: any) => {
   return obj as AdAccountConfig;
 };
 export const formatFileAsset = (data: any) => {
-  let obj = {
+  const obj = {
     fileCode: data.file_code,
     fileName: data.file_name,
     filePath: data.file_path,
@@ -139,7 +139,7 @@ export const formatFileAsset = (data: any) => {
   return obj as FileAssetConfig;
 };
 export const formatAsset = (data: any) => {
-  let obj = {
+  const obj = {
     assetCode: data.asset_code,
     assetName: data.asset_name,
     assetType: data.asset_type,
@@ -162,8 +162,8 @@ export async function collectLog({
   extra_4 = "",
   extra_5 = "",
 }) {
-  var url = generateBaseApiUrl() + "/v1/collect?";
-  var path = replaceParam("code", window.location.href, "XXXXX");
+  let url = generateBaseApiUrl() + "/v1/collect/?";
+  let path = replaceParam("code", window.location.href, "XXXXX");
   path = replaceParam("token", path, "XXXXX");
   url += "path=" + encodeURIComponent(path);
   url += "&user_code=" + userCode;
@@ -182,6 +182,7 @@ export async function collectLog({
     }
     return data;
   } catch (error) {
+    console.log(error);
   } finally {
   }
 }
@@ -189,8 +190,8 @@ export async function collectLog({
 function replaceParam(key: string, sourceURL: string, strReplace: string): string {
   let rtn = sourceURL.split("?")[0],
     param: string,
-    params_arr: string[] = [],
-    queryString = sourceURL.indexOf("?") !== -1 ? sourceURL.split("?")[1] : "";
+    params_arr: string[] = [];
+  const queryString = sourceURL.indexOf("?") !== -1 ? sourceURL.split("?")[1] : "";
   if (queryString !== "") {
     params_arr = queryString.split("&");
     for (let i = params_arr.length - 1; i >= 0; i -= 1) {
@@ -228,7 +229,7 @@ export const formatDateTime = (dateTime: string) => {
   // create new Date object from dateTime string
   const date = new Date(dateTime);
 
-  var offset = new Date().getTimezoneOffset();
+  const offset = new Date().getTimezoneOffset();
   date.setHours(date.getHours() - offset / 60);
 
   // Options for date formatting
@@ -279,6 +280,9 @@ export const parseCampaignFacebook = (
   const firstCountry =
     countries?.find((country: any) => country.code === nameFormatted.country.toLocaleLowerCase()) ??
     {};
+
+  console.log(fbAdsets);
+  console.log(appInfo);
 
   const campaignDefault = {
     nameObj,
@@ -433,7 +437,7 @@ export const convertAssetFeedSpecToFacebookPayload = (asset_feed_spec: any, camp
       })
     : asset_feed_spec.link_urls;
 
-  let payload: PayloadType = {
+  const payload: PayloadType = {
     ad_formats: asset_feed_spec.ad_formats,
     call_to_action_types: asset_feed_spec.call_to_action_types,
     descriptions: asset_feed_spec.descriptions,
@@ -456,11 +460,11 @@ export const convertAssetFeedSpecToFacebookPayload = (asset_feed_spec: any, camp
 
 // Remove all key name id from any objects in payload
 const removeId = (obj: any) => {
-  for (let key in obj) {
+  for (const key in obj) {
     if (key === "id") {
       delete obj[key];
     } else if (typeof obj[key] === "object") {
-      let excludeKeys = [
+      const excludeKeys = [
         "custom_audiences",
         "creatives",
         "excluded_custom_audiences",
@@ -495,7 +499,7 @@ const formatAd = (fbAd: any): any => {
 };
 
 const formatNameCampaign = (parts: string[]) => {
-  let obj = {
+  const obj = {
     projectName: parts[0],
     productCode: parts[1],
     planCode: parts[2],

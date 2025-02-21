@@ -1,6 +1,6 @@
 "use client";
 
-import { BadgeCheck, Bell, ChevronsUpDown, CreditCard, LogOut, Sparkles } from "lucide-react";
+import { BadgeCheck, ChevronsUpDown, LogOut } from "lucide-react";
 
 import {
   DropdownMenu,
@@ -31,6 +31,7 @@ import { useRouter } from "next/navigation";
   };
 } */
 
+// eslint-disable-next-line react/display-name
 const NavUser = memo(() => {
   const { signOut } = useApiAuthentication();
   const { isMobile } = useSidebar();
