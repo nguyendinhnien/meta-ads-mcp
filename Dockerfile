@@ -3,7 +3,7 @@ FROM node:18-alpine AS builder
 WORKDIR /app
 COPY ./ /app
 
-RUN npm install \
+RUN npm install --force \
     && npm run build-production
 
 FROM nginx:alpine
