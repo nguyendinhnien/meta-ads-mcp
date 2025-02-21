@@ -8,5 +8,5 @@ RUN npm install --force \
 
 FROM nginx:alpine
 WORKDIR /zps/the-creator
-COPY --from=builder /app/client .
+COPY --from=builder /app/out .
 
