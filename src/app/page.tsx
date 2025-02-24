@@ -4,6 +4,7 @@ import { useEffect, Suspense } from "react";
 import { useKeys } from "@/providers/keys-provider";
 import { useSearchParams } from "next/navigation";
 import { useRouter } from "next/navigation"; // For Client
+import version from "../../version.json";
 import Image from "next/image";
 import Link from "next/link";
 
@@ -62,8 +63,11 @@ function MainComponent() {
           </Link> */}
         </div>
       </main>
-      <footer className="row-start-3 flex flex-wrap items-center justify-center gap-6">
+      <footer className="row-start-3 flex flex-col flex-wrap items-center justify-center gap-2">
         ©{new Date().getFullYear()} ZingPlay. All rights reserved.
+        <small>
+          Version: {version.major}.{version.minor}.{version.revision}
+        </small>
         {/* <a
           className="flex items-center gap-2 hover:underline hover:underline-offset-4"
           href="https://zingplay.com"

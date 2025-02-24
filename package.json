@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "env-cmd -f .env.np.local next dev",
     "build-qc": "env-cmd -f .env.np.qc next build",
-    "build-production": "env-cmd -f .env.np.production next build",
+    "build-production": "node update-version.js && env-cmd -f .env.np.production next build",
     "build": "env-cmd -f .env.np.local next build",
     "start": "next start",
     "lint": "next lint"

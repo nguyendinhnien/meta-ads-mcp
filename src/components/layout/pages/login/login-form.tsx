@@ -5,6 +5,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { zodResolver } from "@hookform/resolvers/zod";
 // import { useReCaptcha } from "next-recaptcha-v3";
 import MicrosoftLogin from "react-microsoft-login";
+import version from "../../../../../version.json";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useRouter } from "next/navigation";
@@ -226,8 +227,11 @@ export function LoginFormComponent({ className, ...props }: React.ComponentProps
         By clicking continue, you agree to our <a href="#">Terms of Service</a>{" "}
         and <a href="#">Privacy Policy</a>.
       </div> */}
-      <div className="text-muted-foreground [&_a]:hover:text-primary text-center text-xs text-balance [&_a]:underline [&_a]:underline-offset-4">
+      <div className="text-muted-foreground [&_a]:hover:text-primary flex flex-col text-center text-xs text-balance [&_a]:underline [&_a]:underline-offset-4">
         ©{new Date().getFullYear()} ZingPlay. All rights reserved.
+        <small>
+          Version: {version.major}.{version.minor}.{version.revision}
+        </small>
       </div>
     </div>
   );
