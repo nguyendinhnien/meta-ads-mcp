@@ -23,14 +23,18 @@ function MainComponent() {
   const params = new URLSearchParams(searchParams.toString());
 
   const workspaceCode = params.get("workspaceCode") ?? "";
+  const userInfo = keys?.userInfo;
 
   useEffect(() => {
     // Redirect if not authenticated
-    const userInfo = keys?.userInfo;
     if (!userInfo) {
       router.push("/login");
     }
   }, [router, keys]);
+
+  if (!userInfo) {
+    return;
+  }
 
   return (
     <div className="grid min-h-screen grid-rows-[20px_1fr_20px] items-center justify-items-center gap-16 p-8 pb-20 font-[family-name:var(--font-geist-sans)] sm:p-20">
