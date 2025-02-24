@@ -1,6 +1,7 @@
 "use client";
 
 import { Command, Frame, LifeBuoy, Send, GalleryVerticalEnd, AudioWaveform } from "lucide-react";
+import { TeamSwitcher } from "@/components/team-switcher";
 import Image from "next/image";
 import * as React from "react";
 import Link from "next/link";
@@ -18,7 +19,6 @@ import { NavSecondary } from "@/components/nav-secondary";
 // import { NavProjects } from "@/components/nav-projects";
 import { NavMain } from "@/components/nav-main";
 import { NavUser } from "@/components/nav-user";
-// import { TeamSwitcher } from "@/components/team-switcher"
 
 const data = {
   user: {
@@ -26,21 +26,11 @@ const data = {
     email: "m@example.com",
     avatar: "/assets/images/quangdn3.jpg",
   },
-  teams: [
+  workspaces: [
     {
-      name: "Acme Inc",
+      workspace_code: "workspace_xd6ydywv6xk6wgyth9r5wson7",
+      name: "Business Development",
       logo: GalleryVerticalEnd,
-      plan: "Enterprise",
-    },
-    {
-      name: "Acme Corp.",
-      logo: AudioWaveform,
-      plan: "Startup",
-    },
-    {
-      name: "Evil Corp.",
-      logo: Command,
-      plan: "Free",
     },
   ],
   navMain: [
@@ -154,27 +144,7 @@ const AppSidebar = ({ ...props }: React.ComponentProps<typeof Sidebar>) => {
   return (
     <Sidebar variant="inset" {...props}>
       <SidebarHeader>
-        {/* <TeamSwitcher teams={data.teams} /> */}
-        <SidebarMenu>
-          <SidebarMenuItem>
-            <SidebarMenuButton size="lg" asChild>
-              <Link href="/">
-                <div className="bg-sidebar-primary text-sidebar-primary-foreground flex aspect-square size-8 items-center justify-center rounded-lg">
-                  <Image
-                    src="/assets/images/zps_icon_square_bg_white.jpg"
-                    alt="ZPS"
-                    width={32}
-                    height={32}
-                  ></Image>
-                </div>
-                <div className="grid flex-1 text-left text-sm leading-tight">
-                  <span className="truncate font-semibold">UA-Booster</span>
-                  <span className="truncate text-xs">ZPS</span>
-                </div>
-              </Link>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-        </SidebarMenu>
+        <TeamSwitcher workspaces={data.workspaces} />
       </SidebarHeader>
       <SidebarContent>
         <NavMain items={data.navMain} />

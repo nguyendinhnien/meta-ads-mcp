@@ -62,6 +62,7 @@ export function LoginFormComponent({ className, ...props }: React.ComponentProps
     if (resultSignIn && resultSignIn.result === "success") {
       router.push(`/`);
     }
+    return false;
   };
   const authHandler = async (err: any, data: any) => {
     if (data?.accessToken) {

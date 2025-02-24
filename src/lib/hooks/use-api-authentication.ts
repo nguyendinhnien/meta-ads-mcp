@@ -46,8 +46,8 @@ export const useApiAuthentication = () => {
       } else {
         if (res.error) {
           toast.error(res.error.description);
-          return { result: "fail", errorMessage: "" };
         }
+        return { result: "fail", errorMessage: "" };
       }
       return { result: "success", errorMessage: "" };
     } catch (error: unknown) {
