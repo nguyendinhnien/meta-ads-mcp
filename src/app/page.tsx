@@ -1,13 +1,21 @@
 "use client";
+import { useEffect, Suspense } from "react";
 
 import { useKeys } from "@/providers/keys-provider";
 import { useSearchParams } from "next/navigation";
 import { useRouter } from "next/navigation"; // For Client
-import { useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
 
 export default function Home() {
+  return (
+    <Suspense>
+      <MainComponent />
+    </Suspense>
+  );
+}
+
+function MainComponent() {
   const { keys } = useKeys();
   const router = useRouter();
   const searchParams = useSearchParams();
