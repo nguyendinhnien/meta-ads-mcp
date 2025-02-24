@@ -25,7 +25,6 @@ import { WorkspaceConfig } from "@/lib/types";
 const TeamSwitcher = () => {
   const { isLoading, isError, getListWorkspaces } = useApiWorkspace();
   const [activeTeam, setActiveTeam] = React.useState<WorkspaceConfig | null>(null);
-  console.log("render TeamSwitcher");
   const [listWorkspace, setListWorkspace] = useState<WorkspaceConfig[]>([]);
 
   useEffect(() => {

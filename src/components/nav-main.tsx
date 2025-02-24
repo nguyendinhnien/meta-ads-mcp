@@ -80,7 +80,7 @@ export function NavMain({
                       <Link href={`/fb/queue?workspaceCode=${workspaceCode}`}>
                         <span>Queue</span>
                       </Link>
-                      <RunQueue />
+                      <RunQueue workspaceCode={workspaceCode} />
                     </div>
                   </SidebarMenuSubButton>
                 </SidebarMenuSubItem>

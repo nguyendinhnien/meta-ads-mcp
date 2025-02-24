@@ -62,9 +62,9 @@ export const useApiQueue = () => {
       setIsLoading(false);
     }
   };
-  const getStatsFacebookQueue = async () => {
+  const getStatsFacebookQueue = async ({ workspaceCode }: { workspaceCode: string }) => {
     try {
-      const response = await getStatsFacebookQueueByIdApi();
+      const response = await getStatsFacebookQueueByIdApi({ workspaceCode });
       if (response.result != "success") {
         throw new Error(response.errorMessage);
       }

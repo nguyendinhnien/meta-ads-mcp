@@ -3,17 +3,19 @@ import { useApiQueue } from "@/lib/hooks/use-api-queue";
 import { Badge } from "@/components/ui/badge";
 import { useState, useEffect } from "react";
 
-export const RunQueue = () => {
+export const RunQueue = ({ workspaceCode }: { workspaceCode: string }) => {
   const { getStatsFacebookQueue } = useApiQueue();
 
   const [totalQueue, setTotalQueue] = useState(0);
   useEffect(() => {
+    if (workspaceCode === "") return;
+
     const intervalId = setInterval(() => {
       // Call immediately on first render
       getStatsQueue();
     }, 10000);
     const getStatsQueue = async () => {
-      const responseData = await getStatsFacebookQueue();
+      const responseData = await getStatsFacebookQueue({ workspaceCode });
       const totalQueueRun =
         (responseData?.stats?.pending ?? 0) + (responseData?.stats?.running ?? 0);
       // Count total queue run done
@@ -26,39 +28,7 @@ export const RunQueue = () => {
     getStatsQueue();
 
     return () => clearInterval(intervalId);
-  }, []);
-
-  /* const [action, setAction] = useState('');
-  const [totalQueue, setTotalQueue] = useState(0);
-  const [openProgress, setOpenProgress] = useState(false);
-  useEffect(() => {
-    const intervalId = setInterval(() => {
-      runQueue();
-    }, 5000);
-    const runQueue = async () => {
-      setAction('...');
-
-      const responseData = await runFacebookQueue();
-      console.log("runQueue", responseData);
-
-      const totalQueueRun = (responseData?.stats?.pending ?? 0) + (responseData?.stats?.running ?? 0);
-
-      // Count total queue run done
-      setTotalQueue(totalQueueRun);
-      setAction(responseData?.action ?? '');
-
-      if (totalQueueRun<=0) {
-        setOpenProgress(false);
-        clearInterval(intervalId);
-        console.log("clearInterval");
-      } else {
-        setOpenProgress(true);
-      }
-    };
-    runQueue();
-
-    return () => clearInterval(intervalId);
-  }, []); */
+  }, [workspaceCode]);
 
   return (
     <>
