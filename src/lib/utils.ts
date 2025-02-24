@@ -8,6 +8,7 @@ import {
   QueueConfig,
   AssetConfig,
   FileAssetConfig,
+  WorkspaceConfig,
 } from "@/lib/types";
 import axiosInstance from "@/lib/axios-instance";
 import { clsx, type ClassValue } from "clsx";
@@ -150,6 +151,16 @@ export const formatAsset = (data: any) => {
   };
 
   return obj as AssetConfig;
+};
+export const formatWorkspace = (data: any) => {
+  const obj = {
+    workspaceCode: data.workspace_code,
+    name: data.name,
+    createdAt: data.created_at,
+    updatedAt: data.updated_at,
+  };
+
+  return obj as WorkspaceConfig;
 };
 
 export async function collectLog({

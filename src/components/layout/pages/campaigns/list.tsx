@@ -35,6 +35,7 @@ export const ListCampaigns = () => {
   const searchParams = useSearchParams();
   const params = new URLSearchParams(searchParams.toString());
 
+  const workspaceCode = params.get("workspaceCode") ?? "";
   const adId = params.get("adId") ?? "";
   const page = parseInt(params.get("page") ?? "1");
   const search = params.get("search") ?? "";
@@ -50,7 +51,7 @@ export const ListCampaigns = () => {
   // const [activeId, setActiveId] = useState<number | null>(null);
 
   const handleClone = (campaignCode: string) => {
-    router.push(`/fb/campaign-clone/?campaignCode=${campaignCode}`);
+    router.push(`/fb/campaign-clone/?campaignCode=${campaignCode}&workspaceCode=${workspaceCode}`);
   };
   const handleViewFacebook = (campaign_platform_id: string) => {
     // Open URL
@@ -61,7 +62,7 @@ export const ListCampaigns = () => {
   };
 
   useEffect(() => {
-    if (!userInfo || !adId) return;
+    if (!userInfo || !adId || !workspaceCode) return;
 
     const fetchCampaigns = async () => {
       const responseData = await getListCampaigns({ adId, page, search, from, to });
@@ -83,7 +84,7 @@ export const ListCampaigns = () => {
       log_action: "LIST_CAMPAIGN",
       adAccountId: adId,
     });
-  }, [adId, page, search, from, to]);
+  }, [adId, page, search, from, to, workspaceCode]);
 
   const handlePage = (e: any, type: string) => {
     e.preventDefault();

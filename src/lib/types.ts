@@ -106,3 +106,10 @@ export type AssetConfig = {
   createdAt: number;
   updatedAt: number;
 };
+
+export type WorkspaceConfig = {
+  workspaceCode: string;
+  name: string;
+  createdAt: number;
+  updatedAt: number;
+};

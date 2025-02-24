@@ -28,6 +28,7 @@ function MainComponent() {
 
   const defaultId = adAccounts?.[0].id ?? "";
   const adId = params.get("adId") ?? "";
+  const workspaceCode = params.get("workspaceCode") ?? "";
 
   useEffect(() => {
     if (adId != "") return;
@@ -36,6 +37,13 @@ function MainComponent() {
     window.history.pushState({}, "", url.toString());
   }, [adId, defaultId]);
 
+  useEffect(() => {
+    if (workspaceCode == "") return;
+    const url = new URL(window.location.href);
+    url.searchParams.set("workspaceCode", workspaceCode);
+    window.history.pushState({}, "", url.toString());
+  }, [workspaceCode]);
+
   const [inited, setInited] = useState(false);
   useEffect(() => {
     if (inited) return;
@@ -43,6 +51,7 @@ function MainComponent() {
   }, [inited]);
 
   if (!inited) return;
+  if (!workspaceCode) return;
 
   const isLoading = false;
   const defaultView = "list";

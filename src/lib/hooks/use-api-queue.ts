@@ -16,6 +16,7 @@ export const useApiQueue = () => {
   const [isError, setIsError] = useState(false);
 
   const getListQueue = async ({
+    workspaceCode,
     adId,
     page,
     search,
@@ -23,6 +24,7 @@ export const useApiQueue = () => {
     to,
     status,
   }: {
+    workspaceCode: string;
     adId?: string;
     page?: number;
     search?: string;
@@ -32,8 +34,17 @@ export const useApiQueue = () => {
   }) => {
     setIsLoading(true);
     try {
-      const response = await getListQueueByIdApi({ adId, page, search, from, to, status });
+      const response = await getListQueueByIdApi({
+        workspaceCode,
+        adId,
+        page,
+        search,
+        from,
+        to,
+        status,
+      });
       if (response.result != "success") {
+        toast.error(response.error.description);
         throw new Error(response.errorMessage);
       }
       return {
@@ -84,7 +95,7 @@ export const useApiQueue = () => {
     } catch (error) {
       setIsError(true);
       console.error("Error fetch:", error);
-      toast.error("Failed to create queue");
+      toast.error("Failed to run queue");
       return {
         result: "error",
         message: error,
@@ -95,11 +106,13 @@ export const useApiQueue = () => {
   };
 
   const doCreateQueueFacebook = async ({
+    workspaceCode,
     adAccountId,
     originalAdAccountId,
     fbCampaign,
     cloneCampaigns,
   }: {
+    workspaceCode: string;
     adAccountId: any;
     originalAdAccountId: any;
     fbCampaign: any;
@@ -117,13 +130,14 @@ export const useApiQueue = () => {
 
     try {
       const response = await doCreateQueueFacebookApi({
+        workspaceCode,
         adAccountId,
         originalAdAccountId,
         fbCampaign,
         campaigns: cloneCampaigns,
       });
       if (response.result != "success") {
-        throw new Error(response.errorMessage);
+        throw new Error(response.error?.description);
       }
       return {
         result: response.result,
@@ -131,8 +145,10 @@ export const useApiQueue = () => {
       };
     } catch (error) {
       setIsError(true);
-      console.error("Error fetch:", error);
-      toast.error("Failed to create queue");
+      console.error("Error fetch:", error instanceof Error ? error.message : String(error));
+      toast.error(
+        "Failed to create queue: " + (error instanceof Error ? error.message : String(error)),
+      );
       return {
         result: "error",
         message: error,

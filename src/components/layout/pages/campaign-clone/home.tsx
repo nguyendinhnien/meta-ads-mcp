@@ -28,6 +28,7 @@ function BoardComponent() {
   const params = new URLSearchParams(searchParams.toString());
 
   const campaignCode = params.get("campaignCode") ?? "";
+  const workspaceCode = params.get("workspaceCode") ?? "";
 
   /* const options = useMemo(() => {
     return {
@@ -57,7 +58,7 @@ function BoardComponent() {
   const [fbAudiences, setFbAudiences] = useState<Record<string, any>>({});
 
   useEffect(() => {
-    if (!campaignCode || !userInfo) return;
+    if (!workspaceCode || !campaignCode || !userInfo) return;
     const fetchCampaignAndGatherData = async () => {
       const campaignData = await getCampaign({
         campaignCode,
@@ -76,6 +77,7 @@ function BoardComponent() {
       const campaignId = campaign?.campaignPlatformId;
       // Get campaign
       const fbCampaignResponse = await getFbCampaign({
+        workspaceCode,
         adAccountId,
         campaignId,
       });
@@ -91,6 +93,7 @@ function BoardComponent() {
 
       // Get adsets
       const fbAdsetsResponse = await getFbListAdsets({
+        workspaceCode,
         adAccountId,
         campaignId,
       });
@@ -105,6 +108,7 @@ function BoardComponent() {
 
       // Get ads
       const fbAdsResponse = await getFbListAds({
+        workspaceCode,
         adAccountId,
         campaignId,
       });
@@ -118,6 +122,7 @@ function BoardComponent() {
 
       // Get audiences
       const fbAudiencesResponse = await getFbAudiences({
+        workspaceCode,
         adAccountId,
       });
       if (fbAudiencesResponse?.result !== "success") {
@@ -160,6 +165,7 @@ function BoardComponent() {
   const handleChangeAccount = async (newAdAccountId: string) => {
     // Get audiences
     const fbAudiencesResponse = await getFbAudiences({
+      workspaceCode,
       adAccountId: newAdAccountId,
     });
     if (fbAudiencesResponse?.result !== "success") {
@@ -188,6 +194,7 @@ function BoardComponent() {
           <Clone
             userInfo={userInfo}
             campaign={campaign}
+            workspaceCode={workspaceCode}
             fbCampaign={fbCampaign}
             fbAdsets={fbAdsets}
             fbAds={fbAds}

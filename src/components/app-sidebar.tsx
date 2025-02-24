@@ -1,7 +1,7 @@
 "use client";
 
 import { Command, Frame, LifeBuoy, Send, GalleryVerticalEnd, AudioWaveform } from "lucide-react";
-import { TeamSwitcher } from "@/components/team-switcher";
+import TeamSwitcher from "@/components/team-switcher";
 import Image from "next/image";
 import * as React from "react";
 import Link from "next/link";
@@ -144,7 +144,7 @@ const AppSidebar = ({ ...props }: React.ComponentProps<typeof Sidebar>) => {
   return (
     <Sidebar variant="inset" {...props}>
       <SidebarHeader>
-        <TeamSwitcher workspaces={data.workspaces} />
+        <TeamSwitcher />
       </SidebarHeader>
       <SidebarContent>
         <NavMain items={data.navMain} />

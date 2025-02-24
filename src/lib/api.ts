@@ -143,6 +143,7 @@ export async function getListCampaignsByIdApi({
   }
 }
 export async function getListQueueByIdApi({
+  workspaceCode,
   adId,
   page,
   search,
@@ -150,6 +151,7 @@ export async function getListQueueByIdApi({
   to,
   status,
 }: {
+  workspaceCode: string;
   adId?: string;
   page?: number;
   search?: string;
@@ -160,6 +162,7 @@ export async function getListQueueByIdApi({
   const url = generateBaseApiUrl() + `/v1/queue/facebook/`;
 
   const fields = {
+    workspace_code: workspaceCode,
     ad_account_id: adId,
     page,
     search,
@@ -185,12 +188,14 @@ export async function getListQueueByIdApi({
   }
 }
 export async function getListAssetsApi({
+  workspaceCode,
   page,
   search,
   from,
   to,
   status,
 }: {
+  workspaceCode: string;
   page?: number;
   search?: string;
   from?: string;
@@ -200,11 +205,48 @@ export async function getListAssetsApi({
   const url = generateBaseApiUrl() + `/v1/assets/`;
 
   const fields = {
+    workspace_code: workspaceCode,
     page,
     search,
     from,
     to,
     status,
+  };
+  const query = qs.stringify(fields);
+
+  try {
+    const response = await axiosInstance.get(`${url}?${query}`, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("getListAssetsApi Error:", error);
+    throw error;
+  }
+}
+export async function getListWorkspacesApi({
+  page,
+  search,
+  from,
+  to,
+}: {
+  page?: number;
+  search?: string;
+  from?: string;
+  to?: string;
+}) {
+  const url = generateBaseApiUrl() + `/v1/workspaces/`;
+
+  const fields = {
+    page,
+    search,
+    from,
+    to,
   };
   const query = qs.stringify(fields);
 
@@ -245,13 +287,16 @@ export async function getStatsFacebookQueueByIdApi() {
   }
 }
 export async function getFbListAdsetsApi({
+  workspaceCode,
   adAccountId,
   campaignId,
 }: {
+  workspaceCode: string;
   adAccountId: string;
   campaignId: string;
 }) {
-  const url = generateBaseApiUrl() + `/v1/facebook/adsets/${adAccountId}/${campaignId}`;
+  const url =
+    generateBaseApiUrl() + `/v1/facebook/adsets/${workspaceCode}/${adAccountId}/${campaignId}`;
   const fields = {};
   const query = qs.stringify(fields);
 
@@ -271,13 +316,16 @@ export async function getFbListAdsetsApi({
   }
 }
 export async function getFbListAdsApi({
+  workspaceCode,
   adAccountId,
   campaignId,
 }: {
+  workspaceCode: string;
   adAccountId: string;
   campaignId: string;
 }) {
-  const url = generateBaseApiUrl() + `/v1/facebook/ads/${adAccountId}/${campaignId}`;
+  const url =
+    generateBaseApiUrl() + `/v1/facebook/ads/${workspaceCode}/${adAccountId}/${campaignId}`;
   const fields = {};
   const query = qs.stringify(fields);
 
@@ -296,8 +344,14 @@ export async function getFbListAdsApi({
     throw error;
   }
 }
-export async function getFbAudiencesApi({ adAccountId }: { adAccountId: string }) {
-  const url = generateBaseApiUrl() + `/v1/facebook/audiences/${adAccountId}`;
+export async function getFbAudiencesApi({
+  workspaceCode,
+  adAccountId,
+}: {
+  workspaceCode: string;
+  adAccountId: string;
+}) {
+  const url = generateBaseApiUrl() + `/v1/facebook/audiences/${workspaceCode}/${adAccountId}`;
   const fields = {};
   const query = qs.stringify(fields);
 
@@ -317,13 +371,16 @@ export async function getFbAudiencesApi({ adAccountId }: { adAccountId: string }
   }
 }
 export async function getFbCampaignApi({
+  workspaceCode,
   adAccountId,
   campaignId,
 }: {
+  workspaceCode: string;
   adAccountId: string;
   campaignId: string;
 }) {
-  const url = generateBaseApiUrl() + `/v1/facebook/campaigns/${adAccountId}/${campaignId}`;
+  const url =
+    generateBaseApiUrl() + `/v1/facebook/campaigns/${workspaceCode}/${adAccountId}/${campaignId}`;
   const fields = {};
   const query = qs.stringify(fields);
 
@@ -364,10 +421,17 @@ export async function getCampaignByCampaignIdApi({ campaignCode }: { campaignCod
   }
 }
 
-export async function doSyncCampaignApi({ adId }: { adId: string }) {
+export async function doSyncCampaignApi({
+  workspaceCode,
+  adId,
+}: {
+  workspaceCode: string;
+  adId: string;
+}) {
   const url = generateBaseApiUrl() + "/v1/campaigns/sync/";
   const fields = {
     ad_id: adId,
+    workspace_code: workspaceCode,
   };
 
   try {
@@ -404,12 +468,34 @@ export async function createAssetApi({ asset }: { asset: any }) {
     throw error;
   }
 }
+export async function createWorkspaceApi({ workspace }: { workspace: any }) {
+  const url = generateBaseApiUrl() + "/v1/workspaces/";
+  const fields = {
+    ...workspace,
+  };
+
+  try {
+    const response = await axiosInstance.post(url, fields, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("signInApi Error:", error);
+    throw error;
+  }
+}
 export async function doCreateQueueFacebookApi({
+  workspaceCode,
   adAccountId,
   originalAdAccountId,
   fbCampaign,
   campaigns,
 }: {
+  workspaceCode: string;
   adAccountId: any;
   originalAdAccountId: any;
   fbCampaign: any;
@@ -417,6 +503,7 @@ export async function doCreateQueueFacebookApi({
 }) {
   const url = generateBaseApiUrl() + "/v1/queue/facebook/";
   const fields = {
+    workspace_code: workspaceCode,
     ad_account_id: adAccountId,
     original_ad_account_id: originalAdAccountId,
     campaigns,
