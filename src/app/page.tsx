@@ -1,7 +1,28 @@
+"use client";
+
+import { useKeys } from "@/providers/keys-provider";
+import { useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation"; // For Client
+import { useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
 
 export default function Home() {
+  const { keys } = useKeys();
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const params = new URLSearchParams(searchParams.toString());
+
+  const workspaceCode = params.get("workspaceCode") ?? "";
+
+  useEffect(() => {
+    // Redirect if not authenticated
+    const userInfo = keys?.userInfo;
+    if (!userInfo) {
+      router.push("/login");
+    }
+  }, [router, keys]);
+
   return (
     <div className="grid min-h-screen grid-rows-[20px_1fr_20px] items-center justify-items-center gap-16 p-8 pb-20 font-[family-name:var(--font-geist-sans)] sm:p-20">
       <main className="row-start-2 flex flex-col items-center gap-8 sm:items-start">
@@ -21,7 +42,7 @@ export default function Home() {
         <div className="flex flex-col items-center gap-4 sm:flex-row">
           <Link
             className="bg-foreground text-background flex h-10 items-center justify-center gap-2 rounded-full border border-solid border-transparent px-4 text-sm transition-colors hover:bg-[#383838] sm:h-12 sm:px-5 sm:text-base dark:hover:bg-[#ccc]"
-            href="/fb/campaigns"
+            href={`/fb/campaigns/?workspaceCode=${workspaceCode}`}
           >
             Facebook Campaigns
           </Link>

@@ -40,6 +40,7 @@ import {
 export const Clone = ({
   campaign,
   userInfo,
+  workspaceCode,
   fbCampaign,
   fbAdsets,
   fbAds,
@@ -49,6 +50,7 @@ export const Clone = ({
 }: {
   campaign: CampaignConfig;
   userInfo: UserConfig;
+  workspaceCode: string;
   fbCampaign: any;
   fbAdsets: any;
   fbAds: any;
@@ -124,6 +126,7 @@ export const Clone = ({
       }); */
     } else {
       const res = await doCreateQueueFacebook({
+        workspaceCode,
         adAccountId: adAccountIdClone,
         originalAdAccountId: campaign.adAccountId,
         fbCampaign,

@@ -1,6 +1,7 @@
 "use client";
 
 import { ChevronsUpDown, Plus } from "lucide-react";
+import { useState, useEffect } from "react";
 import Image from "next/image";
 import * as React from "react";
 import Link from "next/link";
@@ -20,21 +21,41 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar";
+import { useApiWorkspace } from "@/lib/hooks/use-api-workspace";
+import { WorkspaceConfig } from "@/lib/types";
 
-export function TeamSwitcher({
-  workspaces,
-}: {
-  workspaces: {
-    workspace_code: string;
-    name: string;
-    logo: React.ElementType;
-  }[];
-}) {
+const TeamSwitcher = () => {
+  const { isLoading, isError, getListWorkspaces } = useApiWorkspace();
+  const [activeTeam, setActiveTeam] = React.useState<WorkspaceConfig | null>(null);
+  console.log("render TeamSwitcher");
+  const [listWorkspace, setListWorkspace] = useState<WorkspaceConfig[]>([]);
+
+  useEffect(() => {
+    const fetchList = async () => {
+      const responseData = await getListWorkspaces({});
+      const listWorkspace = responseData?.workspaces ?? [];
+
+      // sort workspace with name
+      listWorkspace.sort((a: WorkspaceConfig, b: WorkspaceConfig) =>
+        a.name === b.name ? 0 : a.name < b.name ? -1 : 1,
+      );
+
+      setListWorkspace(listWorkspace);
+      const firstWorkspace = listWorkspace[0];
+      if (firstWorkspace) {
+        setActiveTeam(firstWorkspace);
+        const url = new URL(window.location.href);
+        url.searchParams.set("workspaceCode", firstWorkspace.workspaceCode);
+        window.history.pushState({}, "", url.toString());
+      }
+    };
+    fetchList();
+  }, []);
+
   const { isMobile } = useSidebar();
-  const [activeTeam, setActiveTeam] = React.useState(workspaces[0]);
 
-  const handleChangeTeam = (workspace_code: string) => {
-    document.location.href = `/?workspace_code=${workspace_code}`;
+  const handleChangeTeam = (workspaceCode: string) => {
+    document.location.href = `/?workspaceCode=${workspaceCode}`;
   };
 
   return (
@@ -42,24 +63,25 @@ export function TeamSwitcher({
       <SidebarMenuItem>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <SidebarMenuButton
-              size="lg"
-              className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
-            >
-              <div className="bg-sidebar-primary text-sidebar-primary-foreground flex aspect-square size-8 items-center justify-center rounded-lg">
-                <Image
-                  src="/assets/images/zps_icon_square_bg_white.jpg"
-                  alt="ZPS"
-                  width={32}
-                  height={32}
-                ></Image>
-              </div>
-              <div className="grid flex-1 text-left text-sm leading-tight">
-                <span className="truncate font-semibold">UA-Booster</span>
-                <span className="truncate text-xs">{activeTeam.name}</span>
-              </div>
+            {activeTeam ? (
+              <SidebarMenuButton
+                size="lg"
+                className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
+              >
+                <div className="bg-sidebar-primary text-sidebar-primary-foreground flex aspect-square size-8 items-center justify-center rounded-lg">
+                  <Image
+                    src="/assets/images/zps_icon_square_bg_white.jpg"
+                    alt="ZPS"
+                    width={32}
+                    height={32}
+                  ></Image>
+                </div>
+                <div className="grid flex-1 text-left text-sm leading-tight">
+                  <span className="truncate font-semibold">UA-Booster</span>
+                  <span className="truncate text-xs">{activeTeam.name}</span>
+                </div>
 
-              {/* <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
+                {/* <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
                 <activeTeam.logo className="size-4" />
               </div>
               <div className="grid flex-1 text-left text-sm leading-tight">
@@ -68,8 +90,28 @@ export function TeamSwitcher({
                 </span>
                 <span className="truncate text-xs">{activeTeam.plan}</span>
               </div> */}
-              <ChevronsUpDown className="ml-auto" />
-            </SidebarMenuButton>
+                <ChevronsUpDown className="ml-auto" />
+              </SidebarMenuButton>
+            ) : (
+              <SidebarMenuButton
+                size="lg"
+                className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
+              >
+                <div className="bg-sidebar-primary text-sidebar-primary-foreground flex aspect-square size-8 items-center justify-center rounded-lg">
+                  <Image
+                    src="/assets/images/zps_icon_square_bg_white.jpg"
+                    alt="ZPS"
+                    width={32}
+                    height={32}
+                  ></Image>
+                </div>
+                <div className="grid flex-1 text-left text-sm leading-tight">
+                  <span className="truncate font-semibold">UA-Booster</span>
+                  <span className="truncate text-xs">Loading...</span>
+                </div>
+                <ChevronsUpDown className="ml-auto" />
+              </SidebarMenuButton>
+            )}
           </DropdownMenuTrigger>
           <DropdownMenuContent
             className="w-(--radix-dropdown-menu-trigger-width) min-w-56 rounded-lg"
@@ -77,15 +119,22 @@ export function TeamSwitcher({
             side={isMobile ? "bottom" : "right"}
             sideOffset={4}
           >
-            <DropdownMenuLabel className="text-muted-foreground text-xs">Teams</DropdownMenuLabel>
-            {workspaces.map((workspace, index) => (
+            <DropdownMenuLabel className="text-muted-foreground text-xs">
+              Workspaces
+            </DropdownMenuLabel>
+            {listWorkspace.map((workspace, index) => (
               <DropdownMenuItem
                 key={workspace.name}
-                onClick={() => handleChangeTeam(workspace.workspace_code)}
+                onClick={() => handleChangeTeam(workspace.workspaceCode)}
                 className="gap-2 p-2"
               >
                 <div className="flex size-6 items-center justify-center rounded-sm border">
-                  <workspace.logo className="size-4 shrink-0" />
+                  <Image
+                    src="/assets/images/zps_icon_square_bg_white.jpg"
+                    alt="ZPS"
+                    width={32}
+                    height={32}
+                  ></Image>
                 </div>
                 {workspace.name}
                 <DropdownMenuShortcut>⌘{index + 1}</DropdownMenuShortcut>
@@ -103,4 +152,10 @@ export function TeamSwitcher({
       </SidebarMenuItem>
     </SidebarMenu>
   );
+};
+
+function areEqual(prevProps: any, nextProps: any) {
+  return prevProps.entity === nextProps.entity;
 }
+
+export default React.memo(TeamSwitcher, areEqual);

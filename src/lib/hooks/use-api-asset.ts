@@ -28,7 +28,7 @@ export const useApiAsset = () => {
     } catch (error) {
       setIsError(true);
       console.error("Error fetch:", error);
-      toast.error("Failed to create queue");
+      toast.error("Failed to create asset");
       return {
         result: "error",
         message: error,
@@ -39,12 +39,14 @@ export const useApiAsset = () => {
   };
 
   const getListAssets = async ({
+    workspaceCode,
     page,
     search,
     from,
     to,
     status,
   }: {
+    workspaceCode: string;
     page?: number;
     search?: string;
     from?: string;
@@ -53,7 +55,7 @@ export const useApiAsset = () => {
   }) => {
     setIsLoading(true);
     try {
-      const response = await getListAssetsApi({ page, search, from, to, status });
+      const response = await getListAssetsApi({ workspaceCode, page, search, from, to, status });
       if (response.result != "success") {
         throw new Error(response.errorMessage);
       }

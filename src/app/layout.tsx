@@ -78,6 +78,7 @@ export default function RootLayout({
         <ServiceWorker />
         <GoogleAnalytics />
         <Toaster />
+
         <KeysProvider>{children}</KeysProvider>
       </body>
     </html>

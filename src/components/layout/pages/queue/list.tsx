@@ -43,6 +43,7 @@ export const ListQueue = () => {
   const searchParams = useSearchParams();
   const params = new URLSearchParams(searchParams.toString());
 
+  const workspaceCode = params.get("workspaceCode") ?? "";
   const adId = params.get("adId") ?? "";
   const page = parseInt(params.get("page") ?? "1");
   const search = params.get("search") ?? "";
@@ -60,7 +61,15 @@ export const ListQueue = () => {
     if (!userInfo) return;
 
     const fetchList = async () => {
-      const responseData = await getListQueue({ adId, page, search, from, to, status });
+      const responseData = await getListQueue({
+        workspaceCode,
+        adId,
+        page,
+        search,
+        from,
+        to,
+        status,
+      });
       const listQueue = responseData?.queue ?? [];
       const totalPages = responseData?.totalPages ?? 0;
 

@@ -44,6 +44,7 @@ export const GalleryAsset = () => {
   const params = new URLSearchParams(searchParams.toString());
 
   const page = parseInt(params.get("page") ?? "1");
+  const workspaceCode = params.get("workspaceCode") ?? "";
   const search = params.get("search") ?? "";
   const status = params.get("status") ?? "";
   const from = params.get("from") ?? "";
@@ -60,7 +61,7 @@ export const GalleryAsset = () => {
     if (!userInfo) return;
 
     const fetchList = async () => {
-      const responseData = await getListAssets({ page, search, from, to, status });
+      const responseData = await getListAssets({ workspaceCode, page, search, from, to, status });
       const listAsset = responseData?.assets ?? [];
       const totalPages = responseData?.totalPages ?? 0;
 
@@ -78,7 +79,7 @@ export const GalleryAsset = () => {
       userCode: userInfo.userCode,
       log_action: "LIST_ASSET",
     });
-  }, [page, search, from, to, status, rand]);
+  }, [workspaceCode, page, search, from, to, status, rand]);
 
   const handlePage = (e: any, type: string) => {
     e.preventDefault();

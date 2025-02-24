@@ -71,15 +71,17 @@ export const useApiCampaign = () => {
     }
   };
   const getFbCampaign = async ({
+    workspaceCode,
     adAccountId,
     campaignId,
   }: {
+    workspaceCode: string;
     adAccountId: string;
     campaignId: string;
   }) => {
     setIsLoading(true);
     try {
-      const response = await getFbCampaignApi({ adAccountId, campaignId });
+      const response = await getFbCampaignApi({ workspaceCode, adAccountId, campaignId });
       if (response.result != "success") {
         throw new Error(response.errorMessage);
       }
@@ -97,15 +99,17 @@ export const useApiCampaign = () => {
     }
   };
   const getFbListAdsets = async ({
+    workspaceCode,
     adAccountId,
     campaignId,
   }: {
+    workspaceCode: string;
     adAccountId: string;
     campaignId: string;
   }) => {
     setIsLoading(true);
     try {
-      const response = await getFbListAdsetsApi({ adAccountId, campaignId });
+      const response = await getFbListAdsetsApi({ workspaceCode, adAccountId, campaignId });
       if (response.result != "success") {
         throw new Error(response.errorMessage);
       }
@@ -123,15 +127,17 @@ export const useApiCampaign = () => {
     }
   };
   const getFbListAds = async ({
+    workspaceCode,
     adAccountId,
     campaignId,
   }: {
+    workspaceCode: string;
     adAccountId: string;
     campaignId: string;
   }) => {
     setIsLoading(true);
     try {
-      const response = await getFbListAdsApi({ adAccountId, campaignId });
+      const response = await getFbListAdsApi({ workspaceCode, adAccountId, campaignId });
       if (response.result != "success") {
         throw new Error(response.errorMessage);
       }
@@ -148,10 +154,16 @@ export const useApiCampaign = () => {
       setIsLoading(false);
     }
   };
-  const getFbAudiences = async ({ adAccountId }: { adAccountId: string }) => {
+  const getFbAudiences = async ({
+    workspaceCode,
+    adAccountId,
+  }: {
+    workspaceCode: string;
+    adAccountId: string;
+  }) => {
     setIsLoading(true);
     try {
-      const response = await getFbAudiencesApi({ adAccountId });
+      const response = await getFbAudiencesApi({ workspaceCode, adAccountId });
       if (response.result != "success") {
         throw new Error(response.errorMessage);
       }
@@ -168,10 +180,16 @@ export const useApiCampaign = () => {
       setIsLoading(false);
     }
   };
-  const doSyncCampaign = async ({ adId }: { adId: string }) => {
+  const doSyncCampaign = async ({
+    workspaceCode,
+    adId,
+  }: {
+    workspaceCode: string;
+    adId: string;
+  }) => {
     setIsLoading(true);
     try {
-      const response = await doSyncCampaignApi({ adId });
+      const response = await doSyncCampaignApi({ workspaceCode, adId });
       if (response.result != "success") {
         throw new Error(response.errorMessage);
       }

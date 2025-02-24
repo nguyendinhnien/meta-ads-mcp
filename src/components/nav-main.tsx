@@ -1,6 +1,7 @@
 "use client";
 
 import { Settings2, ChevronRightIcon, type LucideIcon } from "lucide-react";
+import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 
 import {
@@ -35,6 +36,10 @@ export function NavMain({
     }[];
   }[];
 }) {
+  const searchParams = useSearchParams();
+  const params = new URLSearchParams(searchParams.toString());
+  const workspaceCode = params.get("workspaceCode") ?? "";
+
   return (
     <SidebarGroup>
       <SidebarGroupLabel>Platform</SidebarGroupLabel>
@@ -64,7 +69,7 @@ export function NavMain({
               <SidebarMenuSub>
                 <SidebarMenuSubItem>
                   <SidebarMenuSubButton asChild>
-                    <Link href="/fb/campaigns">
+                    <Link href={`/fb/campaigns?workspaceCode=${workspaceCode}`}>
                       <span>Campaigns</span>
                     </Link>
                   </SidebarMenuSubButton>
@@ -72,7 +77,7 @@ export function NavMain({
                 <SidebarMenuSubItem>
                   <SidebarMenuSubButton asChild>
                     <div className="flex items-center justify-between gap-2">
-                      <Link href="/fb/queue">
+                      <Link href={`/fb/queue?workspaceCode=${workspaceCode}`}>
                         <span>Queue</span>
                       </Link>
                       <RunQueue />
@@ -82,15 +87,15 @@ export function NavMain({
                 <SidebarMenuSubItem>
                   <SidebarMenuSubButton asChild>
                     <div className="flex items-center justify-between gap-2">
-                      <Link href="/fb/asset-library">
+                      <Link href={`/fb/asset-library?workspaceCode=${workspaceCode}`}>
                         <span>Asset Library</span>
                       </Link>
                     </div>
                   </SidebarMenuSubButton>
                 </SidebarMenuSubItem>
                 <SidebarMenuSubItem>
-                  <SidebarMenuSubButton asChild className={cn("pointer-events-none opacity-20")}>
-                    <Link href="#">
+                  <SidebarMenuSubButton asChild>
+                    <Link href={`/fb/configuration?workspaceCode=${workspaceCode}`}>
                       <span>Configurations</span>
                     </Link>
                   </SidebarMenuSubButton>

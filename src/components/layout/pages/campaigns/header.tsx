@@ -43,6 +43,7 @@ export const Header = () => {
   const params = new URLSearchParams(searchParams.toString());
   const { isLoading, doSyncCampaign } = useApiCampaign();
 
+  const workspaceCode = params.get("workspaceCode") ?? "";
   const adId = params.get("adId") ?? "";
   const search = params.get("search") ?? "";
   const defaultFromDate = addDays(new Date(), -90);
@@ -72,7 +73,7 @@ export const Header = () => {
   };
 
   const handleSyncCampaign = async () => {
-    await doSyncCampaign({ adId });
+    await doSyncCampaign({ workspaceCode, adId });
     // Reload page
     location.reload();
   };
