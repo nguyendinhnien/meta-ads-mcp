@@ -10,7 +10,7 @@ export const useApiAsset = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [isError, setIsError] = useState(false);
 
-  const createAsset = async (asset: FileAssetConfig) => {
+  const createAsset = async (workspaceCode: string, asset: FileAssetConfig) => {
     setIsLoading(true);
     const formattedFile = {
       asset_name: asset.fileName,
@@ -18,7 +18,7 @@ export const useApiAsset = () => {
       asset_type: asset.fileType,
     };
     try {
-      const response = await createAssetApi({ asset: formattedFile });
+      const response = await createAssetApi({ workspaceCode, asset: formattedFile });
       if (response.result != "success") {
         throw new Error(response.errorMessage);
       }

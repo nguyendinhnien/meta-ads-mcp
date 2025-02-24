@@ -15,14 +15,18 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { SidebarTrigger } from "@/components/ui/sidebar";
-import { Separator } from "@/components/ui/separator";
-import { FileAssetConfig } from "@/lib/types";
-
 import { useApiAsset } from "@/lib/hooks/use-api-asset";
+import { Separator } from "@/components/ui/separator";
+import { useSearchParams } from "next/navigation";
+import { FileAssetConfig } from "@/lib/types";
 import UploadSection from "./upload-section";
 
 export const Header = () => {
   const { isLoading, createAsset } = useApiAsset();
+
+  const searchParams = useSearchParams();
+  const params = new URLSearchParams(searchParams.toString());
+  const workspaceCode = params.get("workspaceCode") ?? "";
 
   const handleChangeStatus = (status: string) => {
     // change state address bar
@@ -35,7 +39,7 @@ export const Header = () => {
   const handleCreateAsset = async (files: FileAssetConfig[]) => {
     await Promise.all(
       files.map(async (file) => {
-        await createAsset(file);
+        await createAsset(workspaceCode, file);
       }),
     );
 
@@ -55,7 +59,9 @@ export const Header = () => {
             <Breadcrumb>
               <BreadcrumbList>
                 <BreadcrumbItem className="hiddenX md:blockX">
-                  <BreadcrumbLink href="#">Facebook Ad</BreadcrumbLink>
+                  <BreadcrumbLink href={`/fb/campaigns/?workspaceCode=${workspaceCode}`}>
+                    Facebook Ad
+                  </BreadcrumbLink>
                 </BreadcrumbItem>
                 <BreadcrumbSeparator className="hiddenX md:blockX" />
                 <BreadcrumbItem>
@@ -80,6 +86,7 @@ export const Header = () => {
           </SelectContent>
         </Select>
         <UploadSection
+          workspaceCode={workspaceCode}
           disabled={isLoading}
           multiple={true}
           filesExist={[]}

@@ -450,10 +450,17 @@ export async function doSyncCampaignApi({
     throw error;
   }
 }
-export async function createAssetApi({ asset }: { asset: any }) {
+export async function createAssetApi({
+  workspaceCode,
+  asset,
+}: {
+  workspaceCode: string;
+  asset: any;
+}) {
   const url = generateBaseApiUrl() + "/v1/assets/";
   const fields = {
     ...asset,
+    workspace_code: workspaceCode,
   };
 
   try {

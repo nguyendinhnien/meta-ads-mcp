@@ -21,6 +21,7 @@ Fancybox.bind('[data-fancybox="gallery"]', {
 });
 
 interface UploadSectionProps {
+  workspaceCode: string;
   filesExist: FileAssetConfig[];
   onSave: (files: any) => void;
   multiple?: boolean;
@@ -28,6 +29,7 @@ interface UploadSectionProps {
 }
 
 export default function UploadSection({
+  workspaceCode,
   filesExist,
   onSave,
   multiple = true,
@@ -64,7 +66,12 @@ export default function UploadSection({
             <DialogDescription className="text-center">Choose images or videos</DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 py-4">
-            <ImageUpload filesExist={files} onSave={handleSave} multiple={multiple} />
+            <ImageUpload
+              workspaceCode={workspaceCode}
+              filesExist={files}
+              onSave={handleSave}
+              multiple={multiple}
+            />
           </div>
         </DialogContent>
       </Dialog>
