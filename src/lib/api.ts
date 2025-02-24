@@ -265,10 +265,12 @@ export async function getListWorkspacesApi({
     throw error;
   }
 }
-export async function getStatsFacebookQueueByIdApi() {
+export async function getStatsFacebookQueueByIdApi({ workspaceCode }: { workspaceCode: string }) {
   const url = generateBaseApiUrl() + `/v1/queue/facebook/stats/`;
 
-  const fields = {};
+  const fields = {
+    workspace_code: workspaceCode,
+  };
   const query = qs.stringify(fields);
 
   try {
