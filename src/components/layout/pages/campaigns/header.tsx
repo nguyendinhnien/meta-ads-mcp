@@ -37,7 +37,7 @@ import { useSearchParams } from "next/navigation";
 import { useKeys } from "@/providers/keys-provider";
 
 export const Header = () => {
-  const { keys, setKeys } = useKeys();
+  const { keys } = useKeys();
 
   const searchParams = useSearchParams();
   const params = new URLSearchParams(searchParams.toString());

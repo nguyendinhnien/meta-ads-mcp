@@ -1,7 +1,6 @@
 "use client";
 import { useEffect, useState, Suspense } from "react";
 
-import { SkeletonLoading } from "./SkeletonLoading";
 import { ConfigurationForm } from "./form";
 import { Header } from "./header";
 
@@ -16,7 +15,7 @@ export const ConfigurationSection = () => {
 };
 
 function MainComponent() {
-  const { keys } = useKeys();
+  // const { keys } = useKeys();
 
   // const userInfo = keys.userInfo;
 
@@ -55,9 +54,7 @@ function MainComponent() {
   return (
     <>
       {isLoading ? (
-        <>
-          <SkeletonLoading />
-        </>
+        <></>
       ) : (
         <>
           <Header />

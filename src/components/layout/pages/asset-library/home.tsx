@@ -16,7 +16,7 @@ export const AssetLibrarySection = () => {
 };
 
 function MainComponent() {
-  const { keys } = useKeys();
+  // const { keys } = useKeys();
 
   // const userInfo = keys.userInfo;
 

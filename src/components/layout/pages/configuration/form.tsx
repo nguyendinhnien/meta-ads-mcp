@@ -1,28 +1,8 @@
 "use client";
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 
 import { useKeys } from "@/providers/keys-provider";
-import { useSearchParams } from "next/navigation";
-import { cn, collectLog } from "@/lib/utils";
-import { useState, useEffect } from "react";
-import { Loader2Icon } from "lucide-react";
-
-import {
-  Pagination,
-  PaginationContent,
-  PaginationItem,
-  PaginationNext,
-  PaginationPrevious,
-} from "@/components/ui/pagination";
-import { Fancybox } from "@fancyapps/ui";
+import { cn } from "@/lib/utils";
+import { useState } from "react";
 
 import {
   Form,
@@ -33,17 +13,9 @@ import {
   FormMessage,
   FormDescription,
 } from "@/components/ui/form";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { useApiAsset } from "@/lib/hooks/use-api-asset";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@/components/ui/button";
@@ -51,7 +23,6 @@ import { Switch } from "@/components/ui/switch";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useForm } from "react-hook-form";
-import { AssetConfig } from "@/lib/types";
 import { Save } from "lucide-react";
 import { z } from "zod";
 
@@ -113,7 +84,7 @@ export const ConfigurationForm = () => {
                       <FormControl>
                         <Textarea {...field} />
                       </FormControl>
-                      <FormDescription>Ignore if you don't have to change</FormDescription>
+                      <FormDescription>Ignore if you don&apos;t have to change</FormDescription>
                       <FormMessage></FormMessage>
                     </FormItem>
                   )}
