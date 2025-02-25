@@ -61,6 +61,12 @@ export type AppConfig = {
   storeUrl: string;
   deepLink: string;
 };
+export type PageConfig = {
+  pageId: string;
+  instagramUserId: string;
+  name: string;
+  url: string;
+};
 export type CountryConfig = {
   code: string;
   name: string;

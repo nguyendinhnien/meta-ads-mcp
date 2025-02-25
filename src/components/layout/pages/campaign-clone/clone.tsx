@@ -66,6 +66,7 @@ export const Clone = ({
   const [tempChangeAccountId, setTempChangeAccountId] = useState(campaign.adAccountId);
 
   const apps = keys?.apps ?? [];
+  const pages = keys?.pages ?? [];
   const countries = keys?.countries ?? [];
 
   const [adAccountIdClone, setAdAccountIdClone] = useState(campaign.adAccountId);
@@ -108,6 +109,7 @@ export const Clone = ({
       fbAds,
       keys.apps,
       keys.countries,
+      keys.pages,
     );
 
     setCloneCampaigns((campaigns) => [...campaigns, newCampaign]);
@@ -341,6 +343,7 @@ export const Clone = ({
                   indx={indx}
                   countries={countries}
                   apps={apps}
+                  pages={pages}
                   campaign={camp}
                   handleUpdateCampaign={handleUpdateCampaign}
                 />
