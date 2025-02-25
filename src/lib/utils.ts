@@ -9,6 +9,7 @@ import {
   AssetConfig,
   FileAssetConfig,
   WorkspaceConfig,
+  PageConfig,
 } from "@/lib/types";
 import axiosInstance from "@/lib/axios-instance";
 import { clsx, type ClassValue } from "clsx";
@@ -57,6 +58,16 @@ export const formatApp = (data: any) => {
   };
 
   return obj as AppConfig;
+};
+export const formatPage = (data: any) => {
+  const obj = {
+    pageId: data.fb_page_id,
+    instagramUserId: data.instagram_user_id,
+    name: data.name,
+    url: data.url,
+  };
+
+  return obj as PageConfig;
 };
 export const formatCountry = (data: any) => {
   if (!data.country_code) {
@@ -266,6 +277,7 @@ export const parseCampaignFacebook = (
   fbAds: any,
   apps: any,
   countries: any,
+  pages: any,
 ): any => {
   const nameParts = fbCampaign.name.split("|");
   const nameFormatted = formatNameCampaign(nameParts);
@@ -292,8 +304,14 @@ export const parseCampaignFacebook = (
     countries?.find((country: any) => country.code === nameFormatted.country.toLocaleLowerCase()) ??
     {};
 
-  console.log(fbAdsets);
-  console.log(appInfo);
+  // Find page in first creative
+  const creatives = fbAds.reduce((acc: any, ad: any) => {
+    acc.push(ad.creative);
+    return [...acc];
+  }, []);
+
+  const firstPageInAd = creatives[0]?.object_story_spec ?? {};
+  const pageInfo = pages?.find((page: any) => page.pageId === firstPageInAd.page_id);
 
   const campaignDefault = {
     nameObj,
@@ -305,6 +323,7 @@ export const parseCampaignFacebook = (
     promoted_object: firstAppInAdsets,
     adsets,
     storeAppInfo: appInfo,
+    pageInfo,
     country: firstCountry,
   };
 

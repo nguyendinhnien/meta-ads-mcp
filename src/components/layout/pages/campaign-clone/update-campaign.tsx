@@ -18,7 +18,7 @@ import {
   CommandList,
 } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { AppConfig, CountryConfig } from "@/lib/types";
+import { AppConfig, CountryConfig, PageConfig } from "@/lib/types";
 import { Check, ChevronsUpDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -31,12 +31,14 @@ export const ButtonUpdateCampaign = ({
   campaign,
   handleUpdateCampaign,
   apps,
+  pages,
   countries,
 }: {
   indx: number;
   campaign: any;
   handleUpdateCampaign: (indx: number, campaign: any) => void;
   apps: AppConfig[];
+  pages: PageConfig[];
   countries: CountryConfig[];
 }) => {
   const [open, setOpen] = useState(false);
@@ -44,10 +46,10 @@ export const ButtonUpdateCampaign = ({
   const [note, setNote] = useState(campaign.nameObj.note);
 
   const [appSelected, setAppSelected] = useState(campaign?.storeAppInfo ?? {});
+  const [pageSelected, setPageSelected] = useState(campaign?.pageInfo ?? {});
   const [countrySelected, setCountrySelected] = useState(campaign?.country ?? {});
-
   const handleUpdate = () => {
-    const viewCampaign = updateViewCampaign(appSelected, countrySelected);
+    const viewCampaign = updateViewCampaign(appSelected, countrySelected, pageSelected);
 
     handleUpdateCampaign(indx, viewCampaign);
     setOpen(false);
@@ -64,6 +66,7 @@ export const ButtonUpdateCampaign = ({
   delete nameObj.note;
 
   const [openAppSelect, setOpenAppSelect] = useState(false);
+  const [openPageSelect, setOpenPageSelect] = useState(false);
   const [openCountrySelect, setOpenCountrySelect] = useState(false);
 
   const handleAppSelect = (currentValue: string) => {
@@ -71,10 +74,17 @@ export const ButtonUpdateCampaign = ({
     setAppSelected(app);
     setOpenAppSelect(false);
 
-    updateViewCampaign(app, countrySelected);
+    updateViewCampaign(app, countrySelected, pageSelected);
+  };
+  const handlePageSelect = (currentValue: string) => {
+    const page = pages.find((page) => page.name === currentValue);
+    setPageSelected(page);
+    setOpenPageSelect(false);
+
+    updateViewCampaign(appSelected, countrySelected, page);
   };
 
-  const updateViewCampaign = (appSelected: any, countrySelected: any) => {
+  const updateViewCampaign = (appSelected: any, countrySelected: any, pageSelected: any) => {
     const nameObj = {
       ...viewCampaign.nameObj,
       ...(countrySelected && { country: countrySelected?.code.toUpperCase() }),
@@ -84,6 +94,7 @@ export const ButtonUpdateCampaign = ({
     const newCampaign = {
       ...viewCampaign,
       ...(appSelected && { storeAppInfo: appSelected ?? {} }),
+      ...(pageSelected && { pageInfo: pageSelected ?? {} }),
       ...(countrySelected != "none" && { country: countrySelected ?? {} }),
       nameObj,
       name: Object.values(nameObj).join("|"),
@@ -98,7 +109,7 @@ export const ButtonUpdateCampaign = ({
     setCountrySelected(country);
     setOpenCountrySelect(false);
 
-    updateViewCampaign(appSelected, country);
+    updateViewCampaign(appSelected, country, pageSelected);
   };
 
   return (
@@ -217,6 +228,52 @@ export const ButtonUpdateCampaign = ({
                               appSelected.applicationId === app.applicationId
                                 ? "opacity-100"
                                 : "opacity-0",
+                            )}
+                          />
+                        </CommandItem>
+                      ))}
+                    </CommandGroup>
+                  </CommandList>
+                </Command>
+              </PopoverContent>
+            </Popover>
+          </div>
+          <div className="grid grid-cols-4 items-center gap-4">
+            <Label htmlFor="page" className="text-right">
+              Page
+            </Label>
+            <Popover open={openPageSelect} onOpenChange={setOpenPageSelect}>
+              <PopoverTrigger asChild>
+                <Button
+                  variant="outline"
+                  role="combobox"
+                  className="col-span-3 w-full justify-between"
+                >
+                  {pageSelected ? `${pageSelected.name}` : "Select page..."}
+                  <ChevronsUpDown className="opacity-50" />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent
+                onOpenAutoFocus={(e) => e.preventDefault()}
+                className="p-0"
+                style={{ pointerEvents: "auto" }}
+              >
+                <Command>
+                  <CommandInput style={{ pointerEvents: "auto" }} placeholder="Search app..." />
+                  <CommandList>
+                    <CommandEmpty>No page found.</CommandEmpty>
+                    <CommandGroup>
+                      {pages.map((page) => (
+                        <CommandItem
+                          key={page.pageId}
+                          value={page.name}
+                          onSelect={handlePageSelect}
+                        >
+                          {page.name}
+                          <Check
+                            className={cn(
+                              "ml-auto",
+                              pageSelected.pageId === page.pageId ? "opacity-100" : "opacity-0",
                             )}
                           />
                         </CommandItem>

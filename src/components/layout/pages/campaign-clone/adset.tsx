@@ -90,7 +90,6 @@ export const Adset = ({
       },
     }; */
     const newAdset = updateAudience(audienceSelected?.name, audience?.name);
-    console.log("handleAudienceExclude", newAdset);
 
     handleUpdateAdset(indx, indx2, newAdset);
   };

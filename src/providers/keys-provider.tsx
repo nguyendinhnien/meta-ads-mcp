@@ -1,7 +1,7 @@
 "use client";
+import { UserConfig, AppConfig, CountryConfig, PageConfig } from "@/lib/types";
 import useLocalStorage from "@/lib/hooks/use-localstorage";
 import { providerFactory } from "@/lib/provider-factory";
-import { UserConfig, AppConfig, CountryConfig } from "@/lib/types";
 
 // Define or import the Keys type
 type Keys = {
@@ -15,6 +15,7 @@ type Keys = {
   };
   userInfo?: UserConfig;
   apps?: AppConfig[];
+  pages?: PageConfig[];
   countries?: CountryConfig[];
 };
 
