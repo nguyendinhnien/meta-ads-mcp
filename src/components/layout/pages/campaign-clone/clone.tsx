@@ -293,7 +293,11 @@ export const Clone = ({
             <span>Quantity</span>
             <Input type="number" className="w-20" defaultValue={quantity} onChange={handleQuantityChange} />
           </div> */}
-            <Button onClick={handleAddCampaign} disabled={isLoading} className="w-[70px]">
+            <Button
+              onClick={handleAddCampaign}
+              disabled={isLoading || cloneCampaigns.length > 5}
+              className="w-[70px]"
+            >
               {isLoading ? <Loader2Icon className="h-5 w-5 animate-spin" /> : <span>Copy</span>}
             </Button>
           </div>
