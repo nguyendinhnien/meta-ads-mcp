@@ -346,6 +346,7 @@ export async function getFbListAdsApi({
     throw error;
   }
 }
+
 export async function getFbAudiencesApi({
   workspaceCode,
   adAccountId,
@@ -372,6 +373,34 @@ export async function getFbAudiencesApi({
     throw error;
   }
 }
+
+export async function getFbSavedAudiencesApi({
+  workspaceCode,
+  adAccountId,
+}: {
+  workspaceCode: string;
+  adAccountId: string;
+}) {
+  const url = generateBaseApiUrl() + `/v1/facebook/saved_audiences/${workspaceCode}/${adAccountId}`;
+  const fields = {};
+  const query = qs.stringify(fields);
+
+  try {
+    const response = await axiosInstance.get(`${url}?${query}`, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("getListCampaignsByIdApi Error:", error);
+    throw error;
+  }
+}
+
 export async function getFbCampaignApi({
   workspaceCode,
   adAccountId,
