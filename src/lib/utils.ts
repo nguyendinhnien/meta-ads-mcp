@@ -251,7 +251,8 @@ export const formatDateTime = (dateTime: string) => {
   // create new Date object from dateTime string
   const date = new Date(dateTime);
 
-  const offset = new Date().getTimezoneOffset();
+  // Giờ server là +7 nên cần trừ đi offset để lấy giờ đúng
+  const offset = new Date().getTimezoneOffset() - 7;
   date.setHours(date.getHours() - offset / 60);
 
   // Options for date formatting
