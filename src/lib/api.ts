@@ -377,12 +377,14 @@ export async function getFbAudiencesApi({
 export async function getFbSavedAudiencesApi({
   workspaceCode,
   adAccountId,
+  force = 0,
 }: {
   workspaceCode: string;
   adAccountId: string;
+  force?: number;
 }) {
   const url = generateBaseApiUrl() + `/v1/facebook/saved_audiences/${workspaceCode}/${adAccountId}`;
-  const fields = {};
+  const fields = { force };
   const query = qs.stringify(fields);
 
   try {

@@ -218,10 +218,13 @@ export const useApiCampaign = () => {
   }) => {
     setIsLoading(true);
     try {
+      await getFbSavedAudiencesApi({ workspaceCode, adAccountId: adId, force: 1 });
+
       const response = await doSyncCampaignApi({ workspaceCode, adId });
       if (response.result != "success") {
         throw new Error(response.errorMessage);
       }
+
       return {
         result: response.result,
         stats: response.stats,
