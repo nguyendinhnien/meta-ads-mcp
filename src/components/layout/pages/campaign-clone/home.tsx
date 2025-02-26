@@ -20,8 +20,15 @@ export const CampaignCloneSection = () => {
 };
 
 function BoardComponent() {
-  const { isLoading, getCampaign, getFbCampaign, getFbListAdsets, getFbListAds, getFbAudiences } =
-    useApiCampaign();
+  const {
+    isLoading,
+    getCampaign,
+    getFbCampaign,
+    getFbListAdsets,
+    getFbListAds,
+    getFbAudiences,
+    getFbSavedAudiences,
+  } = useApiCampaign();
   const { keys } = useKeys();
   const searchParams = useSearchParams();
 
@@ -53,9 +60,10 @@ function BoardComponent() {
   const [gatherValue, setGatherValue] = useState(0);
 
   const [fbCampaign, setFbCampaign] = useState<Record<string, any>>({});
-  const [fbAdsets, setFbAdsets] = useState<Record<string, any>>({});
-  const [fbAds, setFbAds] = useState<Record<string, any>>({});
-  const [fbAudiences, setFbAudiences] = useState<Record<string, any>>({});
+  const [fbAdsets, setFbAdsets] = useState<Record<string, any>>([]);
+  const [fbAds, setFbAds] = useState<Record<string, any>>([]);
+  const [fbAudiences, setFbAudiences] = useState<any[]>([]);
+  const [fbSavedAudiences, setFbSavedAudiences] = useState<any[]>([]);
 
   useEffect(() => {
     if (!workspaceCode || !campaignCode || !userInfo) return;
@@ -121,16 +129,31 @@ function BoardComponent() {
       setGatherValue((val) => val + 25);
 
       // Get audiences
-      const fbAudiencesResponse = await getFbAudiences({
+      const getCustomAudiences = false;
+      if (getCustomAudiences) {
+        const fbAudiencesResponse = await getFbAudiences({
+          workspaceCode,
+          adAccountId,
+        });
+        if (fbAudiencesResponse?.result !== "success") {
+          setGatherError(true);
+          return;
+        }
+        const fbAudiencesData = fbAudiencesResponse?.custom_audiences ?? null;
+        setFbAudiences(fbAudiencesData);
+      }
+
+      // Get saved audiences
+      const fbSavedAudiencesResponse = await getFbSavedAudiences({
         workspaceCode,
         adAccountId,
       });
-      if (fbAudiencesResponse?.result !== "success") {
+      if (fbSavedAudiencesResponse?.result !== "success") {
         setGatherError(true);
         return;
       }
-      const fbAudiencesData = fbAudiencesResponse?.custom_audiences ?? null;
-      setFbAudiences(fbAudiencesData);
+      const fbSavedAudiencesData = fbSavedAudiencesResponse?.saved_audiences ?? null;
+      setFbSavedAudiences(fbSavedAudiencesData);
 
       setTimeout(() => {
         setGatherValue(101);
@@ -164,7 +187,7 @@ function BoardComponent() {
 
   const handleChangeAccount = async (newAdAccountId: string) => {
     // Get audiences
-    const fbAudiencesResponse = await getFbAudiences({
+    /* const fbAudiencesResponse = await getFbAudiences({
       workspaceCode,
       adAccountId: newAdAccountId,
     });
@@ -173,6 +196,16 @@ function BoardComponent() {
       return;
     }
     const fbAudiencesData = fbAudiencesResponse?.custom_audiences ?? null;
+    setFbAudiences(fbAudiencesData); */
+    const fbSavedAudiencesResponse = await getFbSavedAudiences({
+      workspaceCode,
+      adAccountId: newAdAccountId,
+    });
+    if (fbSavedAudiencesResponse?.result !== "success") {
+      setGatherError(true);
+      return;
+    }
+    const fbAudiencesData = fbSavedAudiencesResponse?.saved_audiences ?? null;
     setFbAudiences(fbAudiencesData);
   };
 
@@ -199,6 +232,7 @@ function BoardComponent() {
             fbAdsets={fbAdsets}
             fbAds={fbAds}
             fbAudiences={fbAudiences}
+            fbSavedAudiences={fbSavedAudiences}
             handleChangeAccount={handleChangeAccount}
             isLoading={isLoading}
           />

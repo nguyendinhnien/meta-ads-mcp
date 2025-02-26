@@ -8,6 +8,7 @@ import {
   getFbListAdsetsApi,
   getFbListAdsApi,
   getFbAudiencesApi,
+  getFbSavedAudiencesApi,
   doSyncCampaignApi,
 } from "@/lib/api";
 import { formatCampaign } from "@/lib/utils";
@@ -180,6 +181,34 @@ export const useApiCampaign = () => {
       setIsLoading(false);
     }
   };
+
+  const getFbSavedAudiences = async ({
+    workspaceCode,
+    adAccountId,
+  }: {
+    workspaceCode: string;
+    adAccountId: string;
+  }) => {
+    setIsLoading(true);
+    try {
+      const response = await getFbSavedAudiencesApi({ workspaceCode, adAccountId });
+      if (response.result !== "success") {
+        throw new Error(response.errorMessage);
+      }
+      return {
+        result: response.result,
+        saved_audiences: response.saved_audiences,
+      };
+    } catch (error) {
+      setIsError(true);
+      console.error("Error fetch:", error);
+      return {};
+      // toast.error("Failed to fetch");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   const doSyncCampaign = async ({
     workspaceCode,
     adId,
@@ -189,10 +218,13 @@ export const useApiCampaign = () => {
   }) => {
     setIsLoading(true);
     try {
+      await getFbSavedAudiencesApi({ workspaceCode, adAccountId: adId, force: 1 });
+
       const response = await doSyncCampaignApi({ workspaceCode, adId });
       if (response.result != "success") {
         throw new Error(response.errorMessage);
       }
+
       return {
         result: response.result,
         stats: response.stats,
@@ -216,6 +248,7 @@ export const useApiCampaign = () => {
     getFbListAdsets,
     getFbListAds,
     getFbAudiences,
+    getFbSavedAudiences,
     doSyncCampaign,
   };
 };

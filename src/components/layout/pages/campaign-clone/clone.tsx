@@ -45,6 +45,7 @@ export const Clone = ({
   fbAdsets,
   fbAds,
   fbAudiences,
+  fbSavedAudiences,
   handleChangeAccount,
   isLoading,
 }: {
@@ -54,7 +55,8 @@ export const Clone = ({
   fbCampaign: any;
   fbAdsets: any;
   fbAds: any;
-  fbAudiences: any;
+  fbAudiences: any[];
+  fbSavedAudiences: any[];
   handleChangeAccount: (accountId: string) => void;
   isLoading: boolean;
 }) => {
@@ -363,6 +365,7 @@ export const Clone = ({
                   key={`adset-${indx}-${indx2}`}
                   adset={adset}
                   fbAudiences={fbAudiences}
+                  fbSavedAudiences={fbSavedAudiences}
                   indx={indx}
                   indx2={indx2}
                   handleUpdateAdset={handleUpdateAdset}

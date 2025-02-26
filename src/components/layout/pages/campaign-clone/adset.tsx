@@ -1,12 +1,13 @@
+import { ButtonTargetingAdset } from "./targeting-adset";
 import { Separator } from "@/components/ui/separator";
 import { ButtonUpdateAdset } from "./update-adset";
 import { cn, formatCurrency } from "@/lib/utils";
 import { useState } from "react";
 
 import { Ad } from "@/components/layout/pages/campaign-clone/ad";
+import { LayoutGridIcon, CrosshairIcon } from "lucide-react";
 import { Check, ChevronsUpDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { LayoutGridIcon } from "lucide-react";
 
 import {
   Command,
@@ -25,17 +26,22 @@ export const Adset = ({
   indx2,
   adset,
   fbAudiences,
+  fbSavedAudiences,
   handleUpdateAdset,
 }: {
   indx: number;
   indx2: number;
   adset: any;
-  fbAudiences: any;
+  fbAudiences: any[];
+  fbSavedAudiences: any[];
   handleUpdateAdset: (indx: number, indx2: number, campaign: any) => void;
 }) => {
+  const [openSavedAudienceSelect, setOpenSavedAudienceSelect] = useState(false);
   const [openAudienceSelect, setOpenAudienceSelect] = useState(false);
   const [openAudienceExclude, setOpenAudienceExclude] = useState(false);
   const [adsetSelect] = useState(adset);
+
+  const [savedAudienceSelected, setSavedAudienceSelected] = useState<any>(null);
 
   const findAudience = (audience: any, fbAudiences: any) => {
     if (!audience) return null;
@@ -54,6 +60,20 @@ export const Adset = ({
       : null,
   );
 
+  const handleSavedAudienceSelect = (currentValue: string) => {
+    const savedAudience = fbSavedAudiences.find((audience: any) => audience.name === currentValue);
+    setSavedAudienceSelected(savedAudience ?? null);
+    setOpenSavedAudienceSelect(false);
+
+    if (savedAudience) {
+      const newAdset = {
+        ...adsetSelect,
+        targeting: savedAudience.targeting,
+      };
+
+      handleUpdateAdset(indx, indx2, newAdset);
+    }
+  };
   const handleAudienceSelect = (currentValue: string) => {
     const audience = fbAudiences.find((audience: any) => audience.name === currentValue);
     setAudienceSelected(audience ?? null);
@@ -134,6 +154,9 @@ export const Adset = ({
 
   useEffectOnce({
     callback: () => {
+      if (savedAudienceSelected == null) {
+        handleSavedAudienceSelect("");
+      }
       if (audienceSelected == null) {
         handleAudienceSelect("");
       }
@@ -166,11 +189,15 @@ export const Adset = ({
             </SelectContent>
           </Select> */}
 
-          <Popover open={openAudienceSelect} onOpenChange={setOpenAudienceSelect}>
+          <ButtonTargetingAdset adset={adset} />
+
+          <Popover open={openSavedAudienceSelect} onOpenChange={setOpenSavedAudienceSelect}>
             <PopoverTrigger asChild>
               <Button variant="outline" role="combobox" className="col-span-1">
                 <div className="w-[200px] truncate">
-                  {audienceSelected ? `${audienceSelected.name}` : "Select audience..."}
+                  {savedAudienceSelected
+                    ? `${savedAudienceSelected.name}`
+                    : "Choose saved audience"}
                 </div>
                 <ChevronsUpDown className="opacity-50" />
               </Button>
@@ -183,23 +210,23 @@ export const Adset = ({
               <Command>
                 <CommandInput style={{ pointerEvents: "auto" }} placeholder="Search audience..." />
                 <CommandList>
-                  <CommandEmpty>No audience found.</CommandEmpty>
+                  <CommandEmpty>No saved audience found.</CommandEmpty>
 
                   <CommandGroup>
-                    <CommandItem value={""} onSelect={handleAudienceSelect}>
-                      Select no audience
+                    <CommandItem value={""} onSelect={handleSavedAudienceSelect}>
+                      Select no saved audience
                     </CommandItem>
-                    {fbAudiences.map((audience: any) => (
+                    {fbSavedAudiences.map((audience: any) => (
                       <CommandItem
                         key={audience.id}
                         value={audience.name}
-                        onSelect={handleAudienceSelect}
+                        onSelect={handleSavedAudienceSelect}
                       >
                         {audience.name}
                         <Check
                           className={cn(
                             "ml-auto",
-                            audienceSelected?.id === audience.id ? "opacity-100" : "opacity-0",
+                            savedAudienceSelected?.id === audience.id ? "opacity-100" : "opacity-0",
                           )}
                         />
                       </CommandItem>
@@ -210,48 +237,104 @@ export const Adset = ({
             </PopoverContent>
           </Popover>
 
-          <Popover open={openAudienceExclude} onOpenChange={setOpenAudienceExclude}>
-            <PopoverTrigger asChild>
-              <Button variant="outline" role="combobox" className="col-span-1">
-                <div className="w-[200px] truncate">
-                  {audienceExcluded ? `Excluded: ${audienceExcluded.name}` : "Exclude audience..."}
-                </div>
-                <ChevronsUpDown className="opacity-50" />
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent
-              onOpenAutoFocus={(e) => e.preventDefault()}
-              className="p-0"
-              style={{ pointerEvents: "auto" }}
-            >
-              <Command>
-                <CommandInput style={{ pointerEvents: "auto" }} placeholder="Search audience..." />
-                <CommandList>
-                  <CommandEmpty>No audience found.</CommandEmpty>
-                  <CommandGroup>
-                    <CommandItem value={""} onSelect={handleAudienceExclude}>
-                      Select no audience
-                    </CommandItem>
-                    {fbAudiences.map((audience: any) => (
-                      <CommandItem
-                        key={audience.id}
-                        value={audience.name}
-                        onSelect={handleAudienceExclude}
-                      >
-                        {audience.name}
-                        <Check
-                          className={cn(
-                            "ml-auto",
-                            audienceExcluded?.id === audience.id ? "opacity-100" : "opacity-0",
-                          )}
-                        />
+          {false && (
+            <Popover open={openAudienceSelect} onOpenChange={setOpenAudienceSelect}>
+              <PopoverTrigger asChild>
+                <Button variant="outline" role="combobox" className="col-span-1">
+                  <div className="w-[200px] truncate">
+                    {audienceSelected ? `${audienceSelected.name}` : "Select audience..."}
+                  </div>
+                  <ChevronsUpDown className="opacity-50" />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent
+                onOpenAutoFocus={(e) => e.preventDefault()}
+                className="p-0"
+                style={{ pointerEvents: "auto" }}
+              >
+                <Command>
+                  <CommandInput
+                    style={{ pointerEvents: "auto" }}
+                    placeholder="Search audience..."
+                  />
+                  <CommandList>
+                    <CommandEmpty>No audience found.</CommandEmpty>
+
+                    <CommandGroup>
+                      <CommandItem value={""} onSelect={handleAudienceSelect}>
+                        Select no audience
                       </CommandItem>
-                    ))}
-                  </CommandGroup>
-                </CommandList>
-              </Command>
-            </PopoverContent>
-          </Popover>
+                      {fbAudiences.map((audience: any) => (
+                        <CommandItem
+                          key={audience.id}
+                          value={audience.name}
+                          onSelect={handleAudienceSelect}
+                        >
+                          {audience.name}
+                          <Check
+                            className={cn(
+                              "ml-auto",
+                              audienceSelected?.id === audience.id ? "opacity-100" : "opacity-0",
+                            )}
+                          />
+                        </CommandItem>
+                      ))}
+                    </CommandGroup>
+                  </CommandList>
+                </Command>
+              </PopoverContent>
+            </Popover>
+          )}
+
+          {false && (
+            <Popover open={openAudienceExclude} onOpenChange={setOpenAudienceExclude}>
+              <PopoverTrigger asChild>
+                <Button variant="outline" role="combobox" className="col-span-1">
+                  <div className="w-[200px] truncate">
+                    {audienceExcluded
+                      ? `Excluded: ${audienceExcluded.name}`
+                      : "Exclude audience..."}
+                  </div>
+                  <ChevronsUpDown className="opacity-50" />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent
+                onOpenAutoFocus={(e) => e.preventDefault()}
+                className="p-0"
+                style={{ pointerEvents: "auto" }}
+              >
+                <Command>
+                  <CommandInput
+                    style={{ pointerEvents: "auto" }}
+                    placeholder="Search audience..."
+                  />
+                  <CommandList>
+                    <CommandEmpty>No audience found.</CommandEmpty>
+                    <CommandGroup>
+                      <CommandItem value={""} onSelect={handleAudienceExclude}>
+                        Select no audience
+                      </CommandItem>
+                      {fbAudiences.map((audience: any) => (
+                        <CommandItem
+                          key={audience.id}
+                          value={audience.name}
+                          onSelect={handleAudienceExclude}
+                        >
+                          {audience.name}
+                          <Check
+                            className={cn(
+                              "ml-auto",
+                              audienceExcluded?.id === audience.id ? "opacity-100" : "opacity-0",
+                            )}
+                          />
+                        </CommandItem>
+                      ))}
+                    </CommandGroup>
+                  </CommandList>
+                </Command>
+              </PopoverContent>
+            </Popover>
+          )}
 
           <ButtonUpdateAdset adset={adsetSelect} handleData={handleData} />
           {/* <Button variant="ghost" size="sm">
