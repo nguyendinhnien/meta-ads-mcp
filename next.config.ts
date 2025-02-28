@@ -26,9 +26,9 @@ const nextConfig: NextConfig = {
     remotePatterns: [
       {
         protocol: "https",
-        hostname: "s3.amazonaws.com",
+        hostname: "zps-datalog-ua-booster.s3.ap-southeast-1.amazonaws.com",
         port: "",
-        pathname: "/my-bucket/**",
+        pathname: "/**",
       },
     ],
   },
