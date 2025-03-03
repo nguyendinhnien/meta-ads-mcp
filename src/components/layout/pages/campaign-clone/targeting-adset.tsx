@@ -20,7 +20,7 @@ export const ButtonTargetingAdset = ({ adset }: { adset: any }) => {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="ghost">
+        <Button variant="ghost" size="sm">
           <CrosshairIcon />
         </Button>
       </DialogTrigger>

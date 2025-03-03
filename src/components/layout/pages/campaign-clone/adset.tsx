@@ -37,28 +37,9 @@ export const Adset = ({
   handleUpdateAdset: (indx: number, indx2: number, campaign: any) => void;
 }) => {
   const [openSavedAudienceSelect, setOpenSavedAudienceSelect] = useState(false);
-  const [openAudienceSelect, setOpenAudienceSelect] = useState(false);
-  const [openAudienceExclude, setOpenAudienceExclude] = useState(false);
   const [adsetSelect] = useState(adset);
 
   const [savedAudienceSelected, setSavedAudienceSelected] = useState<any>(null);
-
-  const findAudience = (audience: any, fbAudiences: any) => {
-    if (!audience) return null;
-    return fbAudiences.find((aud: any) => aud.id === audience.id);
-  };
-
-  const [audienceSelected, setAudienceSelected] = useState(
-    adset?.targeting?.custom_audiences
-      ? findAudience(adset?.targeting?.custom_audiences[0], fbAudiences)
-      : null,
-  );
-
-  const [audienceExcluded, setAudienceExcluded] = useState(
-    adset?.targeting?.excluded_custom_audiences
-      ? findAudience(adset?.targeting?.excluded_custom_audiences[0], fbAudiences)
-      : null,
-  );
 
   const handleSavedAudienceSelect = (currentValue: string) => {
     const savedAudience = fbSavedAudiences.find((audience: any) => audience.name === currentValue);
@@ -71,81 +52,10 @@ export const Adset = ({
         targeting: savedAudience.targeting,
       };
 
+      console.log(newAdset);
+
       handleUpdateAdset(indx, indx2, newAdset);
     }
-  };
-  const handleAudienceSelect = (currentValue: string) => {
-    const audience = fbAudiences.find((audience: any) => audience.name === currentValue);
-    setAudienceSelected(audience ?? null);
-    setOpenAudienceSelect(false);
-
-    /* const newAdset = {
-      ...adsetSelect,
-      targeting: {
-        ...adsetSelect.targeting,
-        ...(audience ? { custom_audiences: [{
-          id: audience.id,
-          name: audience.name,
-        }] }: {custom_audiences: []}),
-      },
-    }; */
-
-    const newAdset = updateAudience(audience?.name, audienceExcluded?.name);
-
-    handleUpdateAdset(indx, indx2, newAdset);
-  };
-  const handleAudienceExclude = (currentValue: string) => {
-    const audience = fbAudiences.find((audience: any) => audience.name === currentValue);
-    setAudienceExcluded(audience ?? null);
-    setOpenAudienceExclude(false);
-
-    /* const newAdset = {
-      ...adsetSelect,
-      targeting: {
-        ...adsetSelect.targeting,
-        ...(audience ? { excluded_custom_audiences: [{
-          id: audience.id,
-          name: audience.name,
-        }] }: {excluded_custom_audiences: []}),
-      },
-    }; */
-    const newAdset = updateAudience(audienceSelected?.name, audience?.name);
-
-    handleUpdateAdset(indx, indx2, newAdset);
-  };
-
-  const updateAudience = (audienceSelected: string, audienceExcluded: string) => {
-    const audience1 = fbAudiences.find((audience: any) => audience.name === audienceSelected);
-    const audience2 = fbAudiences.find((audience: any) => audience.name === audienceExcluded);
-
-    const newAdset = {
-      ...adsetSelect,
-      targeting: {
-        ...adsetSelect.targeting,
-        ...(audience2
-          ? {
-              custom_audiences: [
-                {
-                  id: audience2.id,
-                  name: audience2.name,
-                },
-              ],
-            }
-          : { custom_audiences: [] }),
-        ...(audience1
-          ? {
-              excluded_custom_audiences: [
-                {
-                  id: audience1.id,
-                  name: audience1.name,
-                },
-              ],
-            }
-          : { excluded_custom_audiences: [] }),
-      },
-    };
-
-    return newAdset;
   };
 
   const handleData = (adset: any) => {
@@ -157,14 +67,10 @@ export const Adset = ({
       if (savedAudienceSelected == null) {
         handleSavedAudienceSelect("");
       }
-      if (audienceSelected == null) {
-        handleAudienceSelect("");
-      }
-      if (audienceExcluded == null) {
-        handleAudienceExclude("");
-      }
     },
   });
+
+  const targetingData = adset.targeting;
 
   return (
     <div className="mt-4 mb-4">
@@ -189,15 +95,13 @@ export const Adset = ({
             </SelectContent>
           </Select> */}
 
-          <ButtonTargetingAdset adset={adset} />
-
           <Popover open={openSavedAudienceSelect} onOpenChange={setOpenSavedAudienceSelect}>
             <PopoverTrigger asChild>
               <Button variant="outline" role="combobox" className="col-span-1">
                 <div className="w-[200px] truncate">
                   {savedAudienceSelected
                     ? `${savedAudienceSelected.name}`
-                    : "Choose saved audience"}
+                    : "Change saved audience"}
                 </div>
                 <ChevronsUpDown className="opacity-50" />
               </Button>
@@ -237,105 +141,6 @@ export const Adset = ({
             </PopoverContent>
           </Popover>
 
-          {false && (
-            <Popover open={openAudienceSelect} onOpenChange={setOpenAudienceSelect}>
-              <PopoverTrigger asChild>
-                <Button variant="outline" role="combobox" className="col-span-1">
-                  <div className="w-[200px] truncate">
-                    {audienceSelected ? `${audienceSelected.name}` : "Select audience..."}
-                  </div>
-                  <ChevronsUpDown className="opacity-50" />
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent
-                onOpenAutoFocus={(e) => e.preventDefault()}
-                className="p-0"
-                style={{ pointerEvents: "auto" }}
-              >
-                <Command>
-                  <CommandInput
-                    style={{ pointerEvents: "auto" }}
-                    placeholder="Search audience..."
-                  />
-                  <CommandList>
-                    <CommandEmpty>No audience found.</CommandEmpty>
-
-                    <CommandGroup>
-                      <CommandItem value={""} onSelect={handleAudienceSelect}>
-                        Select no audience
-                      </CommandItem>
-                      {fbAudiences.map((audience: any) => (
-                        <CommandItem
-                          key={audience.id}
-                          value={audience.name}
-                          onSelect={handleAudienceSelect}
-                        >
-                          {audience.name}
-                          <Check
-                            className={cn(
-                              "ml-auto",
-                              audienceSelected?.id === audience.id ? "opacity-100" : "opacity-0",
-                            )}
-                          />
-                        </CommandItem>
-                      ))}
-                    </CommandGroup>
-                  </CommandList>
-                </Command>
-              </PopoverContent>
-            </Popover>
-          )}
-
-          {false && (
-            <Popover open={openAudienceExclude} onOpenChange={setOpenAudienceExclude}>
-              <PopoverTrigger asChild>
-                <Button variant="outline" role="combobox" className="col-span-1">
-                  <div className="w-[200px] truncate">
-                    {audienceExcluded
-                      ? `Excluded: ${audienceExcluded.name}`
-                      : "Exclude audience..."}
-                  </div>
-                  <ChevronsUpDown className="opacity-50" />
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent
-                onOpenAutoFocus={(e) => e.preventDefault()}
-                className="p-0"
-                style={{ pointerEvents: "auto" }}
-              >
-                <Command>
-                  <CommandInput
-                    style={{ pointerEvents: "auto" }}
-                    placeholder="Search audience..."
-                  />
-                  <CommandList>
-                    <CommandEmpty>No audience found.</CommandEmpty>
-                    <CommandGroup>
-                      <CommandItem value={""} onSelect={handleAudienceExclude}>
-                        Select no audience
-                      </CommandItem>
-                      {fbAudiences.map((audience: any) => (
-                        <CommandItem
-                          key={audience.id}
-                          value={audience.name}
-                          onSelect={handleAudienceExclude}
-                        >
-                          {audience.name}
-                          <Check
-                            className={cn(
-                              "ml-auto",
-                              audienceExcluded?.id === audience.id ? "opacity-100" : "opacity-0",
-                            )}
-                          />
-                        </CommandItem>
-                      ))}
-                    </CommandGroup>
-                  </CommandList>
-                </Command>
-              </PopoverContent>
-            </Popover>
-          )}
-
           <ButtonUpdateAdset adset={adsetSelect} handleData={handleData} />
           {/* <Button variant="ghost" size="sm">
             <ChevronDown className="w-4 h-4" />
@@ -343,10 +148,47 @@ export const Adset = ({
         </div>
       </div>
 
-      <div className="ms-3 flex flex-wrap gap-2 pt-2">
-        {adset.ads.map((ad: any, index: number) => (
-          <Ad ad={ad} key={`ad-${index}`}></Ad>
-        ))}
+      <div className="flex items-start justify-between gap-2">
+        <div className="ms-3 flex flex-wrap gap-2 pt-2">
+          {adset.ads.map((ad: any, index: number) => (
+            <Ad ad={ad} key={`ad-${index}`}></Ad>
+          ))}
+        </div>
+        <div className="relative mt-1 w-[300px] rounded border p-2">
+          <div className="flex flex-col items-start">
+            {targetingData?.custom_audiences && (
+              <small className="text-gray-500">{targetingData?.custom_audiences[0].name}</small>
+            )}
+            {targetingData?.flexible_spec?.[0]?.interests && (
+              <small className="text-gray-500">
+                Interests:{" "}
+                {targetingData.flexible_spec[0].interests
+                  .map((interest: { name: string }) => interest.name)
+                  .join(", ")}
+              </small>
+            )}
+            <small className="text-gray-500">
+              Age: {`${targetingData?.age_min}-${targetingData?.age_max}`}. Genders:{" "}
+              {targetingData?.genders
+                ?.map((gender: number) => {
+                  switch (gender) {
+                    case 1:
+                      return "Male";
+                    case 2:
+                      return "Female";
+                    case 0:
+                      return "All";
+                    default:
+                      return "";
+                  }
+                })
+                .join(", ") || "All"}
+            </small>
+          </div>
+          <div className="absolute top-0 right-0 z-50 rounded bg-white/70">
+            <ButtonTargetingAdset adset={adset} />
+          </div>
+        </div>
       </div>
       <Separator className="mt-4" />
     </div>

@@ -101,7 +101,7 @@ export const ListCampaigns = () => {
 
   return (
     <div className="bg-muted/30 mx-4 mb-4 flex min-h-[100vh] flex-1 flex-row gap-4 rounded-xl p-2 md:min-h-min">
-      <div className="relative w-full rounded-xl bg-white p-4 shadow-md">
+      <div className="light:bg-white relative w-full rounded-xl p-4 shadow-md">
         {/* Make overlay loading */}
         {/* <div className="absolute top-0 left-0 z-50 w-full h-full bg-white bg-opacity-90">
           <div className="p-10 text-center ">Loading...</div>
