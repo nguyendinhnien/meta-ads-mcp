@@ -108,6 +108,7 @@ export type AssetConfig = {
   assetName: string;
   assetType: string;
   filePath: string;
+  imageSize: string;
   isActive: boolean;
   createdAt: number;
   updatedAt: number;

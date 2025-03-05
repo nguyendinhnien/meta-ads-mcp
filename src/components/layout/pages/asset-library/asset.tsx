@@ -89,11 +89,11 @@ export function AssetComponent({
           <ContextMenuItem>Remove</ContextMenuItem>
         </ContextMenuContent>
       </ContextMenu>
-      <div className="mt-2 text-sm">
-        <h3 className="truncate leading-none font-medium">{asset.assetName}</h3>
-        <p className="mt-1">
+      <div className="mt-2 text-center text-sm">
+        <h3 className="truncate leading-none font-medium">{asset.imageSize}</h3>
+        {/* <p className="mt-1">
           <Badge variant="outline">pusoy</Badge>
-        </p>
+        </p> */}
       </div>
     </div>
   );

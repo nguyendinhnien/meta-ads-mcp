@@ -156,6 +156,7 @@ export const formatAsset = (data: any) => {
     assetName: data.asset_name,
     assetType: data.asset_type,
     filePath: data.file_path,
+    imageSize: data.image_size,
     isActive: data.is_active,
     createdAt: data.created_at,
     updatedAt: data.updated_at,

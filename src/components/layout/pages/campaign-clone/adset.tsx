@@ -185,7 +185,7 @@ export const Adset = ({
                 .join(", ") || "All"}
             </small>
           </div>
-          <div className="absolute top-0 right-0 z-50 rounded bg-white/70">
+          <div className="light:bg-white/70 absolute top-0 right-0 z-50 rounded">
             <ButtonTargetingAdset adset={adset} />
           </div>
         </div>

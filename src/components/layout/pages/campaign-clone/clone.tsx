@@ -197,7 +197,7 @@ export const Clone = ({
         <Card className="md:col-span-1">
           <CardContent className="pt-6">
             <h2 className="mb-2 text-lg font-semibold">Original Campaign</h2>
-            <div className="text-blue-600">{fbCampaign.name}</div>
+            <div className="light:text-blue-600">{fbCampaign.name}</div>
             <div className="mt-4 flex gap-2">
               {/* <Button variant="outline" size="sm">
                 Truco ?
@@ -333,7 +333,7 @@ export const Clone = ({
         {/* Clone Cards */}
         {cloneCampaigns.map((camp: any, indx: number) => (
           <Card key={`camp-${indx}`} className="relative mb-4">
-            <CardHeader className="flex flex-row items-center justify-between rounded-t-xl bg-sky-50 pb-3">
+            <CardHeader className="light:bg-sky-50 flex flex-row items-center justify-between rounded-t-xl pb-3">
               <div className="flex flex-col">
                 <h3 className="font-bold">{camp.name}</h3>
                 <small className="flex flex-row gap-2">
@@ -400,7 +400,7 @@ export const Clone = ({
 
             <Dialog open={openCopyDialog} onOpenChange={setOpenCopyDialog}>
               <DialogTrigger asChild>
-                <Button className="bg-blue-700 text-white">Copy now</Button>
+                <Button className="light:bg-blue-700">Copy now</Button>
               </DialogTrigger>
               <DialogContent>
                 <DialogHeader>
