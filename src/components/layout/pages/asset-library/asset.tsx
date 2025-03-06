@@ -1,6 +1,4 @@
-import { PlusCircle } from "lucide-react";
-import Image from "next/image";
-
+"use client";
 import {
   ContextMenu,
   ContextMenuContent,
@@ -11,9 +9,13 @@ import {
   ContextMenuSubTrigger,
   ContextMenuTrigger,
 } from "@/components/ui/context-menu";
+
 import { Badge } from "@/components/ui/badge";
+import { PlusCircle } from "lucide-react";
 import { AssetConfig } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { useState } from "react";
+import Image from "next/image";
 
 interface AssetComponentProps extends React.HTMLAttributes<HTMLDivElement> {
   asset: AssetConfig;
@@ -21,6 +23,10 @@ interface AssetComponentProps extends React.HTMLAttributes<HTMLDivElement> {
   tags: string[];
   width?: number;
   height?: number;
+  handleOpenEditCreativeModal: (
+    e: React.MouseEvent<HTMLAnchorElement, MouseEvent>,
+    asset: AssetConfig,
+  ) => void;
 }
 
 export function AssetComponent({
@@ -30,14 +36,24 @@ export function AssetComponent({
   height,
   className,
   tags,
+  handleOpenEditCreativeModal,
   ...props
 }: AssetComponentProps) {
+  /* const handleOpenEditCreativeModal = (
+    e: React.MouseEvent<HTMLAnchorElement, MouseEvent>,
+    asset: AssetConfig,
+  ) => {
+    e.preventDefault();
+    console.log("asset", asset);
+  };
+ */
   return (
-    <div className={cn("space-y-3", className)} {...props}>
+    <div className={cn("h-full space-y-3", className)} {...props}>
       <ContextMenu>
         <ContextMenuTrigger>
           <div className="overflow-hidden rounded-lg border border-gray-300">
-            <a className="shrink-0" href={asset.filePath} data-fancybox="gallery">
+            {/* <a className="shrink-0" href={asset.filePath} data-fancybox="gallery"></a> */}
+            <a className="shrink-0" href="#" onClick={(e) => handleOpenEditCreativeModal(e, asset)}>
               {asset.assetType == "image" ? (
                 <Image
                   src={asset.filePath}
@@ -89,11 +105,11 @@ export function AssetComponent({
           <ContextMenuItem>Remove</ContextMenuItem>
         </ContextMenuContent>
       </ContextMenu>
-      <div className="mt-2 text-center text-sm">
+      <div className="mt-2 flex items-center justify-between gap-2 text-sm">
         <h3 className="truncate leading-none font-medium">{asset.imageSize}</h3>
-        {/* <p className="mt-1">
+        <p className="mt-1">
           <Badge variant="outline">pusoy</Badge>
-        </p> */}
+        </p>
       </div>
     </div>
   );

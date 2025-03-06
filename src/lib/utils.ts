@@ -8,6 +8,7 @@ import {
   QueueConfig,
   AssetConfig,
   FileAssetConfig,
+  PlacementConfig,
   WorkspaceConfig,
   PageConfig,
 } from "@/lib/types";
@@ -160,10 +161,28 @@ export const formatAsset = (data: any) => {
     isActive: data.is_active,
     createdAt: data.created_at,
     updatedAt: data.updated_at,
+    creativeTitles: data.creative_titles,
+    creativeBodies: data.creative_bodies,
+    creativeAction: data.creative_action,
+    creativePlacements: data.creative_placements
+      ? data.creative_placements.map(formatPlacement)
+      : [],
   };
 
   return obj as AssetConfig;
 };
+export const formatPlacement = (data: any) => {
+  const obj = {
+    fileCode: data.file_code,
+    filePath: data.file_path,
+    imageSize: data.image_size,
+    fileType: data.file_type,
+    placement: data.placement,
+  };
+
+  return obj as PlacementConfig;
+};
+
 export const formatWorkspace = (data: any) => {
   const obj = {
     workspaceCode: data.workspace_code,

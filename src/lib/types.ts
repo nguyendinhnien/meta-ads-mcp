@@ -112,6 +112,17 @@ export type AssetConfig = {
   isActive: boolean;
   createdAt: number;
   updatedAt: number;
+  creativeTitles: string[];
+  creativeBodies: string[];
+  creativePlacements: PlacementConfig[];
+  creativeAction: string;
+};
+export type PlacementConfig = {
+  fileCode: string;
+  filePath: string;
+  imageSize: string;
+  fileType: string;
+  placement: string;
 };
 
 export type WorkspaceConfig = {
