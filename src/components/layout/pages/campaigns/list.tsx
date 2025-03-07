@@ -24,13 +24,19 @@ import { CopyIcon, ExternalLinkIcon } from "lucide-react";
 import { useRouter } from "next/navigation"; // For Client
 
 import { useApiCampaign } from "@/lib/hooks/use-api-campaign";
-import { CampaignConfig } from "@/lib/types";
+import { CampaignConfig, TagConfig } from "@/lib/types";
+import { useApiTag } from "@/lib/hooks/use-api-tag";
 
 export const ListCampaigns = () => {
   const { keys } = useKeys();
   const router = useRouter();
 
-  const { isLoading, isError, getListCampaigns } = useApiCampaign();
+  const {
+    isLoading: isLoadingCampaign,
+    isError: isErrorCampaign,
+    getListCampaigns,
+  } = useApiCampaign();
+  const { isLoading: isLoadingTag, isError: isErrorTag, getListTags } = useApiTag();
 
   const searchParams = useSearchParams();
   const params = new URLSearchParams(searchParams.toString());
@@ -43,6 +49,7 @@ export const ListCampaigns = () => {
   const to = params.get("to") ?? "";
   const userInfo = keys.userInfo;
 
+  const [tags, setTags] = useState<TagConfig[]>([]);
   const [campaigns, setCampaigns] = useState<CampaignConfig[]>([]);
   const [totalPages, setTotalPages] = useState<number>(0);
 
@@ -65,7 +72,7 @@ export const ListCampaigns = () => {
     if (!userInfo || !adId || !workspaceCode) return;
 
     const fetchCampaigns = async () => {
-      const responseData = await getListCampaigns({ adId, page, search, from, to });
+      const responseData = await getListCampaigns({ workspaceCode, adId, page, search, from, to });
       const campaigns = responseData?.campaigns ?? [];
       const totalPages = responseData?.totalPages ?? 0;
 
@@ -77,6 +84,14 @@ export const ListCampaigns = () => {
       setTotalPages(totalPages);
     };
     fetchCampaigns();
+
+    const fetchTags = async () => {
+      const responseData = await getListTags({ workspaceCode });
+      const tags = responseData?.tags ?? [];
+
+      setTags(tags);
+    };
+    fetchTags();
 
     // Collection logs
     collectLog({
@@ -121,7 +136,7 @@ export const ListCampaigns = () => {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {isError && (
+            {isErrorCampaign && (
               <TableRow>
                 <TableCell colSpan={5} className="p-10 text-center">
                   Error fetching data
@@ -136,7 +151,7 @@ export const ListCampaigns = () => {
               </TableRow>
             )} */}
 
-            {!isLoading && campaigns.length == 0 && (
+            {!isLoadingCampaign && campaigns.length == 0 && (
               <TableRow>
                 <TableCell colSpan={5} className="p-10 text-center">
                   No data found

@@ -3,10 +3,12 @@
 ```bash
 npm install
 
-npx shadcn@latest add calendar popover
+npx shadcn@latest add dropdown-menu
 npx shadcn@latest add "https://magicui.design/r/rainbow-button"
 
 npx shadcn@canary add
+
+npm i lucide-react@0.477.0
 
 
 

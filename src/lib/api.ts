@@ -104,12 +104,14 @@ export async function getGeneralDataApi() {
 }
 
 export async function getListCampaignsByIdApi({
+  workspaceCode,
   adId,
   page,
   search,
   from,
   to,
 }: {
+  workspaceCode: string;
   adId: string;
   page: number;
   search: string;
@@ -120,10 +122,36 @@ export async function getListCampaignsByIdApi({
 
   const fields = {
     ad_account_id: adId,
+    workspace_code: workspaceCode,
     page,
     search,
     from,
     to,
+  };
+  const query = qs.stringify(fields);
+
+  try {
+    const response = await axiosInstance.get(`${url}?${query}`, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("getListCampaignsByIdApi Error:", error);
+    throw error;
+  }
+}
+
+export async function getListTagsByIdApi({ workspaceCode }: { workspaceCode: string }) {
+  const url = generateBaseApiUrl() + `/v1/tag/${workspaceCode}`;
+
+  const fields = {
+    order_by: "tag",
+    order_type: "asc",
   };
   const query = qs.stringify(fields);
 

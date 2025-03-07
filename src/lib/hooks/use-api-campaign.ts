@@ -18,12 +18,14 @@ export const useApiCampaign = () => {
   const [isError, setIsError] = useState(false);
 
   const getListCampaigns = async ({
+    workspaceCode,
     adId,
     page,
     search,
     from,
     to,
   }: {
+    workspaceCode: string;
     adId: string;
     page: number;
     search: string;
@@ -32,7 +34,14 @@ export const useApiCampaign = () => {
   }) => {
     setIsLoading(true);
     try {
-      const response = await getListCampaignsByIdApi({ adId, page, search, from, to });
+      const response = await getListCampaignsByIdApi({
+        workspaceCode,
+        adId,
+        page,
+        search,
+        from,
+        to,
+      });
       if (response.result != "success") {
         throw new Error(response.errorMessage);
       }

@@ -27,22 +27,24 @@ import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "@/components/ui
 import { Fancybox } from "@fancyapps/ui";
 
 import { EditCreative } from "./edit-creative";
+import { CreateTag } from "./create-tag";
 import { AssetComponent } from "./asset";
 
 import { useApiAsset } from "@/lib/hooks/use-api-asset";
-import { AssetConfig } from "@/lib/types";
+import { useApiTag } from "@/lib/hooks/use-api-tag";
+
+import { AssetConfig, TagConfig } from "@/lib/types";
 import { toast } from "sonner";
 
 Fancybox.bind('[data-fancybox="gallery"]', {
   // Your custom options
 });
 
-const tags = ["Pusoy", "Poker"];
-
 export const GalleryAsset = () => {
   const { keys } = useKeys();
 
   const { isLoading, isError, getListAssets, updateAsset, removeAsset } = useApiAsset();
+  const { isLoading: isLoadingTag, isError: isErrorTag, getListTags } = useApiTag();
 
   const searchParams = useSearchParams();
   const params = new URLSearchParams(searchParams.toString());
@@ -56,12 +58,15 @@ export const GalleryAsset = () => {
   const rand = params.get("rand") ?? "";
   const userInfo = keys.userInfo;
 
+  const [tags, setTags] = useState<TagConfig[]>([]);
   const [listAsset, setListAsset] = useState<AssetConfig[]>([]);
   const [totalPages, setTotalPages] = useState<number>(0);
   const [openInfo, setOpenInfo] = useState<boolean>(false);
   const [openEditCreative, setOpenEditCreative] = useState<boolean>(false);
+  const [openCreateTag, setOpenCreateTag] = useState<boolean>(false);
 
   const [assetsEdit, setAssetsEdit] = useState<AssetConfig[]>([]);
+  const [assetSelect, setAssetSelect] = useState<AssetConfig | null>(null);
 
   const [infoMessage] = useState<string>("");
 
@@ -72,7 +77,15 @@ export const GalleryAsset = () => {
 
     setListAsset(listAsset);
     setTotalPages(totalPages);
-  }, [workspaceCode, page, search, from, to, status, getListAssets]);
+
+    const fetchTags = async () => {
+      const responseData = await getListTags({ workspaceCode });
+      const tags = responseData?.tags ?? [];
+
+      setTags(tags);
+    };
+    fetchTags();
+  }, [workspaceCode, page, search, from, to, status, getListAssets, getListTags]);
 
   useEffect(() => {
     if (!userInfo) return;
@@ -110,6 +123,16 @@ export const GalleryAsset = () => {
   const handleRemove = async (asset: AssetConfig) => {
     await removeAsset(asset);
     fetchList(); // updated to directly call fetchList after removal
+  };
+  const handleApplyTag = async (asset: AssetConfig, tag: TagConfig) => {
+    console.log(asset, tag);
+    // await linkAssetTag(asset, tag);
+    // fetchList(); // updated to directly call fetchList after removal
+  };
+
+  const handleOpenCreateTagModal = (asset: AssetConfig) => {
+    setOpenCreateTag(true);
+    setAssetSelect(asset);
   };
 
   const handleSaveAsset = async (assets: AssetConfig[]) => {
@@ -182,6 +205,8 @@ export const GalleryAsset = () => {
                     height={150}
                     handleOpenEditCreativeModal={handleOpenEditCreativeModal}
                     handleRemove={handleRemove}
+                    handleApplyTag={handleApplyTag}
+                    handleOpenCreateTagModal={handleOpenCreateTagModal}
                   />
                 ))}
             </div>
@@ -230,6 +255,12 @@ export const GalleryAsset = () => {
         setOpenEditCreative={setOpenEditCreative}
         assetsEdit={assetsEdit}
         handleSave={handleSaveAsset}
+      />
+      <CreateTag
+        openCreateTag={openCreateTag}
+        setOpenCreateTag={setOpenCreateTag}
+        assetSelect={assetSelect}
+        handleSave={handleApplyTag}
       />
     </>
   );

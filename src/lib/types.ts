@@ -67,6 +67,12 @@ export type PageConfig = {
   name: string;
   url: string;
 };
+export type TagConfig = {
+  tag: string;
+  totalAssets: number;
+  totalCampaigns: number;
+  color: string;
+};
 export type CountryConfig = {
   code: string;
   name: string;

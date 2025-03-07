@@ -11,6 +11,7 @@ import {
   PlacementConfig,
   WorkspaceConfig,
   PageConfig,
+  TagConfig,
 } from "@/lib/types";
 import axiosInstance from "@/lib/axios-instance";
 import { clsx, type ClassValue } from "clsx";
@@ -104,6 +105,16 @@ export const formatCampaign = (data: any) => {
   };
 
   return obj as CampaignConfig;
+};
+export const formatTag = (data: any) => {
+  const obj = {
+    tag: data.tag,
+    totalAssets: data.total_assets,
+    totalCampaigns: data.total_campaigns,
+    color: data.color,
+  };
+
+  return obj as TagConfig;
 };
 export const formatQueue = (data: any) => {
   if (!data.id_queue) {

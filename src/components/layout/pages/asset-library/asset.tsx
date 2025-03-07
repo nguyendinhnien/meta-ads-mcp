@@ -10,17 +10,42 @@ import {
   ContextMenuTrigger,
 } from "@/components/ui/context-menu";
 
+import { AssetConfig, TagConfig } from "@/lib/types";
 import { Badge } from "@/components/ui/badge";
 import { PlusCircle } from "lucide-react";
-import { AssetConfig } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { useState } from "react";
 import Image from "next/image";
 
+import { Calendar, MoreHorizontal, Tags, Trash, User } from "lucide-react";
+
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuShortcut,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
+import { Button } from "@/components/ui/button";
+
 interface AssetComponentProps extends React.HTMLAttributes<HTMLDivElement> {
   asset: AssetConfig;
   aspectRatio?: "portrait" | "square";
-  tags: string[];
+  tags: TagConfig[];
   width?: number;
   height?: number;
   handleOpenEditCreativeModal: (
@@ -28,6 +53,8 @@ interface AssetComponentProps extends React.HTMLAttributes<HTMLDivElement> {
     asset: AssetConfig,
   ) => void;
   handleRemove: (asset: AssetConfig) => void;
+  handleApplyTag: (asset: AssetConfig, tag: TagConfig) => void;
+  handleOpenCreateTagModal: (asset: AssetConfig) => void;
 }
 
 export function AssetComponent({
@@ -39,6 +66,8 @@ export function AssetComponent({
   tags,
   handleOpenEditCreativeModal,
   handleRemove,
+  handleApplyTag,
+  handleOpenCreateTagModal,
   ...props
 }: AssetComponentProps) {
   /* const handleOpenEditCreativeModal = (
@@ -49,73 +78,94 @@ export function AssetComponent({
     console.log("asset", asset);
   };
  */
+  const [label, setLabel] = useState("feature");
+  const [open, setOpen] = useState(false);
+
+  const handleTag = (asset: AssetConfig, tag: TagConfig) => {
+    setOpen(false);
+    handleApplyTag(asset, tag);
+  };
+
   return (
     <div className={cn("h-full space-y-3", className)} {...props}>
-      <ContextMenu>
-        <ContextMenuTrigger>
-          <div className="overflow-hidden rounded-lg border border-gray-300">
-            {/* <a className="shrink-0" href={asset.filePathFull} data-fancybox="gallery"></a> */}
-            <a className="shrink-0" href="#" onClick={(e) => handleOpenEditCreativeModal(e, asset)}>
-              {asset.assetType == "image" ? (
-                <Image
-                  src={asset.filePathFull}
-                  alt={asset.assetName}
-                  width={width}
-                  height={height}
-                  className={cn(
-                    "h-auto w-auto object-cover transition-all hover:scale-105",
-                    aspectRatio === "portrait" ? "aspect-[3/4]" : "aspect-square",
-                  )}
-                />
-              ) : (
-                <div className={`flex h-[170px] w-full items-center justify-center bg-gray-200`}>
-                  <video
-                    controls
-                    className="h-full w-full object-contain"
-                    src={asset?.filePathFull}
-                  ></video>
-                </div>
+      <div className="overflow-hidden rounded-lg border border-gray-300">
+        {/* <a className="shrink-0" href={asset.filePathFull} data-fancybox="gallery"></a> */}
+        <a className="shrink-0" href="#" onClick={(e) => handleOpenEditCreativeModal(e, asset)}>
+          {asset.assetType == "image" ? (
+            <Image
+              src={asset.filePathFull}
+              alt={asset.assetName}
+              width={width}
+              height={height}
+              className={cn(
+                "h-auto w-auto object-cover transition-all hover:scale-105",
+                aspectRatio === "portrait" ? "aspect-[3/4]" : "aspect-square",
               )}
-            </a>
-          </div>
-        </ContextMenuTrigger>
-        <ContextMenuContent className="w-40">
-          <ContextMenuSub>
-            <ContextMenuSubTrigger>Add to Tag</ContextMenuSubTrigger>
-            <ContextMenuSubContent className="w-48">
-              <ContextMenuItem>
-                <PlusCircle className="mr-2 h-4 w-4" />
-                New Tag
-              </ContextMenuItem>
-              <ContextMenuSeparator />
-              {tags.map((tag) => (
-                <ContextMenuItem key={tag}>
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth="2"
-                    className="mr-2 h-4 w-4"
-                    viewBox="0 0 24 24"
-                  >
-                    <path d="M21 15V6M18.5 18a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5ZM12 12H3M16 6H3M12 18H3" />
-                  </svg>
-                  {tag}
-                </ContextMenuItem>
-              ))}
-            </ContextMenuSubContent>
-          </ContextMenuSub>
-          <ContextMenuSeparator />
-          <ContextMenuItem onClick={() => handleRemove(asset)}>Remove</ContextMenuItem>
-        </ContextMenuContent>
-      </ContextMenu>
+            />
+          ) : (
+            <div className={`flex h-[170px] w-full items-center justify-center bg-gray-200`}>
+              <video
+                controls
+                className="h-full w-full object-contain"
+                src={asset?.filePathFull}
+              ></video>
+            </div>
+          )}
+        </a>
+      </div>
+
       <div className="mt-2 flex items-center justify-between gap-2 text-sm">
         <h3 className="truncate leading-none font-medium">{asset.imageSize}</h3>
-        <p className="mt-1">
+        <p>
           <Badge variant="outline">pusoy</Badge>
         </p>
+        <DropdownMenu open={open} onOpenChange={setOpen}>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" size="sm">
+              <MoreHorizontal />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-[200px]">
+            <DropdownMenuLabel>Actions</DropdownMenuLabel>
+            <DropdownMenuGroup>
+              <DropdownMenuItem onClick={() => handleOpenCreateTagModal(asset)}>
+                <Tags />
+                Create+apply tag
+              </DropdownMenuItem>
+              <DropdownMenuSub>
+                <DropdownMenuSubTrigger>
+                  <Tags className="mr-1 w-5" />
+                  Apply tag
+                </DropdownMenuSubTrigger>
+                <DropdownMenuSubContent className="p-0">
+                  <Command>
+                    <CommandInput placeholder="Filter tag..." autoFocus={true} />
+                    <CommandList>
+                      <CommandEmpty>No tag found.</CommandEmpty>
+                      <CommandGroup>
+                        {tags.map((tag) => (
+                          <CommandItem
+                            key={tag.tag}
+                            value={tag.tag}
+                            onSelect={() => handleTag(asset, tag)}
+                          >
+                            {tag.tag}
+                          </CommandItem>
+                        ))}
+                      </CommandGroup>
+                    </CommandList>
+                  </Command>
+                </DropdownMenuSubContent>
+              </DropdownMenuSub>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem className="text-red-600" onClick={() => handleRemove(asset)}>
+                <Trash />
+                Delete
+                {/* <DropdownMenuShortcut>⌘⌫</DropdownMenuShortcut> */}
+              </DropdownMenuItem>
+            </DropdownMenuGroup>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
     </div>
   );
