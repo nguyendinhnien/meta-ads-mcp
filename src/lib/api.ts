@@ -508,6 +508,50 @@ export async function createAssetApi({
     throw error;
   }
 }
+export async function updateAssetApi({
+  workspaceCode,
+  asset,
+}: {
+  workspaceCode: string;
+  asset: any;
+}) {
+  const url = generateBaseApiUrl() + "/v1/assets/" + asset.asset_code;
+  const fields = {
+    ...asset,
+    workspace_code: workspaceCode,
+  };
+
+  try {
+    const response = await axiosInstance.put(url, fields, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("signInApi Error:", error);
+    throw error;
+  }
+}
+export async function removeAssetApi({ asset }: { asset: any }) {
+  const url = generateBaseApiUrl() + "/v1/assets/" + asset.asset_code;
+
+  try {
+    const response = await axiosInstance.delete(url, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("removeAssetApi Error:", error);
+    throw error;
+  }
+}
 export async function createWorkspaceApi({ workspace }: { workspace: any }) {
   const url = generateBaseApiUrl() + "/v1/workspaces/";
   const fields = {
@@ -590,8 +634,8 @@ export async function uploadFileApi({
   cancelToken,
 }: {
   formData: any;
-  onUploadProgress: any;
-  cancelToken: any;
+  onUploadProgress?: any;
+  cancelToken?: any;
 }) {
   const url = generateBaseApiUrl() + "/v1/file/";
 

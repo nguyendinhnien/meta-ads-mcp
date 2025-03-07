@@ -27,6 +27,7 @@ interface AssetComponentProps extends React.HTMLAttributes<HTMLDivElement> {
     e: React.MouseEvent<HTMLAnchorElement, MouseEvent>,
     asset: AssetConfig,
   ) => void;
+  handleRemove: (asset: AssetConfig) => void;
 }
 
 export function AssetComponent({
@@ -37,6 +38,7 @@ export function AssetComponent({
   className,
   tags,
   handleOpenEditCreativeModal,
+  handleRemove,
   ...props
 }: AssetComponentProps) {
   /* const handleOpenEditCreativeModal = (
@@ -52,11 +54,11 @@ export function AssetComponent({
       <ContextMenu>
         <ContextMenuTrigger>
           <div className="overflow-hidden rounded-lg border border-gray-300">
-            {/* <a className="shrink-0" href={asset.filePath} data-fancybox="gallery"></a> */}
+            {/* <a className="shrink-0" href={asset.filePathFull} data-fancybox="gallery"></a> */}
             <a className="shrink-0" href="#" onClick={(e) => handleOpenEditCreativeModal(e, asset)}>
               {asset.assetType == "image" ? (
                 <Image
-                  src={asset.filePath}
+                  src={asset.filePathFull}
                   alt={asset.assetName}
                   width={width}
                   height={height}
@@ -66,8 +68,12 @@ export function AssetComponent({
                   )}
                 />
               ) : (
-                <div className={`flex h-[150px] w-full items-center justify-center bg-gray-200`}>
-                  Video
+                <div className={`flex h-[170px] w-full items-center justify-center bg-gray-200`}>
+                  <video
+                    controls
+                    className="h-full w-full object-contain"
+                    src={asset?.filePathFull}
+                  ></video>
                 </div>
               )}
             </a>
@@ -102,7 +108,7 @@ export function AssetComponent({
             </ContextMenuSubContent>
           </ContextMenuSub>
           <ContextMenuSeparator />
-          <ContextMenuItem>Remove</ContextMenuItem>
+          <ContextMenuItem onClick={() => handleRemove(asset)}>Remove</ContextMenuItem>
         </ContextMenuContent>
       </ContextMenu>
       <div className="mt-2 flex items-center justify-between gap-2 text-sm">

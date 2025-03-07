@@ -146,7 +146,9 @@ export const formatFileAsset = (data: any) => {
     fileCode: data.file_code,
     fileName: data.file_name,
     filePath: data.file_path,
+    filePathFull: data.file_path_full,
     fileType: data.file_type,
+    imageSize: data.image_size,
     createdAt: data.created_at,
   };
   return obj as FileAssetConfig;
@@ -157,6 +159,7 @@ export const formatAsset = (data: any) => {
     assetName: data.asset_name,
     assetType: data.asset_type,
     filePath: data.file_path,
+    filePathFull: data.file_path_full,
     imageSize: data.image_size,
     isActive: data.is_active,
     createdAt: data.created_at,
@@ -175,6 +178,7 @@ export const formatPlacement = (data: any) => {
   const obj = {
     fileCode: data.file_code,
     filePath: data.file_path,
+    filePathFull: data.file_path_full,
     imageSize: data.image_size,
     fileType: data.file_type,
     placement: data.placement,
@@ -567,3 +571,19 @@ const formatNameCampaign = (parts: string[]) => {
 
   return obj as NameCampaignConfig;
 };
+
+// write a function to convert a array or object camelcase to snake_case
+export function convertCamelToSnake(obj: any): any {
+  if (Array.isArray(obj)) {
+    return obj.map((item) => convertCamelToSnake(item));
+  } else if (typeof obj === "object") {
+    const newObj: any = {};
+    for (const key in obj) {
+      const newKey = key.replace(/([A-Z])/g, "_$1").toLowerCase();
+      newObj[newKey] = convertCamelToSnake(obj[key]);
+    }
+    return newObj;
+  } else {
+    return obj;
+  }
+}

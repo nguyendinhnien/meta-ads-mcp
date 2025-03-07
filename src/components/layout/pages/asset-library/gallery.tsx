@@ -10,11 +10,11 @@ import {
 } from "@/components/ui/alert-dialog";
 
 import { Loader2Icon, ImageIcon, CaseSensitiveIcon } from "lucide-react";
+import { useState, useEffect, useCallback } from "react";
 import { useKeys } from "@/providers/keys-provider";
 import { useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { cn, collectLog } from "@/lib/utils";
-import { useState, useEffect } from "react";
 
 import {
   Pagination,
@@ -29,17 +29,9 @@ import { Fancybox } from "@fancyapps/ui";
 import { EditCreative } from "./edit-creative";
 import { AssetComponent } from "./asset";
 
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
 import { useApiAsset } from "@/lib/hooks/use-api-asset";
 import { AssetConfig } from "@/lib/types";
+import { toast } from "sonner";
 
 Fancybox.bind('[data-fancybox="gallery"]', {
   // Your custom options
@@ -50,7 +42,7 @@ const tags = ["Pusoy", "Poker"];
 export const GalleryAsset = () => {
   const { keys } = useKeys();
 
-  const { isLoading, isError, getListAssets } = useApiAsset();
+  const { isLoading, isError, getListAssets, updateAsset, removeAsset } = useApiAsset();
 
   const searchParams = useSearchParams();
   const params = new URLSearchParams(searchParams.toString());
@@ -64,7 +56,7 @@ export const GalleryAsset = () => {
   const rand = params.get("rand") ?? "";
   const userInfo = keys.userInfo;
 
-  const [listAsset, setListAsset] = useState<AssetConfig[] | null>(null);
+  const [listAsset, setListAsset] = useState<AssetConfig[]>([]);
   const [totalPages, setTotalPages] = useState<number>(0);
   const [openInfo, setOpenInfo] = useState<boolean>(false);
   const [openEditCreative, setOpenEditCreative] = useState<boolean>(false);
@@ -73,21 +65,18 @@ export const GalleryAsset = () => {
 
   const [infoMessage] = useState<string>("");
 
+  const fetchList = useCallback(async () => {
+    const responseData = await getListAssets({ workspaceCode, page, search, from, to, status });
+    const listAsset = responseData?.assets ?? [];
+    const totalPages = responseData?.totalPages ?? 0;
+
+    setListAsset(listAsset);
+    setTotalPages(totalPages);
+  }, [workspaceCode, page, search, from, to, status, getListAssets]);
+
   useEffect(() => {
     if (!userInfo) return;
 
-    const fetchList = async () => {
-      const responseData = await getListAssets({ workspaceCode, page, search, from, to, status });
-      const listAsset = responseData?.assets ?? [];
-      const totalPages = responseData?.totalPages ?? 0;
-
-      // sort with active
-      /* listAsset.sort((a: AssetConfig, b: AssetConfig) =>
-        a.isActive === b.isActive ? 0 : a.isActive ? -1 : 1
-      ); */
-      setListAsset(listAsset);
-      setTotalPages(totalPages);
-    };
     fetchList();
 
     // Collection logs
@@ -118,13 +107,39 @@ export const GalleryAsset = () => {
     setOpenEditCreative(true);
     setAssetsEdit([asset]);
   };
+  const handleRemove = async (asset: AssetConfig) => {
+    await removeAsset(asset);
+    fetchList(); // updated to directly call fetchList after removal
+  };
 
   const handleSaveAsset = async (assets: AssetConfig[]) => {
     console.log(assets);
-    // const responseData = await getListAssets({ workspaceCode, page, search, from, to, status });
-    // const listAsset = responseData?.assets ?? [];
-    // setListAsset(listAsset);
-    // setOpenEditCreative(false);
+
+    const updatePromises = assets.map(async (asset) => {
+      const response = await updateAsset(workspaceCode, asset);
+      if (response.result !== "success") {
+        toast.error("Failed to update asset");
+      }
+      return response;
+    });
+    await Promise.all(updatePromises);
+    setOpenEditCreative(false);
+    toast.success("Updated asset(s) successfully");
+
+    // replace asset in list
+    const newAssets = listAsset.map((item) => {
+      const asset = assets.find((a) => a.assetCode === item.assetCode);
+      return asset
+        ? {
+            ...item,
+            creativeAction: asset.creativeAction,
+            creativeTitles: asset.creativeTitles,
+            creativeBodies: asset.creativeBodies,
+            creativePlacements: asset.creativePlacements,
+          }
+        : item;
+    });
+    setListAsset(newAssets);
   };
 
   return (
@@ -166,6 +181,7 @@ export const GalleryAsset = () => {
                     width={150}
                     height={150}
                     handleOpenEditCreativeModal={handleOpenEditCreativeModal}
+                    handleRemove={handleRemove}
                   />
                 ))}
             </div>

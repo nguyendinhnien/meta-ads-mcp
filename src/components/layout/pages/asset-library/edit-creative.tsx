@@ -20,13 +20,15 @@ import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "@/components/ui
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { CaseSensitiveIcon, ImageIcon } from "lucide-react";
+import { useApiUpload } from "@/lib/hooks/use-api-upload";
+import { useState, useEffect, useRef } from "react";
 import { PlusCircle, X, Info } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Crop, Replace } from "lucide-react";
-import { useState, useEffect } from "react";
 import { AssetConfig } from "@/lib/types";
+import { uploadFileApi } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
 interface EditCreativeProps {
@@ -44,6 +46,8 @@ export const EditCreative = ({
 }: EditCreativeProps) => {
   if (!openEditCreative) return null;
 
+  const { isError, isLoading, doUploadFile } = useApiUpload();
+
   const callToActionTypes = [
     { value: "INSTALL_MOBILE_APP", label: "Install now" },
     { value: "LEARN_MORE", label: "Learn more" },
@@ -58,19 +62,32 @@ export const EditCreative = ({
   const creativeTitles = titles.length > 0 ? titles : defaultArray;
   const creativeBodies = bodies.length > 0 ? bodies : defaultArray;
 
-  const creativeAction = assetsEdit[0]?.creativeAction || "INSTALL_MOBILE_APP";
+  const creativeActionDefault = assetsEdit[0]?.creativeAction || "INSTALL_MOBILE_APP";
+  const [creativeAction, setCreativeAction] = useState(creativeActionDefault);
 
   const [primaryTexts, setPrimaryTexts] = useState(creativeBodies);
   const [headlines, setHeadlines] = useState(creativeTitles);
   const [openSection, setOpenSection] = useState(1);
   const [assets, setAssets] = useState(assetsEdit);
 
+  const [assetEditing, setAssetEditing] = useState<AssetConfig | null>(null);
+  const [placement, setPlacement] = useState<string>("");
+
+  // Call to action
+  const handleChangeCallToAction = (value: string) => {
+    setCreativeAction(value);
+
+    saveAssets({ creativeTitles: headlines, creativeBodies: primaryTexts, creativeAction: value });
+  };
+
+  // Bodies
   const addPrimaryText = () => {
     if (primaryTexts.length < 5) {
       setPrimaryTexts([...primaryTexts, ""]);
     }
   };
 
+  // Headlines
   const addHeadline = () => {
     if (headlines.length < 5) {
       setHeadlines([...headlines, ""]);
@@ -79,9 +96,11 @@ export const EditCreative = ({
 
   const removePrimaryText = (index: number): void => {
     if (primaryTexts.length > 1) {
-      const newTexts = [...primaryTexts];
-      newTexts.splice(index, 1);
-      setPrimaryTexts(newTexts);
+      const newPrimaryTexts = [...primaryTexts];
+      newPrimaryTexts.splice(index, 1);
+      setPrimaryTexts(newPrimaryTexts);
+
+      saveAssets({ creativeTitles: headlines, creativeBodies: newPrimaryTexts, creativeAction });
     }
   };
 
@@ -90,6 +109,8 @@ export const EditCreative = ({
       const newHeadlines = [...headlines];
       newHeadlines.splice(index, 1);
       setHeadlines(newHeadlines);
+
+      saveAssets({ creativeTitles: newHeadlines, creativeBodies: primaryTexts, creativeAction });
     }
   };
 
@@ -99,14 +120,11 @@ export const EditCreative = ({
   }
 
   const updatePrimaryText = ({ index, value }: TextUpdateParams): void => {
-    const newTexts = [...primaryTexts];
-    newTexts[index] = value;
-    setPrimaryTexts(newTexts);
-    // change field creativeBodies in all items of assets
-    const newAssets = assets.map((asset) => {
-      return { ...asset, creativeBodies: newTexts };
-    });
-    setAssets(newAssets);
+    const newPrimaryTexts = [...primaryTexts];
+    newPrimaryTexts[index] = value;
+    setPrimaryTexts(newPrimaryTexts);
+
+    saveAssets({ creativeTitles: headlines, creativeBodies: newPrimaryTexts, creativeAction });
   };
 
   const updateHeadline = ({ index, value }: TextUpdateParams): void => {
@@ -114,11 +132,82 @@ export const EditCreative = ({
     newHeadlines[index] = value;
     setHeadlines(newHeadlines);
 
+    saveAssets({ creativeTitles: newHeadlines, creativeBodies: primaryTexts, creativeAction });
+  };
+
+  const saveAssets = ({
+    creativeTitles,
+    creativeBodies,
+    creativeAction,
+  }: {
+    creativeTitles: string[];
+    creativeBodies: string[];
+    creativeAction: string;
+  }) => {
     // change field creativeTitles in all items of assets
     const newAssets = assets.map((asset) => {
-      return { ...asset, creativeTitles: newHeadlines };
+      return {
+        ...asset,
+        creativeTitles: creativeTitles,
+        creativeBodies: creativeBodies,
+        creativeAction,
+      };
     });
     setAssets(newAssets);
+  };
+
+  const inputRef = useRef<HTMLInputElement | null>(null);
+
+  const handleUpload = (
+    e: React.MouseEvent<HTMLButtonElement, MouseEvent>,
+    asset: AssetConfig,
+    placement: string,
+  ) => {
+    e.preventDefault();
+
+    setAssetEditing(asset);
+    setPlacement(placement);
+
+    inputRef.current?.click();
+  };
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (files && files.length > 0) {
+      console.log(files);
+
+      const res = await doUploadFile({ files: Array.from(files) });
+      if (res.result == "success") {
+        // Change assets
+        if (res.files && res.files.length > 0) {
+          const file = res.files[0];
+
+          const newAssets = assets.map((asset) => {
+            if (asset.assetCode === assetEditing?.assetCode) {
+              const creativePlacements = asset.creativePlacements.map((placementEditing) => {
+                if (placementEditing.placement === placement) {
+                  return {
+                    ...placementEditing,
+                    ...file,
+                  };
+                }
+                return placementEditing;
+              });
+
+              return {
+                ...asset,
+                creativePlacements,
+              };
+            }
+            return asset;
+          });
+
+          setAssets(newAssets);
+        }
+      }
+
+      // Change assets
+    }
   };
 
   return (
@@ -271,7 +360,10 @@ export const EditCreative = ({
                         </TooltipProvider>
                       </div>
 
-                      <Select defaultValue={creativeAction}>
+                      <Select
+                        defaultValue={creativeAction}
+                        onValueChange={handleChangeCallToAction}
+                      >
                         <SelectTrigger className="w-full md:w-64">
                           <SelectValue placeholder="Select a call to action" />
                         </SelectTrigger>
@@ -301,6 +393,12 @@ export const EditCreative = ({
                       We evaluated your image to fill the placement when we think it may perform
                       better. You can upload new media for each placement.
                     </div>
+                    <input
+                      type="file"
+                      ref={inputRef}
+                      className="hidden"
+                      onChange={handleFileChange}
+                    />
 
                     {assets.map((asset) => {
                       const { creativePlacements } = asset;
@@ -322,7 +420,7 @@ export const EditCreative = ({
                           <Card className="w-full lg:w-1/3">
                             <CardContent className="p-4">
                               <div className="mb-4 flex items-center justify-between">
-                                <h3 className="text-md mb-2 font-semibold">
+                                <h3 className="text-md font-semibold">
                                   Square
                                   <span className="ml-2 text-sm text-gray-500">1:1</span>
                                 </h3>
@@ -330,6 +428,8 @@ export const EditCreative = ({
                                   variant="outline"
                                   size="sm"
                                   className="flex items-center gap-1"
+                                  onClick={(e) => handleUpload(e, asset, "1:1")}
+                                  disabled={isLoading}
                                 >
                                   <Replace className="h-4 w-4" />
                                   <span>Replace</span>
@@ -337,12 +437,32 @@ export const EditCreative = ({
                               </div>
 
                               <div className="relative aspect-square overflow-hidden rounded bg-gray-200">
-                                <img
-                                  src={square?.filePath || "/api/placeholder/480/480"}
-                                  alt="Square format preview"
-                                  className="h-full w-full object-cover"
-                                />
+                                {square?.fileType === "video" ? (
+                                  <div className="flex h-full w-full items-center justify-center bg-gray-200">
+                                    <video
+                                      controls
+                                      className="h-full w-full object-contain"
+                                      src={square?.filePathFull}
+                                    ></video>
+                                  </div>
+                                ) : (
+                                  <img
+                                    src={square?.filePathFull || "/assets/images/placeholder.png"}
+                                    alt="Square format preview"
+                                    className="h-full w-full object-contain"
+                                  />
+                                )}
                               </div>
+
+                              <div className="text-s2 mt-1 text-center">{square?.imageSize}</div>
+                              {/* // if imageSize (example: 1536x2024, split x) not ratio 1:1 then show warning */}
+                              {square?.imageSize &&
+                                square.imageSize.split("x")[0] !==
+                                  square.imageSize.split("x")[1] && (
+                                  <div className="text-center text-xs text-red-500">
+                                    Image ratio is not 1:1
+                                  </div>
+                                )}
                             </CardContent>
                           </Card>
 
@@ -350,13 +470,15 @@ export const EditCreative = ({
                           <Card className="w-full lg:w-1/3">
                             <CardContent className="p-4">
                               <div className="mb-4 flex items-center justify-between">
-                                <h3 className="text-md mb-2 font-semibold">
+                                <h3 className="text-md font-semibold">
                                   Vertical<span className="ml-2 text-sm text-gray-500">9:16</span>
                                 </h3>
                                 <Button
                                   variant="outline"
                                   size="sm"
                                   className="flex items-center gap-1"
+                                  onClick={(e) => handleUpload(e, asset, "9:16")}
+                                  disabled={isLoading}
                                 >
                                   <Replace className="h-4 w-4" />
                                   <span>Replace</span>
@@ -364,12 +486,31 @@ export const EditCreative = ({
                               </div>
 
                               <div className="relative aspect-[9/16] overflow-hidden rounded bg-gray-200">
-                                <img
-                                  src="/api/placeholder/270/480"
-                                  alt="Vertical format preview"
-                                  className="h-full w-full object-cover"
-                                />
+                                {vertical?.fileType === "video" ? (
+                                  <div className="flex h-full w-full items-center justify-center bg-gray-200">
+                                    <video
+                                      controls
+                                      className="h-full w-full object-contain"
+                                      src={vertical?.filePathFull}
+                                    ></video>
+                                  </div>
+                                ) : (
+                                  <img
+                                    src={vertical?.filePathFull || "/assets/images/placeholder.png"}
+                                    alt="Vertical format preview"
+                                    className="h-full w-full object-contain"
+                                  />
+                                )}
                               </div>
+                              <div className="text-s2 mt-1 text-center">{vertical?.imageSize}</div>
+                              {/* // if imageSize (example: 1536x2024, split x) not ratio 9:16 then show warning */}
+                              {vertical?.imageSize &&
+                                parseInt(vertical.imageSize.split("x")[0]) / 9 !==
+                                  parseInt(vertical.imageSize.split("x")[1]) / 16 && (
+                                  <div className="text-center text-xs text-red-500">
+                                    Image ratio is not 9:16
+                                  </div>
+                                )}
                             </CardContent>
                           </Card>
 
@@ -377,7 +518,7 @@ export const EditCreative = ({
                           <Card className="w-full lg:w-1/3">
                             <CardContent className="p-4">
                               <div className="mb-4 flex items-center justify-between">
-                                <h3 className="text-md mr-2 mb-2 font-semibold">
+                                <h3 className="text-md mr-2 font-semibold">
                                   Horizontal
                                   <span className="ml-2 text-sm text-gray-500">1.91:1</span>
                                 </h3>
@@ -385,19 +526,45 @@ export const EditCreative = ({
                                   variant="outline"
                                   size="sm"
                                   className="flex items-center gap-1"
+                                  onClick={(e) => handleUpload(e, asset, "1.91:1")}
+                                  disabled={isLoading}
                                 >
                                   <Replace className="h-4 w-4" />
                                   <span>Replace</span>
                                 </Button>
                               </div>
 
-                              <div className="relative aspect-[1.91/1] overflow-hidden rounded bg-gray-200">
-                                <img
-                                  src="/api/placeholder/480/250"
-                                  alt="Horizontal format preview"
-                                  className="h-full w-full object-cover"
-                                />
+                              <div className="relative aspect-[9/16] overflow-hidden rounded bg-gray-200">
+                                {horizontal?.fileType === "video" ? (
+                                  <div className="flex h-full w-full items-center justify-center bg-gray-200">
+                                    <video
+                                      controls
+                                      className="h-full w-full object-contain"
+                                      src={horizontal?.filePathFull}
+                                    ></video>
+                                  </div>
+                                ) : (
+                                  <img
+                                    src={
+                                      horizontal?.filePathFull || "/assets/images/placeholder.png"
+                                    }
+                                    alt="Horizontal format preview"
+                                    className="h-full w-full object-contain"
+                                  />
+                                )}
                               </div>
+                              <div className="text-s2 mt-1 text-center">
+                                {horizontal?.imageSize}
+                              </div>
+
+                              {/* // if imageSize (example: 1536x2024, split x) not ratio 1.91/1 then show warning */}
+                              {horizontal?.imageSize &&
+                                parseInt(horizontal.imageSize.split("x")[0]) / 1.91 !==
+                                  parseInt(horizontal.imageSize.split("x")[1]) && (
+                                  <div className="text-center text-xs text-red-500">
+                                    Image ratio is not 1.91:1
+                                  </div>
+                                )}
                             </CardContent>
                           </Card>
                         </div>

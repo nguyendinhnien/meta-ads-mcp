@@ -92,7 +92,9 @@ export type FileAssetConfig = {
   fileCode: string;
   fileName: string;
   filePath: string;
+  filePathFull: string;
   fileType: string;
+  imageSize: string;
   createdAt: number;
 };
 /* export type FileConfig = {
@@ -108,6 +110,7 @@ export type AssetConfig = {
   assetName: string;
   assetType: string;
   filePath: string;
+  filePathFull: string;
   imageSize: string;
   isActive: boolean;
   createdAt: number;
@@ -120,6 +123,7 @@ export type AssetConfig = {
 export type PlacementConfig = {
   fileCode: string;
   filePath: string;
+  filePathFull: string;
   imageSize: string;
   fileType: string;
   placement: string;

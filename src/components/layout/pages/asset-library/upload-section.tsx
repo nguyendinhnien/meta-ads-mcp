@@ -84,12 +84,12 @@ export default function UploadSection({
                 <a
                   className="shrink-0"
                   key={"img-" + index}
-                  href={process.env.NEXT_PUBLIC_CDN_URL + file.filePath}
+                  href={file.filePathFull}
                   data-fancybox="gallery"
                   data-fancybox-index={index}
                 >
                   <img
-                    src={process.env.NEXT_PUBLIC_CDN_URL + file.filePath}
+                    src={file.filePathFull}
                     alt={file.fileName}
                     className="h-20 w-20 rounded-md object-cover"
                   />
