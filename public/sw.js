@@ -52,6 +52,7 @@ const cacheClone = async (request) => {
     await cache.put(request, responseClone);
     return response;
   } catch (error) {
+    console.log(request.url);
     console.error("Fetch failed; returning cached page instead.", error);
     const cachedResponse = await caches.match(request);
     return cachedResponse || new Response("Network error occurred", { status: 408 });

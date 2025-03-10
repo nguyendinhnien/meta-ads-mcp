@@ -67,6 +67,8 @@ export const Clone = ({
   const [openChangeAccountDialog, setOpenChangeAccountDialog] = useState(false);
   const [tempChangeAccountId, setTempChangeAccountId] = useState(campaign.adAccountId);
 
+  const [animationFadeOutAsset, setAnimationFadeOutAsset] = useState(-1);
+
   const apps = keys?.apps ?? [];
   const pages = keys?.pages ?? [];
   const countries = keys?.countries ?? [];
@@ -181,6 +183,29 @@ export const Clone = ({
         ...campaigns.slice(index + 1),
       ];
     }); */
+  };
+  const handleCopyAdset = (indx: number, adset: any) => {
+    const newCampaigns = [...cloneCampaigns];
+    const stt = newCampaigns[indx].adsets ? newCampaigns[indx].adsets.length : 1;
+
+    const newAdset = {
+      ...adset,
+      name: `${adset.name} - Copy ${stt}`,
+    };
+    newCampaigns[indx].adsets.push(newAdset);
+
+    setCloneCampaigns(newCampaigns);
+  };
+  const handleRemoveAdset = (indx: number, indx2: any) => {
+    setAnimationFadeOutAsset(indx2);
+
+    // settimeout 300ms
+    setTimeout(() => {
+      const newCampaigns = [...cloneCampaigns];
+      newCampaigns[indx].adsets.splice(indx2, 1);
+      setCloneCampaigns(newCampaigns);
+      setAnimationFadeOutAsset(-1);
+    }, 500);
   };
 
   return (
@@ -374,6 +399,9 @@ export const Clone = ({
                   indx={indx}
                   indx2={indx2}
                   handleUpdateAdset={handleUpdateAdset}
+                  handleCopyAdset={handleCopyAdset}
+                  handleRemoveAdset={handleRemoveAdset}
+                  animationFadeOutAsset={animationFadeOutAsset}
                 />
               ))}
             </CardContent>

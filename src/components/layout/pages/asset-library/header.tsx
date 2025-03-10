@@ -7,13 +7,6 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { useApiAsset } from "@/lib/hooks/use-api-asset";
 import { Separator } from "@/components/ui/separator";
@@ -23,15 +16,7 @@ import UploadSection from "./upload-section";
 import { TagConfig } from "@/lib/types";
 import { useState } from "react";
 
-import {
-  TagIcon,
-  ArrowUpCircle,
-  CheckCircle2,
-  Circle,
-  HelpCircle,
-  LucideIcon,
-  XCircle,
-} from "lucide-react";
+import { TagIcon, CheckCircle2, Circle } from "lucide-react";
 
 import {
   Command,

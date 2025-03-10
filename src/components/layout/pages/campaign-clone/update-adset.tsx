@@ -45,7 +45,7 @@ export const ButtonUpdateAdset = ({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="ghost">
+        <Button variant="ghost" size="sm">
           <SettingsIcon />
         </Button>
       </DialogTrigger>

@@ -4,9 +4,9 @@ import { ButtonUpdateAdset } from "./update-adset";
 import { cn, formatCurrency } from "@/lib/utils";
 import { useState } from "react";
 
+import { Check, ChevronsUpDown, CopyIcon, TrashIcon, PlusIcon } from "lucide-react";
 import { Ad } from "@/components/layout/pages/campaign-clone/ad";
 import { LayoutGridIcon, CrosshairIcon } from "lucide-react";
-import { Check, ChevronsUpDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 import {
@@ -28,13 +28,19 @@ export const Adset = ({
   fbAudiences,
   fbSavedAudiences,
   handleUpdateAdset,
+  handleCopyAdset,
+  handleRemoveAdset,
+  animationFadeOutAsset,
 }: {
   indx: number;
   indx2: number;
   adset: any;
   fbAudiences: any[];
   fbSavedAudiences: any[];
-  handleUpdateAdset: (indx: number, indx2: number, campaign: any) => void;
+  handleUpdateAdset: (indx: number, indx2: number, adset: any) => void;
+  handleCopyAdset: (indx: number, adset: any) => void;
+  handleRemoveAdset: (indx: number, indx2: number) => void;
+  animationFadeOutAsset: number;
 }) => {
   const [openSavedAudienceSelect, setOpenSavedAudienceSelect] = useState(false);
   const [adsetSelect] = useState(adset);
@@ -62,6 +68,13 @@ export const Adset = ({
     handleUpdateAdset(indx, indx2, adset);
   };
 
+  const handleCopy = () => {
+    handleCopyAdset(indx, adsetSelect);
+  };
+  const handleRemove = () => {
+    handleRemoveAdset(indx, indx2);
+  };
+
   useEffectOnce({
     callback: () => {
       if (savedAudienceSelected == null) {
@@ -73,7 +86,12 @@ export const Adset = ({
   const targetingData = adset.targeting;
 
   return (
-    <div className="mt-4 mb-4">
+    <div
+      className={cn(
+        "mt-4 mb-4",
+        animationFadeOutAsset === indx2 ? "animate-out fade-out zoom-out-95 duration-500" : "",
+      )}
+    >
       {/* <Separator className="mb-4" /> */}
 
       <div className="flex items-center justify-between">
@@ -142,6 +160,12 @@ export const Adset = ({
           </Popover>
 
           <ButtonUpdateAdset adset={adsetSelect} handleData={handleData} />
+          <Button variant="ghost" size="sm" onClick={handleCopy}>
+            <CopyIcon />
+          </Button>
+          <Button variant="ghost" size="sm" onClick={handleRemove}>
+            <TrashIcon />
+          </Button>
           {/* <Button variant="ghost" size="sm">
             <ChevronDown className="w-4 h-4" />
           </Button> */}
@@ -151,8 +175,11 @@ export const Adset = ({
       <div className="flex items-start justify-between gap-2">
         <div className="ms-3 flex flex-wrap gap-2 pt-2">
           {adset.ads.map((ad: any, index: number) => (
-            <Ad ad={ad} key={`ad-${index}`}></Ad>
+            <Ad ad={ad} key={`ad-${index}`} />
           ))}
+          <Button variant="ghost" size="sm">
+            <PlusIcon />
+          </Button>
         </div>
         <div className="relative mt-1 w-[300px] rounded border p-2">
           <div className="flex flex-col items-start">
