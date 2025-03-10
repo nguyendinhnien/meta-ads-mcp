@@ -40,11 +40,23 @@ Fancybox.bind('[data-fancybox="gallery"]', {
   // Your custom options
 });
 
-export const GalleryAsset = () => {
+export const GalleryAsset = ({
+  tags,
+  setTags,
+}: {
+  tags: TagConfig[];
+  setTags: React.Dispatch<React.SetStateAction<TagConfig[]>>;
+}) => {
   const { keys } = useKeys();
 
   const { isLoading, isError, getListAssets, updateAsset, removeAsset } = useApiAsset();
-  const { isLoading: isLoadingTag, isError: isErrorTag, getListTags } = useApiTag();
+  const {
+    isLoading: isLoadingTag,
+    isError: isErrorTag,
+    getListTags,
+    linkTag,
+    unLinkTag,
+  } = useApiTag();
 
   const searchParams = useSearchParams();
   const params = new URLSearchParams(searchParams.toString());
@@ -52,13 +64,13 @@ export const GalleryAsset = () => {
   const page = parseInt(params.get("page") ?? "1");
   const workspaceCode = params.get("workspaceCode") ?? "";
   const search = params.get("search") ?? "";
-  const status = params.get("status") ?? "";
+  const tag = params.get("tag") ?? "";
   const from = params.get("from") ?? "";
   const to = params.get("to") ?? "";
   const rand = params.get("rand") ?? "";
   const userInfo = keys.userInfo;
 
-  const [tags, setTags] = useState<TagConfig[]>([]);
+  // const [tags, setTags] = useState<TagConfig[]>([]);
   const [listAsset, setListAsset] = useState<AssetConfig[]>([]);
   const [totalPages, setTotalPages] = useState<number>(0);
   const [openInfo, setOpenInfo] = useState<boolean>(false);
@@ -71,21 +83,21 @@ export const GalleryAsset = () => {
   const [infoMessage] = useState<string>("");
 
   const fetchList = useCallback(async () => {
-    const responseData = await getListAssets({ workspaceCode, page, search, from, to, status });
+    const responseData = await getListAssets({ workspaceCode, page, search, from, to, tag });
     const listAsset = responseData?.assets ?? [];
     const totalPages = responseData?.totalPages ?? 0;
 
     setListAsset(listAsset);
     setTotalPages(totalPages);
 
-    const fetchTags = async () => {
+    /* const fetchTags = async () => {
       const responseData = await getListTags({ workspaceCode });
       const tags = responseData?.tags ?? [];
 
       setTags(tags);
     };
-    fetchTags();
-  }, [workspaceCode, page, search, from, to, status, getListAssets, getListTags]);
+    fetchTags(); */
+  }, [workspaceCode, page, search, from, to, tag, getListAssets, getListTags]);
 
   useEffect(() => {
     if (!userInfo) return;
@@ -97,7 +109,7 @@ export const GalleryAsset = () => {
       userCode: userInfo.userCode,
       log_action: "LIST_ASSET",
     });
-  }, [workspaceCode, page, search, from, to, status, rand]);
+  }, [workspaceCode, page, search, from, to, tag, rand]);
 
   const handlePage = (e: any, type: string) => {
     e.preventDefault();
@@ -120,14 +132,52 @@ export const GalleryAsset = () => {
     setOpenEditCreative(true);
     setAssetsEdit([asset]);
   };
+
   const handleRemove = async (asset: AssetConfig) => {
     await removeAsset(asset);
     fetchList(); // updated to directly call fetchList after removal
   };
   const handleApplyTag = async (asset: AssetConfig | null, tag: TagConfig) => {
-    console.log(asset, tag);
-    // await linkAssetTag(asset, tag);
-    // fetchList(); // updated to directly call fetchList after removal
+    if (!asset?.assetCode) {
+      toast.error("Invalid asset");
+      return;
+    }
+
+    try {
+      const isTagged = asset.tags.includes(tag.tag);
+      const result = isTagged
+        ? await unLinkTag({ tag: tag.tag, assetCode: asset.assetCode })
+        : await linkTag({ tag: tag.tag, assetCode: asset.assetCode });
+
+      if (result.result !== "success") {
+        toast.error(`Failed to ${isTagged ? "remove" : "apply"} tag`);
+        return;
+      }
+
+      setListAsset((prevList) =>
+        prevList.map((item) =>
+          item.assetCode === asset.assetCode
+            ? {
+                ...item,
+                tags: isTagged ? item.tags.filter((t) => t !== tag.tag) : [...item.tags, tag.tag],
+              }
+            : item,
+        ),
+      );
+
+      const isExist = tags.find((t) => t.tag === tag.tag);
+      if (!isExist) {
+        const newTag = { tag: tag.tag } as TagConfig;
+        setTags((prevTags) => [...prevTags, newTag]);
+      }
+
+      toast.success(`Tag ${isTagged ? "removed" : "applied"} successfully`);
+    } catch (error) {
+      console.error("Tag operation failed:", error);
+      toast.error("An error occurred while processing your request");
+    }
+
+    //
   };
 
   const handleOpenCreateTagModal = (asset: AssetConfig) => {

@@ -125,6 +125,7 @@ export type AssetConfig = {
   creativeBodies: string[];
   creativePlacements: PlacementConfig[];
   creativeAction: string;
+  tags: string[];
 };
 export type PlacementConfig = {
   fileCode: string;

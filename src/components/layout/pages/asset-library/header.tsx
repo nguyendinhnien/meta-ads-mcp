@@ -20,20 +20,48 @@ import { Separator } from "@/components/ui/separator";
 import { useSearchParams } from "next/navigation";
 import { FileAssetConfig } from "@/lib/types";
 import UploadSection from "./upload-section";
+import { TagConfig } from "@/lib/types";
+import { useState } from "react";
 
-export const Header = () => {
+import {
+  TagIcon,
+  ArrowUpCircle,
+  CheckCircle2,
+  Circle,
+  HelpCircle,
+  LucideIcon,
+  XCircle,
+} from "lucide-react";
+
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+
+export const Header = ({ tags }: { tags: TagConfig[] }) => {
+  const [open, setOpen] = useState(false);
+
   const { isLoading, createAsset } = useApiAsset();
 
   const searchParams = useSearchParams();
   const params = new URLSearchParams(searchParams.toString());
   const workspaceCode = params.get("workspaceCode") ?? "";
+  const selectedTag = params.get("tag") ?? "";
 
-  const handleChangeStatus = (status: string) => {
+  const handleChangeTag = (tag: string) => {
     // change state address bar
     const url = new URL(window.location.href);
     url.searchParams.set("page", "1");
-    url.searchParams.set("status", status);
+    url.searchParams.set("tag", tag);
     window.history.pushState({}, "", url.toString());
+    setOpen(false);
   };
 
   const handleCreateAsset = async (files: FileAssetConfig[]) => {
@@ -72,19 +100,58 @@ export const Header = () => {
           </div>
         </div>
       </div>
-      <div className="mb-4 flex items-center gap-2 px-4">
-        <div>Filter:</div>
-        <Select defaultValue={"all"} onValueChange={handleChangeStatus}>
-          <SelectTrigger className="w-[250px]">
-            <SelectValue placeholder="all" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All</SelectItem>
-            <SelectItem value="pending">Pending</SelectItem>
-            <SelectItem value="done">Done</SelectItem>
-            <SelectItem value="failed">Failed</SelectItem>
-          </SelectContent>
-        </Select>
+      <div className="mb-4 flex w-full items-center justify-between gap-2 px-4">
+        <div className="flex items-center space-x-4">
+          <p className="text-muted-foreground text-sm">Tag</p>
+          <Popover open={open} onOpenChange={setOpen}>
+            <PopoverTrigger asChild>
+              <Button variant="outline" size="sm" className="w-[150px] justify-start">
+                {selectedTag ? (
+                  <>
+                    <CheckCircle2 className="mr-2 h-4 w-4 shrink-0" />
+                    {selectedTag}
+                  </>
+                ) : (
+                  <>+ Filter by tag</>
+                )}
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="p-0" side="right" align="start">
+              <Command>
+                <CommandInput placeholder="Change tag..." />
+                <CommandList>
+                  <CommandEmpty>No results found.</CommandEmpty>
+                  <CommandGroup>
+                    <CommandItem value={""} onSelect={(value) => handleChangeTag(value)}>
+                      <TagIcon
+                        className={cn(
+                          "mr-2 h-4 w-4",
+                          "" === selectedTag ? "opacity-100" : "opacity-40",
+                        )}
+                      />
+                      <span>All</span>
+                    </CommandItem>
+                    {tags.map((tag) => (
+                      <CommandItem
+                        key={tag.tag}
+                        value={tag.tag}
+                        onSelect={(value) => handleChangeTag(value)}
+                      >
+                        {tag.tag === selectedTag ? (
+                          <CheckCircle2 className={cn("mr-2 h-4 w-4", "opacity-100")} />
+                        ) : (
+                          <Circle className={cn("mr-2 h-4 w-4", "opacity-40")} />
+                        )}
+                        <span>{tag.tag}</span>
+                      </CommandItem>
+                    ))}
+                  </CommandGroup>
+                </CommandList>
+              </Command>
+            </PopoverContent>
+          </Popover>
+        </div>
+
         <UploadSection
           workspaceCode={workspaceCode}
           disabled={isLoading}

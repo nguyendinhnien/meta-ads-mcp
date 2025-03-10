@@ -1,11 +1,11 @@
-import withBundleAnalyzer from "@next/bundle-analyzer";
+// import withBundleAnalyzer from "@next/bundle-analyzer";
 import type { NextConfig } from "next";
 
 const isWeb = process.env.NEXT_PUBLIC_IS_WEB === "true";
-const bundleAnalyzer = withBundleAnalyzer({
+/* const bundleAnalyzer = withBundleAnalyzer({
   enabled: process.env.ANALYZE === "true",
   openAnalyzer: false,
-});
+}); */
 
 const nextConfig: NextConfig = {
   ...(isWeb ? { output: "export" } : {}),
@@ -13,6 +13,7 @@ const nextConfig: NextConfig = {
     turbo: {
     },
   }, */
+  devIndicators: false,
   trailingSlash: true,
   reactStrictMode: true,
   images: {
@@ -34,4 +35,5 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default bundleAnalyzer(nextConfig);
+// export default bundleAnalyzer(nextConfig);
+export default nextConfig;

@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "env-cmd -f .env.np.local next dev",
+    "dev": "env-cmd -f .env.np.local next dev --turbopack",
     "build-qc": "env-cmd -f .env.np.qc next build",
     "build-production": "node update-version.js && env-cmd -f .env.np.production next build",
     "build": "env-cmd -f .env.np.local next build",
@@ -48,13 +48,13 @@
     "input-otp": "^1.4.2",
     "jsonwebtoken": "^9.0.2",
     "lucide-react": "^0.477.0",
-    "next": "15.1.5",
+    "next": "15.2.1",
     "next-recaptcha-v3": "^1.5.2",
     "next-themes": "^0.4.4",
     "qs": "^6.14.0",
     "react": "19.0.0",
     "react-cookie": "^7.2.2",
-    "react-day-picker": "^8.10.1",
+    "react-day-picker": "^9.6.1",
     "react-dom": "19.0.0",
     "react-dropzone": "^14.3.5",
     "react-hook-form": "^7.54.2",
@@ -68,16 +68,16 @@
     "zod": "^3.24.2"
   },
   "devDependencies": {
-    "@next/bundle-analyzer": "15.1.5",
+    "@next/bundle-analyzer": "15.2.1",
     "@tailwindcss/postcss": "^4.0.7",
     "@types/jsonwebtoken": "^9.0.7",
     "@types/node": "^20",
     "@types/qs": "^6.9.18",
-    "@types/react": "19.0.0",
-    "@types/react-dom": "19.0.0",
+    "@types/react": "19.0.10",
+    "@types/react-dom": "19.0.4",
     "env-cmd": "^10.1.0",
     "eslint": "^9.18.0",
-    "eslint-config-next": "15.1.5",
+    "eslint-config-next": "15.2.1",
     "postcss": "^8.5.1",
     "prettier": "^3.5.0",
     "prettier-plugin-sort-imports": "^1.8.6",
@@ -87,8 +87,8 @@
     "webpack": "^5.97.1"
   },
   "overrides": {
-    "@types/react": "19.0.0",
-    "@types/react-dom": "19.0.0",
+    "@types/react": "19.0.10",
+    "@types/react-dom": "19.0.4",
     "react-is": "^19.0.0-rc-69d4b800-20241021"
   }
 }

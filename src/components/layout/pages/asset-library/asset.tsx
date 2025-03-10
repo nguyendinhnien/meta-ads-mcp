@@ -1,18 +1,9 @@
 "use client";
-import {
-  ContextMenu,
-  ContextMenuContent,
-  ContextMenuItem,
-  ContextMenuSeparator,
-  ContextMenuSub,
-  ContextMenuSubContent,
-  ContextMenuSubTrigger,
-  ContextMenuTrigger,
-} from "@/components/ui/context-menu";
+
+import { Check, ChevronsUpDown } from "lucide-react";
 
 import { AssetConfig, TagConfig } from "@/lib/types";
 import { Badge } from "@/components/ui/badge";
-import { PlusCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useState } from "react";
 import Image from "next/image";
@@ -82,7 +73,7 @@ export function AssetComponent({
   const [open, setOpen] = useState(false);
 
   const handleTag = (asset: AssetConfig, tag: TagConfig) => {
-    setOpen(false);
+    // setOpen(false);
     handleApplyTag(asset, tag);
   };
 
@@ -116,9 +107,15 @@ export function AssetComponent({
 
       <div className="mt-2 flex items-center justify-between gap-2 text-sm">
         <h3 className="truncate leading-none font-medium">{asset.imageSize}</h3>
-        <p>
-          <Badge variant="outline">pusoy</Badge>
-        </p>
+
+        <div className="flex items-center gap-2">
+          {asset.tags && // limit to 1 tags
+            asset.tags.slice(0, 1).map((tag) => (
+              <Badge key={tag} variant="outline">
+                {tag}
+              </Badge>
+            ))}
+        </div>
         <DropdownMenu open={open} onOpenChange={setOpen}>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" size="sm">
@@ -150,6 +147,12 @@ export function AssetComponent({
                             onSelect={() => handleTag(asset, tag)}
                           >
                             {tag.tag}
+                            <Check
+                              className={cn(
+                                "ml-auto",
+                                asset.tags.includes(tag.tag) ? "opacity-100" : "opacity-0",
+                              )}
+                            />
                           </CommandItem>
                         ))}
                       </CommandGroup>

@@ -99,18 +99,18 @@ export const useApiAsset = () => {
     search,
     from,
     to,
-    status,
+    tag,
   }: {
     workspaceCode: string;
     page?: number;
     search?: string;
     from?: string;
     to?: string;
-    status?: string;
+    tag?: string;
   }) => {
     setIsLoading(true);
     try {
-      const response = await getListAssetsApi({ workspaceCode, page, search, from, to, status });
+      const response = await getListAssetsApi({ workspaceCode, page, search, from, to, tag });
       if (response.result != "success") {
         throw new Error(response.errorMessage);
       }

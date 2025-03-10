@@ -181,6 +181,7 @@ export const formatAsset = (data: any) => {
     creativePlacements: data.creative_placements
       ? data.creative_placements.map(formatPlacement)
       : [],
+    tags: data.tags,
   };
 
   return obj as AssetConfig;

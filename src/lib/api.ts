@@ -221,14 +221,14 @@ export async function getListAssetsApi({
   search,
   from,
   to,
-  status,
+  tag,
 }: {
   workspaceCode: string;
   page?: number;
   search?: string;
   from?: string;
   to?: string;
-  status?: string;
+  tag?: string;
 }) {
   const url = generateBaseApiUrl() + `/v1/assets/`;
 
@@ -238,7 +238,7 @@ export async function getListAssetsApi({
     search,
     from,
     to,
-    status,
+    tag,
   };
   const query = qs.stringify(fields);
 
@@ -524,6 +524,40 @@ export async function createAssetApi({
 
   try {
     const response = await axiosInstance.post(url, fields, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("signInApi Error:", error);
+    throw error;
+  }
+}
+export async function linkTagApi(payload: any) {
+  const url = generateBaseApiUrl() + "/v1/tag/link";
+
+  try {
+    const response = await axiosInstance.post(url, payload, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("signInApi Error:", error);
+    throw error;
+  }
+}
+export async function unLinkTagApi(payload: any) {
+  const url = generateBaseApiUrl() + "/v1/tag/unlink";
+
+  try {
+    const response = await axiosInstance.post(url, payload, {
       headers: {
         "Content-Type": "application/json",
       },

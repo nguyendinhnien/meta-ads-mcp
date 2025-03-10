@@ -63,10 +63,14 @@ const fetchEvent = () => {
     const { request } = event;
     const url = new URL(request.url);
 
-    // Ignore requests to external sites
-    if (url.origin !== location.origin) {
-      return;
+    // alow cache from amazonaws.com
+    if (!url.hostname.includes("amazonaws.com")) {
+      // Ignore requests to external sites
+      if (url.origin !== location.origin) {
+        return;
+      }
     }
+
     // skip html type
     if (request.headers.get("Accept").includes("text/html")) {
       return;
