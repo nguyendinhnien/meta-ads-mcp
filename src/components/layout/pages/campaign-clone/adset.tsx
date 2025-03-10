@@ -4,11 +4,19 @@ import { ButtonUpdateAdset } from "./update-adset";
 import { cn, formatCurrency } from "@/lib/utils";
 import { useState } from "react";
 
-import { Check, ChevronsUpDown, CopyIcon, TrashIcon, PlusIcon } from "lucide-react";
-import { Ad } from "@/components/layout/pages/campaign-clone/ad";
-import { LayoutGridIcon, CrosshairIcon } from "lucide-react";
-import { Button } from "@/components/ui/button";
-
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuShortcut,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   Command,
   CommandEmpty,
@@ -17,7 +25,11 @@ import {
   CommandItem,
   CommandList,
 } from "@/components/ui/command";
+import { LayoutGridIcon, MoreHorizontal, Tags, EditIcon, Trash } from "lucide-react";
+import { Check, ChevronsUpDown, CopyIcon, TrashIcon, PlusIcon } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Ad } from "@/components/layout/pages/campaign-clone/ad";
+import { Button } from "@/components/ui/button";
 
 import { useEffectOnce } from "@/lib/hooks/use-general";
 
@@ -31,6 +43,8 @@ export const Adset = ({
   handleCopyAdset,
   handleRemoveAdset,
   animationFadeOutAsset,
+  handleOpenBrowser,
+  handleRemoveAdMain,
 }: {
   indx: number;
   indx2: number;
@@ -41,6 +55,8 @@ export const Adset = ({
   handleCopyAdset: (indx: number, adset: any) => void;
   handleRemoveAdset: (indx: number, indx2: number) => void;
   animationFadeOutAsset: number;
+  handleOpenBrowser: (indx: number, indx2: number, open: boolean) => void;
+  handleRemoveAdMain: (indx: number, indx2: number, indx3: number) => void;
 }) => {
   const [openSavedAudienceSelect, setOpenSavedAudienceSelect] = useState(false);
   const [adsetSelect] = useState(adset);
@@ -82,8 +98,12 @@ export const Adset = ({
       }
     },
   });
-
+  const [open, setOpen] = useState(false);
   const targetingData = adset.targeting;
+
+  const handleRemoveAd = (indx3: number) => {
+    handleRemoveAdMain(indx, indx2, indx3);
+  };
 
   return (
     <div
@@ -98,6 +118,7 @@ export const Adset = ({
         <div className="flex items-center gap-2">
           <LayoutGridIcon className="h-6 w-6" />
           <span>{adset.name}</span>
+          <ButtonUpdateAdset adset={adsetSelect} handleData={handleData} />
         </div>
         <div className="flex items-center gap-2">
           <small className="text-gray-500">
@@ -159,13 +180,25 @@ export const Adset = ({
             </PopoverContent>
           </Popover>
 
-          <ButtonUpdateAdset adset={adsetSelect} handleData={handleData} />
-          <Button variant="ghost" size="sm" onClick={handleCopy}>
-            <CopyIcon />
-          </Button>
-          <Button variant="ghost" size="sm" onClick={handleRemove}>
-            <TrashIcon />
-          </Button>
+          <DropdownMenu open={open} onOpenChange={setOpen}>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="sm">
+                <MoreHorizontal />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-[150px]">
+              <DropdownMenuGroup>
+                <DropdownMenuItem onClick={handleCopy}>
+                  <CopyIcon />
+                  Copy
+                </DropdownMenuItem>
+                <DropdownMenuItem className="text-red-600" onClick={handleRemove}>
+                  <TrashIcon />
+                  Remove
+                </DropdownMenuItem>
+              </DropdownMenuGroup>
+            </DropdownMenuContent>
+          </DropdownMenu>
           {/* <Button variant="ghost" size="sm">
             <ChevronDown className="w-4 h-4" />
           </Button> */}
@@ -174,14 +207,14 @@ export const Adset = ({
 
       <div className="flex items-start justify-between gap-2">
         <div className="ms-3 flex flex-wrap gap-2 pt-2">
-          {adset.ads.map((ad: any, index: number) => (
-            <Ad ad={ad} key={`ad-${index}`} />
+          {adset.ads.map((ad: any, indx3: number) => (
+            <Ad ad={ad} key={`ad-${indx3}`} indx3={indx3} handleRemoveAd={handleRemoveAd} />
           ))}
-          <Button variant="ghost" size="sm">
+          <Button variant="ghost" size="sm" onClick={() => handleOpenBrowser(indx, indx2, true)}>
             <PlusIcon />
           </Button>
         </div>
-        <div className="relative mt-1 w-[300px] rounded border p-2">
+        <div className="relative mt-1 w-[295px] rounded border p-2">
           <div className="flex flex-col items-start">
             {targetingData?.custom_audiences && (
               <small className="text-gray-500">{targetingData?.custom_audiences[0].name}</small>

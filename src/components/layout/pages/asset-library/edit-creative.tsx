@@ -156,7 +156,8 @@ export const EditCreative = ({
     setAssets(newAssets);
   };
 
-  const inputRef = useRef<HTMLInputElement | null>(null);
+  const inputRefImage = useRef<HTMLInputElement | null>(null);
+  const inputRefVideo = useRef<HTMLInputElement | null>(null);
 
   const handleUpload = (
     e: React.MouseEvent<HTMLButtonElement, MouseEvent>,
@@ -168,7 +169,11 @@ export const EditCreative = ({
     setAssetEditing(asset);
     setPlacement(placement);
 
-    inputRef.current?.click();
+    if (asset.assetType === "video") {
+      inputRefVideo.current?.click();
+    } else {
+      inputRefImage.current?.click();
+    }
   };
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -395,8 +400,17 @@ export const EditCreative = ({
                     </div>
                     <input
                       type="file"
-                      ref={inputRef}
+                      ref={inputRefImage}
                       className="hidden"
+                      // accept only png and jpg
+                      accept="image/jpeg, image/png"
+                      onChange={handleFileChange}
+                    />
+                    <input
+                      type="file"
+                      ref={inputRefVideo}
+                      className="hidden"
+                      accept="video/*"
                       onChange={handleFileChange}
                     />
 

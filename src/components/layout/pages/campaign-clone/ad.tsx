@@ -17,7 +17,19 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
-export const Ad = ({ ad }: { ad: any }) => {
+export const Ad = ({
+  ad,
+  indx3,
+  handleRemoveAd,
+}: {
+  ad: any;
+  indx3: number;
+  handleRemoveAd: (id: number) => void;
+}) => {
+  const handleRemove = () => {
+    handleRemoveAd(indx3);
+  };
+
   return (
     <div className="group relative">
       <div className="flex items-center gap-2">
@@ -48,7 +60,7 @@ export const Ad = ({ ad }: { ad: any }) => {
               <PencilIcon />
               <span>Edit</span>
             </DropdownMenuItem>
-            <DropdownMenuItem className="text-red-700">
+            <DropdownMenuItem className="text-red-700" onClick={handleRemove}>
               <TrashIcon />
               <span>Remove</span>
             </DropdownMenuItem>

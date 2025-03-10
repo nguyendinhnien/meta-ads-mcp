@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 import { useState } from "react";
 import Image from "next/image";
 
-import { Calendar, MoreHorizontal, Tags, Trash, User } from "lucide-react";
+import { Calendar, MoreHorizontal, Tags, EditIcon, Trash, User } from "lucide-react";
 
 import {
   DropdownMenu,
@@ -39,13 +39,11 @@ interface AssetComponentProps extends React.HTMLAttributes<HTMLDivElement> {
   tags: TagConfig[];
   width?: number;
   height?: number;
-  handleOpenEditCreativeModal: (
-    e: React.MouseEvent<HTMLAnchorElement, MouseEvent>,
-    asset: AssetConfig,
-  ) => void;
+  handleOpenEditCreativeModal: (asset: AssetConfig) => void;
   handleRemove: (asset: AssetConfig) => void;
   handleApplyTag: (asset: AssetConfig, tag: TagConfig) => void;
   handleOpenCreateTagModal: (asset: AssetConfig) => void;
+  handleAddAd?: (asset: AssetConfig) => void;
 }
 
 export function AssetComponent({
@@ -59,6 +57,7 @@ export function AssetComponent({
   handleRemove,
   handleApplyTag,
   handleOpenCreateTagModal,
+  handleAddAd,
   ...props
 }: AssetComponentProps) {
   /* const handleOpenEditCreativeModal = (
@@ -77,11 +76,35 @@ export function AssetComponent({
     handleApplyTag(asset, tag);
   };
 
+  const handleClick = (asset: AssetConfig) => {
+    if (handleAddAd) {
+      handleAddAd(asset);
+    } else {
+      handleOpenEditCreativeModal(asset);
+    }
+  };
+
+  const { creativePlacements } = asset;
+
+  const cnPlacement = (placement: string) => {
+    switch (placement) {
+      case "1:1":
+        return "absolute right-30 bottom-2 h-[50px] w-[50px] rounded bg-gray-200 border shadow";
+      case "9:16":
+        return "absolute right-16 bottom-2 h-[100px] w-[50px] rounded bg-gray-200 border shadow";
+      case "1.91:1":
+        return "absolute right-2 bottom-2 h-[30px] w-[50px] rounded bg-gray-200 border shadow";
+      default:
+        return "absolute right-2 bottom-2 h-[50px] w-[50px] rounded bg-gray-200";
+    }
+  };
+
   return (
     <div className={cn("h-full space-y-3", className)} {...props}>
-      <div className="overflow-hidden rounded-lg border border-gray-300">
+      <div className="relative overflow-hidden rounded-lg border border-gray-300">
         {/* <a className="shrink-0" href={asset.filePathFull} data-fancybox="gallery"></a> */}
-        <a className="shrink-0" href="#" onClick={(e) => handleOpenEditCreativeModal(e, asset)}>
+
+        <a className="shrink-0" href="#" onClick={() => handleClick(asset)}>
           {asset.assetType == "image" ? (
             <Image
               src={asset.filePathFull}
@@ -103,6 +126,25 @@ export function AssetComponent({
             </div>
           )}
         </a>
+        {creativePlacements.map((placement) => (
+          <div key={placement.placement} className={cnPlacement(placement.placement)}>
+            {placement.fileType === "video" ? (
+              <div className="flex h-full w-full items-center justify-center bg-gray-200">
+                <video
+                  controls
+                  className="h-full w-full object-contain"
+                  src={placement?.filePathFull}
+                ></video>
+              </div>
+            ) : (
+              <img
+                src={placement?.filePathFull || "/assets/images/placeholder.png"}
+                alt="Square format preview"
+                className="h-full w-full object-contain"
+              />
+            )}
+          </div>
+        ))}
       </div>
 
       <div className="mt-2 flex items-center justify-between gap-2 text-sm">
@@ -125,6 +167,10 @@ export function AssetComponent({
           <DropdownMenuContent align="end" className="w-[200px]">
             <DropdownMenuLabel>Actions</DropdownMenuLabel>
             <DropdownMenuGroup>
+              <DropdownMenuItem onClick={() => handleOpenEditCreativeModal(asset)}>
+                <EditIcon />
+                Edit Asset
+              </DropdownMenuItem>
               <DropdownMenuItem onClick={() => handleOpenCreateTagModal(asset)}>
                 <Tags />
                 Create+apply tag

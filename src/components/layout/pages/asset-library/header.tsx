@@ -30,7 +30,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-export const Header = ({ tags }: { tags: TagConfig[] }) => {
+export const Header = ({ tags, isBrowser }: { tags: TagConfig[]; isBrowser: boolean }) => {
   const [open, setOpen] = useState(false);
 
   const { isLoading, createAsset } = useApiAsset();
@@ -64,7 +64,7 @@ export const Header = ({ tags }: { tags: TagConfig[] }) => {
 
   return (
     <header className="items-centerX mt-2 flex shrink-0 flex-col items-start gap-2">
-      <div className="w-full px-4">
+      <div className={cn("w-full px-4", isBrowser && "hidden")}>
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <SidebarTrigger className="-ml-1" />

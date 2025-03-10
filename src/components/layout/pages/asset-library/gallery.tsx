@@ -43,9 +43,11 @@ Fancybox.bind('[data-fancybox="gallery"]', {
 export const GalleryAsset = ({
   tags,
   setTags,
+  handleAddAd,
 }: {
   tags: TagConfig[];
   setTags: React.Dispatch<React.SetStateAction<TagConfig[]>>;
+  handleAddAd?: (asset: AssetConfig) => void;
 }) => {
   const { keys } = useKeys();
 
@@ -124,11 +126,7 @@ export const GalleryAsset = ({
     window.history.pushState({}, "", url.toString());
   };
 
-  const handleOpenEditCreativeModal = (
-    e: React.MouseEvent<HTMLAnchorElement, MouseEvent>,
-    asset: AssetConfig,
-  ) => {
-    e.preventDefault();
+  const handleOpenEditCreativeModal = (asset: AssetConfig) => {
     setOpenEditCreative(true);
     setAssetsEdit([asset]);
   };
@@ -257,6 +255,7 @@ export const GalleryAsset = ({
                     handleRemove={handleRemove}
                     handleApplyTag={handleApplyTag}
                     handleOpenCreateTagModal={handleOpenCreateTagModal}
+                    handleAddAd={handleAddAd}
                   />
                 ))}
             </div>

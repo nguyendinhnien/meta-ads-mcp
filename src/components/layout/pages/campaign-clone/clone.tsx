@@ -24,11 +24,12 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { Adset } from "@/components/layout/pages/campaign-clone/adset";
+import { CampaignConfig, UserConfig, AssetConfig } from "@/lib/types";
 import { ButtonUpdateCampaign } from "./update-campaign";
-import { CampaignConfig, UserConfig } from "@/lib/types";
 import { useApiQueue } from "@/lib/hooks/use-api-queue";
 
 import { AppleIcon, GoogleIcon } from "@/components/custom/icons";
+import { AssetBrowser } from "./asset-browser";
 
 import {
   formatDateTime,
@@ -68,6 +69,10 @@ export const Clone = ({
   const [tempChangeAccountId, setTempChangeAccountId] = useState(campaign.adAccountId);
 
   const [animationFadeOutAsset, setAnimationFadeOutAsset] = useState(-1);
+  const [indexCampaign, setIndexCampaign] = useState(-1);
+  const [indexAdset, setIndexAdset] = useState(-1);
+
+  const [openAssetBrowser, setOpenAssetBrowser] = useState(false);
 
   const apps = keys?.apps ?? [];
   const pages = keys?.pages ?? [];
@@ -196,7 +201,7 @@ export const Clone = ({
 
     setCloneCampaigns(newCampaigns);
   };
-  const handleRemoveAdset = (indx: number, indx2: any) => {
+  const handleRemoveAdset = (indx: number, indx2: number) => {
     setAnimationFadeOutAsset(indx2);
 
     // settimeout 300ms
@@ -206,6 +211,38 @@ export const Clone = ({
       setCloneCampaigns(newCampaigns);
       setAnimationFadeOutAsset(-1);
     }, 500);
+  };
+
+  const handleAddAd = (asset: AssetConfig) => {
+    const selectCampaign = cloneCampaigns[indexCampaign];
+    const selectAdset = selectCampaign.adsets[indexAdset];
+
+    // create temp_creative_id with random number 1000000 99999999
+    // const randomId = Math.floor(Math.random() * 99999999) + 1000000;
+    const newAd = {
+      name: "Ad " + (selectAdset.ads.length + 1),
+      creative: {
+        asset_code: asset.assetCode,
+        thumbnail_url: asset.filePathFull,
+      },
+    };
+    selectAdset.ads.push(newAd);
+
+    // Clear asset browser
+    setOpenAssetBrowser(false);
+    setIndexCampaign(-1);
+    setIndexAdset(-1);
+  };
+
+  const handleOpenBrowser = (indx: number, indx2: number, open: boolean) => {
+    setOpenAssetBrowser(open);
+    setIndexCampaign(indx);
+    setIndexAdset(indx2);
+  };
+  const handleRemoveAdMain = (indx: number, indx2: number, indx3: number) => {
+    const newCampaigns = [...cloneCampaigns];
+    newCampaigns[indx].adsets[indx2].ads.splice(indx3, 1);
+    setCloneCampaigns(newCampaigns);
   };
 
   return (
@@ -402,6 +439,8 @@ export const Clone = ({
                   handleCopyAdset={handleCopyAdset}
                   handleRemoveAdset={handleRemoveAdset}
                   animationFadeOutAsset={animationFadeOutAsset}
+                  handleOpenBrowser={handleOpenBrowser}
+                  handleRemoveAdMain={handleRemoveAdMain}
                 />
               ))}
             </CardContent>
@@ -456,6 +495,11 @@ export const Clone = ({
           </div>
         )}
       </div>
+      <AssetBrowser
+        open={openAssetBrowser}
+        setOpen={setOpenAssetBrowser}
+        handleAddAd={handleAddAd}
+      />
     </div>
   );
 };
