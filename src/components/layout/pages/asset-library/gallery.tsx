@@ -124,7 +124,7 @@ export const GalleryAsset = () => {
     await removeAsset(asset);
     fetchList(); // updated to directly call fetchList after removal
   };
-  const handleApplyTag = async (asset: AssetConfig, tag: TagConfig) => {
+  const handleApplyTag = async (asset: AssetConfig | null, tag: TagConfig) => {
     console.log(asset, tag);
     // await linkAssetTag(asset, tag);
     // fetchList(); // updated to directly call fetchList after removal
