@@ -217,6 +217,7 @@ export async function getListQueueByIdApi({
 }
 export async function getListAssetsApi({
   workspaceCode,
+  adId,
   page,
   search,
   from,
@@ -224,6 +225,7 @@ export async function getListAssetsApi({
   tag,
 }: {
   workspaceCode: string;
+  adId: string;
   page?: number;
   search?: string;
   from?: string;
@@ -234,6 +236,7 @@ export async function getListAssetsApi({
 
   const fields = {
     workspace_code: workspaceCode,
+    ad_account_id: adId,
     page,
     search,
     from,

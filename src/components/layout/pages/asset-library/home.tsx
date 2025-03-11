@@ -55,6 +55,22 @@ function MainComponent() {
     fetchList();
   }, []);
 
+  const { keys } = useKeys();
+
+  const userInfo = keys.userInfo;
+
+  const adAccounts = userInfo?.manageAdAccounts;
+
+  const defaultId = adAccounts?.[0].id ?? "";
+  const adId = params.get("adId") ?? "";
+
+  useEffect(() => {
+    if (adId != "") return;
+    const url = new URL(window.location.href);
+    url.searchParams.set("adId", defaultId);
+    window.history.pushState({}, "", url.toString());
+  }, [adId, defaultId]);
+
   const [inited, setInited] = useState(false);
   useEffect(() => {
     if (inited) return;

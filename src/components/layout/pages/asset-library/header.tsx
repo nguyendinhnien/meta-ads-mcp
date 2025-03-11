@@ -10,6 +10,7 @@ import {
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { useApiAsset } from "@/lib/hooks/use-api-asset";
 import { Separator } from "@/components/ui/separator";
+import { useKeys } from "@/providers/keys-provider";
 import { useSearchParams } from "next/navigation";
 import { FileAssetConfig } from "@/lib/types";
 import UploadSection from "./upload-section";
@@ -27,17 +28,20 @@ import {
   CommandList,
 } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { AccountSelector } from "./../campaigns/account-selector";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-export const Header = ({ tags, isBrowser }: { tags: TagConfig[]; isBrowser: boolean }) => {
+export const Header = ({ tags, isBrowser }: { tags: TagConfig[]; isBrowser?: boolean }) => {
   const [open, setOpen] = useState(false);
 
   const { isLoading, createAsset } = useApiAsset();
+  const { keys } = useKeys();
 
   const searchParams = useSearchParams();
   const params = new URLSearchParams(searchParams.toString());
   const workspaceCode = params.get("workspaceCode") ?? "";
+  const adId = params.get("adId") ?? "";
   const selectedTag = params.get("tag") ?? "";
 
   const handleChangeTag = (tag: string) => {
@@ -52,7 +56,7 @@ export const Header = ({ tags, isBrowser }: { tags: TagConfig[]; isBrowser: bool
   const handleCreateAsset = async (files: FileAssetConfig[]) => {
     await Promise.all(
       files.map(async (file) => {
-        await createAsset(workspaceCode, file);
+        await createAsset(workspaceCode, file, adId);
       }),
     );
 
@@ -61,6 +65,22 @@ export const Header = ({ tags, isBrowser }: { tags: TagConfig[]; isBrowser: bool
     url.searchParams.set("rand", Math.random().toString());
     window.history.pushState({}, "", url.toString());
   };
+
+  const handleChangeAdAccount = (adId: string) => {
+    // change state address bar
+    const url = new URL(window.location.href);
+    url.searchParams.set("adId", adId);
+    window.history.pushState({}, "", url.toString());
+  };
+
+  const userInfo = keys.userInfo;
+  const adAccounts = userInfo?.manageAdAccounts;
+
+  const defaultAdId = adAccounts?.[0].id ?? "";
+
+  if (!userInfo || !adAccounts || !adId) {
+    return null;
+  }
 
   return (
     <header className="items-centerX mt-2 flex shrink-0 flex-col items-start gap-2">
@@ -87,6 +107,11 @@ export const Header = ({ tags, isBrowser }: { tags: TagConfig[]; isBrowser: bool
       </div>
       <div className="mb-4 flex w-full items-center justify-between gap-2 px-4">
         <div className="flex items-center space-x-4">
+          <AccountSelector
+            adAccounts={adAccounts}
+            handleChangeAdAccount={handleChangeAdAccount}
+            defaultAdAccountId={adId ?? defaultAdId}
+          />
           <p className="text-muted-foreground text-sm">Tag</p>
           <Popover open={open} onOpenChange={setOpen}>
             <PopoverTrigger asChild>

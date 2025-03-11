@@ -101,7 +101,7 @@ export function AssetComponent({
 
   return (
     <div className={cn("h-full space-y-3", className)} {...props}>
-      <div className="relative overflow-hidden rounded-lg border border-gray-300">
+      <div className="relative min-h-[180px] overflow-hidden rounded-lg border border-gray-300">
         {/* <a className="shrink-0" href={asset.filePathFull} data-fancybox="gallery"></a> */}
 
         <a className="shrink-0" href="#" onClick={() => handleClick(asset)}>

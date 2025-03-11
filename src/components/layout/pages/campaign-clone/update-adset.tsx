@@ -23,6 +23,7 @@ export const ButtonUpdateAdset = ({
 }) => {
   const [open, setOpen] = useState(false);
   const [name, setName] = useState(adset.name);
+  const [deepLink, setDeepLink] = useState(adset.deep_link);
   const [viewAdset, setViewAdset] = useState(adset);
 
   const handleUpdate = () => {
@@ -36,6 +37,7 @@ export const ButtonUpdateAdset = ({
     const newAdset = {
       ...viewAdset,
       name,
+      deep_link: deepLink,
     };
     setViewAdset(newAdset);
 
@@ -71,6 +73,17 @@ export const ButtonUpdateAdset = ({
               defaultValue={viewAdset.name}
               className="col-span-2"
               onChange={(e) => setName(e.target.value)}
+            />
+          </div>
+          <div className="grid grid-cols-3 items-center gap-4">
+            <Label htmlFor="deepLink" className="text-right">
+              Deep link
+            </Label>
+            <Input
+              id="deepLink"
+              defaultValue={viewAdset.deep_link}
+              className="col-span-2"
+              onChange={(e) => setDeepLink(e.target.value)}
             />
           </div>
           <div className="grid grid-cols-3 items-center gap-4">
