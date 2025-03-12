@@ -99,6 +99,10 @@ export type FileAssetConfig = {
   fileName: string;
   filePath: string;
   filePathFull: string;
+  fbImageHash: string;
+  fbVideoId: string;
+  videoThumbnailPath: string;
+  videoThumbnailPathFull: string;
   fileType: string;
   imageSize: string;
   createdAt: number;
@@ -117,6 +121,10 @@ export type AssetConfig = {
   assetType: string;
   filePath: string;
   filePathFull: string;
+  fbImageHash: string;
+  fbVideoId: string;
+  videoThumbnailPath: string;
+  videoThumbnailPathFull: string;
   imageSize: string;
   isActive: boolean;
   createdAt: number;
@@ -125,12 +133,17 @@ export type AssetConfig = {
   creativeBodies: string[];
   creativePlacements: PlacementConfig[];
   creativeAction: string;
+  status: string;
   tags: string[];
 };
 export type PlacementConfig = {
   fileCode: string;
   filePath: string;
   filePathFull: string;
+  videoThumbnailPath: string;
+  videoThumbnailPathFull: string;
+  fbImageHash: string;
+  fbVideoId: string;
   imageSize: string;
   fileType: string;
   placement: string;

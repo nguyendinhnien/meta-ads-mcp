@@ -44,10 +44,12 @@ export const GalleryAsset = ({
   tags,
   setTags,
   handleAddAd,
+  isBrowser,
 }: {
   tags: TagConfig[];
   setTags: React.Dispatch<React.SetStateAction<TagConfig[]>>;
   handleAddAd?: (asset: AssetConfig) => void;
+  isBrowser?: boolean;
 }) => {
   const { keys } = useKeys();
 
@@ -71,6 +73,7 @@ export const GalleryAsset = ({
   const from = params.get("from") ?? "";
   const to = params.get("to") ?? "";
   const rand = params.get("rand") ?? "";
+  const status = isBrowser ? "done" : "";
   const userInfo = keys.userInfo;
 
   // const [tags, setTags] = useState<TagConfig[]>([]);
@@ -86,7 +89,16 @@ export const GalleryAsset = ({
   const [infoMessage] = useState<string>("");
 
   const fetchList = useCallback(async () => {
-    const responseData = await getListAssets({ workspaceCode, page, search, from, to, tag, adId });
+    const responseData = await getListAssets({
+      workspaceCode,
+      page,
+      search,
+      from,
+      to,
+      tag,
+      status,
+      adId,
+    });
     const listAsset = responseData?.assets ?? [];
     const totalPages = responseData?.totalPages ?? 0;
 
@@ -100,7 +112,7 @@ export const GalleryAsset = ({
       setTags(tags);
     };
     fetchTags(); */
-  }, [workspaceCode, page, search, from, to, tag, adId, getListAssets, getListTags]);
+  }, [workspaceCode, page, search, from, to, tag, status, adId, getListAssets, getListTags]);
 
   useEffect(() => {
     if (!userInfo) return;
@@ -112,7 +124,7 @@ export const GalleryAsset = ({
       userCode: userInfo.userCode,
       log_action: "LIST_ASSET",
     });
-  }, [workspaceCode, page, search, from, to, tag, adId, rand]);
+  }, [workspaceCode, page, search, from, to, tag, status, adId, rand]);
 
   const handlePage = (e: any, type: string) => {
     e.preventDefault();
@@ -208,6 +220,7 @@ export const GalleryAsset = ({
             creativeTitles: asset.creativeTitles,
             creativeBodies: asset.creativeBodies,
             creativePlacements: asset.creativePlacements,
+            status: asset.status,
           }
         : item;
     });

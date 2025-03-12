@@ -223,6 +223,7 @@ export async function getListAssetsApi({
   from,
   to,
   tag,
+  status,
 }: {
   workspaceCode: string;
   adId: string;
@@ -231,6 +232,7 @@ export async function getListAssetsApi({
   from?: string;
   to?: string;
   tag?: string;
+  status?: string;
 }) {
   const url = generateBaseApiUrl() + `/v1/assets/`;
 
@@ -242,6 +244,7 @@ export async function getListAssetsApi({
     from,
     to,
     tag,
+    status,
   };
   const query = qs.stringify(fields);
 

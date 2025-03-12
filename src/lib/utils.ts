@@ -159,6 +159,10 @@ export const formatFileAsset = (data: any) => {
     filePath: data.file_path,
     filePathFull: data.file_path_full,
     fileType: data.file_type,
+    fbImageHash: data.fb_image_hash,
+    fbVideoId: data.fb_video_id,
+    videoThumbnailPath: data.video_thumbnail_path,
+    videoThumbnailPathFull: data.video_thumbnail_path_full,
     imageSize: data.image_size,
     createdAt: data.created_at,
   };
@@ -171,6 +175,10 @@ export const formatAsset = (data: any) => {
     assetType: data.asset_type,
     filePath: data.file_path,
     filePathFull: data.file_path_full,
+    fbImageHash: data.fb_image_hash,
+    fbVideoId: data.fb_video_id,
+    videoThumbnailPath: data.video_thumbnail_path,
+    videoThumbnailPathFull: data.video_thumbnail_path_full,
     imageSize: data.image_size,
     isActive: data.is_active,
     createdAt: data.created_at,
@@ -182,6 +190,7 @@ export const formatAsset = (data: any) => {
       ? data.creative_placements.map(formatPlacement)
       : [],
     tags: data.tags,
+    status: data.status,
   };
 
   return obj as AssetConfig;
@@ -191,6 +200,10 @@ export const formatPlacement = (data: any) => {
     fileCode: data.file_code,
     filePath: data.file_path,
     filePathFull: data.file_path_full,
+    videoThumbnailPath: data.video_thumbnail_path ?? "",
+    videoThumbnailPathFull: data.video_thumbnail_path_full ?? "",
+    fbImageHash: data.fb_image_hash ?? "",
+    fbVideoId: data.fb_video_id ?? "",
     imageSize: data.image_size,
     fileType: data.file_type,
     placement: data.placement,

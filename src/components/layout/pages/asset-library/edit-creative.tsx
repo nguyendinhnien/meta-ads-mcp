@@ -179,8 +179,6 @@ export const EditCreative = ({
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
     if (files && files.length > 0) {
-      console.log(files);
-
       const res = await doUploadFile({ files: Array.from(files) });
       if (res.result == "success") {
         // Change assets
@@ -202,6 +200,7 @@ export const EditCreative = ({
               return {
                 ...asset,
                 creativePlacements,
+                status: "pending",
               };
             }
             return asset;
@@ -548,7 +547,7 @@ export const EditCreative = ({
                                 </Button>
                               </div>
 
-                              <div className="relative aspect-[9/16] overflow-hidden rounded bg-gray-200">
+                              <div className="relative aspect-[9/16] h-[150px] w-full overflow-hidden rounded bg-gray-200">
                                 {horizontal?.fileType === "video" ? (
                                   <div className="flex h-full w-full items-center justify-center bg-gray-200">
                                     <video

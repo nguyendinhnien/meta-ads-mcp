@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 import { useState } from "react";
 import Image from "next/image";
 
-import { Calendar, MoreHorizontal, Tags, EditIcon, Trash, User } from "lucide-react";
+import { Calendar, MoreHorizontal, Tags, EditIcon, Trash, CircleCheckBig } from "lucide-react";
 
 import {
   DropdownMenu,
@@ -32,6 +32,7 @@ import {
   CommandList,
 } from "@/components/ui/command";
 import { Button } from "@/components/ui/button";
+import { url } from "inspector";
 
 interface AssetComponentProps extends React.HTMLAttributes<HTMLDivElement> {
   asset: AssetConfig;
@@ -99,46 +100,88 @@ export function AssetComponent({
     }
   };
 
+  const thumbImage = asset.assetType == "image" ? asset.filePathFull : asset.videoThumbnailPathFull;
+
   return (
     <div className={cn("h-full space-y-3", className)} {...props}>
-      <div className="relative min-h-[180px] overflow-hidden rounded-lg border border-gray-300">
+      <div className="relative flex min-h-[180px] flex-col overflow-hidden rounded-lg border border-gray-300">
         {/* <a className="shrink-0" href={asset.filePathFull} data-fancybox="gallery"></a> */}
 
-        <a className="shrink-0" href="#" onClick={() => handleClick(asset)}>
+        <a
+          className={cn("grow", asset.status != "done" && "blur-xs")}
+          href="#"
+          onClick={() => handleClick(asset)}
+          style={{
+            backgroundImage: `url(${thumbImage})`,
+            backgroundSize: "cover",
+            backgroundPosition: "center center",
+          }}
+        >
           {asset.assetType == "image" ? (
-            <Image
-              src={asset.filePathFull}
-              alt={asset.assetName}
-              width={width}
-              height={height}
-              className={cn(
-                "h-auto w-auto object-cover transition-all hover:scale-105",
-                aspectRatio === "portrait" ? "aspect-[3/4]" : "aspect-square",
-              )}
-            />
+            <div className="h-full w-full bg-red-200">
+              {/* <Image
+                src={asset.filePathFull}
+                alt={asset.assetName}
+                width={width}
+                height={height}
+                className={cn(
+                  "h-auto w-auto object-cover transition-all hover:scale-105",
+                  aspectRatio === "portrait" ? "aspect-[3/4]" : "aspect-square",
+                  asset.status != "done" && "blur-xs",
+                )}
+              /> */}
+            </div>
           ) : (
-            <div className={`flex h-[170px] w-full items-center justify-center bg-gray-200`}>
-              <video
-                controls
-                className="h-full w-full object-contain"
-                src={asset?.filePathFull}
-              ></video>
+            <div className={`flex h-[170px] w-full items-center justify-center`}>
+              {/* <Image
+                src={asset.videoThumbnailPathFull || "/assets/images/video_thumb.jpg"}
+                alt={"Video"}
+                width={width}
+                height={height}
+                className={cn(
+                  "h-auto w-auto object-cover transition-all hover:scale-105",
+                  aspectRatio === "portrait" ? "aspect-[3/4]" : "aspect-square",
+                  asset.status != "done" && "blur-xs",
+                )}
+              /> */}
+              {/* <video
+                  controls
+                  className="h-full w-full object-contain"
+                  src={asset?.filePathFull}
+                ></video> */}
             </div>
           )}
         </a>
+        {asset.status == "done" && (
+          <div className="absolute top-2 right-2 rounded-full border bg-white p-1 text-blue-500">
+            <CircleCheckBig />
+          </div>
+        )}
         {creativePlacements.map((placement) => (
-          <div key={placement.placement} className={cnPlacement(placement.placement)}>
+          <div
+            key={placement.placement}
+            className={cn(
+              cnPlacement(placement.placement),
+              "pointer-events-none",
+              asset.status != "done" && "blur-xs",
+            )}
+          >
             {placement.fileType === "video" ? (
               <div className="flex h-full w-full items-center justify-center bg-gray-200">
-                <video
+                {/* <video
                   controls
                   className="h-full w-full object-contain"
                   src={placement?.filePathFull}
-                ></video>
+                ></video> */}
+                <img
+                  src={placement?.videoThumbnailPathFull || "/assets/images/video_thumb.jpg"}
+                  alt="Square format preview"
+                  className="h-full w-full object-contain"
+                />
               </div>
             ) : (
               <img
-                src={placement?.filePathFull || "/assets/images/placeholder.png"}
+                src={placement.filePathFull || "/assets/images/placeholder.jpg"}
                 alt="Square format preview"
                 className="h-full w-full object-contain"
               />

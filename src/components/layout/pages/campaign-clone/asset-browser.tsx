@@ -83,7 +83,7 @@ export const AssetBrowser = ({
         </DialogHeader>
         <div className="grow">
           <Header tags={tags} isBrowser />
-          <GalleryAsset tags={tags} setTags={setTags} handleAddAd={handleAddAd} />
+          <GalleryAsset tags={tags} setTags={setTags} handleAddAd={handleAddAd} isBrowser />
         </div>
         {/* <DialogFooter>
           <Button>Save changes</Button>

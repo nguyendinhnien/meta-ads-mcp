@@ -223,7 +223,7 @@ export const Clone = ({
       name: "Ad " + (selectAdset.ads.length + 1),
       creative: {
         asset_code: asset.assetCode,
-        thumbnail_url: asset.filePathFull,
+        thumbnail_url: asset.videoThumbnailPathFull || asset.filePathFull,
       },
     };
     selectAdset.ads.push(newAd);
