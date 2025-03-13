@@ -56,10 +56,10 @@ export const Ad = ({
         </DropdownMenuTrigger>
         <DropdownMenuContent className="w-36">
           <DropdownMenuGroup>
-            <DropdownMenuItem>
+            {/* <DropdownMenuItem>
               <PencilIcon />
               <span>Edit</span>
-            </DropdownMenuItem>
+            </DropdownMenuItem> */}
             <DropdownMenuItem className="text-red-700" onClick={handleRemove}>
               <TrashIcon />
               <span>Remove</span>

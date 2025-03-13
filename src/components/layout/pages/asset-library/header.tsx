@@ -107,11 +107,15 @@ export const Header = ({ tags, isBrowser }: { tags: TagConfig[]; isBrowser?: boo
       </div>
       <div className="mb-4 flex w-full items-center justify-between gap-2 px-4">
         <div className="flex items-center space-x-4">
-          <AccountSelector
-            adAccounts={adAccounts}
-            handleChangeAdAccount={handleChangeAdAccount}
-            defaultAdAccountId={adId ?? defaultAdId}
-          />
+          {isBrowser ? (
+            <div className="flex-nowrap">{`Account ID: ${adId}`}</div>
+          ) : (
+            <AccountSelector
+              adAccounts={adAccounts}
+              handleChangeAdAccount={handleChangeAdAccount}
+              defaultAdAccountId={adId ?? defaultAdId}
+            />
+          )}
           <p className="text-muted-foreground text-sm">Tag</p>
           <Popover open={open} onOpenChange={setOpen}>
             <PopoverTrigger asChild>

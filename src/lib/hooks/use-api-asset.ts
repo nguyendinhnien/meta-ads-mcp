@@ -102,7 +102,7 @@ export const useApiAsset = () => {
     to,
     tag,
     adId,
-    status,
+    includeStatus,
   }: {
     workspaceCode: string;
     adId: string;
@@ -111,7 +111,7 @@ export const useApiAsset = () => {
     from?: string;
     to?: string;
     tag?: string;
-    status?: string;
+    includeStatus?: string;
   }) => {
     setIsLoading(true);
     try {
@@ -122,7 +122,7 @@ export const useApiAsset = () => {
         from,
         to,
         tag,
-        status,
+        includeStatus,
         adId,
       });
       if (response.result != "success") {

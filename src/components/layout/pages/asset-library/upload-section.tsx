@@ -53,7 +53,7 @@ export default function UploadSection({
   };
 
   return (
-    <div className="mr-2 flex w-full flex-col items-end">
+    <div className="w-fullX mr-2 flex flex-col items-end">
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogTrigger asChild data-state="closed">
           <Button disabled={disabled} className="rounded-full shadow" variant="outline">

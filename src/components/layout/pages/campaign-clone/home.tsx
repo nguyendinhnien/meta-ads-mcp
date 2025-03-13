@@ -82,6 +82,11 @@ function BoardComponent() {
 
       // Gather Data Facebook
       const adAccountId = campaign?.adAccount.adAccountId;
+      // change state address bar
+      const url = new URL(window.location.href);
+      url.searchParams.set("adId", adAccountId);
+      window.history.pushState({}, "", url.toString());
+
       const campaignId = campaign?.campaignPlatformId;
       // Get campaign
       const fbCampaignResponse = await getFbCampaign({

@@ -93,6 +93,9 @@ export const Clone = ({
     } else {
       setOpenChangeAccountDialog(true);
     }
+    const url = new URL(window.location.href);
+    url.searchParams.set("adId", value);
+    window.history.pushState({}, "", url.toString());
   };
   const handleCancelSelectAccount = () => {
     setOpenChangeAccountDialog(false);
@@ -245,6 +248,8 @@ export const Clone = ({
     setCloneCampaigns(newCampaigns);
   };
 
+  const disableCopy = isLoadingQueue || totalAds == 0;
+
   return (
     <div className="mx-auto max-w-6xl space-y-6 p-6">
       {/* Header Navigation */}
@@ -336,8 +341,8 @@ export const Clone = ({
       {fbAdsets.length > 0 ? (
         <div className="mt-8 flex items-center gap-4">
           <div className="flex-1">
-            <h2 className="mb-2 text-lg font-semibold">Copy Campaign</h2>
-            <p className="text-sm text-gray-500">Configuration to copy</p>
+            <h2 className="mb-2 text-lg font-semibold">Campaigns</h2>
+            {/* <p className="text-sm text-gray-500">Configuration</p> */}
           </div>
           <div className="flex items-center gap-4">
             <Select value={tempChangeAccountId} onValueChange={handleSelectAccount}>
@@ -467,7 +472,9 @@ export const Clone = ({
 
             <Dialog open={openCopyDialog} onOpenChange={setOpenCopyDialog}>
               <DialogTrigger asChild>
-                <Button className="light:bg-blue-700">Copy now</Button>
+                <Button disabled={disableCopy} className="light:bg-blue-700">
+                  Copy now
+                </Button>
               </DialogTrigger>
               <DialogContent>
                 <DialogHeader>
@@ -482,7 +489,7 @@ export const Clone = ({
                   >
                     Cancel
                   </Button>
-                  <Button disabled={isLoadingQueue} onClick={handleCopyNow}>
+                  <Button disabled={disableCopy} onClick={handleCopyNow}>
                     {isLoadingQueue ? (
                       <Loader2Icon className="h-5 w-5 animate-spin" />
                     ) : (

@@ -73,7 +73,7 @@ export const GalleryAsset = ({
   const from = params.get("from") ?? "";
   const to = params.get("to") ?? "";
   const rand = params.get("rand") ?? "";
-  const status = isBrowser ? "done" : "";
+  const includeStatus = isBrowser ? "done,new" : "";
   const userInfo = keys.userInfo;
 
   // const [tags, setTags] = useState<TagConfig[]>([]);
@@ -96,7 +96,7 @@ export const GalleryAsset = ({
       from,
       to,
       tag,
-      status,
+      includeStatus,
       adId,
     });
     const listAsset = responseData?.assets ?? [];

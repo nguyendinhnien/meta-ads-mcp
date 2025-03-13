@@ -41,9 +41,14 @@ export const ButtonUpdateCampaign = ({
   pages: PageConfig[];
   countries: CountryConfig[];
 }) => {
-  const [open, setOpen] = useState(false);
   const [viewCampaign, setViewCampaign] = useState(campaign);
+
+  const nameObj = viewCampaign.nameObj;
+  delete nameObj.note;
+
+  const [open, setOpen] = useState(false);
   const [note, setNote] = useState(campaign.nameObj.note);
+  const [fullName, setFullName] = useState(Object.values(nameObj).join("|"));
 
   const [appSelected, setAppSelected] = useState(campaign?.storeAppInfo ?? {});
   const [pageSelected, setPageSelected] = useState(campaign?.pageInfo ?? {});
@@ -61,9 +66,6 @@ export const ButtonUpdateCampaign = ({
   const appsAndroid = apps.filter(
     (app: AppConfig) => app.platform === "Android"
   ); */
-
-  const nameObj = viewCampaign.nameObj;
-  delete nameObj.note;
 
   const [openAppSelect, setOpenAppSelect] = useState(false);
   const [openPageSelect, setOpenPageSelect] = useState(false);
@@ -126,7 +128,7 @@ export const ButtonUpdateCampaign = ({
         }}
       >
         <DialogHeader>
-          <DialogTitle>Edit Campaign</DialogTitle>
+          <DialogTitle>Campaign</DialogTitle>
           <DialogDescription>
             {/* Make changes to your campaign here. Click save when you're done. */}
           </DialogDescription>
@@ -136,7 +138,13 @@ export const ButtonUpdateCampaign = ({
             <Label htmlFor="campaign_name" className="text-right">
               Campaign Name
             </Label>
-            <div className="col-span-3">{Object.values(nameObj).join("|")}</div>
+            <Input
+              id="name"
+              defaultValue={fullName}
+              className="col-span-2"
+              onChange={(e) => setFullName(e.target.value)}
+            />
+            {/* <div className="col-span-3">{Object.values(nameObj).join("|")}</div> */}
           </div>
           <div className="grid grid-cols-4 items-center gap-4">
             <Label htmlFor="note" className="text-right">
