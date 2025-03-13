@@ -28,7 +28,7 @@ import {
 import { LayoutGridIcon, MoreHorizontal, Tags, EditIcon, Trash } from "lucide-react";
 import { Check, ChevronsUpDown, CopyIcon, TrashIcon, PlusIcon } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Ad } from "@/components/layout/pages/campaign-clone/ad";
+import { Ad } from "@/components/layout/pages/campaign-manage/ad";
 import { Button } from "@/components/ui/button";
 
 import { useEffectOnce } from "@/lib/hooks/use-general";
@@ -45,6 +45,7 @@ export const Adset = ({
   animationFadeOutAsset,
   handleOpenBrowser,
   handleRemoveAdMain,
+  action,
 }: {
   indx: number;
   indx2: number;
@@ -57,6 +58,7 @@ export const Adset = ({
   animationFadeOutAsset: number;
   handleOpenBrowser: (indx: number, indx2: number, open: boolean) => void;
   handleRemoveAdMain: (indx: number, indx2: number, indx3: number) => void;
+  action: "copy" | "create" | "edit";
 }) => {
   const [openSavedAudienceSelect, setOpenSavedAudienceSelect] = useState(false);
   const [adsetSelect] = useState(adset);
@@ -73,8 +75,6 @@ export const Adset = ({
         ...adsetSelect,
         targeting: savedAudience.targeting,
       };
-
-      console.log(newAdset);
 
       handleUpdateAdset(indx, indx2, newAdset);
     }
@@ -118,7 +118,7 @@ export const Adset = ({
         <div className="flex items-center gap-2">
           <LayoutGridIcon className="h-6 w-6" />
           <span>{adset.name}</span>
-          <ButtonUpdateAdset adset={adsetSelect} handleData={handleData} />
+          <ButtonUpdateAdset adset={adsetSelect} handleData={handleData} action={action} />
         </div>
         <div className="flex items-center gap-2">
           <small className="text-gray-500">

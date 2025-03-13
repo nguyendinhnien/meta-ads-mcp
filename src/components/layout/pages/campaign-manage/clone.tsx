@@ -20,10 +20,10 @@ import { Card, CardHeader, CardContent } from "@/components/ui/card";
 import { TrashIcon, Loader2Icon } from "lucide-react";
 import { useKeys } from "@/providers/keys-provider";
 import { Button } from "@/components/ui/button";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { toast } from "sonner";
 
-import { Adset } from "@/components/layout/pages/campaign-clone/adset";
+import { Adset } from "@/components/layout/pages/campaign-manage/adset";
 import { CampaignConfig, UserConfig, AssetConfig } from "@/lib/types";
 import { ButtonUpdateCampaign } from "./update-campaign";
 import { useApiQueue } from "@/lib/hooks/use-api-queue";
@@ -49,6 +49,7 @@ export const Clone = ({
   fbSavedAudiences,
   handleChangeAccount,
   isLoading,
+  action,
 }: {
   campaign: CampaignConfig;
   userInfo: UserConfig;
@@ -60,6 +61,7 @@ export const Clone = ({
   fbSavedAudiences: any[];
   handleChangeAccount: (accountId: string) => void;
   isLoading: boolean;
+  action: "copy" | "create" | "edit";
 }) => {
   const { keys } = useKeys();
   // const { isLoading, doCreateQueueFacebook } = useApiCampaign();
@@ -111,11 +113,12 @@ export const Clone = ({
     const newCampaign = parseCampaignFacebook(
       fbCampaign,
       {
-        nameObj: { note: "- Copy " + indx },
+        nameObj: action == "copy" ? { note: "- Copy " + indx } : {},
         objective: fbCampaign.objective,
         special_ad_categories: fbCampaign.special_ad_categories,
         is_skadnetwork_attribution: fbCampaign.is_skadnetwork_attribution,
         status: "PAUSED",
+        zps_action: action == "edit" ? "no_change" : "create", // create, edit, no_change
       },
       fbAdsets,
       fbAds,
@@ -177,7 +180,8 @@ export const Clone = ({
   const handleUpdateAdset = (indx: number, indx2: number, adset: any) => {
     setCloneCampaigns((campaigns) => {
       const newCampaigns = [...campaigns];
-      newCampaigns[indx].adsets[indx2] = adset;
+      const zps_action = action === "edit" ? "update" : "create";
+      newCampaigns[indx].adsets[indx2] = { ...adset, zps_action };
       return newCampaigns;
     });
 
@@ -199,6 +203,7 @@ export const Clone = ({
     const newAdset = {
       ...adset,
       name: `${adset.name} - Copy ${stt}`,
+      zps_action: "create",
     };
     newCampaigns[indx].adsets.push(newAdset);
 
@@ -228,6 +233,7 @@ export const Clone = ({
         asset_code: asset.assetCode,
         thumbnail_url: asset.videoThumbnailPathFull || asset.filePathFull,
       },
+      zps_action: "create",
     };
     selectAdset.ads.push(newAd);
 
@@ -249,6 +255,24 @@ export const Clone = ({
   };
 
   const disableCopy = isLoadingQueue || totalAds == 0;
+
+  /* useEffect(() => {
+    console.log("action", action);
+    if (action == "edit" && cloneCampaigns.length == 0) {
+      handleAddCampaign();
+    }
+  }, [action]); */
+
+  if (action == "edit" && cloneCampaigns.length == 0) {
+    handleAddCampaign();
+  }
+
+  const nameAction =
+    {
+      copy: "Copy now",
+      create: "Create now",
+      edit: "Update now",
+    }[action] || "Copy now";
 
   return (
     <div className="mx-auto max-w-6xl space-y-6 p-6">
@@ -341,34 +365,32 @@ export const Clone = ({
       {fbAdsets.length > 0 ? (
         <div className="mt-8 flex items-center gap-4">
           <div className="flex-1">
-            <h2 className="mb-2 text-lg font-semibold">Campaigns</h2>
+            <h2 className="mb-2 text-lg font-semibold">Manage Campaigns</h2>
             {/* <p className="text-sm text-gray-500">Configuration</p> */}
           </div>
-          <div className="flex items-center gap-4">
-            <Select value={tempChangeAccountId} onValueChange={handleSelectAccount}>
-              <SelectTrigger className="w-[300px]">
-                <SelectValue placeholder="" />
-              </SelectTrigger>
-              <SelectContent>
-                {userInfo.manageAdAccounts?.map((adAccount) => (
-                  <SelectItem key={adAccount.id} value={adAccount.id}>
-                    {adAccount.name} ({adAccount.id})
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            {/* <div className="flex items-center gap-2">
-            <span>Quantity</span>
-            <Input type="number" className="w-20" defaultValue={quantity} onChange={handleQuantityChange} />
-          </div> */}
-            <Button
-              onClick={handleAddCampaign}
-              disabled={isLoading || cloneCampaigns.length > 5}
-              className="w-[70px]"
-            >
-              {isLoading ? <Loader2Icon className="h-5 w-5 animate-spin" /> : <span>Copy</span>}
-            </Button>
-          </div>
+          {action == "copy" && (
+            <div className="flex items-center gap-4">
+              <Select value={tempChangeAccountId} onValueChange={handleSelectAccount}>
+                <SelectTrigger className="w-[300px]">
+                  <SelectValue placeholder="" />
+                </SelectTrigger>
+                <SelectContent>
+                  {userInfo.manageAdAccounts?.map((adAccount) => (
+                    <SelectItem key={adAccount.id} value={adAccount.id}>
+                      {adAccount.name} ({adAccount.id})
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Button
+                onClick={handleAddCampaign}
+                disabled={isLoading || cloneCampaigns.length > 5}
+                className="w-[70px]"
+              >
+                {isLoading ? <Loader2Icon className="h-5 w-5 animate-spin" /> : <span>Copy</span>}
+              </Button>
+            </div>
+          )}
           <Dialog open={openChangeAccountDialog} onOpenChange={setOpenChangeAccountDialog}>
             <DialogContent>
               <DialogHeader>
@@ -389,7 +411,7 @@ export const Clone = ({
       ) : (
         <div className="mt-8 flex items-center gap-4">
           <div className="flex-1">
-            <h2 className="mb-2 text-lg font-semibold">Copy Campaign</h2>
+            <h2 className="mb-2 text-lg font-semibold">Manage Campaigns</h2>
             <p className="text-sm text-gray-500">No adset found</p>
           </div>
         </div>
@@ -419,16 +441,19 @@ export const Clone = ({
                   apps={apps}
                   pages={pages}
                   campaign={camp}
+                  action={action}
                   handleUpdateCampaign={handleUpdateCampaign}
                 />
 
-                <Button
-                  onClick={handleRemoveCampaign}
-                  variant="outline"
-                  // className="absolute right-0"
-                >
-                  <TrashIcon />
-                </Button>
+                {action == "copy" && (
+                  <Button
+                    onClick={handleRemoveCampaign}
+                    variant="outline"
+                    // className="absolute right-0"
+                  >
+                    <TrashIcon />
+                  </Button>
+                )}
               </div>
             </CardHeader>
             <CardContent>
@@ -446,6 +471,7 @@ export const Clone = ({
                   animationFadeOutAsset={animationFadeOutAsset}
                   handleOpenBrowser={handleOpenBrowser}
                   handleRemoveAdMain={handleRemoveAdMain}
+                  action={action}
                 />
               ))}
             </CardContent>
@@ -473,7 +499,7 @@ export const Clone = ({
             <Dialog open={openCopyDialog} onOpenChange={setOpenCopyDialog}>
               <DialogTrigger asChild>
                 <Button disabled={disableCopy} className="light:bg-blue-700">
-                  Copy now
+                  {nameAction}
                 </Button>
               </DialogTrigger>
               <DialogContent>
@@ -493,7 +519,7 @@ export const Clone = ({
                     {isLoadingQueue ? (
                       <Loader2Icon className="h-5 w-5 animate-spin" />
                     ) : (
-                      <span>Copy now</span>
+                      <span>{nameAction}</span>
                     )}
                   </Button>
                 </DialogFooter>

@@ -1,9 +1,9 @@
 "use client";
 import { useEffect, useState, Suspense } from "react";
 
-import { GatherLoading } from "@/components/layout/pages/campaign-clone/gather-loading";
-import { Header } from "@/components/layout/pages/campaign-clone/header";
-import { Clone } from "@/components/layout/pages/campaign-clone/clone";
+import { GatherLoading } from "@/components/layout/pages/campaign-manage/gather-loading";
+import { Header } from "@/components/layout/pages/campaign-manage/header";
+import { Clone } from "@/components/layout/pages/campaign-manage/clone";
 import { useKeys } from "@/providers/keys-provider";
 import { useSearchParams } from "next/navigation";
 
@@ -11,7 +11,7 @@ import { useApiCampaign } from "@/lib/hooks/use-api-campaign";
 import { CampaignConfig } from "@/lib/types";
 import { collectLog } from "@/lib/utils";
 
-export const CampaignCloneSection = () => {
+export const CampaignManageSection = () => {
   return (
     <Suspense>
       <BoardComponent />
@@ -37,6 +37,9 @@ function BoardComponent() {
   const campaignCode = params.get("campaignCode") ?? "";
   const workspaceCode = params.get("workspaceCode") ?? "";
 
+  type ActionType = "copy" | "create" | "edit";
+  const action: ActionType = (params.get("action") as ActionType) ?? "copy";
+
   /* const options = useMemo(() => {
     return {
       tab, channel: Number(channel), id,offer_id,provider,deep_link,notification
@@ -51,6 +54,7 @@ function BoardComponent() {
   const userInfo = keys.userInfo;
   const [campaign, setCampaign] = useState<CampaignConfig | null>(null);
 
+  const [isFinished, setIsFinished] = useState(false);
   const [inited, setInited] = useState(false);
   useEffect(() => {
     if (inited) return;
@@ -67,6 +71,7 @@ function BoardComponent() {
 
   useEffect(() => {
     if (!workspaceCode || !campaignCode || !userInfo) return;
+
     const fetchCampaignAndGatherData = async () => {
       const campaignData = await getCampaign({
         campaignCode,
@@ -78,7 +83,7 @@ function BoardComponent() {
       }
       setCampaign(campaign);
 
-      setGatherValue((val) => val + 25);
+      setGatherValue(20);
 
       // Gather Data Facebook
       const adAccountId = campaign?.adAccount.adAccountId;
@@ -102,7 +107,7 @@ function BoardComponent() {
       const fbCampaignData = fbCampaignResponse?.campaign ?? null;
       setFbCampaign(fbCampaignData);
 
-      setGatherValue((val) => val + 25);
+      setGatherValue(40);
 
       // Get adsets
       const fbAdsetsResponse = await getFbListAdsets({
@@ -117,7 +122,7 @@ function BoardComponent() {
       const fbAdsetsData = fbAdsetsResponse?.adsets ?? null;
       setFbAdsets(fbAdsetsData);
 
-      setGatherValue((val) => val + 25);
+      setGatherValue(60);
 
       // Get ads
       const fbAdsResponse = await getFbListAds({
@@ -131,7 +136,8 @@ function BoardComponent() {
       }
       const fbAdsData = fbAdsResponse?.ads ?? null;
       setFbAds(fbAdsData);
-      setGatherValue((val) => val + 25);
+
+      setGatherValue(80);
 
       // Get audiences
       const getCustomAudiences = false;
@@ -147,6 +153,7 @@ function BoardComponent() {
         const fbAudiencesData = fbAudiencesResponse?.custom_audiences ?? null;
         setFbAudiences(fbAudiencesData);
       }
+      setGatherValue(90);
 
       // Get saved audiences
       const fbSavedAudiencesResponse = await getFbSavedAudiences({
@@ -160,8 +167,11 @@ function BoardComponent() {
       const fbSavedAudiencesData = fbSavedAudiencesResponse?.saved_audiences ?? null;
       setFbSavedAudiences(fbSavedAudiencesData);
 
+      setGatherValue(99);
+
       setTimeout(() => {
         setGatherValue(101);
+        setIsFinished(true);
       }, 1000);
 
       // Stats
@@ -228,7 +238,7 @@ function BoardComponent() {
           </div>
         )}
         <GatherLoading val={gatherValue} />
-        {campaign && fbCampaign && gatherValue > 100 && (
+        {campaign && fbCampaign && isFinished && gatherValue > 100 && (
           <Clone
             userInfo={userInfo}
             campaign={campaign}
@@ -240,6 +250,7 @@ function BoardComponent() {
             fbSavedAudiences={fbSavedAudiences}
             handleChangeAccount={handleChangeAccount}
             isLoading={isLoading}
+            action={action}
           />
         )}
       </>

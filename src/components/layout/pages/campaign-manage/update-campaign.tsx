@@ -33,6 +33,7 @@ export const ButtonUpdateCampaign = ({
   apps,
   pages,
   countries,
+  action,
 }: {
   indx: number;
   campaign: any;
@@ -40,14 +41,16 @@ export const ButtonUpdateCampaign = ({
   apps: AppConfig[];
   pages: PageConfig[];
   countries: CountryConfig[];
+  action: "copy" | "create" | "edit";
 }) => {
   const [viewCampaign, setViewCampaign] = useState(campaign);
 
-  const nameObj = viewCampaign.nameObj;
+  const nameObj = { ...viewCampaign.nameObj };
   delete nameObj.note;
 
   const [open, setOpen] = useState(false);
   const [note, setNote] = useState(campaign.nameObj.note);
+
   const [fullName, setFullName] = useState(Object.values(nameObj).join("|"));
 
   const [appSelected, setAppSelected] = useState(campaign?.storeAppInfo ?? {});
@@ -100,7 +103,9 @@ export const ButtonUpdateCampaign = ({
       ...(countrySelected != "none" && { country: countrySelected ?? {} }),
       nameObj,
       name: Object.values(nameObj).join("|"),
+      zps_action: action === "edit" ? "update" : "create",
     };
+
     setViewCampaign(newCampaign);
 
     return newCampaign;
@@ -139,9 +144,10 @@ export const ButtonUpdateCampaign = ({
               Campaign Name
             </Label>
             <Input
+              disabled={action !== "create"}
               id="name"
               defaultValue={fullName}
-              className="col-span-2"
+              className="col-span-3"
               onChange={(e) => setFullName(e.target.value)}
             />
             {/* <div className="col-span-3">{Object.values(nameObj).join("|")}</div> */}
@@ -159,6 +165,7 @@ export const ButtonUpdateCampaign = ({
             <Popover open={openCountrySelect} onOpenChange={setOpenCountrySelect}>
               <PopoverTrigger asChild>
                 <Button
+                  disabled={action !== "copy"}
                   variant="outline"
                   role="combobox"
                   className="col-span-1 w-full justify-between"
@@ -205,6 +212,7 @@ export const ButtonUpdateCampaign = ({
             <Popover open={openAppSelect} onOpenChange={setOpenAppSelect}>
               <PopoverTrigger asChild>
                 <Button
+                  disabled={action !== "copy"}
                   variant="outline"
                   role="combobox"
                   className="col-span-3 w-full justify-between"
@@ -253,6 +261,7 @@ export const ButtonUpdateCampaign = ({
             <Popover open={openPageSelect} onOpenChange={setOpenPageSelect}>
               <PopoverTrigger asChild>
                 <Button
+                  disabled={action !== "copy"}
                   variant="outline"
                   role="combobox"
                   className="col-span-3 w-full justify-between"

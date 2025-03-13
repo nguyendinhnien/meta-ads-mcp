@@ -331,22 +331,48 @@ export const parseCampaignFacebook = (
 ): any => {
   const nameParts = fbCampaign.name.split("|");
   const nameFormatted = formatNameCampaign(nameParts);
+  const note = overwriteCampaign?.nameObj.note ? " " + overwriteCampaign?.nameObj.note : "";
   const nameObj = {
     ...nameFormatted,
-    note: nameFormatted.note + " " + overwriteCampaign?.nameObj.note,
+    note: nameFormatted.note + note,
   };
 
-  const adsets = fbAdsets.map((adset: any) => {
-    const newAds = fbAds.filter((ad: any) => ad.adset_id === adset.id);
+  let adsets = [];
+  let creatives = [];
+
+  if (overwriteCampaign.zps_action == "create") {
+  }
+  adsets = fbAdsets.map((adset: any) => {
+    const zps_action = overwriteCampaign.zps_action == "create" ? "create" : "no_change";
+
+    const newAds = fbAds
+      .filter((ad: any) => ad.adset_id === adset.id)
+      .map((ad: any) => {
+        return {
+          ...ad,
+          creative: {
+            ...ad.creative,
+            zps_action,
+          },
+          zps_action,
+        };
+      });
 
     const newAdset = {
       ...adset,
+      zps_action,
       ads: newAds,
     };
     return formatAdset(newAdset);
   });
+
+  // Find page in first creative
+  creatives = fbAds.reduce((acc: any, ad: any) => {
+    acc.push(ad.creative);
+    return [...acc];
+  }, []);
   // find promoted_object in first adsets
-  const firstAppInAdsets = adsets[0]?.promoted_object ?? {};
+  const firstAppInAdsets = fbAdsets[0]?.promoted_object ?? {};
   const appInfo = apps?.find((app: any) => app.applicationId === firstAppInAdsets.application_id);
   // Find country in first adsets
   // const firstCountryInAdsets = adsets[0]?.targeting?.geo_locations?.countries[0] ?? "";
@@ -354,13 +380,7 @@ export const parseCampaignFacebook = (
     countries?.find((country: any) => country.code === nameFormatted.country.toLocaleLowerCase()) ??
     {};
 
-  // Find page in first creative
-  const creatives = fbAds.reduce((acc: any, ad: any) => {
-    acc.push(ad.creative);
-    return [...acc];
-  }, []);
-
-  const firstPageInAd = creatives[0]?.object_story_spec ?? {};
+  const firstPageInAd = fbAds[0].creative?.object_story_spec ?? {};
   const pageInfo = pages?.find((page: any) => page.pageId === firstPageInAd.page_id);
 
   const campaignDefault = {
@@ -375,6 +395,7 @@ export const parseCampaignFacebook = (
     storeAppInfo: appInfo,
     pageInfo,
     country: firstCountry,
+    zps_action: overwriteCampaign.zps_action,
   };
 
   return campaignDefault;

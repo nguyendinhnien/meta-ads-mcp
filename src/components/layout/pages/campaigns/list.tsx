@@ -20,7 +20,7 @@ import {
   PaginationNext,
   PaginationPrevious,
 } from "@/components/ui/pagination";
-import { CopyIcon, ExternalLinkIcon } from "lucide-react";
+import { EditIcon, CopyIcon, ExternalLinkIcon } from "lucide-react";
 import { useRouter } from "next/navigation"; // For Client
 
 import { useApiCampaign } from "@/lib/hooks/use-api-campaign";
@@ -58,7 +58,14 @@ export const ListCampaigns = () => {
   // const [activeId, setActiveId] = useState<number | null>(null);
 
   const handleClone = (campaignCode: string) => {
-    router.push(`/fb/campaign-clone/?campaignCode=${campaignCode}&workspaceCode=${workspaceCode}`);
+    router.push(
+      `/fb/campaign-manage/?campaignCode=${campaignCode}&workspaceCode=${workspaceCode}&action=copy`,
+    );
+  };
+  const handleEdit = (campaignCode: string) => {
+    router.push(
+      `/fb/campaign-manage/?campaignCode=${campaignCode}&workspaceCode=${workspaceCode}&action=edit`,
+    );
   };
   const handleViewFacebook = (campaign_platform_id: string) => {
     // Open URL
@@ -131,21 +138,21 @@ export const ListCampaigns = () => {
               <TableHead>Campaign</TableHead>
               <TableHead>Action</TableHead>
               <TableHead>Status</TableHead>
-              <TableHead>Budget Remain</TableHead>
+              {/* <TableHead>Budget Remain</TableHead> */}
               <TableHead>Reach</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {isErrorCampaign && (
               <TableRow>
-                <TableCell colSpan={5} className="p-10 text-center">
+                <TableCell colSpan={4} className="p-10 text-center">
                   Error fetching data
                 </TableCell>
               </TableRow>
             )}
             {/* {isLoading && (
               <TableRow>
-                <TableCell colSpan={5} className="p-10 text-center">
+                <TableCell colSpan={4} className="p-10 text-center">
                   Loading...
                 </TableCell>
               </TableRow>
@@ -153,7 +160,7 @@ export const ListCampaigns = () => {
 
             {!isLoadingCampaign && campaigns.length == 0 && (
               <TableRow>
-                <TableCell colSpan={5} className="p-10 text-center">
+                <TableCell colSpan={4} className="p-10 text-center">
                   No data found
                 </TableCell>
               </TableRow>
@@ -169,6 +176,15 @@ export const ListCampaigns = () => {
                   <div className="flex space-x-2">
                     {campaign.campaignPlatformId && (
                       <Button
+                        onClick={() => handleEdit(campaign.campaignCode)}
+                        variant="outline"
+                        size="sm"
+                      >
+                        <EditIcon />
+                      </Button>
+                    )}
+                    {campaign.campaignPlatformId && (
+                      <Button
                         onClick={() => handleClone(campaign.campaignCode)}
                         variant="outline"
                         size="sm"
@@ -176,6 +192,7 @@ export const ListCampaigns = () => {
                         <CopyIcon />
                       </Button>
                     )}
+
                     {campaign.campaignPlatformId && (
                       <Button
                         onClick={() => handleViewFacebook(campaign.campaignPlatformId)}
@@ -190,12 +207,12 @@ export const ListCampaigns = () => {
                 <TableCell>{campaign.status}</TableCell>
                 {/* <TableCell>{campaign.delivery}</TableCell>
                 <TableCell>{campaign.bidStrategy}</TableCell> */}
-                <TableCell>{formatCurrency(campaign.budgetRemain)}</TableCell>
+                {/* <TableCell>{formatCurrency(campaign.budgetRemain)}</TableCell> */}
                 <TableCell>{formatNumberWithThousandSeparator(campaign.reach)}</TableCell>
               </TableRow>
             ))}
             <TableRow>
-              <TableCell colSpan={5}>
+              <TableCell colSpan={4}>
                 <Pagination>
                   <PaginationContent>
                     <PaginationItem>

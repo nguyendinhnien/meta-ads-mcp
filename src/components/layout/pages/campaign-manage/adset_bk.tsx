@@ -4,7 +4,7 @@ import { ButtonUpdateAdset } from "./update-adset";
 import { cn, formatCurrency } from "@/lib/utils";
 import { useState } from "react";
 
-import { Ad } from "@/components/layout/pages/campaign-clone/ad";
+import { Ad } from "@/components/layout/pages/campaign-manage/ad";
 import { LayoutGridIcon, CrosshairIcon } from "lucide-react";
 import { Check, ChevronsUpDown } from "lucide-react";
 import { Button } from "@/components/ui/button";

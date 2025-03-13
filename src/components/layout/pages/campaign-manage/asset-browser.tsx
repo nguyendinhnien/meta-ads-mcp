@@ -30,8 +30,8 @@ import { Label } from "@/components/ui/label";
 import { EditIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-import { GalleryAsset } from "./../asset-library/gallery";
-import { Header } from "./../asset-library/header";
+import { GalleryAsset } from "../asset-library/gallery";
+import { Header } from "../asset-library/header";
 
 export const AssetBrowser = ({
   open,
