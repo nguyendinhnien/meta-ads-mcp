@@ -9,12 +9,11 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 
-import { Loader2Icon, ImageIcon, CaseSensitiveIcon } from "lucide-react";
 import { useState, useEffect, useCallback } from "react";
 import { useKeys } from "@/providers/keys-provider";
 import { useSearchParams } from "next/navigation";
-import { Button } from "@/components/ui/button";
 import { cn, collectLog } from "@/lib/utils";
+import { Loader2Icon } from "lucide-react";
 
 import {
   Pagination,
@@ -23,7 +22,6 @@ import {
   PaginationNext,
   PaginationPrevious,
 } from "@/components/ui/pagination";
-import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "@/components/ui/sidebar";
 import { Fancybox } from "@fancyapps/ui";
 
 import { EditCreative } from "./edit-creative";

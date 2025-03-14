@@ -1,14 +1,13 @@
 "use client";
 
-import { Check, ChevronsUpDown } from "lucide-react";
+import { Check } from "lucide-react";
 
 import { AssetConfig, TagConfig } from "@/lib/types";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { useState } from "react";
-import Image from "next/image";
 
-import { Calendar, MoreHorizontal, Tags, EditIcon, Trash, CircleCheckBig } from "lucide-react";
+import { MoreHorizontal, Tags, EditIcon, Trash, CircleCheckBig } from "lucide-react";
 
 import {
   DropdownMenu,
@@ -17,7 +16,6 @@ import {
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
-  DropdownMenuShortcut,
   DropdownMenuSub,
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
@@ -32,7 +30,6 @@ import {
   CommandList,
 } from "@/components/ui/command";
 import { Button } from "@/components/ui/button";
-import { url } from "inspector";
 
 interface AssetComponentProps extends React.HTMLAttributes<HTMLDivElement> {
   asset: AssetConfig;
@@ -69,7 +66,6 @@ export function AssetComponent({
     console.log("asset", asset);
   };
  */
-  const [label, setLabel] = useState("feature");
   const [open, setOpen] = useState(false);
 
   const handleTag = (asset: AssetConfig, tag: TagConfig) => {

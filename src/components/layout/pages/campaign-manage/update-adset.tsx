@@ -92,7 +92,7 @@ export const ButtonUpdateAdset = ({
           )}
           <div className="grid grid-cols-3 items-center gap-4">
             <Label htmlFor="daily_budget" className="text-right">
-              Daily Budget
+              Daily Budget ($){" "}
             </Label>
             <Input
               type="number"

@@ -1,14 +1,5 @@
 "use client";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
-import {
   Select,
   SelectContent,
   SelectItem,
@@ -16,19 +7,17 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "@/components/ui/sidebar";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { CaseSensitiveIcon, ImageIcon } from "lucide-react";
 import { useApiUpload } from "@/lib/hooks/use-api-upload";
-import { useState, useEffect, useRef } from "react";
+import { Card, CardContent } from "@/components/ui/card";
 import { PlusCircle, X, Info } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Crop, Replace } from "lucide-react";
 import { AssetConfig } from "@/lib/types";
-import { uploadFileApi } from "@/lib/api";
+import { useState, useRef } from "react";
+import { Replace } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface EditCreativeProps {
@@ -44,8 +33,6 @@ export const EditCreative = ({
   assetsEdit,
   handleSave,
 }: EditCreativeProps) => {
-  if (!openEditCreative) return null;
-
   const { isError, isLoading, doUploadFile } = useApiUpload();
 
   const callToActionTypes = [
@@ -214,6 +201,8 @@ export const EditCreative = ({
     }
   };
 
+  if (!openEditCreative) return null;
+
   return (
     <div className="relative h-full w-full">
       <Dialog open={openEditCreative} onOpenChange={setOpenEditCreative}>
@@ -248,8 +237,8 @@ export const EditCreative = ({
                 <div className={cn(openSection === 1 ? "block" : "hidden")}>
                   <DialogTitle className="ms-4">Text</DialogTitle>
                   <DialogDescription className="ms-4 mb-4 text-sm text-gray-500">
-                    Add multiple text options and we'll show the one we predict will perform best
-                    when your ad is delivered.
+                    Add multiple text options and we&apos;ll show the one we predict will perform
+                    best when your ad is delivered.
                   </DialogDescription>
                   <div className="max-h-[65vh] overflow-auto p-4">
                     {/* Primary Text Section */}

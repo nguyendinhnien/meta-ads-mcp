@@ -7,7 +7,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { cn, collectLog, formatCurrency, formatNumberWithThousandSeparator } from "@/lib/utils";
+import { cn, collectLog, formatNumberWithThousandSeparator } from "@/lib/utils";
 import { useKeys } from "@/providers/keys-provider";
 import { useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";

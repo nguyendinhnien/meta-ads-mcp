@@ -3,33 +3,14 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "@/components/ui/sidebar";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { CaseSensitiveIcon, ImageIcon } from "lucide-react";
-import { useApiUpload } from "@/lib/hooks/use-api-upload";
 import { AssetConfig, TagConfig } from "@/lib/types";
-import { useState, useEffect, useRef } from "react";
-import { PlusCircle, X, Info } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Crop, Replace } from "lucide-react";
-import { uploadFileApi } from "@/lib/api";
-import { cn } from "@/lib/utils";
+import { useState } from "react";
 
 import { SaveIcon } from "lucide-react";
 
@@ -46,8 +27,6 @@ export const CreateTag = ({
   handleSave,
   assetSelect,
 }: CreateTagProps) => {
-  if (!openCreateTag) return null;
-
   const [value, setValue] = useState<string>("");
 
   const handleCreateTag = () => {
@@ -57,6 +36,8 @@ export const CreateTag = ({
     setOpenCreateTag(false);
     handleSave(assetSelect, tag);
   };
+
+  if (!openCreateTag) return null;
 
   return (
     <Dialog open={openCreateTag} onOpenChange={setOpenCreateTag}>
