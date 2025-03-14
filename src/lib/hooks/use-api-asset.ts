@@ -1,24 +1,25 @@
 // use-open-ai.ts
-import { FileAssetConfig } from "@/lib/types";
+import { FileAssetConfig, AssetConfig } from "@/lib/types";
 import { useState } from "react";
 import { toast } from "sonner";
 
-import { createAssetApi, getListAssetsApi } from "@/lib/api";
-import { formatAsset } from "@/lib/utils";
+import { createAssetApi, updateAssetApi, removeAssetApi, getListAssetsApi } from "@/lib/api";
+import { formatAsset, convertCamelToSnake } from "@/lib/utils";
 
 export const useApiAsset = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [isError, setIsError] = useState(false);
 
-  const createAsset = async (workspaceCode: string, asset: FileAssetConfig) => {
+  const createAsset = async (workspaceCode: string, file: FileAssetConfig, adId: string) => {
     setIsLoading(true);
-    const formattedFile = {
-      asset_name: asset.fileName,
-      file_code: asset.fileCode,
-      asset_type: asset.fileType,
+    const formattedAsset = {
+      asset_name: file.fileName,
+      file_code: file.fileCode,
+      asset_type: file.fileType,
+      ad_account_id: adId,
     };
     try {
-      const response = await createAssetApi({ workspaceCode, asset: formattedFile });
+      const response = await createAssetApi({ workspaceCode, asset: formattedAsset });
       if (response.result != "success") {
         throw new Error(response.errorMessage);
       }
@@ -37,6 +38,61 @@ export const useApiAsset = () => {
       setIsLoading(false);
     }
   };
+  const updateAsset = async (workspaceCode: string, asset: AssetConfig) => {
+    setIsLoading(true);
+    const formattedAsset = {
+      asset_code: asset.assetCode,
+      asset_name: asset.assetName,
+      creative_action: asset.creativeAction,
+      creative_titles: asset.creativeTitles,
+      creative_bodies: asset.creativeBodies,
+      creative_placements: convertCamelToSnake(asset.creativePlacements),
+    };
+    try {
+      const response = await updateAssetApi({ workspaceCode, asset: formattedAsset });
+      if (response.result != "success") {
+        throw new Error(response.errorMessage);
+      }
+      return {
+        result: response.result,
+      };
+    } catch (error) {
+      setIsError(true);
+      console.error("Error fetch:", error);
+      toast.error("Failed to update asset");
+      return {
+        result: "error",
+        message: error,
+      };
+    } finally {
+      setIsLoading(false);
+    }
+  };
+  const removeAsset = async (asset: AssetConfig) => {
+    setIsLoading(true);
+    const formattedAsset = {
+      asset_code: asset.assetCode,
+    };
+    try {
+      const response = await removeAssetApi({ asset: formattedAsset });
+      if (response.result != "success") {
+        throw new Error(response.errorMessage);
+      }
+      return {
+        result: response.result,
+      };
+    } catch (error) {
+      setIsError(true);
+      console.error("Error fetch:", error);
+      toast.error("Failed to remove asset");
+      return {
+        result: "error",
+        message: error,
+      };
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   const getListAssets = async ({
     workspaceCode,
@@ -44,18 +100,31 @@ export const useApiAsset = () => {
     search,
     from,
     to,
-    status,
+    tag,
+    adId,
+    includeStatus,
   }: {
     workspaceCode: string;
+    adId: string;
     page?: number;
     search?: string;
     from?: string;
     to?: string;
-    status?: string;
+    tag?: string;
+    includeStatus?: string;
   }) => {
     setIsLoading(true);
     try {
-      const response = await getListAssetsApi({ workspaceCode, page, search, from, to, status });
+      const response = await getListAssetsApi({
+        workspaceCode,
+        page,
+        search,
+        from,
+        to,
+        tag,
+        includeStatus,
+        adId,
+      });
       if (response.result != "success") {
         throw new Error(response.errorMessage);
       }
@@ -75,5 +144,5 @@ export const useApiAsset = () => {
     }
   };
 
-  return { isLoading, isError, createAsset, getListAssets };
+  return { isLoading, isError, createAsset, updateAsset, removeAsset, getListAssets };
 };

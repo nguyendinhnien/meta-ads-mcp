@@ -13,7 +13,7 @@ export const RunQueue = ({ workspaceCode }: { workspaceCode: string }) => {
     const intervalId = setInterval(() => {
       // Call immediately on first render
       getStatsQueue();
-    }, 10000);
+    }, 15000);
     const getStatsQueue = async () => {
       const responseData = await getStatsFacebookQueue({ workspaceCode });
       const totalQueueRun =

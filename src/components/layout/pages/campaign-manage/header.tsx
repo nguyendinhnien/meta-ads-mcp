@@ -25,7 +25,7 @@ export const Header = ({ campaign }: { campaign: CampaignConfig | null; userInfo
             </BreadcrumbItem>
             <BreadcrumbSeparator className="hiddenX md:blockX" />
             <BreadcrumbItem>
-              <BreadcrumbPage>Copy Campaign #{campaign?.campaignPlatformId}</BreadcrumbPage>
+              <BreadcrumbPage>Campaign #{campaign?.campaignPlatformId}</BreadcrumbPage>
             </BreadcrumbItem>
           </BreadcrumbList>
         </Breadcrumb>

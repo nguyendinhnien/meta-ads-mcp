@@ -57,7 +57,7 @@ export const ListQueue = () => {
   const [openInfo, setOpenInfo] = useState<boolean>(false);
   const [infoMessage, setInfoMessage] = useState<string>("");
 
-  useEffect(() => {
+  /* useEffect(() => {
     if (!userInfo) return;
 
     const fetchList = async () => {
@@ -73,10 +73,6 @@ export const ListQueue = () => {
       const listQueue = responseData?.queue ?? [];
       const totalPages = responseData?.totalPages ?? 0;
 
-      // sort with active
-      /* listQueue.sort((a: QueueConfig, b: QueueConfig) =>
-        a.isActive === b.isActive ? 0 : a.isActive ? -1 : 1
-      ); */
       setListQueue(listQueue);
       setTotalPages(totalPages);
     };
@@ -88,6 +84,45 @@ export const ListQueue = () => {
       log_action: "LIST_QUEUE",
       adAccountId: adId,
     });
+  }, [adId, page, search, from, to, status]); */
+
+  useEffect(() => {
+    if (!userInfo) return;
+    // Collection logs
+    collectLog({
+      userCode: userInfo.userCode,
+      log_action: "LIST_QUEUE",
+      adAccountId: adId,
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!userInfo) return;
+
+    const intervalId = setInterval(() => {
+      // Call immediately on first render
+      fetchList();
+    }, 15000);
+    const fetchList = async () => {
+      const responseData = await getListQueue({
+        workspaceCode,
+        adId,
+        page,
+        search,
+        from,
+        to,
+        status,
+      });
+      const listQueue = responseData?.queue ?? [];
+      const totalPages = responseData?.totalPages ?? 0;
+
+      setListQueue(listQueue);
+      setTotalPages(totalPages);
+    };
+
+    fetchList();
+
+    return () => clearInterval(intervalId);
   }, [adId, page, search, from, to, status]);
 
   const handlePage = (e: any, type: string) => {

@@ -104,12 +104,14 @@ export async function getGeneralDataApi() {
 }
 
 export async function getListCampaignsByIdApi({
+  workspaceCode,
   adId,
   page,
   search,
   from,
   to,
 }: {
+  workspaceCode: string;
   adId: string;
   page: number;
   search: string;
@@ -120,10 +122,36 @@ export async function getListCampaignsByIdApi({
 
   const fields = {
     ad_account_id: adId,
+    workspace_code: workspaceCode,
     page,
     search,
     from,
     to,
+  };
+  const query = qs.stringify(fields);
+
+  try {
+    const response = await axiosInstance.get(`${url}?${query}`, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("getListCampaignsByIdApi Error:", error);
+    throw error;
+  }
+}
+
+export async function getListTagsByIdApi({ workspaceCode }: { workspaceCode: string }) {
+  const url = generateBaseApiUrl() + `/v1/tag/${workspaceCode}`;
+
+  const fields = {
+    order_by: "tag",
+    order_type: "asc",
   };
   const query = qs.stringify(fields);
 
@@ -189,28 +217,34 @@ export async function getListQueueByIdApi({
 }
 export async function getListAssetsApi({
   workspaceCode,
+  adId,
   page,
   search,
   from,
   to,
-  status,
+  tag,
+  includeStatus,
 }: {
   workspaceCode: string;
+  adId: string;
   page?: number;
   search?: string;
   from?: string;
   to?: string;
-  status?: string;
+  tag?: string;
+  includeStatus?: string;
 }) {
   const url = generateBaseApiUrl() + `/v1/assets/`;
 
   const fields = {
     workspace_code: workspaceCode,
+    ad_account_id: adId,
     page,
     search,
     from,
     to,
-    status,
+    tag,
+    include_status: includeStatus,
   };
   const query = qs.stringify(fields);
 
@@ -508,6 +542,84 @@ export async function createAssetApi({
     throw error;
   }
 }
+export async function linkTagApi(payload: any) {
+  const url = generateBaseApiUrl() + "/v1/tag/link";
+
+  try {
+    const response = await axiosInstance.post(url, payload, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("signInApi Error:", error);
+    throw error;
+  }
+}
+export async function unLinkTagApi(payload: any) {
+  const url = generateBaseApiUrl() + "/v1/tag/unlink";
+
+  try {
+    const response = await axiosInstance.post(url, payload, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("signInApi Error:", error);
+    throw error;
+  }
+}
+export async function updateAssetApi({
+  workspaceCode,
+  asset,
+}: {
+  workspaceCode: string;
+  asset: any;
+}) {
+  const url = generateBaseApiUrl() + "/v1/assets/" + asset.asset_code;
+  const fields = {
+    ...asset,
+    workspace_code: workspaceCode,
+  };
+
+  try {
+    const response = await axiosInstance.put(url, fields, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("signInApi Error:", error);
+    throw error;
+  }
+}
+export async function removeAssetApi({ asset }: { asset: any }) {
+  const url = generateBaseApiUrl() + "/v1/assets/" + asset.asset_code;
+
+  try {
+    const response = await axiosInstance.delete(url, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("removeAssetApi Error:", error);
+    throw error;
+  }
+}
 export async function createWorkspaceApi({ workspace }: { workspace: any }) {
   const url = generateBaseApiUrl() + "/v1/workspaces/";
   const fields = {
@@ -590,8 +702,8 @@ export async function uploadFileApi({
   cancelToken,
 }: {
   formData: any;
-  onUploadProgress: any;
-  cancelToken: any;
+  onUploadProgress?: any;
+  cancelToken?: any;
 }) {
   const url = generateBaseApiUrl() + "/v1/file/";
 

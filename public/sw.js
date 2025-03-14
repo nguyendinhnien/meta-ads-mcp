@@ -52,6 +52,7 @@ const cacheClone = async (request) => {
     await cache.put(request, responseClone);
     return response;
   } catch (error) {
+    console.log(request.url);
     console.error("Fetch failed; returning cached page instead.", error);
     const cachedResponse = await caches.match(request);
     return cachedResponse || new Response("Network error occurred", { status: 408 });
@@ -63,20 +64,22 @@ const fetchEvent = () => {
     const { request } = event;
     const url = new URL(request.url);
 
-    // Ignore requests to external sites
-    if (url.origin !== location.origin) {
-      return;
-    }
-    // skip html type
-    if (request.headers.get("Accept").includes("text/html")) {
-      return;
+    // allow cache from amazonaws.com
+    if (url.hostname.includes("amazonaws.com")) {
+    } else {
+      // Ignore requests to external sites
+      if (url.origin !== location.origin) {
+        return;
+      }
     }
 
-    // skip upload type
+    // skip post request
     if (request.method === "POST") {
       return;
     }
-    if (url.pathname.includes("__nextjs_original-stack-frame")) {
+
+    // skip html type
+    if (request.headers.get("Accept").includes("text/html")) {
       return;
     }
 

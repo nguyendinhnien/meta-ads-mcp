@@ -17,12 +17,15 @@ import { SettingsIcon } from "lucide-react";
 export const ButtonUpdateAdset = ({
   adset,
   handleData,
+  action,
 }: {
   adset: any;
   handleData: (adset: any) => void;
+  action: "copy" | "create" | "edit";
 }) => {
   const [open, setOpen] = useState(false);
   const [name, setName] = useState(adset.name);
+  const [deepLink, setDeepLink] = useState(adset.deep_link);
   const [viewAdset, setViewAdset] = useState(adset);
 
   const handleUpdate = () => {
@@ -36,6 +39,7 @@ export const ButtonUpdateAdset = ({
     const newAdset = {
       ...viewAdset,
       name,
+      deep_link: deepLink,
     };
     setViewAdset(newAdset);
 
@@ -45,7 +49,7 @@ export const ButtonUpdateAdset = ({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="ghost">
+        <Button variant="ghost" size="sm">
           <SettingsIcon />
         </Button>
       </DialogTrigger>
@@ -73,6 +77,19 @@ export const ButtonUpdateAdset = ({
               onChange={(e) => setName(e.target.value)}
             />
           </div>
+          {action != "edit" && (
+            <div className="grid grid-cols-3 items-center gap-4">
+              <Label htmlFor="deepLink" className="text-right">
+                Deep link
+              </Label>
+              <Input
+                id="deepLink"
+                defaultValue={viewAdset.deep_link}
+                className="col-span-2"
+                onChange={(e) => setDeepLink(e.target.value)}
+              />
+            </div>
+          )}
           <div className="grid grid-cols-3 items-center gap-4">
             <Label htmlFor="daily_budget" className="text-right">
               Daily Budget

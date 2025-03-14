@@ -20,17 +20,23 @@ import {
   PaginationNext,
   PaginationPrevious,
 } from "@/components/ui/pagination";
-import { CopyIcon, ExternalLinkIcon } from "lucide-react";
+import { EditIcon, CopyIcon, ExternalLinkIcon } from "lucide-react";
 import { useRouter } from "next/navigation"; // For Client
 
 import { useApiCampaign } from "@/lib/hooks/use-api-campaign";
-import { CampaignConfig } from "@/lib/types";
+import { CampaignConfig, TagConfig } from "@/lib/types";
+import { useApiTag } from "@/lib/hooks/use-api-tag";
 
 export const ListCampaigns = () => {
   const { keys } = useKeys();
   const router = useRouter();
 
-  const { isLoading, isError, getListCampaigns } = useApiCampaign();
+  const {
+    isLoading: isLoadingCampaign,
+    isError: isErrorCampaign,
+    getListCampaigns,
+  } = useApiCampaign();
+  const { isLoading: isLoadingTag, isError: isErrorTag, getListTags } = useApiTag();
 
   const searchParams = useSearchParams();
   const params = new URLSearchParams(searchParams.toString());
@@ -43,6 +49,7 @@ export const ListCampaigns = () => {
   const to = params.get("to") ?? "";
   const userInfo = keys.userInfo;
 
+  const [tags, setTags] = useState<TagConfig[]>([]);
   const [campaigns, setCampaigns] = useState<CampaignConfig[]>([]);
   const [totalPages, setTotalPages] = useState<number>(0);
 
@@ -51,7 +58,14 @@ export const ListCampaigns = () => {
   // const [activeId, setActiveId] = useState<number | null>(null);
 
   const handleClone = (campaignCode: string) => {
-    router.push(`/fb/campaign-clone/?campaignCode=${campaignCode}&workspaceCode=${workspaceCode}`);
+    router.push(
+      `/fb/campaign-manage/?campaignCode=${campaignCode}&workspaceCode=${workspaceCode}&action=copy`,
+    );
+  };
+  const handleEdit = (campaignCode: string) => {
+    router.push(
+      `/fb/campaign-manage/?campaignCode=${campaignCode}&workspaceCode=${workspaceCode}&action=edit`,
+    );
   };
   const handleViewFacebook = (campaign_platform_id: string) => {
     // Open URL
@@ -65,7 +79,7 @@ export const ListCampaigns = () => {
     if (!userInfo || !adId || !workspaceCode) return;
 
     const fetchCampaigns = async () => {
-      const responseData = await getListCampaigns({ adId, page, search, from, to });
+      const responseData = await getListCampaigns({ workspaceCode, adId, page, search, from, to });
       const campaigns = responseData?.campaigns ?? [];
       const totalPages = responseData?.totalPages ?? 0;
 
@@ -77,6 +91,14 @@ export const ListCampaigns = () => {
       setTotalPages(totalPages);
     };
     fetchCampaigns();
+
+    const fetchTags = async () => {
+      const responseData = await getListTags({ workspaceCode });
+      const tags = responseData?.tags ?? [];
+
+      setTags(tags);
+    };
+    fetchTags();
 
     // Collection logs
     collectLog({
@@ -101,7 +123,7 @@ export const ListCampaigns = () => {
 
   return (
     <div className="bg-muted/30 mx-4 mb-4 flex min-h-[100vh] flex-1 flex-row gap-4 rounded-xl p-2 md:min-h-min">
-      <div className="relative w-full rounded-xl bg-white p-4 shadow-md">
+      <div className="light:bg-white relative w-full rounded-xl p-4 shadow-md">
         {/* Make overlay loading */}
         {/* <div className="absolute top-0 left-0 z-50 w-full h-full bg-white bg-opacity-90">
           <div className="p-10 text-center ">Loading...</div>
@@ -116,29 +138,29 @@ export const ListCampaigns = () => {
               <TableHead>Campaign</TableHead>
               <TableHead>Action</TableHead>
               <TableHead>Status</TableHead>
-              <TableHead>Budget Remain</TableHead>
+              {/* <TableHead>Budget Remain</TableHead> */}
               <TableHead>Reach</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
-            {isError && (
+            {isErrorCampaign && (
               <TableRow>
-                <TableCell colSpan={5} className="p-10 text-center">
+                <TableCell colSpan={4} className="p-10 text-center">
                   Error fetching data
                 </TableCell>
               </TableRow>
             )}
-            {/* {isLoading && (
+            {isLoadingCampaign && (
               <TableRow>
-                <TableCell colSpan={5} className="p-10 text-center">
+                <TableCell colSpan={4} className="p-10 py-30 text-center">
                   Loading...
                 </TableCell>
               </TableRow>
-            )} */}
+            )}
 
-            {!isLoading && campaigns.length == 0 && (
+            {!isLoadingCampaign && campaigns.length == 0 && (
               <TableRow>
-                <TableCell colSpan={5} className="p-10 text-center">
+                <TableCell colSpan={4} className="p-10 text-center">
                   No data found
                 </TableCell>
               </TableRow>
@@ -154,6 +176,15 @@ export const ListCampaigns = () => {
                   <div className="flex space-x-2">
                     {campaign.campaignPlatformId && (
                       <Button
+                        onClick={() => handleEdit(campaign.campaignCode)}
+                        variant="outline"
+                        size="sm"
+                      >
+                        <EditIcon />
+                      </Button>
+                    )}
+                    {campaign.campaignPlatformId && (
+                      <Button
                         onClick={() => handleClone(campaign.campaignCode)}
                         variant="outline"
                         size="sm"
@@ -161,6 +192,7 @@ export const ListCampaigns = () => {
                         <CopyIcon />
                       </Button>
                     )}
+
                     {campaign.campaignPlatformId && (
                       <Button
                         onClick={() => handleViewFacebook(campaign.campaignPlatformId)}
@@ -175,12 +207,12 @@ export const ListCampaigns = () => {
                 <TableCell>{campaign.status}</TableCell>
                 {/* <TableCell>{campaign.delivery}</TableCell>
                 <TableCell>{campaign.bidStrategy}</TableCell> */}
-                <TableCell>{formatCurrency(campaign.budgetRemain)}</TableCell>
+                {/* <TableCell>{formatCurrency(campaign.budgetRemain)}</TableCell> */}
                 <TableCell>{formatNumberWithThousandSeparator(campaign.reach)}</TableCell>
               </TableRow>
             ))}
             <TableRow>
-              <TableCell colSpan={5}>
+              <TableCell colSpan={4}>
                 <Pagination>
                   <PaginationContent>
                     <PaginationItem>

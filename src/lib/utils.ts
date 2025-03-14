@@ -8,8 +8,10 @@ import {
   QueueConfig,
   AssetConfig,
   FileAssetConfig,
+  PlacementConfig,
   WorkspaceConfig,
   PageConfig,
+  TagConfig,
 } from "@/lib/types";
 import axiosInstance from "@/lib/axios-instance";
 import { clsx, type ClassValue } from "clsx";
@@ -104,6 +106,16 @@ export const formatCampaign = (data: any) => {
 
   return obj as CampaignConfig;
 };
+export const formatTag = (data: any) => {
+  const obj = {
+    tag: data.tag,
+    totalAssets: data.total_assets,
+    totalCampaigns: data.total_campaigns,
+    color: data.color,
+  };
+
+  return obj as TagConfig;
+};
 export const formatQueue = (data: any) => {
   if (!data.id_queue) {
     return null;
@@ -145,7 +157,13 @@ export const formatFileAsset = (data: any) => {
     fileCode: data.file_code,
     fileName: data.file_name,
     filePath: data.file_path,
+    filePathFull: data.file_path_full,
     fileType: data.file_type,
+    fbImageHash: data.fb_image_hash,
+    fbVideoId: data.fb_video_id,
+    videoThumbnailPath: data.video_thumbnail_path,
+    videoThumbnailPathFull: data.video_thumbnail_path_full,
+    imageSize: data.image_size,
     createdAt: data.created_at,
   };
   return obj as FileAssetConfig;
@@ -156,13 +174,44 @@ export const formatAsset = (data: any) => {
     assetName: data.asset_name,
     assetType: data.asset_type,
     filePath: data.file_path,
+    filePathFull: data.file_path_full,
+    fbImageHash: data.fb_image_hash,
+    fbVideoId: data.fb_video_id,
+    videoThumbnailPath: data.video_thumbnail_path,
+    videoThumbnailPathFull: data.video_thumbnail_path_full,
+    imageSize: data.image_size,
     isActive: data.is_active,
     createdAt: data.created_at,
     updatedAt: data.updated_at,
+    creativeTitles: data.creative_titles,
+    creativeBodies: data.creative_bodies,
+    creativeAction: data.creative_action,
+    creativePlacements: data.creative_placements
+      ? data.creative_placements.map(formatPlacement)
+      : [],
+    tags: data.tags,
+    status: data.status,
   };
 
   return obj as AssetConfig;
 };
+export const formatPlacement = (data: any) => {
+  const obj = {
+    fileCode: data.file_code,
+    filePath: data.file_path,
+    filePathFull: data.file_path_full,
+    videoThumbnailPath: data.video_thumbnail_path ?? "",
+    videoThumbnailPathFull: data.video_thumbnail_path_full ?? "",
+    fbImageHash: data.fb_image_hash ?? "",
+    fbVideoId: data.fb_video_id ?? "",
+    imageSize: data.image_size,
+    fileType: data.file_type,
+    placement: data.placement,
+  };
+
+  return obj as PlacementConfig;
+};
+
 export const formatWorkspace = (data: any) => {
   const obj = {
     workspaceCode: data.workspace_code,
@@ -280,24 +329,50 @@ export const parseCampaignFacebook = (
   countries: any,
   pages: any,
 ): any => {
-  const nameParts = fbCampaign.name.split("|");
+  const nameParts = fbCampaign.name?.split("|") ?? [];
   const nameFormatted = formatNameCampaign(nameParts);
+  const note = overwriteCampaign?.nameObj.note ? " " + overwriteCampaign?.nameObj.note : "";
   const nameObj = {
     ...nameFormatted,
-    note: nameFormatted.note + " " + overwriteCampaign?.nameObj.note,
+    note: nameFormatted.note + note,
   };
 
-  const adsets = fbAdsets.map((adset: any) => {
-    const newAds = fbAds.filter((ad: any) => ad.adset_id === adset.id);
+  let adsets = [];
+  let creatives = [];
+
+  if (overwriteCampaign.zps_action == "create") {
+  }
+  adsets = fbAdsets.map((adset: any) => {
+    const zps_action = overwriteCampaign.zps_action == "create" ? "create" : "no_change";
+
+    const newAds = fbAds
+      .filter((ad: any) => ad.adset_id === adset.id)
+      .map((ad: any) => {
+        return {
+          ...ad,
+          creative: {
+            ...ad.creative,
+            zps_action,
+          },
+          zps_action,
+        };
+      });
 
     const newAdset = {
       ...adset,
+      zps_action,
       ads: newAds,
     };
     return formatAdset(newAdset);
   });
+
+  // Find page in first creative
+  creatives = fbAds.reduce((acc: any, ad: any) => {
+    acc.push(ad.creative);
+    return [...acc];
+  }, []);
   // find promoted_object in first adsets
-  const firstAppInAdsets = adsets[0]?.promoted_object ?? {};
+  const firstAppInAdsets = fbAdsets[0]?.promoted_object ?? {};
   const appInfo = apps?.find((app: any) => app.applicationId === firstAppInAdsets.application_id);
   // Find country in first adsets
   // const firstCountryInAdsets = adsets[0]?.targeting?.geo_locations?.countries[0] ?? "";
@@ -305,13 +380,7 @@ export const parseCampaignFacebook = (
     countries?.find((country: any) => country.code === nameFormatted.country.toLocaleLowerCase()) ??
     {};
 
-  // Find page in first creative
-  const creatives = fbAds.reduce((acc: any, ad: any) => {
-    acc.push(ad.creative);
-    return [...acc];
-  }, []);
-
-  const firstPageInAd = creatives[0]?.object_story_spec ?? {};
+  const firstPageInAd = fbAds[0]?.creative?.object_story_spec ?? {};
   const pageInfo = pages?.find((page: any) => page.pageId === firstPageInAd.page_id);
 
   const campaignDefault = {
@@ -320,12 +389,13 @@ export const parseCampaignFacebook = (
     objective: overwriteCampaign.objective,
     status: overwriteCampaign.status,
     special_ad_categories: overwriteCampaign.special_ad_categories,
-    is_skadnetwork_attribution: appInfo.platform === "iOS",
+    is_skadnetwork_attribution: appInfo?.platform === "iOS",
     promoted_object: firstAppInAdsets,
     adsets,
     storeAppInfo: appInfo,
     pageInfo,
     country: firstCountry,
+    zps_action: overwriteCampaign.zps_action,
   };
 
   return campaignDefault;
@@ -529,21 +599,37 @@ const formatAd = (fbAd: any): any => {
   return newAd;
 };
 
-const formatNameCampaign = (parts: string[]) => {
+export const formatNameCampaign = (parts: string[]) => {
   const obj = {
-    projectName: parts[0],
-    productCode: parts[1],
-    planCode: parts[2],
-    platform: parts[3],
-    campaignType: parts[4],
-    appCode: parts[5],
-    targetCode: parts[6],
-    date: parts[7],
-    isYoutube: parts[8],
-    country: parts[9],
-    isAppsflyer: parts[10],
-    note: parts[11],
+    projectName: parts[0] ?? "",
+    productCode: parts[1] ?? "",
+    planCode: parts[2] ?? "",
+    platform: parts[3] ?? "",
+    campaignType: parts[4] ?? "",
+    appCode: parts[5] ?? "",
+    targetCode: parts[6] ?? "",
+    date: parts[7] ?? "",
+    isYoutube: parts[8] ?? "",
+    country: parts[9] ?? "",
+    isAppsflyer: parts[10] ?? "",
+    note: parts[11] ?? "",
   };
 
   return obj as NameCampaignConfig;
 };
+
+// write a function to convert a array or object camelcase to snake_case
+export function convertCamelToSnake(obj: any): any {
+  if (Array.isArray(obj)) {
+    return obj.map((item) => convertCamelToSnake(item));
+  } else if (typeof obj === "object") {
+    const newObj: any = {};
+    for (const key in obj) {
+      const newKey = key.replace(/([A-Z])/g, "_$1").toLowerCase();
+      newObj[newKey] = convertCamelToSnake(obj[key]);
+    }
+    return newObj;
+  } else {
+    return obj;
+  }
+}

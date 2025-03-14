@@ -1,9 +1,9 @@
 "use client";
 import { useEffect, useState, Suspense } from "react";
 
-import { GatherLoading } from "@/components/layout/pages/campaign-clone/gather-loading";
-import { Header } from "@/components/layout/pages/campaign-clone/header";
-import { Clone } from "@/components/layout/pages/campaign-clone/clone";
+import { GatherLoading } from "@/components/layout/pages/campaign-manage/gather-loading";
+import { Header } from "@/components/layout/pages/campaign-manage/header";
+import { Clone } from "@/components/layout/pages/campaign-manage/clone";
 import { useKeys } from "@/providers/keys-provider";
 import { useSearchParams } from "next/navigation";
 
@@ -11,7 +11,7 @@ import { useApiCampaign } from "@/lib/hooks/use-api-campaign";
 import { CampaignConfig } from "@/lib/types";
 import { collectLog } from "@/lib/utils";
 
-export const CampaignCloneSection = () => {
+export const CampaignManageSection = () => {
   return (
     <Suspense>
       <BoardComponent />
@@ -36,6 +36,10 @@ function BoardComponent() {
 
   const campaignCode = params.get("campaignCode") ?? "";
   const workspaceCode = params.get("workspaceCode") ?? "";
+  const adAccountId = params.get("adId") ?? "";
+
+  type ActionType = "copy" | "create" | "edit";
+  const action: ActionType = (params.get("action") as ActionType) ?? "copy";
 
   /* const options = useMemo(() => {
     return {
@@ -51,6 +55,7 @@ function BoardComponent() {
   const userInfo = keys.userInfo;
   const [campaign, setCampaign] = useState<CampaignConfig | null>(null);
 
+  const [isFinished, setIsFinished] = useState(false);
   const [inited, setInited] = useState(false);
   useEffect(() => {
     if (inited) return;
@@ -67,6 +72,7 @@ function BoardComponent() {
 
   useEffect(() => {
     if (!workspaceCode || !campaignCode || !userInfo) return;
+
     const fetchCampaignAndGatherData = async () => {
       const campaignData = await getCampaign({
         campaignCode,
@@ -78,10 +84,15 @@ function BoardComponent() {
       }
       setCampaign(campaign);
 
-      setGatherValue((val) => val + 25);
+      setGatherValue(20);
 
       // Gather Data Facebook
       const adAccountId = campaign?.adAccount.adAccountId;
+      // change state address bar
+      const url = new URL(window.location.href);
+      url.searchParams.set("adId", adAccountId);
+      window.history.pushState({}, "", url.toString());
+
       const campaignId = campaign?.campaignPlatformId;
       // Get campaign
       const fbCampaignResponse = await getFbCampaign({
@@ -97,7 +108,7 @@ function BoardComponent() {
       const fbCampaignData = fbCampaignResponse?.campaign ?? null;
       setFbCampaign(fbCampaignData);
 
-      setGatherValue((val) => val + 25);
+      setGatherValue(40);
 
       // Get adsets
       const fbAdsetsResponse = await getFbListAdsets({
@@ -112,7 +123,7 @@ function BoardComponent() {
       const fbAdsetsData = fbAdsetsResponse?.adsets ?? null;
       setFbAdsets(fbAdsetsData);
 
-      setGatherValue((val) => val + 25);
+      setGatherValue(60);
 
       // Get ads
       const fbAdsResponse = await getFbListAds({
@@ -126,7 +137,8 @@ function BoardComponent() {
       }
       const fbAdsData = fbAdsResponse?.ads ?? null;
       setFbAds(fbAdsData);
-      setGatherValue((val) => val + 25);
+
+      setGatherValue(80);
 
       // Get audiences
       const getCustomAudiences = false;
@@ -142,6 +154,7 @@ function BoardComponent() {
         const fbAudiencesData = fbAudiencesResponse?.custom_audiences ?? null;
         setFbAudiences(fbAudiencesData);
       }
+      setGatherValue(90);
 
       // Get saved audiences
       const fbSavedAudiencesResponse = await getFbSavedAudiences({
@@ -155,8 +168,11 @@ function BoardComponent() {
       const fbSavedAudiencesData = fbSavedAudiencesResponse?.saved_audiences ?? null;
       setFbSavedAudiences(fbSavedAudiencesData);
 
+      setGatherValue(95);
+
       setTimeout(() => {
         setGatherValue(101);
+        setIsFinished(true);
       }, 1000);
 
       // Stats
@@ -184,6 +200,33 @@ function BoardComponent() {
       adAccountId: campaign?.adAccount.adAccountId,
     });
   }, [campaignCode]);
+  useEffect(() => {
+    if (action == "create") {
+      setGatherValue(101);
+      setIsFinished(true);
+      setCampaign({ campaignName: "New Campaign", adAccountId } as CampaignConfig);
+      const currentDate = new Date();
+      // create currentDate with format yyyy-mm-dd
+      const formattedDate = currentDate.toISOString().split("T")[0];
+
+      setFbCampaign({ name: `A|116||AND|IN|479|xxx|${formattedDate}||BR||New Campaign` });
+
+      const fetchCampaignAndGatherData = async () => {
+        // Get saved audiences
+        const fbSavedAudiencesResponse = await getFbSavedAudiences({
+          workspaceCode,
+          adAccountId,
+        });
+        if (fbSavedAudiencesResponse?.result !== "success") {
+          setGatherError(true);
+          return;
+        }
+        const fbSavedAudiencesData = fbSavedAudiencesResponse?.saved_audiences ?? null;
+        setFbSavedAudiences(fbSavedAudiencesData);
+      };
+      fetchCampaignAndGatherData();
+    }
+  }, [action]);
 
   const handleChangeAccount = async (newAdAccountId: string) => {
     // Get audiences
@@ -222,8 +265,8 @@ function BoardComponent() {
             <p className="mt-2 text-gray-500">Please try again</p>
           </div>
         )}
-        <GatherLoading val={gatherValue} />
-        {campaign && fbCampaign && gatherValue > 100 && (
+        {action != "create" && <GatherLoading val={gatherValue} />}
+        {campaign && fbCampaign && isFinished && gatherValue > 100 && (
           <Clone
             userInfo={userInfo}
             campaign={campaign}
@@ -235,6 +278,7 @@ function BoardComponent() {
             fbSavedAudiences={fbSavedAudiences}
             handleChangeAccount={handleChangeAccount}
             isLoading={isLoading}
+            action={action}
           />
         )}
       </>

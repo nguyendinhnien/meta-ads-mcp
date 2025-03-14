@@ -1,0 +1,670 @@
+"use client";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Card, CardHeader, CardContent } from "@/components/ui/card";
+// import { convertCampaignToFacebookPayload } from "@/lib/utils";
+import { TrashIcon, Loader2Icon } from "lucide-react";
+import { useKeys } from "@/providers/keys-provider";
+import { Button } from "@/components/ui/button";
+import { useState, useEffect } from "react";
+import { toast } from "sonner";
+
+import { Adset } from "@/components/layout/pages/campaign-manage/adset";
+import { CampaignConfig, UserConfig, AssetConfig } from "@/lib/types";
+import { ButtonUpdateCampaign } from "./update-campaign";
+import { useApiQueue } from "@/lib/hooks/use-api-queue";
+
+import { AppleIcon, GoogleIcon } from "@/components/custom/icons";
+import { CampaignButtons } from "./campaign-buttons";
+import { AssetBrowser } from "./asset-browser";
+import { ActionStatus } from "./action-status";
+
+import {
+  formatDateTime,
+  formatCurrency,
+  formatNumberWithThousandSeparator,
+  parseCampaignFacebook,
+  formatNameCampaign,
+} from "@/lib/utils";
+
+export const Clone = ({
+  campaign,
+  userInfo,
+  workspaceCode,
+  fbCampaign,
+  fbAdsets,
+  fbAds,
+  fbAudiences,
+  fbSavedAudiences,
+  handleChangeAccount,
+  isLoading,
+  action,
+}: {
+  campaign: CampaignConfig;
+  userInfo: UserConfig;
+  workspaceCode: string;
+  fbCampaign: any;
+  fbAdsets: any;
+  fbAds: any;
+  fbAudiences: any[];
+  fbSavedAudiences: any[];
+  handleChangeAccount: (accountId: string) => void;
+  isLoading: boolean;
+  action: "copy" | "create" | "edit";
+}) => {
+  const { keys } = useKeys();
+  // const { isLoading, doCreateQueueFacebook } = useApiCampaign();
+  const { isLoading: isLoadingQueue, doCreateQueueFacebook } = useApiQueue();
+  const [openCopyDialog, setOpenCopyDialog] = useState(false);
+  const [openChangeAccountDialog, setOpenChangeAccountDialog] = useState(false);
+  const [tempChangeAccountId, setTempChangeAccountId] = useState(campaign.adAccountId);
+
+  const [animationFadeOutAsset, setAnimationFadeOutAsset] = useState(-1);
+  const [indexCampaign, setIndexCampaign] = useState(-1);
+  const [indexAdset, setIndexAdset] = useState(-1);
+
+  const [openAssetBrowser, setOpenAssetBrowser] = useState(false);
+
+  const apps = keys?.apps ?? [];
+  const pages = keys?.pages ?? [];
+  const countries = keys?.countries ?? [];
+
+  const [adAccountIdClone, setAdAccountIdClone] = useState(campaign.adAccountId);
+  const handleAccountChange = (accountId: string) => {
+    setCloneCampaigns([]);
+    setAdAccountIdClone(accountId);
+    handleChangeAccount(accountId);
+    setOpenChangeAccountDialog(false);
+  };
+
+  const handleSelectAccount = (value: string) => {
+    setTempChangeAccountId(value);
+    if (cloneCampaigns.length === 0) {
+      handleAccountChange(value);
+    } else {
+      setOpenChangeAccountDialog(true);
+    }
+    const url = new URL(window.location.href);
+    url.searchParams.set("adId", value);
+    window.history.pushState({}, "", url.toString());
+  };
+  const handleCancelSelectAccount = () => {
+    setOpenChangeAccountDialog(false);
+    setTempChangeAccountId(adAccountIdClone);
+  };
+
+  const [cloneCampaigns, setCloneCampaigns] = useState<any[]>([]);
+
+  const handleAddCampaign = () => {
+    // Campaign
+    const indx = cloneCampaigns.length + 1;
+
+    const newCampaign = parseCampaignFacebook(
+      fbCampaign,
+      {
+        nameObj: action == "copy" ? { note: "- Copy " + indx } : {},
+        objective: fbCampaign.objective,
+        special_ad_categories: fbCampaign.special_ad_categories,
+        is_skadnetwork_attribution: fbCampaign.is_skadnetwork_attribution,
+        status: "PAUSED",
+        zps_action: action == "edit" ? "no_change" : "create_campaign", // create, edit, no_change
+      },
+      fbAdsets,
+      fbAds,
+      keys.apps,
+      keys.countries,
+      keys.pages,
+    );
+
+    setCloneCampaigns((campaigns) => [...campaigns, newCampaign]);
+  };
+
+  const handleRemoveCampaign = (indx: number) => {
+    setCloneCampaigns((campaigns) => campaigns.slice(0, indx).concat(campaigns.slice(indx + 1)));
+  };
+  const handleCopyCampaign = (campaign: any) => {
+    const indx = cloneCampaigns.length + 1;
+
+    const nameParts = campaign.name?.split("|") ?? [];
+    const nameFormatted = formatNameCampaign(nameParts);
+
+    const note = `${nameFormatted.note} - Copy ${indx}`;
+    const nameObj = {
+      ...nameFormatted,
+      note,
+    };
+
+    const newCampaign = {
+      ...campaign,
+      adsets: campaign.adsets.map((adset: any) => {
+        const newAdset = {
+          ...adset,
+          zps_action: "create_adset",
+          ads: adset.ads.map((ad: any) => {
+            return {
+              ...ad,
+              zps_action: "create_ad",
+            };
+          }),
+        };
+        return newAdset;
+      }),
+      nameObj: nameFormatted,
+      name: Object.values(nameObj).join("|"),
+      zps_action: "create_campaign",
+    };
+    setCloneCampaigns((campaigns) => [...campaigns, newCampaign]);
+  };
+
+  const handleCopyNow = async () => {
+    // Reformat campaign
+    if (1 != 1) {
+      /* const campaignsFormatted = cloneCampaigns.map((campaign: any) => {
+        const newCampaign = convertCampaignToFacebookPayload(campaign);
+        return newCampaign;
+      }); */
+    } else {
+      const res = await doCreateQueueFacebook({
+        workspaceCode,
+        adAccountId: adAccountIdClone,
+        originalAdAccountId: campaign.adAccountId,
+        fbCampaign,
+        cloneCampaigns,
+      });
+      if (res.result === "success") {
+        toast.success(
+          res.stats.total + " queues created successfully, please wait for the process execution",
+        );
+        setOpenCopyDialog(false);
+        setCloneCampaigns([]);
+      }
+    }
+  };
+
+  const totalCampaigns = cloneCampaigns.length;
+  const totalAdsets = cloneCampaigns.reduce((total, campaign) => total + campaign.adsets.length, 0);
+  const totalAds = cloneCampaigns.reduce(
+    (total, campaign) =>
+      total +
+      campaign.adsets.reduce((totalAdset: number, adset: any) => totalAdset + adset.ads.length, 0),
+    0,
+  );
+
+  const handleUpdateCampaign = (indx: number, campaign: any) => {
+    setCloneCampaigns((campaigns) => {
+      // const index = campaigns.findIndex((c) => c.id === campaign.id);
+      // if (index === -1) return campaigns;
+
+      return [...campaigns.slice(0, indx), campaign, ...campaigns.slice(indx + 1)];
+    });
+  };
+  const handleUpdateAdset = (indx: number, indx2: number, adset: any) => {
+    setCloneCampaigns((campaigns) => {
+      const newCampaigns = [...campaigns];
+      const zps_action = action === "edit" ? "update_adset" : "create_adset";
+      newCampaigns[indx].adsets[indx2] = { ...adset, zps_action };
+      return newCampaigns;
+    });
+
+    /* setCloneCampaigns((campaigns) => {
+      const index = campaigns.findIndex((c) => c.id === campaign.id);
+      if (index === -1) return campaigns;
+
+      return [
+        ...campaigns.slice(0, index),
+        campaign,
+        ...campaigns.slice(index + 1),
+      ];
+    }); */
+  };
+  const handleCopyAdset = (indx: number, adset: any) => {
+    copyAdset(indx, adset);
+  };
+  const handleAddAdset = (indx: number) => {
+    const adset = {
+      name: `New Adset ${indx}`,
+      zps_action: "create_adset",
+      daily_budget: 100,
+      ads: [],
+    };
+    copyAdset(indx, adset);
+  };
+
+  const copyAdset = (indx: number, adset: any) => {
+    let newCampaigns = [...cloneCampaigns];
+    const stt = newCampaigns[indx].adsets ? newCampaigns[indx].adsets.length : 1;
+
+    const newAdset = {
+      ...adset,
+      name: `${adset.name} - Copy ${stt}`,
+      zps_action: "create_adset",
+      ads: adset.ads.map((ad: any) => {
+        return {
+          ...ad,
+          zps_action: "create_ad",
+        };
+      }),
+    };
+    if (!newCampaigns[indx].adsets) {
+      newCampaigns[indx].adsets = [];
+    }
+    newCampaigns[indx].adsets = [...newCampaigns[indx].adsets, newAdset];
+    setCloneCampaigns(newCampaigns);
+  };
+
+  const handleRemoveAdset = (indx: number, indx2: number) => {
+    const adset = cloneCampaigns[indx].adsets[indx2];
+    if (action == "edit" && adset.zps_action !== "create_adset") {
+      const newCampaigns = [...cloneCampaigns];
+      newCampaigns[indx].adsets[indx2].zps_action = "delete_adset";
+      setCloneCampaigns(newCampaigns);
+    } else {
+      setAnimationFadeOutAsset(indx2);
+
+      // settimeout 300ms
+      setTimeout(() => {
+        const newCampaigns = [...cloneCampaigns];
+        newCampaigns[indx].adsets.splice(indx2, 1);
+        setCloneCampaigns(newCampaigns);
+        setAnimationFadeOutAsset(-1);
+      }, 500);
+    }
+  };
+
+  const handleAddAd = (asset: AssetConfig) => {
+    const newCampaigns = [...cloneCampaigns];
+    const selectCampaign = newCampaigns[indexCampaign];
+    let selectAdset = selectCampaign.adsets[indexAdset];
+
+    const newAd = {
+      name: "Ad " + (selectAdset.ads.length + 1),
+      creative: {
+        asset_code: asset.assetCode,
+        thumbnail_url: asset.videoThumbnailPathFull || asset.filePathFull,
+        zps_action: "create_creative",
+      },
+      zps_action: "create_ad",
+    };
+    selectAdset.ads = [...selectAdset.ads, newAd];
+
+    setCloneCampaigns(newCampaigns);
+
+    // Clear asset browser
+    setOpenAssetBrowser(false);
+    setIndexCampaign(-1);
+    setIndexAdset(-1);
+  };
+
+  const handleOpenBrowser = (indx: number, indx2: number, open: boolean) => {
+    setOpenAssetBrowser(open);
+    setIndexCampaign(indx);
+    setIndexAdset(indx2);
+  };
+  const handleRemoveAdMain = (indx: number, indx2: number, indx3: number) => {
+    const ad = cloneCampaigns[indx].adsets[indx2].ads[indx3];
+    if (action == "edit" && ad.zps_action !== "create_ad") {
+      const newCampaigns = [...cloneCampaigns];
+      newCampaigns[indx].adsets[indx2].ads[indx3].zps_action = "delete_ad";
+      setCloneCampaigns(newCampaigns);
+    } else {
+      const newCampaigns = [...cloneCampaigns];
+      newCampaigns[indx].adsets[indx2].ads.splice(indx3, 1);
+      setCloneCampaigns(newCampaigns);
+    }
+  };
+  const handleUpdateAdMain = (indx: number, indx2: number, indx3: number, ad: any) => {
+    const adOld = cloneCampaigns[indx].adsets[indx2].ads[indx3];
+    const newCampaigns = [...cloneCampaigns];
+
+    const zps_action = action === "edit" ? "update_ad" : adOld.zps_action;
+
+    newCampaigns[indx].adsets[indx2].ads[indx3] = { ...adOld, ...ad, zps_action };
+
+    setCloneCampaigns(newCampaigns);
+  };
+
+  const checkValidCampaign = () => {
+    let valid = true;
+    cloneCampaigns.forEach((campaign) => {
+      if (campaign.adsets.length == 0) {
+        valid = false;
+      }
+      // App
+      if (!campaign.storeAppInfo) {
+        valid = false;
+      }
+      // page
+      if (!campaign.pageInfo) {
+        valid = false;
+      }
+    });
+    if (isLoadingQueue) {
+      valid = false;
+    }
+    if (totalAds == 0) {
+      valid = false;
+    }
+    return valid;
+  };
+  const disableAction = !checkValidCampaign();
+
+  /* useEffect(() => {
+    console.log("action", action);
+    if (action == "edit" && cloneCampaigns.length == 0) {
+      handleAddCampaign();
+    }
+  }, [action]); */
+
+  if ((action == "edit" || action == "create") && cloneCampaigns.length == 0) {
+    handleAddCampaign();
+  }
+
+  console.log(cloneCampaigns);
+
+  const nameAction =
+    {
+      copy: "Copy now",
+      create: "Create now",
+      edit: "Update now",
+    }[action] || "Copy now";
+
+  const actionPage =
+    {
+      copy: "Clone Campaign(s)",
+      create: "Create Campaign(s)",
+      edit: "Edit Campaign",
+    }[action] || "Clone Campaign(s)";
+
+  return (
+    <div className="mx-auto w-full max-w-6xl space-y-6 p-6">
+      {/* Header Navigation */}
+      {/* <div className="flex items-center gap-2 text-sm text-gray-600">
+        <span>Campaigns</span>
+        <span>/</span>
+        <span>Clone Campaign</span>
+      </div> */}
+
+      {/* Original Campaign Section */}
+      {action != "create" && (
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+          <Card className="md:col-span-1">
+            <CardContent className="pt-6">
+              <h2 className="mb-2 text-lg font-semibold">Original Campaign</h2>
+              <div className="light:text-blue-600">{fbCampaign.name}</div>
+              <div className="mt-4 flex gap-2">
+                {/* <Button variant="outline" size="sm">
+                Truco ?
+              </Button>
+              <Button variant="outline" size="sm">
+                Clone #22 ?
+              </Button> */}
+              </div>
+              {/* <Button
+              variant="outline"
+              size="sm"
+              className="mt-4 flex items-center gap-2"
+            >
+              <Edit className="w-4 h-4" />
+              Edit Campaign
+            </Button> */}
+            </CardContent>
+          </Card>
+
+          {/* Campaign Details */}
+          <Card className="md:col-span-1">
+            <CardContent className="pt-6">
+              <h2 className="mb-4 text-lg font-semibold">Campaign Details</h2>
+              <div className="space-y-2">
+                <div className="flex justify-between">
+                  <span>Status</span>
+                  <span>{fbCampaign.status}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span>Daily Budget</span>
+                  <span>{formatCurrency(fbCampaign.stats?.total_daily_budget)}</span>
+                </div>
+                {/* <div className="flex justify-between">
+                <span>Spend</span>
+                <span>
+                  {formatCurrency(fbCampaign.insights?.spend)}
+                </span>
+              </div> */}
+                <div className="flex justify-between">
+                  <span>Created At</span>
+                  <span>{formatDateTime(fbCampaign.created_time)}</span>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Results */}
+          <Card className="md:col-span-1">
+            <CardContent className="pt-6">
+              <h2 className="mb-4 text-lg font-semibold">Result</h2>
+              <div className="space-y-2">
+                <div className="flex justify-between">
+                  <span>Reach</span>
+                  <span>{formatNumberWithThousandSeparator(fbCampaign.insights?.reach)}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span>Impression</span>
+                  <span>{formatNumberWithThousandSeparator(fbCampaign.insights?.impressions)}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span>Cost per result</span>
+                  <span>{formatCurrency(fbCampaign.insights?.cpc)}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span>Amount spend</span>
+                  <span>{formatCurrency(fbCampaign.insights?.spend)}</span>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      )}
+
+      {/* Clone Configuration */}
+      {true ? (
+        <div className="mt-8 flex items-center gap-4">
+          <div className="flex-1">
+            <h2 className="mb-2 text-lg font-semibold">{actionPage}</h2>
+            {/* <p className="text-sm text-gray-500">Configuration</p> */}
+          </div>
+          {action != "edit" && (
+            <div className="flex items-center gap-4">
+              <Select value={tempChangeAccountId} onValueChange={handleSelectAccount}>
+                <SelectTrigger className="w-[300px]">
+                  <SelectValue placeholder="" />
+                </SelectTrigger>
+                <SelectContent>
+                  {userInfo.manageAdAccounts?.map((adAccount) => (
+                    <SelectItem key={adAccount.id} value={adAccount.id}>
+                      {adAccount.name} ({adAccount.id})
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {action == "copy" && (
+                <Button
+                  onClick={handleAddCampaign}
+                  disabled={isLoading || cloneCampaigns.length > 5}
+                  className="w-[70px]"
+                >
+                  {isLoading ? <Loader2Icon className="h-5 w-5 animate-spin" /> : <span>Copy</span>}
+                </Button>
+              )}
+            </div>
+          )}
+          <Dialog open={openChangeAccountDialog} onOpenChange={setOpenChangeAccountDialog}>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Are you absolutely sure?</DialogTitle>
+                <DialogDescription>Your campaigns copied will be cleared.</DialogDescription>
+              </DialogHeader>
+              <DialogFooter>
+                <Button variant={"outline"} onClick={handleCancelSelectAccount}>
+                  Cancel
+                </Button>
+                <Button onClick={() => handleAccountChange(tempChangeAccountId)}>
+                  <span>Change Account</span>
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+        </div>
+      ) : (
+        <div className="mt-8 flex items-center gap-4">
+          <div className="flex-1">
+            <h2 className="mb-2 text-lg font-semibold">Manage Campaigns</h2>
+            {action != "create" && <p className="text-sm text-gray-500">No adset found</p>}
+          </div>
+        </div>
+      )}
+
+      {/* Clones Section */}
+      <div className="space-y-6">
+        {/* Clone Cards */}
+        {cloneCampaigns.map((camp: any, indx: number) => (
+          <Card key={`camp-${indx}`} className="relative mb-4">
+            <CardHeader className="light:bg-sky-50 flex flex-row items-center justify-between rounded-t-xl pb-3">
+              <div className="flex flex-col">
+                <h3 className="font-bold">
+                  <div className="flex items-center gap-2">
+                    {camp.name} <ActionStatus zpsAction={camp.zps_action} />
+                  </div>
+                </h3>
+                {camp.storeAppInfo && (
+                  <small className="flex flex-row gap-2">
+                    {camp.storeAppInfo?.platform == "iOS" ? (
+                      <AppleIcon size={18} />
+                    ) : (
+                      <GoogleIcon size={16} />
+                    )}{" "}
+                    {camp.storeAppInfo?.name}
+                  </small>
+                )}
+              </div>
+              <div className="flex items-center gap-2">
+                <ButtonUpdateCampaign
+                  indx={indx}
+                  countries={countries}
+                  apps={apps}
+                  pages={pages}
+                  campaign={camp}
+                  action={action}
+                  handleUpdateCampaign={handleUpdateCampaign}
+                />
+
+                <CampaignButtons
+                  indx={indx}
+                  campaign={camp}
+                  totalCampaigns={totalCampaigns}
+                  action={action}
+                  handleCopyCampaign={handleCopyCampaign}
+                  handleRemoveCampaign={handleRemoveCampaign}
+                  handleAddAdset={handleAddAdset}
+                />
+
+                {false && action == "copy" && (
+                  <Button onClick={() => handleRemoveCampaign(indx)} variant="outline">
+                    <TrashIcon />
+                  </Button>
+                )}
+              </div>
+            </CardHeader>
+            <CardContent>
+              {camp.adsets.map((adset: any, indx2: number) => (
+                <Adset
+                  key={`adset-${indx}-${indx2}`}
+                  adset={adset}
+                  fbAudiences={fbAudiences}
+                  fbSavedAudiences={fbSavedAudiences}
+                  indx={indx}
+                  indx2={indx2}
+                  handleUpdateAdset={handleUpdateAdset}
+                  handleCopyAdset={handleCopyAdset}
+                  handleRemoveAdset={handleRemoveAdset}
+                  animationFadeOutAsset={animationFadeOutAsset}
+                  handleOpenBrowser={handleOpenBrowser}
+                  handleRemoveAdMain={handleRemoveAdMain}
+                  handleUpdateAdMain={handleUpdateAdMain}
+                  action={action}
+                />
+              ))}
+            </CardContent>
+          </Card>
+        ))}
+
+        {/* Summary */}
+        {cloneCampaigns.length > 0 && (
+          <div className="mt-8 flex items-center justify-between">
+            <div className="grid grid-cols-3 gap-8">
+              <div className="text-center">
+                <div className="font-medium">Campaigns</div>
+                <div className="text-2xl">{totalCampaigns}</div>
+              </div>
+              <div className="text-center">
+                <div className="font-medium">Ad sets</div>
+                <div className="text-2xl">{totalAdsets}</div>
+              </div>
+              <div className="text-center">
+                <div className="font-medium">Ads</div>
+                <div className="text-2xl">{totalAds}</div>
+              </div>
+            </div>
+
+            <Dialog open={openCopyDialog} onOpenChange={setOpenCopyDialog}>
+              <DialogTrigger asChild>
+                <Button disabled={disableAction} className="light:bg-blue-700">
+                  {nameAction}
+                </Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Are you absolutely sure?</DialogTitle>
+                  <DialogDescription>This action cannot be undone.</DialogDescription>
+                </DialogHeader>
+                <DialogFooter>
+                  <Button
+                    variant={"outline"}
+                    disabled={isLoadingQueue}
+                    onClick={() => setOpenCopyDialog(false)}
+                  >
+                    Cancel
+                  </Button>
+                  <Button disabled={disableAction} onClick={handleCopyNow}>
+                    {isLoadingQueue ? (
+                      <Loader2Icon className="h-5 w-5 animate-spin" />
+                    ) : (
+                      <span>{nameAction}</span>
+                    )}
+                  </Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
+          </div>
+        )}
+      </div>
+      <AssetBrowser
+        open={openAssetBrowser}
+        setOpen={setOpenAssetBrowser}
+        handleAddAd={handleAddAd}
+      />
+    </div>
+  );
+};

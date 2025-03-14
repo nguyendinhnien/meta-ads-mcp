@@ -1,4 +1,4 @@
-@import 'tailwindcss';
+@import "tailwindcss";
 
 @plugin 'tailwindcss-animate';
 
@@ -159,7 +159,7 @@
 }
 
 .disabled {
-  @apply opacity-50 cursor-not-allowed;
+  @apply cursor-not-allowed opacity-50;
   pointer-events: none;
 }
 
@@ -243,4 +243,8 @@
       height: 0;
     }
   }
+}
+
+button {
+  cursor: pointer;
 }

@@ -9,11 +9,12 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 
+import { Loader2Icon, ImageIcon, CaseSensitiveIcon } from "lucide-react";
+import { useState, useEffect, useCallback } from "react";
 import { useKeys } from "@/providers/keys-provider";
 import { useSearchParams } from "next/navigation";
+import { Button } from "@/components/ui/button";
 import { cn, collectLog } from "@/lib/utils";
-import { useState, useEffect } from "react";
-import { Loader2Icon } from "lucide-react";
 
 import {
   Pagination,
@@ -22,56 +23,100 @@ import {
   PaginationNext,
   PaginationPrevious,
 } from "@/components/ui/pagination";
+import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "@/components/ui/sidebar";
 import { Fancybox } from "@fancyapps/ui";
 
+import { EditCreative } from "./edit-creative";
+import { CreateTag } from "./create-tag";
 import { AssetComponent } from "./asset";
 
 import { useApiAsset } from "@/lib/hooks/use-api-asset";
-import { AssetConfig } from "@/lib/types";
+import { useApiTag } from "@/lib/hooks/use-api-tag";
+
+import { AssetConfig, TagConfig } from "@/lib/types";
+import { toast } from "sonner";
 
 Fancybox.bind('[data-fancybox="gallery"]', {
   // Your custom options
 });
 
-const tags = ["Pusoy", "Poker"];
-
-export const GalleryAsset = () => {
+export const GalleryAsset = ({
+  tags,
+  setTags,
+  handleAddAd,
+  isBrowser,
+}: {
+  tags: TagConfig[];
+  setTags: React.Dispatch<React.SetStateAction<TagConfig[]>>;
+  handleAddAd?: (asset: AssetConfig) => void;
+  isBrowser?: boolean;
+}) => {
   const { keys } = useKeys();
 
-  const { isLoading, isError, getListAssets } = useApiAsset();
+  const { isLoading, isError, getListAssets, updateAsset, removeAsset } = useApiAsset();
+  const {
+    isLoading: isLoadingTag,
+    isError: isErrorTag,
+    getListTags,
+    linkTag,
+    unLinkTag,
+  } = useApiTag();
 
   const searchParams = useSearchParams();
   const params = new URLSearchParams(searchParams.toString());
 
   const page = parseInt(params.get("page") ?? "1");
   const workspaceCode = params.get("workspaceCode") ?? "";
+  const adId = params.get("adId") ?? "";
   const search = params.get("search") ?? "";
-  const status = params.get("status") ?? "";
+  const tag = params.get("tag") ?? "";
   const from = params.get("from") ?? "";
   const to = params.get("to") ?? "";
   const rand = params.get("rand") ?? "";
+  const includeStatus = isBrowser ? "done,new" : "";
   const userInfo = keys.userInfo;
 
-  const [listAsset, setListAsset] = useState<AssetConfig[] | null>(null);
+  // const [tags, setTags] = useState<TagConfig[]>([]);
+  const [listAsset, setListAsset] = useState<AssetConfig[]>([]);
   const [totalPages, setTotalPages] = useState<number>(0);
   const [openInfo, setOpenInfo] = useState<boolean>(false);
+  const [openEditCreative, setOpenEditCreative] = useState<boolean>(false);
+  const [openCreateTag, setOpenCreateTag] = useState<boolean>(false);
+
+  const [assetsEdit, setAssetsEdit] = useState<AssetConfig[]>([]);
+  const [assetSelect, setAssetSelect] = useState<AssetConfig | null>(null);
+
   const [infoMessage] = useState<string>("");
+
+  const fetchList = useCallback(async () => {
+    const responseData = await getListAssets({
+      workspaceCode,
+      page,
+      search,
+      from,
+      to,
+      tag,
+      includeStatus,
+      adId,
+    });
+    const listAsset = responseData?.assets ?? [];
+    const totalPages = responseData?.totalPages ?? 0;
+
+    setListAsset(listAsset);
+    setTotalPages(totalPages);
+
+    /* const fetchTags = async () => {
+      const responseData = await getListTags({ workspaceCode });
+      const tags = responseData?.tags ?? [];
+
+      setTags(tags);
+    };
+    fetchTags(); */
+  }, [workspaceCode, page, search, from, to, tag, status, adId, getListAssets, getListTags]);
 
   useEffect(() => {
     if (!userInfo) return;
 
-    const fetchList = async () => {
-      const responseData = await getListAssets({ workspaceCode, page, search, from, to, status });
-      const listAsset = responseData?.assets ?? [];
-      const totalPages = responseData?.totalPages ?? 0;
-
-      // sort with active
-      /* listAsset.sort((a: AssetConfig, b: AssetConfig) =>
-        a.isActive === b.isActive ? 0 : a.isActive ? -1 : 1
-      ); */
-      setListAsset(listAsset);
-      setTotalPages(totalPages);
-    };
     fetchList();
 
     // Collection logs
@@ -79,7 +124,7 @@ export const GalleryAsset = () => {
       userCode: userInfo.userCode,
       log_action: "LIST_ASSET",
     });
-  }, [workspaceCode, page, search, from, to, status, rand]);
+  }, [workspaceCode, page, search, from, to, tag, status, adId, rand]);
 
   const handlePage = (e: any, type: string) => {
     e.preventDefault();
@@ -94,85 +139,192 @@ export const GalleryAsset = () => {
     window.history.pushState({}, "", url.toString());
   };
 
+  const handleOpenEditCreativeModal = (asset: AssetConfig) => {
+    setOpenEditCreative(true);
+    setAssetsEdit([asset]);
+  };
+
+  const handleRemove = async (asset: AssetConfig) => {
+    await removeAsset(asset);
+    fetchList(); // updated to directly call fetchList after removal
+  };
+  const handleApplyTag = async (asset: AssetConfig | null, tag: TagConfig) => {
+    if (!asset?.assetCode) {
+      toast.error("Invalid asset");
+      return;
+    }
+
+    try {
+      const isTagged = asset.tags.includes(tag.tag);
+      const result = isTagged
+        ? await unLinkTag({ tag: tag.tag, assetCode: asset.assetCode })
+        : await linkTag({ tag: tag.tag, assetCode: asset.assetCode });
+
+      if (result.result !== "success") {
+        toast.error(`Failed to ${isTagged ? "remove" : "apply"} tag`);
+        return;
+      }
+
+      setListAsset((prevList) =>
+        prevList.map((item) =>
+          item.assetCode === asset.assetCode
+            ? {
+                ...item,
+                tags: isTagged ? item.tags.filter((t) => t !== tag.tag) : [...item.tags, tag.tag],
+              }
+            : item,
+        ),
+      );
+
+      const isExist = tags.find((t) => t.tag === tag.tag);
+      if (!isExist) {
+        const newTag = { tag: tag.tag } as TagConfig;
+        setTags((prevTags) => [...prevTags, newTag]);
+      }
+
+      toast.success(`Tag ${isTagged ? "removed" : "applied"} successfully`);
+    } catch (error) {
+      console.error("Tag operation failed:", error);
+      toast.error("An error occurred while processing your request");
+    }
+
+    //
+  };
+
+  const handleOpenCreateTagModal = (asset: AssetConfig) => {
+    setOpenCreateTag(true);
+    setAssetSelect(asset);
+  };
+
+  const handleSaveAsset = async (assets: AssetConfig[]) => {
+    console.log(assets);
+
+    const updatePromises = assets.map(async (asset) => {
+      const response = await updateAsset(workspaceCode, asset);
+      if (response.result !== "success") {
+        toast.error("Failed to update asset");
+      }
+      return response;
+    });
+    await Promise.all(updatePromises);
+    setOpenEditCreative(false);
+    toast.success("Updated asset(s) successfully");
+
+    // replace asset in list
+    const newAssets = listAsset.map((item) => {
+      const asset = assets.find((a) => a.assetCode === item.assetCode);
+      return asset
+        ? {
+            ...item,
+            creativeAction: asset.creativeAction,
+            creativeTitles: asset.creativeTitles,
+            creativeBodies: asset.creativeBodies,
+            creativePlacements: asset.creativePlacements,
+            status: asset.status,
+          }
+        : item;
+    });
+    setListAsset(newAssets);
+  };
+
   return (
-    <div className="bg-muted/30 mx-4 mb-4 flex min-h-[100vh] flex-1 flex-row gap-4 rounded-xl p-2 md:min-h-min">
-      <div className="relative w-full rounded-xl bg-white p-4 shadow-md">
-        {/* Make overlay loading */}
-        {/* <div className="absolute top-0 left-0 z-50 w-full h-full bg-white bg-opacity-90">
+    <>
+      <div className="bg-muted/30 mx-4 mb-4 flex min-h-[100vh] flex-1 flex-row gap-4 rounded-xl p-2 md:min-h-min">
+        <div className="relative w-full rounded-xl bg-white p-4 shadow-md">
+          {/* Make overlay loading */}
+          {/* <div className="absolute top-0 left-0 z-50 w-full h-full bg-white bg-opacity-90">
           <div className="p-10 text-center ">Loading...</div>
         </div> */}
 
-        <div className="relative">
-          {isError && (
-            <div className="w-full p-10 text-center text-red-500" role="alert">
-              Error fetching data
-            </div>
-          )}
-          {!isLoading && listAsset?.length == 0 && (
-            <div className="w-full p-10 text-center text-blue-500" role="alert">
-              No data found
-            </div>
-          )}
+          <div className="relative">
+            {isError && (
+              <div className="w-full p-10 text-center text-red-500" role="alert">
+                Error fetching data
+              </div>
+            )}
+            {!isLoading && listAsset?.length == 0 && (
+              <div className="w-full p-10 text-center text-blue-500" role="alert">
+                No data found
+              </div>
+            )}
 
-          {isLoading && !listAsset && (
-            <div className="flex w-full justify-center p-5 text-blue-500" role="alert">
-              <Loader2Icon className={cn("h-10 w-10", "animate-spin")} />
+            {isLoading && !listAsset && (
+              <div className="flex w-full justify-center p-5 text-blue-500" role="alert">
+                <Loader2Icon className={cn("h-10 w-10", "animate-spin")} />
+              </div>
+            )}
+            {/* <ScrollArea className="h-[600px] w-full"> */}
+            <div className="grid grid-cols-3 gap-4 pb-4 lg:grid-cols-4 xl:grid-cols-6">
+              {listAsset &&
+                listAsset.map((asset) => (
+                  <AssetComponent
+                    key={asset.assetCode}
+                    asset={asset}
+                    tags={tags}
+                    className="w-full"
+                    aspectRatio="square"
+                    width={150}
+                    height={150}
+                    handleOpenEditCreativeModal={handleOpenEditCreativeModal}
+                    handleRemove={handleRemove}
+                    handleApplyTag={handleApplyTag}
+                    handleOpenCreateTagModal={handleOpenCreateTagModal}
+                    handleAddAd={handleAddAd}
+                  />
+                ))}
             </div>
-          )}
-          {/* <ScrollArea className="h-[600px] w-full"> */}
-          <div className="grid grid-cols-3 gap-4 pb-4 lg:grid-cols-4 xl:grid-cols-6">
-            {listAsset &&
-              listAsset.map((asset) => (
-                <AssetComponent
-                  key={asset.assetCode}
-                  asset={asset}
-                  tags={tags}
-                  className="w-full"
-                  aspectRatio="square"
-                  width={150}
-                  height={150}
-                />
-              ))}
-          </div>
-          {/* <ScrollBar orientation="vertical" />
+            {/* <ScrollBar orientation="vertical" />
           </ScrollArea> */}
-          {listAsset && listAsset.length > 0 && (
-            <Pagination>
-              <PaginationContent>
-                <PaginationItem>
-                  <PaginationPrevious
-                    className={cn(page == 1 && "disabled")}
-                    href="#"
-                    onClick={(e) => handlePage(e, "prev")}
-                  />
-                </PaginationItem>
-                <PaginationItem>
-                  <PaginationNext
-                    className={cn(totalPages <= page && "disabled")}
-                    href="#"
-                    onClick={(e) => handlePage(e, "next")}
-                  />
-                </PaginationItem>
-              </PaginationContent>
-            </Pagination>
-          )}
+            {listAsset && listAsset.length > 0 && (
+              <Pagination>
+                <PaginationContent>
+                  <PaginationItem>
+                    <PaginationPrevious
+                      className={cn(page == 1 && "disabled")}
+                      href="#"
+                      onClick={(e) => handlePage(e, "prev")}
+                    />
+                  </PaginationItem>
+                  <PaginationItem>
+                    <PaginationNext
+                      className={cn(totalPages <= page && "disabled")}
+                      href="#"
+                      onClick={(e) => handlePage(e, "next")}
+                    />
+                  </PaginationItem>
+                </PaginationContent>
+              </Pagination>
+            )}
+          </div>
         </div>
+        <AlertDialog open={openInfo} onOpenChange={setOpenInfo}>
+          <AlertDialogContent>
+            <AlertDialogHeader className="overflow-auto">
+              <AlertDialogTitle className="flex items-center gap-2">
+                Asset Information
+              </AlertDialogTitle>
+              <AlertDialogDescription className="whitespace-pre-wrap">
+                {infoMessage}
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Close</AlertDialogCancel>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </div>
-      <AlertDialog open={openInfo} onOpenChange={setOpenInfo}>
-        <AlertDialogContent>
-          <AlertDialogHeader className="overflow-auto">
-            <AlertDialogTitle className="flex items-center gap-2">
-              Asset Information
-            </AlertDialogTitle>
-            <AlertDialogDescription className="whitespace-pre-wrap">
-              {infoMessage}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Close</AlertDialogCancel>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-    </div>
+      <EditCreative
+        openEditCreative={openEditCreative}
+        setOpenEditCreative={setOpenEditCreative}
+        assetsEdit={assetsEdit}
+        handleSave={handleSaveAsset}
+      />
+      <CreateTag
+        openCreateTag={openCreateTag}
+        setOpenCreateTag={setOpenCreateTag}
+        assetSelect={assetSelect}
+        handleSave={handleApplyTag}
+      />
+    </>
   );
 };

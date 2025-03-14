@@ -20,12 +20,16 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import { useApiWorkspace } from "@/lib/hooks/use-api-workspace";
+import { useSearchParams } from "next/navigation";
 import { WorkspaceConfig } from "@/lib/types";
 
 const TeamSwitcher = () => {
   const { isLoading, isError, getListWorkspaces } = useApiWorkspace();
   const [activeTeam, setActiveTeam] = React.useState<WorkspaceConfig | null>(null);
   const [listWorkspace, setListWorkspace] = useState<WorkspaceConfig[]>([]);
+  const searchParams = useSearchParams();
+  const params = new URLSearchParams(searchParams.toString());
+  const workspaceCode = params.get("workspaceCode") ?? "";
 
   useEffect(() => {
     const fetchList = async () => {
@@ -38,12 +42,21 @@ const TeamSwitcher = () => {
       );
 
       setListWorkspace(listWorkspace);
-      const firstWorkspace = listWorkspace[0];
-      if (firstWorkspace) {
-        setActiveTeam(firstWorkspace);
-        const url = new URL(window.location.href);
-        url.searchParams.set("workspaceCode", firstWorkspace.workspaceCode);
-        window.history.pushState({}, "", url.toString());
+      if (workspaceCode === "") {
+        const firstWorkspace = listWorkspace[0];
+        if (firstWorkspace) {
+          setActiveTeam(firstWorkspace);
+          const url = new URL(window.location.href);
+          url.searchParams.set("workspaceCode", firstWorkspace.workspaceCode);
+          window.history.pushState({}, "", url.toString());
+        }
+      } else {
+        const firstWorkspace = listWorkspace.find(
+          (workspace: WorkspaceConfig) => workspace.workspaceCode === workspaceCode,
+        );
+        if (firstWorkspace) {
+          setActiveTeam(firstWorkspace);
+        }
       }
     };
     fetchList();

@@ -1,12 +1,13 @@
 "use client";
-import { useEffect, useState, Suspense } from "react";
-
-import { SkeletonLoading } from "./SkeletonLoading";
-import { GalleryAsset } from "./gallery";
-import { Header } from "./header";
+import { useEffect, useState, Suspense, useCallback } from "react";
 
 import { useKeys } from "@/providers/keys-provider";
-
+import { useApiTag } from "@/lib/hooks/use-api-tag";
+import { SkeletonLoading } from "./SkeletonLoading";
+import { useSearchParams } from "next/navigation";
+import { GalleryAsset } from "./gallery";
+import { TagConfig } from "@/lib/types";
+import { Header } from "./header";
 export const AssetLibrarySection = () => {
   return (
     <Suspense>
@@ -31,6 +32,44 @@ function MainComponent() {
     url.searchParams.set("adId", defaultId);
     window.history.pushState({}, "", url.toString());
   }, [adId, defaultId]); */
+  const [tags, setTags] = useState<TagConfig[]>([]);
+
+  const searchParams = useSearchParams();
+  const params = new URLSearchParams(searchParams.toString());
+
+  const workspaceCode = params.get("workspaceCode") ?? "";
+
+  const { isLoading: isLoadingTag, isError: isErrorTag, getListTags } = useApiTag();
+
+  const fetchList = useCallback(async () => {
+    const fetchTags = async () => {
+      const responseData = await getListTags({ workspaceCode });
+      const tags = responseData?.tags ?? [];
+
+      setTags(tags);
+    };
+    fetchTags();
+  }, []);
+
+  useEffect(() => {
+    fetchList();
+  }, []);
+
+  const { keys } = useKeys();
+
+  const userInfo = keys.userInfo;
+
+  const adAccounts = userInfo?.manageAdAccounts;
+
+  const defaultId = adAccounts?.[0].id ?? "";
+  const adId = params.get("adId") ?? "";
+
+  useEffect(() => {
+    if (adId != "") return;
+    const url = new URL(window.location.href);
+    url.searchParams.set("adId", defaultId);
+    window.history.pushState({}, "", url.toString());
+  }, [adId, defaultId]);
 
   const [inited, setInited] = useState(false);
   useEffect(() => {
@@ -60,8 +99,8 @@ function MainComponent() {
         </>
       ) : (
         <>
-          <Header />
-          <GalleryAsset />
+          <Header tags={tags} />
+          <GalleryAsset tags={tags} setTags={setTags} />
         </>
       )}
     </>

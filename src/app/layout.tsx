@@ -19,10 +19,10 @@ const geistMono = localFont({
   weight: "100 900",
 });
 
-const APP_NAME = "Approval Workflow App";
-const APP_DEFAULT_TITLE = "ZPS";
-const APP_TITLE_TEMPLATE = "%s - AW App";
-const APP_DESCRIPTION = "ZPS Approval Workflow";
+const APP_NAME = "UA-Booster";
+const APP_DEFAULT_TITLE = "UA-Booster - ZPS";
+const APP_TITLE_TEMPLATE = "%s - UA-Booster App";
+const APP_DESCRIPTION = "UA-Booster";
 
 export const metadata: Metadata = {
   applicationName: APP_NAME,
