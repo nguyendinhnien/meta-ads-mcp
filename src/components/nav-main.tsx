@@ -107,7 +107,7 @@ export function NavMain({
         <Collapsible asChild defaultOpen={false} disabled={true}>
           <SidebarMenuItem>
             <SidebarMenuButton asChild tooltip="Google Ad">
-              <Link href="/google/campaigns" className={cn("pointer-events-none opacity-20")}>
+              <Link href="#" className={cn("pointer-events-none opacity-20")}>
                 <GoogleAdsIcon />
                 <span>Google Ads</span>
               </Link>
@@ -124,7 +124,7 @@ export function NavMain({
               <SidebarMenuSub>
                 <SidebarMenuSubItem>
                   <SidebarMenuSubButton asChild>
-                    <Link href="/google/campaigns">
+                    <Link href="#">
                       <span>Campaigns</span>
                     </Link>
                   </SidebarMenuSubButton>

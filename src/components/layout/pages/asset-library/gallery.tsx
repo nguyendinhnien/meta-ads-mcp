@@ -311,12 +311,14 @@ export const GalleryAsset = ({
           </AlertDialogContent>
         </AlertDialog>
       </div>
-      <EditCreative
-        openEditCreative={openEditCreative}
-        setOpenEditCreative={setOpenEditCreative}
-        assetsEdit={assetsEdit}
-        handleSave={handleSaveAsset}
-      />
+      {openEditCreative && (
+        <EditCreative
+          openEditCreative={openEditCreative}
+          setOpenEditCreative={setOpenEditCreative}
+          assetsEdit={assetsEdit}
+          handleSave={handleSaveAsset}
+        />
+      )}
       <CreateTag
         openCreateTag={openCreateTag}
         setOpenCreateTag={setOpenCreateTag}
