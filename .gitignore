@@ -44,3 +44,6 @@ next-env.d.ts
 /public/workbox*
 /public/worker*
 /public/fallback*
+
+/src-tauri/target/
+/src-tauri/gen/schemas
