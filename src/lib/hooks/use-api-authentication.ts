@@ -44,7 +44,6 @@ export const useApiAuthentication = () => {
           setKeys((prevKeys) => ({ ...prevKeys, userInfo: formatUser(u) || undefined }));
         }
       } else {
-        console.log("test", res);
         if (res.error) {
           toast.error(res.error.description);
         }

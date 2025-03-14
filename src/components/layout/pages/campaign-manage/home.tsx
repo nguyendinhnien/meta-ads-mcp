@@ -36,6 +36,7 @@ function BoardComponent() {
 
   const campaignCode = params.get("campaignCode") ?? "";
   const workspaceCode = params.get("workspaceCode") ?? "";
+  const adAccountId = params.get("adId") ?? "";
 
   type ActionType = "copy" | "create" | "edit";
   const action: ActionType = (params.get("action") as ActionType) ?? "copy";
@@ -167,7 +168,7 @@ function BoardComponent() {
       const fbSavedAudiencesData = fbSavedAudiencesResponse?.saved_audiences ?? null;
       setFbSavedAudiences(fbSavedAudiencesData);
 
-      setGatherValue(99);
+      setGatherValue(95);
 
       setTimeout(() => {
         setGatherValue(101);
@@ -199,6 +200,33 @@ function BoardComponent() {
       adAccountId: campaign?.adAccount.adAccountId,
     });
   }, [campaignCode]);
+  useEffect(() => {
+    if (action == "create") {
+      setGatherValue(101);
+      setIsFinished(true);
+      setCampaign({ campaignName: "New Campaign", adAccountId } as CampaignConfig);
+      const currentDate = new Date();
+      // create currentDate with format yyyy-mm-dd
+      const formattedDate = currentDate.toISOString().split("T")[0];
+
+      setFbCampaign({ name: `A|116||AND|IN|479|xxx|${formattedDate}||BR||New Campaign` });
+
+      const fetchCampaignAndGatherData = async () => {
+        // Get saved audiences
+        const fbSavedAudiencesResponse = await getFbSavedAudiences({
+          workspaceCode,
+          adAccountId,
+        });
+        if (fbSavedAudiencesResponse?.result !== "success") {
+          setGatherError(true);
+          return;
+        }
+        const fbSavedAudiencesData = fbSavedAudiencesResponse?.saved_audiences ?? null;
+        setFbSavedAudiences(fbSavedAudiencesData);
+      };
+      fetchCampaignAndGatherData();
+    }
+  }, [action]);
 
   const handleChangeAccount = async (newAdAccountId: string) => {
     // Get audiences
@@ -237,7 +265,7 @@ function BoardComponent() {
             <p className="mt-2 text-gray-500">Please try again</p>
           </div>
         )}
-        <GatherLoading val={gatherValue} />
+        {action != "create" && <GatherLoading val={gatherValue} />}
         {campaign && fbCampaign && isFinished && gatherValue > 100 && (
           <Clone
             userInfo={userInfo}

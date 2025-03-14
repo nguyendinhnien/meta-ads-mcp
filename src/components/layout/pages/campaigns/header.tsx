@@ -32,13 +32,13 @@ import {
 } from "@/components/ui/dropdown-menu";
 
 import DatePickerWithRange from "@/components/custom/date-picker-with-range";
-import { useSearchParams } from "next/navigation";
-
 import { useKeys } from "@/providers/keys-provider";
+import { useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation"; // For Client
 
 export const Header = () => {
   const { keys } = useKeys();
-
+  const router = useRouter();
   const searchParams = useSearchParams();
   const params = new URLSearchParams(searchParams.toString());
   const { isLoading, doSyncCampaign } = useApiCampaign();
@@ -112,6 +112,10 @@ export const Header = () => {
     setSearchTimeout(timeout);
   };
 
+  const handleCreateCampaign = () => {
+    router.push(`/fb/campaign-manage/?workspaceCode=${workspaceCode}&action=create&adId=${adId}`);
+  };
+
   const userInfo = keys.userInfo;
   const adAccounts = userInfo?.manageAdAccounts;
 
@@ -146,7 +150,7 @@ export const Header = () => {
             <Button disabled={isLoading} variant={"outline"} onClick={handleSyncCampaign}>
               {isLoading ? <Loader2Icon className="h-5 w-5 animate-spin" /> : <RefreshCcwIcon />}
             </Button>
-            {/* <Button disabled>Create Campaign</Button> */}
+            <Button onClick={handleCreateCampaign}>Create Campaign</Button>
           </div>
         </div>
       </div>

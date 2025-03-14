@@ -77,7 +77,8 @@ export function AssetComponent({
     handleApplyTag(asset, tag);
   };
 
-  const handleClick = (asset: AssetConfig) => {
+  const handleClick = (e: React.MouseEvent<HTMLAnchorElement, MouseEvent>, asset: AssetConfig) => {
+    e.preventDefault();
     if (handleAddAd) {
       handleAddAd(asset);
     } else {
@@ -110,7 +111,7 @@ export function AssetComponent({
         <a
           className={cn("grow", asset.status != "done" && "blur-xs")}
           href="#"
-          onClick={() => handleClick(asset)}
+          onClick={(e) => handleClick(e, asset)}
           style={{
             backgroundImage: `url(${thumbImage})`,
             backgroundSize: "cover",

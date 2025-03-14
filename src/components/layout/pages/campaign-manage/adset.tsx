@@ -1,20 +1,8 @@
-import { ButtonTargetingAdset } from "./targeting-adset";
-import { Separator } from "@/components/ui/separator";
-import { ButtonUpdateAdset } from "./update-adset";
-import { cn, formatCurrency } from "@/lib/utils";
-import { useState } from "react";
-
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuShortcut,
-  DropdownMenuSub,
-  DropdownMenuSubContent,
-  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
@@ -29,7 +17,13 @@ import { LayoutGridIcon, MoreHorizontal, Tags, EditIcon, Trash } from "lucide-re
 import { Check, ChevronsUpDown, CopyIcon, TrashIcon, PlusIcon } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Ad } from "@/components/layout/pages/campaign-manage/ad";
+import { ButtonTargetingAdset } from "./targeting-adset";
+import { Separator } from "@/components/ui/separator";
+import { ButtonUpdateAdset } from "./update-adset";
+import { cn, formatCurrency } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { ActionStatus } from "./action-status";
+import { useState } from "react";
 
 import { useEffectOnce } from "@/lib/hooks/use-general";
 
@@ -45,6 +39,7 @@ export const Adset = ({
   animationFadeOutAsset,
   handleOpenBrowser,
   handleRemoveAdMain,
+  handleUpdateAdMain,
   action,
 }: {
   indx: number;
@@ -58,10 +53,12 @@ export const Adset = ({
   animationFadeOutAsset: number;
   handleOpenBrowser: (indx: number, indx2: number, open: boolean) => void;
   handleRemoveAdMain: (indx: number, indx2: number, indx3: number) => void;
+  handleUpdateAdMain: (indx: number, indx2: number, indx3: number, ad: any) => void;
   action: "copy" | "create" | "edit";
 }) => {
   const [openSavedAudienceSelect, setOpenSavedAudienceSelect] = useState(false);
-  const [adsetSelect] = useState(adset);
+  // const [adsetSelect] = useState(adset);
+  const adsetSelect = adset;
 
   const [savedAudienceSelected, setSavedAudienceSelected] = useState<any>(null);
 
@@ -104,12 +101,18 @@ export const Adset = ({
   const handleRemoveAd = (indx3: number) => {
     handleRemoveAdMain(indx, indx2, indx3);
   };
+  const handleUpdateAd = (indx3: number, ad: any) => {
+    handleUpdateAdMain(indx, indx2, indx3, ad);
+  };
 
   return (
     <div
       className={cn(
         "mt-4 mb-4",
         animationFadeOutAsset === indx2 ? "animate-out fade-out zoom-out-95 duration-500" : "",
+        adset.zps_action === "delete_adset"
+          ? "animate-out pointer-events-none scale-95 opacity-50 duration-500"
+          : "",
       )}
     >
       {/* <Separator className="mb-4" /> */}
@@ -117,7 +120,9 @@ export const Adset = ({
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <LayoutGridIcon className="h-6 w-6" />
-          <span>{adset.name}</span>
+          <span className="flex items-center gap-2">
+            {adset.name} <ActionStatus zpsAction={adset.zps_action} />
+          </span>
           <ButtonUpdateAdset adset={adsetSelect} handleData={handleData} action={action} />
         </div>
         <div className="flex items-center gap-2">
@@ -190,7 +195,7 @@ export const Adset = ({
               <DropdownMenuGroup>
                 <DropdownMenuItem onClick={handleCopy}>
                   <CopyIcon />
-                  Copy
+                  Duplicate
                 </DropdownMenuItem>
                 <DropdownMenuItem className="text-red-600" onClick={handleRemove}>
                   <TrashIcon />
@@ -206,9 +211,15 @@ export const Adset = ({
       </div>
 
       <div className="flex items-start justify-between gap-2">
-        <div className="ms-3 flex flex-wrap gap-2 pt-2">
+        <div className="ms-3 flex max-w-[500px] flex-wrap gap-2 pt-2">
           {adset.ads.map((ad: any, indx3: number) => (
-            <Ad ad={ad} key={`ad-${indx3}`} indx3={indx3} handleRemoveAd={handleRemoveAd} />
+            <Ad
+              ad={ad}
+              key={`ad-${indx3}`}
+              indx3={indx3}
+              handleRemoveAd={handleRemoveAd}
+              handleUpdateAd={handleUpdateAd}
+            />
           ))}
           <Button variant="ghost" size="sm" onClick={() => handleOpenBrowser(indx, indx2, true)}>
             <PlusIcon />
@@ -228,7 +239,10 @@ export const Adset = ({
               </small>
             )}
             <small className="text-gray-500">
-              Age: {`${targetingData?.age_min}-${targetingData?.age_max}`}. Genders:{" "}
+              {targetingData?.age_min && (
+                <span>Age: {`${targetingData?.age_min}-${targetingData?.age_max}`}. </span>
+              )}
+              Genders:{" "}
               {targetingData?.genders
                 ?.map((gender: number) => {
                   switch (gender) {

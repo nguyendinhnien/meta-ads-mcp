@@ -1,42 +1,54 @@
+"use client";
+
 import { EllipsisIcon, PencilIcon, TrashIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import Image from "next/image";
+
+import { ButtonUpdateAd } from "./update-ad";
 
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuPortal,
-  DropdownMenuSeparator,
-  DropdownMenuShortcut,
-  DropdownMenuSub,
-  DropdownMenuSubContent,
-  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useState } from "react";
 
 export const Ad = ({
   ad,
   indx3,
   handleRemoveAd,
+  handleUpdateAd,
 }: {
   ad: any;
   indx3: number;
-  handleRemoveAd: (id: number) => void;
+  handleRemoveAd: (indx3: number) => void;
+  handleUpdateAd: (indx3: number, ad: any) => void;
 }) => {
   const handleRemove = () => {
     handleRemoveAd(indx3);
   };
 
+  const handleData = (ad: any) => {
+    handleUpdateAd(indx3, ad);
+  };
+
+  const [open, setOpen] = useState(false);
+
   return (
-    <div className="group relative">
+    <div
+      className={cn(
+        "group relative",
+        ad.zps_action == "delete_ad" ? "pointer-events-none line-through opacity-50" : "",
+      )}
+    >
       <div className="flex items-center gap-2">
         <Image
           className="rounded-md"
           src={ad.creative.thumbnail_url}
-          alt="ZPS logo"
+          alt={ad.name}
           width={30}
           height={30}
           priority
@@ -56,6 +68,11 @@ export const Ad = ({
         </DropdownMenuTrigger>
         <DropdownMenuContent className="w-36">
           <DropdownMenuGroup>
+            <DropdownMenuItem onClick={() => setOpen(true)}>
+              <PencilIcon />
+              <span>Edit</span>
+            </DropdownMenuItem>
+
             {/* <DropdownMenuItem>
               <PencilIcon />
               <span>Edit</span>
@@ -67,6 +84,7 @@ export const Ad = ({
           </DropdownMenuGroup>
         </DropdownMenuContent>
       </DropdownMenu>
+      <ButtonUpdateAd ad={ad} handleData={handleData} open={open} setOpen={setOpen} />
     </div>
   );
 };

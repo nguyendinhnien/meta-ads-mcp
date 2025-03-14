@@ -150,13 +150,13 @@ export const ListCampaigns = () => {
                 </TableCell>
               </TableRow>
             )}
-            {/* {isLoading && (
+            {isLoadingCampaign && (
               <TableRow>
-                <TableCell colSpan={4} className="p-10 text-center">
+                <TableCell colSpan={4} className="p-10 py-30 text-center">
                   Loading...
                 </TableCell>
               </TableRow>
-            )} */}
+            )}
 
             {!isLoadingCampaign && campaigns.length == 0 && (
               <TableRow>

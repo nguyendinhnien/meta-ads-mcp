@@ -53,8 +53,8 @@ export const ButtonUpdateCampaign = ({
 
   const [fullName, setFullName] = useState(Object.values(nameObj).join("|"));
 
-  const [appSelected, setAppSelected] = useState(campaign?.storeAppInfo ?? {});
-  const [pageSelected, setPageSelected] = useState(campaign?.pageInfo ?? {});
+  const [appSelected, setAppSelected] = useState(campaign?.storeAppInfo ?? null);
+  const [pageSelected, setPageSelected] = useState(campaign?.pageInfo ?? null);
   const [countrySelected, setCountrySelected] = useState(campaign?.country ?? {});
   const handleUpdate = () => {
     const viewCampaign = updateViewCampaign(appSelected, countrySelected, pageSelected);
@@ -98,12 +98,12 @@ export const ButtonUpdateCampaign = ({
     };
     const newCampaign = {
       ...viewCampaign,
-      ...(appSelected && { storeAppInfo: appSelected ?? {} }),
-      ...(pageSelected && { pageInfo: pageSelected ?? {} }),
-      ...(countrySelected != "none" && { country: countrySelected ?? {} }),
+      ...(appSelected && { storeAppInfo: appSelected ?? null }),
+      ...(pageSelected && { pageInfo: pageSelected ?? null }),
+      ...(countrySelected != "none" && { country: countrySelected ?? null }),
       nameObj,
       name: Object.values(nameObj).join("|"),
-      zps_action: action === "edit" ? "update" : "create",
+      zps_action: action === "edit" ? "update_campaign" : "create_campaign",
     };
 
     setViewCampaign(newCampaign);
@@ -143,14 +143,14 @@ export const ButtonUpdateCampaign = ({
             <Label htmlFor="campaign_name" className="text-right">
               Campaign Name
             </Label>
-            <Input
+            {/* <Input
               disabled={action !== "create"}
               id="name"
               defaultValue={fullName}
               className="col-span-3"
               onChange={(e) => setFullName(e.target.value)}
-            />
-            {/* <div className="col-span-3">{Object.values(nameObj).join("|")}</div> */}
+            /> */}
+            <div className="col-span-3">{Object.values(nameObj).join("|")}</div>
           </div>
           <div className="grid grid-cols-4 items-center gap-4">
             <Label htmlFor="note" className="text-right">
@@ -165,7 +165,7 @@ export const ButtonUpdateCampaign = ({
             <Popover open={openCountrySelect} onOpenChange={setOpenCountrySelect}>
               <PopoverTrigger asChild>
                 <Button
-                  disabled={action !== "copy"}
+                  disabled={action == "edit"}
                   variant="outline"
                   role="combobox"
                   className="col-span-1 w-full justify-between"
@@ -212,7 +212,7 @@ export const ButtonUpdateCampaign = ({
             <Popover open={openAppSelect} onOpenChange={setOpenAppSelect}>
               <PopoverTrigger asChild>
                 <Button
-                  disabled={action !== "copy"}
+                  disabled={action == "edit"}
                   variant="outline"
                   role="combobox"
                   className="col-span-3 w-full justify-between"
@@ -241,7 +241,7 @@ export const ButtonUpdateCampaign = ({
                           <Check
                             className={cn(
                               "ml-auto",
-                              appSelected.applicationId === app.applicationId
+                              appSelected?.applicationId === app.applicationId
                                 ? "opacity-100"
                                 : "opacity-0",
                             )}
@@ -261,7 +261,7 @@ export const ButtonUpdateCampaign = ({
             <Popover open={openPageSelect} onOpenChange={setOpenPageSelect}>
               <PopoverTrigger asChild>
                 <Button
-                  disabled={action !== "copy"}
+                  disabled={action == "edit"}
                   variant="outline"
                   role="combobox"
                   className="col-span-3 w-full justify-between"
@@ -290,7 +290,7 @@ export const ButtonUpdateCampaign = ({
                           <Check
                             className={cn(
                               "ml-auto",
-                              pageSelected.pageId === page.pageId ? "opacity-100" : "opacity-0",
+                              pageSelected?.pageId === page.pageId ? "opacity-100" : "opacity-0",
                             )}
                           />
                         </CommandItem>

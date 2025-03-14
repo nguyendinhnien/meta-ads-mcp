@@ -329,7 +329,7 @@ export const parseCampaignFacebook = (
   countries: any,
   pages: any,
 ): any => {
-  const nameParts = fbCampaign.name.split("|");
+  const nameParts = fbCampaign.name?.split("|") ?? [];
   const nameFormatted = formatNameCampaign(nameParts);
   const note = overwriteCampaign?.nameObj.note ? " " + overwriteCampaign?.nameObj.note : "";
   const nameObj = {
@@ -380,7 +380,7 @@ export const parseCampaignFacebook = (
     countries?.find((country: any) => country.code === nameFormatted.country.toLocaleLowerCase()) ??
     {};
 
-  const firstPageInAd = fbAds[0].creative?.object_story_spec ?? {};
+  const firstPageInAd = fbAds[0]?.creative?.object_story_spec ?? {};
   const pageInfo = pages?.find((page: any) => page.pageId === firstPageInAd.page_id);
 
   const campaignDefault = {
@@ -389,7 +389,7 @@ export const parseCampaignFacebook = (
     objective: overwriteCampaign.objective,
     status: overwriteCampaign.status,
     special_ad_categories: overwriteCampaign.special_ad_categories,
-    is_skadnetwork_attribution: appInfo.platform === "iOS",
+    is_skadnetwork_attribution: appInfo?.platform === "iOS",
     promoted_object: firstAppInAdsets,
     adsets,
     storeAppInfo: appInfo,
@@ -599,20 +599,20 @@ const formatAd = (fbAd: any): any => {
   return newAd;
 };
 
-const formatNameCampaign = (parts: string[]) => {
+export const formatNameCampaign = (parts: string[]) => {
   const obj = {
-    projectName: parts[0],
-    productCode: parts[1],
-    planCode: parts[2],
-    platform: parts[3],
-    campaignType: parts[4],
-    appCode: parts[5],
-    targetCode: parts[6],
-    date: parts[7],
-    isYoutube: parts[8],
-    country: parts[9],
-    isAppsflyer: parts[10],
-    note: parts[11],
+    projectName: parts[0] ?? "",
+    productCode: parts[1] ?? "",
+    planCode: parts[2] ?? "",
+    platform: parts[3] ?? "",
+    campaignType: parts[4] ?? "",
+    appCode: parts[5] ?? "",
+    targetCode: parts[6] ?? "",
+    date: parts[7] ?? "",
+    isYoutube: parts[8] ?? "",
+    country: parts[9] ?? "",
+    isAppsflyer: parts[10] ?? "",
+    note: parts[11] ?? "",
   };
 
   return obj as NameCampaignConfig;
