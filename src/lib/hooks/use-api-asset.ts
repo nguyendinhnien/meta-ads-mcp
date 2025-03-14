@@ -17,6 +17,7 @@ export const useApiAsset = () => {
       file_code: file.fileCode,
       asset_type: file.fileType,
       ad_account_id: adId,
+      creative_action: "INSTALL_MOBILE_APP",
     };
     try {
       const response = await createAssetApi({ workspaceCode, asset: formattedAsset });
