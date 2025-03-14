@@ -51,8 +51,6 @@ export const ButtonUpdateCampaign = ({
   const [open, setOpen] = useState(false);
   const [note, setNote] = useState(campaign.nameObj.note);
 
-  const [fullName, setFullName] = useState(Object.values(nameObj).join("|"));
-
   const [appSelected, setAppSelected] = useState(campaign?.storeAppInfo ?? null);
   const [pageSelected, setPageSelected] = useState(campaign?.pageInfo ?? null);
   const [countrySelected, setCountrySelected] = useState(campaign?.country ?? {});

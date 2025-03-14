@@ -24,13 +24,14 @@ import { useSearchParams } from "next/navigation";
 import { WorkspaceConfig } from "@/lib/types";
 
 const TeamSwitcher = () => {
-  const { isLoading, isError, getListWorkspaces } = useApiWorkspace();
+  const { getListWorkspaces } = useApiWorkspace();
   const [activeTeam, setActiveTeam] = React.useState<WorkspaceConfig | null>(null);
   const [listWorkspace, setListWorkspace] = useState<WorkspaceConfig[]>([]);
   const searchParams = useSearchParams();
   const params = new URLSearchParams(searchParams.toString());
   const workspaceCode = params.get("workspaceCode") ?? "";
 
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => {
     const fetchList = async () => {
       const responseData = await getListWorkspaces({});

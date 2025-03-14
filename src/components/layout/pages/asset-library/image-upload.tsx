@@ -60,12 +60,7 @@ interface ImageUploadProps {
   onSave: (files: FileAssetConfig[]) => void;
 }
 
-export default function ImageUpload({
-  workspaceCode,
-  filesExist,
-  onSave,
-  multiple = true,
-}: ImageUploadProps) {
+export default function ImageUpload({ filesExist, onSave, multiple = true }: ImageUploadProps) {
   const [uploadedFiles, setUploadedFiles] = useState<FileAssetConfig[]>(filesExist);
   const [filesToUpload, setFilesToUpload] = useState<FileUploadProgress[]>([]);
 

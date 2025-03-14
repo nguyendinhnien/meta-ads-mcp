@@ -13,10 +13,10 @@ import {
   CommandItem,
   CommandList,
 } from "@/components/ui/command";
-import { LayoutGridIcon, MoreHorizontal, Tags, EditIcon, Trash } from "lucide-react";
 import { Check, ChevronsUpDown, CopyIcon, TrashIcon, PlusIcon } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Ad } from "@/components/layout/pages/campaign-manage/ad";
+import { LayoutGridIcon, MoreHorizontal } from "lucide-react";
 import { ButtonTargetingAdset } from "./targeting-adset";
 import { Separator } from "@/components/ui/separator";
 import { ButtonUpdateAdset } from "./update-adset";
