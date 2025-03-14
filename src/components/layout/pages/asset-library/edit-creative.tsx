@@ -201,8 +201,6 @@ export const EditCreative = ({
     }
   };
 
-  if (!openEditCreative) return null;
-
   return (
     <div className="relative h-full w-full">
       <Dialog open={openEditCreative} onOpenChange={setOpenEditCreative}>
