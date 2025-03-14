@@ -63,7 +63,6 @@ export const EditCreative = ({
   // Call to action
   const handleChangeCallToAction = (value: string) => {
     setCreativeAction(value);
-
     saveAssets({ creativeTitles: headlines, creativeBodies: primaryTexts, creativeAction: value });
   };
 

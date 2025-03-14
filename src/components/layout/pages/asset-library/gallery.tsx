@@ -195,8 +195,6 @@ export const GalleryAsset = ({
   };
 
   const handleSaveAsset = async (assets: AssetConfig[]) => {
-    console.log(assets);
-
     const updatePromises = assets.map(async (asset) => {
       const response = await updateAsset(workspaceCode, asset);
       if (response.result !== "success") {
