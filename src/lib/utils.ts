@@ -338,7 +338,7 @@ export const parseCampaignFacebook = (
   };
 
   let adsets = [];
-  let creatives = [];
+  // let creatives = [];
 
   if (overwriteCampaign.zps_action == "create") {
   }
@@ -367,10 +367,10 @@ export const parseCampaignFacebook = (
   });
 
   // Find page in first creative
-  creatives = fbAds.reduce((acc: any, ad: any) => {
+  /* creatives = fbAds.reduce((acc: any, ad: any) => {
     acc.push(ad.creative);
     return [...acc];
-  }, []);
+  }, []); */
   // find promoted_object in first adsets
   const firstAppInAdsets = fbAdsets[0]?.promoted_object ?? {};
   const appInfo = apps?.find((app: any) => app.applicationId === firstAppInAdsets.application_id);

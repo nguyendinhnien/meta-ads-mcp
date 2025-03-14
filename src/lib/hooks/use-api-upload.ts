@@ -83,6 +83,7 @@ export const useApiUpload = () => {
       return;
     }
     console.log(file);
+    console.log(cancelSource);
     console.log(progress);
   };
 

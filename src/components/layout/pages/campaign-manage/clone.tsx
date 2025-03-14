@@ -20,7 +20,7 @@ import { Card, CardHeader, CardContent } from "@/components/ui/card";
 import { TrashIcon, Loader2Icon } from "lucide-react";
 import { useKeys } from "@/providers/keys-provider";
 import { Button } from "@/components/ui/button";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
 
 import { Adset } from "@/components/layout/pages/campaign-manage/adset";
@@ -245,7 +245,7 @@ export const Clone = ({
   };
 
   const copyAdset = (indx: number, adset: any) => {
-    let newCampaigns = [...cloneCampaigns];
+    const newCampaigns = [...cloneCampaigns];
     const stt = newCampaigns[indx].adsets ? newCampaigns[indx].adsets.length : 1;
 
     const newAdset = {
@@ -288,7 +288,7 @@ export const Clone = ({
   const handleAddAd = (asset: AssetConfig) => {
     const newCampaigns = [...cloneCampaigns];
     const selectCampaign = newCampaigns[indexCampaign];
-    let selectAdset = selectCampaign.adsets[indexAdset];
+    const selectAdset = selectCampaign.adsets[indexAdset];
 
     const newAd = {
       name: "Ad " + (selectAdset.ads.length + 1),
@@ -372,8 +372,6 @@ export const Clone = ({
   if ((action == "edit" || action == "create") && cloneCampaigns.length == 0) {
     handleAddCampaign();
   }
-
-  console.log(cloneCampaigns);
 
   const nameAction =
     {
