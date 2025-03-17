@@ -19,6 +19,7 @@ import { Ad } from "@/components/layout/pages/campaign-manage/ad";
 import { LayoutGridIcon, MoreHorizontal } from "lucide-react";
 import { ButtonTargetingAdset } from "./targeting-adset";
 import { Separator } from "@/components/ui/separator";
+import { DialogSaveAsAdset } from "./save-as-adset";
 import { ButtonUpdateAdset } from "./update-adset";
 import { cn, formatCurrency } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -57,6 +58,7 @@ export const Adset = ({
   action: "copy" | "create" | "edit";
 }) => {
   const [openSavedAudienceSelect, setOpenSavedAudienceSelect] = useState(false);
+  const [openDialogSaveAs, setOpenDialogSaveAs] = useState(false);
   // const [adsetSelect] = useState(adset);
   const adsetSelect = adset;
 
@@ -77,8 +79,8 @@ export const Adset = ({
     }
   };
 
-  const handleData = (adset: any) => {
-    handleUpdateAdset(indx, indx2, adset);
+  const handleData = (dataUpdate: any) => {
+    handleUpdateAdset(indx, indx2, dataUpdate);
   };
 
   const handleCopy = () => {
@@ -86,6 +88,9 @@ export const Adset = ({
   };
   const handleRemove = () => {
     handleRemoveAdset(indx, indx2);
+  };
+  const handleSaveAs = () => {
+    // handleUpdateAdset(indx, indx2, dataUpdate);
   };
 
   useEffectOnce({
@@ -197,6 +202,12 @@ export const Adset = ({
                   <CopyIcon />
                   Duplicate
                 </DropdownMenuItem>
+                {action == "edit" && (
+                  <DropdownMenuItem onClick={() => setOpenDialogSaveAs(true)}>
+                    <CopyIcon />
+                    Save as to...
+                  </DropdownMenuItem>
+                )}
                 <DropdownMenuItem className="text-red-600" onClick={handleRemove}>
                   <TrashIcon />
                   Remove
@@ -270,6 +281,14 @@ export const Adset = ({
         </div>
       </div>
       <Separator className="mt-4" />
+      {openDialogSaveAs && (
+        <DialogSaveAsAdset
+          adset={adset}
+          handleSaveAs={handleSaveAs}
+          openDialogSaveAs={openDialogSaveAs}
+          setOpenDialogSaveAs={setOpenDialogSaveAs}
+        />
+      )}
     </div>
   );
 };

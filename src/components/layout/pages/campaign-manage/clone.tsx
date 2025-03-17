@@ -115,7 +115,7 @@ export const Clone = ({
     // Campaign
     const indx = cloneCampaigns.length + 1;
 
-    const newCampaign = parseCampaignFacebook(
+    let newCampaign = parseCampaignFacebook(
       fbCampaign,
       {
         nameObj: action == "copy" ? { note: "- Copy " + indx } : {},
@@ -123,7 +123,6 @@ export const Clone = ({
         special_ad_categories: fbCampaign.special_ad_categories,
         is_skadnetwork_attribution: fbCampaign.is_skadnetwork_attribution,
         status: "PAUSED",
-        zps_action: action == "edit" ? "no_change" : "create_campaign", // create, edit, no_change
       },
       fbAdsets,
       fbAds,
@@ -131,6 +130,28 @@ export const Clone = ({
       keys.countries,
       keys.pages,
     );
+
+    newCampaign = {
+      ...newCampaign,
+      adsets: newCampaign?.adsets.map((adset: any) => {
+        const newAdset = {
+          ...adset,
+          zps_action: action == "edit" ? "no_change" : "create_adset",
+          ads: adset.ads.map((ad: any) => {
+            return {
+              ...ad,
+              zps_action: action == "edit" ? "no_change" : "create_ad",
+              creative: {
+                ...ad.creative,
+                zps_action: action == "edit" ? "no_change" : "create_creative",
+              },
+            };
+          }),
+        };
+        return newAdset;
+      }),
+      zps_action: action == "edit" ? "no_change" : "create_campaign",
+    };
 
     setCloneCampaigns((campaigns) => [...campaigns, newCampaign]);
   };
@@ -160,6 +181,10 @@ export const Clone = ({
             return {
               ...ad,
               zps_action: "create_ad",
+              creative: {
+                ...ad.creative,
+                zps_action: "create_creative",
+              },
             };
           }),
         };
@@ -169,10 +194,12 @@ export const Clone = ({
       name: Object.values(nameObj).join("|"),
       zps_action: "create_campaign",
     };
+
     setCloneCampaigns((campaigns) => [...campaigns, newCampaign]);
   };
 
   const handleCopyNow = async () => {
+    console.log(cloneCampaigns);
     // Reformat campaign
     if (1 != 1) {
       /* const campaignsFormatted = cloneCampaigns.map((campaign: any) => {
@@ -214,11 +241,15 @@ export const Clone = ({
       return [...campaigns.slice(0, indx), campaign, ...campaigns.slice(indx + 1)];
     });
   };
-  const handleUpdateAdset = (indx: number, indx2: number, adset: any) => {
+  const handleUpdateAdset = (indx: number, indx2: number, dataUpdate: any) => {
     setCloneCampaigns((campaigns) => {
       const newCampaigns = [...campaigns];
       const zps_action = action === "edit" ? "update_adset" : "create_adset";
-      newCampaigns[indx].adsets[indx2] = { ...adset, zps_action };
+      newCampaigns[indx].adsets[indx2] = {
+        ...newCampaigns[indx].adsets[indx2],
+        ...dataUpdate,
+        zps_action,
+      };
       return newCampaigns;
     });
 
@@ -258,6 +289,10 @@ export const Clone = ({
         return {
           ...ad,
           zps_action: "create_ad",
+          creative: {
+            ...ad.creative,
+            zps_action: "create_creative",
+          },
         };
       }),
     };
@@ -291,8 +326,6 @@ export const Clone = ({
     const newCampaigns = [...cloneCampaigns];
     const selectCampaign = newCampaigns[indexCampaign];
     const selectAdset = selectCampaign.adsets[indexAdset];
-
-    console.log(selectAdset);
 
     const newAd = {
       name: "Ad " + (selectAdset.ads.length + 1),
