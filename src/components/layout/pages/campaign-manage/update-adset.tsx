@@ -28,6 +28,8 @@ export const ButtonUpdateAdset = ({
   const [deepLink, setDeepLink] = useState(adset.deep_link);
   const [viewAdset, setViewAdset] = useState(adset);
 
+  console.log(adset);
+
   const handleUpdate = () => {
     const viewAdset = updateViewAdset();
 
@@ -36,14 +38,14 @@ export const ButtonUpdateAdset = ({
   };
 
   const updateViewAdset = () => {
-    const newAdset = {
-      ...viewAdset,
+    const dataUpdate = {
       name,
       deep_link: deepLink,
+      daily_budget: viewAdset.daily_budget,
     };
-    setViewAdset(newAdset);
+    setViewAdset(dataUpdate);
 
-    return newAdset;
+    return dataUpdate;
   };
 
   return (
