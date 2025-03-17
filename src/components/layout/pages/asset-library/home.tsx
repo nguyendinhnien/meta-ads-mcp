@@ -24,14 +24,14 @@ function MainComponent() {
   // const adAccounts = userInfo?.manageAdAccounts;
 
   // const defaultId = adAccounts?.[0].id ?? "";
-  // const adId = params.get("adId") ?? "";
+  // const adAccountId = params.get("adAccountId") ?? "";
 
   /* useEffect(() => {
-    if (adId != "") return;
+    if (adAccountId != "") return;
     const url = new URL(window.location.href);
-    url.searchParams.set("adId", defaultId);
+    url.searchParams.set("adAccountId", defaultId);
     window.history.pushState({}, "", url.toString());
-  }, [adId, defaultId]); */
+  }, [adAccountId, defaultId]); */
   const [tags, setTags] = useState<TagConfig[]>([]);
 
   const searchParams = useSearchParams();
@@ -62,14 +62,14 @@ function MainComponent() {
   const adAccounts = userInfo?.manageAdAccounts;
 
   const defaultId = adAccounts?.[0].id ?? "";
-  const adId = params.get("adId") ?? "";
+  const adAccountId = params.get("adAccountId") ?? "";
 
   useEffect(() => {
-    if (adId != "") return;
+    if (adAccountId != "") return;
     const url = new URL(window.location.href);
-    url.searchParams.set("adId", defaultId);
+    url.searchParams.set("adAccountId", defaultId);
     window.history.pushState({}, "", url.toString());
-  }, [adId, defaultId]);
+  }, [adAccountId, defaultId]);
 
   const [inited, setInited] = useState(false);
   useEffect(() => {

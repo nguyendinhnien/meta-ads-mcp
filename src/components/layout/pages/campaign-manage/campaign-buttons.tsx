@@ -42,7 +42,10 @@ export const CampaignButtons = ({
       <DropdownMenuContent align="end" className="w-[150px]">
         <DropdownMenuGroup>
           {action !== "edit" && (
-            <DropdownMenuItem onClick={() => handleCopyCampaign(campaign)}>
+            <DropdownMenuItem
+              onClick={() => handleCopyCampaign(campaign)}
+              disabled={!campaign.storeAppInfo || !campaign.pageInfo}
+            >
               <CopyIcon />
               Duplicate
             </DropdownMenuItem>

@@ -121,7 +121,9 @@ export const ButtonUpdateCampaign = ({
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button variant="outline">
-          <EditIcon />
+          <EditIcon
+            className={cn((!campaign.storeAppInfo || !campaign.pageInfo) && "text-red-500")}
+          />
         </Button>
       </DialogTrigger>
       <DialogContent
@@ -204,7 +206,10 @@ export const ButtonUpdateCampaign = ({
             </Popover>
           </div>
           <div className="grid grid-cols-4 items-center gap-4">
-            <Label htmlFor="app" className="text-right">
+            <Label
+              htmlFor="app"
+              className={cn("text-right", !campaign.storeAppInfo && "text-red-500")}
+            >
               App
             </Label>
             <Popover open={openAppSelect} onOpenChange={setOpenAppSelect}>
@@ -253,7 +258,10 @@ export const ButtonUpdateCampaign = ({
             </Popover>
           </div>
           <div className="grid grid-cols-4 items-center gap-4">
-            <Label htmlFor="page" className="text-right">
+            <Label
+              htmlFor="page"
+              className={cn("text-right", !campaign.pageInfo && "text-red-500")}
+            >
               Page
             </Label>
             <Popover open={openPageSelect} onOpenChange={setOpenPageSelect}>
