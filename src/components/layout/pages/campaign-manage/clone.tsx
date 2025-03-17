@@ -292,6 +292,8 @@ export const Clone = ({
     const selectCampaign = newCampaigns[indexCampaign];
     const selectAdset = selectCampaign.adsets[indexAdset];
 
+    console.log(selectAdset);
+
     const newAd = {
       name: "Ad " + (selectAdset.ads.length + 1),
       creative: {
@@ -300,6 +302,7 @@ export const Clone = ({
         zps_action: "create_creative",
       },
       zps_action: "create_ad",
+      id: selectAdset.id ?? "",
     };
     selectAdset.ads = [...selectAdset.ads, newAd];
 

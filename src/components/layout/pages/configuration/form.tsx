@@ -26,6 +26,8 @@ import { useForm } from "react-hook-form";
 import { Save } from "lucide-react";
 import { z } from "zod";
 
+import { DialogListApps } from "./apps/list-apps";
+
 const formSchema = z.object({
   workspaceName: z.string().min(2, {
     message: "Workspace name must be at least 2 characters.",
@@ -99,6 +101,22 @@ export const ConfigurationForm = () => {
           </CardContent>
         </Card>
         <div className="space-y-4">
+          <Card>
+            <CardHeader>
+              <CardTitle>Managements</CardTitle>
+              <CardDescription>Management App, Pages</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="flex items-center justify-between">
+                <Label>Applications ({keys?.apps?.length ?? 0} apps)</Label>
+                <DialogListApps />
+              </div>
+              <div className="flex items-center justify-between">
+                <Label>FanPages ({keys?.pages?.length ?? 0} pages)</Label>
+                <Button variant="outline">Manage</Button>
+              </div>
+            </CardContent>
+          </Card>
           <Card>
             <CardHeader>
               <CardTitle>Appearance</CardTitle>
