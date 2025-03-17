@@ -17,7 +17,7 @@ import {
 } from "@/components/ui/select";
 import { Card, CardHeader, CardContent } from "@/components/ui/card";
 // import { convertCampaignToFacebookPayload } from "@/lib/utils";
-import { TrashIcon, Loader2Icon } from "lucide-react";
+import { TrashIcon, Loader2Icon, PlusIcon } from "lucide-react";
 import { useKeys } from "@/providers/keys-provider";
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
@@ -85,10 +85,12 @@ export const Clone = ({
 
   const [adAccountIdClone, setAdAccountIdClone] = useState(campaign.adAccountId);
   const handleAccountChange = (accountId: string) => {
-    setCloneCampaigns([]);
     setAdAccountIdClone(accountId);
     handleChangeAccount(accountId);
-    setOpenChangeAccountDialog(false);
+    if (action == "copy") {
+      setCloneCampaigns([]);
+      setOpenChangeAccountDialog(false);
+    }
   };
 
   const handleSelectAccount = (value: string) => {
@@ -99,7 +101,7 @@ export const Clone = ({
       setOpenChangeAccountDialog(true);
     }
     const url = new URL(window.location.href);
-    url.searchParams.set("adId", value);
+    url.searchParams.set("adAccountId", value);
     window.history.pushState({}, "", url.toString());
   };
   const handleCancelSelectAccount = () => {
@@ -343,6 +345,12 @@ export const Clone = ({
       if (campaign.adsets.length == 0) {
         valid = false;
       }
+      // check in adsets empty ads then invalid
+      campaign.adsets.forEach((adset: any) => {
+        if (adset.ads.length == 0) {
+          valid = false;
+        }
+      });
       // App
       if (!campaign.storeAppInfo) {
         valid = false;
@@ -586,6 +594,14 @@ export const Clone = ({
               </div>
             </CardHeader>
             <CardContent>
+              {camp.adsets.length == 0 && (
+                <div className="flex items-center gap-2">
+                  <small className="text-red-500">No adset found.</small>
+                  <Button onClick={() => handleAddAdset(indx)} variant="ghost" size="sm">
+                    <PlusIcon />
+                  </Button>
+                </div>
+              )}
               {camp.adsets.map((adset: any, indx2: number) => (
                 <Adset
                   key={`adset-${indx}-${indx2}`}

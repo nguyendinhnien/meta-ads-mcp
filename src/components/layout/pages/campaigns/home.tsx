@@ -27,15 +27,15 @@ function MainComponent() {
   const adAccounts = userInfo?.manageAdAccounts;
 
   const defaultId = adAccounts?.[0].id ?? "";
-  const adId = params.get("adId") ?? "";
+  const adAccountId = params.get("adAccountId") ?? "";
   const workspaceCode = params.get("workspaceCode") ?? "";
 
   useEffect(() => {
-    if (adId != "") return;
+    if (adAccountId != "") return;
     const url = new URL(window.location.href);
-    url.searchParams.set("adId", defaultId);
+    url.searchParams.set("adAccountId", defaultId);
     window.history.pushState({}, "", url.toString());
-  }, [adId, defaultId]);
+  }, [adAccountId, defaultId]);
 
   useEffect(() => {
     if (workspaceCode == "") return;

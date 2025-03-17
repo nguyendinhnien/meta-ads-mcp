@@ -42,7 +42,7 @@ export const ListCampaigns = () => {
   const params = new URLSearchParams(searchParams.toString());
 
   const workspaceCode = params.get("workspaceCode") ?? "";
-  const adId = params.get("adId") ?? "";
+  const adAccountId = params.get("adAccountId") ?? "";
   const page = parseInt(params.get("page") ?? "1");
   const search = params.get("search") ?? "";
   const from = params.get("from") ?? "";
@@ -70,16 +70,23 @@ export const ListCampaigns = () => {
   const handleViewFacebook = (campaign_platform_id: string) => {
     // Open URL
     window.open(
-      `https://adsmanager.facebook.com/adsmanager/manage/adsets?act=${adId}&business_id=1067440066604697&global_scope_id=1067440066604697&nav_entry_point=lep_237&selected_campaign_ids=${campaign_platform_id}&treenav=false&breakdown_regrouping=true&nav_source=no_referrer`,
+      `https://adsmanager.facebook.com/adsmanager/manage/adsets?act=${adAccountId}&business_id=1067440066604697&global_scope_id=1067440066604697&nav_entry_point=lep_237&selected_campaign_ids=${campaign_platform_id}&treenav=false&breakdown_regrouping=true&nav_source=no_referrer`,
       "_blank",
     );
   };
 
   useEffect(() => {
-    if (!userInfo || !adId || !workspaceCode) return;
+    if (!userInfo || !adAccountId || !workspaceCode) return;
 
     const fetchCampaigns = async () => {
-      const responseData = await getListCampaigns({ workspaceCode, adId, page, search, from, to });
+      const responseData = await getListCampaigns({
+        workspaceCode,
+        adAccountId,
+        page,
+        search,
+        from,
+        to,
+      });
       const campaigns = responseData?.campaigns ?? [];
       const totalPages = responseData?.totalPages ?? 0;
 
@@ -104,9 +111,9 @@ export const ListCampaigns = () => {
     collectLog({
       userCode: userInfo.userCode,
       log_action: "LIST_CAMPAIGN",
-      adAccountId: adId,
+      adAccountId,
     });
-  }, [adId, page, search, from, to, workspaceCode]);
+  }, [adAccountId, page, search, from, to, workspaceCode]);
 
   const handlePage = (e: any, type: string) => {
     e.preventDefault();
@@ -150,7 +157,7 @@ export const ListCampaigns = () => {
                 </TableCell>
               </TableRow>
             )}
-            {isLoadingCampaign && (
+            {isLoadingCampaign && campaigns.length == 0 && (
               <TableRow>
                 <TableCell colSpan={4} className="p-10 py-30 text-center">
                   Loading...

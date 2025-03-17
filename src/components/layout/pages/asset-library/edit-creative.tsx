@@ -63,7 +63,6 @@ export const EditCreative = ({
   // Call to action
   const handleChangeCallToAction = (value: string) => {
     setCreativeAction(value);
-
     saveAssets({ creativeTitles: headlines, creativeBodies: primaryTexts, creativeAction: value });
   };
 
@@ -200,8 +199,6 @@ export const EditCreative = ({
       // Change assets
     }
   };
-
-  if (!openEditCreative) return null;
 
   return (
     <div className="relative h-full w-full">

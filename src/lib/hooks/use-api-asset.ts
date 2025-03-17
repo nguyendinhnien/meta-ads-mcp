@@ -10,13 +10,16 @@ export const useApiAsset = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [isError, setIsError] = useState(false);
 
-  const createAsset = async (workspaceCode: string, file: FileAssetConfig, adId: string) => {
+  const createAsset = async (workspaceCode: string, file: FileAssetConfig, adAccountId: string) => {
     setIsLoading(true);
     const formattedAsset = {
       asset_name: file.fileName,
       file_code: file.fileCode,
       asset_type: file.fileType,
-      ad_account_id: adId,
+      ad_account_id: adAccountId,
+      creative_action: "INSTALL_MOBILE_APP",
+      creative_titles: [],
+      creative_bodies: [],
     };
     try {
       const response = await createAssetApi({ workspaceCode, asset: formattedAsset });
@@ -101,11 +104,11 @@ export const useApiAsset = () => {
     from,
     to,
     tag,
-    adId,
+    adAccountId,
     includeStatus,
   }: {
     workspaceCode: string;
-    adId: string;
+    adAccountId: string;
     page?: number;
     search?: string;
     from?: string;
@@ -123,7 +126,7 @@ export const useApiAsset = () => {
         to,
         tag,
         includeStatus,
-        adId,
+        adAccountId,
       });
       if (response.result != "success") {
         throw new Error(response.errorMessage);

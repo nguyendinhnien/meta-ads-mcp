@@ -19,14 +19,14 @@ export const useApiCampaign = () => {
 
   const getListCampaigns = async ({
     workspaceCode,
-    adId,
+    adAccountId,
     page,
     search,
     from,
     to,
   }: {
     workspaceCode: string;
-    adId: string;
+    adAccountId: string;
     page: number;
     search: string;
     from: string;
@@ -36,7 +36,7 @@ export const useApiCampaign = () => {
     try {
       const response = await getListCampaignsByIdApi({
         workspaceCode,
-        adId,
+        adAccountId,
         page,
         search,
         from,
@@ -220,16 +220,16 @@ export const useApiCampaign = () => {
 
   const doSyncCampaign = async ({
     workspaceCode,
-    adId,
+    adAccountId,
   }: {
     workspaceCode: string;
-    adId: string;
+    adAccountId: string;
   }) => {
     setIsLoading(true);
     try {
-      await getFbSavedAudiencesApi({ workspaceCode, adAccountId: adId, force: 1 });
+      await getFbSavedAudiencesApi({ workspaceCode, adAccountId, force: 1 });
 
-      const response = await doSyncCampaignApi({ workspaceCode, adId });
+      const response = await doSyncCampaignApi({ workspaceCode, adAccountId });
       if (response.result != "success") {
         throw new Error(response.errorMessage);
       }

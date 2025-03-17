@@ -41,7 +41,7 @@ export const Header = ({ tags, isBrowser }: { tags: TagConfig[]; isBrowser?: boo
   const searchParams = useSearchParams();
   const params = new URLSearchParams(searchParams.toString());
   const workspaceCode = params.get("workspaceCode") ?? "";
-  const adId = params.get("adId") ?? "";
+  const adAccountId = params.get("adAccountId") ?? "";
   const selectedTag = params.get("tag") ?? "";
 
   const handleChangeTag = (tag: string) => {
@@ -56,7 +56,7 @@ export const Header = ({ tags, isBrowser }: { tags: TagConfig[]; isBrowser?: boo
   const handleCreateAsset = async (files: FileAssetConfig[]) => {
     await Promise.all(
       files.map(async (file) => {
-        await createAsset(workspaceCode, file, adId);
+        await createAsset(workspaceCode, file, adAccountId);
       }),
     );
 
@@ -66,19 +66,19 @@ export const Header = ({ tags, isBrowser }: { tags: TagConfig[]; isBrowser?: boo
     window.history.pushState({}, "", url.toString());
   };
 
-  const handleChangeAdAccount = (adId: string) => {
+  const handleChangeAdAccount = (adAccountId: string) => {
     // change state address bar
     const url = new URL(window.location.href);
-    url.searchParams.set("adId", adId);
+    url.searchParams.set("adAccountId", adAccountId);
     window.history.pushState({}, "", url.toString());
   };
 
   const userInfo = keys.userInfo;
   const adAccounts = userInfo?.manageAdAccounts;
 
-  const defaultAdId = adAccounts?.[0].id ?? "";
+  const defaultAdAccountId = adAccounts?.[0].id ?? "";
 
-  if (!userInfo || !adAccounts || !adId) {
+  if (!userInfo || !adAccounts || !adAccountId) {
     return null;
   }
 
@@ -108,12 +108,12 @@ export const Header = ({ tags, isBrowser }: { tags: TagConfig[]; isBrowser?: boo
       <div className="mb-4 flex w-full items-center justify-between gap-2 px-4">
         <div className="flex items-center space-x-4">
           {isBrowser ? (
-            <div className="flex-nowrap">{`Account ID: ${adId}`}</div>
+            <div className="flex-nowrap">{`Account ID: ${adAccountId}`}</div>
           ) : (
             <AccountSelector
               adAccounts={adAccounts}
               handleChangeAdAccount={handleChangeAdAccount}
-              defaultAdAccountId={adId ?? defaultAdId}
+              defaultAdAccountId={adAccountId ?? defaultAdAccountId}
             />
           )}
           <p className="text-muted-foreground text-sm">Tag</p>

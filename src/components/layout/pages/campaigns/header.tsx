@@ -44,7 +44,7 @@ export const Header = () => {
   const { isLoading, doSyncCampaign } = useApiCampaign();
 
   const workspaceCode = params.get("workspaceCode") ?? "";
-  const adId = params.get("adId") ?? "";
+  const adAccountId = params.get("adAccountId") ?? "";
   const search = params.get("search") ?? "";
   const defaultFromDate = addDays(new Date(), -90);
   const from_date = params.get("from") ? new Date(params.get("from")!) : defaultFromDate;
@@ -65,15 +65,15 @@ export const Header = () => {
     }));
   }; */
 
-  const handleChangeAdAccount = (adId: string) => {
+  const handleChangeAdAccount = (adAccountId: string) => {
     // change state address bar
     const url = new URL(window.location.href);
-    url.searchParams.set("adId", adId);
+    url.searchParams.set("adAccountId", adAccountId);
     window.history.pushState({}, "", url.toString());
   };
 
   const handleSyncCampaign = async () => {
-    await doSyncCampaign({ workspaceCode, adId });
+    await doSyncCampaign({ workspaceCode, adAccountId });
     // Reload page
     location.reload();
   };
@@ -113,15 +113,17 @@ export const Header = () => {
   };
 
   const handleCreateCampaign = () => {
-    router.push(`/fb/campaign-manage/?workspaceCode=${workspaceCode}&action=create&adId=${adId}`);
+    router.push(
+      `/fb/campaign-manage/?workspaceCode=${workspaceCode}&action=create&adAccountId=${adAccountId}`,
+    );
   };
 
   const userInfo = keys.userInfo;
   const adAccounts = userInfo?.manageAdAccounts;
 
-  const defaultAdId = adAccounts?.[0].id ?? "";
+  const defaultAdAccountId = adAccounts?.[0].id ?? "";
 
-  if (!userInfo || !adAccounts || !adId) {
+  if (!userInfo || !adAccounts || !adAccountId) {
     return null;
   }
 
@@ -169,12 +171,12 @@ export const Header = () => {
         <AccountSelector
           adAccounts={adAccounts}
           handleChangeAdAccount={handleChangeAdAccount}
-          defaultAdAccountId={adId ?? defaultAdId}
+          defaultAdAccountId={adAccountId ?? defaultAdAccountId}
         />
 
-        {/* <Select defaultValue={adId ?? defaultAdId} onValueChange={handleChangeAdAccount}>
+        {/* <Select defaultValue={adAccountId ?? defaultAdAccountId} onValueChange={handleChangeAdAccount}>
           <SelectTrigger className="w-[250px] [&>span]:truncate">
-            <SelectValue placeholder={adId ?? defaultAdId} />
+            <SelectValue placeholder={adAccountId ?? defaultAdAccountId} />
           </SelectTrigger>
           <SelectContent>
             {adAccounts?.map((adAccount) => (
