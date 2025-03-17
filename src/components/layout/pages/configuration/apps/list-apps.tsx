@@ -23,7 +23,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useState, Fragment } from "react";
 
-export const DialogListApps = ({}: {}) => {
+export const DialogListApps = () => {
   const [open, setOpen] = useState(false);
 
   const handleUpdate = () => {
