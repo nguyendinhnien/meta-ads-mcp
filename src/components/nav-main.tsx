@@ -39,6 +39,7 @@ export function NavMain({
   const searchParams = useSearchParams();
   const params = new URLSearchParams(searchParams.toString());
   const workspaceCode = params.get("workspaceCode") ?? "";
+  const adAccountId = params.get("adAccountId") ?? "";
 
   return (
     <SidebarGroup>
@@ -69,7 +70,9 @@ export function NavMain({
               <SidebarMenuSub>
                 <SidebarMenuSubItem>
                   <SidebarMenuSubButton asChild>
-                    <Link href={`/fb/campaigns?workspaceCode=${workspaceCode}`}>
+                    <Link
+                      href={`/fb/campaigns?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
+                    >
                       <span>Campaigns</span>
                     </Link>
                   </SidebarMenuSubButton>
@@ -77,7 +80,9 @@ export function NavMain({
                 <SidebarMenuSubItem>
                   <SidebarMenuSubButton asChild>
                     <div className="flex items-center justify-between gap-2">
-                      <Link href={`/fb/queue?workspaceCode=${workspaceCode}`}>
+                      <Link
+                        href={`/fb/queue?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
+                      >
                         <span>Queue</span>
                       </Link>
                       <RunQueue workspaceCode={workspaceCode} />
@@ -87,7 +92,9 @@ export function NavMain({
                 <SidebarMenuSubItem>
                   <SidebarMenuSubButton asChild>
                     <div className="flex items-center justify-between gap-2">
-                      <Link href={`/fb/asset-library?workspaceCode=${workspaceCode}`}>
+                      <Link
+                        href={`/fb/asset-library?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
+                      >
                         <span>Asset Library</span>
                       </Link>
                     </div>
@@ -95,7 +102,9 @@ export function NavMain({
                 </SidebarMenuSubItem>
                 <SidebarMenuSubItem>
                   <SidebarMenuSubButton asChild>
-                    <Link href={`/fb/configuration?workspaceCode=${workspaceCode}`}>
+                    <Link
+                      href={`/fb/configuration?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
+                    >
                       <span>Configurations</span>
                     </Link>
                   </SidebarMenuSubButton>
@@ -150,7 +159,7 @@ export function NavMain({
         <Collapsible asChild defaultOpen={false} disabled={true}>
           <SidebarMenuItem>
             <SidebarMenuButton asChild tooltip="Settings">
-              <Link href="/settings" className={cn("pointer-events-none opacity-20")}>
+              <Link href="#" className={cn("pointer-events-none opacity-20")}>
                 <Settings2 />
                 <span>Settings</span>
               </Link>

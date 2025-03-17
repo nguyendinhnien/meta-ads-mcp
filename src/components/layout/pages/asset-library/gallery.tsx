@@ -65,7 +65,7 @@ export const GalleryAsset = ({
 
   const page = parseInt(params.get("page") ?? "1");
   const workspaceCode = params.get("workspaceCode") ?? "";
-  const adId = params.get("adId") ?? "";
+  const adAccountId = params.get("adAccountId") ?? "";
   const search = params.get("search") ?? "";
   const tag = params.get("tag") ?? "";
   const from = params.get("from") ?? "";
@@ -95,7 +95,7 @@ export const GalleryAsset = ({
       to,
       tag,
       includeStatus,
-      adId,
+      adAccountId,
     });
     const listAsset = responseData?.assets ?? [];
     const totalPages = responseData?.totalPages ?? 0;
@@ -110,7 +110,18 @@ export const GalleryAsset = ({
       setTags(tags);
     };
     fetchTags(); */
-  }, [workspaceCode, page, search, from, to, tag, status, adId, getListAssets, getListTags]);
+  }, [
+    workspaceCode,
+    page,
+    search,
+    from,
+    to,
+    tag,
+    includeStatus,
+    adAccountId,
+    getListAssets,
+    getListTags,
+  ]);
 
   useEffect(() => {
     if (!userInfo) return;
@@ -122,7 +133,7 @@ export const GalleryAsset = ({
       userCode: userInfo.userCode,
       log_action: "LIST_ASSET",
     });
-  }, [workspaceCode, page, search, from, to, tag, status, adId, rand]);
+  }, [workspaceCode, page, search, from, to, tag, includeStatus, adAccountId, rand]);
 
   const handlePage = (e: any, type: string) => {
     e.preventDefault();

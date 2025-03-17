@@ -221,6 +221,11 @@ export const Adset = ({
               handleUpdateAd={handleUpdateAd}
             />
           ))}
+          {adset.ads.length == 0 && (
+            <div className="flex items-center gap-2">
+              <small className="text-red-500">No ads found.</small>
+            </div>
+          )}
           <Button variant="ghost" size="sm" onClick={() => handleOpenBrowser(indx, indx2, true)}>
             <PlusIcon />
           </Button>

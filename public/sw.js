@@ -83,6 +83,11 @@ const fetchEvent = () => {
       return;
     }
 
+    // skip sw.js
+    if (request.url.includes("sw.js")) {
+      return;
+    }
+
     event.respondWith(cacheClone(request));
   });
 };

@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, Suspense } from "react";
+import { useEffect, Suspense, useState } from "react";
 
 import { useKeys } from "@/providers/keys-provider";
 import { useSearchParams } from "next/navigation";
@@ -31,6 +31,14 @@ function MainComponent() {
       router.push("/login");
     }
   }, [router, keys]);
+
+  const [inited, setInited] = useState(false);
+  useEffect(() => {
+    if (inited) return;
+    setInited(true);
+  }, [inited]);
+
+  if (!inited) return;
 
   if (!userInfo) {
     return;

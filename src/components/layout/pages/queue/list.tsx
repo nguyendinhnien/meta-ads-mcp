@@ -44,7 +44,7 @@ export const ListQueue = () => {
   const params = new URLSearchParams(searchParams.toString());
 
   const workspaceCode = params.get("workspaceCode") ?? "";
-  const adId = params.get("adId") ?? "";
+  const adAccountId = params.get("adAccountId") ?? "";
   const page = parseInt(params.get("page") ?? "1");
   const search = params.get("search") ?? "";
   const status = params.get("status") ?? "";
@@ -63,7 +63,7 @@ export const ListQueue = () => {
     const fetchList = async () => {
       const responseData = await getListQueue({
         workspaceCode,
-        adId,
+        adAccountId,
         page,
         search,
         from,
@@ -82,9 +82,9 @@ export const ListQueue = () => {
     collectLog({
       userCode: userInfo.userCode,
       log_action: "LIST_QUEUE",
-      adAccountId: adId,
+      adAccountId: adAccountId,
     });
-  }, [adId, page, search, from, to, status]); */
+  }, [adAccountId, page, search, from, to, status]); */
 
   useEffect(() => {
     if (!userInfo) return;
@@ -92,7 +92,7 @@ export const ListQueue = () => {
     collectLog({
       userCode: userInfo.userCode,
       log_action: "LIST_QUEUE",
-      adAccountId: adId,
+      adAccountId: adAccountId,
     });
   }, []);
 
@@ -106,7 +106,7 @@ export const ListQueue = () => {
     const fetchList = async () => {
       const responseData = await getListQueue({
         workspaceCode,
-        adId,
+        // adAccountId, // tạm thời ko filter theo adAccountId
         page,
         search,
         from,
@@ -123,7 +123,7 @@ export const ListQueue = () => {
     fetchList();
 
     return () => clearInterval(intervalId);
-  }, [adId, page, search, from, to, status]);
+  }, [adAccountId, page, search, from, to, status]);
 
   const handlePage = (e: any, type: string) => {
     e.preventDefault();

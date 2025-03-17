@@ -36,7 +36,7 @@ function BoardComponent() {
 
   const campaignCode = params.get("campaignCode") ?? "";
   const workspaceCode = params.get("workspaceCode") ?? "";
-  const adAccountId = params.get("adId") ?? "";
+  const adAccountId = params.get("adAccountId") ?? "";
 
   type ActionType = "copy" | "create" | "edit";
   const action: ActionType = (params.get("action") as ActionType) ?? "copy";
@@ -90,7 +90,7 @@ function BoardComponent() {
       const adAccountId = campaign?.adAccount.adAccountId;
       // change state address bar
       const url = new URL(window.location.href);
-      url.searchParams.set("adId", adAccountId);
+      url.searchParams.set("adAccountId", adAccountId);
       window.history.pushState({}, "", url.toString());
 
       const campaignId = campaign?.campaignPlatformId;
@@ -204,12 +204,12 @@ function BoardComponent() {
     if (action == "create") {
       setGatherValue(101);
       setIsFinished(true);
-      setCampaign({ campaignName: "New Campaign", adAccountId } as CampaignConfig);
+      setCampaign({ campaignName: "Default Name", adAccountId } as CampaignConfig);
       const currentDate = new Date();
       // create currentDate with format yyyy-mm-dd
       const formattedDate = currentDate.toISOString().split("T")[0];
 
-      setFbCampaign({ name: `A|116||AND|IN|479|xxx|${formattedDate}||BR||New Campaign` });
+      setFbCampaign({ name: `A|116||AND|IN|479|xxx|${formattedDate}||BR||Default Name` });
 
       const fetchCampaignAndGatherData = async () => {
         // Get saved audiences

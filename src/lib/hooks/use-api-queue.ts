@@ -17,7 +17,7 @@ export const useApiQueue = () => {
 
   const getListQueue = async ({
     workspaceCode,
-    adId,
+    adAccountId,
     page,
     search,
     from,
@@ -25,7 +25,7 @@ export const useApiQueue = () => {
     status,
   }: {
     workspaceCode: string;
-    adId?: string;
+    adAccountId?: string;
     page?: number;
     search?: string;
     from?: string;
@@ -36,7 +36,7 @@ export const useApiQueue = () => {
     try {
       const response = await getListQueueByIdApi({
         workspaceCode,
-        adId,
+        adAccountId,
         page,
         search,
         from,

@@ -105,14 +105,14 @@ export async function getGeneralDataApi() {
 
 export async function getListCampaignsByIdApi({
   workspaceCode,
-  adId,
+  adAccountId,
   page,
   search,
   from,
   to,
 }: {
   workspaceCode: string;
-  adId: string;
+  adAccountId: string;
   page: number;
   search: string;
   from: string;
@@ -121,7 +121,7 @@ export async function getListCampaignsByIdApi({
   const url = generateBaseApiUrl() + `/v1/campaigns/`;
 
   const fields = {
-    ad_account_id: adId,
+    ad_account_id: adAccountId,
     workspace_code: workspaceCode,
     page,
     search,
@@ -172,7 +172,7 @@ export async function getListTagsByIdApi({ workspaceCode }: { workspaceCode: str
 }
 export async function getListQueueByIdApi({
   workspaceCode,
-  adId,
+  adAccountId,
   page,
   search,
   from,
@@ -180,7 +180,7 @@ export async function getListQueueByIdApi({
   status,
 }: {
   workspaceCode: string;
-  adId?: string;
+  adAccountId?: string;
   page?: number;
   search?: string;
   from?: string;
@@ -191,7 +191,7 @@ export async function getListQueueByIdApi({
 
   const fields = {
     workspace_code: workspaceCode,
-    ad_account_id: adId,
+    ad_account_id: adAccountId,
     page,
     search,
     from,
@@ -217,7 +217,7 @@ export async function getListQueueByIdApi({
 }
 export async function getListAssetsApi({
   workspaceCode,
-  adId,
+  adAccountId,
   page,
   search,
   from,
@@ -226,7 +226,7 @@ export async function getListAssetsApi({
   includeStatus,
 }: {
   workspaceCode: string;
-  adId: string;
+  adAccountId: string;
   page?: number;
   search?: string;
   from?: string;
@@ -238,7 +238,7 @@ export async function getListAssetsApi({
 
   const fields = {
     workspace_code: workspaceCode,
-    ad_account_id: adId,
+    ad_account_id: adAccountId,
     page,
     search,
     from,
@@ -490,14 +490,14 @@ export async function getCampaignByCampaignIdApi({ campaignCode }: { campaignCod
 
 export async function doSyncCampaignApi({
   workspaceCode,
-  adId,
+  adAccountId,
 }: {
   workspaceCode: string;
-  adId: string;
+  adAccountId: string;
 }) {
   const url = generateBaseApiUrl() + "/v1/campaigns/sync/";
   const fields = {
-    ad_id: adId,
+    ad_id: adAccountId,
     workspace_code: workspaceCode,
   };
 

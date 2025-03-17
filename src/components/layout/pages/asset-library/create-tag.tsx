@@ -52,10 +52,19 @@ export const CreateTag = ({
               Tag
             </Label>
             <Input
-              onChange={(e) => setValue(e.target.value)}
+              onChange={(e) => {
+                const filteredValue = e.target.value.replace(/[^a-zA-Z0-9_-]/g, "");
+                setValue(filteredValue);
+              }}
               id="tag"
               value={value}
               placeholder="..."
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  handleCreateTag();
+                }
+              }}
             />
           </div>
           <Button type="button" size="sm" className="px-3" onClick={handleCreateTag}>
