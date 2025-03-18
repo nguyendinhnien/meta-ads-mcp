@@ -17,6 +17,7 @@ export type TaskConfig = {
 };
 
 export type CampaignConfig = {
+  id: string;
   campaignCode: string;
   campaignPlatformId: string;
   campaignName: string;
@@ -29,6 +30,7 @@ export type CampaignConfig = {
   createdTime: string;
   updatedTime: string;
   isActive: boolean;
+  dataJson: any;
   adAccountId: string;
   adAccount: AdAccountConfig;
 };
