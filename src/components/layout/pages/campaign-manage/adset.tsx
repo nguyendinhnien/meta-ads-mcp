@@ -13,7 +13,7 @@ import {
   CommandItem,
   CommandList,
 } from "@/components/ui/command";
-import { Check, ChevronsUpDown, CopyIcon, TrashIcon, PlusIcon } from "lucide-react";
+import { Check, ChevronsUpDown, CopyIcon, EditIcon, TrashIcon, PlusIcon } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Ad } from "@/components/layout/pages/campaign-manage/ad";
 import { LayoutGridIcon, MoreHorizontal } from "lucide-react";
@@ -27,6 +27,7 @@ import { ActionStatus } from "./action-status";
 import { useState } from "react";
 
 import { useEffectOnce } from "@/lib/hooks/use-general";
+import { CampaignConfig } from "@/lib/types";
 
 export const Adset = ({
   indx,
@@ -36,12 +37,15 @@ export const Adset = ({
   fbSavedAudiences,
   handleUpdateAdset,
   handleCopyAdset,
+  handleCopyAdsetCampaigns,
   handleRemoveAdset,
   animationFadeOutAsset,
   handleOpenBrowser,
   handleRemoveAdMain,
   handleUpdateAdMain,
   action,
+  workspaceCode,
+  adAccountId,
 }: {
   indx: number;
   indx2: number;
@@ -49,16 +53,24 @@ export const Adset = ({
   fbAudiences: any[];
   fbSavedAudiences: any[];
   handleUpdateAdset: (indx: number, indx2: number, adset: any) => void;
-  handleCopyAdset: (indx: number, adset: any) => void;
+  handleCopyAdset: (indx: number, adset: any, numberOfCopies: number) => void;
+  handleCopyAdsetCampaigns: (
+    adset: any,
+    numberOfCopies: number,
+    campaigns: CampaignConfig[],
+  ) => void;
   handleRemoveAdset: (indx: number, indx2: number) => void;
   animationFadeOutAsset: number;
   handleOpenBrowser: (indx: number, indx2: number, open: boolean) => void;
   handleRemoveAdMain: (indx: number, indx2: number, indx3: number) => void;
   handleUpdateAdMain: (indx: number, indx2: number, indx3: number, ad: any) => void;
   action: "copy" | "create" | "edit";
+  workspaceCode: string;
+  adAccountId: string;
 }) => {
   const [openSavedAudienceSelect, setOpenSavedAudienceSelect] = useState(false);
   const [openDialogSaveAs, setOpenDialogSaveAs] = useState(false);
+  const [openDialogEdit, setOpenDialogEdit] = useState(false);
   // const [adsetSelect] = useState(adset);
   const adsetSelect = adset;
 
@@ -83,8 +95,16 @@ export const Adset = ({
     handleUpdateAdset(indx, indx2, dataUpdate);
   };
 
-  const handleCopy = () => {
-    handleCopyAdset(indx, adsetSelect);
+  const handleCopy = (
+    selectedOption: string,
+    numberOfCopies: number,
+    selectedCampaigns: CampaignConfig[],
+  ) => {
+    if (selectedOption === "original") {
+      handleCopyAdset(indx, adsetSelect, numberOfCopies);
+    } else {
+      handleCopyAdsetCampaigns(adsetSelect, numberOfCopies, selectedCampaigns);
+    }
   };
   const handleRemove = () => {
     handleRemoveAdset(indx, indx2);
@@ -128,7 +148,15 @@ export const Adset = ({
           <span className="flex items-center gap-2">
             {adset.name} <ActionStatus zpsAction={adset.zps_action} />
           </span>
-          <ButtonUpdateAdset adset={adsetSelect} handleData={handleData} action={action} />
+          {openDialogEdit && (
+            <ButtonUpdateAdset
+              openDialogEdit={openDialogEdit}
+              setOpenDialogEdit={setOpenDialogEdit}
+              adset={adsetSelect}
+              handleData={handleData}
+              action={action}
+            />
+          )}
         </div>
         <div className="flex items-center gap-2">
           <small className="text-gray-500">
@@ -198,16 +226,17 @@ export const Adset = ({
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-[150px]">
               <DropdownMenuGroup>
-                <DropdownMenuItem onClick={handleCopy}>
-                  <CopyIcon />
-                  Duplicate
+                <DropdownMenuItem onClick={() => setOpenDialogEdit(true)}>
+                  <EditIcon />
+                  Edit
                 </DropdownMenuItem>
-                {action == "edit" && (
-                  <DropdownMenuItem onClick={() => setOpenDialogSaveAs(true)}>
-                    <CopyIcon />
-                    Save as to...
-                  </DropdownMenuItem>
-                )}
+                {/* {action == "edit" && ( */}
+                <DropdownMenuItem onClick={() => setOpenDialogSaveAs(true)}>
+                  <CopyIcon />
+                  Duplicate...
+                </DropdownMenuItem>
+                {/* )} */}
+                <Separator className="my-1" />
                 <DropdownMenuItem className="text-red-600" onClick={handleRemove}>
                   <TrashIcon />
                   Remove
@@ -283,8 +312,10 @@ export const Adset = ({
       <Separator className="mt-4" />
       {openDialogSaveAs && (
         <DialogSaveAsAdset
+          workspaceCode={workspaceCode}
+          adAccountId={adAccountId}
           adset={adset}
-          handleSaveAs={handleSaveAs}
+          handleCopy={handleCopy}
           openDialogSaveAs={openDialogSaveAs}
           setOpenDialogSaveAs={setOpenDialogSaveAs}
         />

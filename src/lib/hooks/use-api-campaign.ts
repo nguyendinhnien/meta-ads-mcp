@@ -24,13 +24,15 @@ export const useApiCampaign = () => {
     search,
     from,
     to,
+    limit,
   }: {
     workspaceCode: string;
     adAccountId: string;
-    page: number;
-    search: string;
-    from: string;
-    to: string;
+    page?: number;
+    search?: string;
+    from?: string;
+    to?: string;
+    limit?: number;
   }) => {
     setIsLoading(true);
     try {
@@ -41,6 +43,7 @@ export const useApiCampaign = () => {
         search,
         from,
         to,
+        limit,
       });
       if (response.result != "success") {
         throw new Error(response.errorMessage);
