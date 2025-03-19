@@ -100,6 +100,7 @@ export const formatCampaign = (data: any) => {
     createdTime: data.created_time,
     updatedTime: data.updated_time,
     isActive: data.is_active,
+    dataJson: data.data_json,
     adAccountId: data.ad_account_id,
     adAccount: formatAdAccount(data.ad_account),
   };
@@ -395,6 +396,7 @@ export const parseCampaignFacebook = (
     storeAppInfo: appInfo,
     pageInfo,
     country: firstCountry,
+    ...(overwriteCampaign.id && { id: overwriteCampaign.id }),
     zps_action: overwriteCampaign.zps_action,
   };
 

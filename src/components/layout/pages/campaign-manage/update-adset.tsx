@@ -9,19 +9,23 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
+import { SettingsIcon, EditIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { SettingsIcon } from "lucide-react";
-
 export const ButtonUpdateAdset = ({
   adset,
   handleData,
   action,
+  openDialogEdit,
+  setOpenDialogEdit,
 }: {
   adset: any;
   handleData: (adset: any) => void;
   action: "copy" | "create" | "edit";
+  openDialogEdit: boolean;
+  setOpenDialogEdit: (open: boolean) => void;
 }) => {
   const [open, setOpen] = useState(false);
   const [name, setName] = useState(adset.name);
@@ -32,26 +36,30 @@ export const ButtonUpdateAdset = ({
     const viewAdset = updateViewAdset();
 
     handleData(viewAdset);
-    setOpen(false);
+    setOpenDialogEdit(false);
   };
 
   const updateViewAdset = () => {
-    const newAdset = {
-      ...viewAdset,
+    const dataUpdate = {
       name,
       deep_link: deepLink,
+      daily_budget: viewAdset.daily_budget,
     };
-    setViewAdset(newAdset);
+    setViewAdset(dataUpdate);
 
-    return newAdset;
+    return dataUpdate;
   };
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={openDialogEdit} onOpenChange={setOpenDialogEdit}>
       <DialogTrigger asChild>
-        <Button variant="ghost" size="sm">
+        {/* <DropdownMenuItem>
+          <EditIcon />
+          Edit
+        </DropdownMenuItem> */}
+        {/* <Button variant="ghost" size="sm">
           <SettingsIcon />
-        </Button>
+        </Button> */}
       </DialogTrigger>
       <DialogContent
         className="max-w-[425px] sm:max-w-[425px]"

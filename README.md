@@ -3,7 +3,7 @@
 ```bash
 npm install
 
-npx shadcn@latest add calendar
+npx shadcn@latest add command
 npx shadcn@latest add "https://magicui.design/r/rainbow-button"
 
 npx shadcn@canary add

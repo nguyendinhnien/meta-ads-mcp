@@ -115,7 +115,7 @@ export const Clone = ({
     // Campaign
     const indx = cloneCampaigns.length + 1;
 
-    const newCampaign = parseCampaignFacebook(
+    let newCampaign = parseCampaignFacebook(
       fbCampaign,
       {
         nameObj: action == "copy" ? { note: "- Copy " + indx } : {},
@@ -123,7 +123,7 @@ export const Clone = ({
         special_ad_categories: fbCampaign.special_ad_categories,
         is_skadnetwork_attribution: fbCampaign.is_skadnetwork_attribution,
         status: "PAUSED",
-        zps_action: action == "edit" ? "no_change" : "create_campaign", // create, edit, no_change
+        ...(action == "edit" && { id: fbCampaign.id }),
       },
       fbAdsets,
       fbAds,
@@ -131,6 +131,28 @@ export const Clone = ({
       keys.countries,
       keys.pages,
     );
+
+    newCampaign = {
+      ...newCampaign,
+      adsets: newCampaign?.adsets.map((adset: any) => {
+        const newAdset = {
+          ...adset,
+          zps_action: action == "edit" ? "no_change" : "create_adset",
+          ads: adset.ads.map((ad: any) => {
+            return {
+              ...ad,
+              zps_action: action == "edit" ? "no_change" : "create_ad",
+              creative: {
+                ...ad.creative,
+                zps_action: action == "edit" ? "no_change" : "create_creative",
+              },
+            };
+          }),
+        };
+        return newAdset;
+      }),
+      zps_action: action == "edit" ? "no_change" : "create_campaign",
+    };
 
     setCloneCampaigns((campaigns) => [...campaigns, newCampaign]);
   };
@@ -160,6 +182,10 @@ export const Clone = ({
             return {
               ...ad,
               zps_action: "create_ad",
+              creative: {
+                ...ad.creative,
+                zps_action: "create_creative",
+              },
             };
           }),
         };
@@ -169,6 +195,7 @@ export const Clone = ({
       name: Object.values(nameObj).join("|"),
       zps_action: "create_campaign",
     };
+
     setCloneCampaigns((campaigns) => [...campaigns, newCampaign]);
   };
 
@@ -214,11 +241,22 @@ export const Clone = ({
       return [...campaigns.slice(0, indx), campaign, ...campaigns.slice(indx + 1)];
     });
   };
-  const handleUpdateAdset = (indx: number, indx2: number, adset: any) => {
+  const handleUpdateAdset = (indx: number, indx2: number, dataUpdate: any) => {
     setCloneCampaigns((campaigns) => {
+      const currentAdset = campaigns[indx].adsets[indx2];
       const newCampaigns = [...campaigns];
-      const zps_action = action === "edit" ? "update_adset" : "create_adset";
-      newCampaigns[indx].adsets[indx2] = { ...adset, zps_action };
+      const zps_action =
+        currentAdset.zps_action === "create_adset"
+          ? "create_adset"
+          : action === "edit"
+            ? "update_adset"
+            : "create_adset";
+
+      newCampaigns[indx].adsets[indx2] = {
+        ...newCampaigns[indx].adsets[indx2],
+        ...dataUpdate,
+        zps_action,
+      };
       return newCampaigns;
     });
 
@@ -233,8 +271,77 @@ export const Clone = ({
       ];
     }); */
   };
-  const handleCopyAdset = (indx: number, adset: any) => {
-    copyAdset(indx, adset);
+  const handleCopyAdset = (indx: number, adset: any, numberOfCopies: number) => {
+    for (let i = 0; i < numberOfCopies; i++) {
+      copyAdset(indx, adset);
+    }
+  };
+
+  const handleCopyAdsetCampaigns = (
+    adset: any,
+    numberOfCopies: number,
+    selectedCampaigns: CampaignConfig[],
+  ) => {
+    const currentCampaigns = [...cloneCampaigns];
+
+    console.log(currentCampaigns);
+    console.log(selectedCampaigns);
+
+    selectedCampaigns.forEach((campaign) => {
+      // Check if campaign already exists
+      if (currentCampaigns.some((newCampaign) => newCampaign.id === campaign.campaignPlatformId)) {
+        for (let i = 0; i < numberOfCopies; i++) {
+          const indx = currentCampaigns.findIndex(
+            (newCampaign) => newCampaign.id === campaign.campaignPlatformId,
+          );
+          copyAdset(indx, adset);
+        }
+        return;
+      }
+
+      const randomNumber = Math.floor(Math.random() * 1000);
+      const newAdset = {
+        ...adset,
+        name: `${adset.name} - New Adset ${randomNumber}`,
+        zps_action: "create_adset",
+        ads: [
+          ...adset.ads.map((ad: any) => {
+            return {
+              ...ad,
+              zps_action: "create_ad",
+              creative: {
+                ...ad.creative,
+                zps_action: "create_creative",
+              },
+            };
+          }),
+        ],
+      };
+
+      // update number copies
+      const newAdsetCopies = [];
+      for (let i = 0; i < numberOfCopies; i++) {
+        const newAdsetCopy = {
+          ...newAdset,
+          name: `${newAdset.name} - Copy ${i + 1}`,
+        };
+        newAdsetCopies.push(newAdsetCopy);
+      }
+
+      const newCampaign = {
+        name: campaign.campaignName,
+        id: campaign.campaignPlatformId,
+        // objective: fbCampaign.objective,
+        // special_ad_categories: fbCampaign.special_ad_categories,
+        // is_skadnetwork_attribution: fbCampaign.is_skadnetwork_attribution,
+        // status: "PAUSED",
+        adsets: [...newAdsetCopies],
+        zps_action: "no_change_anyway",
+      };
+      currentCampaigns.push(newCampaign);
+    });
+
+    setCloneCampaigns([...currentCampaigns]);
   };
   const handleAddAdset = (indx: number) => {
     const adset = {
@@ -258,6 +365,10 @@ export const Clone = ({
         return {
           ...ad,
           zps_action: "create_ad",
+          creative: {
+            ...ad.creative,
+            zps_action: "create_creative",
+          },
         };
       }),
     };
@@ -300,6 +411,7 @@ export const Clone = ({
         zps_action: "create_creative",
       },
       zps_action: "create_ad",
+      id: selectAdset.id ?? "",
     };
     selectAdset.ads = [...selectAdset.ads, newAd];
 
@@ -342,22 +454,24 @@ export const Clone = ({
   const checkValidCampaign = () => {
     let valid = true;
     cloneCampaigns.forEach((campaign) => {
-      if (campaign.adsets.length == 0) {
-        valid = false;
-      }
       // check in adsets empty ads then invalid
       campaign.adsets.forEach((adset: any) => {
         if (adset.ads.length == 0) {
           valid = false;
         }
       });
-      // App
-      if (!campaign.storeAppInfo) {
-        valid = false;
-      }
-      // page
-      if (!campaign.pageInfo) {
-        valid = false;
+      if (campaign.zps_action != "no_change_anyway") {
+        if (campaign.adsets.length == 0) {
+          valid = false;
+        }
+        // App
+        if (!campaign.storeAppInfo) {
+          valid = false;
+        }
+        // page
+        if (!campaign.pageInfo) {
+          valid = false;
+        }
       }
     });
     if (isLoadingQueue) {
@@ -566,26 +680,29 @@ export const Clone = ({
                 )}
               </div>
               <div className="flex items-center gap-2">
-                <ButtonUpdateCampaign
-                  indx={indx}
-                  countries={countries}
-                  apps={apps}
-                  pages={pages}
-                  campaign={camp}
-                  action={action}
-                  handleUpdateCampaign={handleUpdateCampaign}
-                />
+                {camp.zps_action != "no_change_anyway" && (
+                  <>
+                    <ButtonUpdateCampaign
+                      indx={indx}
+                      countries={countries}
+                      apps={apps}
+                      pages={pages}
+                      campaign={camp}
+                      action={action}
+                      handleUpdateCampaign={handleUpdateCampaign}
+                    />
 
-                <CampaignButtons
-                  indx={indx}
-                  campaign={camp}
-                  totalCampaigns={totalCampaigns}
-                  action={action}
-                  handleCopyCampaign={handleCopyCampaign}
-                  handleRemoveCampaign={handleRemoveCampaign}
-                  handleAddAdset={handleAddAdset}
-                />
-
+                    <CampaignButtons
+                      indx={indx}
+                      campaign={camp}
+                      totalCampaigns={totalCampaigns}
+                      action={action}
+                      handleCopyCampaign={handleCopyCampaign}
+                      handleRemoveCampaign={handleRemoveCampaign}
+                      handleAddAdset={handleAddAdset}
+                    />
+                  </>
+                )}
                 {false && action == "copy" && (
                   <Button onClick={() => handleRemoveCampaign(indx)} variant="outline">
                     <TrashIcon />
@@ -605,6 +722,8 @@ export const Clone = ({
               {camp.adsets.map((adset: any, indx2: number) => (
                 <Adset
                   key={`adset-${indx}-${indx2}`}
+                  workspaceCode={workspaceCode}
+                  adAccountId={adAccountIdClone}
                   adset={adset}
                   fbAudiences={fbAudiences}
                   fbSavedAudiences={fbSavedAudiences}
@@ -612,6 +731,7 @@ export const Clone = ({
                   indx2={indx2}
                   handleUpdateAdset={handleUpdateAdset}
                   handleCopyAdset={handleCopyAdset}
+                  handleCopyAdsetCampaigns={handleCopyAdsetCampaigns}
                   handleRemoveAdset={handleRemoveAdset}
                   animationFadeOutAsset={animationFadeOutAsset}
                   handleOpenBrowser={handleOpenBrowser}
