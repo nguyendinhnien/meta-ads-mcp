@@ -22,7 +22,7 @@ export const Header = ({ campaign }: { campaign: CampaignConfig | null; userInfo
           <BreadcrumbList>
             <BreadcrumbItem className="hiddenX md:blockX">
               <BreadcrumbLink href="#">
-                {`${process.env.NEXT_PUBLIC_ENVIRONMENT != "production" && "QC-"}`}Facebook Ad
+                {`${process.env.NEXT_PUBLIC_ENVIRONMENT != "production" ? "QC-" : ""}`}Facebook Ad
               </BreadcrumbLink>
             </BreadcrumbItem>
             <BreadcrumbSeparator className="hiddenX md:blockX" />

@@ -20,11 +20,11 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { AppConfig, CountryConfig, PageConfig } from "@/lib/types";
 import { Check, ChevronsUpDown } from "lucide-react";
+import { cn, formatNameCampaign } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { EditIcon } from "lucide-react";
-import { cn } from "@/lib/utils";
 
 export const ButtonUpdateCampaign = ({
   indx,
@@ -49,7 +49,9 @@ export const ButtonUpdateCampaign = ({
   delete nameObj.note;
 
   const [open, setOpen] = useState(false);
+  const [allowSave, setAllowSave] = useState(true);
   const [note, setNote] = useState(campaign?.nameObj?.note ?? "");
+  const [fullName, setFullName] = useState(Object.values(nameObj).join("|"));
 
   const [appSelected, setAppSelected] = useState(campaign?.storeAppInfo ?? null);
   const [pageSelected, setPageSelected] = useState(campaign?.pageInfo ?? null);
@@ -88,8 +90,11 @@ export const ButtonUpdateCampaign = ({
   };
 
   const updateViewCampaign = (appSelected: any, countrySelected: any, pageSelected: any) => {
+    const nameParts = fullName.split("|") ?? [];
+    const nameFormatted = formatNameCampaign(nameParts);
+
     const nameObj = {
-      ...viewCampaign.nameObj,
+      ...nameFormatted,
       ...(countrySelected && { country: countrySelected?.code.toUpperCase() }),
       ...(appSelected && { platform: appSelected?.platform == "iOS" ? "IOS" : "AND" }),
       note: note,
@@ -117,8 +122,26 @@ export const ButtonUpdateCampaign = ({
     updateViewCampaign(appSelected, country, pageSelected);
   };
 
+  const handleChangeName = (e: any) => {
+    const n = e.target.value;
+    const nameParts = n.split("|") ?? [];
+    const nameFormatted = formatNameCampaign(nameParts);
+    if (nameFormatted.country == "") {
+      setAllowSave(false);
+    } else {
+      setAllowSave(true);
+    }
+  };
+
+  const handleClose = (action: boolean) => {
+    setOpen(action);
+    if (!action) {
+      setAllowSave(true);
+    }
+  };
+
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={handleClose}>
       <DialogTrigger asChild>
         <Button variant="outline">
           <EditIcon
@@ -143,14 +166,14 @@ export const ButtonUpdateCampaign = ({
             <Label htmlFor="campaign_name" className="text-right">
               Campaign Name
             </Label>
-            {/* <Input
+            <Input
               disabled={action !== "create"}
               id="name"
               defaultValue={fullName}
               className="col-span-3"
-              onChange={(e) => setFullName(e.target.value)}
-            /> */}
-            <div className="col-span-3">{Object.values(nameObj).join("|")}</div>
+              onKeyUp={handleChangeName}
+            />
+            {/* <div className="col-span-3">{Object.values(nameObj).join("|")}</div> */}
           </div>
           <div className="grid grid-cols-4 items-center gap-4">
             <Label htmlFor="note" className="text-right">
@@ -309,7 +332,9 @@ export const ButtonUpdateCampaign = ({
           </div>
         </div>
         <DialogFooter>
-          <Button onClick={handleUpdate}>Save changes</Button>
+          <Button disabled={!allowSave} onClick={handleUpdate}>
+            Save changes
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
