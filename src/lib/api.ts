@@ -350,7 +350,10 @@ export async function getFbListAdsetsApi({
 
     return data;
   } catch (error) {
-    console.error("getListCampaignsByIdApi Error:", error);
+    if (axios.isAxiosError(error)) {
+      console.log(error);
+      return { errorMessage: error.message };
+    }
     throw error;
   }
 }
