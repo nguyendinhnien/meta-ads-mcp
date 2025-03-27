@@ -20,45 +20,27 @@ import { GoogleAdsIcon, FacebookIcon } from "@/components/custom/icons";
 import { RunQueue } from "@/components/layout/pages/queue/run-queue";
 import { cn } from "@/lib/utils";
 
-export function NavMain({
-  items,
-}: {
-  items?: {
-    title: string;
-    url: string;
-    icon: LucideIcon;
-    isActive?: boolean;
-    isDisabled?: boolean;
-    items?: {
-      title: string;
-      url: string;
-      isDisabled?: boolean;
-    }[];
-  }[];
-}) {
+export function NavMain() {
   const searchParams = useSearchParams();
   const params = new URLSearchParams(searchParams.toString());
   const workspaceCode = params.get("workspaceCode") ?? "";
   const adAccountId = params.get("adAccountId") ?? "";
 
+  // get current url path, if contains /fb/apps or /fb/pages then show the sidebar
+  const isShowSetting =
+    window.location.pathname.includes("/fb/apps") || window.location.pathname.includes("/fb/pages");
+  const isShowFb =
+    window.location.pathname.includes("/fb/campaigns") ||
+    window.location.pathname.includes("/fb/queue") ||
+    window.location.pathname.includes("/fb/asset-library") ||
+    window.location.pathname.includes("/fb/configuration");
+
   return (
     <SidebarGroup>
       <SidebarGroupLabel>Platform</SidebarGroupLabel>
       <SidebarMenu>
-        <Collapsible asChild defaultOpen={true} disabled={false} className="group/collapsible">
+        <Collapsible asChild defaultOpen={isShowFb} disabled={false} className="group/collapsible">
           <SidebarMenuItem>
-            {/* <SidebarMenuButton asChild tooltip="Facebook Ad">
-              <a href="/fb/campaigns">
-                <FacebookIcon />
-                <span>Facebook Ad</span>
-              </a>
-            </SidebarMenuButton>
-            <CollapsibleTrigger asChild>
-              <SidebarMenuAction className={cn("data-[state=open]:rotate-90")}>
-                <ChevronRightIcon />
-                <span className="sr-only">Toggle</span>
-              </SidebarMenuAction>
-            </CollapsibleTrigger> */}
             <CollapsibleTrigger asChild>
               <SidebarMenuButton tooltip="Facebook Ad">
                 <FacebookIcon />
@@ -113,7 +95,7 @@ export function NavMain({
             </CollapsibleContent>
           </SidebarMenuItem>
         </Collapsible>
-        <Collapsible asChild defaultOpen={false} disabled={true}>
+        <Collapsible asChild defaultOpen={false} disabled={true} className="group/collapsible">
           <SidebarMenuItem>
             <SidebarMenuButton asChild tooltip="Google Ad">
               <Link href="#" className={cn("pointer-events-none opacity-20")}>
@@ -156,28 +138,23 @@ export function NavMain({
             </CollapsibleContent>
           </SidebarMenuItem>
         </Collapsible>
-        <Collapsible asChild defaultOpen={false} disabled={true}>
+        <Collapsible asChild defaultOpen={isShowSetting} className="group/collapsible">
           <SidebarMenuItem>
-            <SidebarMenuButton asChild tooltip="Settings">
-              <Link href="#" className={cn("pointer-events-none opacity-20")}>
+            <CollapsibleTrigger asChild>
+              <SidebarMenuButton tooltip="Settings">
                 <Settings2 />
                 <span>Settings</span>
-              </Link>
-            </SidebarMenuButton>
-            <CollapsibleTrigger asChild>
-              <SidebarMenuAction
-                className={cn("data-[state=open]:rotate-90", "pointer-events-none opacity-20")}
-              >
-                <ChevronRightIcon />
-                <span className="sr-only">Toggle</span>
-              </SidebarMenuAction>
+                <ChevronRightIcon className="ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" />
+              </SidebarMenuButton>
             </CollapsibleTrigger>
             <CollapsibleContent>
               <SidebarMenuSub>
                 <SidebarMenuSubItem>
                   <SidebarMenuSubButton asChild>
-                    <Link href="/">
-                      <span>General</span>
+                    <Link
+                      href={`/fb/apps?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
+                    >
+                      <span>Apps</span>
                     </Link>
                   </SidebarMenuSubButton>
                 </SidebarMenuSubItem>

@@ -52,11 +52,13 @@ export const formatApp = (data: any) => {
     return null;
   }
   const obj = {
+    appCode: data.app_code,
     platform: data.platform,
     name: data.name,
     applicationId: data.application_id,
     storeUrl: data.store_url,
     deepLink: data.deep_link,
+    logoUrl: data.logo_url,
   };
 
   return obj as AppConfig;
@@ -117,6 +119,7 @@ export const formatTag = (data: any) => {
 
   return obj as TagConfig;
 };
+
 export const formatQueue = (data: any) => {
   if (!data.id_queue) {
     return null;
@@ -219,6 +222,7 @@ export const formatWorkspace = (data: any) => {
     name: data.name,
     createdAt: data.created_at,
     updatedAt: data.updated_at,
+    manageAdAccounts: data.manage_ad_accounts,
   };
 
   return obj as WorkspaceConfig;

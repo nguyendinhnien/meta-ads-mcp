@@ -173,6 +173,51 @@ export async function getListTagsByIdApi({ workspaceCode }: { workspaceCode: str
     throw error;
   }
 }
+export async function getListAppsByIdApi({
+  workspaceCode,
+  page,
+  search,
+  from,
+  to,
+  limit,
+}: {
+  workspaceCode: string;
+  page?: number;
+  search?: string;
+  from?: string;
+  to?: string;
+  limit?: number;
+}) {
+  const url = generateBaseApiUrl() + `/v1/apps/${workspaceCode}`;
+
+  const fields = {
+    workspace_code: workspaceCode,
+    page,
+    search,
+    from,
+    to,
+    limit,
+    order_by: "name",
+    order_type: "asc",
+  };
+
+  const query = qs.stringify(fields);
+
+  try {
+    const response = await axiosInstance.get(`${url}?${query}`, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("getListCampaignsByIdApi Error:", error);
+    throw error;
+  }
+}
 export async function getListQueueByIdApi({
   workspaceCode,
   adAccountId,
@@ -634,6 +679,66 @@ export async function createWorkspaceApi({ workspace }: { workspace: any }) {
 
   try {
     const response = await axiosInstance.post(url, fields, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("signInApi Error:", error);
+    throw error;
+  }
+}
+export async function updateWorkspaceApi({ workspace }: { workspace: any }) {
+  const url = generateBaseApiUrl() + `/v1/workspaces/${workspace.workspace_code}`;
+  const fields = {
+    ...workspace,
+  };
+
+  try {
+    const response = await axiosInstance.put(url, fields, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("signInApi Error:", error);
+    throw error;
+  }
+}
+export async function createAppApi({ app }: { app: any }) {
+  const url = generateBaseApiUrl() + "/v1/apps/";
+  const fields = {
+    ...app,
+  };
+
+  try {
+    const response = await axiosInstance.post(url, fields, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("signInApi Error:", error);
+    throw error;
+  }
+}
+export async function updateAppApi({ app }: { app: any }) {
+  const url = generateBaseApiUrl() + `/v1/apps/${app.app_code}`;
+  const fields = {
+    ...app,
+  };
+
+  try {
+    const response = await axiosInstance.put(url, fields, {
       headers: {
         "Content-Type": "application/json",
       },

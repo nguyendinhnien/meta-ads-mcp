@@ -77,7 +77,7 @@ export default function RootLayout({
       <body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
         <ServiceWorker />
         <GoogleAnalytics />
-        <Toaster />
+        <Toaster richColors />
 
         <KeysProvider>{children}</KeysProvider>
       </body>

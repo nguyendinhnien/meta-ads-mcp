@@ -1,5 +1,5 @@
 "use client";
-import { UserConfig, AppConfig, CountryConfig, PageConfig } from "@/lib/types";
+import { UserConfig, AppConfig, CountryConfig, PageConfig, WorkspaceConfig } from "@/lib/types";
 import useLocalStorage from "@/lib/hooks/use-localstorage";
 import { providerFactory } from "@/lib/provider-factory";
 
@@ -17,6 +17,7 @@ type Keys = {
   apps?: AppConfig[];
   pages?: PageConfig[];
   countries?: CountryConfig[];
+  workspace?: WorkspaceConfig;
 };
 
 const [KeysProvider, useKeys] = providerFactory(() => {
