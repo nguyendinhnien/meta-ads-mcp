@@ -71,15 +71,21 @@ const TeamSwitcher = () => {
   const { isMobile } = useSidebar();
 
   const handleChangeTeam = (workspaceCode: string) => {
+    const workspace = listWorkspace.find(
+      (workspace: WorkspaceConfig) => workspace.workspaceCode === workspaceCode,
+    );
+    if (!workspace) return;
+
+    setActiveWorkspace(workspace);
+
     // set key workspace to local storage
     setKeys((prevKeys) => ({
       ...prevKeys,
-      workspace: activeWorkspace || undefined,
+      workspace,
     }));
 
     const url = `/?workspaceCode=${workspaceCode}`;
     router.push(url);
-    // document.location.href = `/?workspaceCode=${workspaceCode}`;
   };
 
   return (
