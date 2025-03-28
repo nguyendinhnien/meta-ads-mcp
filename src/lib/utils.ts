@@ -650,7 +650,7 @@ export const joinNameCampaign = (objName: any, type: number) => {
   if (type === 2) {
     return name2;
   }
-  let name3 = "|" + objName.note;
+  const name3 = "|" + objName.note;
   return name + name2 + name3;
 };
 
