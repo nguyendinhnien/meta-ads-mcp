@@ -645,12 +645,13 @@ export const joinNameCampaign = (objName: any, type: number) => {
   name += objName.appCode + "|";
 
   let name2 = objName.targetCode + "|" + objName.date + "|" + objName.isYoutube + "|";
-  name2 += objName.country + "|" + objName.isAppsflyer + "|" + objName.note;
+  name2 += objName.country + "|" + objName.isAppsflyer;
 
   if (type === 2) {
     return name2;
   }
-  return name + name2;
+  let name3 = "|" + objName.note;
+  return name + name2 + name3;
 };
 
 // write a function to convert a array or object camelcase to snake_case

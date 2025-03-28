@@ -53,10 +53,6 @@ export const ButtonUpdateCampaign = ({
   const [appCode, setAppCode] = useState(campaign?.nameObj?.appCode ?? "");
   const [fullName, setFullName] = useState(joinNameCampaign(nameObj, 0));
 
-  console.log(campaign.name);
-  console.log(nameObj);
-  console.log(joinNameCampaign(nameObj, 0));
-
   // delete nameObj.note;
   // delete nameObj.appCode;
 
