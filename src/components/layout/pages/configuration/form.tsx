@@ -45,6 +45,8 @@ export const ConfigurationForm = ({ workspace }: { workspace: WorkspaceConfig })
   const [emailNotifications, setEmailNotifications] = useState(false);
   const [weeklyReports, setWeeklyReports] = useState(false);
 
+  console.log(workspace);
+
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -54,7 +56,6 @@ export const ConfigurationForm = ({ workspace }: { workspace: WorkspaceConfig })
   });
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
-    console.log(values);
     const name = values.workspaceName;
     const accessToken = values.accessToken;
 
@@ -132,7 +133,7 @@ export const ConfigurationForm = ({ workspace }: { workspace: WorkspaceConfig })
           </CardContent>
         </Card>
         <div className="space-y-4">
-          <Card>
+          <Card className="hidden">
             <CardHeader>
               <CardTitle>Managements</CardTitle>
               <CardDescription>Management App, Pages</CardDescription>
