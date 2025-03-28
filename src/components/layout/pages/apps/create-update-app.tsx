@@ -19,13 +19,13 @@ import {
 } from "@/components/ui/form";
 import { AppleIcon, GoogleIcon } from "@/components/custom/icons";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { SaveIcon, Loader2Icon } from "lucide-react";
 import { useApiApp } from "@/lib/hooks/use-api-app";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
-import { SaveIcon } from "lucide-react";
 import { AppConfig } from "@/lib/types";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -210,9 +210,13 @@ export const CreateUpdateApp = ({
               <div className="grid grid-cols-4 items-center gap-4">
                 <div></div>
                 <div className="col-span-3">
-                  <Button type="submit">
-                    <SaveIcon className="mr-2 h-4 w-4" />
-                    Save
+                  <Button type="submit" disabled={isLoading}>
+                    <SaveIcon className="mr-2 h-4 w-4" />{" "}
+                    {isLoading ? (
+                      <Loader2Icon className="h-5 w-5 animate-spin" />
+                    ) : (
+                      <span>Save</span>
+                    )}
                   </Button>
                 </div>
               </div>

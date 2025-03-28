@@ -2,7 +2,7 @@ import { formatApp } from "@/lib/utils";
 import { AppConfig } from "@/lib/types";
 import { useState } from "react";
 
-import { getListAppsByIdApi, createAppApi, updateAppApi } from "@/lib/api";
+import { getListAppsByIdApi, createAppApi, updateAppApi, deleteAppApi } from "@/lib/api";
 
 export const useApiApp = () => {
   const [isLoading, setIsLoading] = useState(false);
@@ -53,6 +53,37 @@ export const useApiApp = () => {
     };
     try {
       const response = await updateAppApi({ app: formatted });
+      if (response.result != "success") {
+        if (response.error) {
+          return {
+            error: response.error.description,
+          };
+        }
+        throw new Error(response.errorMessage);
+      }
+      return {
+        result: response.result,
+      };
+    } catch (error) {
+      setIsError(true);
+      console.error("Error fetch:", error);
+      // toast.error("Failed to create app");
+      return {
+        result: "error",
+        message: error,
+      };
+    } finally {
+      setIsLoading(false);
+    }
+  };
+  const deleteApp = async (app: any) => {
+    setIsLoading(true);
+    const formatted = {
+      workspace_code: app.workspaceCode,
+      app_code: app.appCode,
+    };
+    try {
+      const response = await deleteAppApi({ app: formatted });
       if (response.result != "success") {
         if (response.error) {
           return {
@@ -127,5 +158,6 @@ export const useApiApp = () => {
     getListApps,
     createApp,
     updateApp,
+    deleteApp,
   };
 };

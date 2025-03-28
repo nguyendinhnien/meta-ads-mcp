@@ -8,11 +8,13 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { cn, collectLog, formatNumberWithThousandSeparator } from "@/lib/utils";
+import ConfirmAlert from "@/components/custom/confirm-alert";
 import { CreateUpdateApp } from "./create-update-app";
 import { useKeys } from "@/providers/keys-provider";
 import { useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { useState, useEffect } from "react";
+import { toast } from "sonner";
 
 import {
   Pagination,
@@ -21,11 +23,11 @@ import {
   PaginationNext,
   PaginationPrevious,
 } from "@/components/ui/pagination";
-import { EditIcon, CopyIcon, ExternalLinkIcon } from "lucide-react";
+import { EditIcon, TrashIcon, ExternalLinkIcon } from "lucide-react";
 import { useRouter } from "next/navigation"; // For Client
 
 import { useApiApp } from "@/lib/hooks/use-api-app";
-import { AppConfig, TagConfig } from "@/lib/types";
+import { AppConfig } from "@/lib/types";
 
 export const ListApps = ({
   rand,
@@ -37,7 +39,7 @@ export const ListApps = ({
   const { keys } = useKeys();
   const router = useRouter();
 
-  const { isLoading, isError, getListApps } = useApiApp();
+  const { isLoading, isError, getListApps, deleteApp } = useApiApp();
 
   const searchParams = useSearchParams();
   const params = new URLSearchParams(searchParams.toString());
@@ -54,6 +56,7 @@ export const ListApps = ({
   const [totalPages, setTotalPages] = useState<number>(0);
 
   const [openCreateApp, setOpenCreateApp] = useState<boolean>(false);
+  const [openDeleteApp, setOpenDeleteApp] = useState<boolean>(false);
 
   // const [items, setItems] = useState([1, 2, 3]);
 
@@ -61,6 +64,31 @@ export const ListApps = ({
   const handleEdit = (app: AppConfig) => {
     setAppSelect(app);
     setOpenCreateApp(true);
+  };
+  const handleConfirmDelete = (app: AppConfig) => {
+    setAppSelect(app);
+    setOpenDeleteApp(true);
+  };
+  const handleDeleteApp = async (app: AppConfig) => {
+    // delete app via api
+    setOpenDeleteApp(false);
+    const payload = {
+      workspaceCode,
+      appCode: app.appCode,
+    };
+
+    let response;
+    // Update workspace name
+    response = await deleteApp({
+      ...payload,
+    });
+    if (response.result !== "success") {
+      toast.error("Failed to update app");
+    } else {
+      toast.success("Updated app successfully");
+      setOpenCreateApp(false);
+      triggerRefresh();
+    }
   };
 
   useEffect(() => {
@@ -123,9 +151,9 @@ export const ListApps = ({
             <TableRow>
               <TableHead className="w-[60px]"></TableHead>
               <TableHead>App</TableHead>
-              <TableHead>Application Id</TableHead>
-              <TableHead>Platform</TableHead>
-              <TableHead></TableHead>
+              <TableHead className="w-[200px]">Application Id</TableHead>
+              <TableHead className="w-[100px]">Platform</TableHead>
+              <TableHead className="w-[60px]"></TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -165,6 +193,9 @@ export const ListApps = ({
                     <Button onClick={() => handleEdit(app)} variant="outline" size="sm">
                       <EditIcon />
                     </Button>
+                    <Button onClick={() => handleConfirmDelete(app)} variant="outline" size="sm">
+                      <TrashIcon />
+                    </Button>
                   </div>
                 </TableCell>
               </TableRow>
@@ -202,6 +233,18 @@ export const ListApps = ({
         openCreateApp={openCreateApp}
         setOpenCreateApp={setOpenCreateApp}
         handleSave={handleSaveApp}
+      />
+      <ConfirmAlert
+        title="Delete App"
+        description={`Are you sure you want to delete this app "${appSelect?.name}"?`}
+        open={openDeleteApp}
+        setOpen={setOpenDeleteApp}
+        onConfirm={() => {
+          if (appSelect) {
+            handleDeleteApp(appSelect);
+          }
+        }}
+        isLoading={isLoading}
       />
     </div>
   );

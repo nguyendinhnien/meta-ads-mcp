@@ -751,6 +751,24 @@ export async function updateAppApi({ app }: { app: any }) {
     throw error;
   }
 }
+export async function deleteAppApi({ app }: { app: any }) {
+  const url = generateBaseApiUrl() + `/v1/apps/`;
+
+  try {
+    const response = await axiosInstance.delete(url, {
+      data: { ...app },
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("signInApi Error:", error);
+    throw error;
+  }
+}
 export async function doCreateQueueFacebookApi({
   workspaceCode,
   adAccountId,
