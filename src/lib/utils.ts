@@ -337,7 +337,9 @@ export const parseCampaignFacebook = (
   pages: any,
 ): any => {
   const nameParts = fbCampaign.name?.split("|") ?? [];
+
   const nameFormatted = formatNameCampaign(nameParts);
+
   const note = overwriteCampaign?.nameObj.note ? " " + overwriteCampaign?.nameObj.note : "";
   const nameObj = {
     ...nameFormatted,
@@ -392,7 +394,7 @@ export const parseCampaignFacebook = (
 
   const campaignDefault = {
     nameObj,
-    name: Object.values(nameObj).join("|"),
+    name: joinNameCampaign(nameObj, 0),
     objective: overwriteCampaign.objective,
     status: overwriteCampaign.status,
     special_ad_categories: overwriteCampaign.special_ad_categories,
@@ -624,6 +626,31 @@ export const formatNameCampaign = (parts: string[]) => {
   };
 
   return obj as NameCampaignConfig;
+};
+export const joinNameCampaign = (objName: any, type: number) => {
+  let name =
+    objName.projectName +
+    "|" +
+    objName.productCode +
+    "|" +
+    objName.planCode +
+    "|" +
+    objName.platform +
+    "|" +
+    objName.campaignType +
+    "|";
+  if (type === 1) {
+    return name;
+  }
+  name += objName.appCode + "|";
+
+  let name2 = objName.targetCode + "|" + objName.date + "|" + objName.isYoutube + "|";
+  name2 += objName.country + "|" + objName.isAppsflyer + "|" + objName.note;
+
+  if (type === 2) {
+    return name2;
+  }
+  return name + name2;
 };
 
 // write a function to convert a array or object camelcase to snake_case
