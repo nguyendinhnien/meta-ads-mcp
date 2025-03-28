@@ -221,6 +221,7 @@ export const formatPlacement = (data: any) => {
 export const formatWorkspace = (data: any) => {
   const obj = {
     workspaceCode: data.workspace_code,
+    totalMembers: data.total_members,
     name: data.name,
     createdAt: data.created_at,
     updatedAt: data.updated_at,

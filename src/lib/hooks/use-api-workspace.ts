@@ -3,21 +3,31 @@ import { WorkspaceConfig } from "@/lib/types";
 import { useState } from "react";
 import { toast } from "sonner";
 
-import { createWorkspaceApi, updateWorkspaceApi, getListWorkspacesApi } from "@/lib/api";
+import {
+  createWorkspaceApi,
+  updateWorkspaceApi,
+  getListWorkspacesApi,
+  deleteWorkspaceApi,
+} from "@/lib/api";
 import { formatWorkspace } from "@/lib/utils";
 
 export const useApiWorkspace = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [isError, setIsError] = useState(false);
 
-  const createWorkspace = async (workspace: WorkspaceConfig) => {
+  const createWorkspace = async (workspace: any) => {
     setIsLoading(true);
     const formattedFile = {
-      workspace_name: workspace.name,
+      name: workspace.name,
     };
     try {
       const response = await createWorkspaceApi({ workspace: formattedFile });
       if (response.result != "success") {
+        if (response.error) {
+          return {
+            error: response.error.description,
+          };
+        }
         throw new Error(response.errorMessage);
       }
       return {
@@ -35,7 +45,7 @@ export const useApiWorkspace = () => {
       setIsLoading(false);
     }
   };
-  const updateWorkspace = async (workspace: WorkspaceConfig) => {
+  const updateWorkspace = async (workspace: any) => {
     setIsLoading(true);
     const formatted = {
       workspace_code: workspace.workspaceCode,
@@ -44,6 +54,11 @@ export const useApiWorkspace = () => {
     try {
       const response = await updateWorkspaceApi({ workspace: formatted });
       if (response.result != "success") {
+        if (response.error) {
+          return {
+            error: response.error.description,
+          };
+        }
         throw new Error(response.errorMessage);
       }
       return {
@@ -76,6 +91,42 @@ export const useApiWorkspace = () => {
     try {
       const response = await updateWorkspaceApi({ workspace: formatted });
       if (response.result != "success") {
+        if (response.error) {
+          return {
+            error: response.error.description,
+          };
+        }
+        throw new Error(response.errorMessage);
+      }
+      return {
+        result: response.result,
+      };
+    } catch (error) {
+      setIsError(true);
+      console.error("Error fetch:", error);
+      // toast.error("Failed to create workspace");
+      return {
+        result: "error",
+        message: error,
+      };
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const deleteWorkspace = async (workspace: any) => {
+    setIsLoading(true);
+    const formatted = {
+      workspace_code: workspace.workspaceCode,
+    };
+    try {
+      const response = await deleteWorkspaceApi({ workspace: formatted });
+      if (response.result != "success") {
+        if (response.error) {
+          return {
+            error: response.error.description,
+          };
+        }
         throw new Error(response.errorMessage);
       }
       return {
@@ -132,6 +183,7 @@ export const useApiWorkspace = () => {
     isError,
     createWorkspace,
     updateWorkspace,
+    deleteWorkspace,
     updateAccessTokenWorkspace,
     getListWorkspaces,
   };

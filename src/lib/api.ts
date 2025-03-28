@@ -668,6 +668,25 @@ export async function updateWorkspaceApi({ workspace }: { workspace: any }) {
   }
 }
 
+export async function deleteWorkspaceApi({ workspace }: { workspace: any }) {
+  const url = generateBaseApiUrl() + `/v1/workspaces/`;
+
+  try {
+    const response = await axiosInstance.delete(url, {
+      data: { ...workspace },
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("deletePageApi Error:", error);
+    throw error;
+  }
+}
+
 export async function doCreateQueueFacebookApi({
   workspaceCode,
   adAccountId,

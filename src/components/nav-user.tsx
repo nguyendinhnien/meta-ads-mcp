@@ -49,11 +49,16 @@ const NavUser = memo(() => {
 
   const userInfo = keys.userInfo;
 
+  console.log("userInfo", userInfo);
+
   if (!userInfo) return null;
 
   const handleSignOut = () => {
     signOut();
     router.push("/login");
+  };
+  const handleGoToWorkspaces = () => {
+    router.push("/admin/workspaces");
   };
 
   return (
@@ -107,6 +112,12 @@ const NavUser = memo(() => {
                 <BadgeCheck />
                 Account
               </DropdownMenuItem>
+              {userInfo.permission?.admin == 1 && (
+                <DropdownMenuItem onClick={() => handleGoToWorkspaces()}>
+                  <BadgeCheck />
+                  Workspaces
+                </DropdownMenuItem>
+              )}
               {/* <DropdownMenuItem>
                 <CreditCard />
                 Billing

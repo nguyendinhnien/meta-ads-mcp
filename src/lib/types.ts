@@ -5,7 +5,9 @@ export type UserConfig = {
   avatar: string;
   email: string;
   uId: number;
-  permission: object;
+  permission: {
+    admin: number;
+  };
   manageAdAccounts: Array<{ name: string; id: string }>;
 };
 
@@ -158,6 +160,7 @@ export type PlacementConfig = {
 export type WorkspaceConfig = {
   workspaceCode: string;
   name: string;
+  totalMembers: number;
   createdAt: number;
   updatedAt: number;
   manageAdAccounts: Array<{ name: string; id: string }>;
