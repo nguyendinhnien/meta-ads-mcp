@@ -173,51 +173,7 @@ export async function getListTagsByIdApi({ workspaceCode }: { workspaceCode: str
     throw error;
   }
 }
-export async function getListAppsByIdApi({
-  workspaceCode,
-  page,
-  search,
-  from,
-  to,
-  limit,
-}: {
-  workspaceCode: string;
-  page?: number;
-  search?: string;
-  from?: string;
-  to?: string;
-  limit?: number;
-}) {
-  const url = generateBaseApiUrl() + `/v1/apps/${workspaceCode}`;
 
-  const fields = {
-    workspace_code: workspaceCode,
-    page,
-    search,
-    from,
-    to,
-    limit,
-    order_by: "name",
-    order_type: "asc",
-  };
-
-  const query = qs.stringify(fields);
-
-  try {
-    const response = await axiosInstance.get(`${url}?${query}`, {
-      headers: {
-        "Content-Type": "application/json",
-      },
-    });
-
-    const data = response.data;
-
-    return data;
-  } catch (error) {
-    console.error("getListCampaignsByIdApi Error:", error);
-    throw error;
-  }
-}
 export async function getListQueueByIdApi({
   workspaceCode,
   adAccountId,
@@ -711,64 +667,7 @@ export async function updateWorkspaceApi({ workspace }: { workspace: any }) {
     throw error;
   }
 }
-export async function createAppApi({ app }: { app: any }) {
-  const url = generateBaseApiUrl() + "/v1/apps/";
-  const fields = {
-    ...app,
-  };
 
-  try {
-    const response = await axiosInstance.post(url, fields, {
-      headers: {
-        "Content-Type": "application/json",
-      },
-    });
-    const data = response.data;
-
-    return data;
-  } catch (error) {
-    console.error("signInApi Error:", error);
-    throw error;
-  }
-}
-export async function updateAppApi({ app }: { app: any }) {
-  const url = generateBaseApiUrl() + `/v1/apps/${app.app_code}`;
-  const fields = {
-    ...app,
-  };
-
-  try {
-    const response = await axiosInstance.put(url, fields, {
-      headers: {
-        "Content-Type": "application/json",
-      },
-    });
-    const data = response.data;
-
-    return data;
-  } catch (error) {
-    console.error("signInApi Error:", error);
-    throw error;
-  }
-}
-export async function deleteAppApi({ app }: { app: any }) {
-  const url = generateBaseApiUrl() + `/v1/apps/`;
-
-  try {
-    const response = await axiosInstance.delete(url, {
-      data: { ...app },
-      headers: {
-        "Content-Type": "application/json",
-      },
-    });
-    const data = response.data;
-
-    return data;
-  } catch (error) {
-    console.error("signInApi Error:", error);
-    throw error;
-  }
-}
 export async function doCreateQueueFacebookApi({
   workspaceCode,
   adAccountId,
@@ -844,6 +743,214 @@ export async function uploadFileApi({
     return response;
   } catch (error) {
     console.error("uploadFileApi Error:", error);
+    throw error;
+  }
+}
+
+export async function createAppApi({ app }: { app: any }) {
+  const url = generateBaseApiUrl() + "/v1/apps/";
+  const fields = {
+    ...app,
+  };
+
+  try {
+    const response = await axiosInstance.post(url, fields, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("createAppApi Error:", error);
+    throw error;
+  }
+}
+export async function updateAppApi({ app }: { app: any }) {
+  const url = generateBaseApiUrl() + `/v1/apps/${app.app_code}`;
+  const fields = {
+    ...app,
+  };
+
+  try {
+    const response = await axiosInstance.put(url, fields, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("updateAppApi Error:", error);
+    throw error;
+  }
+}
+export async function deleteAppApi({ app }: { app: any }) {
+  const url = generateBaseApiUrl() + `/v1/apps/`;
+
+  try {
+    const response = await axiosInstance.delete(url, {
+      data: { ...app },
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("deleteAppApi Error:", error);
+    throw error;
+  }
+}
+export async function getListAppsByIdApi({
+  workspaceCode,
+  page,
+  search,
+  from,
+  to,
+  limit,
+}: {
+  workspaceCode: string;
+  page?: number;
+  search?: string;
+  from?: string;
+  to?: string;
+  limit?: number;
+}) {
+  const url = generateBaseApiUrl() + `/v1/apps/${workspaceCode}`;
+
+  const fields = {
+    workspace_code: workspaceCode,
+    page,
+    search,
+    from,
+    to,
+    limit,
+    order_by: "name",
+    order_type: "asc",
+  };
+
+  const query = qs.stringify(fields);
+
+  try {
+    const response = await axiosInstance.get(`${url}?${query}`, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("getListCampaignsByIdApi Error:", error);
+    throw error;
+  }
+}
+
+export async function createPageApi({ page }: { page: any }) {
+  const url = generateBaseApiUrl() + "/v1/pages/";
+  const fields = {
+    ...page,
+  };
+
+  try {
+    const response = await axiosInstance.post(url, fields, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("createPageApi Error:", error);
+    throw error;
+  }
+}
+export async function updatePageApi({ page }: { page: any }) {
+  const url = generateBaseApiUrl() + `/v1/pages/${page.page_code}`;
+  const fields = {
+    ...page,
+  };
+
+  try {
+    const response = await axiosInstance.put(url, fields, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("updatePageApi Error:", error);
+    throw error;
+  }
+}
+export async function deletePageApi({ page }: { page: any }) {
+  const url = generateBaseApiUrl() + `/v1/pages/`;
+
+  try {
+    const response = await axiosInstance.delete(url, {
+      data: { ...page },
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("deletePageApi Error:", error);
+    throw error;
+  }
+}
+export async function getListPagesByIdApi({
+  workspaceCode,
+  page,
+  search,
+  from,
+  to,
+  limit,
+}: {
+  workspaceCode: string;
+  page?: number;
+  search?: string;
+  from?: string;
+  to?: string;
+  limit?: number;
+}) {
+  const url = generateBaseApiUrl() + `/v1/pages/${workspaceCode}`;
+
+  const fields = {
+    workspace_code: workspaceCode,
+    page,
+    search,
+    from,
+    to,
+    limit,
+    order_by: "name",
+    order_type: "asc",
+  };
+
+  const query = qs.stringify(fields);
+
+  try {
+    const response = await axiosInstance.get(`${url}?${query}`, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("getListPagesByIdApi Error:", error);
     throw error;
   }
 }

@@ -65,10 +65,12 @@ export const formatApp = (data: any) => {
 };
 export const formatPage = (data: any) => {
   const obj = {
-    pageId: data.fb_page_id,
+    pageCode: data.page_code,
+    pageId: data.page_id,
     instagramUserId: data.instagram_user_id,
     name: data.name,
     url: data.url,
+    logoUrl: data.logo_url,
   };
 
   return obj as PageConfig;

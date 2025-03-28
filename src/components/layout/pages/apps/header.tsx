@@ -13,13 +13,9 @@ import { Input } from "@/components/ui/input";
 import { AppConfig } from "@/lib/types";
 import { useState } from "react";
 
-import { SearchIcon, FilterIcon, CheckIcon, RefreshCcwIcon, Loader2Icon } from "lucide-react";
-import { useApiCampaign } from "@/lib/hooks/use-api-campaign";
-import { CreateUpdateApp } from "./create-update-app";
+import { CreateUpdateApp } from "./create-update";
 import { Button } from "@/components/ui/button";
-
-import { DateRange } from "react-day-picker";
-import { addDays, format } from "date-fns";
+import { SearchIcon } from "lucide-react";
 
 import { useKeys } from "@/providers/keys-provider";
 import { useSearchParams } from "next/navigation";
@@ -27,12 +23,10 @@ import { useRouter } from "next/navigation"; // For Client
 
 export const Header = ({ triggerRefresh }: { triggerRefresh: () => void }) => {
   const { keys } = useKeys();
-  const router = useRouter();
   const searchParams = useSearchParams();
   const params = new URLSearchParams(searchParams.toString());
 
   const workspaceCode = params.get("workspaceCode") ?? "";
-  const adAccountId = params.get("adAccountId") ?? "";
   const search = params.get("search") ?? "";
 
   const [searchVal, setSearchVal] = useState<string>(search);
@@ -63,9 +57,6 @@ export const Header = ({ triggerRefresh }: { triggerRefresh: () => void }) => {
       `/fb/campaign-manage/?workspaceCode=${workspaceCode}&action=create&adAccountId=${adAccountId}`,
     ); */
     setOpenCreateApp(true);
-  };
-  const handleSaveApp = async (app: AppConfig) => {
-    console.log(app);
   };
 
   const userInfo = keys.userInfo;
@@ -102,7 +93,6 @@ export const Header = ({ triggerRefresh }: { triggerRefresh: () => void }) => {
             workspaceCode={workspaceCode}
             openCreateApp={openCreateApp}
             setOpenCreateApp={setOpenCreateApp}
-            handleSave={handleSaveApp}
             triggerRefresh={triggerRefresh}
           />
         </div>

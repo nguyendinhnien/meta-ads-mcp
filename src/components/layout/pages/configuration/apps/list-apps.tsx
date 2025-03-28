@@ -2,37 +2,19 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import {
-  EditIcon,
-  ArrowRight,
-  Award,
-  Building2,
-  HeartHandshake,
-  Leaf,
-  Lightbulb,
-  Trophy,
-} from "lucide-react";
-import { useApiWorkspace } from "@/lib/hooks/use-api-workspace";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { EditIcon, Award, Trophy } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
 import { useKeys } from "@/providers/keys-provider";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { useState, Fragment } from "react";
 
 export const DialogListApps = () => {
   const [open, setOpen] = useState(false);
-  const { keys } = useKeys();
-
-  const handleUpdate = () => {
-    setOpen(false);
-  };
 
   const items = [
     {

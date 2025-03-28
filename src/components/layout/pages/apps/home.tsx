@@ -22,8 +22,6 @@ function MainComponent() {
   const params = new URLSearchParams(searchParams.toString());
   const { keys } = useKeys();
 
-  const userInfo = keys.userInfo;
-
   // const adAccounts = userInfo?.manageAdAccounts;
   const workspace = keys.workspace;
   const adAccounts = workspace?.manageAdAccounts;

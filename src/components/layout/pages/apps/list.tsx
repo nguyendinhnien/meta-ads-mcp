@@ -7,12 +7,12 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { cn, collectLog, formatNumberWithThousandSeparator } from "@/lib/utils";
 import ConfirmAlert from "@/components/custom/confirm-alert";
-import { CreateUpdateApp } from "./create-update-app";
 import { useKeys } from "@/providers/keys-provider";
+import { CreateUpdateApp } from "./create-update";
 import { useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
+import { cn, collectLog } from "@/lib/utils";
 import { useState, useEffect } from "react";
 import { toast } from "sonner";
 
@@ -23,8 +23,7 @@ import {
   PaginationNext,
   PaginationPrevious,
 } from "@/components/ui/pagination";
-import { EditIcon, TrashIcon, ExternalLinkIcon } from "lucide-react";
-import { useRouter } from "next/navigation"; // For Client
+import { EditIcon, TrashIcon } from "lucide-react";
 
 import { useApiApp } from "@/lib/hooks/use-api-app";
 import { AppConfig } from "@/lib/types";
@@ -37,7 +36,6 @@ export const ListApps = ({
   triggerRefresh: () => void;
 }) => {
   const { keys } = useKeys();
-  const router = useRouter();
 
   const { isLoading, isError, getListApps, deleteApp } = useApiApp();
 
@@ -77,9 +75,8 @@ export const ListApps = ({
       appCode: app.appCode,
     };
 
-    let response;
     // Update workspace name
-    response = await deleteApp({
+    const response = await deleteApp({
       ...payload,
     });
     if (response.result !== "success") {
@@ -232,7 +229,6 @@ export const ListApps = ({
         setAppSelect={setAppSelect}
         openCreateApp={openCreateApp}
         setOpenCreateApp={setOpenCreateApp}
-        handleSave={handleSaveApp}
       />
       <ConfirmAlert
         title="Delete App"

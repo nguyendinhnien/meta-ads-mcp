@@ -3,10 +3,8 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog";
 import {
   Form,
@@ -15,136 +13,128 @@ import {
   FormItem,
   FormLabel,
   FormMessage,
-  FormDescription,
 } from "@/components/ui/form";
-import { AppleIcon, GoogleIcon } from "@/components/custom/icons";
+import { useApiPage } from "@/lib/hooks/use-api-page";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { SaveIcon, Loader2Icon } from "lucide-react";
-import { useApiApp } from "@/lib/hooks/use-api-app";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
-import { AppConfig } from "@/lib/types";
+import { PageConfig } from "@/lib/types";
 import { toast } from "sonner";
 import { z } from "zod";
 
-interface CreateAppProps {
-  openCreateApp: boolean;
-  setOpenCreateApp: (open: boolean) => void;
-  handleSave: (app: AppConfig) => void;
+interface CreatePageProps {
+  openCreatePage: boolean;
+  setOpenCreatePage: (open: boolean) => void;
   workspaceCode: string;
   triggerRefresh: () => void;
-  appSelect?: AppConfig;
-  setAppSelect?: (app: AppConfig | undefined) => void;
+  pageSelect?: PageConfig;
+  setPageSelect?: (page: PageConfig | undefined) => void;
 }
 
 const formSchema = z.object({
   name: z.string({ required_error: "Name is required" }).min(1, "Name cannot be empty"),
-  applicationId: z
-    .string({ required_error: "Application Id is required" })
-    .min(1, "Application Id cannot be empty"),
-  storeUrl: z
-    .string({ required_error: "Store Url is required" })
-    .url("Store Url must be a valid URL"),
+  pageId: z.string({ required_error: "Page Id is required" }).min(1, "Page Id cannot be empty"),
+  instagramUserId: z
+    .string({ required_error: "Instagram User Id is required" })
+    .min(1, "Instagram User Id cannot be empty"),
+  url: z.string({ required_error: "Url is required" }).url("Url must be a valid URL"),
 });
 
-export const CreateUpdateApp = ({
-  openCreateApp,
-  setOpenCreateApp,
-  handleSave,
-  appSelect,
-  setAppSelect,
+export const CreateUpdatePage = ({
+  openCreatePage,
+  setOpenCreatePage,
+  pageSelect,
+  setPageSelect,
   workspaceCode,
   triggerRefresh,
-}: CreateAppProps) => {
-  const [iconApp, setIconApp] = useState<string>("");
-  const { isLoading, isError, createApp, updateApp } = useApiApp();
+}: CreatePageProps) => {
+  const [iconPage, setIconPage] = useState<string>("");
+  const { isLoading, isError, createPage, updatePage } = useApiPage();
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
       name: "",
-      applicationId: "",
-      storeUrl: "",
+      pageId: "",
+      instagramUserId: "",
+      url: "",
     },
   });
   useEffect(() => {
-    if (appSelect) {
+    if (pageSelect) {
       form.reset({
-        name: appSelect.name,
-        applicationId: appSelect.applicationId,
-        storeUrl: appSelect.storeUrl,
+        name: pageSelect.name,
+        pageId: pageSelect.pageId,
+        instagramUserId: pageSelect.instagramUserId,
+        url: pageSelect.url,
       });
     }
-  }, [appSelect, form]);
-
-  const watchedStoreUrl = form.watch("storeUrl");
-  useEffect(() => {
-    if (watchedStoreUrl) {
-      if (watchedStoreUrl.includes("apps.apple.com")) {
-        setIconApp("iOS");
-      } else if (watchedStoreUrl.includes("play.google.com")) {
-        setIconApp("Android");
-      } else {
-        setIconApp("");
-      }
-    }
-  }, [watchedStoreUrl, setIconApp]);
+  }, [pageSelect, form]);
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     const payload = {
       workspaceCode,
       name: values.name,
-      applicationId: values.applicationId,
-      storeUrl: values.storeUrl,
+      pageId: values.pageId,
+      instagramUserId: values.instagramUserId,
+      url: values.url,
     };
 
     let response;
-    if (appSelect) {
+    if (pageSelect) {
       // Update workspace name
-      response = await updateApp({
+      response = await updatePage({
         ...payload,
-        appCode: appSelect.appCode,
+        pageCode: pageSelect.pageCode,
       });
       if (response.result !== "success") {
-        toast.error("Failed to update app");
+        if (response.error) {
+          toast.error(response.error);
+        } else {
+          toast.error("Failed to update page");
+        }
       } else {
-        toast.success("Updated app successfully");
-        setOpenCreateApp(false);
+        toast.success("Updated page successfully");
+        setOpenCreatePage(false);
         triggerRefresh();
       }
     } else {
       // Update workspace name
-      response = await createApp({
+      response = await createPage({
         ...payload,
       });
       if (response.result !== "success") {
-        toast.error(response.error);
+        if (response.error) {
+          toast.error(response.error);
+        } else {
+          toast.error("Failed to create page");
+        }
       } else {
-        toast.success("Created app successfully");
-        setOpenCreateApp(false);
+        toast.success("Created page successfully");
+        setOpenCreatePage(false);
         triggerRefresh();
       }
     }
   }
 
   const handleClose = (v: boolean) => {
-    setOpenCreateApp(v);
+    setOpenCreatePage(v);
     if (v === false) {
       form.reset();
-      setIconApp("");
-      if (setAppSelect) {
-        setAppSelect(undefined);
+      setIconPage("");
+      if (setPageSelect) {
+        setPageSelect(undefined);
       }
     }
   };
 
-  // if (!openCreateApp) return null;
+  // if (!openCreatePage) return null;
 
   return (
-    <Dialog open={openCreateApp} onOpenChange={(v) => handleClose(v)}>
+    <Dialog open={openCreatePage} onOpenChange={(v) => handleClose(v)}>
       <DialogContent
         className="max-w-[425px] sm:max-w-[625px]"
         onInteractOutside={() => {
@@ -152,7 +142,7 @@ export const CreateUpdateApp = ({
         }}
       >
         <DialogHeader>
-          <DialogTitle>{`${appSelect ? "Update" : "Create"} `}App</DialogTitle>
+          <DialogTitle>{`${pageSelect ? "Update" : "Create"} `}Page</DialogTitle>
           <DialogDescription>
             {/* Make changes to your campaign here. Click save when you're done. */}
           </DialogDescription>
@@ -175,10 +165,10 @@ export const CreateUpdateApp = ({
               />
               <FormField
                 control={form.control}
-                name="applicationId"
+                name="pageId"
                 render={({ field }) => (
                   <FormItem className="grid grid-cols-4 items-center">
-                    <FormLabel className="text-right">Application Id *</FormLabel>
+                    <FormLabel className="text-right">Page Id *</FormLabel>
                     <FormControl>
                       <Input {...field} className="col-span-2" />
                     </FormControl>
@@ -188,20 +178,27 @@ export const CreateUpdateApp = ({
               />
               <FormField
                 control={form.control}
-                name="storeUrl"
+                name="instagramUserId"
                 render={({ field }) => (
                   <FormItem className="grid grid-cols-4 items-center">
-                    <FormLabel className="text-right">Store URL *</FormLabel>
+                    <FormLabel className="text-right">Instagram User Id *</FormLabel>
+                    <FormControl>
+                      <Input {...field} className="col-span-2" />
+                    </FormControl>
+                    <FormMessage className="col-span-2 col-start-2" />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="url"
+                render={({ field }) => (
+                  <FormItem className="grid grid-cols-4 items-center">
+                    <FormLabel className="text-right">Page URL *</FormLabel>
                     <div className="relative col-span-3 w-full">
                       <FormControl>
                         <Input {...field} />
                       </FormControl>
-                      <div className="absolute top-0 right-2 flex h-full items-center">
-                        <div className="bg-white pl-2">
-                          {iconApp == "iOS" && <AppleIcon size={18} />}
-                          {iconApp == "Android" && <GoogleIcon size={16} />}
-                        </div>
-                      </div>
                     </div>
                     <FormMessage className="col-span-2 col-start-2" />
                   </FormItem>
