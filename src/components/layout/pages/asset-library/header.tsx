@@ -74,7 +74,9 @@ export const Header = ({ tags, isBrowser }: { tags: TagConfig[]; isBrowser?: boo
   };
 
   const userInfo = keys.userInfo;
-  const adAccounts = userInfo?.manageAdAccounts;
+  // const adAccounts = userInfo?.manageAdAccounts;
+  const workspace = keys.workspace;
+  const adAccounts = workspace?.manageAdAccounts;
 
   const defaultAdAccountId = adAccounts?.[0].id ?? "";
 

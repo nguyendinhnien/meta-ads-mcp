@@ -119,7 +119,8 @@ export const Header = () => {
   };
 
   const userInfo = keys.userInfo;
-  const adAccounts = userInfo?.manageAdAccounts;
+  const workspace = keys.workspace;
+  const adAccounts = workspace?.manageAdAccounts;
 
   const defaultAdAccountId = adAccounts?.[0].id ?? "";
 
@@ -156,7 +157,7 @@ export const Header = () => {
           </div>
         </div>
       </div>
-      <div className="mb-4 flex justify-between gap-2 px-4">
+      <div className="mb-2 flex justify-between gap-2 px-4">
         {/* <Tabs defaultValue={"list"} onValueChange={handleLayoutChange}>
           <TabsList>
             <TabsTrigger value="list">

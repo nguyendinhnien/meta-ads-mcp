@@ -20,16 +20,21 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import { useApiWorkspace } from "@/lib/hooks/use-api-workspace";
+import { useKeys } from "@/providers/keys-provider";
 import { useSearchParams } from "next/navigation";
 import { WorkspaceConfig } from "@/lib/types";
+import { useRouter } from "next/navigation";
 
 const TeamSwitcher = () => {
+  const router = useRouter();
+
   const { getListWorkspaces } = useApiWorkspace();
-  const [activeTeam, setActiveTeam] = React.useState<WorkspaceConfig | null>(null);
+  const [activeWorkspace, setActiveWorkspace] = React.useState<WorkspaceConfig | null>(null);
   const [listWorkspace, setListWorkspace] = useState<WorkspaceConfig[]>([]);
   const searchParams = useSearchParams();
   const params = new URLSearchParams(searchParams.toString());
   const workspaceCode = params.get("workspaceCode") ?? "";
+  const { setKeys, keys } = useKeys();
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => {
@@ -46,7 +51,7 @@ const TeamSwitcher = () => {
       if (workspaceCode === "") {
         const firstWorkspace = listWorkspace[0];
         if (firstWorkspace) {
-          setActiveTeam(firstWorkspace);
+          setActiveWorkspace(firstWorkspace);
           const url = new URL(window.location.href);
           url.searchParams.set("workspaceCode", firstWorkspace.workspaceCode);
           window.history.pushState({}, "", url.toString());
@@ -56,7 +61,7 @@ const TeamSwitcher = () => {
           (workspace: WorkspaceConfig) => workspace.workspaceCode === workspaceCode,
         );
         if (firstWorkspace) {
-          setActiveTeam(firstWorkspace);
+          setActiveWorkspace(firstWorkspace);
         }
       }
     };
@@ -66,7 +71,15 @@ const TeamSwitcher = () => {
   const { isMobile } = useSidebar();
 
   const handleChangeTeam = (workspaceCode: string) => {
-    document.location.href = `/?workspaceCode=${workspaceCode}`;
+    // set key workspace to local storage
+    setKeys((prevKeys) => ({
+      ...prevKeys,
+      workspace: activeWorkspace || undefined,
+    }));
+
+    const url = `/?workspaceCode=${workspaceCode}`;
+    router.push(url);
+    // document.location.href = `/?workspaceCode=${workspaceCode}`;
   };
 
   return (
@@ -74,7 +87,7 @@ const TeamSwitcher = () => {
       <SidebarMenuItem>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            {activeTeam ? (
+            {activeWorkspace ? (
               <SidebarMenuButton
                 size="lg"
                 className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
@@ -89,17 +102,17 @@ const TeamSwitcher = () => {
                 </div>
                 <div className="grid flex-1 text-left text-sm leading-tight">
                   <span className="truncate font-semibold">{`${process.env.NEXT_PUBLIC_ENVIRONMENT != "production" ? "QC-" : ""}UA-Booster`}</span>
-                  <span className="truncate text-xs">{activeTeam.name}</span>
+                  <span className="truncate text-xs">{activeWorkspace.name}</span>
                 </div>
 
                 {/* <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
-                <activeTeam.logo className="size-4" />
+                <activeWorkspace.logo className="size-4" />
               </div>
               <div className="grid flex-1 text-left text-sm leading-tight">
                 <span className="truncate font-semibold">
-                  {activeTeam.name}
+                  {activeWorkspace.name}
                 </span>
-                <span className="truncate text-xs">{activeTeam.plan}</span>
+                <span className="truncate text-xs">{activeWorkspace.plan}</span>
               </div> */}
                 <ChevronsUpDown className="ml-auto" />
               </SidebarMenuButton>

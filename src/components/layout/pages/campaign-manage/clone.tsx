@@ -290,9 +290,6 @@ export const Clone = ({
   ) => {
     const currentCampaigns = [...cloneCampaigns];
 
-    console.log(currentCampaigns);
-    console.log(selectedCampaigns);
-
     selectedCampaigns.forEach((campaign) => {
       // Check if campaign already exists
       if (currentCampaigns.some((newCampaign) => newCampaign.id === campaign.campaignPlatformId)) {

@@ -12,6 +12,7 @@ import {
   doSyncCampaignApi,
 } from "@/lib/api";
 import { formatCampaign } from "@/lib/utils";
+import { toast } from "sonner";
 
 export const useApiCampaign = () => {
   const [isLoading, setIsLoading] = useState(false);
@@ -69,7 +70,8 @@ export const useApiCampaign = () => {
     try {
       const response = await getCampaignByCampaignIdApi({ campaignCode });
       if (response.result != "success") {
-        throw new Error(response.errorMessage);
+        toast.error(response.error.description);
+        return {};
       }
       return {
         campaign: formatCampaign(response.data),
@@ -96,7 +98,8 @@ export const useApiCampaign = () => {
     try {
       const response = await getFbCampaignApi({ workspaceCode, adAccountId, campaignId });
       if (response.result != "success") {
-        throw new Error(response.errorMessage);
+        toast.error(response.error.description);
+        return {};
       }
       return {
         result: response.result,
@@ -124,7 +127,8 @@ export const useApiCampaign = () => {
     try {
       const response = await getFbListAdsetsApi({ workspaceCode, adAccountId, campaignId });
       if (response.result != "success") {
-        throw new Error(response.errorMessage);
+        toast.error(response.error.description);
+        return {};
       }
       return {
         result: response.result,
@@ -152,7 +156,8 @@ export const useApiCampaign = () => {
     try {
       const response = await getFbListAdsApi({ workspaceCode, adAccountId, campaignId });
       if (response.result != "success") {
-        throw new Error(response.errorMessage);
+        toast.error(response.error.description);
+        return {};
       }
       return {
         result: response.result,
@@ -178,7 +183,8 @@ export const useApiCampaign = () => {
     try {
       const response = await getFbAudiencesApi({ workspaceCode, adAccountId });
       if (response.result != "success") {
-        throw new Error(response.errorMessage);
+        toast.error(response.error.description);
+        return {};
       }
       return {
         result: response.result,
@@ -204,8 +210,9 @@ export const useApiCampaign = () => {
     setIsLoading(true);
     try {
       const response = await getFbSavedAudiencesApi({ workspaceCode, adAccountId });
-      if (response.result !== "success") {
-        throw new Error(response.errorMessage);
+      if (response.result != "success") {
+        toast.error(response.error.description);
+        return {};
       }
       return {
         result: response.result,
@@ -234,7 +241,8 @@ export const useApiCampaign = () => {
 
       const response = await doSyncCampaignApi({ workspaceCode, adAccountId });
       if (response.result != "success") {
-        throw new Error(response.errorMessage);
+        toast.error(response.error.description);
+        return {};
       }
 
       return {

@@ -57,17 +57,21 @@ export type NameCampaignConfig = {
 };
 
 export type AppConfig = {
+  appCode: string;
   platform: string;
   name: string;
   applicationId: string;
   storeUrl: string;
   deepLink: string;
+  logoUrl: string;
 };
 export type PageConfig = {
+  pageCode: string;
   pageId: string;
   instagramUserId: string;
   name: string;
   url: string;
+  logoUrl: string;
 };
 export type TagConfig = {
   tag: string;
@@ -156,4 +160,5 @@ export type WorkspaceConfig = {
   name: string;
   createdAt: number;
   updatedAt: number;
+  manageAdAccounts: Array<{ name: string; id: string }>;
 };

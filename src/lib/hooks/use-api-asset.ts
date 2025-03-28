@@ -24,7 +24,8 @@ export const useApiAsset = () => {
     try {
       const response = await createAssetApi({ workspaceCode, asset: formattedAsset });
       if (response.result != "success") {
-        throw new Error(response.errorMessage);
+        toast.error(response.error.description);
+        return {};
       }
       return {
         result: response.result,
@@ -129,7 +130,8 @@ export const useApiAsset = () => {
         adAccountId,
       });
       if (response.result != "success") {
-        throw new Error(response.errorMessage);
+        toast.error(response.error.description);
+        return {};
       }
       return {
         currentPage: response.data.current_page,
