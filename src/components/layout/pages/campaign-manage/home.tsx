@@ -261,8 +261,8 @@ function BoardComponent() {
 
         {gatherError && (
           <div className="mt-10 text-center">
-            <h1 className="text-2xl font-bold">Campaign not found</h1>
-            <p className="mt-2 text-gray-500">Please try again</p>
+            <h1 className="text-2xl font-bold text-red-500">Gather data got error</h1>
+            <p className="mt-2 text-gray-500">Please try again later</p>
           </div>
         )}
         {action != "create" && <GatherLoading val={gatherValue} />}

@@ -15,18 +15,18 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Adset } from "@/components/layout/pages/campaign-manage/adset";
+import { CampaignConfig, UserConfig, AssetConfig } from "@/lib/types";
 import { Card, CardHeader, CardContent } from "@/components/ui/card";
 // import { convertCampaignToFacebookPayload } from "@/lib/utils";
 import { TrashIcon, Loader2Icon, PlusIcon } from "lucide-react";
-import { useKeys } from "@/providers/keys-provider";
-import { Button } from "@/components/ui/button";
-import { useState } from "react";
-import { toast } from "sonner";
-
-import { Adset } from "@/components/layout/pages/campaign-manage/adset";
-import { CampaignConfig, UserConfig, AssetConfig } from "@/lib/types";
 import { ButtonUpdateCampaign } from "./update-campaign";
 import { useApiQueue } from "@/lib/hooks/use-api-queue";
+import { useKeys } from "@/providers/keys-provider";
+import { Button } from "@/components/ui/button";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { toast } from "sonner";
 
 import { AppleIcon, GoogleIcon } from "@/components/custom/icons";
 import { CampaignButtons } from "./campaign-buttons";
@@ -66,6 +66,7 @@ export const Clone = ({
   isLoading: boolean;
   action: "copy" | "create" | "edit";
 }) => {
+  const router = useRouter();
   const { keys } = useKeys();
   // const { isLoading, doCreateQueueFacebook } = useApiCampaign();
   const { isLoading: isLoadingQueue, doCreateQueueFacebook } = useApiQueue();
@@ -220,6 +221,11 @@ export const Clone = ({
         );
         setOpenCopyDialog(false);
         setCloneCampaigns([]);
+
+        if (action == "create") {
+          const url = `/fb/campaigns?workspaceCode=${workspaceCode}&adAccountId=${adAccountIdClone}`;
+          router.push(url);
+        }
       }
     }
   };
@@ -283,9 +289,6 @@ export const Clone = ({
     selectedCampaigns: CampaignConfig[],
   ) => {
     const currentCampaigns = [...cloneCampaigns];
-
-    console.log(currentCampaigns);
-    console.log(selectedCampaigns);
 
     selectedCampaigns.forEach((campaign) => {
       // Check if campaign already exists

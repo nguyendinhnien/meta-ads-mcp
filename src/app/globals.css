@@ -79,7 +79,8 @@
 
 @layer base {
   :root {
-    --background: 210 40% 98%;
+    /* --background: 210 40% 98%; */
+    --background: 0 0% 100%;
     --foreground: 217 33% 17%;
     --card: 0 0% 100%;
     --card-foreground: 217 33% 17%;
@@ -182,7 +183,8 @@
 */
 
 :root {
-  --sidebar: hsl(0 0% 98%);
+  /* --sidebar: hsl(0 0% 98%); */
+  --sidebar: #f5f5f5;
   --sidebar-foreground: hsl(240 5.3% 26.1%);
   --sidebar-primary: hsl(240 5.9% 10%);
   --sidebar-primary-foreground: hsl(0 0% 98%);

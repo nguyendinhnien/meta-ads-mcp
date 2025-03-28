@@ -22,9 +22,10 @@ function MainComponent() {
   const params = new URLSearchParams(searchParams.toString());
   const { keys } = useKeys();
 
-  const userInfo = keys.userInfo;
-
-  const adAccounts = userInfo?.manageAdAccounts;
+  // const userInfo = keys.userInfo;
+  // const adAccounts = userInfo?.manageAdAccounts;
+  const workspace = keys.workspace;
+  const adAccounts = workspace?.manageAdAccounts;
 
   const defaultId = adAccounts?.[0].id ?? "";
   const adAccountId = params.get("adAccountId") ?? "";

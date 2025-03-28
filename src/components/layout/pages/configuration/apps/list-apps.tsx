@@ -2,35 +2,93 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import {
-  ArrowRight,
-  Award,
-  Building2,
-  HeartHandshake,
-  Leaf,
-  Lightbulb,
-  Trophy,
-} from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { EditIcon, Award, Trophy } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
+import { useKeys } from "@/providers/keys-provider";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { useState, Fragment } from "react";
 
 export const DialogListApps = () => {
   const [open, setOpen] = useState(false);
 
-  const handleUpdate = () => {
-    setOpen(false);
-  };
-
   const items = [
+    {
+      icon: <Trophy />,
+      title: "Cacheta - Pife - Jogo online",
+      category: "Android",
+      link: "#",
+    },
+    {
+      icon: <Award />,
+      title: "La Viuda Poker Juegos ZingPlay",
+      category: "iOS",
+      link: "#",
+    },
+    {
+      icon: <Trophy />,
+      title: "Cacheta - Pife - Jogo online",
+      category: "Android",
+      link: "#",
+    },
+    {
+      icon: <Award />,
+      title: "La Viuda Poker Juegos ZingPlay",
+      category: "iOS",
+      link: "#",
+    },
+    {
+      icon: <Trophy />,
+      title: "Cacheta - Pife - Jogo online",
+      category: "Android",
+      link: "#",
+    },
+    {
+      icon: <Award />,
+      title: "La Viuda Poker Juegos ZingPlay",
+      category: "iOS",
+      link: "#",
+    },
+    {
+      icon: <Trophy />,
+      title: "Cacheta - Pife - Jogo online",
+      category: "Android",
+      link: "#",
+    },
+    {
+      icon: <Award />,
+      title: "La Viuda Poker Juegos ZingPlay",
+      category: "iOS",
+      link: "#",
+    },
+    {
+      icon: <Trophy />,
+      title: "Cacheta - Pife - Jogo online",
+      category: "Android",
+      link: "#",
+    },
+    {
+      icon: <Award />,
+      title: "La Viuda Poker Juegos ZingPlay",
+      category: "iOS",
+      link: "#",
+    },
+    {
+      icon: <Trophy />,
+      title: "Cacheta - Pife - Jogo online",
+      category: "Android",
+      link: "#",
+    },
+    {
+      icon: <Award />,
+      title: "La Viuda Poker Juegos ZingPlay",
+      category: "iOS",
+      link: "#",
+    },
     {
       icon: <Trophy />,
       title: "Cacheta - Pife - Jogo online",
@@ -53,7 +111,7 @@ export const DialogListApps = () => {
         </Button>
       </DialogTrigger>
       <DialogContent
-        className="flex max-w-[425px] flex-col justify-start sm:h-6/10 sm:max-w-9/10"
+        className="flex max-w-[425px] flex-col justify-start sm:h-6/10 sm:max-w-[725px]"
         onInteractOutside={() => {
           // e.preventDefault();
         }}
@@ -79,8 +137,8 @@ export const DialogListApps = () => {
                 </div>
                 <Button variant="outline" asChild>
                   <a className="order-2 ml-auto w-fit gap-2 md:order-none" href={item.link}>
-                    <span>View project</span>
-                    <ArrowRight className="h-4 w-4" />
+                    <span>Edit</span>
+                    <EditIcon className="h-4 w-4" />
                   </a>
                 </Button>
               </div>

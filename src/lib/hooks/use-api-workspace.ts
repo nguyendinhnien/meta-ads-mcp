@@ -3,7 +3,7 @@ import { WorkspaceConfig } from "@/lib/types";
 import { useState } from "react";
 import { toast } from "sonner";
 
-import { createWorkspaceApi, getListWorkspacesApi } from "@/lib/api";
+import { createWorkspaceApi, updateWorkspaceApi, getListWorkspacesApi } from "@/lib/api";
 import { formatWorkspace } from "@/lib/utils";
 
 export const useApiWorkspace = () => {
@@ -26,7 +26,65 @@ export const useApiWorkspace = () => {
     } catch (error) {
       setIsError(true);
       console.error("Error fetch:", error);
-      toast.error("Failed to create workspace");
+      // toast.error("Failed to create workspace");
+      return {
+        result: "error",
+        message: error,
+      };
+    } finally {
+      setIsLoading(false);
+    }
+  };
+  const updateWorkspace = async (workspace: WorkspaceConfig) => {
+    setIsLoading(true);
+    const formatted = {
+      workspace_code: workspace.workspaceCode,
+      name: workspace.name,
+    };
+    try {
+      const response = await updateWorkspaceApi({ workspace: formatted });
+      if (response.result != "success") {
+        throw new Error(response.errorMessage);
+      }
+      return {
+        result: response.result,
+      };
+    } catch (error) {
+      setIsError(true);
+      console.error("Error fetch:", error);
+      // toast.error("Failed to create workspace");
+      return {
+        result: "error",
+        message: error,
+      };
+    } finally {
+      setIsLoading(false);
+    }
+  };
+  const updateAccessTokenWorkspace = async ({
+    workspaceCode,
+    accessToken,
+  }: {
+    workspaceCode: string;
+    accessToken: string;
+  }) => {
+    setIsLoading(true);
+    const formatted = {
+      workspace_code: workspaceCode,
+      access_token: accessToken,
+    };
+    try {
+      const response = await updateWorkspaceApi({ workspace: formatted });
+      if (response.result != "success") {
+        throw new Error(response.errorMessage);
+      }
+      return {
+        result: response.result,
+      };
+    } catch (error) {
+      setIsError(true);
+      console.error("Error fetch:", error);
+      // toast.error("Failed to create workspace");
       return {
         result: "error",
         message: error,
@@ -69,5 +127,12 @@ export const useApiWorkspace = () => {
     }
   };
 
-  return { isLoading, isError, createWorkspace, getListWorkspaces };
+  return {
+    isLoading,
+    isError,
+    createWorkspace,
+    updateWorkspace,
+    updateAccessTokenWorkspace,
+    getListWorkspaces,
+  };
 };

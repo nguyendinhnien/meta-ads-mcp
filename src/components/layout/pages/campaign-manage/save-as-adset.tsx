@@ -5,7 +5,6 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog";
 import {
   Command,
@@ -17,20 +16,16 @@ import {
 } from "@/components/ui/command";
 import { Badge } from "@/components/ui/badge";
 
-import { ScrollArea } from "@/components/ui/scroll-area";
-
-import { Search, Check, ChevronsUpDown, ChevronUp, ChevronDown, XIcon } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Search, Check, ChevronsUpDown, XIcon } from "lucide-react";
 import { useApiCampaign } from "@/lib/hooks/use-api-campaign";
 import { Separator } from "@/components/ui/separator";
-import { Checkbox } from "@/components/ui/checkbox";
-import { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { CampaignConfig } from "@/lib/types";
-import { SettingsIcon } from "lucide-react";
+import { useState, useEffect } from "react";
 import { cn } from "@/lib/utils";
 
 export const DialogSaveAsAdset = ({
@@ -52,10 +47,6 @@ export const DialogSaveAsAdset = ({
   openDialogSaveAs: boolean;
   setOpenDialogSaveAs: (open: boolean) => void;
 }) => {
-  const [name, setName] = useState(adset.name);
-  const [deepLink, setDeepLink] = useState(adset.deep_link);
-  const [viewAdset, setViewAdset] = useState(adset);
-
   const [selectedOption, setSelectedOption] = useState("original");
   const [numberOfCopies, setNumberOfCopies] = useState(1);
   // const [showExistingReactions, setShowExistingReactions] = useState(true);
