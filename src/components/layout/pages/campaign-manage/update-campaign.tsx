@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { use, useEffect, useState } from "react";
 
 import {
   Dialog,
@@ -18,9 +18,9 @@ import {
   CommandList,
 } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { cn, formatNameCampaign, joinNameCampaign } from "@/lib/utils";
 import { AppConfig, CountryConfig, PageConfig } from "@/lib/types";
 import { Check, ChevronsUpDown } from "lucide-react";
-import { cn, formatNameCampaign } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -45,13 +45,20 @@ export const ButtonUpdateCampaign = ({
 }) => {
   const [viewCampaign, setViewCampaign] = useState(campaign);
 
-  const nameObj = { ...viewCampaign.nameObj };
-  delete nameObj.note;
+  const nameObj = { ...campaign.nameObj };
 
   const [open, setOpen] = useState(false);
   const [allowSave, setAllowSave] = useState(true);
   const [note, setNote] = useState(campaign?.nameObj?.note ?? "");
-  const [fullName, setFullName] = useState(Object.values(nameObj).join("|"));
+  const [appCode, setAppCode] = useState(campaign?.nameObj?.appCode ?? "");
+  const [fullName, setFullName] = useState(joinNameCampaign(nameObj, 0));
+
+  console.log(campaign.name);
+  console.log(nameObj);
+  console.log(joinNameCampaign(nameObj, 0));
+
+  // delete nameObj.note;
+  // delete nameObj.appCode;
 
   const [appSelected, setAppSelected] = useState(campaign?.storeAppInfo ?? null);
   const [pageSelected, setPageSelected] = useState(campaign?.pageInfo ?? null);
@@ -98,14 +105,16 @@ export const ButtonUpdateCampaign = ({
       ...(countrySelected && { country: countrySelected?.code.toUpperCase() }),
       ...(appSelected && { platform: appSelected?.platform == "iOS" ? "IOS" : "AND" }),
       note: note,
+      appCode: appCode,
     };
+    console.log(nameObj);
     const newCampaign = {
       ...viewCampaign,
       ...(appSelected && { storeAppInfo: appSelected ?? null }),
       ...(pageSelected && { pageInfo: pageSelected ?? null }),
       ...(countrySelected != "none" && { country: countrySelected ?? null }),
       nameObj,
-      name: Object.values(nameObj).join("|"),
+      name: joinNameCampaign(nameObj, 0),
       zps_action: action === "edit" ? "update_campaign" : "create_campaign",
     };
 
@@ -140,6 +149,14 @@ export const ButtonUpdateCampaign = ({
     }
   };
 
+  useEffect(() => {
+    if (appCode === "" || note === "") {
+      setAllowSave(false);
+    } else {
+      setAllowSave(true);
+    }
+  }, [appCode, note]);
+
   return (
     <Dialog open={open} onOpenChange={handleClose}>
       <DialogTrigger asChild>
@@ -166,14 +183,26 @@ export const ButtonUpdateCampaign = ({
             <Label htmlFor="campaign_name" className="text-right">
               Campaign Name
             </Label>
-            <Input
-              disabled={action !== "create"}
-              id="name"
-              defaultValue={fullName}
-              className="col-span-3"
-              onKeyUp={handleChangeName}
-            />
-            {/* <div className="col-span-3">{Object.values(nameObj).join("|")}</div> */}
+            {action === "create" ? (
+              <Input
+                disabled={action !== "create"}
+                id="name"
+                defaultValue={fullName}
+                className="col-span-3"
+                onKeyUp={handleChangeName}
+              />
+            ) : (
+              <div className="col-span-3 flex items-center gap-2">
+                {joinNameCampaign(nameObj, 1)}|{" "}
+                <Input
+                  id="appCode"
+                  className="w-12 text-center"
+                  defaultValue={appCode}
+                  onChange={(e) => setAppCode(e.target.value)}
+                />{" "}
+                |{joinNameCampaign(nameObj, 2)}
+              </div>
+            )}
           </div>
           <div className="grid grid-cols-4 items-center gap-4">
             <Label htmlFor="note" className="text-right">

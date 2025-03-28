@@ -39,6 +39,7 @@ import {
   formatNumberWithThousandSeparator,
   parseCampaignFacebook,
   formatNameCampaign,
+  joinNameCampaign,
 } from "@/lib/utils";
 
 export const Clone = ({
@@ -193,7 +194,7 @@ export const Clone = ({
         return newAdset;
       }),
       nameObj: nameFormatted,
-      name: Object.values(nameObj).join("|"),
+      name: joinNameCampaign(nameObj, 0),
       zps_action: "create_campaign",
     };
 
