@@ -31,6 +31,7 @@ export function NavMain() {
     window.location.pathname.includes("/fb/apps") || window.location.pathname.includes("/fb/pages");
   const isShowFb =
     window.location.pathname.includes("/fb/campaigns") ||
+    window.location.pathname.includes("/fb/campaign-manage") ||
     window.location.pathname.includes("/fb/queue") ||
     window.location.pathname.includes("/fb/asset-library") ||
     window.location.pathname.includes("/fb/configuration");

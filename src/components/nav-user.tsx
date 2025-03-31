@@ -115,7 +115,7 @@ const NavUser = memo(() => {
               {userInfo.permission?.admin == 1 && (
                 <DropdownMenuItem onClick={() => handleGoToWorkspaces()}>
                   <BadgeCheck />
-                  Workspaces
+                  Admin Panel
                 </DropdownMenuItem>
               )}
               {/* <DropdownMenuItem>

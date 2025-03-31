@@ -24,6 +24,7 @@ import {
   PaginationPrevious,
 } from "@/components/ui/pagination";
 import { EditIcon, TrashIcon } from "lucide-react";
+import { Switch } from "@/components/ui/switch";
 import { useRouter } from "next/navigation"; // For Client
 
 import { useApiWorkspace } from "@/lib/hooks/use-api-workspace";
@@ -39,7 +40,8 @@ export const ListWorkspaces = ({
   const { keys } = useKeys();
   const router = useRouter();
 
-  const { isLoading, isError, getListWorkspaces, deleteWorkspace } = useApiWorkspace();
+  const { isLoading, isError, getListWorkspaces, deleteWorkspace, updateWorkspace } =
+    useApiWorkspace();
 
   const searchParams = useSearchParams();
   const params = new URLSearchParams(searchParams.toString());
@@ -134,6 +136,21 @@ export const ListWorkspaces = ({
     console.log(workspace);
   };
 
+  const handleActive = async (checked: boolean, workspaceCode: string) => {
+    const payload = {
+      workspaceCode: workspaceCode,
+      isActive: checked,
+    };
+    const response = await updateWorkspace({
+      ...payload,
+    });
+    if (response.result !== "success") {
+      toast.error("Failed to update workspace");
+    } else {
+      triggerRefresh();
+    }
+  };
+
   return (
     <div className="bg-muted/30 mx-4 mb-4 flex min-h-[100vh] flex-1 flex-row gap-4 rounded-xl md:min-h-min">
       <div className="light:bg-white relative w-full rounded-xl p-4 shadow-md">
@@ -145,6 +162,7 @@ export const ListWorkspaces = ({
         <Table>
           <TableHeader>
             <TableRow>
+              <TableHead className="w-[70px]"></TableHead>
               <TableHead>Workspace</TableHead>
               <TableHead className="w-[150px] text-center">Members</TableHead>
               <TableHead className="w-[60px]"></TableHead>
@@ -153,14 +171,14 @@ export const ListWorkspaces = ({
           <TableBody>
             {isError && (
               <TableRow>
-                <TableCell colSpan={3} className="p-10 text-center">
+                <TableCell colSpan={4} className="p-10 text-center">
                   Error fetching data
                 </TableCell>
               </TableRow>
             )}
             {isLoading && workspaces.length == 0 && (
               <TableRow>
-                <TableCell colSpan={3} className="p-10 py-30 text-center">
+                <TableCell colSpan={4} className="p-10 py-30 text-center">
                   Loading...
                 </TableCell>
               </TableRow>
@@ -168,7 +186,7 @@ export const ListWorkspaces = ({
 
             {!isLoading && workspaces.length == 0 && (
               <TableRow>
-                <TableCell colSpan={3} className="p-10 text-center">
+                <TableCell colSpan={4} className="p-10 text-center">
                   No data found
                 </TableCell>
               </TableRow>
@@ -176,6 +194,12 @@ export const ListWorkspaces = ({
 
             {workspaces.map((workspace, index) => (
               <TableRow key={index}>
+                <TableCell>
+                  <Switch
+                    checked={workspace.isActive}
+                    onCheckedChange={(checked) => handleActive(checked, workspace.workspaceCode)}
+                  />
+                </TableCell>
                 <TableCell className="text-base font-bold">{workspace.name}</TableCell>
                 <TableCell className="text-center text-base">{workspace.totalMembers}</TableCell>
                 <TableCell>
@@ -196,7 +220,7 @@ export const ListWorkspaces = ({
               </TableRow>
             ))}
             <TableRow>
-              <TableCell colSpan={3}>
+              <TableCell colSpan={4}>
                 <Pagination>
                   <PaginationContent>
                     <PaginationItem>

@@ -49,7 +49,8 @@ export const useApiWorkspace = () => {
     setIsLoading(true);
     const formatted = {
       workspace_code: workspace.workspaceCode,
-      name: workspace.name,
+      ...(workspace.name ? { name: workspace.name } : {}),
+      ...(workspace.isActive != undefined ? { is_active: workspace.isActive } : {}),
     };
     try {
       const response = await updateWorkspaceApi({ workspace: formatted });

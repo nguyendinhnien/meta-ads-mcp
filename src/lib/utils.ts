@@ -96,7 +96,6 @@ export const formatCampaign = (data: any) => {
     campaignPlatformId: data.campaign_platform_id,
     campaignName: data.campaign_name,
     delivery: data.delivery,
-    bidStrategy: data.bid_strategy,
     budget: data.budget,
     reach: data.reach,
     budgetRemain: data.budget_remain,
@@ -107,6 +106,9 @@ export const formatCampaign = (data: any) => {
     dataJson: data.data_json,
     adAccountId: data.ad_account_id,
     adAccount: formatAdAccount(data.ad_account),
+    // Campaign Budget
+    bidStrategy: data.bid_strategy,
+    dailyBudget: data.daily_budget,
   };
 
   return obj as CampaignConfig;
@@ -226,6 +228,7 @@ export const formatWorkspace = (data: any) => {
     createdAt: data.created_at,
     updatedAt: data.updated_at,
     manageAdAccounts: data.manage_ad_accounts,
+    isActive: data.is_active == 1,
   };
 
   return obj as WorkspaceConfig;
@@ -406,6 +409,14 @@ export const parseCampaignFacebook = (
     pageInfo,
     country: firstCountry,
     ...(overwriteCampaign.id && { id: overwriteCampaign.id }),
+    ...(fbCampaign.daily_budget && {
+      daily_budget: fbCampaign.daily_budget,
+    }),
+    ...(fbCampaign.bid_strategy && {
+      bid_strategy: fbCampaign.bid_strategy,
+    }),
+    ...(overwriteCampaign.daily_budget && { daily_budget: overwriteCampaign.daily_budget }),
+    ...(overwriteCampaign.bid_strategy && { bid_strategy: overwriteCampaign.bid_strategy }),
     zps_action: overwriteCampaign.zps_action,
   };
 
@@ -650,6 +661,9 @@ export const joinNameCampaign = (objName: any, type: number) => {
 
   if (type === 2) {
     return name2;
+  }
+  if (type === 3) {
+    return name + name2;
   }
   const name3 = "|" + objName.note;
   return name + name2 + name3;

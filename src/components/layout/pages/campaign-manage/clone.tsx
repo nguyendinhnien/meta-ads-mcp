@@ -126,6 +126,7 @@ export const Clone = ({
         is_skadnetwork_attribution: fbCampaign.is_skadnetwork_attribution,
         status: "PAUSED",
         ...(action == "edit" && { id: fbCampaign.id }),
+        ...(action == "create" && { daily_budget: 1000, bid_strategy: "LOWEST_COST_WITHOUT_CAP" }),
       },
       fbAdsets,
       fbAds,
@@ -202,12 +203,9 @@ export const Clone = ({
   };
 
   const handleCopyNow = async () => {
-    // Reformat campaign
+    // DEBUG: check values
     if (1 != 1) {
-      /* const campaignsFormatted = cloneCampaigns.map((campaign: any) => {
-        const newCampaign = convertCampaignToFacebookPayload(campaign);
-        return newCampaign;
-      }); */
+      console.log(cloneCampaigns);
     } else {
       const res = await doCreateQueueFacebook({
         workspaceCode,
@@ -222,11 +220,10 @@ export const Clone = ({
         );
         setOpenCopyDialog(false);
         setCloneCampaigns([]);
-
-        if (action == "create") {
-          const url = `/fb/campaigns?workspaceCode=${workspaceCode}&adAccountId=${adAccountIdClone}`;
-          router.push(url);
-        }
+        // if (action == "create") {
+        const url = `/fb/campaigns?workspaceCode=${workspaceCode}&adAccountId=${adAccountIdClone}`;
+        router.push(url);
+        // }
       }
     }
   };
@@ -663,90 +660,105 @@ export const Clone = ({
       {/* Clones Section */}
       <div className="space-y-6">
         {/* Clone Cards */}
-        {cloneCampaigns.map((camp: any, indx: number) => (
-          <Card key={`camp-${indx}`} className="relative mb-4">
-            <CardHeader className="light:bg-sky-50 flex flex-row items-center justify-between rounded-t-xl pb-3">
-              <div className="flex flex-col">
-                <h3 className="font-bold">
-                  <div className="flex items-center gap-2">
-                    {camp.name} <ActionStatus zpsAction={camp.zps_action} />
-                  </div>
-                </h3>
-                {camp.storeAppInfo && (
-                  <small className="flex flex-row gap-2">
-                    {camp.storeAppInfo?.platform == "iOS" ? (
-                      <AppleIcon size={18} />
-                    ) : (
-                      <GoogleIcon size={16} />
-                    )}{" "}
-                    {camp.storeAppInfo?.name}
-                  </small>
-                )}
-              </div>
-              <div className="flex items-center gap-2">
-                {camp.zps_action != "no_change_anyway" && (
-                  <>
-                    <ButtonUpdateCampaign
-                      indx={indx}
-                      countries={countries}
-                      apps={apps}
-                      pages={pages}
-                      campaign={camp}
-                      action={action}
-                      handleUpdateCampaign={handleUpdateCampaign}
-                    />
+        {cloneCampaigns.map((camp: any, indx: number) => {
+          const totalAdsetBudget = camp.adsets.reduce((total: number, adset: any) => {
+            return total + (adset.daily_budget ?? 0);
+          }, 0);
+          const totalAdsetBudgetFormatted = (totalAdsetBudget / 100).toFixed(2);
+          const totalCampaignBudget = (camp.daily_budget / 100).toFixed(2);
+          const totalBudget =
+            camp.daily_budget > 0 ? totalCampaignBudget : totalAdsetBudgetFormatted;
+          const totalBudgetText =
+            camp.daily_budget > 0
+              ? `Campaign budget: $${totalBudget}`
+              : `Total adset budget: $${totalBudget}`;
 
-                    <CampaignButtons
-                      indx={indx}
-                      campaign={camp}
-                      totalCampaigns={totalCampaigns}
-                      action={action}
-                      handleCopyCampaign={handleCopyCampaign}
-                      handleRemoveCampaign={handleRemoveCampaign}
-                      handleAddAdset={handleAddAdset}
-                    />
-                  </>
-                )}
-                {false && action == "copy" && (
-                  <Button onClick={() => handleRemoveCampaign(indx)} variant="outline">
-                    <TrashIcon />
-                  </Button>
-                )}
-              </div>
-            </CardHeader>
-            <CardContent>
-              {camp.adsets.length == 0 && (
-                <div className="flex items-center gap-2">
-                  <small className="text-red-500">No adset found.</small>
-                  <Button onClick={() => handleAddAdset(indx)} variant="ghost" size="sm">
-                    <PlusIcon />
-                  </Button>
+          return (
+            <Card key={`camp-${indx}`} className="relative mb-4">
+              <CardHeader className="light:bg-sky-50 flex flex-row items-center justify-between rounded-t-xl pb-0">
+                <div className="flex flex-col">
+                  <h3 className="font-bold">
+                    <div className="flex items-center gap-2">
+                      {camp.name} <ActionStatus zpsAction={camp.zps_action} />
+                    </div>
+                  </h3>
+                  {camp.storeAppInfo && (
+                    <small className="flex flex-row gap-2">
+                      {camp.storeAppInfo?.platform == "iOS" ? (
+                        <AppleIcon size={18} />
+                      ) : (
+                        <GoogleIcon size={16} />
+                      )}{" "}
+                      {camp.storeAppInfo?.name}
+                    </small>
+                  )}
+                  <small className="mt-1">{totalBudgetText}</small>
                 </div>
-              )}
-              {camp.adsets.map((adset: any, indx2: number) => (
-                <Adset
-                  key={`adset-${indx}-${indx2}`}
-                  workspaceCode={workspaceCode}
-                  adAccountId={adAccountIdClone}
-                  adset={adset}
-                  fbAudiences={fbAudiences}
-                  fbSavedAudiences={fbSavedAudiences}
-                  indx={indx}
-                  indx2={indx2}
-                  handleUpdateAdset={handleUpdateAdset}
-                  handleCopyAdset={handleCopyAdset}
-                  handleCopyAdsetCampaigns={handleCopyAdsetCampaigns}
-                  handleRemoveAdset={handleRemoveAdset}
-                  animationFadeOutAsset={animationFadeOutAsset}
-                  handleOpenBrowser={handleOpenBrowser}
-                  handleRemoveAdMain={handleRemoveAdMain}
-                  handleUpdateAdMain={handleUpdateAdMain}
-                  action={action}
-                />
-              ))}
-            </CardContent>
-          </Card>
-        ))}
+                <div className="flex items-center gap-2">
+                  {camp.zps_action != "no_change_anyway" && (
+                    <>
+                      <ButtonUpdateCampaign
+                        indx={indx}
+                        countries={countries}
+                        apps={apps}
+                        pages={pages}
+                        campaign={camp}
+                        action={action}
+                        handleUpdateCampaign={handleUpdateCampaign}
+                      />
+
+                      <CampaignButtons
+                        indx={indx}
+                        campaign={camp}
+                        totalCampaigns={totalCampaigns}
+                        action={action}
+                        handleCopyCampaign={handleCopyCampaign}
+                        handleRemoveCampaign={handleRemoveCampaign}
+                        handleAddAdset={handleAddAdset}
+                      />
+                    </>
+                  )}
+                  {false && action == "copy" && (
+                    <Button onClick={() => handleRemoveCampaign(indx)} variant="outline">
+                      <TrashIcon />
+                    </Button>
+                  )}
+                </div>
+              </CardHeader>
+              <CardContent>
+                {camp.adsets.length == 0 && (
+                  <div className="flex items-center gap-2">
+                    <small className="text-red-500">No adset found.</small>
+                    <Button onClick={() => handleAddAdset(indx)} variant="ghost" size="sm">
+                      <PlusIcon />
+                    </Button>
+                  </div>
+                )}
+                {camp.adsets.map((adset: any, indx2: number) => (
+                  <Adset
+                    key={`adset-${indx}-${indx2}`}
+                    workspaceCode={workspaceCode}
+                    adAccountId={adAccountIdClone}
+                    adset={adset}
+                    fbAudiences={fbAudiences}
+                    fbSavedAudiences={fbSavedAudiences}
+                    indx={indx}
+                    indx2={indx2}
+                    handleUpdateAdset={handleUpdateAdset}
+                    handleCopyAdset={handleCopyAdset}
+                    handleCopyAdsetCampaigns={handleCopyAdsetCampaigns}
+                    handleRemoveAdset={handleRemoveAdset}
+                    animationFadeOutAsset={animationFadeOutAsset}
+                    handleOpenBrowser={handleOpenBrowser}
+                    handleRemoveAdMain={handleRemoveAdMain}
+                    handleUpdateAdMain={handleUpdateAdMain}
+                    action={action}
+                  />
+                ))}
+              </CardContent>
+            </Card>
+          );
+        })}
 
         {/* Summary */}
         {cloneCampaigns.length > 0 && (
