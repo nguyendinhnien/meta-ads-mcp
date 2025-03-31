@@ -8,6 +8,7 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
+  DialogClose,
 } from "@/components/ui/dialog";
 import {
   Command,
@@ -17,7 +18,29 @@ import {
   CommandItem,
   CommandList,
 } from "@/components/ui/command";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Separator } from "@/components/ui/separator";
+
+import {
+  Table,
+  TableBody,
+  TableCaption,
+  TableCell,
+  TableFooter,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn, formatNameCampaign, joinNameCampaign } from "@/lib/utils";
 import { AppConfig, CountryConfig, PageConfig } from "@/lib/types";
 import { Check, ChevronsUpDown } from "lucide-react";
@@ -48,10 +71,16 @@ export const ButtonUpdateCampaign = ({
   const nameObj = { ...campaign.nameObj };
 
   const [open, setOpen] = useState(false);
+  const [openAdsetsBudget, setOpenAdsetsBudget] = useState(false);
+
   const [allowSave, setAllowSave] = useState(true);
   const [note, setNote] = useState(campaign?.nameObj?.note ?? "");
   const [appCode, setAppCode] = useState(campaign?.nameObj?.appCode ?? "");
-  const [fullName, setFullName] = useState(joinNameCampaign(nameObj, 0));
+  const [fullName, setFullName] = useState(joinNameCampaign(nameObj, 3));
+  const [dailyBudget, setDailyBudget] = useState(campaign?.daily_budget ?? 0);
+  const [campaignStrategy, setCampaignStrategy] = useState(
+    campaign?.daily_budget > 0 ? "on" : "off",
+  );
 
   // delete nameObj.note;
   // delete nameObj.appCode;
@@ -65,6 +94,7 @@ export const ButtonUpdateCampaign = ({
     handleUpdateCampaign(indx, viewCampaign);
     setOpen(false);
   };
+
   /* const handleUpdateApp = (appId: string) => {
     setApplicationId(appId);
   };
@@ -103,8 +133,7 @@ export const ButtonUpdateCampaign = ({
       note: note,
       appCode: appCode,
     };
-    console.log(nameObj);
-    const newCampaign = {
+    let newCampaign = {
       ...viewCampaign,
       ...(appSelected && { storeAppInfo: appSelected ?? null }),
       ...(pageSelected && { pageInfo: pageSelected ?? null }),
@@ -113,6 +142,24 @@ export const ButtonUpdateCampaign = ({
       name: joinNameCampaign(nameObj, 0),
       zps_action: action === "edit" ? "update_campaign" : "create_campaign",
     };
+
+    if (campaignStrategy === "on") {
+      const updatedAdsets = viewCampaign.adsets.map(({ ...adset }: any) => adset);
+      updatedAdsets.forEach((adset: any) => {
+        delete adset.daily_budget;
+        delete adset.bid_strategy;
+        return adset;
+      });
+      newCampaign = {
+        ...newCampaign,
+        daily_budget: dailyBudget,
+        bid_strategy: "LOWEST_COST_WITHOUT_CAP",
+        adsets: updatedAdsets,
+      };
+    } else {
+      delete newCampaign.daily_budget;
+      delete newCampaign.bid_strategy;
+    }
 
     setViewCampaign(newCampaign);
 
@@ -153,6 +200,88 @@ export const ButtonUpdateCampaign = ({
     }
   }, [appCode, note]);
 
+  const handleOnOff = (value: string) => {
+    setCampaignStrategy(value);
+    if (value === "on") {
+    } else {
+      setOpenAdsetsBudget(true);
+    }
+  };
+  const handleChangeAdsetDailyBudget = (e: any, adset_id: string) => {
+    const value = parseFloat(e.target.value) * 100;
+    if (isNaN(value)) {
+      return;
+    }
+    const adset = viewCampaign.adsets.find((adset: any) => adset.id === adset_id);
+    if (adset) {
+      const updatedAdset = {
+        ...adset,
+        daily_budget: value,
+      };
+      const updatedAdsets = viewCampaign.adsets.map((adset: any) =>
+        adset.id === adset_id ? updatedAdset : adset,
+      );
+      setViewCampaign({ ...viewCampaign, adsets: updatedAdsets });
+      console.log(adset_id, value);
+    }
+  };
+
+  const handleChangeCampaignBudget = (e: any) => {
+    let value = parseFloat(e.target.value) * 100;
+    if (isNaN(value)) {
+      return;
+    }
+    if (value < viewCampaign.adsets.length * 100) {
+      value = viewCampaign.adsets.length * 100;
+    }
+
+    const updatedCampaign = {
+      ...viewCampaign,
+      daily_budget: value,
+      bid_strategy: "LOWEST_COST_WITHOUT_CAP",
+    };
+    setViewCampaign(updatedCampaign);
+    setDailyBudget(value);
+  };
+
+  const totalAdsetBudget = viewCampaign.adsets.reduce((total: number, adset: any) => {
+    return total + (adset.daily_budget ?? 0);
+  }, 0);
+  const totalAdsetBudgetFormatted = (totalAdsetBudget / 100).toFixed(2);
+  const totalCampaignBudget = (viewCampaign.daily_budget / 100).toFixed(2);
+  const totalBudget = campaignStrategy === "on" ? totalCampaignBudget : totalAdsetBudgetFormatted;
+  const totalBudgetText =
+    campaignStrategy === "on"
+      ? `Total campaign budget: $${totalBudget}`
+      : `Total adset budget: $${totalBudget}`;
+
+  const checkAdsetBudget = () => {
+    const adsetBudget = viewCampaign.adsets.every((adset: any) => {
+      return adset.daily_budget >= 100;
+    });
+    if (adsetBudget) {
+      setAllowSave(true);
+    } else {
+      setAllowSave(false);
+    }
+  };
+  const checkCampaignBudget = () => {
+    if (viewCampaign.daily_budget >= 100) {
+      setAllowSave(true);
+    } else {
+      setAllowSave(false);
+    }
+  };
+  useEffect(() => {
+    if (campaignStrategy === "off") {
+      checkAdsetBudget();
+    } else if (campaignStrategy === "on") {
+      checkCampaignBudget();
+    }
+    console.log(campaignStrategy);
+    console.log(viewCampaign.daily_budget);
+  }, [campaignStrategy, viewCampaign.adsets]);
+
   return (
     <Dialog open={open} onOpenChange={handleClose}>
       <DialogTrigger asChild>
@@ -171,6 +300,7 @@ export const ButtonUpdateCampaign = ({
         <DialogHeader>
           <DialogTitle>Campaign</DialogTitle>
           <DialogDescription>
+            {totalBudgetText}
             {/* Make changes to your campaign here. Click save when you're done. */}
           </DialogDescription>
         </DialogHeader>
@@ -354,6 +484,124 @@ export const ButtonUpdateCampaign = ({
                 </Command>
               </PopoverContent>
             </Popover>
+          </div>
+          <Separator className="my-2" />
+
+          <div className="flex w-full flex-col items-center justify-center">
+            <Card>
+              <CardHeader>
+                <CardTitle>Budget Strategy</CardTitle>
+                <CardDescription>
+                  Note: Do not frequently change the Budget Strategy, as Facebook limits each change
+                  within a 2-hour window.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-2">
+                <RadioGroup
+                  value={campaignStrategy}
+                  onValueChange={handleOnOff}
+                  className="space-y-4"
+                >
+                  <div className="flex items-start space-x-3">
+                    <RadioGroupItem value="on" id="campaignBudgetOn" />
+                    <div className="grid gap-1.5">
+                      <Label htmlFor="campaignBudgetOn" className="font-semibold">
+                        Campaign Budget
+                      </Label>
+                      <p className="text-sm text-gray-600">
+                        Automatically distribute your budget to the best opportunities across your
+                        campaign. Also known as Advantage campaign budget.
+                      </p>
+                      <div className="flex items-center gap-4">
+                        <Label htmlFor="daily_budget">Daily Budget ($) </Label>
+                        <Input
+                          className="w-30"
+                          type="number"
+                          id="daily_budget"
+                          defaultValue={(viewCampaign?.daily_budget ?? 0) / 100}
+                          onChange={(e) => handleChangeCampaignBudget(e)}
+                          disabled={campaignStrategy === "off"}
+                          min={viewCampaign.adsets.length}
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex items-start space-x-3">
+                    <RadioGroupItem value="off" id="campaignBudgetOff" />
+                    <div className="grid w-full gap-1.5">
+                      <Label htmlFor="campaignBudgetOff" className="font-semibold">
+                        Ad set budget
+                      </Label>
+                      <p className="text-sm text-gray-600">
+                        Set different bid strategies or budget schedules for each ad set.
+                      </p>
+
+                      <Dialog open={openAdsetsBudget} onOpenChange={setOpenAdsetsBudget}>
+                        <DialogTrigger asChild>
+                          <Button
+                            className="w-fit"
+                            variant="outline"
+                            size={"sm"}
+                            disabled={campaignStrategy == "on"}
+                          >
+                            Edit ad sets budget
+                          </Button>
+                        </DialogTrigger>
+                        <DialogContent className="sm:max-w-[425px]">
+                          <DialogHeader>
+                            <DialogTitle>Ad sets budget</DialogTitle>
+                            <DialogDescription>
+                              Turning off Advantage campaign budget distributes the unspent budget
+                              into each ad set. Once you turn off Advantage campaign budget, you'll
+                              need to wait at least <b>2 hours</b> until turning it on again.
+                            </DialogDescription>
+                          </DialogHeader>
+                          <div>
+                            <Table>
+                              <TableHeader>
+                                <TableRow>
+                                  <TableHead>Ad set</TableHead>
+                                  <TableHead className="w-[120px] text-right">
+                                    Daily budget ($)
+                                  </TableHead>
+                                </TableRow>
+                              </TableHeader>
+                              <TableBody>
+                                {viewCampaign.adsets.map((adset: any) => (
+                                  <TableRow key={adset.id}>
+                                    <TableCell className="font-medium">{adset.name}</TableCell>
+                                    <TableCell className="text-right">
+                                      <Input
+                                        className="text-right"
+                                        type="number"
+                                        defaultValue={
+                                          adset.daily_budget ? adset.daily_budget / 100 : 0
+                                        }
+                                        onChange={(e) => handleChangeAdsetDailyBudget(e, adset.id)}
+                                        disabled={campaignStrategy === "on"}
+                                        min={1}
+                                      />
+                                    </TableCell>
+                                  </TableRow>
+                                ))}
+                              </TableBody>
+                            </Table>
+                          </div>
+                          <DialogFooter>
+                            <DialogClose asChild>
+                              <Button type="button" variant="secondary">
+                                Close
+                              </Button>
+                            </DialogClose>
+                          </DialogFooter>
+                        </DialogContent>
+                      </Dialog>
+                    </div>
+                  </div>
+                </RadioGroup>
+              </CardContent>
+            </Card>
           </div>
         </div>
         <DialogFooter>

@@ -5,7 +5,9 @@ export type UserConfig = {
   avatar: string;
   email: string;
   uId: number;
-  permission: object;
+  permission: {
+    admin: number;
+  };
   manageAdAccounts: Array<{ name: string; id: string }>;
 };
 
@@ -23,6 +25,7 @@ export type CampaignConfig = {
   campaignName: string;
   delivery: string; // unknown
   bidStrategy: string; // unknown
+  dailyBudget: number;
   budget: number; // unknown
   reach: number; // unknown
   budgetRemain: number;
@@ -158,7 +161,9 @@ export type PlacementConfig = {
 export type WorkspaceConfig = {
   workspaceCode: string;
   name: string;
+  totalMembers: number;
   createdAt: number;
   updatedAt: number;
+  isActive: boolean;
   manageAdAccounts: Array<{ name: string; id: string }>;
 };

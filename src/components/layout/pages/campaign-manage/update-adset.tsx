@@ -43,7 +43,7 @@ export const ButtonUpdateAdset = ({
     const dataUpdate = {
       name,
       deep_link: deepLink,
-      daily_budget: viewAdset.daily_budget,
+      // daily_budget: viewAdset.daily_budget,
     };
     setViewAdset(dataUpdate);
 
@@ -98,7 +98,7 @@ export const ButtonUpdateAdset = ({
               />
             </div>
           )}
-          <div className="grid grid-cols-3 items-center gap-4">
+          {/* <div className="grid grid-cols-3 items-center gap-4">
             <Label htmlFor="daily_budget" className="text-right">
               Daily Budget ($){" "}
             </Label>
@@ -113,7 +113,7 @@ export const ButtonUpdateAdset = ({
                 })
               }
             />
-          </div>
+          </div> */}
         </div>
         <DialogFooter>
           <Button onClick={handleUpdate}>Save changes</Button>
