@@ -38,29 +38,32 @@ export default function ManageRules() {
   const [selectedRule, setSelectedRule] = useState<Rule | undefined>();
   const [modalMode, setModalMode] = useState<'create' | 'edit' | 'clone'>('create');
 
-  const fetchRules = useCallback(async () => {
-    setIsLoading(true);
-    setError(null);
-    try {
-      const response = await getRules({
-        enabled_only: false,
-        page: currentPage,
-        page_size: ITEMS_PER_PAGE,
-        sort_by: "created_at",
-        sort_order: "desc"
-      });
-      setData(response);
-    } catch (error) {
-      console.error('Failed to fetch rules:', error);
-      setError('Failed to load rules. Please try again.');
-    } finally {
-      setIsLoading(false);
-    }
-  }, [currentPage, getRules]);
-
   useEffect(() => {
-    fetchRules();
-  }, []);
+    const fetchRules = async () => {
+      setIsLoading(true);
+      setError(null);
+      try {
+        const response = await getRules({
+          enabled_only: false,
+          page: currentPage,
+          page_size: ITEMS_PER_PAGE,
+          sort_by: "created_at",
+          sort_order: "desc",
+          search: searchQuery || undefined
+        });
+        setData(response);
+      } catch (error) {
+        console.error('Failed to fetch rules:', error);
+        setError('Failed to load rules. Please try again.');
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    // Add a small delay when searching to prevent too many API calls
+    const timeoutId = setTimeout(fetchRules, searchQuery ? 300 : 0);
+    return () => clearTimeout(timeoutId);
+  }, [currentPage, searchQuery]);
 
   const toggleStatus = async (rule: Rule) => {
     try {
@@ -120,17 +123,16 @@ export default function ManageRules() {
     setSelectedRule(undefined);
   };
 
-  const filteredItems = data.items.filter(rule => 
-    rule.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    rule.description.toLowerCase().includes(searchQuery.toLowerCase())
-  );
-
+  // Reset to first page when search query changes
   useEffect(() => {
-    setCurrentPage(1);
+    if (searchQuery && currentPage !== 1) {
+      setCurrentPage(1);
+    }
   }, [searchQuery]);
 
+  // No client-side filtering - use server's pagination
+  const currentItems = data.items;
   const totalPages = data.metadata.pages;
-  const currentItems = filteredItems;
 
   const handleEdit = (rule: Rule) => {
     setModalMode('edit');

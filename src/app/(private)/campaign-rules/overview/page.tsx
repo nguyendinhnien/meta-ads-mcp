@@ -1,5 +1,6 @@
-import { CampaignsSection } from "@/components/layout/pages/campaigns/home";
+"use client";
+import Overview from "@/components/layout/pages/campaign-rules/overview";
 
-export default function Page() {
-  return <CampaignsSection />;
+export default function OverviewPage() {
+  return <Overview />;
 }

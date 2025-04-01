@@ -25,6 +25,24 @@ export interface Rule {
   updated_at: string;
 }
 
+export interface RuleHistory {
+  id: string;
+  rule_id: string;
+  action_type: 'create' | 'update' | 'delete' | 'toggle';
+  user_id: string;
+  user_name: string;
+  created_at: string;
+  details: any;
+}
+
+export interface RuleStats {
+  total_rules: number;
+  active_rules: number;
+  rules_created_today: number;
+  total_actions_today: number;
+  unique_users_today: number;
+}
+
 export interface RuleCreateInput {
   name: string;
   description: string;
@@ -47,3 +65,28 @@ export interface PaginatedResponse<T> {
     has_prev: boolean;
   };
 }
+
+// Temporary fake data for development
+export const fakeDashboardData = {
+  rules: {
+    total_rules: 25,
+    active_rules: 18,
+    rules_created_today: 3
+  },
+  history: {
+    total_actions_today: 45,
+    unique_users_today: 8,
+    items: [
+      {
+        id: "1",
+        rule_id: "rule1",
+        action_type: "create",
+        user_id: "user1",
+        user_name: "John Doe",
+        created_at: "2025-04-01T09:00:00Z",
+        details: { name: "Rule 1" }
+      },
+      // Add more fake history items as needed
+    ]
+  }
+};
