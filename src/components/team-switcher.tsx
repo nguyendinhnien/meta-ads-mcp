@@ -1,10 +1,5 @@
 "use client";
 
-import { ChevronsUpDown } from "lucide-react";
-import { useState, useEffect } from "react";
-import Image from "next/image";
-import * as React from "react";
-
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -22,8 +17,13 @@ import {
 import { useApiWorkspace } from "@/lib/hooks/use-api-workspace";
 import { useKeys } from "@/providers/keys-provider";
 import { useSearchParams } from "next/navigation";
+import { ChevronsUpDown } from "lucide-react";
 import { WorkspaceConfig } from "@/lib/types";
 import { useRouter } from "next/navigation";
+import { useState, useEffect } from "react";
+import Image from "next/image";
+import * as React from "react";
+import Link from "next/link";
 
 const TeamSwitcher = () => {
   const router = useRouter();
@@ -47,7 +47,7 @@ const TeamSwitcher = () => {
         a.name === b.name ? 0 : a.name < b.name ? -1 : 1,
       );
 
-      setListWorkspace(listWorkspace);
+      setListWorkspace(listWorkspace.filter((workspace: WorkspaceConfig) => workspace.isActive));
       if (workspaceCode === "") {
         const firstWorkspace = listWorkspace[0];
         if (firstWorkspace) {
