@@ -49,8 +49,6 @@ const NavUser = memo(() => {
 
   const userInfo = keys.userInfo;
 
-  console.log("userInfo", userInfo);
-
   if (!userInfo) return null;
 
   const handleSignOut = () => {
