@@ -15,16 +15,17 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+// import { convertCampaignToFacebookPayload } from "@/lib/utils";
+import { TrashIcon, Loader2Icon, PlusIcon, EditIcon } from "lucide-react";
 import { Adset } from "@/components/layout/pages/campaign-manage/adset";
 import { CampaignConfig, UserConfig, AssetConfig } from "@/lib/types";
 import { Card, CardHeader, CardContent } from "@/components/ui/card";
-// import { convertCampaignToFacebookPayload } from "@/lib/utils";
-import { TrashIcon, Loader2Icon, PlusIcon } from "lucide-react";
 import { ButtonUpdateCampaign } from "./update-campaign";
 import { useApiQueue } from "@/lib/hooks/use-api-queue";
 import { useKeys } from "@/providers/keys-provider";
 import { Button } from "@/components/ui/button";
 import { useRouter } from "next/navigation";
+import { cn } from "@/lib/utils";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -81,6 +82,8 @@ export const Clone = ({
 
   const [openAssetBrowser, setOpenAssetBrowser] = useState(false);
 
+  const [openEditCampaign, setOpenEditCampaign] = useState(false);
+
   const apps = keys?.apps ?? [];
   const pages = keys?.pages ?? [];
   const countries = keys?.countries ?? [];
@@ -125,7 +128,8 @@ export const Clone = ({
         special_ad_categories: fbCampaign.special_ad_categories,
         is_skadnetwork_attribution: fbCampaign.is_skadnetwork_attribution,
         status: "PAUSED",
-        ...(action == "edit" && { id: fbCampaign.id }),
+        id: fbCampaign.id,
+        // ...(action == "edit" && { id: fbCampaign.id }),
         ...(action == "create" && { daily_budget: 1000, bid_strategy: "LOWEST_COST_WITHOUT_CAP" }),
       },
       fbAdsets,
@@ -348,7 +352,6 @@ export const Clone = ({
     const adset = {
       name: `New Adset ${indx}`,
       zps_action: "create_adset",
-      daily_budget: 100,
       ads: [],
     };
     copyAdset(indx, adset);
@@ -452,6 +455,7 @@ export const Clone = ({
     setCloneCampaigns(newCampaigns);
   };
 
+  let errorMessage = "";
   const checkValidCampaign = () => {
     let valid = true;
     cloneCampaigns.forEach((campaign) => {
@@ -459,19 +463,39 @@ export const Clone = ({
       campaign.adsets.forEach((adset: any) => {
         if (adset.ads.length == 0) {
           valid = false;
+          errorMessage = "Adset " + adset.name + " has no ads";
         }
       });
       if (campaign.zps_action != "no_change_anyway") {
         if (campaign.adsets.length == 0) {
           valid = false;
+          errorMessage = "Campaign has no adsets";
         }
         // App
         if (!campaign.storeAppInfo) {
           valid = false;
+          errorMessage = "App is required";
         }
         // page
         if (!campaign.pageInfo) {
           valid = false;
+          errorMessage = "Page is required";
+        }
+      }
+
+      // Check budget
+      if (campaign.daily_budget <= 0 || !campaign.daily_budget) {
+        // Adset budget
+        campaign.adsets.forEach((adset: any) => {
+          if (adset.daily_budget < 0 || !adset.daily_budget) {
+            valid = false;
+            errorMessage = "Adset " + adset.name + " has no budget";
+          }
+        });
+
+        if (campaign.adsets.length == 1) {
+          valid = false;
+          errorMessage = "Ad set budget not available for campaigns with a single ad set";
         }
       }
     });
@@ -481,6 +505,7 @@ export const Clone = ({
     if (totalAds == 0) {
       valid = false;
     }
+
     return valid;
   };
   const disableAction = !checkValidCampaign();
@@ -661,13 +686,15 @@ export const Clone = ({
       <div className="space-y-6">
         {/* Clone Cards */}
         {cloneCampaigns.map((camp: any, indx: number) => {
-          const totalAdsetBudget = camp.adsets.reduce((total: number, adset: any) => {
-            return total + (adset.daily_budget ?? 0);
-          }, 0);
+          const totalAdsetBudget =
+            camp.adsets.reduce((total: number, adset: any) => {
+              return total + (parseFloat(adset.daily_budget) ?? 0);
+            }, 0) || 0;
           const totalAdsetBudgetFormatted = (totalAdsetBudget / 100).toFixed(2);
-          const totalCampaignBudget = (camp.daily_budget / 100).toFixed(2);
+          const totalCampaignBudget = parseFloat(camp.daily_budget) || 0;
+          const totalCampaignBudgetFormatted = (totalCampaignBudget / 100).toFixed(2);
           const totalBudget =
-            camp.daily_budget > 0 ? totalCampaignBudget : totalAdsetBudgetFormatted;
+            camp.daily_budget > 0 ? totalCampaignBudgetFormatted : totalAdsetBudgetFormatted;
           const totalBudgetText =
             camp.daily_budget > 0
               ? `Campaign budget: $${totalBudget}`
@@ -692,20 +719,36 @@ export const Clone = ({
                       {camp.storeAppInfo?.name}
                     </small>
                   )}
-                  <small className="mt-1">{totalBudgetText}</small>
+                  <small
+                    className={cn(
+                      "mt-1",
+                      totalCampaignBudget <= 0 && totalAdsetBudget <= 0 && "text-red-500",
+                    )}
+                  >
+                    {totalBudgetText}
+                  </small>
                 </div>
                 <div className="flex items-center gap-2">
                   {camp.zps_action != "no_change_anyway" && (
                     <>
-                      <ButtonUpdateCampaign
-                        indx={indx}
-                        countries={countries}
-                        apps={apps}
-                        pages={pages}
-                        campaign={camp}
-                        action={action}
-                        handleUpdateCampaign={handleUpdateCampaign}
-                      />
+                      <Button variant="outline" onClick={() => setOpenEditCampaign(true)}>
+                        <EditIcon
+                          className={cn((!camp.storeAppInfo || !camp.pageInfo) && "text-red-500")}
+                        />
+                      </Button>
+                      {openEditCampaign && (
+                        <ButtonUpdateCampaign
+                          open={openEditCampaign}
+                          setOpen={setOpenEditCampaign}
+                          indx={indx}
+                          countries={countries}
+                          apps={apps}
+                          pages={pages}
+                          campaign={camp}
+                          action={action}
+                          handleUpdateCampaign={handleUpdateCampaign}
+                        />
+                      )}
 
                       <CampaignButtons
                         indx={indx}
@@ -777,36 +820,38 @@ export const Clone = ({
                 <div className="text-2xl">{totalAds}</div>
               </div>
             </div>
-
-            <Dialog open={openCopyDialog} onOpenChange={setOpenCopyDialog}>
-              <DialogTrigger asChild>
-                <Button disabled={disableAction} className="light:bg-blue-700">
-                  {nameAction}
-                </Button>
-              </DialogTrigger>
-              <DialogContent>
-                <DialogHeader>
-                  <DialogTitle>Are you absolutely sure?</DialogTitle>
-                  <DialogDescription>This action cannot be undone.</DialogDescription>
-                </DialogHeader>
-                <DialogFooter>
-                  <Button
-                    variant={"outline"}
-                    disabled={isLoadingQueue}
-                    onClick={() => setOpenCopyDialog(false)}
-                  >
-                    Cancel
+            <div className="flex flex-col items-end">
+              <Dialog open={openCopyDialog} onOpenChange={setOpenCopyDialog}>
+                <DialogTrigger asChild>
+                  <Button disabled={disableAction} className="light:bg-blue-700">
+                    {nameAction}
                   </Button>
-                  <Button disabled={disableAction} onClick={handleCopyNow}>
-                    {isLoadingQueue ? (
-                      <Loader2Icon className="h-5 w-5 animate-spin" />
-                    ) : (
-                      <span>{nameAction}</span>
-                    )}
-                  </Button>
-                </DialogFooter>
-              </DialogContent>
-            </Dialog>
+                </DialogTrigger>
+                <DialogContent>
+                  <DialogHeader>
+                    <DialogTitle>Are you absolutely sure?</DialogTitle>
+                    <DialogDescription>This action cannot be undone.</DialogDescription>
+                  </DialogHeader>
+                  <DialogFooter>
+                    <Button
+                      variant={"outline"}
+                      disabled={isLoadingQueue}
+                      onClick={() => setOpenCopyDialog(false)}
+                    >
+                      Cancel
+                    </Button>
+                    <Button disabled={disableAction} onClick={handleCopyNow}>
+                      {isLoadingQueue ? (
+                        <Loader2Icon className="h-5 w-5 animate-spin" />
+                      ) : (
+                        <span>{nameAction}</span>
+                      )}
+                    </Button>
+                  </DialogFooter>
+                </DialogContent>
+              </Dialog>
+              {errorMessage && <small className="text-red-500">{errorMessage}</small>}
+            </div>
           </div>
         )}
       </div>

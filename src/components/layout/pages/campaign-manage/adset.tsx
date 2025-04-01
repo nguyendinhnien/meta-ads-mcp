@@ -159,9 +159,11 @@ export const Adset = ({
           )}
         </div>
         <div className="flex items-center gap-2">
-          <small className="text-gray-500">
-            Daily Budget: {formatCurrency(adset.daily_budget / 100)}
-          </small>
+          {adset.daily_budget > 0 && (
+            <small className="text-gray-500">
+              Daily Budget: {formatCurrency(adset.daily_budget / 100)}
+            </small>
+          )}
           {/* <Select defaultValue="brazil">
             <SelectTrigger className="w-[120px]">
               <SelectValue placeholder="Brazil" />
