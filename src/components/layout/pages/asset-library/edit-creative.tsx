@@ -51,6 +51,7 @@ export const EditCreative = ({
 
   const creativeActionDefault = assetsEdit[0]?.creativeAction || "INSTALL_MOBILE_APP";
   const [creativeAction, setCreativeAction] = useState(creativeActionDefault);
+  const [assetName, setAssetName] = useState(assetsEdit[0]?.assetName || "");
 
   const [primaryTexts, setPrimaryTexts] = useState(creativeBodies);
   const [headlines, setHeadlines] = useState(creativeTitles);
@@ -63,7 +64,12 @@ export const EditCreative = ({
   // Call to action
   const handleChangeCallToAction = (value: string) => {
     setCreativeAction(value);
-    saveAssets({ creativeTitles: headlines, creativeBodies: primaryTexts, creativeAction: value });
+    saveAssets({
+      creativeTitles: headlines,
+      creativeBodies: primaryTexts,
+      creativeAction: value,
+      assetName,
+    });
   };
 
   // Bodies
@@ -86,7 +92,12 @@ export const EditCreative = ({
       newPrimaryTexts.splice(index, 1);
       setPrimaryTexts(newPrimaryTexts);
 
-      saveAssets({ creativeTitles: headlines, creativeBodies: newPrimaryTexts, creativeAction });
+      saveAssets({
+        creativeTitles: headlines,
+        creativeBodies: newPrimaryTexts,
+        creativeAction,
+        assetName,
+      });
     }
   };
 
@@ -96,7 +107,12 @@ export const EditCreative = ({
       newHeadlines.splice(index, 1);
       setHeadlines(newHeadlines);
 
-      saveAssets({ creativeTitles: newHeadlines, creativeBodies: primaryTexts, creativeAction });
+      saveAssets({
+        creativeTitles: newHeadlines,
+        creativeBodies: primaryTexts,
+        creativeAction,
+        assetName,
+      });
     }
   };
 
@@ -105,12 +121,34 @@ export const EditCreative = ({
     value: string;
   }
 
+  const updateName = (value: string): void => {
+    setAssetName(value);
+    const newAssets = assets.map((asset) => {
+      return {
+        ...asset,
+        assetName: value,
+      };
+    });
+    setAssets(newAssets);
+    saveAssets({
+      creativeTitles: headlines,
+      creativeBodies: primaryTexts,
+      creativeAction,
+      assetName,
+    });
+  };
+
   const updatePrimaryText = ({ index, value }: TextUpdateParams): void => {
     const newPrimaryTexts = [...primaryTexts];
     newPrimaryTexts[index] = value;
     setPrimaryTexts(newPrimaryTexts);
 
-    saveAssets({ creativeTitles: headlines, creativeBodies: newPrimaryTexts, creativeAction });
+    saveAssets({
+      creativeTitles: headlines,
+      creativeBodies: newPrimaryTexts,
+      creativeAction,
+      assetName,
+    });
   };
 
   const updateHeadline = ({ index, value }: TextUpdateParams): void => {
@@ -118,17 +156,24 @@ export const EditCreative = ({
     newHeadlines[index] = value;
     setHeadlines(newHeadlines);
 
-    saveAssets({ creativeTitles: newHeadlines, creativeBodies: primaryTexts, creativeAction });
+    saveAssets({
+      creativeTitles: newHeadlines,
+      creativeBodies: primaryTexts,
+      creativeAction,
+      assetName,
+    });
   };
 
   const saveAssets = ({
     creativeTitles,
     creativeBodies,
     creativeAction,
+    assetName,
   }: {
     creativeTitles: string[];
     creativeBodies: string[];
     creativeAction: string;
+    assetName: string;
   }) => {
     // change field creativeTitles in all items of assets
     const newAssets = assets.map((asset) => {
@@ -137,6 +182,7 @@ export const EditCreative = ({
         creativeTitles: creativeTitles,
         creativeBodies: creativeBodies,
         creativeAction,
+        assetName,
       };
     });
     setAssets(newAssets);
@@ -238,6 +284,23 @@ export const EditCreative = ({
                     best when your ad is delivered.
                   </DialogDescription>
                   <div className="max-h-[65vh] overflow-auto p-4">
+                    {/* Asset Name Section */}
+                    <div className="mb-6 max-w-[400px]">
+                      <div className="mb-2 flex items-center justify-between">
+                        <div className="flex items-center">
+                          <span className="font-medium">Asset Name</span>
+                        </div>
+                      </div>
+
+                      <div className="mb-2 flex items-center">
+                        <Input
+                          defaultValue={assetsEdit[0].assetName}
+                          onChange={(e) => updateName(e.target.value)}
+                          placeholder={"Asset Name"}
+                          className="flex-1"
+                        />
+                      </div>
+                    </div>
                     {/* Primary Text Section */}
                     <div className="mb-6 max-w-[400px]">
                       <div className="mb-2 flex items-center justify-between">

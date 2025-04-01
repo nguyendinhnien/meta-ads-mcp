@@ -408,7 +408,8 @@ export const Clone = ({
     const selectAdset = selectCampaign.adsets[indexAdset];
 
     const newAd = {
-      name: "Ad " + (selectAdset.ads.length + 1),
+      // name: "Ad " + (selectAdset.ads.length + 1),
+      name: asset.assetName + " " + (selectAdset.ads.length + 1),
       creative: {
         asset_code: asset.assetCode,
         thumbnail_url: asset.videoThumbnailPathFull || asset.filePathFull,
