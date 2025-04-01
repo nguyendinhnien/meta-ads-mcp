@@ -1,6 +1,6 @@
 "use client";
 
-import { Settings2, ChevronRightIcon, type LucideIcon } from "lucide-react";
+import { Settings2, ChevronRightIcon, type LucideIcon, Settings2Icon } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 
@@ -88,6 +88,61 @@ export function NavMain() {
                       href={`/fb/configuration?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
                     >
                       <span>Configurations</span>
+                    </Link>
+                  </SidebarMenuSubButton>
+                </SidebarMenuSubItem>
+              </SidebarMenuSub>
+            </CollapsibleContent>
+          </SidebarMenuItem>
+        </Collapsible>
+        <Collapsible asChild defaultOpen={isShowFb} disabled={false} className="group/collapsible">
+          <SidebarMenuItem>
+            <CollapsibleTrigger asChild>
+              <SidebarMenuButton tooltip="Campaign Rules">
+                <Settings2Icon />
+                <span>Campaign Rules</span>
+                <ChevronRightIcon className="ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" />
+              </SidebarMenuButton>
+            </CollapsibleTrigger>
+            <CollapsibleContent>
+              <SidebarMenuSub>
+                <SidebarMenuSubItem>
+                  <SidebarMenuSubButton asChild>
+                    <Link
+                      href={`/campaign-rules/overview?adAccountId=${adAccountId}`}
+                    >
+                      <span>Overview</span>
+                    </Link>
+                  </SidebarMenuSubButton>
+                </SidebarMenuSubItem>
+                <SidebarMenuSubItem>
+                  <SidebarMenuSubButton asChild>
+                    <div className="flex items-center justify-between gap-2">
+                      <Link
+                        href={`/campaign-rules/rules?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
+                      >
+                        <span>Rules</span>
+                      </Link>
+                    </div>
+                  </SidebarMenuSubButton>
+                </SidebarMenuSubItem>
+                <SidebarMenuSubItem>
+                  <SidebarMenuSubButton asChild>
+                    <div className="flex items-center justify-between gap-2">
+                      <Link
+                        href={`/campaign-rules/histories?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
+                      >
+                        <span>Histories</span>
+                      </Link>
+                    </div>
+                  </SidebarMenuSubButton>
+                </SidebarMenuSubItem>
+                <SidebarMenuSubItem>
+                  <SidebarMenuSubButton asChild>
+                    <Link
+                      href={`/campaign-rules/guilde`}
+                    >
+                      <span>Guide</span>
                     </Link>
                   </SidebarMenuSubButton>
                 </SidebarMenuSubItem>
