@@ -43,11 +43,10 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn, formatNameCampaign, joinNameCampaign } from "@/lib/utils";
 import { AppConfig, CountryConfig, PageConfig } from "@/lib/types";
-import { Check, ChevronsUpDown } from "lucide-react";
+import { Check, ChevronsUpDown, EditIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { EditIcon } from "lucide-react";
 
 export const ButtonUpdateCampaign = ({
   indx,
@@ -57,6 +56,8 @@ export const ButtonUpdateCampaign = ({
   pages,
   countries,
   action,
+  open,
+  setOpen,
 }: {
   indx: number;
   campaign: any;
@@ -65,12 +66,14 @@ export const ButtonUpdateCampaign = ({
   pages: PageConfig[];
   countries: CountryConfig[];
   action: "copy" | "create" | "edit";
+  open: boolean;
+  setOpen: (open: boolean) => void;
 }) => {
   const [viewCampaign, setViewCampaign] = useState(campaign);
 
   const nameObj = { ...campaign.nameObj };
 
-  const [open, setOpen] = useState(false);
+  // const [open, setOpen] = useState(false);
   const [openAdsetsBudget, setOpenAdsetsBudget] = useState(false);
 
   const [allowSave, setAllowSave] = useState(true);
@@ -131,8 +134,9 @@ export const ButtonUpdateCampaign = ({
       ...(countrySelected && { country: countrySelected?.code.toUpperCase() }),
       ...(appSelected && { platform: appSelected?.platform == "iOS" ? "IOS" : "AND" }),
       note: note,
-      appCode: appCode,
+      appCode: nameFormatted.appCode != appCode ? nameFormatted.appCode : appCode,
     };
+
     let newCampaign = {
       ...viewCampaign,
       ...(appSelected && { storeAppInfo: appSelected ?? null }),
@@ -160,7 +164,6 @@ export const ButtonUpdateCampaign = ({
       delete newCampaign.daily_budget;
       delete newCampaign.bid_strategy;
     }
-
     setViewCampaign(newCampaign);
 
     return newCampaign;
@@ -176,6 +179,7 @@ export const ButtonUpdateCampaign = ({
 
   const handleChangeName = (e: any) => {
     const n = e.target.value;
+    setFullName(n);
     const nameParts = n.split("|") ?? [];
     const nameFormatted = formatNameCampaign(nameParts);
     if (nameFormatted.country == "") {
@@ -185,12 +189,12 @@ export const ButtonUpdateCampaign = ({
     }
   };
 
-  const handleClose = (action: boolean) => {
+  /* const handleClose = (action: boolean) => {
     setOpen(action);
     if (!action) {
       setAllowSave(true);
     }
-  };
+  }; */
 
   useEffect(() => {
     if (appCode === "" || note === "") {
@@ -244,6 +248,17 @@ export const ButtonUpdateCampaign = ({
     setDailyBudget(value);
   };
 
+  const handleSetAppCode = (value: string) => {
+    setAppCode(value);
+    const nameParts = fullName.split("|") ?? [];
+    const nameFormatted = formatNameCampaign(nameParts);
+    const nameObj = {
+      ...nameFormatted,
+      appCode: value,
+    };
+    setFullName(joinNameCampaign(nameObj, 3));
+  };
+
   const totalAdsetBudget = viewCampaign.adsets.reduce((total: number, adset: any) => {
     return total + (adset.daily_budget ?? 0);
   }, 0);
@@ -280,17 +295,17 @@ export const ButtonUpdateCampaign = ({
     }
     console.log(campaignStrategy);
     console.log(viewCampaign.daily_budget);
-  }, [campaignStrategy, viewCampaign.adsets]);
+  }, [dailyBudget, campaignStrategy, viewCampaign.adsets]);
 
   return (
-    <Dialog open={open} onOpenChange={handleClose}>
-      <DialogTrigger asChild>
+    <Dialog open={open} onOpenChange={setOpen}>
+      {/* <DialogTrigger asChild>
         <Button variant="outline">
           <EditIcon
             className={cn((!campaign.storeAppInfo || !campaign.pageInfo) && "text-red-500")}
           />
         </Button>
-      </DialogTrigger>
+      </DialogTrigger> */}
       <DialogContent
         className="max-w-[425px] sm:max-w-[625px]"
         onInteractOutside={() => {
@@ -324,7 +339,7 @@ export const ButtonUpdateCampaign = ({
                   id="appCode"
                   className="w-12 text-center"
                   defaultValue={appCode}
-                  onChange={(e) => setAppCode(e.target.value)}
+                  onChange={(e) => handleSetAppCode(e.target.value)}
                 />{" "}
                 |{joinNameCampaign(nameObj, 2)}
               </div>
@@ -490,7 +505,7 @@ export const ButtonUpdateCampaign = ({
           <div className="flex w-full flex-col items-center justify-center">
             <Card>
               <CardHeader>
-                <CardTitle>Budget Strategy</CardTitle>
+                <CardTitle>Budget Strategy {campaignStrategy}</CardTitle>
                 <CardDescription>
                   Note: Do not frequently change the Budget Strategy, as Facebook limits each change
                   within a 2-hour window.
@@ -531,7 +546,8 @@ export const ButtonUpdateCampaign = ({
                     <RadioGroupItem value="off" id="campaignBudgetOff" />
                     <div className="grid w-full gap-1.5">
                       <Label htmlFor="campaignBudgetOff" className="font-semibold">
-                        Ad set budget
+                        Ad set budget{" "}
+                        {totalAdsetBudget > 0 && `($${totalAdsetBudgetFormatted} / day)`}
                       </Label>
                       <p className="text-sm text-gray-600">
                         Set different bid strategies or budget schedules for each ad set.
@@ -553,8 +569,9 @@ export const ButtonUpdateCampaign = ({
                             <DialogTitle>Ad sets budget</DialogTitle>
                             <DialogDescription>
                               Turning off Advantage campaign budget distributes the unspent budget
-                              into each ad set. Once you turn off Advantage campaign budget, you'll
-                              need to wait at least <b>2 hours</b> until turning it on again.
+                              into each ad set. Once you turn off Advantage campaign budget,
+                              you&apos;ll need to wait at least <b>2 hours</b> until turning it on
+                              again.
                             </DialogDescription>
                           </DialogHeader>
                           <div>
@@ -568,8 +585,8 @@ export const ButtonUpdateCampaign = ({
                                 </TableRow>
                               </TableHeader>
                               <TableBody>
-                                {viewCampaign.adsets.map((adset: any) => (
-                                  <TableRow key={adset.id}>
+                                {viewCampaign.adsets.map((adset: any, indx: number) => (
+                                  <TableRow key={indx}>
                                     <TableCell className="font-medium">{adset.name}</TableCell>
                                     <TableCell className="text-right">
                                       <Input
