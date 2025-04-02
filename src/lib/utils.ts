@@ -33,7 +33,11 @@ export const formatUser = (data: any) => {
     userCode: data.user_code ? data.user_code : data.userCode,
     username: data.username,
     fullName: data.full_name ? data.full_name : data.fullName,
+    firstName: data.first_name ? data.first_name : data.firstName,
+    lastName: data.last_name ? data.last_name : data.lastName,
     avatar: data.avatar,
+    isActive: data.active,
+    email: data.email,
   };
 
   obj = {

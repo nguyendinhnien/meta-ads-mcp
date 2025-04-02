@@ -40,7 +40,7 @@ export const ManageMembers = ({ workspace, users, handleAssignUser }: ManageMemb
             <CommandGroup>
               {users.map((user) => (
                 <CommandItem
-                  value={user.userCode}
+                  value={user.username}
                   key={user.userCode}
                   onSelect={() => handleAssignUser(workspace.workspaceCode, user.userCode)}
                 >
