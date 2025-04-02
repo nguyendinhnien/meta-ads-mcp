@@ -40,18 +40,24 @@ const TeamSwitcher = () => {
   useEffect(() => {
     const fetchList = async () => {
       const responseData = await getListWorkspaces({});
-      const listWorkspace = responseData?.workspaces ?? [];
+      const listWorkspace = responseData?.workspaces
+        ? responseData?.workspaces.filter((workspace: WorkspaceConfig) => workspace.isActive)
+        : [];
 
       // sort workspace with name
       listWorkspace.sort((a: WorkspaceConfig, b: WorkspaceConfig) =>
         a.name === b.name ? 0 : a.name < b.name ? -1 : 1,
       );
 
-      setListWorkspace(listWorkspace.filter((workspace: WorkspaceConfig) => workspace.isActive));
+      setListWorkspace(listWorkspace);
       if (workspaceCode === "") {
         const firstWorkspace = listWorkspace[0];
         if (firstWorkspace) {
           setActiveWorkspace(firstWorkspace);
+          setKeys((prevKeys) => ({
+            ...prevKeys,
+            workspace: firstWorkspace,
+          }));
           const url = new URL(window.location.href);
           url.searchParams.set("workspaceCode", firstWorkspace.workspaceCode);
           window.history.pushState({}, "", url.toString());
@@ -62,6 +68,10 @@ const TeamSwitcher = () => {
         );
         if (firstWorkspace) {
           setActiveWorkspace(firstWorkspace);
+          setKeys((prevKeys) => ({
+            ...prevKeys,
+            workspace: firstWorkspace,
+          }));
         }
       }
     };

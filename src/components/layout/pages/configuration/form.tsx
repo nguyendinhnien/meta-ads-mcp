@@ -45,8 +45,6 @@ export const ConfigurationForm = ({ workspace }: { workspace: WorkspaceConfig })
   const [emailNotifications, setEmailNotifications] = useState(false);
   const [weeklyReports, setWeeklyReports] = useState(false);
 
-  console.log(workspace);
-
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {

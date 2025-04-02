@@ -26,13 +26,13 @@ export const generateBaseApiUrl = () => {
 };
 
 export const formatUser = (data: any) => {
-  if (!data.userCode) {
+  /* if (!data.userCode) {
     return null;
-  }
+  } */
   let obj = {
-    userCode: data.userCode,
+    userCode: data.user_code ? data.user_code : data.userCode,
     username: data.username,
-    fullName: data.fullName,
+    fullName: data.full_name ? data.full_name : data.fullName,
     avatar: data.avatar,
   };
 
@@ -41,6 +41,9 @@ export const formatUser = (data: any) => {
     ...(data.permission && { permission: data.permission ?? {} }),
     ...(data.manageAdAccounts && {
       manageAdAccounts: data.manageAdAccounts ?? [],
+    }),
+    ...(data.manage_ad_accounts && {
+      manageAdAccounts: data.manage_ad_accounts ?? [],
     }),
   };
 
@@ -224,6 +227,7 @@ export const formatWorkspace = (data: any) => {
   const obj = {
     workspaceCode: data.workspace_code,
     totalMembers: data.total_members,
+    members: data.members.map((member: any) => formatMember(member)),
     name: data.name,
     createdAt: data.created_at,
     updatedAt: data.updated_at,
@@ -232,6 +236,14 @@ export const formatWorkspace = (data: any) => {
   };
 
   return obj as WorkspaceConfig;
+};
+const formatMember = (data: any) => {
+  const obj = {
+    userCode: data.user_code,
+    role: data.role,
+    username: data.username,
+  };
+  return obj;
 };
 
 export async function collectLog({
@@ -312,7 +324,8 @@ export const formatDateTime = (dateTime: string) => {
   const date = new Date(dateTime);
 
   // Giờ server là +7 nên cần trừ đi offset để lấy giờ đúng
-  const offset = new Date().getTimezoneOffset(); // Default giờ server là giờ VN
+  // const offset = new Date().getTimezoneOffset(); // Default giờ server là giờ VN
+  const offset = 0; // Giờ server đã set về UTC
   date.setHours(date.getHours() - offset / 60);
 
   // Options for date formatting

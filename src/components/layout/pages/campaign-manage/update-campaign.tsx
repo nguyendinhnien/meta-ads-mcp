@@ -226,7 +226,6 @@ export const ButtonUpdateCampaign = ({
         adset.id === adset_id ? updatedAdset : adset,
       );
       setViewCampaign({ ...viewCampaign, adsets: updatedAdsets });
-      console.log(adset_id, value);
     }
   };
 
@@ -293,8 +292,6 @@ export const ButtonUpdateCampaign = ({
     } else if (campaignStrategy === "on") {
       checkCampaignBudget();
     }
-    console.log(campaignStrategy);
-    console.log(viewCampaign.daily_budget);
   }, [dailyBudget, campaignStrategy, viewCampaign.adsets]);
 
   return (
