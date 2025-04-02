@@ -1,6 +1,6 @@
 import axios from 'axios';
 import { generateBaseOptimizerUrl } from '@/lib/utils';
-import { Rule, RuleCreateInput, PaginatedResponse, RuleStats, fakeDashboardData } from '@/components/layout/pages/campaign-rules/rules/types';
+import { Rule, RuleCampaign, Campaign, RuleCreateInput, PaginatedResponse, RuleStats, fakeDashboardData } from '@/components/layout/pages/campaign-rules/rules/types';
 
 export const useApiRule = () => {
   const getRules = async (params: { 
@@ -12,7 +12,7 @@ export const useApiRule = () => {
     search?: string;
   }): Promise<PaginatedResponse<Rule>> => {
     const response = await axios.get(`${generateBaseOptimizerUrl()}/rules`, { params });
-    console.log('Response from getRules:', response.data); // Debugging line
+    console.log('Response from getRules:', response.data);
     return response.data;
   };
 
@@ -56,6 +56,41 @@ export const useApiRule = () => {
     }
   };
 
+  const getRuleCampaigns = async (ruleId: string): Promise<RuleCampaign[]> => {
+    const response = await axios.get(`${generateBaseOptimizerUrl()}/rules/${ruleId}/campaigns`);
+    console.log('Response from getRuleCampaigns:', response.data);
+    return response.data;
+  };
+
+  const getCampaigns = async (params: { 
+    page?: number; 
+    page_size?: number; 
+    sort_by?: string;
+    sort_order?: string;
+    platform?: string;
+    campaign_type?: string;
+    country_code?: string;
+    is_active: boolean;
+    is_campaign_budget: boolean;
+  }): Promise<PaginatedResponse<Campaign>> => {
+    const response = await axios.get(`${generateBaseOptimizerUrl()}/campaigns`, { params });
+    console.log('Response from getCampaigns:', response.data);
+    return response.data;
+  };
+
+  const updateRuleCampaigns = async (
+    ruleId: string, 
+    add_campaigns: string[], 
+    remove_campaigns: string[]
+  ): Promise<Rule> => {
+    const response = await axios.patch(`${generateBaseOptimizerUrl()}/rules/${ruleId}/campaigns`, {
+      add_campaigns,
+      remove_campaigns
+    });
+    console.log('updateRuleCampaigns input: add_campaigns = ', add_campaigns, ' remove_campaigns=', remove_campaigns, ' response=', response.data);
+    return response.data;
+  };
+
   return {
     getRules,
     createRule,
@@ -63,5 +98,8 @@ export const useApiRule = () => {
     updateRuleStatus,
     deleteRule,
     getRuleStats,
+    getCampaigns,
+    updateRuleCampaigns,
+    getRuleCampaigns,
   };
 };

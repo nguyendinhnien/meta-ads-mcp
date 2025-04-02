@@ -10,6 +10,26 @@ export interface RuleAction {
   value: number;
 }
 
+export interface Campaign {
+  product_name: string;
+  product_code: string;
+  plan_code: string;
+  platform: string;
+  campaign_type: string;
+  app_code: string;
+  target_code: string;
+  date_created: string;
+  is_youtube: boolean;
+  country_code: string;
+  is_appsflyer: boolean;
+  is_active: boolean;
+  is_campaign_budget: boolean;
+  note: string;
+  id: string;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface Rule {
   id: string;
   name: string;
@@ -21,6 +41,17 @@ export interface Rule {
   cooldown_period: number;
   enabled: boolean;
   version: number;
+  created_at: string;
+  updated_at: string;
+  campaigns?: RuleCampaign[];
+}
+
+export interface RuleCampaign {
+  id: string;
+  rule_id: string;
+  campaign_id: string;
+  enabled: boolean;
+  priority: number;
   created_at: string;
   updated_at: string;
 }

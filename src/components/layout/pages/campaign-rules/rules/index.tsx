@@ -1,6 +1,7 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useApiRule } from "@/lib/hooks/use-api-rule";
+import SelectCampaignModal from "./select-campaign-modal";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
@@ -28,7 +29,7 @@ import { Rule, PaginatedResponse } from "./types";
 const ITEMS_PER_PAGE = 50;
 
 export default function ManageRules() {
-  const { getRules, updateRuleStatus, deleteRule } = useApiRule();
+  const { getRules, updateRuleStatus, deleteRule, updateRuleCampaigns } = useApiRule();
   const [data, setData] = useState<PaginatedResponse<Rule>>({ items: [], metadata: { page: 1, page_size: 20, total: 0, pages: 0, has_next: false, has_prev: false } });
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -37,6 +38,8 @@ export default function ManageRules() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedRule, setSelectedRule] = useState<Rule | undefined>();
   const [modalMode, setModalMode] = useState<'create' | 'edit' | 'clone'>('create');
+  const [isCampaignModalOpen, setIsCampaignModalOpen] = useState(false);
+  const [selectedRuleForCampaign, setSelectedRuleForCampaign] = useState<Rule | null>(null);
 
   useEffect(() => {
     const fetchRules = async () => {
@@ -174,7 +177,7 @@ export default function ManageRules() {
           <Button onClick={handleCreate}>+ Create Rule</Button>
         </div>
         
-        <div className="flex flex-wrap gap-4">
+        {/* <div className="flex flex-wrap gap-4">
           <div className="flex-1 min-w-[200px]">
             <Input
               placeholder="Search rules..."
@@ -183,7 +186,7 @@ export default function ManageRules() {
               className="w-full"
             />
           </div>
-        </div>
+        </div> */}
       </div>
 
       {error && (
@@ -198,6 +201,7 @@ export default function ManageRules() {
             <TableRow>
               <TableHead>Rule Name</TableHead>
               <TableHead>Status</TableHead>
+              <TableHead>Campaign</TableHead>
               <TableHead>Description</TableHead>
               <TableHead>Conditions</TableHead>
               <TableHead>Actions</TableHead>
@@ -227,6 +231,37 @@ export default function ManageRules() {
                     checked={rule.enabled}
                     onCheckedChange={() => toggleStatus(rule)}
                   />
+                </TableCell>
+                <TableCell>
+                  <div className="flex flex-col gap-2">
+                    {rule.campaigns && rule.campaigns.length > 0 ? (
+                      <div className="space-y-2">
+                        {rule.campaigns.map((campaign, index) => (
+                          <div key={campaign.id} className="text-sm">
+                            <div className="font-medium">{campaign.id}</div>
+                            <div className="text-muted-foreground">
+                              {campaign.id} • {campaign.campaign_id}
+                            </div>
+                            {index < rule.campaigns!.length - 1 && (
+                              <div className="my-2 border-t border-border" />
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="text-muted-foreground text-sm">No campaigns assigned</div>
+                    )}
+                    <Button 
+                      variant="outline" 
+                      size="sm"
+                      onClick={() => {
+                        setSelectedRuleForCampaign(rule);
+                        setIsCampaignModalOpen(true);
+                      }}
+                    >
+                      {rule.campaigns?.length ? 'Update Campaigns' : 'Add Campaigns'}
+                    </Button>
+                  </div>
                 </TableCell>
                 <TableCell>{rule.description}</TableCell>
                 <TableCell>{formatCondition(rule)}</TableCell>
@@ -310,6 +345,38 @@ export default function ManageRules() {
         onSuccess={handleRuleSuccess}
         initialData={selectedRule}
         mode={modalMode}
+      />
+
+      <SelectCampaignModal
+        isOpen={isCampaignModalOpen}
+        onClose={() => {
+          setIsCampaignModalOpen(false);
+          setSelectedRuleForCampaign(null);
+        }}
+        ruleName={selectedRuleForCampaign?.name || ''}
+        ruleId={selectedRuleForCampaign?.id || ''}
+        onSelect={async ({ addCampaigns, removeCampaigns }) => {
+          if (!selectedRuleForCampaign) return;
+          try {
+            const updatedRule = await updateRuleCampaigns(
+              selectedRuleForCampaign.id,
+              addCampaigns,
+              removeCampaigns
+            );
+            // Update the rule in the local state
+            setData(prev => ({
+              ...prev,
+              items: prev.items.map(item =>
+                item.id === updatedRule.id ? updatedRule : item
+              )
+            }));
+          } catch (error) {
+            console.error('Failed to update rule campaign:', error);
+            setError('Failed to update rule campaign. Please try again.');
+          }
+          setIsCampaignModalOpen(false);
+          setSelectedRuleForCampaign(null);
+        }}
       />
     </div>
   );
