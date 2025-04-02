@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import {
   createWorkspaceApi,
   updateWorkspaceApi,
+  assignUserWorkspaceApi,
   getListWorkspacesApi,
   deleteWorkspaceApi,
 } from "@/lib/api";
@@ -54,6 +55,37 @@ export const useApiWorkspace = () => {
     };
     try {
       const response = await updateWorkspaceApi({ workspace: formatted });
+      if (response.result != "success") {
+        if (response.error) {
+          return {
+            error: response.error.description,
+          };
+        }
+        throw new Error(response.errorMessage);
+      }
+      return {
+        result: response.result,
+      };
+    } catch (error) {
+      setIsError(true);
+      console.error("Error fetch:", error);
+      // toast.error("Failed to create workspace");
+      return {
+        result: "error",
+        message: error,
+      };
+    } finally {
+      setIsLoading(false);
+    }
+  };
+  const assignUserWorkspace = async (payload: any) => {
+    setIsLoading(true);
+    const formatted = {
+      workspace_code: payload.workspaceCode,
+      user_code: payload.userCode,
+    };
+    try {
+      const response = await assignUserWorkspaceApi({ payload: formatted });
       if (response.result != "success") {
         if (response.error) {
           return {
@@ -184,6 +216,7 @@ export const useApiWorkspace = () => {
     isError,
     createWorkspace,
     updateWorkspace,
+    assignUserWorkspace,
     deleteWorkspace,
     updateAccessTokenWorkspace,
     getListWorkspaces,
