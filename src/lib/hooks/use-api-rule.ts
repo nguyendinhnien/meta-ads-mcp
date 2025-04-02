@@ -1,4 +1,4 @@
-import axios from 'axios';
+import axiosInstance from '@/lib/axios-instance';
 import { generateBaseOptimizerUrl } from '@/lib/utils';
 import { Rule, RuleCampaign, Campaign, RuleCreateInput, PaginatedResponse, RuleStats, fakeDashboardData } from '@/components/layout/pages/campaign-rules/rules/types';
 
@@ -11,35 +11,35 @@ export const useApiRule = () => {
     sort_order?: 'asc' | 'desc';
     search?: string;
   }): Promise<PaginatedResponse<Rule>> => {
-    const response = await axios.get(`${generateBaseOptimizerUrl()}/rules`, { params });
+    const response = await axiosInstance.get(`${generateBaseOptimizerUrl()}/rules`, { params });
     console.log('Response from getRules:', response.data);
     return response.data;
   };
 
   const createRule = async (data: RuleCreateInput): Promise<Rule> => {
-    const response = await axios.post(`${generateBaseOptimizerUrl()}/rules`, data);
+    const response = await axiosInstance.post(`${generateBaseOptimizerUrl()}/rules`, data);
     return response.data;
   };
 
   const updateRule = async (ruleId: string, data: RuleCreateInput): Promise<Rule> => {
-    const response = await axios.put(`${generateBaseOptimizerUrl()}/rules/${ruleId}`, data);
+    const response = await axiosInstance.put(`${generateBaseOptimizerUrl()}/rules/${ruleId}`, data);
     return response.data;
   };
 
   const updateRuleStatus = async (ruleId: string, enabled: boolean): Promise<Rule> => {
-    const response = await axios.patch(`${generateBaseOptimizerUrl()}/rules/${ruleId}/status`, { enabled });
+    const response = await axiosInstance.patch(`${generateBaseOptimizerUrl()}/rules/${ruleId}/status`, { enabled });
     return response.data;
   };
 
   const deleteRule = async (ruleId: string): Promise<string> => {
-    await axios.delete(`${generateBaseOptimizerUrl()}/rules/${ruleId}`);
+    await axiosInstance.delete(`${generateBaseOptimizerUrl()}/rules/${ruleId}`);
     return ruleId;
   };
 
   const getRuleStats = async (): Promise<RuleStats> => {
     try {
       // TODO: Replace with actual API call
-      // const response = await axios.get(`${generateBaseOptimizerUrl()}/rules/stats`);
+      // const response = await axiosInstance.get(`${generateBaseOptimizerUrl()}/rules/stats`);
       // return response.data;
       
       // Using fake data for now
@@ -57,7 +57,7 @@ export const useApiRule = () => {
   };
 
   const getRuleCampaigns = async (ruleId: string): Promise<RuleCampaign[]> => {
-    const response = await axios.get(`${generateBaseOptimizerUrl()}/rules/${ruleId}/campaigns`);
+    const response = await axiosInstance.get(`${generateBaseOptimizerUrl()}/rules/${ruleId}/campaigns`);
     console.log('Response from getRuleCampaigns:', response.data);
     return response.data;
   };
@@ -73,7 +73,7 @@ export const useApiRule = () => {
     is_active: boolean;
     is_campaign_budget: boolean;
   }): Promise<PaginatedResponse<Campaign>> => {
-    const response = await axios.get(`${generateBaseOptimizerUrl()}/campaigns`, { params });
+    const response = await axiosInstance.get(`${generateBaseOptimizerUrl()}/campaigns`, { params });
     console.log('Response from getCampaigns:', response.data);
     return response.data;
   };
@@ -83,7 +83,7 @@ export const useApiRule = () => {
     add_campaigns: string[], 
     remove_campaigns: string[]
   ): Promise<Rule> => {
-    const response = await axios.patch(`${generateBaseOptimizerUrl()}/rules/${ruleId}/campaigns`, {
+    const response = await axiosInstance.patch(`${generateBaseOptimizerUrl()}/rules/${ruleId}/campaigns`, {
       add_campaigns,
       remove_campaigns
     });
