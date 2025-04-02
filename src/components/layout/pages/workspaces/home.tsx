@@ -1,11 +1,13 @@
 "use client";
-import { useEffect, useState, Suspense } from "react";
+import { useEffect, useState, Suspense, useCallback } from "react";
 
+import { useApiUser } from "@/lib/hooks/use-api-user";
 import { useKeys } from "@/providers/keys-provider";
 import { SkeletonLoading } from "./SkeletonLoading";
 // import { BoardCampaigns } from "./board";
 
 import { useSearchParams } from "next/navigation";
+import { UserConfig } from "@/lib/types";
 import { ListWorkspaces } from "./list";
 import { Header } from "./header";
 
@@ -21,9 +23,31 @@ function MainComponent() {
   /* const searchParams = useSearchParams();
   const params = new URLSearchParams(searchParams.toString()); */
   const { keys } = useKeys();
+  const { isLoading, isError, getUsers } = useApiUser();
+
   const userInfo = keys.userInfo;
 
   const [rand, setRand] = useState(0);
+  const [users, setUsers] = useState<UserConfig[]>([]);
+
+  const fetchList = useCallback(async () => {
+    const fetchTags = async () => {
+      const responseData = await getUsers({});
+      /* if (responseData.result !== "success") {
+        toast.error("Failed to get users");
+      } else {
+        toast.success("Get users successfully");
+      } */
+      const users = responseData?.users ?? [];
+
+      setUsers(users);
+    };
+    fetchTags();
+  }, []);
+
+  useEffect(() => {
+    fetchList();
+  }, []);
 
   const [inited, setInited] = useState(false);
   useEffect(() => {
@@ -43,7 +67,7 @@ function MainComponent() {
     );
   }
 
-  const isLoading = false;
+  const isLoadingUI = false;
 
   const triggerRefresh = () => {
     setRand(Math.random());
@@ -51,7 +75,7 @@ function MainComponent() {
 
   return (
     <>
-      {isLoading ? (
+      {isLoadingUI ? (
         <>
           <SkeletonLoading />
         </>
@@ -59,7 +83,7 @@ function MainComponent() {
         <>
           <Header triggerRefresh={triggerRefresh} />
 
-          <ListWorkspaces rand={rand} triggerRefresh={triggerRefresh} />
+          <ListWorkspaces users={users} rand={rand} triggerRefresh={triggerRefresh} />
         </>
       )}
     </>

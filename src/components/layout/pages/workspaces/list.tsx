@@ -23,25 +23,35 @@ import {
   PaginationNext,
   PaginationPrevious,
 } from "@/components/ui/pagination";
-import { EditIcon, TrashIcon } from "lucide-react";
+import { EditIcon, TrashIcon, Users2Icon } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { useRouter } from "next/navigation"; // For Client
 
 import { useApiWorkspace } from "@/lib/hooks/use-api-workspace";
-import { WorkspaceConfig } from "@/lib/types";
+import { UserConfig, WorkspaceConfig } from "@/lib/types";
+
+import { ManageMembers } from "./manage-members";
 
 export const ListWorkspaces = ({
   rand,
   triggerRefresh,
+  users,
 }: {
   rand: number;
   triggerRefresh: () => void;
+  users: UserConfig[];
 }) => {
   const { keys } = useKeys();
   const router = useRouter();
 
-  const { isLoading, isError, getListWorkspaces, deleteWorkspace, updateWorkspace } =
-    useApiWorkspace();
+  const {
+    isLoading,
+    isError,
+    getListWorkspaces,
+    deleteWorkspace,
+    updateWorkspace,
+    assignUserWorkspace,
+  } = useApiWorkspace();
 
   const searchParams = useSearchParams();
   const params = new URLSearchParams(searchParams.toString());
@@ -151,6 +161,21 @@ export const ListWorkspaces = ({
     }
   };
 
+  const handleAssignUser = async (workspaceCode: string, userCode: string) => {
+    const payload = {
+      workspaceCode: workspaceCode,
+      userCode: userCode,
+    };
+    const response = await assignUserWorkspace({
+      ...payload,
+    });
+    if (response.result !== "success") {
+      toast.error("Failed to update workspace");
+    } else {
+      triggerRefresh();
+    }
+  };
+
   return (
     <div className="bg-muted/30 mx-4 mb-4 flex min-h-[100vh] flex-1 flex-row gap-4 rounded-xl md:min-h-min">
       <div className="light:bg-white relative w-full rounded-xl p-4 shadow-md">
@@ -164,7 +189,7 @@ export const ListWorkspaces = ({
             <TableRow>
               <TableHead className="w-[70px]"></TableHead>
               <TableHead>Workspace</TableHead>
-              <TableHead className="w-[150px] text-center">Members</TableHead>
+              <TableHead className="w-[150px] text-center"></TableHead>
               <TableHead className="w-[60px]"></TableHead>
             </TableRow>
           </TableHeader>
@@ -201,7 +226,13 @@ export const ListWorkspaces = ({
                   />
                 </TableCell>
                 <TableCell className="text-base font-bold">{workspace.name}</TableCell>
-                <TableCell className="text-center text-base">{workspace.totalMembers}</TableCell>
+                <TableCell className="text-center text-base">
+                  <ManageMembers
+                    handleAssignUser={handleAssignUser}
+                    users={users}
+                    workspace={workspace}
+                  />
+                </TableCell>
                 <TableCell>
                   <div className="flex space-x-2">
                     <Button onClick={() => handleEdit(workspace)} variant="outline" size="sm">

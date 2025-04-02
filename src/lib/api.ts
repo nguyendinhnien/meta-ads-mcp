@@ -173,6 +173,30 @@ export async function getListTagsByIdApi({ workspaceCode }: { workspaceCode: str
     throw error;
   }
 }
+export async function getUsersApi(params: any) {
+  const url = generateBaseApiUrl() + `/v1/users/`;
+
+  const fields = {
+    order_by: "tag",
+    order_type: "asc",
+  };
+  const query = qs.stringify(fields);
+
+  try {
+    const response = await axiosInstance.get(`${url}?${query}`, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("getListCampaignsByIdApi Error:", error);
+    throw error;
+  }
+}
 
 export async function getListQueueByIdApi({
   workspaceCode,
@@ -655,6 +679,26 @@ export async function updateWorkspaceApi({ workspace }: { workspace: any }) {
 
   try {
     const response = await axiosInstance.put(url, fields, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("signInApi Error:", error);
+    throw error;
+  }
+}
+export async function assignUserWorkspaceApi({ payload }: { payload: any }) {
+  const url = generateBaseApiUrl() + `/v1/workspaces/assign/${payload.workspace_code}`;
+  const fields = {
+    user_code: payload.user_code,
+  };
+
+  try {
+    const response = await axiosInstance.post(url, fields, {
       headers: {
         "Content-Type": "application/json",
       },

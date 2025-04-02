@@ -166,4 +166,5 @@ export type WorkspaceConfig = {
   updatedAt: number;
   isActive: boolean;
   manageAdAccounts: Array<{ name: string; id: string }>;
+  members: Array<{ userCode: string; role: string }>;
 };
