@@ -89,7 +89,7 @@ export function NavMainAdmin() {
         </Collapsible>
 
         <SidebarMenuItem>
-          <SidebarMenuButton tooltip="Settings">
+          <SidebarMenuButton tooltip="Settings" disabled>
             <Settings2Icon />
             <Link href={`/admin/configuration`}>
               <span>Configurations</span>
