@@ -22,6 +22,7 @@ import {
   PaginationPrevious,
 } from "@/components/ui/pagination";
 import { Campaign, PaginatedResponse, RuleCampaign } from "@/lib/types-rule";
+import { set } from "date-fns";
 
 interface SelectCampaignModalProps {
   isOpen: boolean;
@@ -108,7 +109,7 @@ export default function SelectCampaignModal({
     async function loadInitialData() {
       try {
         await fetchRuleCampaigns();
-        await fetchCampaigns();
+        setCurrentPage(1);
       } catch (error) {
         console.error("Error loading initial data:", error);
       }
@@ -119,7 +120,11 @@ export default function SelectCampaignModal({
 
   // Handle pagination and filter changes
   useEffect(() => {
-    if (isOpen && currentPage !== 1) {
+    if (!isOpen) {
+      setCurrentPage(1);
+      return;
+    }
+    if (isOpen && currentPage >= 1) {
       fetchCampaigns();
     }
   }, [currentPage, filters, isOpen]);
@@ -146,11 +151,6 @@ export default function SelectCampaignModal({
       }
       return [...prev, campaign];
     });
-  };
-
-  const isCampaignSelected = (campaign: Campaign) => {
-    return selectedCampaigns.some(c => c.id === campaign.id) || 
-           existingRuleCampaigns.some(rc => rc.campaign_id === campaign.id);
   };
 
   return (
