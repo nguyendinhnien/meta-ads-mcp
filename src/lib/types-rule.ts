@@ -59,11 +59,11 @@ export interface RuleCampaign {
 export interface RuleHistory {
   id: string;
   rule_id: string;
-  action_type: 'create' | 'update' | 'delete' | 'toggle';
-  user_id: string;
-  user_name: string;
-  created_at: string;
-  details: any;
+  time: string;
+  user: string;
+  action: string;
+  rules: string;
+  action_content: string;
 }
 
 export interface RuleStats {

@@ -9,7 +9,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Plus, X } from "lucide-react";
-import { Rule, RuleCreateInput, RuleCondition, RuleAction } from "./types";
+import { Rule, RuleCreateInput, RuleCondition, RuleAction } from "@/lib/types-rule";
 
 interface CreateEditRuleModalProps {
   isOpen: boolean;

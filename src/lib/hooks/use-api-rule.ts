@@ -1,6 +1,6 @@
 import axiosInstance from '@/lib/axios-instance';
 import { generateBaseOptimizerUrl } from '@/lib/utils';
-import { Rule, RuleCampaign, Campaign, RuleCreateInput, PaginatedResponse, RuleStats, fakeDashboardData } from '@/components/layout/pages/campaign-rules/rules/types';
+import { Rule, RuleCampaign, RuleHistory, Campaign, RuleCreateInput, PaginatedResponse, RuleStats, fakeDashboardData } from "@/lib/types-rule";
 
 export const useApiRule = () => {
   const getRules = async (params: { 
@@ -91,6 +91,18 @@ export const useApiRule = () => {
     return response.data;
   };
 
+  const getRuleHistories = async (params: { 
+    rule_id?: string; 
+    page?: number; 
+    page_size?: number;
+    sort_by?: string;
+    sort_order?: 'asc' | 'desc';
+  }): Promise<PaginatedResponse<RuleHistory>> => {
+    const response = await axiosInstance.get(`${generateBaseOptimizerUrl()}/rules/audit-logs`, { params });
+    console.log('Response from getRuleHistories:', response.data);
+    return response.data;
+  };
+
   return {
     getRules,
     createRule,
@@ -101,5 +113,6 @@ export const useApiRule = () => {
     getCampaigns,
     updateRuleCampaigns,
     getRuleCampaigns,
+    getRuleHistories,
   };
 };

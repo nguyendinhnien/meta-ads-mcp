@@ -24,7 +24,7 @@ import {
   PaginationPrevious,
 } from "@/components/ui/pagination";
 import CreateEditRuleModal from "./create-edit-rule-modal";
-import { Rule, PaginatedResponse } from "./types";
+import { Rule, PaginatedResponse } from "@/lib/types-rule";
 
 const ITEMS_PER_PAGE = 50;
 

@@ -4,6 +4,9 @@ import { DateRange } from "react-day-picker";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import DatePickerWithRange from "@/components/custom/date-picker-with-range";
+import { RuleHistory } from "@/lib/types-rule";
+import { useApiRule } from "@/lib/hooks/use-api-rule";
+
 import { 
   Table,
   TableBody,
@@ -24,99 +27,42 @@ import {
   PaginationPrevious,
 } from "@/components/ui/pagination";
 
-interface HistoryItem {
-  time: string;
-  user: string;
-  action: string;
-  rules: string;
-  actionContent: string;
-}
-
 const ITEMS_PER_PAGE = 50;
 
 export function HistoriesSection() {
+  const { getRuleHistories } = useApiRule();
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedUser, setSelectedUser] = useState("all");
   const [selectedRule, setSelectedRule] = useState("all");
   const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState(ITEMS_PER_PAGE);
   const [dateRange, setDateRange] = useState<DateRange>({
     from: addDays(new Date(), -7),
     to: new Date(),
   });
+  const [ruleHistories, setRuleHistories] = useState<RuleHistory[]>([]);
+  const [totalItems, setTotalItems] = useState(0);
 
-  // Mock data - replace with actual API call
-  const historyData: HistoryItem[] = [
-    {
-      time: "2025-04-01 10:30:00",
-      user: "John Doe",
-      action: "Update",
-      rules: "Rule A",
-      actionContent: "Changed threshold from 10 to 20"
-    },
-    // Add more mock data as needed
-  ];
+  useEffect(() => {
+    const fetchHistories = async () => {
+      try {
+        const response = await getRuleHistories({
+          page: currentPage,
+          page_size: itemsPerPage,
+        });
+        setRuleHistories(response.items);
+        setTotalItems(response.metadata.total);
+      } catch (error) {
+        console.error("Failed to fetch rule histories:", error);
+      }
+    };
 
-  // Mock users and rules - replace with actual data
-  const users = ["John Doe", "Jane Smith"];
-  const rules = ["Rule A", "Rule B", "Rule C"];
+    fetchHistories();
+  }, [currentPage, itemsPerPage]);
 
-  const filteredHistory = historyData.filter(item => {
-    const matchesSearch = 
-      item.user.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      item.action.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      item.rules.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      item.actionContent.toLowerCase().includes(searchQuery.toLowerCase());
-
-    const matchesUser = selectedUser === "all" || item.user === selectedUser;
-    const matchesRule = selectedRule === "all" || item.rules === selectedRule;
-    
-    const itemDate = new Date(item.time);
-    const matchesDate = 
-      (!dateRange.from || itemDate >= dateRange.from) &&
-      (!dateRange.to || itemDate <= dateRange.to);
-
-    return matchesSearch && matchesUser && matchesRule && matchesDate;
-  });
-
-  // Reset to first page when filters change
   useEffect(() => {
     setCurrentPage(1);
   }, [searchQuery, selectedUser, selectedRule, dateRange]);
-
-  const totalPages = Math.ceil(filteredHistory.length / ITEMS_PER_PAGE);
-  const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
-  const endIndex = startIndex + ITEMS_PER_PAGE;
-  const currentItems = filteredHistory.slice(startIndex, endIndex);
-
-  const getPageNumbers = () => {
-    const maxVisiblePages = 5;
-    const pages: (number | 'ellipsis')[] = [];
-    
-    if (totalPages <= maxVisiblePages) {
-      return Array.from({ length: totalPages }, (_, i) => i + 1);
-    }
-
-    pages.push(1);
-    
-    if (currentPage > 3) {
-      pages.push('ellipsis');
-    }
-
-    const start = Math.max(2, currentPage - 1);
-    const end = Math.min(totalPages - 1, currentPage + 1);
-
-    for (let i = start; i <= end; i++) {
-      pages.push(i);
-    }
-
-    if (currentPage < totalPages - 2) {
-      pages.push('ellipsis');
-    }
-
-    pages.push(totalPages);
-    
-    return pages;
-  };
 
   return (
     <div className="container mx-auto py-6">
@@ -138,10 +84,10 @@ export function HistoriesSection() {
               <SelectValue placeholder="Filter by user" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All Users</SelectItem>
+              {/* <SelectItem value="all">All Users</SelectItem>
               {users.map(user => (
                 <SelectItem key={user} value={user}>{user}</SelectItem>
-              ))}
+              ))} */}
             </SelectContent>
           </Select>
 
@@ -151,9 +97,9 @@ export function HistoriesSection() {
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All Rules</SelectItem>
-              {rules.map(rule => (
+              {/* {rules.map(rule => (
                 <SelectItem key={rule} value={rule}>{rule}</SelectItem>
-              ))}
+              ))} */}
             </SelectContent>
           </Select>
 
@@ -176,61 +122,51 @@ export function HistoriesSection() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {currentItems.map((item, index) => (
+            {ruleHistories.map((item, index) => (
               <TableRow key={index}>
                 <TableCell>{item.time}</TableCell>
                 <TableCell>{item.user}</TableCell>
                 <TableCell>{item.action}</TableCell>
                 <TableCell>{item.rules}</TableCell>
-                <TableCell>{item.actionContent}</TableCell>
+                <TableCell>{item.action_content}</TableCell>
               </TableRow>
             ))}
           </TableBody>
         </Table>
       </div>
 
-      {totalPages > 1 && (
+      {totalItems > ITEMS_PER_PAGE && (
         <div className="mt-4 flex justify-center">
           <Pagination>
             <PaginationContent>
-              {currentPage > 1 && (
-                <PaginationItem>
-                  <PaginationPrevious
-                    onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
-                  />
-                </PaginationItem>
-              )}
+              <div className="mt-4 flex justify-center">
+                <Button
+                  variant="outline"
+                  onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
+                  disabled={currentPage === 1}
+                >
+                  Previous
+                </Button>
+                
+                <span className="mx-2">{currentPage} of {Math.ceil(totalItems / itemsPerPage)}</span>
 
-              {getPageNumbers().map((pageNum, index) => (
-                <PaginationItem key={index}>
-                  {pageNum === 'ellipsis' ? (
-                    <PaginationEllipsis />
-                  ) : (
-                    <PaginationLink
-                      onClick={() => setCurrentPage(pageNum)}
-                      isActive={currentPage === pageNum}
-                    >
-                      {pageNum}
-                    </PaginationLink>
-                  )}
-                </PaginationItem>
-              ))}
+                <Button
+                  variant="outline"
+                  onClick={() => setCurrentPage(prev => prev + 1)}
+                  disabled={currentPage >= Math.ceil(totalItems / itemsPerPage)}
+                >
+                  Next
+                </Button>
+              </div>
 
-              {currentPage < totalPages && (
-                <PaginationItem>
-                  <PaginationNext
-                    onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
-                  />
-                </PaginationItem>
-              )}
+              <div className="mt-2 text-center text-sm text-muted-foreground">
+                Showing {(currentPage - 1) * itemsPerPage + 1} to 
+                {Math.min(currentPage * itemsPerPage, totalItems)} of {totalItems} entries
+              </div>
             </PaginationContent>
           </Pagination>
         </div>
       )}
-
-      <div className="mt-2 text-center text-sm text-muted-foreground">
-        Showing {startIndex + 1} to {Math.min(endIndex, filteredHistory.length)} of {filteredHistory.length} entries
-      </div>
     </div>
   );
 }

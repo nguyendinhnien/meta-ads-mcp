@@ -21,7 +21,7 @@ import {
   PaginationNext,
   PaginationPrevious,
 } from "@/components/ui/pagination";
-import { Campaign, PaginatedResponse, RuleCampaign } from "./types";
+import { Campaign, PaginatedResponse, RuleCampaign } from "@/lib/types-rule";
 
 interface SelectCampaignModalProps {
   isOpen: boolean;
