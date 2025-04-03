@@ -1,10 +1,13 @@
 export type UserConfig = {
   userCode: string;
+  firstName: string;
+  lastName: string;
   fullName: string;
   username: string;
   avatar: string;
   email: string;
   uId: number;
+  isActive: boolean;
   permission: {
     admin: number;
   };

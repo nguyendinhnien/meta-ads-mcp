@@ -27,19 +27,12 @@ import { RunQueue } from "@/components/layout/pages/queue/run-queue";
 import { cn } from "@/lib/utils";
 
 export function NavMainAdmin() {
-  const searchParams = useSearchParams();
-  const params = new URLSearchParams(searchParams.toString());
-  const workspaceCode = params.get("workspaceCode") ?? "";
-  const adAccountId = params.get("adAccountId") ?? "";
+  // const searchParams = useSearchParams();
+  // const params = new URLSearchParams(searchParams.toString());
 
   // get current url path, if contains /fb/apps or /fb/pages then show the sidebar
-  const isShowUser =
-    window.location.pathname.includes("/fb/apps") || window.location.pathname.includes("/fb/pages");
-  const isShowWorkspace =
-    window.location.pathname.includes("/admin/workspaces") ||
-    window.location.pathname.includes("/fb/queue") ||
-    window.location.pathname.includes("/fb/asset-library") ||
-    window.location.pathname.includes("/fb/configuration");
+  const isShowUser = window.location.pathname.includes("/admin/users");
+  const isShowWorkspace = window.location.pathname.includes("/admin/workspaces");
 
   return (
     <SidebarGroup>
@@ -96,7 +89,7 @@ export function NavMainAdmin() {
         </Collapsible>
 
         <SidebarMenuItem>
-          <SidebarMenuButton tooltip="Settings">
+          <SidebarMenuButton tooltip="Settings" disabled>
             <Settings2Icon />
             <Link href={`/admin/configuration`}>
               <span>Configurations</span>

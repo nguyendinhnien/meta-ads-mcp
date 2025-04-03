@@ -24,6 +24,7 @@ import { ButtonUpdateCampaign } from "./update-campaign";
 import { useApiQueue } from "@/lib/hooks/use-api-queue";
 import { useKeys } from "@/providers/keys-provider";
 import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { useState } from "react";
@@ -247,6 +248,17 @@ export const Clone = ({
       // if (index === -1) return campaigns;
 
       return [...campaigns.slice(0, indx), campaign, ...campaigns.slice(indx + 1)];
+    });
+  };
+  const handleCampaignStatus = (active: boolean, campaign: any, indx: number) => {
+    const newCampaign = {
+      ...campaign,
+      status: active ? "ACTIVE" : "PAUSED",
+      zps_action:
+        campaign.zps_action != "create_campaign" ? "update_campaign" : campaign.zps_action,
+    };
+    setCloneCampaigns((campaigns) => {
+      return [...campaigns.slice(0, indx), newCampaign, ...campaigns.slice(indx + 1)];
     });
   };
   const handleUpdateAdset = (indx: number, indx2: number, dataUpdate: any) => {
@@ -700,18 +712,22 @@ export const Clone = ({
             camp.daily_budget > 0
               ? `Campaign budget: $${totalBudget}`
               : `Total adset budget: $${totalBudget}`;
-
+          console.log(camp.status);
           return (
             <Card key={`camp-${indx}`} className="relative mb-4">
               <CardHeader className="light:bg-sky-50 flex flex-row items-center justify-between rounded-t-xl pb-0">
                 <div className="flex flex-col">
                   <h3 className="font-bold">
                     <div className="flex items-center gap-2">
+                      <Switch
+                        checked={camp.status === "ACTIVE"}
+                        onCheckedChange={(checked) => handleCampaignStatus(checked, camp, indx)}
+                      />{" "}
                       {camp.name} <ActionStatus zpsAction={camp.zps_action} />
                     </div>
                   </h3>
                   {camp.storeAppInfo && (
-                    <small className="flex flex-row gap-2">
+                    <small className="mt-2 flex flex-row gap-2">
                       {camp.storeAppInfo?.platform == "iOS" ? (
                         <AppleIcon size={18} />
                       ) : (

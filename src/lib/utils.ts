@@ -33,7 +33,11 @@ export const formatUser = (data: any) => {
     userCode: data.user_code ? data.user_code : data.userCode,
     username: data.username,
     fullName: data.full_name ? data.full_name : data.fullName,
+    firstName: data.first_name ? data.first_name : data.firstName,
+    lastName: data.last_name ? data.last_name : data.lastName,
     avatar: data.avatar,
+    isActive: data.active,
+    email: data.email,
   };
 
   obj = {
@@ -453,8 +457,8 @@ export const convertCampaignToFacebookPayload = (campaign: any): any => {
   const payload = {
     name: campaign.name,
     objective: campaign.objective,
-    // status: campaign.status,
-    status: "PAUSED",
+    status: campaign.status, // ACTIVE, PAUSED, DELETED, ARCHIVED
+    // status: "PAUSED",
     special_ad_categories: campaign.special_ad_categories,
     is_skadnetwork_attribution: campaign.storeAppInfo.platform === "iOS",
     ...(campaign.storeAppInfo.platform === "iOS" && {

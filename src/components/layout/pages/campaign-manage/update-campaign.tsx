@@ -218,9 +218,12 @@ export const ButtonUpdateCampaign = ({
     }
     const adset = viewCampaign.adsets.find((adset: any) => adset.id === adset_id);
     if (adset) {
+      const zps_action = adset.zps_action === "create_adset" ? "create_adset" : "update_adset";
+
       const updatedAdset = {
         ...adset,
         daily_budget: value,
+        zps_action,
       };
       const updatedAdsets = viewCampaign.adsets.map((adset: any) =>
         adset.id === adset_id ? updatedAdset : adset,
@@ -259,7 +262,7 @@ export const ButtonUpdateCampaign = ({
   };
 
   const totalAdsetBudget = viewCampaign.adsets.reduce((total: number, adset: any) => {
-    return total + (adset.daily_budget ?? 0);
+    return total + (parseFloat(adset.daily_budget) ?? 0);
   }, 0);
   const totalAdsetBudgetFormatted = (totalAdsetBudget / 100).toFixed(2);
   const totalCampaignBudget = (viewCampaign.daily_budget / 100).toFixed(2);
@@ -271,7 +274,7 @@ export const ButtonUpdateCampaign = ({
 
   const checkAdsetBudget = () => {
     const adsetBudget = viewCampaign.adsets.every((adset: any) => {
-      return adset.daily_budget >= 100;
+      return parseFloat(adset.daily_budget) >= 100;
     });
     if (adsetBudget) {
       setAllowSave(true);
@@ -502,10 +505,16 @@ export const ButtonUpdateCampaign = ({
           <div className="flex w-full flex-col items-center justify-center">
             <Card>
               <CardHeader>
-                <CardTitle>Budget Strategy {campaignStrategy}</CardTitle>
+                <CardTitle>Budget Strategy</CardTitle>
                 <CardDescription>
-                  Note: Do not frequently change the Budget Strategy, as Facebook limits each change
-                  within a 2-hour window.
+                  {/* Note: Do not frequently change the Budget Strategy, as Facebook limits each change
+                  within a 2-hour window. */}
+                  {action == "edit" && (
+                    <p className="text-sm text-gray-600">
+                      Note: You cannot change Budget Strategy on UA-Booster, because Facebook limits
+                      each change within a 2-hour window. You could update in Facebook Ads Manager.
+                    </p>
+                  )}
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-2">
@@ -515,7 +524,7 @@ export const ButtonUpdateCampaign = ({
                   className="space-y-4"
                 >
                   <div className="flex items-start space-x-3">
-                    <RadioGroupItem value="on" id="campaignBudgetOn" />
+                    <RadioGroupItem value="on" id="campaignBudgetOn" disabled={action == "edit"} />
                     <div className="grid gap-1.5">
                       <Label htmlFor="campaignBudgetOn" className="font-semibold">
                         Campaign Budget
@@ -540,7 +549,11 @@ export const ButtonUpdateCampaign = ({
                   </div>
 
                   <div className="flex items-start space-x-3">
-                    <RadioGroupItem value="off" id="campaignBudgetOff" />
+                    <RadioGroupItem
+                      value="off"
+                      id="campaignBudgetOff"
+                      disabled={action == "edit"}
+                    />
                     <div className="grid w-full gap-1.5">
                       <Label htmlFor="campaignBudgetOff" className="font-semibold">
                         Ad set budget{" "}
