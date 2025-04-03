@@ -94,7 +94,7 @@ export const ListCampaigns = () => {
       /* campaigns.sort((a: CampaignConfig, b: CampaignConfig) =>
         a.isActive === b.isActive ? 0 : a.isActive ? -1 : 1
       ); */
-      setCampaigns(campaigns);
+      setCampaigns(campaigns.filter((campaign: CampaignConfig) => campaign.isActive));
       setTotalPages(totalPages);
     };
     fetchCampaigns();

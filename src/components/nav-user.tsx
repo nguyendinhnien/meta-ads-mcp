@@ -49,8 +49,6 @@ const NavUser = memo(() => {
 
   const userInfo = keys.userInfo;
 
-  console.log("userInfo", userInfo);
-
   if (!userInfo) return null;
 
   const handleSignOut = () => {
@@ -115,7 +113,7 @@ const NavUser = memo(() => {
               {userInfo.permission?.admin == 1 && (
                 <DropdownMenuItem onClick={() => handleGoToWorkspaces()}>
                   <BadgeCheck />
-                  Workspaces
+                  Admin Panel
                 </DropdownMenuItem>
               )}
               {/* <DropdownMenuItem>

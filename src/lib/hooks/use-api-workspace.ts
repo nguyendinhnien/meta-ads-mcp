@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import {
   createWorkspaceApi,
   updateWorkspaceApi,
+  assignUserWorkspaceApi,
   getListWorkspacesApi,
   deleteWorkspaceApi,
 } from "@/lib/api";
@@ -15,13 +16,13 @@ export const useApiWorkspace = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [isError, setIsError] = useState(false);
 
-  const createWorkspace = async (workspace: any) => {
+  const createWorkspace = async (payload: any) => {
     setIsLoading(true);
-    const formattedFile = {
-      name: workspace.name,
+    const formatted = {
+      name: payload.name,
     };
     try {
-      const response = await createWorkspaceApi({ workspace: formattedFile });
+      const response = await createWorkspaceApi({ payload: formatted });
       if (response.result != "success") {
         if (response.error) {
           return {
@@ -45,14 +46,46 @@ export const useApiWorkspace = () => {
       setIsLoading(false);
     }
   };
-  const updateWorkspace = async (workspace: any) => {
+  const updateWorkspace = async (payload: any) => {
     setIsLoading(true);
     const formatted = {
-      workspace_code: workspace.workspaceCode,
-      name: workspace.name,
+      workspace_code: payload.workspaceCode,
+      ...(payload.name ? { name: payload.name } : {}),
+      ...(payload.isActive != undefined ? { is_active: payload.isActive } : {}),
     };
     try {
-      const response = await updateWorkspaceApi({ workspace: formatted });
+      const response = await updateWorkspaceApi({ payload: formatted });
+      if (response.result != "success") {
+        if (response.error) {
+          return {
+            error: response.error.description,
+          };
+        }
+        throw new Error(response.errorMessage);
+      }
+      return {
+        result: response.result,
+      };
+    } catch (error) {
+      setIsError(true);
+      console.error("Error fetch:", error);
+      // toast.error("Failed to create workspace");
+      return {
+        result: "error",
+        message: error,
+      };
+    } finally {
+      setIsLoading(false);
+    }
+  };
+  const assignUserWorkspace = async (payload: any) => {
+    setIsLoading(true);
+    const formatted = {
+      workspace_code: payload.workspaceCode,
+      user_code: payload.userCode,
+    };
+    try {
+      const response = await assignUserWorkspaceApi({ payload: formatted });
       if (response.result != "success") {
         if (response.error) {
           return {
@@ -89,7 +122,7 @@ export const useApiWorkspace = () => {
       access_token: accessToken,
     };
     try {
-      const response = await updateWorkspaceApi({ workspace: formatted });
+      const response = await updateWorkspaceApi({ payload: formatted });
       if (response.result != "success") {
         if (response.error) {
           return {
@@ -183,6 +216,7 @@ export const useApiWorkspace = () => {
     isError,
     createWorkspace,
     updateWorkspace,
+    assignUserWorkspace,
     deleteWorkspace,
     updateAccessTokenWorkspace,
     getListWorkspaces,

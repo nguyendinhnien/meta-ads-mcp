@@ -1,10 +1,5 @@
 "use client";
 
-import { ChevronsUpDown } from "lucide-react";
-import { useState, useEffect } from "react";
-import Image from "next/image";
-import * as React from "react";
-
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -22,8 +17,13 @@ import {
 import { useApiWorkspace } from "@/lib/hooks/use-api-workspace";
 import { useKeys } from "@/providers/keys-provider";
 import { useSearchParams } from "next/navigation";
+import { ChevronsUpDown } from "lucide-react";
 import { WorkspaceConfig } from "@/lib/types";
 import { useRouter } from "next/navigation";
+import { useState, useEffect } from "react";
+import Image from "next/image";
+import * as React from "react";
+import Link from "next/link";
 
 const TeamSwitcher = () => {
   const router = useRouter();
@@ -40,7 +40,9 @@ const TeamSwitcher = () => {
   useEffect(() => {
     const fetchList = async () => {
       const responseData = await getListWorkspaces({});
-      const listWorkspace = responseData?.workspaces ?? [];
+      const listWorkspace = responseData?.workspaces
+        ? responseData?.workspaces.filter((workspace: WorkspaceConfig) => workspace.isActive)
+        : [];
 
       // sort workspace with name
       listWorkspace.sort((a: WorkspaceConfig, b: WorkspaceConfig) =>
@@ -52,6 +54,10 @@ const TeamSwitcher = () => {
         const firstWorkspace = listWorkspace[0];
         if (firstWorkspace) {
           setActiveWorkspace(firstWorkspace);
+          setKeys((prevKeys) => ({
+            ...prevKeys,
+            workspace: firstWorkspace,
+          }));
           const url = new URL(window.location.href);
           url.searchParams.set("workspaceCode", firstWorkspace.workspaceCode);
           window.history.pushState({}, "", url.toString());
@@ -62,6 +68,10 @@ const TeamSwitcher = () => {
         );
         if (firstWorkspace) {
           setActiveWorkspace(firstWorkspace);
+          setKeys((prevKeys) => ({
+            ...prevKeys,
+            workspace: firstWorkspace,
+          }));
         }
       }
     };

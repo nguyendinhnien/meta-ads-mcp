@@ -36,7 +36,7 @@ const formSchema = z.object({
   }),
 });
 
-export const ConfigurationForm = ({}: {}) => {
+export const ConfigurationForm = () => {
   const { keys } = useKeys();
   const { updateWorkspace, updateAccessTokenWorkspace } = useApiWorkspace();
 

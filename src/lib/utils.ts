@@ -30,14 +30,18 @@ export const generateBaseOptimizerUrl = () => {
 };
 
 export const formatUser = (data: any) => {
-  if (!data.userCode) {
+  /* if (!data.userCode) {
     return null;
-  }
+  } */
   let obj = {
-    userCode: data.userCode,
+    userCode: data.user_code ? data.user_code : data.userCode,
     username: data.username,
-    fullName: data.fullName,
+    fullName: data.full_name ? data.full_name : data.fullName,
+    firstName: data.first_name ? data.first_name : data.firstName,
+    lastName: data.last_name ? data.last_name : data.lastName,
     avatar: data.avatar,
+    isActive: data.active,
+    email: data.email,
   };
 
   obj = {
@@ -45,6 +49,9 @@ export const formatUser = (data: any) => {
     ...(data.permission && { permission: data.permission ?? {} }),
     ...(data.manageAdAccounts && {
       manageAdAccounts: data.manageAdAccounts ?? [],
+    }),
+    ...(data.manage_ad_accounts && {
+      manageAdAccounts: data.manage_ad_accounts ?? [],
     }),
   };
 
@@ -100,7 +107,6 @@ export const formatCampaign = (data: any) => {
     campaignPlatformId: data.campaign_platform_id,
     campaignName: data.campaign_name,
     delivery: data.delivery,
-    bidStrategy: data.bid_strategy,
     budget: data.budget,
     reach: data.reach,
     budgetRemain: data.budget_remain,
@@ -111,6 +117,9 @@ export const formatCampaign = (data: any) => {
     dataJson: data.data_json,
     adAccountId: data.ad_account_id,
     adAccount: formatAdAccount(data.ad_account),
+    // Campaign Budget
+    bidStrategy: data.bid_strategy,
+    dailyBudget: data.daily_budget,
   };
 
   return obj as CampaignConfig;
@@ -226,13 +235,23 @@ export const formatWorkspace = (data: any) => {
   const obj = {
     workspaceCode: data.workspace_code,
     totalMembers: data.total_members,
+    members: data.members.map((member: any) => formatMember(member)),
     name: data.name,
     createdAt: data.created_at,
     updatedAt: data.updated_at,
     manageAdAccounts: data.manage_ad_accounts,
+    isActive: data.is_active == 1,
   };
 
   return obj as WorkspaceConfig;
+};
+const formatMember = (data: any) => {
+  const obj = {
+    userCode: data.user_code,
+    role: data.role,
+    username: data.username,
+  };
+  return obj;
 };
 
 export async function collectLog({
@@ -313,7 +332,8 @@ export const formatDateTime = (dateTime: string) => {
   const date = new Date(dateTime);
 
   // Giờ server là +7 nên cần trừ đi offset để lấy giờ đúng
-  const offset = new Date().getTimezoneOffset(); // Default giờ server là giờ VN
+  // const offset = new Date().getTimezoneOffset(); // Default giờ server là giờ VN
+  const offset = 0; // Giờ server đã set về UTC
   date.setHours(date.getHours() - offset / 60);
 
   // Options for date formatting
@@ -410,6 +430,14 @@ export const parseCampaignFacebook = (
     pageInfo,
     country: firstCountry,
     ...(overwriteCampaign.id && { id: overwriteCampaign.id }),
+    ...(fbCampaign.daily_budget && {
+      daily_budget: fbCampaign.daily_budget,
+    }),
+    ...(fbCampaign.bid_strategy && {
+      bid_strategy: fbCampaign.bid_strategy,
+    }),
+    ...(overwriteCampaign.daily_budget && { daily_budget: overwriteCampaign.daily_budget }),
+    ...(overwriteCampaign.bid_strategy && { bid_strategy: overwriteCampaign.bid_strategy }),
     zps_action: overwriteCampaign.zps_action,
   };
 
@@ -433,8 +461,8 @@ export const convertCampaignToFacebookPayload = (campaign: any): any => {
   const payload = {
     name: campaign.name,
     objective: campaign.objective,
-    // status: campaign.status,
-    status: "PAUSED",
+    status: campaign.status, // ACTIVE, PAUSED, DELETED, ARCHIVED
+    // status: "PAUSED",
     special_ad_categories: campaign.special_ad_categories,
     is_skadnetwork_attribution: campaign.storeAppInfo.platform === "iOS",
     ...(campaign.storeAppInfo.platform === "iOS" && {
@@ -654,6 +682,9 @@ export const joinNameCampaign = (objName: any, type: number) => {
 
   if (type === 2) {
     return name2;
+  }
+  if (type === 3) {
+    return name + name2;
   }
   const name3 = "|" + objName.note;
   return name + name2 + name3;

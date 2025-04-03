@@ -223,6 +223,7 @@ export const GalleryAsset = ({
       return asset
         ? {
             ...item,
+            assetName: asset.assetName,
             creativeAction: asset.creativeAction,
             creativeTitles: asset.creativeTitles,
             creativeBodies: asset.creativeBodies,
