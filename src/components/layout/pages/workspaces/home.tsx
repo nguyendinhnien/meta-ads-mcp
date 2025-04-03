@@ -32,7 +32,7 @@ function MainComponent() {
 
   const fetchList = useCallback(async () => {
     const fetchTags = async () => {
-      const responseData = await getUsers({});
+      const responseData = await getUsers({ active: 1 });
       /* if (responseData.result !== "success") {
         toast.error("Failed to get users");
       } else {

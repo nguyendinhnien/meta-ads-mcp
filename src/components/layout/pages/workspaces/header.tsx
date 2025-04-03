@@ -77,9 +77,7 @@ export const Header = ({ triggerRefresh }: { triggerRefresh: () => void }) => {
             <Breadcrumb>
               <BreadcrumbList>
                 <BreadcrumbItem className="hiddenX md:blockX">
-                  <BreadcrumbLink href={`/fb/campaigns/?workspaceCode=${workspaceCode}`}>
-                    Administrator
-                  </BreadcrumbLink>
+                  <BreadcrumbLink href={`/admin/workspaces`}>Administrator</BreadcrumbLink>
                 </BreadcrumbItem>
                 <BreadcrumbSeparator className="hiddenX md:blockX" />
                 <BreadcrumbItem>
