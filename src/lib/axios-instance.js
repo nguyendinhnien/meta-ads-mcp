@@ -1,5 +1,5 @@
 // https://medium.com/@iamshahrukhkhan07/how-to-create-http-middleware-with-axios-in-react-next-js-70966ddf7865
-import axios from 'axios';
+import axios from "axios";
 
 const axiosInstance = axios.create({
   // baseURL: process.env.NEXT_PUBLIC_BASE_API_URL,
@@ -10,21 +10,22 @@ axiosInstance.interceptors.request.use(
   (config) => {
     // const accessToken = localStorage.getItem("web_accessToken");
     // Get accessToken from cookie
-    const accessToken = document.cookie.replace(/(?:(?:^|.*;\s*)the_creator_access_token\s*\=\s*([^;]*).*$)|^.*$/, "$1");
+    const accessToken = document.cookie.replace(
+      /(?:(?:^|.*;\s*)the_creator_access_token\s*\=\s*([^;]*).*$)|^.*$/,
+      "$1",
+    );
 
-
-    if (accessToken && accessToken!='undefined') {
-      config.headers['Authorization'] = `${accessToken}`;
+    if (accessToken && accessToken != "undefined") {
+      config.headers["Authorization"] = `Bearer ${accessToken}`;
     }
-    config.headers['Cache-Control'] = 'no-cache';
-    config.headers['Pragma'] = 'no-cache';
-    config.headers['Expires'] = '0';
+    config.headers["Cache-Control"] = "no-cache";
+    config.headers["Pragma"] = "no-cache";
+    config.headers["Expires"] = "0";
     // config.headers['Content-Type'] = 'application/json';
     return config;
   },
-  (error) => Promise.reject(error)
+  (error) => Promise.reject(error),
 );
-
 
 axiosInstance.interceptors.response.use(
   (response) => response,
@@ -43,6 +44,6 @@ axiosInstance.interceptors.response.use(
       } */
     }
     return Promise.reject(error);
-  }
+  },
 );
 export default axiosInstance;
