@@ -155,7 +155,15 @@ export default function SelectCampaignModal({
 
   return (
     <Sheet open={isOpen} onOpenChange={onClose}>
-      <SheetContent side="bottom" className="h-screen w-screen p-0 gap-0 max-h-screen" style={{height: '100vh'}}>
+      <SheetContent 
+        side="bottom" 
+        className="h-screen w-screen p-0 gap-0 max-h-screen" 
+        style={{height: '100vh'}}
+        aria-describedby="campaign-selection-description"
+      >
+        <div id="campaign-selection-description" className="sr-only">
+          Modal for selecting campaigns to associate with the rule {ruleName}
+        </div>
         <div className="h-full flex flex-col">
           <div className="border-b bg-card">
             <div className="flex justify-between items-center px-8 py-6">

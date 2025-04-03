@@ -27,7 +27,7 @@ export const useApiRule = () => {
   };
 
   const updateRuleStatus = async (ruleId: string, enabled: boolean): Promise<Rule> => {
-    const response = await axiosInstance.patch(`${generateBaseOptimizerUrl()}/rules/${ruleId}/status`, { enabled });
+    const response = await axiosInstance.post(`${generateBaseOptimizerUrl()}/rules/${ruleId}`, { enabled });
     return response.data;
   };
 
