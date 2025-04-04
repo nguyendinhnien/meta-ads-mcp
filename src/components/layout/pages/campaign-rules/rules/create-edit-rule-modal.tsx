@@ -293,15 +293,16 @@ export default function CreateEditRuleModal({
                 {formData.actions[0].type === 'budget_update' && (
                   <div className="grid grid-cols-2 gap-4">
                     <div>
-                      <Label>Budget Change (%)</Label>
+                      <Label>Budget Change</Label>
                       <Input
                         type="number"
-                        value={formData.actions[0].value * 100}
+                        step="any"
+                        value={formData.actions[0].value}
                         onChange={e => setFormData(prev => ({
                           ...prev,
                           actions: [{
                             ...prev.actions[0],
-                            value: Number(e.target.value) / 100
+                            value: Number(e.target.value)
                           }]
                         }))}
                         placeholder="Enter percentage"
@@ -309,13 +310,14 @@ export default function CreateEditRuleModal({
                       />
                     </div>
                     <div>
-                      <Label>Maximum Change (%)</Label>
+                      <Label>Maximum Change</Label>
                       <Input
                         type="number"
-                        value={formData.max_change * 100}
+                        step="any"
+                        value={formData.max_change}
                         onChange={e => setFormData(prev => ({
                           ...prev,
-                          max_change: Number(e.target.value) / 100
+                          max_change: Number(e.target.value)
                         }))}
                         placeholder="Enter maximum percentage"
                         className="mt-1"

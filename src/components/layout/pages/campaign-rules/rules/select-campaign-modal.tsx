@@ -4,7 +4,9 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
+import { Combobox, ComboboxOptions, ComboboxInput, ComboboxOption, ComboboxButton } from "@headlessui/react";
 import { useApiRule } from "@/lib/hooks/use-api-rule";
+import { SelectCampaignConst } from "@/constants/rules-constants";
 import {
   Table,
   TableBody,
@@ -23,6 +25,7 @@ import {
 } from "@/components/ui/pagination";
 import { Campaign, PaginatedResponse, RuleCampaign } from "@/lib/types-rule";
 import { set } from "date-fns";
+import { platform } from "os";
 
 interface SelectCampaignModalProps {
   isOpen: boolean;
@@ -33,33 +36,33 @@ interface SelectCampaignModalProps {
   ruleId: string;
 }
 
-export default function SelectCampaignModal({ 
-  isOpen, 
-  onClose, 
-  onSelect, 
-  initialSelectedCampaigns, 
-  ruleName, 
-  ruleId 
+export default function SelectCampaignModal({
+  isOpen,
+  onClose,
+  onSelect,
+  initialSelectedCampaigns,
+  ruleName,
+  ruleId
 }: SelectCampaignModalProps) {
-  const { 
-    getCampaigns, 
-    getRuleCampaigns 
+  const {
+    getCampaigns,
+    getRuleCampaigns
   } = useApiRule();
-  
+
   const [selectedCampaigns, setSelectedCampaigns] = useState<Campaign[]>([]);
   const [currentPage, setCurrentPage] = useState(1);
   const [isLoading, setIsLoading] = useState(false);
   const [existingRuleCampaigns, setExistingRuleCampaigns] = useState<RuleCampaign[]>([]);
-  const [data, setData] = useState<PaginatedResponse<Campaign>>({ 
-    items: [], 
-    metadata: { 
-      page: 1, 
-      page_size: 20, 
-      total: 0, 
-      pages: 0, 
-      has_next: false, 
-      has_prev: false 
-    } 
+  const [data, setData] = useState<PaginatedResponse<Campaign>>({
+    items: [],
+    metadata: {
+      page: 1,
+      page_size: 20,
+      total: 0,
+      pages: 0,
+      has_next: false,
+      has_prev: false
+    }
   });
 
   const initialFilters = {
@@ -91,7 +94,7 @@ export default function SelectCampaignModal({
     } finally {
       setIsLoading(false);
     }
-  }, [currentPage, filters, isOpen]);
+  }, [currentPage, isOpen, filters]);
 
   const fetchRuleCampaigns = useCallback(async () => {
     if (!isOpen) return;
@@ -114,7 +117,7 @@ export default function SelectCampaignModal({
         console.error("Error loading initial data:", error);
       }
     }
-    
+
     loadInitialData();
   }, [isOpen]);
 
@@ -127,7 +130,7 @@ export default function SelectCampaignModal({
     if (isOpen && currentPage >= 1) {
       fetchCampaigns();
     }
-  }, [currentPage, filters, isOpen]);
+  }, [currentPage, isOpen, fetchCampaigns]);
 
   useEffect(() => {
     if (isOpen) {
@@ -136,9 +139,7 @@ export default function SelectCampaignModal({
       } else if (existingRuleCampaigns.length > 0) {
         const existingCampaignIds = existingRuleCampaigns.map(rc => rc.campaign_id);
         const existingCampaigns = data.items.filter(c => existingCampaignIds.includes(c.id));
-        setSelectedCampaigns(existingCampaigns);
-      } else {
-        setSelectedCampaigns([]);
+        setSelectedCampaigns(prev => [...prev, ...existingCampaigns.filter(c => !prev.some(sc => sc.id === c.id))]);
       }
     }
   }, [isOpen, initialSelectedCampaigns, existingRuleCampaigns, data.items]);
@@ -153,12 +154,32 @@ export default function SelectCampaignModal({
     });
   };
 
+  const handleSelectAllPage = () => {
+    const currentPageCampaigns = data.items;
+    const areAllSelected = currentPageCampaigns.every(c => selectedCampaigns.some(sc => sc.id === c.id));
+
+    if (areAllSelected) {
+      setSelectedCampaigns(prev => prev.filter(c => !currentPageCampaigns.some(cc => cc.id === c.id)));
+    } else {
+      setSelectedCampaigns(prev => [...prev, ...currentPageCampaigns.filter(c => !prev.some(sc => sc.id === c.id))]);
+    }
+  };
+
+  const handleClose = () => {
+    setSelectedCampaigns([]);
+    setExistingRuleCampaigns([]);
+    setCurrentPage(1);
+    setFilters(initialFilters);
+    setSearchValue("");
+    onClose();
+  };
+
   return (
-    <Sheet open={isOpen} onOpenChange={onClose}>
-      <SheetContent 
-        side="bottom" 
-        className="h-screen w-screen p-0 gap-0 max-h-screen" 
-        style={{height: '100vh'}}
+    <Sheet open={isOpen} onOpenChange={handleClose}>
+      <SheetContent
+        side="bottom"
+        className="h-screen w-screen p-0 gap-0 max-h-screen"
+        style={{ height: '100vh' }}
         aria-describedby="campaign-selection-description"
       >
         <div id="campaign-selection-description" className="sr-only">
@@ -169,17 +190,17 @@ export default function SelectCampaignModal({
             <div className="flex justify-between items-center px-8 py-6">
               <SheetTitle className="text-xl font-bold">Select Campaigns of Rule: {ruleName}</SheetTitle>
               <div className="flex gap-2">
-                <Button variant="outline" onClick={onClose}>Cancel</Button>
+                <Button variant="outline" onClick={handleClose}>Cancel</Button>
                 <Button onClick={() => {
                   const existingCampaignIds = existingRuleCampaigns.map(rc => rc.campaign_id);
                   const selectedCampaignIds = selectedCampaigns.map(c => c.id);
-                  
+
                   // Find campaigns to add (in selected but not in existing)
                   const addCampaigns = selectedCampaignIds.filter(id => !existingCampaignIds.includes(id));
-                  
+
                   // Find campaigns to remove (in existing but not in selected)
                   const removeCampaigns = existingCampaignIds.filter(id => !selectedCampaignIds.includes(id));
-                  
+
                   onSelect({
                     addCampaigns,
                     removeCampaigns
@@ -190,7 +211,7 @@ export default function SelectCampaignModal({
               </div>
             </div>
           </div>
-          
+
           <div className="flex flex-1 overflow-hidden">
             <div className="w-[300px] border-r px-8 py-6 space-y-6 overflow-y-auto bg-card">
               <div className="space-y-2">
@@ -220,39 +241,71 @@ export default function SelectCampaignModal({
                     <SelectValue placeholder="Select Platform" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="facebook">Facebook</SelectItem>
-                    <SelectItem value="google">Google</SelectItem>
-                    <SelectItem value="tiktok">TikTok</SelectItem>
+                    {SelectCampaignConst.platforms.map(platform => (
+                      <SelectItem key={platform} value={platform}>
+                        {platform}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>
 
               <div className="space-y-2">
-                <label className="text-sm font-medium">Campaign Type</label>
+                <label className="text-sm font-medium">Type</label>
                 <Select value={filters.campaign_type} onValueChange={(value) => setFilters(prev => ({ ...prev, campaign_type: value }))}>
                   <SelectTrigger>
-                    <SelectValue placeholder="Select Campaign Type" />
+                    <SelectValue placeholder="Select Type" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="awareness">Awareness</SelectItem>
-                    <SelectItem value="consideration">Consideration</SelectItem>
-                    <SelectItem value="conversion">Conversion</SelectItem>
+                    {SelectCampaignConst.campaignType.map(type => (
+                      <SelectItem key={type} value={type}>
+                        {type}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>
 
               <div className="space-y-2">
                 <label className="text-sm font-medium">Country</label>
-                <Select value={filters.country_code} onValueChange={(value) => setFilters(prev => ({ ...prev, country_code: value }))}>
+                {/* <Select value={filters.country_code} onValueChange={(value) => setFilters(prev => ({ ...prev, country_code: value }))}>
                   <SelectTrigger>
                     <SelectValue placeholder="Select Country" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="US">United States</SelectItem>
-                    <SelectItem value="UK">United Kingdom</SelectItem>
-                    <SelectItem value="CA">Canada</SelectItem>
+                    {countries.map(country => (
+                      <SelectItem key={country} value={country}>
+                        {country}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
-                </Select>
+                </Select> */}
+                <Combobox value={filters.country_code} onChange={(value) => setFilters(prev => ({ ...prev, country_code: value ? value : "" }))}>
+                  {/* Combobox Trigger */}
+                  <div className="relative">
+                    {/* Input Field for typing & selection */}
+                    <ComboboxInput
+                      as={Input}
+                      className="w-full"
+                      placeholder="Select or type a country"
+                    />
+                    <ComboboxButton className="absolute inset-0 w-full h-full" />
+                    {/* Dropdown List */}
+                    {SelectCampaignConst.countries.length > 0 && (
+                      <ComboboxOptions className="absolute w-full bg-white border rounded-md mt-1 shadow-md z-10">
+                        {SelectCampaignConst.countries.map((country) => (
+                          <ComboboxOption
+                            key={country}
+                            value={country}
+                            className="px-4 py-2 cursor-pointer hover:bg-gray-100"
+                          >
+                            {country}
+                          </ComboboxOption>
+                        ))}
+                      </ComboboxOptions>
+                    )}
+                  </div>
+                </Combobox>
               </div>
 
               <div className="space-y-4">
@@ -310,7 +363,15 @@ export default function SelectCampaignModal({
                       <TableHead>Country</TableHead>
                       <TableHead>Status</TableHead>
                       <TableHead>Created At</TableHead>
-                      <TableHead></TableHead>
+                      <TableHead>
+                        <div className="flex items-center gap-2">
+                          <Checkbox
+                            checked={data.items.every(c => selectedCampaigns.some(sc => sc.id === c.id))}
+                            onCheckedChange={() => handleSelectAllPage()}
+                          />
+                          <span>Select All</span>
+                        </div>
+                      </TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -350,7 +411,7 @@ export default function SelectCampaignModal({
                     <PaginationContent>
                       {currentPage > 1 && (
                         <PaginationItem>
-                          <PaginationPrevious 
+                          <PaginationPrevious
                             onClick={() => setCurrentPage(prev => prev - 1)}
                           />
                         </PaginationItem>
@@ -368,7 +429,7 @@ export default function SelectCampaignModal({
                         ))}
                       {currentPage < data.metadata.pages && (
                         <PaginationItem>
-                          <PaginationNext 
+                          <PaginationNext
                             onClick={() => setCurrentPage(prev => prev + 1)}
                           />
                         </PaginationItem>
