@@ -96,7 +96,7 @@ export default function CreateEditRuleModal({
   const updateCondition = (index: number, field: keyof RuleCondition, value: string | number) => {
     setFormData(prev => ({
       ...prev,
-      conditions: prev.conditions.map((condition, i) => 
+      conditions: prev.conditions.map((condition, i) =>
         i === index ? { ...condition, [field]: value } : condition
       )
     }));
@@ -110,7 +110,7 @@ export default function CreateEditRuleModal({
     setIsSubmitting(true);
     setError(null);
     try {
-      const newRule = mode === 'edit' && initialData 
+      const newRule = mode === 'edit' && initialData
         ? await updateRule(initialData.id, formData)
         : await createRule(formData);
       onSuccess(newRule);
@@ -124,12 +124,15 @@ export default function CreateEditRuleModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-[1400px] max-h-[90vh] overflow-y-auto bg-white dark:bg-gray-950">
+      <DialogContent
+        className="w-full max-w-[1400px] sm:max-w-[1400px] max-h-[90vh] overflow-y-auto bg-white dark:bg-gray-950"
+        style={{ margin: 'auto' }}
+      >
         <DialogHeader>
           <DialogTitle className="text-2xl font-semibold text-gray-900 dark:text-white">
             {mode === 'edit' ? `Edit Rule: ${initialData?.name}` :
-             mode === 'clone' ? `Clone Rule: ${initialData?.name}` :
-             "Create Rule"}
+              mode === 'clone' ? `Clone Rule: ${initialData?.name}` :
+                "Create Rule"}
           </DialogTitle>
         </DialogHeader>
 
@@ -139,42 +142,42 @@ export default function CreateEditRuleModal({
               <CardTitle>Basic Information</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-            <div>
-              <Label className="text-sm font-semibold">Rule Name</Label>
-              <Input
-                value={formData.name}
-                onChange={e => setFormData(prev => ({ ...prev, name: e.target.value }))}
-                placeholder="Enter rule name"
-                className="mt-1"
-              />
-            </div>
+              <div>
+                <Label className="text-sm font-semibold">Rule Name</Label>
+                <Input
+                  value={formData.name}
+                  onChange={e => setFormData(prev => ({ ...prev, name: e.target.value }))}
+                  placeholder="Enter rule name"
+                  className="mt-1"
+                />
+              </div>
 
-            <div>
-              <Label className="text-sm font-semibold">Description</Label>
-              <Input
-                value={formData.description}
-                onChange={e => setFormData(prev => ({ ...prev, description: e.target.value }))}
-                placeholder="Enter description"
-                className="mt-1"
-              />
-            </div>
+              <div>
+                <Label className="text-sm font-semibold">Description</Label>
+                <Input
+                  value={formData.description}
+                  onChange={e => setFormData(prev => ({ ...prev, description: e.target.value }))}
+                  placeholder="Enter description"
+                  className="mt-1"
+                />
+              </div>
             </CardContent>
           </Card>
 
           <Card>
             <CardHeader>
               <div className="flex items-center justify-between">
-              <Label className="text-sm font-semibold">Conditions</Label>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={handleAddCondition}
-                className="flex items-center gap-1"
-              >
-                <Plus className="h-4 w-4" />
-                Add Condition
-              </Button>
+                <Label className="text-sm font-semibold">Conditions</Label>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={handleAddCondition}
+                  className="flex items-center gap-1"
+                >
+                  <Plus className="h-4 w-4" />
+                  Add Condition
+                </Button>
               </div>
             </CardHeader>
             <CardContent className="space-y-4">
@@ -241,86 +244,86 @@ export default function CreateEditRuleModal({
               <CardTitle>Action Settings</CardTitle>
             </CardHeader>
             <CardContent>
-            <div className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <Label>Target</Label>
-                  <Select
-                    value={formData.actions[0].target}
-                    onValueChange={value => setFormData(prev => ({
-                      ...prev,
-                      actions: [{
-                        ...prev.actions[0],
-                        target: value as 'campaign' | 'ad_set'
-                      }]
-                    }))}
-                  >
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select target" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="campaign">Campaign</SelectItem>
-                      <SelectItem value="ad_set">Ad Set</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div>
-                  <Label>Action Type</Label>
-                  <Select
-                    value={formData.actions[0].type}
-                    onValueChange={value => setFormData(prev => ({
-                      ...prev,
-                      actions: [{
-                        ...prev.actions[0],
-                        type: value as 'budget_update' | 'off_budget'
-                      }]
-                    }))}
-                  >
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select type" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="budget_update">Budget Update</SelectItem>
-                      <SelectItem value="off_budget">Off Budget</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-
-              {formData.actions[0].type === 'budget_update' && (
+              <div className="space-y-4">
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <Label>Budget Change (%)</Label>
-                    <Input
-                      type="number"
-                      value={formData.actions[0].value * 100}
-                      onChange={e => setFormData(prev => ({
+                    <Label>Target</Label>
+                    <Select
+                      value={formData.actions[0].target}
+                      onValueChange={value => setFormData(prev => ({
                         ...prev,
                         actions: [{
                           ...prev.actions[0],
-                          value: Number(e.target.value) / 100
+                          target: value as 'campaign' | 'ad_set'
                         }]
                       }))}
-                      placeholder="Enter percentage"
-                      className="mt-1"
-                    />
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select target" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="campaign">Campaign</SelectItem>
+                        <SelectItem value="ad_set">Ad Set</SelectItem>
+                      </SelectContent>
+                    </Select>
                   </div>
                   <div>
-                    <Label>Maximum Change (%)</Label>
-                    <Input
-                      type="number"
-                      value={formData.max_change * 100}
-                      onChange={e => setFormData(prev => ({
+                    <Label>Action Type</Label>
+                    <Select
+                      value={formData.actions[0].type}
+                      onValueChange={value => setFormData(prev => ({
                         ...prev,
-                        max_change: Number(e.target.value) / 100
+                        actions: [{
+                          ...prev.actions[0],
+                          type: value as 'budget_update' | 'off_budget'
+                        }]
                       }))}
-                      placeholder="Enter maximum percentage"
-                      className="mt-1"
-                    />
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select type" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="budget_update">Budget Update</SelectItem>
+                        <SelectItem value="off_budget">Off Budget</SelectItem>
+                      </SelectContent>
+                    </Select>
                   </div>
                 </div>
-              )}
-            </div>
+
+                {formData.actions[0].type === 'budget_update' && (
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <Label>Budget Change (%)</Label>
+                      <Input
+                        type="number"
+                        value={formData.actions[0].value * 100}
+                        onChange={e => setFormData(prev => ({
+                          ...prev,
+                          actions: [{
+                            ...prev.actions[0],
+                            value: Number(e.target.value) / 100
+                          }]
+                        }))}
+                        placeholder="Enter percentage"
+                        className="mt-1"
+                      />
+                    </div>
+                    <div>
+                      <Label>Maximum Change (%)</Label>
+                      <Input
+                        type="number"
+                        value={formData.max_change * 100}
+                        onChange={e => setFormData(prev => ({
+                          ...prev,
+                          max_change: Number(e.target.value) / 100
+                        }))}
+                        placeholder="Enter maximum percentage"
+                        className="mt-1"
+                      />
+                    </div>
+                  </div>
+                )}
+              </div>
 
             </CardContent>
           </Card>
@@ -348,7 +351,7 @@ export default function CreateEditRuleModal({
                 <Checkbox
                   id="approval"
                   checked={formData.requires_approval}
-                  onCheckedChange={(checked) => 
+                  onCheckedChange={(checked) =>
                     setFormData(prev => ({ ...prev, requires_approval: checked as boolean }))
                   }
                 />
@@ -360,7 +363,7 @@ export default function CreateEditRuleModal({
                   <Checkbox
                     id="enabled"
                     checked={formData.enabled}
-                    onCheckedChange={(checked) => 
+                    onCheckedChange={(checked) =>
                       setFormData(prev => ({ ...prev, enabled: checked as boolean }))
                     }
                   />
@@ -379,15 +382,15 @@ export default function CreateEditRuleModal({
 
         <div className="flex justify-end gap-2 mt-8 pt-4 border-t">
           <Button variant="outline" onClick={onClose}>Cancel</Button>
-          <Button 
-            onClick={handleSubmit} 
+          <Button
+            onClick={handleSubmit}
             className="bg-blue-600 hover:bg-blue-700 text-white"
             disabled={isSubmitting}
           >
-            {isSubmitting ? "Saving..." : 
-             mode === 'edit' ? "Update Rule" : 
-             mode === 'clone' ? "Clone Rule" : 
-             "Create Rule"}
+            {isSubmitting ? "Saving..." :
+              mode === 'edit' ? "Update Rule" :
+                mode === 'clone' ? "Clone Rule" :
+                  "Create Rule"}
           </Button>
         </div>
       </DialogContent>
