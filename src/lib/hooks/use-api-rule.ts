@@ -97,6 +97,11 @@ export const useApiRule = () => {
     page_size?: number;
     sort_by?: string;
     sort_order?: 'asc' | 'desc';
+    start_date?: string;
+    end_date?: string;
+    user?: string;
+    action?: string;
+    rule_name?: string;
   }): Promise<PaginatedResponse<RuleHistory>> => {
     const response = await axiosInstance.get(`${generateBaseOptimizerUrl()}/rules/audit-logs`, { params });
     console.log('Response from getRuleHistories:', response.data);
