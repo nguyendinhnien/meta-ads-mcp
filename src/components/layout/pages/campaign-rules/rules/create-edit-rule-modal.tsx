@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Plus, X } from "lucide-react";
 import { Rule, RuleCreateInput, RuleCondition, RuleAction } from "@/lib/types-rule";
+import { CreateRuleConst } from "@/constants/rules-constants";
 
 interface CreateEditRuleModalProps {
   isOpen: boolean;
@@ -35,8 +36,8 @@ export default function CreateEditRuleModal({
       value: 0
     }],
     actions: [{
-      target: "campaign",
-      type: "budget_update",
+      target: "",
+      type: "",
       value: 0.00
     }],
     requires_approval: true,
@@ -63,21 +64,6 @@ export default function CreateEditRuleModal({
       setFormData(defaultValues);
     }
   }, [initialData, mode]);
-
-  const metrics = [
-    { value: "cpi", label: "Cost per Install (CPI)" },
-    { value: "cpa", label: "Cost per Action (CPA)" },
-    { value: "roas", label: "Return on Ad Spend (ROAS)" },
-    { value: "spend", label: "Ad Spend" }
-  ];
-
-  const operators = [
-    { value: ">", label: "Greater than" },
-    { value: "<", label: "Less than" },
-    { value: ">=", label: "Greater than or equal to" },
-    { value: "<=", label: "Less than or equal to" },
-    { value: "=", label: "Equal to" }
-  ];
 
   const handleAddCondition = () => {
     setFormData(prev => ({
@@ -192,7 +178,7 @@ export default function CreateEditRuleModal({
                         <SelectValue placeholder="Select metric" />
                       </SelectTrigger>
                       <SelectContent>
-                        {metrics.map(metric => (
+                        {CreateRuleConst.metrics.map(metric => (
                           <SelectItem key={metric.value} value={metric.value}>
                             {metric.label}
                           </SelectItem>
@@ -208,7 +194,7 @@ export default function CreateEditRuleModal({
                         <SelectValue placeholder="Select operator" />
                       </SelectTrigger>
                       <SelectContent>
-                        {operators.map(op => (
+                        {CreateRuleConst.operators.map(op => (
                           <SelectItem key={op.value} value={op.value}>
                             {op.label}
                           </SelectItem>
@@ -254,7 +240,7 @@ export default function CreateEditRuleModal({
                         ...prev,
                         actions: [{
                           ...prev.actions[0],
-                          target: value as 'campaign' | 'ad_set'
+                          target: value
                         }]
                       }))}
                     >
@@ -262,8 +248,11 @@ export default function CreateEditRuleModal({
                         <SelectValue placeholder="Select target" />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="campaign">Campaign</SelectItem>
-                        <SelectItem value="ad_set">Ad Set</SelectItem>
+                        {CreateRuleConst.typeTarget.map(target => (
+                          <SelectItem key={target.value} value={target.value}>
+                            {target.label}
+                          </SelectItem>
+                        ))}
                       </SelectContent>
                     </Select>
                   </div>
@@ -275,7 +264,7 @@ export default function CreateEditRuleModal({
                         ...prev,
                         actions: [{
                           ...prev.actions[0],
-                          type: value as 'budget_update' | 'off_budget'
+                          type: value
                         }]
                       }))}
                     >
@@ -283,8 +272,11 @@ export default function CreateEditRuleModal({
                         <SelectValue placeholder="Select type" />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="budget_update">Budget Update</SelectItem>
-                        <SelectItem value="off_budget">Off Budget</SelectItem>
+                        {CreateRuleConst.actionType.map(type => (
+                          <SelectItem key={type.value} value={type.value}>
+                            {type.label}
+                          </SelectItem>
+                        ))}
                       </SelectContent>
                     </Select>
                   </div>

@@ -5,8 +5,8 @@ export interface RuleCondition {
 }
 
 export interface RuleAction {
-  target: 'campaign' | 'ad_set';
-  type: 'budget_update' | 'off_budget';
+  target: string;
+  type: string;
   value: number;
 }
 
