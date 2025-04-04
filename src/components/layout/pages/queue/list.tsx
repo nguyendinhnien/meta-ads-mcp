@@ -29,12 +29,13 @@ import {
   PaginationNext,
   PaginationPrevious,
 } from "@/components/ui/pagination";
+import { Separator } from "@/components/ui/separator";
 import { InfoIcon, ExternalLink } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { useApiQueue } from "@/lib/hooks/use-api-queue";
 import { QueueConfig } from "@/lib/types";
-
 export const ListQueue = () => {
   const { keys } = useKeys();
 
@@ -112,6 +113,7 @@ export const ListQueue = () => {
         from,
         to,
         status,
+        group: 1,
       });
       const listQueue = responseData?.queue ?? [];
       const totalPages = responseData?.totalPages ?? 0;
@@ -159,15 +161,133 @@ export const ListQueue = () => {
     }
   };
 
+  // create a group queue group by groupCode
+  const listQueueGroupTmp = listQueue.reduce((acc: any, queue: QueueConfig) => {
+    if (!acc[queue.groupCode]) {
+      acc[queue.groupCode] = [];
+    }
+    acc[queue.groupCode].push(queue);
+    return acc;
+  }, {});
+  // convert object to array
+  const listQueueGroup = Object.keys(listQueueGroupTmp).map((key) => ({
+    groupCode: key,
+    queues: listQueueGroupTmp[key],
+  }));
+
   return (
-    <div className="bg-muted/30 mx-4 mb-4 flex min-h-[100vh] flex-1 flex-row gap-4 rounded-xl md:min-h-min">
-      <div className="relative w-full rounded-xl bg-white p-4 shadow-md">
+    <div className="mx-4 mb-4 flex min-h-[100vh] flex-1 flex-col gap-4 rounded-xl md:min-h-min">
+      <div className="flex gap-4 rounded-xl p-4 pb-0">
+        <div className="w-[180px] text-right">Created Time</div>
+        <Separator orientation="vertical" />
+        <div className="w-8 text-right">Jobs</div>
+        <Separator orientation="vertical" />
+        <div className="w-[110px] text-center">Status</div>
+        <Separator orientation="vertical" />
+        <div className="max-w-full overflow-hidden text-ellipsis whitespace-nowrap">
+          AdAccountId / Campaign Name
+        </div>
+      </div>
+
+      {listQueueGroup.map((g, index) => (
+        <div key={g.groupCode} className="bg-muted/50 flex flex-col gap-4 rounded-xl p-4 shadow-sm">
+          <Collapsible className="">
+            <CollapsibleTrigger asChild>
+              <div className="flex cursor-pointer flex-row items-center gap-4">
+                <div className="w-[180px] text-right">04:10:07 04/04/2025</div>
+                <Separator orientation="vertical" />
+                <div className="w-8 text-right">23</div>
+                <Separator orientation="vertical" />
+                <div className="w-[110px] text-center">
+                  <Badge className={cn("done" == "done" ? "bg-blue-500" : "bg-red-500")}>
+                    done
+                  </Badge>
+                </div>
+                <Separator orientation="vertical" />
+                <div className="max-w-full overflow-hidden text-ellipsis whitespace-nowrap">
+                  <div className="text-base font-bold">301031781327416</div>
+                  A|116||AND|IN|479|xxx|2025-02-05||BR||Hoang test campaign budget
+                </div>
+              </div>
+            </CollapsibleTrigger>
+            <CollapsibleContent className="px-6">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Action</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead></TableHead>
+                    <TableHead>Updated</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {isError && (
+                    <TableRow>
+                      <TableCell colSpan={4} className="p-10 text-center">
+                        Error fetching data
+                      </TableCell>
+                    </TableRow>
+                  )}
+                  {/* {isLoading && (
+              <TableRow>
+                <TableCell colSpan={4} className="p-10 text-center">
+                  Loading...
+                </TableCell>
+              </TableRow>
+            )} */}
+
+                  {!isLoading && listQueue.length == 0 && (
+                    <TableRow>
+                      <TableCell colSpan={4} className="p-10 text-center">
+                        No data found
+                      </TableCell>
+                    </TableRow>
+                  )}
+
+                  {g.queues.map((queue: QueueConfig) => (
+                    <TableRow key={queue.idQueue}>
+                      {/* <TableCell>{queue.idQueue}</TableCell> */}
+                      <TableCell>
+                        <div className="text-base font-bold">{queue.action}</div>
+                        {queue.action != "create_creative" && queue.facebookPayload?.name}
+                      </TableCell>
+                      <TableCell>
+                        <Badge
+                          className={cn(queue.status == "done" ? "bg-blue-500" : "bg-red-500")}
+                        >
+                          {queue.status}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="flex items-center gap-2">
+                        <Button variant={"ghost"} onClick={handleInfo(queue)}>
+                          <InfoIcon />
+                        </Button>
+                        {queue.status == "done" && (
+                          <Button variant={"ghost"} onClick={handleOpenLink(queue)}>
+                            <ExternalLink />
+                          </Button>
+                        )}
+                      </TableCell>
+                      <TableCell>
+                        {queue.createdTime != queue.updatedTime &&
+                          formatDateTime(queue.updatedTime)}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </CollapsibleContent>
+          </Collapsible>
+        </div>
+      ))}
+
+      <div className="relative w-full rounded-xl p-4 shadow-md">
         {/* Make overlay loading */}
         {/* <div className="absolute top-0 left-0 z-50 w-full h-full bg-white bg-opacity-90">
           <div className="p-10 text-center ">Loading...</div>
         </div> */}
 
-        <Table>
+        {/* <Table>
           <TableHeader>
             <TableRow>
               <TableHead>No.</TableHead>
@@ -187,13 +307,6 @@ export const ListQueue = () => {
                 </TableCell>
               </TableRow>
             )}
-            {/* {isLoading && (
-              <TableRow>
-                <TableCell colSpan={5} className="p-10 text-center">
-                  Loading...
-                </TableCell>
-              </TableRow>
-            )} */}
 
             {!isLoading && listQueue.length == 0 && (
               <TableRow>
@@ -234,6 +347,33 @@ export const ListQueue = () => {
             ))}
             <TableRow>
               <TableCell colSpan={7}>
+                <Pagination>
+                  <PaginationContent>
+                    <PaginationItem>
+                      <PaginationPrevious
+                        className={cn(page == 1 && "disabled")}
+                        href="#"
+                        onClick={(e) => handlePage(e, "prev")}
+                      />
+                    </PaginationItem>
+                    <PaginationItem>
+                      <PaginationNext
+                        className={cn(totalPages <= page && "disabled")}
+                        href="#"
+                        onClick={(e) => handlePage(e, "next")}
+                      />
+                    </PaginationItem>
+                  </PaginationContent>
+                </Pagination>
+              </TableCell>
+            </TableRow>
+          </TableBody>
+        </Table> */}
+
+        <Table>
+          <TableBody>
+            <TableRow>
+              <TableCell>
                 <Pagination>
                   <PaginationContent>
                     <PaginationItem>

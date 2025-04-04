@@ -472,6 +472,7 @@ export const Clone = ({
   const checkValidCampaign = () => {
     let valid = true;
     cloneCampaigns.forEach((campaign) => {
+      const campaignDailyBudget = parseFloat(campaign.daily_budget) / 100 || 0;
       // check in adsets empty ads then invalid
       campaign.adsets.forEach((adset: any) => {
         if (adset.ads.length == 0) {
@@ -497,7 +498,7 @@ export const Clone = ({
       }
 
       // Check budget
-      if (campaign.daily_budget <= 0 || !campaign.daily_budget) {
+      if (campaignDailyBudget <= 0) {
         // Adset budget
         campaign.adsets.forEach((adset: any) => {
           if (adset.daily_budget < 0 || !adset.daily_budget) {
@@ -509,6 +510,12 @@ export const Clone = ({
         if (campaign.adsets.length == 1) {
           valid = false;
           errorMessage = "Ad set budget not available for campaigns with a single ad set";
+        }
+      } else if (campaignDailyBudget > 0) {
+        // Check if campaign budget is greater than 0
+        if (campaign.adsets.length > campaignDailyBudget) {
+          valid = false;
+          errorMessage = `Your campaign budget must be at least US$${campaign.adsets.length}.00 to account for all ad sets in this campaign.`;
         }
       }
     });
@@ -813,6 +820,7 @@ export const Clone = ({
                     handleRemoveAdMain={handleRemoveAdMain}
                     handleUpdateAdMain={handleUpdateAdMain}
                     action={action}
+                    budgetType={camp.daily_budget > 0 ? "campaign" : "adset"}
                   />
                 ))}
               </CardContent>

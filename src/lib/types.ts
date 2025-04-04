@@ -92,6 +92,7 @@ export type CountryConfig = {
 
 export type QueueConfig = {
   idQueue: number;
+  groupCode: string;
   adAccountId: string;
   runByOrder: number;
   status: string;

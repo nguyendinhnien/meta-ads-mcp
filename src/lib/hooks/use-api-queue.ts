@@ -23,6 +23,7 @@ export const useApiQueue = () => {
     from,
     to,
     status,
+    group,
   }: {
     workspaceCode: string;
     adAccountId?: string;
@@ -31,6 +32,7 @@ export const useApiQueue = () => {
     from?: string;
     to?: string;
     status?: string;
+    group: number;
   }) => {
     setIsLoading(true);
     try {
@@ -42,6 +44,7 @@ export const useApiQueue = () => {
         from,
         to,
         status,
+        group,
       });
       if (response.result != "success") {
         toast.error(response.error.description);

@@ -248,6 +248,7 @@ export async function getListQueueByIdApi({
   from,
   to,
   status,
+  group,
 }: {
   workspaceCode: string;
   adAccountId?: string;
@@ -256,6 +257,7 @@ export async function getListQueueByIdApi({
   from?: string;
   to?: string;
   status?: string;
+  group: number;
 }) {
   const url = generateBaseApiUrl() + `/v1/queue/facebook/`;
 
@@ -267,6 +269,7 @@ export async function getListQueueByIdApi({
     from,
     to,
     status,
+    group,
   };
   const query = qs.stringify(fields);
 
@@ -572,6 +575,7 @@ export async function doSyncCampaignApi({
   const fields = {
     ad_id: adAccountId,
     workspace_code: workspaceCode,
+    full: 1,
   };
 
   try {
