@@ -21,6 +21,7 @@ export const useApiCampaign = () => {
   const getListCampaigns = async ({
     workspaceCode,
     adAccountId,
+    gameId,
     page,
     search,
     from,
@@ -29,6 +30,7 @@ export const useApiCampaign = () => {
   }: {
     workspaceCode: string;
     adAccountId: string;
+    gameId?: string;
     page?: number;
     search?: string;
     from?: string;
@@ -40,6 +42,7 @@ export const useApiCampaign = () => {
       const response = await getListCampaignsByIdApi({
         workspaceCode,
         adAccountId,
+        gameId,
         page,
         search,
         from,

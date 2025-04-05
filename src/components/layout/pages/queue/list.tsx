@@ -185,7 +185,7 @@ export const ListQueue = () => {
         <div className="w-[110px] text-center">Status</div>
         <Separator orientation="vertical" />
         <div className="max-w-full overflow-hidden text-ellipsis whitespace-nowrap">
-          AdAccountId / Campaign Name
+          Ad Account / Info
         </div>
       </div>
 
@@ -206,7 +206,7 @@ export const ListQueue = () => {
                 <Separator orientation="vertical" />
                 <div className="max-w-full overflow-hidden text-ellipsis whitespace-nowrap">
                   <div className="text-base font-bold">301031781327416</div>
-                  A|116||AND|IN|479|xxx|2025-02-05||BR||Hoang test campaign budget
+                  Campaigns: 20, adset: 20, ad: 40
                 </div>
               </div>
             </CollapsibleTrigger>

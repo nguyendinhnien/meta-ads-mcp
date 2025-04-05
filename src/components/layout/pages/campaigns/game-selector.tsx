@@ -1,0 +1,96 @@
+"use client";
+
+import { PopoverProps } from "@radix-ui/react-popover";
+import { Check, ChevronsUpDown } from "lucide-react";
+import * as React from "react";
+
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Button } from "@/components/ui/button";
+import { GameConfig } from "@/lib/types";
+import { cn } from "@/lib/utils";
+
+interface GameSelectorProps extends PopoverProps {
+  games?: GameConfig[];
+  handleChangeGame: (gameId: string) => void;
+  defaultGameId: string;
+}
+
+export function GameSelector({
+  games,
+  handleChangeGame,
+  defaultGameId,
+  ...props
+}: GameSelectorProps) {
+  if (!games || games.length === 0) return null;
+
+  const [open, setOpen] = React.useState(false);
+  const [selectedGame, setSelectedGame] = React.useState<GameConfig | undefined>(
+    games.find((account) => account.appNameID === defaultGameId),
+  );
+
+  const handleChangeGameLocal = (game: GameConfig) => () => {
+    handleChangeGame(game.appNameID);
+    setSelectedGame(game);
+    setOpen(false);
+  };
+  const handleClear = () => {
+    handleChangeGame("");
+    setSelectedGame(undefined);
+    setOpen(false);
+  };
+
+  return (
+    <Popover open={open} onOpenChange={setOpen} {...props}>
+      <PopoverTrigger asChild>
+        <Button
+          variant="outline"
+          role="combobox"
+          aria-label="Load a account..."
+          aria-expanded={open}
+          className="flex-1 justify-between md:max-w-[170px] lg:max-w-[300px]"
+        >
+          <span className="w-[170px] truncate">
+            {selectedGame ? `${selectedGame.appNameID} - ${selectedGame.appName}` : "Choose a game"}
+          </span>
+          <ChevronsUpDown className="opacity-50" />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent className="w-[200px] p-0">
+        <Command>
+          <CommandInput placeholder="Search games..." />
+          <CommandList>
+            <CommandEmpty>No games found.</CommandEmpty>
+            <CommandGroup heading="Games">
+              <CommandItem onSelect={handleClear}>
+                All games
+                <Check className={cn("ml-auto", !selectedGame ? "opacity-100" : "opacity-0")} />
+              </CommandItem>
+              {games.map((game) => (
+                <CommandItem key={game.appNameID} onSelect={handleChangeGameLocal(game)}>
+                  {game.appNameID} - {game.appName}
+                  <Check
+                    className={cn(
+                      "ml-auto",
+                      selectedGame?.appNameID === game.appNameID ? "opacity-100" : "opacity-0",
+                    )}
+                  />
+                </CommandItem>
+              ))}
+            </CommandGroup>
+            {/* <CommandGroup className="pt-0">
+              <CommandItem onSelect={() => router.push("/examples")}>More examples</CommandItem>
+            </CommandGroup> */}
+          </CommandList>
+        </Command>
+      </PopoverContent>
+    </Popover>
+  );
+}

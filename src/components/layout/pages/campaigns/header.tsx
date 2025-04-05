@@ -17,6 +17,7 @@ import { useApiCampaign } from "@/lib/hooks/use-api-campaign";
 import { Button } from "@/components/ui/button";
 
 import { AccountSelector } from "./account-selector";
+import { GameSelector } from "./game-selector";
 
 import { DateRange } from "react-day-picker";
 import { addDays, format } from "date-fns";
@@ -45,6 +46,7 @@ export const Header = () => {
 
   const workspaceCode = params.get("workspaceCode") ?? "";
   const adAccountId = params.get("adAccountId") ?? "";
+  const gameId = params.get("gameId") ?? "";
   const search = params.get("search") ?? "";
   const defaultFromDate = addDays(new Date(), -90);
   const from_date = params.get("from") ? new Date(params.get("from")!) : defaultFromDate;
@@ -69,6 +71,12 @@ export const Header = () => {
     // change state address bar
     const url = new URL(window.location.href);
     url.searchParams.set("adAccountId", adAccountId);
+    window.history.pushState({}, "", url.toString());
+  };
+  const handleChangeGame = (gameId: string) => {
+    // change state address bar
+    const url = new URL(window.location.href);
+    url.searchParams.set("gameId", gameId);
     window.history.pushState({}, "", url.toString());
   };
 
@@ -120,6 +128,7 @@ export const Header = () => {
 
   const userInfo = keys.userInfo;
   const workspace = keys.workspace;
+  const games = keys.games;
   const adAccounts = workspace?.manageAdAccounts;
 
   const defaultAdAccountId = adAccounts?.[0].id ?? "";
@@ -174,6 +183,7 @@ export const Header = () => {
           handleChangeAdAccount={handleChangeAdAccount}
           defaultAdAccountId={adAccountId ?? defaultAdAccountId}
         />
+        <GameSelector games={games} handleChangeGame={handleChangeGame} defaultGameId={gameId} />
 
         {/* <Select defaultValue={adAccountId ?? defaultAdAccountId} onValueChange={handleChangeAdAccount}>
           <SelectTrigger className="w-[250px] [&>span]:truncate">

@@ -26,7 +26,7 @@ function MainComponent() {
   // const adAccounts = userInfo?.manageAdAccounts;
   const workspace = keys.workspace;
   const adAccounts = workspace?.manageAdAccounts;
-  console.log(adAccounts);
+  // console.log(adAccounts);
 
   const defaultId = adAccounts?.[0] ? adAccounts?.[0].id : "";
   const adAccountId = params.get("adAccountId") ?? "";

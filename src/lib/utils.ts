@@ -5,6 +5,7 @@ import {
   NameCampaignConfig,
   AppConfig,
   CountryConfig,
+  GameConfig,
   QueueConfig,
   AssetConfig,
   FileAssetConfig,
@@ -92,6 +93,14 @@ export const formatCountry = (data: any) => {
   };
 
   return obj as CountryConfig;
+};
+export const formatGame = (data: any) => {
+  const obj = {
+    appNameID: data.AppNameID,
+    appName: data.AppName,
+  };
+
+  return obj as GameConfig;
 };
 
 export const formatCampaign = (data: any) => {

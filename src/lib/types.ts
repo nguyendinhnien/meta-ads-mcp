@@ -89,6 +89,10 @@ export type CountryConfig = {
   code: string;
   name: string;
 };
+export type GameConfig = {
+  appNameID: string;
+  appName: string;
+};
 
 export type QueueConfig = {
   idQueue: number;

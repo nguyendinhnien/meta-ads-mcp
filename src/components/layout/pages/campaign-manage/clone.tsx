@@ -719,7 +719,7 @@ export const Clone = ({
             camp.daily_budget > 0
               ? `Campaign budget: $${totalBudget}`
               : `Total adset budget: $${totalBudget}`;
-          console.log(camp.status);
+
           return (
             <Card key={`camp-${indx}`} className="relative mb-4">
               <CardHeader className="light:bg-sky-50 flex flex-row items-center justify-between rounded-t-xl pb-0">

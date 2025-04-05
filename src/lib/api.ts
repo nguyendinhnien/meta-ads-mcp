@@ -106,6 +106,7 @@ export async function getGeneralDataApi() {
 export async function getListCampaignsByIdApi({
   workspaceCode,
   adAccountId,
+  gameId,
   page,
   search,
   from,
@@ -114,6 +115,7 @@ export async function getListCampaignsByIdApi({
 }: {
   workspaceCode: string;
   adAccountId: string;
+  gameId?: string;
   page?: number;
   search?: string;
   from?: string;
@@ -125,6 +127,7 @@ export async function getListCampaignsByIdApi({
   const fields = {
     ad_account_id: adAccountId,
     workspace_code: workspaceCode,
+    game_id: gameId,
     page,
     search,
     from,

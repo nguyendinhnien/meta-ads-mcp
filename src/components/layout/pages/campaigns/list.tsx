@@ -43,6 +43,7 @@ export const ListCampaigns = () => {
 
   const workspaceCode = params.get("workspaceCode") ?? "";
   const adAccountId = params.get("adAccountId") ?? "";
+  const gameId = params.get("gameId") ?? "";
   const page = parseInt(params.get("page") ?? "1");
   const search = params.get("search") ?? "";
   const from = params.get("from") ?? "";
@@ -82,6 +83,7 @@ export const ListCampaigns = () => {
       const responseData = await getListCampaigns({
         workspaceCode,
         adAccountId,
+        gameId,
         page,
         search,
         from,
@@ -113,7 +115,7 @@ export const ListCampaigns = () => {
       log_action: "LIST_CAMPAIGN",
       adAccountId,
     });
-  }, [adAccountId, page, search, from, to, workspaceCode]);
+  }, [adAccountId, gameId, page, search, from, to, workspaceCode]);
 
   const handlePage = (e: any, type: string) => {
     e.preventDefault();
