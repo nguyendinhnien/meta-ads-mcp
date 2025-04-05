@@ -172,7 +172,28 @@ export const ListQueue = () => {
   // convert object to array
   const listQueueGroup = Object.keys(listQueueGroupTmp).map((key) => ({
     groupCode: key,
+    createdTime: listQueueGroupTmp[key][0].createdTime,
+    adAccountId: listQueueGroupTmp[key][0].adAccountId,
+    totalJobs: listQueueGroupTmp[key].length,
+    totalCampaigns: listQueueGroupTmp[key].filter((queue: QueueConfig) =>
+      queue.action.includes("campaign"),
+    ).length,
+    totalAdsets: listQueueGroupTmp[key].filter((queue: QueueConfig) =>
+      queue.action.includes("adset"),
+    ).length,
+    totalAds: listQueueGroupTmp[key].filter((queue: QueueConfig) => queue.action.slice(-2) === "ad")
+      .length,
     queues: listQueueGroupTmp[key],
+    status:
+      listQueueGroupTmp[key].filter((queue: QueueConfig) => queue.status === "pending").length > 0
+        ? "pending"
+        : listQueueGroupTmp[key].filter((queue: QueueConfig) => queue.status === "failed").length >
+            0
+          ? "failed"
+          : listQueueGroupTmp[key].filter((queue: QueueConfig) => queue.status === "running")
+                .length > 0
+            ? "running"
+            : "done",
   }));
 
   return (
@@ -190,45 +211,53 @@ export const ListQueue = () => {
       </div>
 
       {listQueueGroup.map((g, index) => (
-        <div key={g.groupCode} className="bg-muted/50 flex flex-col gap-4 rounded-xl p-4 shadow-sm">
+        <div key={g.groupCode} className="bg-muted/50 flex flex-col gap-2 rounded-xl p-2 shadow-sm">
           <Collapsible className="">
             <CollapsibleTrigger asChild>
               <div className="flex cursor-pointer flex-row items-center gap-4">
-                <div className="w-[180px] text-right">04:10:07 04/04/2025</div>
+                <div className="w-[180px] text-right">{formatDateTime(g.createdTime)}</div>
                 <Separator orientation="vertical" />
-                <div className="w-8 text-right">23</div>
+                <div className="w-8 text-right">{g.totalJobs}</div>
                 <Separator orientation="vertical" />
                 <div className="w-[110px] text-center">
-                  <Badge className={cn("done" == "done" ? "bg-blue-500" : "bg-red-500")}>
-                    done
+                  <Badge className={cn(g.status == "done" ? "bg-blue-500" : "bg-red-500")}>
+                    {g.status}
                   </Badge>
                 </div>
                 <Separator orientation="vertical" />
-                <div className="max-w-full overflow-hidden text-ellipsis whitespace-nowrap">
-                  <div className="text-base font-bold">301031781327416</div>
-                  Campaigns: 20, adset: 20, ad: 40
+                {/* <div className="max-w-full overflow-hidden text-ellipsis whitespace-nowrap"> */}
+                <div className="">
+                  <div className="text-base font-bold">{g.adAccountId}</div>
+                  <div className="flex h-5 items-center gap-2">
+                    <div>Campaigns: {g.totalCampaigns}</div>
+                    <Separator orientation="vertical" />
+                    <div>adset: {g.totalAdsets}</div>
+                    <Separator orientation="vertical" />
+                    <div>ad: {g.totalAds}</div>
+                  </div>
                 </div>
               </div>
             </CollapsibleTrigger>
             <CollapsibleContent className="px-6">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Action</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead></TableHead>
-                    <TableHead>Updated</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {isError && (
+              <div className="rounded-lg bg-white p-2">
+                <Table>
+                  <TableHeader>
                     <TableRow>
-                      <TableCell colSpan={4} className="p-10 text-center">
-                        Error fetching data
-                      </TableCell>
+                      <TableHead>Action</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead></TableHead>
+                      <TableHead>Updated</TableHead>
                     </TableRow>
-                  )}
-                  {/* {isLoading && (
+                  </TableHeader>
+                  <TableBody>
+                    {isError && (
+                      <TableRow>
+                        <TableCell colSpan={4} className="p-10 text-center">
+                          Error fetching data
+                        </TableCell>
+                      </TableRow>
+                    )}
+                    {/* {isLoading && (
               <TableRow>
                 <TableCell colSpan={4} className="p-10 text-center">
                   Loading...
@@ -236,46 +265,47 @@ export const ListQueue = () => {
               </TableRow>
             )} */}
 
-                  {!isLoading && listQueue.length == 0 && (
-                    <TableRow>
-                      <TableCell colSpan={4} className="p-10 text-center">
-                        No data found
-                      </TableCell>
-                    </TableRow>
-                  )}
+                    {!isLoading && listQueue.length == 0 && (
+                      <TableRow>
+                        <TableCell colSpan={4} className="p-10 text-center">
+                          No data found
+                        </TableCell>
+                      </TableRow>
+                    )}
 
-                  {g.queues.map((queue: QueueConfig) => (
-                    <TableRow key={queue.idQueue}>
-                      {/* <TableCell>{queue.idQueue}</TableCell> */}
-                      <TableCell>
-                        <div className="text-base font-bold">{queue.action}</div>
-                        {queue.action != "create_creative" && queue.facebookPayload?.name}
-                      </TableCell>
-                      <TableCell>
-                        <Badge
-                          className={cn(queue.status == "done" ? "bg-blue-500" : "bg-red-500")}
-                        >
-                          {queue.status}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="flex items-center gap-2">
-                        <Button variant={"ghost"} onClick={handleInfo(queue)}>
-                          <InfoIcon />
-                        </Button>
-                        {queue.status == "done" && (
-                          <Button variant={"ghost"} onClick={handleOpenLink(queue)}>
-                            <ExternalLink />
+                    {g.queues.map((queue: QueueConfig) => (
+                      <TableRow key={queue.idQueue}>
+                        {/* <TableCell>{queue.idQueue}</TableCell> */}
+                        <TableCell>
+                          <div className="text-base font-bold">{queue.action}</div>
+                          {queue.action != "create_creative" && queue.facebookPayload?.name}
+                        </TableCell>
+                        <TableCell>
+                          <Badge
+                            className={cn(queue.status == "done" ? "bg-blue-500" : "bg-red-500")}
+                          >
+                            {queue.status}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="flex items-center gap-2">
+                          <Button variant={"ghost"} onClick={handleInfo(queue)}>
+                            <InfoIcon />
                           </Button>
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        {queue.createdTime != queue.updatedTime &&
-                          formatDateTime(queue.updatedTime)}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+                          {queue.status == "done" && (
+                            <Button variant={"ghost"} onClick={handleOpenLink(queue)}>
+                              <ExternalLink />
+                            </Button>
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          {queue.createdTime != queue.updatedTime &&
+                            formatDateTime(queue.updatedTime)}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
             </CollapsibleContent>
           </Collapsible>
         </div>
