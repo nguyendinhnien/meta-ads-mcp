@@ -162,7 +162,7 @@ export const Header = () => {
             <Button disabled={isLoading} variant={"outline"} onClick={handleSyncCampaign}>
               {isLoading ? <Loader2Icon className="h-5 w-5 animate-spin" /> : <RefreshCcwIcon />}
             </Button>
-            <Button onClick={handleCreateCampaign}>Create Campaign</Button>
+            {/* <Button onClick={handleCreateCampaign}>Create Campaign</Button> */}
           </div>
         </div>
       </div>
@@ -209,7 +209,7 @@ export const Header = () => {
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" disabled>
-              <FilterIcon /> Filter
+              <FilterIcon />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent className="w-56">

@@ -56,6 +56,7 @@ export const useApiCampaign = () => {
         currentPage: response.data.current_page,
         totalPages: response.data.total_pages,
         pageLimit: response.data.page_limit,
+        totalRecords: response.data.total_records,
         campaigns: response.data.records.map(formatCampaign),
       };
     } catch (error) {

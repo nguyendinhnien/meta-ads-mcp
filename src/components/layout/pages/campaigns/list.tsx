@@ -14,18 +14,36 @@ import { Button } from "@/components/ui/button";
 import { useState, useEffect } from "react";
 
 import {
+  EditIcon,
+  CopyIcon,
+  ExternalLinkIcon,
+  ChevronsLeftIcon,
+  ChevronLeftIcon,
+  ChevronsRightIcon,
+  ChevronRightIcon,
+} from "lucide-react";
+import {
   Pagination,
   PaginationContent,
   PaginationItem,
   PaginationNext,
   PaginationPrevious,
 } from "@/components/ui/pagination";
-import { EditIcon, CopyIcon, ExternalLinkIcon } from "lucide-react";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
 import { useRouter } from "next/navigation"; // For Client
 
 import { useApiCampaign } from "@/lib/hooks/use-api-campaign";
 import { CampaignConfig, TagConfig } from "@/lib/types";
 import { useApiTag } from "@/lib/hooks/use-api-tag";
+import { ActionBar } from "./action-bar";
 
 export const ListCampaigns = () => {
   const { keys } = useKeys();
@@ -48,11 +66,38 @@ export const ListCampaigns = () => {
   const search = params.get("search") ?? "";
   const from = params.get("from") ?? "";
   const to = params.get("to") ?? "";
+  const visible = params.get("visible") ?? "";
+
+  const limit = parseInt(params.get("limit") ?? "10");
   const userInfo = keys.userInfo;
 
   const [tags, setTags] = useState<TagConfig[]>([]);
   const [campaigns, setCampaigns] = useState<CampaignConfig[]>([]);
   const [totalPages, setTotalPages] = useState<number>(0);
+  const [totalRecords, setTotalRecords] = useState<number>(0);
+  const [totalChecked, setTotalChecked] = useState<number>(0);
+
+  const [selectedCampaigns, setSelectedCampaigns] = useState<string[]>([]);
+  const handleCheckboxChange = (campaignCode: string, checked: boolean) => {
+    if (campaignCode == "all") {
+      // Select all
+      if (checked) {
+        setSelectedCampaigns(campaigns.map((campaign) => campaign.campaignCode));
+        setTotalChecked(totalRecords);
+      } else {
+        setSelectedCampaigns([]);
+        setTotalChecked(0);
+      }
+    } else {
+      if (checked) {
+        setSelectedCampaigns((prev) => [...prev, campaignCode]);
+        setTotalChecked((prev) => prev + 1);
+      } else {
+        setSelectedCampaigns((prev) => prev.filter((code) => code !== campaignCode));
+        setTotalChecked((prev) => prev - 1);
+      }
+    }
+  };
 
   // const [items, setItems] = useState([1, 2, 3]);
 
@@ -85,12 +130,14 @@ export const ListCampaigns = () => {
         adAccountId,
         gameId,
         page,
+        limit,
         search,
         from,
         to,
       });
       const campaigns = responseData?.campaigns ?? [];
       const totalPages = responseData?.totalPages ?? 0;
+      const totalRecords = responseData?.totalRecords ?? 0;
 
       // sort with active
       /* campaigns.sort((a: CampaignConfig, b: CampaignConfig) =>
@@ -98,6 +145,7 @@ export const ListCampaigns = () => {
       ); */
       setCampaigns(campaigns.filter((campaign: CampaignConfig) => campaign.isActive));
       setTotalPages(totalPages);
+      setTotalRecords(totalRecords);
     };
     fetchCampaigns();
 
@@ -117,134 +165,195 @@ export const ListCampaigns = () => {
     });
   }, [adAccountId, gameId, page, search, from, to, workspaceCode]);
 
-  const handlePage = (e: any, type: string) => {
+  const handlePage = (e: any, newPage: number) => {
     e.preventDefault();
-    let newPage = page;
-    if (type == "next") {
-      newPage = newPage + 1;
-    } else {
-      newPage = newPage - 1;
-    }
+
     const url = new URL(window.location.href);
     url.searchParams.set("page", newPage.toString());
     window.history.pushState({}, "", url.toString());
   };
 
+  const handleLimit = (limit: number) => {
+    const url = new URL(window.location.href);
+    url.searchParams.set("page", "1");
+    url.searchParams.set("limit", limit.toString());
+    window.history.pushState({}, "", url.toString());
+  };
+
   return (
-    <div className="bg-muted/30 mx-4 mb-4 flex min-h-[100vh] flex-1 flex-row gap-4 rounded-xl md:min-h-min">
-      <div className="light:bg-white relative w-full rounded-xl p-4 shadow-md">
-        {/* Make overlay loading */}
-        {/* <div className="absolute top-0 left-0 z-50 w-full h-full bg-white bg-opacity-90">
+    <>
+      <ActionBar totalRecords={totalRecords} totalChecked={totalChecked} />
+      <div className="bg-muted/30 mx-4 mb-4 flex min-h-[100vh] flex-1 flex-row gap-4 rounded-xl md:min-h-min">
+        <div className="light:bg-white relative w-full rounded-xl p-3 shadow-md">
+          {/* Make overlay loading */}
+          {/* <div className="absolute top-0 left-0 z-50 w-full h-full bg-white bg-opacity-90">
           <div className="p-10 text-center ">Loading...</div>
         </div> */}
 
-        <Table>
-          <TableHeader>
-            <TableRow>
-              {/* <TableHead>
-                <Checkbox aria-label="Select All" />
-              </TableHead> */}
-              <TableHead>Campaign</TableHead>
-              <TableHead>Action</TableHead>
-              <TableHead>Status</TableHead>
-              {/* <TableHead>Budget Remain</TableHead> */}
-              <TableHead>Reach</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {isErrorCampaign && (
+          <Table>
+            <TableHeader>
               <TableRow>
-                <TableCell colSpan={4} className="p-10 text-center">
-                  Error fetching data
-                </TableCell>
+                <TableHead>
+                  <Checkbox
+                    aria-label="Select All"
+                    onCheckedChange={(checked) => handleCheckboxChange("all", Boolean(checked))}
+                  />
+                </TableHead>
+                <TableHead>
+                  {totalRecords > 1 ? `Campaigns (${totalRecords})` : "Campaign"}
+                </TableHead>
+                <TableHead>Action</TableHead>
+                <TableHead>Status</TableHead>
+                {/* <TableHead>Budget Remain</TableHead> */}
+                <TableHead>Reach</TableHead>
               </TableRow>
-            )}
-            {isLoadingCampaign && campaigns.length == 0 && (
-              <TableRow>
-                <TableCell colSpan={4} className="p-10 py-30 text-center">
-                  Loading...
-                </TableCell>
-              </TableRow>
-            )}
+            </TableHeader>
+            <TableBody>
+              {isErrorCampaign && (
+                <TableRow>
+                  <TableCell colSpan={4} className="p-10 text-center">
+                    Error fetching data
+                  </TableCell>
+                </TableRow>
+              )}
+              {isLoadingCampaign && campaigns.length == 0 && (
+                <TableRow>
+                  <TableCell colSpan={4} className="p-10 py-30 text-center">
+                    Loading...
+                  </TableCell>
+                </TableRow>
+              )}
 
-            {!isLoadingCampaign && campaigns.length == 0 && (
-              <TableRow>
-                <TableCell colSpan={4} className="p-10 text-center">
-                  No data found
-                </TableCell>
-              </TableRow>
-            )}
+              {!isLoadingCampaign && campaigns.length == 0 && (
+                <TableRow>
+                  <TableCell colSpan={4} className="p-10 text-center">
+                    No data found
+                  </TableCell>
+                </TableRow>
+              )}
 
-            {campaigns.map((campaign, index) => (
-              <TableRow key={index}>
-                {/* <TableCell>
-                  <Checkbox aria-label={`Select ${campaign.campaign}`} />
-                </TableCell> */}
-                <TableCell className="text-base font-bold">{campaign.campaignName}</TableCell>
-                <TableCell>
-                  <div className="flex space-x-2">
-                    {campaign.campaignPlatformId && (
-                      <Button
-                        onClick={() => handleEdit(campaign.campaignCode)}
-                        variant="outline"
-                        size="sm"
-                      >
-                        <EditIcon />
-                      </Button>
-                    )}
-                    {campaign.campaignPlatformId && (
-                      <Button
-                        onClick={() => handleClone(campaign.campaignCode)}
-                        variant="outline"
-                        size="sm"
-                      >
-                        <CopyIcon />
-                      </Button>
-                    )}
+              {campaigns.map((campaign, index) => (
+                <TableRow key={index}>
+                  <TableCell>
+                    <Checkbox
+                      checked={selectedCampaigns.includes(campaign.campaignCode)}
+                      onCheckedChange={(checked) =>
+                        handleCheckboxChange(campaign.campaignCode, Boolean(checked))
+                      }
+                    />
+                  </TableCell>
+                  <TableCell className="text-base font-bold">{campaign.campaignName}</TableCell>
+                  <TableCell>
+                    <div className="flex space-x-2">
+                      {campaign.campaignPlatformId && (
+                        <Button
+                          onClick={() => handleEdit(campaign.campaignCode)}
+                          variant="outline"
+                          size="sm"
+                        >
+                          <EditIcon />
+                        </Button>
+                      )}
+                      {campaign.campaignPlatformId && (
+                        <Button
+                          onClick={() => handleClone(campaign.campaignCode)}
+                          variant="outline"
+                          size="sm"
+                        >
+                          <CopyIcon />
+                        </Button>
+                      )}
 
-                    {campaign.campaignPlatformId && (
-                      <Button
-                        onClick={() => handleViewFacebook(campaign.campaignPlatformId)}
-                        variant="outline"
-                        size="sm"
-                      >
-                        <ExternalLinkIcon />
-                      </Button>
-                    )}
-                  </div>
-                </TableCell>
-                <TableCell>{campaign.status}</TableCell>
-                {/* <TableCell>{campaign.delivery}</TableCell>
+                      {campaign.campaignPlatformId && (
+                        <Button
+                          onClick={() => handleViewFacebook(campaign.campaignPlatformId)}
+                          variant="outline"
+                          size="sm"
+                        >
+                          <ExternalLinkIcon />
+                        </Button>
+                      )}
+                    </div>
+                  </TableCell>
+                  <TableCell>{campaign.status}</TableCell>
+                  {/* <TableCell>{campaign.delivery}</TableCell>
                 <TableCell>{campaign.bidStrategy}</TableCell> */}
-                {/* <TableCell>{formatCurrency(campaign.budgetRemain)}</TableCell> */}
-                <TableCell>{formatNumberWithThousandSeparator(campaign.reach)}</TableCell>
-              </TableRow>
-            ))}
-            <TableRow>
-              <TableCell colSpan={4}>
-                <Pagination>
-                  <PaginationContent>
-                    <PaginationItem>
-                      <PaginationPrevious
-                        className={cn(page == 1 && "disabled")}
-                        href="#"
-                        onClick={(e) => handlePage(e, "prev")}
-                      />
-                    </PaginationItem>
-                    <PaginationItem>
-                      <PaginationNext
-                        className={cn(totalPages <= page && "disabled")}
-                        href="#"
-                        onClick={(e) => handlePage(e, "next")}
-                      />
-                    </PaginationItem>
-                  </PaginationContent>
-                </Pagination>
-              </TableCell>
-            </TableRow>
-          </TableBody>
-        </Table>
+                  {/* <TableCell>{formatCurrency(campaign.budgetRemain)}</TableCell> */}
+                  <TableCell>{formatNumberWithThousandSeparator(campaign.reach)}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+          <div className="flex justify-end">
+            <div className="items-between flex w-full gap-8 lg:w-fit">
+              <div className="hidden items-center gap-2 lg:flex">
+                <Label htmlFor="rows-per-page" className="text-sm font-medium">
+                  Rows per page
+                </Label>
+                <Select
+                  value={limit.toString()}
+                  onValueChange={(value) => handleLimit(Number(value))}
+                >
+                  <SelectTrigger className="w-20" id="rows-per-page">
+                    <SelectValue placeholder={10} />
+                  </SelectTrigger>
+                  <SelectContent side="top">
+                    {[10, 20, 30, 40, 50].map((pageSize) => (
+                      <SelectItem key={pageSize} value={`${pageSize}`}>
+                        {pageSize}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="flex w-fit items-center justify-center text-sm font-medium">
+                Page {page} of {totalPages}
+              </div>
+              <div className="ml-auto flex items-center gap-2 lg:ml-0">
+                <Button
+                  variant="outline"
+                  className="hidden h-8 w-8 p-0 lg:flex"
+                  onClick={(e) => handlePage(e, 1)}
+                  disabled={page == 1}
+                >
+                  <span className="sr-only">Go to first page</span>
+                  <ChevronsLeftIcon />
+                </Button>
+                <Button
+                  variant="outline"
+                  className="size-8"
+                  size="icon"
+                  onClick={(e) => handlePage(e, page - 1)}
+                  disabled={page == 1}
+                >
+                  <span className="sr-only">Go to previous page</span>
+                  <ChevronLeftIcon />
+                </Button>
+                <Button
+                  variant="outline"
+                  className="size-8"
+                  size="icon"
+                  onClick={(e) => handlePage(e, page + 1)}
+                  disabled={totalPages == page}
+                >
+                  <span className="sr-only">Go to next page</span>
+                  <ChevronRightIcon />
+                </Button>
+                <Button
+                  variant="outline"
+                  className="hidden size-8 lg:flex"
+                  size="icon"
+                  onClick={(e) => handlePage(e, totalPages)}
+                  disabled={totalPages == page}
+                >
+                  <span className="sr-only">Go to last page</span>
+                  <ChevronsRightIcon />
+                </Button>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
-    </div>
+    </>
   );
 };

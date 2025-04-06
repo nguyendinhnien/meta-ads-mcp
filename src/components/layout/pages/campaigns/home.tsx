@@ -1,13 +1,36 @@
 "use client";
 import { useEffect, useState, Suspense } from "react";
 
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useKeys } from "@/providers/keys-provider";
 import { SkeletonLoading } from "./SkeletonLoading";
 // import { BoardCampaigns } from "./board";
 
 import { useSearchParams } from "next/navigation";
+import { Label } from "@/components/ui/label";
+import { ActionBar } from "./action-bar";
 import { ListCampaigns } from "./list";
 import { Header } from "./header";
+
+import {
+  ColumnsIcon,
+  PlusIcon,
+  ChevronDownIcon,
+  ChevronsLeftIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  ChevronsRightIcon,
+} from "lucide-react";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Separator } from "@/components/ui/separator";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 
 export const CampaignsSection = () => {
   return (
@@ -76,10 +99,37 @@ function MainComponent() {
       ) : (
         <>
           <Header />
-
-          {(keys.options?.campaigns?.layout == "list" || defaultView == "list") && (
-            <ListCampaigns />
-          )}
+          <Separator className="my-2" />
+          <Tabs defaultValue="list" className="mt-2 flex w-full flex-col justify-start gap-2">
+            <div className="flex items-center justify-between px-4">
+              <Label htmlFor="view-selector" className="sr-only">
+                View
+              </Label>
+              <Select defaultValue="list">
+                <SelectTrigger className="flex w-fit lg:hidden" id="view-selector">
+                  <SelectValue placeholder="Select a view" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="list">List Campaigns</SelectItem>
+                  <SelectItem value="overview" disabled>
+                    Overview
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+              <TabsList className="hidden lg:flex">
+                <TabsTrigger value="list">List Campaigns</TabsTrigger>
+                <TabsTrigger value="overview" disabled className="gap-1">
+                  Overview
+                </TabsTrigger>
+              </TabsList>
+            </div>
+            <TabsContent value="list" className="relative">
+              <ListCampaigns />
+            </TabsContent>
+            <TabsContent value="overview" className="relative">
+              <div>overview</div>
+            </TabsContent>
+          </Tabs>
           {/* {keys.options?.campaigns?.layout=="board" && <BoardCampaigns />} */}
         </>
       )}

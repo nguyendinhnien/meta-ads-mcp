@@ -29,11 +29,9 @@ export function GameSelector({
   defaultGameId,
   ...props
 }: GameSelectorProps) {
-  if (!games || games.length === 0) return null;
-
   const [open, setOpen] = React.useState(false);
   const [selectedGame, setSelectedGame] = React.useState<GameConfig | undefined>(
-    games.find((account) => account.appNameID === defaultGameId),
+    games?.find((account) => account.appNameID === defaultGameId),
   );
 
   const handleChangeGameLocal = (game: GameConfig) => () => {
@@ -47,6 +45,8 @@ export function GameSelector({
     setOpen(false);
   };
 
+  if (!games || games.length === 0) return null;
+
   return (
     <Popover open={open} onOpenChange={setOpen} {...props}>
       <PopoverTrigger asChild>
@@ -55,10 +55,10 @@ export function GameSelector({
           role="combobox"
           aria-label="Load a account..."
           aria-expanded={open}
-          className="flex-1 justify-between md:max-w-[170px] lg:max-w-[300px]"
+          className="flex-1 justify-between md:max-w-[100px] lg:max-w-[300px]"
         >
-          <span className="w-[170px] truncate">
-            {selectedGame ? `${selectedGame.appNameID} - ${selectedGame.appName}` : "Choose a game"}
+          <span className="w-[130px] truncate">
+            {selectedGame ? `${selectedGame.appNameID} - ${selectedGame.appName}` : "All games"}
           </span>
           <ChevronsUpDown className="opacity-50" />
         </Button>
