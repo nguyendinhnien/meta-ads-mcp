@@ -43,11 +43,13 @@ export const GalleryAsset = ({
   setTags,
   handleAddAd,
   isBrowser,
+  selectAdset,
 }: {
   tags: TagConfig[];
   setTags: React.Dispatch<React.SetStateAction<TagConfig[]>>;
   handleAddAd?: (asset: AssetConfig) => void;
   isBrowser?: boolean;
+  selectAdset?: any;
 }) => {
   const { keys } = useKeys();
 
@@ -235,6 +237,8 @@ export const GalleryAsset = ({
     setListAsset(newAssets);
   };
 
+  console.log(selectAdset);
+
   return (
     <>
       <div className="bg-muted/30 mx-4 mb-4 flex min-h-[100vh] flex-1 flex-row gap-4 rounded-xl md:min-h-min">
@@ -267,6 +271,9 @@ export const GalleryAsset = ({
                 listAsset.map((asset) => (
                   <AssetComponent
                     key={asset.assetCode}
+                    selected={selectAdset.ads.some(
+                      (ad: any) => ad.creative?.asset_code === asset.assetCode,
+                    )}
                     asset={asset}
                     tags={tags}
                     className="w-full"

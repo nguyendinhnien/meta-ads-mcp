@@ -68,6 +68,9 @@ export const ListCampaigns = () => {
   const to = params.get("to") ?? "";
   const visible = params.get("visible") ?? "";
 
+  const defaultColumns = ["status", "reach", "dailyBudget"];
+  const selectedColumns = visible.split(",").filter((col) => col !== "") ?? defaultColumns;
+
   const limit = parseInt(params.get("limit") ?? "10");
   const userInfo = keys.userInfo;
 
@@ -182,7 +185,11 @@ export const ListCampaigns = () => {
 
   return (
     <>
-      <ActionBar totalRecords={totalRecords} totalChecked={totalChecked} />
+      <ActionBar
+        defaultColumns={defaultColumns}
+        totalRecords={totalRecords}
+        totalChecked={totalChecked}
+      />
       <div className="bg-muted/30 mx-4 mb-4 flex min-h-[100vh] flex-1 flex-row gap-4 rounded-xl md:min-h-min">
         <div className="light:bg-white relative w-full rounded-xl p-3 shadow-md">
           {/* Make overlay loading */}
@@ -203,8 +210,9 @@ export const ListCampaigns = () => {
                   {totalRecords > 1 ? `Campaigns (${totalRecords})` : "Campaign"}
                 </TableHead>
                 <TableHead>Action</TableHead>
+                {selectedColumns.includes("status") && <TableHead>Status</TableHead>}
                 <TableHead>Status</TableHead>
-                {/* <TableHead>Budget Remain</TableHead> */}
+                <TableHead>Daily Budget</TableHead>
                 <TableHead>Reach</TableHead>
               </TableRow>
             </TableHeader>

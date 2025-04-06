@@ -21,9 +21,11 @@ import { useRouter } from "next/navigation"; // For Client
 export const ActionBar = ({
   totalRecords,
   totalChecked,
+  defaultColumns,
 }: {
   totalRecords: number;
   totalChecked: number;
+  defaultColumns: string[];
 }) => {
   const { keys } = useKeys();
   const router = useRouter();
@@ -49,7 +51,7 @@ export const ActionBar = ({
     { id: "reach", label: "Reach" },
   ];
 
-  const [selectedColumns, setSelectedColumns] = useState(["status", "reach", "dailyBudget"]);
+  const [selectedColumns, setSelectedColumns] = useState(defaultColumns);
 
   if (!userInfo || !adAccounts || !adAccountId) {
     return null;

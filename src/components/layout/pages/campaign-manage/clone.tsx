@@ -418,27 +418,59 @@ export const Clone = ({
     const newCampaigns = [...cloneCampaigns];
     const selectCampaign = newCampaigns[indexCampaign];
     const selectAdset = selectCampaign.adsets[indexAdset];
+    const findExistAd = selectAdset.ads.find(
+      (ad: any) => ad.creative.asset_code === asset.assetCode,
+    );
+    if (findExistAd) {
+      // remove it
+      const newAds = selectAdset.ads.filter(
+        (ad: any) => ad.creative.asset_code !== asset.assetCode,
+      );
+      setCloneCampaigns((campaigns) => {
+        const updatedCampaigns = [...campaigns];
+        updatedCampaigns[indexCampaign] = {
+          ...updatedCampaigns[indexCampaign],
+          adsets: updatedCampaigns[indexCampaign].adsets.map((adset: any, idx: number) =>
+            idx === indexAdset ? { ...adset, ads: newAds } : adset,
+          ),
+        };
+        return updatedCampaigns;
+      });
+    } else {
+      const newAd = {
+        // name: "Ad " + (selectAdset.ads.length + 1),
+        name: asset.assetName + " " + (selectAdset.ads.length + 1),
+        creative: {
+          asset_code: asset.assetCode,
+          thumbnail_url: asset.videoThumbnailPathFull || asset.filePathFull,
+          zps_action: "create_creative",
+        },
+        zps_action: "create_ad",
+        // id: selectAdset.id ?? "",
+      };
+      const updatedAdset = {
+        ...selectAdset,
+        ads: [...selectAdset.ads, newAd],
+      };
 
-    const newAd = {
-      // name: "Ad " + (selectAdset.ads.length + 1),
-      name: asset.assetName + " " + (selectAdset.ads.length + 1),
-      creative: {
-        asset_code: asset.assetCode,
-        thumbnail_url: asset.videoThumbnailPathFull || asset.filePathFull,
-        zps_action: "create_creative",
-      },
-      zps_action: "create_ad",
-      id: selectAdset.id ?? "",
-    };
-    selectAdset.ads = [...selectAdset.ads, newAd];
-
-    setCloneCampaigns(newCampaigns);
-
+      setCloneCampaigns((campaigns) => {
+        const updatedCampaigns = [...campaigns];
+        updatedCampaigns[indexCampaign] = {
+          ...updatedCampaigns[indexCampaign],
+          adsets: updatedCampaigns[indexCampaign].adsets.map((adset: any, idx: number) =>
+            idx === indexAdset ? updatedAdset : adset,
+          ),
+        };
+        return updatedCampaigns;
+      });
+      console.log("add ad");
+    }
     // Clear asset browser
-    setOpenAssetBrowser(false);
-    setIndexCampaign(-1);
-    setIndexAdset(-1);
+    // setOpenAssetBrowser(false);
+    // setIndexCampaign(-1);
+    // setIndexAdset(-1);
   };
+  console.log(cloneCampaigns[indexCampaign]?.adsets[indexAdset].ads);
 
   const handleOpenBrowser = (indx: number, indx2: number, open: boolean) => {
     setOpenAssetBrowser(open);
@@ -884,6 +916,7 @@ export const Clone = ({
         open={openAssetBrowser}
         setOpen={setOpenAssetBrowser}
         handleAddAd={handleAddAd}
+        selectAdset={cloneCampaigns[indexCampaign]?.adsets[indexAdset]}
       />
     </div>
   );
