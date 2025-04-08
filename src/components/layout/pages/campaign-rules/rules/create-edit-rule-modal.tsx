@@ -88,6 +88,29 @@ export default function CreateEditRuleModal({
     }));
   };
 
+  const handleAddAction = () => {
+    setFormData(prev => ({
+      ...prev,
+      actions: [...prev.actions, { target: "", type: "", value: 0.00 }]
+    }));
+  };
+
+  const handleRemoveAction = (index: number) => {
+    setFormData(prev => ({
+      ...prev,
+      actions: prev.actions.filter((_, i) => i !== index)
+    }));
+  };
+
+  const updateAction = (index: number, field: keyof RuleAction, value: string | number) => {
+    setFormData(prev => ({
+      ...prev,
+      actions: prev.actions.map((action, i) =>
+        i === index ? { ...action, [field]: value } : action
+      )
+    }));
+  };
+
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { createRule, updateRule } = useApiRule();
@@ -225,6 +248,81 @@ export default function CreateEditRuleModal({
             </CardContent>
           </Card>
 
+          {/* <Card>
+            <CardHeader>
+              <div className="flex items-center justify-between">
+                <CardTitle>Action Settings</CardTitle>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={handleAddAction}
+                  className="flex items-center gap-1"
+                >
+                  <Plus className="h-4 w-4" />
+                  Add Action
+                </Button>
+              </div>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {formData.actions.map((action, index) => (
+                <div key={index} className="flex gap-4 items-start">
+                  <div className="flex-1 grid gap-4" style={{ gridTemplateColumns: "3fr 2fr 2fr" }}>
+                    <Select
+                      value={action.target}
+                      onValueChange={value => updateAction(index, "target", value)}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select target" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {CreateRuleConst.typeTarget.map(target => (
+                          <SelectItem key={target.value} value={target.value}>
+                            {target.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+
+                    <Select
+                      value={action.type}
+                      onValueChange={value => updateAction(index, "type", value)}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select type" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {CreateRuleConst.actionType.map(type => (
+                          <SelectItem key={type.value} value={type.value}>
+                            {type.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+
+                    <Input
+                      type="number"
+                      step="any"
+                      value={action.value}
+                      onChange={e => updateAction(index, "value", Number(e.target.value))}
+                      placeholder="Value"
+                    />
+                  </div>
+
+                  {formData.actions.length > 1 && (
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => handleRemoveAction(index)}
+                      className="shrink-0"
+                    >
+                      <X className="h-4 w-4" />
+                    </Button>
+                  )}
+                </div>
+              ))}
+            </CardContent>
+          </Card> */}
           <Card>
             <CardHeader>
               <CardTitle>Action Settings</CardTitle>

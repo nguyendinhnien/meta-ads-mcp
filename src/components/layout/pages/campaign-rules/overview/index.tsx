@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { useApiRule } from "@/lib/hooks/use-api-rule";
-import { RuleStats } from "../rules/types";
+import { RuleStats } from "@/lib/types-rule";
 import { OverviewCard } from "./overview-card";
 import { BookOpen, Users, Activity, Gauge } from "lucide-react";
 
@@ -44,7 +44,7 @@ export default function Overview() {
   return (
     <div className="container mx-auto py-6">
       <h1 className="text-2xl font-bold mb-6">Campaign Rules Overview</h1>
-      
+
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
         <OverviewCard
           title="Active Rules"

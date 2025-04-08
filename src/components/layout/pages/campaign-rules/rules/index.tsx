@@ -107,7 +107,7 @@ export default function ManageRules() {
       // Update existing rule
       setData(prev => ({
         ...prev,
-        items: prev.items.map(item => 
+        items: prev.items.map(item =>
           item.id === updatedRule.id ? updatedRule : item
         )
       }));
@@ -156,15 +156,14 @@ export default function ManageRules() {
   };
 
   const formatCondition = (rule: Rule): string => {
-    return rule.conditions.map(condition => 
+    return rule.conditions.map(condition =>
       `${condition.metric} ${condition.operator} ${condition.value}`
     ).join(" AND ");
   };
 
   const formatAction = (rule: Rule): string => {
-    return rule.actions.map(action => 
-      `${action.type === 'budget_update' ? 'Update budget by' : action.type} ${
-        action.value >= 0 ? '+' : ''
+    return rule.actions.map(action =>
+      `${action.type === 'budget_update' ? 'Update budget by' : action.type} ${action.value >= 0 ? '+' : ''
       }${(action.value * 100).toFixed(0)}%`
     ).join(", ");
   };
@@ -176,7 +175,7 @@ export default function ManageRules() {
           <h1 className="text-2xl font-bold">Campaign Rules</h1>
           <Button onClick={handleCreate}>+ Create Rule</Button>
         </div>
-        
+
         {/* <div className="flex flex-wrap gap-4">
           <div className="flex-1 min-w-[200px]">
             <Input
@@ -224,73 +223,77 @@ export default function ManageRules() {
               </TableRow>
             ) : (
               currentItems.map((rule) => (
-              <TableRow key={rule.id}>
-                <TableCell>{rule.name}</TableCell>
-                <TableCell>
-                  <Switch
-                    checked={rule.enabled}
-                    onCheckedChange={() => toggleStatus(rule)}
-                  />
-                </TableCell>
-                <TableCell>
-                  <div className="flex flex-col gap-2">
-                    {rule.campaigns && rule.campaigns.length > 0 ? (
-                      <div className="space-y-2">
-                        {rule.campaigns.map((campaign, index) => (
-                          <div key={campaign.id} className="text-sm">
-                            <div className="font-medium">{campaign.id}</div>
-                            <div className="text-muted-foreground">
-                              {campaign.id} • {campaign.campaign_id}
+                <TableRow key={rule.id}>
+                  <TableCell>{rule.name}</TableCell>
+                  <TableCell>
+                    <Switch
+                      checked={rule.enabled}
+                      onCheckedChange={() => toggleStatus(rule)}
+                    />
+                  </TableCell>
+                  <TableCell>
+                    <div className="flex flex-col gap-2">
+                      {rule.campaigns && rule.campaigns.length > 0 ? (
+                        <div className="space-y-2">
+                          {rule.campaigns.map((campaign, index) => (
+                            <div key={campaign.id} className="text-sm">
+                              <div className="font-medium">{campaign.id}</div>
+                              <div className="text-muted-foreground">
+                                {campaign.id} • {campaign.campaign_id}
+                              </div>
+                              {index < rule.campaigns!.length - 1 && (
+                                <div className="my-2 border-t border-border" />
+                              )}
                             </div>
-                            {index < rule.campaigns!.length - 1 && (
-                              <div className="my-2 border-t border-border" />
-                            )}
-                          </div>
-                        ))}
-                      </div>
-                    ) : (
-                      <div className="text-muted-foreground text-sm">No campaigns assigned</div>
-                    )}
-                    <Button 
-                      variant="outline" 
-                      size="sm"
-                      onClick={() => {
-                        setSelectedRuleForCampaign(rule);
-                        setIsCampaignModalOpen(true);
-                      }}
-                    >
-                      {rule.campaigns?.length ? 'Update Campaigns' : 'Add Campaigns'}
-                    </Button>
-                  </div>
-                </TableCell>
-                <TableCell>{rule.description}</TableCell>
-                <TableCell>{formatCondition(rule)}</TableCell>
-                <TableCell>{formatAction(rule)}</TableCell>
-                <TableCell>{new Date(rule.updated_at).toLocaleDateString()}</TableCell>
-                <TableCell>
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button variant="ghost" className="h-8 w-8 p-0">
-                        <MoreVertical className="h-4 w-4" />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      <DropdownMenuItem onClick={() => handleEdit(rule)}>
-                        Edit
-                      </DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => handleClone(rule)}>
-                        Clone
-                      </DropdownMenuItem>
-                      <DropdownMenuItem 
-                        onClick={() => handleDelete(rule)}
-                        className="text-red-500"
+                          ))}
+                        </div>
+                      ) : (
+                        <div className="text-muted-foreground text-sm">No campaigns assigned</div>
+                      )}
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          setSelectedRuleForCampaign(rule);
+                          setIsCampaignModalOpen(true);
+                        }}
                       >
-                        Delete
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </TableCell>
-              </TableRow>
+                        {rule.campaigns?.length ? 'Update Campaigns' : 'Add Campaigns'}
+                      </Button>
+                    </div>
+                  </TableCell>
+                  <TableCell>{rule.description}</TableCell>
+                  <TableCell>{formatCondition(rule)}</TableCell>
+                  <TableCell>{formatAction(rule)}</TableCell>
+                  <TableCell>{new Date(rule.updated_at).toLocaleDateString()}</TableCell>
+                  <TableCell>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" className="h-8 w-8 p-0">
+                          <MoreVertical className="h-4 w-4" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem onClick={() => handleEdit(rule)}>
+                          Edit
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => handleClone(rule)}>
+                          Clone
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          onClick={() => {
+                            if (window.confirm("Are you sure you want to delete this rule?")) {
+                              handleDelete(rule);
+                            }
+                          }}
+                          className="text-red-500"
+                        >
+                          Delete
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </TableCell>
+                </TableRow>
               ))
             )}
           </TableBody>
