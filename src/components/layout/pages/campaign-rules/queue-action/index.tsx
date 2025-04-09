@@ -76,7 +76,6 @@ const QueueActions: React.FC = () => {
                         <th className="px-4 py-2">Platform</th>
                         <th className="px-4 py-2">Country</th>
                         <th className="px-4 py-2">Status</th>
-                        <th className="px-4 py-2">Test</th>
                         <th className="px-4 py-2">Actions</th>
                     </tr>
                 </thead>

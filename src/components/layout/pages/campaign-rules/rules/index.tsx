@@ -233,23 +233,13 @@ export default function ManageRules() {
                   </TableCell>
                   <TableCell>
                     <div className="flex flex-col gap-2">
-                      {rule.campaigns && rule.campaigns.length > 0 ? (
+                      {/* {rule.campaigns && rule.campaigns.length > 0 ? (
                         <div className="space-y-2">
-                          {rule.campaigns.map((campaign, index) => (
-                            <div key={campaign.id} className="text-sm">
-                              <div className="font-medium">{campaign.id}</div>
-                              <div className="text-muted-foreground">
-                                {campaign.id} • {campaign.campaign_id}
-                              </div>
-                              {index < rule.campaigns!.length - 1 && (
-                                <div className="my-2 border-t border-border" />
-                              )}
-                            </div>
-                          ))}
+                          <div className="text-muted-foreground text-sm">{rule.campaigns.length} campaigns assigned</div>
                         </div>
                       ) : (
                         <div className="text-muted-foreground text-sm">No campaigns assigned</div>
-                      )}
+                      )} */}
                       <Button
                         variant="outline"
                         size="sm"
@@ -258,14 +248,15 @@ export default function ManageRules() {
                           setIsCampaignModalOpen(true);
                         }}
                       >
-                        {rule.campaigns?.length ? 'Update Campaigns' : 'Add Campaigns'}
+                        {/* {rule.campaigns?.length ? 'Update Campaigns' : 'Add Campaigns'} */}
+                        Update Campaigns
                       </Button>
                     </div>
                   </TableCell>
                   <TableCell>{rule.description}</TableCell>
                   <TableCell>{formatCondition(rule)}</TableCell>
                   <TableCell>{formatAction(rule)}</TableCell>
-                  <TableCell>{new Date(rule.updated_at).toLocaleDateString()}</TableCell>
+                  <TableCell>{new Date(rule.updated_at ? rule.updated_at : rule.created_at).toLocaleDateString()}</TableCell>
                   <TableCell>
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
@@ -377,8 +368,8 @@ export default function ManageRules() {
             console.error('Failed to update rule campaign:', error);
             setError('Failed to update rule campaign. Please try again.');
           }
-          setIsCampaignModalOpen(false);
-          setSelectedRuleForCampaign(null);
+          // setIsCampaignModalOpen(false);
+          // setSelectedRuleForCampaign(null);
         }}
       />
     </div>

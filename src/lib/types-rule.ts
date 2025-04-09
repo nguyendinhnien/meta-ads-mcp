@@ -36,13 +36,27 @@ export interface Rule {
   description: string;
   conditions: RuleCondition[];
   actions: RuleAction[];
-  requires_approval: boolean;
+  requires_approval?: boolean; // Optional if it's not mandatory in the new structure
   max_change: number;
   cooldown_period: number;
   enabled: boolean;
   version: number;
   created_at: string;
   updated_at: string;
+  
+  // New properties added
+  frequency: number;
+  execution_type: string;
+  schedule_config: {
+    [key: string]: number[];
+  };
+  
+  campaign_filter_mode: string;
+  campaign_filter_config: RuleCampaignFilterConfig | null;
+  
+  campaign_filter_include: string[];
+  campaign_filter_exclude: string[];
+  
   campaigns?: RuleCampaign[];
 }
 
@@ -79,10 +93,26 @@ export interface RuleCreateInput {
   description: string;
   conditions: RuleCondition[];
   actions: RuleAction[];
-  requires_approval: boolean;
   max_change: number;
   cooldown_period: number;
   enabled: boolean;
+
+  frequency: number;
+  execution_type: string;
+  schedule_config: Record<string, number[]> | null;
+
+  campaign_filter_mode: string;
+  campaign_filter_config: RuleCampaignFilterConfig | null;
+  campaign_filter_include: string[] | null;
+  campaign_filter_exclude: string[] | null;
+}
+
+export interface RuleCampaignFilterConfig {
+  name_contains: string[];
+  platform_in: string[];
+  status_in: string[];
+  budget_min: number | null;
+  budget_max: number | null;
 }
 
 export interface PaginatedResponse<T> {

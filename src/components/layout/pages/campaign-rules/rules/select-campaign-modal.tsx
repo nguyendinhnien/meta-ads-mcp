@@ -94,7 +94,7 @@ export default function SelectCampaignModal({
     } finally {
       setIsLoading(false);
     }
-  }, [currentPage, isOpen, filters]);
+  }, [currentPage, isOpen]);
 
   const fetchRuleCampaigns = useCallback(async () => {
     if (!isOpen) return;

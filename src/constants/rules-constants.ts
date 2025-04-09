@@ -37,5 +37,19 @@ export const CreateRuleConst = {
     actionType: [
         { value: "budget_update", label: "Budget Update" },
         { value: "off_budget", label: "Off Budget" },
-    ]
+    ],
+    executeType: [
+        { value: "ALERT_ONLY", label: "Only alert" },
+        { value: "EXECUTE", label: "Immediate execute" },
+        { value: "EXECUTE_AND_ALERT", label: "Immediate execute and alert" },
+        { value: "APPROVAL", label: "Required approval" },
+    ],
+    campaignFilterMode: [
+        { value: "MANUAL", label: "Manual" }, 
+        { value: "FILTER", label: "Filter" },
+    ],
+    platformsDevice: [
+        { value: "IOS", label: "iOS" },
+        { value: "AND", label: "Android" }
+    ],
 }

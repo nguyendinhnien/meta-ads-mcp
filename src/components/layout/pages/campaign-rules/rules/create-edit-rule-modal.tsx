@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback, useMemo } from "react";
 import { useApiRule } from "@/lib/hooks/use-api-rule";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -11,6 +11,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Plus, X } from "lucide-react";
 import { Rule, RuleCreateInput, RuleCondition, RuleAction } from "@/lib/types-rule";
 import { CreateRuleConst } from "@/constants/rules-constants";
+import { cn } from "@/lib/utils";
 
 interface CreateEditRuleModalProps {
   isOpen: boolean;
@@ -27,7 +28,7 @@ export default function CreateEditRuleModal({
   initialData,
   mode,
 }: CreateEditRuleModalProps) {
-  const defaultValues: RuleCreateInput = {
+  const defaultValues: RuleCreateInput = useMemo(() => ({
     name: "",
     description: "",
     conditions: [{
@@ -40,11 +41,35 @@ export default function CreateEditRuleModal({
       type: "",
       value: 0.00
     }],
-    requires_approval: true,
     max_change: 0.00,
     cooldown_period: 3600,
-    enabled: false
-  };
+    enabled: false,
+    frequency: 3600,
+    execution_type: "APPROVAL",
+    schedule_config: null,
+    campaign_filter_mode: "MANUAL",
+    campaign_filter_config: null,
+    campaign_filter_include: null,
+    campaign_filter_exclude: null,
+  }), []);
+
+  const defaultCampaignFilterConfig = useMemo(() => ({
+    name_contains: [],
+    platform_in: [],
+    status_in: [],
+    budget_min: 0,
+    budget_max: 0,
+  }), []);
+
+  const daysOfWeek = useMemo(() => [
+    { value: "0", label: "Monday" },
+    { value: "1", label: "Tuesday" },
+    { value: "2", label: "Wednesday" },
+    { value: "3", label: "Thursday" },
+    { value: "4", label: "Friday" },
+    { value: "5", label: "Saturday" },
+    { value: "6", label: "Sunday" },
+  ], []);
 
   const [formData, setFormData] = useState<RuleCreateInput>(defaultValues);
 
@@ -55,38 +80,44 @@ export default function CreateEditRuleModal({
         description: initialData.description,
         conditions: initialData.conditions,
         actions: initialData.actions,
-        requires_approval: initialData.requires_approval,
         max_change: initialData.max_change,
         cooldown_period: initialData.cooldown_period,
-        enabled: mode === 'clone' ? false : initialData.enabled
+        enabled: mode === 'clone' ? false : initialData.enabled,
+        frequency: initialData.frequency,
+        execution_type: initialData.execution_type,
+        schedule_config: initialData.schedule_config,
+        campaign_filter_mode: initialData.campaign_filter_mode,
+        campaign_filter_config: initialData.campaign_filter_config,
+        campaign_filter_include: initialData.campaign_filter_include,
+        campaign_filter_exclude: initialData.campaign_filter_exclude,
       });
     } else {
       setFormData(defaultValues);
     }
   }, [initialData, mode]);
 
-  const handleAddCondition = () => {
+  const handleAddCondition = useCallback(() => {
     setFormData(prev => ({
       ...prev,
       conditions: [...prev.conditions, { metric: "cpi", operator: ">", value: 0 }]
     }));
-  };
+  }, []);
 
-  const handleRemoveCondition = (index: number) => {
+  const handleRemoveCondition = useCallback((index: number) => {
     setFormData(prev => ({
       ...prev,
       conditions: prev.conditions.filter((_, i) => i !== index)
     }));
-  };
+  }, []);
 
-  const updateCondition = (index: number, field: keyof RuleCondition, value: string | number) => {
+  const updateCondition = useCallback((index: number, field: keyof RuleCondition, value: string | number) => {
     setFormData(prev => ({
       ...prev,
       conditions: prev.conditions.map((condition, i) =>
         i === index ? { ...condition, [field]: value } : condition
       )
     }));
-  };
+  }, []);
 
   const handleAddAction = () => {
     setFormData(prev => ({
@@ -115,8 +146,31 @@ export default function CreateEditRuleModal({
   const [error, setError] = useState<string | null>(null);
   const { createRule, updateRule } = useApiRule();
 
+  const handleCheckedChange = useCallback((day: string, hour: number, checked: boolean) => {
+    setFormData(prev => {
+      const newScheduleConfig = { ...(prev.schedule_config || {}) };
+      if (!newScheduleConfig[day]) {
+        newScheduleConfig[day] = [];
+      }
+
+      if (checked) {
+        if (!newScheduleConfig[day].includes(hour)) {
+          newScheduleConfig[day] = [...newScheduleConfig[day], hour];
+        }
+      } else {
+        newScheduleConfig[day] = newScheduleConfig[day].filter(h => h !== hour);
+      }
+
+      return {
+        ...prev,
+        schedule_config: newScheduleConfig
+      };
+    });
+  }, []);
+
   const handleSubmit = async () => {
     setIsSubmitting(true);
+    console.log("Submitting form data:", formData);
     setError(null);
     try {
       const newRule = mode === 'edit' && initialData
@@ -130,6 +184,46 @@ export default function CreateEditRuleModal({
       setIsSubmitting(false);
     }
   };
+
+  // Memoize the schedule grid
+  const ScheduleGrid = useMemo(() => (
+    <div className="grid grid-cols-[auto_repeat(24,1fr)] gap-1">
+      <div className="h-8" />
+      {[...Array(24)].map((_, hour) => (
+        <div
+          key={hour}
+          className="flex items-center justify-center font-semibold text-sm"
+          style={{ writingMode: 'vertical-rl', textOrientation: 'mixed', height: '60px' }}
+        >
+          {hour.toString().padStart(2, '0')}:00
+        </div>
+      ))}
+
+      {daysOfWeek.map(day => (
+        <React.Fragment key={day.value}>
+          <div className="flex items-center justify-end pr-2 font-semibold text-sm min-w-[100px]">
+            {day.label}
+          </div>
+
+          {[...Array(24)].map((_, hour) => (
+            <div key={`${day.value}-${hour}`} className="flex items-center justify-center">
+              <Checkbox
+                id={`${day.value}-${hour}`}
+                checked={formData.schedule_config?.[day.value]?.includes(hour) || false}
+                onCheckedChange={(checked) => handleCheckedChange(day.value, hour, checked as boolean)}
+                className={cn(
+                  "h-6 w-6 rounded-sm transition-colors",
+                  formData.schedule_config?.[day.value]?.includes(hour)
+                    ? "bg-primary"
+                    : "hover:bg-muted"
+                )}
+              />
+            </div>
+          ))}
+        </React.Fragment>
+      ))}
+    </div>
+  ), [daysOfWeek, formData.schedule_config, handleCheckedChange]);
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
@@ -146,6 +240,8 @@ export default function CreateEditRuleModal({
         </DialogHeader>
 
         <div className="space-y-4 py-4">
+          {/* Basic Information */}
+
           <Card>
             <CardHeader>
               <CardTitle>Basic Information</CardTitle>
@@ -173,6 +269,7 @@ export default function CreateEditRuleModal({
             </CardContent>
           </Card>
 
+          {/* Conditions */}
           <Card>
             <CardHeader>
               <div className="flex items-center justify-between">
@@ -248,81 +345,7 @@ export default function CreateEditRuleModal({
             </CardContent>
           </Card>
 
-          {/* <Card>
-            <CardHeader>
-              <div className="flex items-center justify-between">
-                <CardTitle>Action Settings</CardTitle>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={handleAddAction}
-                  className="flex items-center gap-1"
-                >
-                  <Plus className="h-4 w-4" />
-                  Add Action
-                </Button>
-              </div>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              {formData.actions.map((action, index) => (
-                <div key={index} className="flex gap-4 items-start">
-                  <div className="flex-1 grid gap-4" style={{ gridTemplateColumns: "3fr 2fr 2fr" }}>
-                    <Select
-                      value={action.target}
-                      onValueChange={value => updateAction(index, "target", value)}
-                    >
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select target" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {CreateRuleConst.typeTarget.map(target => (
-                          <SelectItem key={target.value} value={target.value}>
-                            {target.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-
-                    <Select
-                      value={action.type}
-                      onValueChange={value => updateAction(index, "type", value)}
-                    >
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select type" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {CreateRuleConst.actionType.map(type => (
-                          <SelectItem key={type.value} value={type.value}>
-                            {type.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-
-                    <Input
-                      type="number"
-                      step="any"
-                      value={action.value}
-                      onChange={e => updateAction(index, "value", Number(e.target.value))}
-                      placeholder="Value"
-                    />
-                  </div>
-
-                  {formData.actions.length > 1 && (
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => handleRemoveAction(index)}
-                      className="shrink-0"
-                    >
-                      <X className="h-4 w-4" />
-                    </Button>
-                  )}
-                </div>
-              ))}
-            </CardContent>
-          </Card> */}
+          {/* Action Settings */}
           <Card>
             <CardHeader>
               <CardTitle>Action Settings</CardTitle>
@@ -420,11 +443,209 @@ export default function CreateEditRuleModal({
             </CardContent>
           </Card>
 
+          {/* Rule Settings */}
           <Card>
             <CardHeader>
               <CardTitle>Rule Settings</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
+              <div>
+                <Label>Rule Execution Frequency (minutes)</Label>
+                <Input
+                  type="number"
+                  value={formData.frequency}
+                  onChange={e => setFormData(prev => ({
+                    ...prev,
+                    frequency: Number(e.target.value)
+                  }))}
+                  placeholder="Enter frequency in minutes"
+                  className="mt-1"
+                />
+              </div>
+
+              <div>
+                <Label>How the rule actions are executed</Label>
+                <Select
+                  value={formData.execution_type}
+                  onValueChange={value => setFormData(prev => ({
+                    ...prev,
+                    execution_type: value
+                  }))}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select execution type" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {CreateRuleConst.executeType.map(type => (
+                      <SelectItem key={type.value} value={type.value}>
+                        {type.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <Label>Optional Schedule Config (day_of_week_str: [hour,...])</Label>
+              <Card>
+                <CardContent className="p-4">
+                  {ScheduleGrid}
+
+                  {/* Action buttons */}
+                  <div className="flex justify-end gap-2 mt-4">
+                    <Button
+                      variant="outline"
+                      onClick={() => {
+                        const newScheduleConfig: Record<string, number[]> = {};
+                        daysOfWeek.forEach(day => {
+                          newScheduleConfig[day.value] = Array.from({ length: 24 }, (_, i) => i);
+                        });
+                        setFormData(prev => ({ ...prev, schedule_config: newScheduleConfig }));
+                      }}
+                    >
+                      Select All
+                    </Button>
+                    <Button
+                      variant="outline"
+                      onClick={() => {
+                        const newScheduleConfig: Record<string, number[]> = {};
+                        daysOfWeek.forEach(day => {
+                          newScheduleConfig[day.value] = [];
+                        });
+                        setFormData(prev => ({ ...prev, schedule_config: newScheduleConfig }));
+                      }}
+                    >
+                      Clear All
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+              <Card>
+                <CardContent className="space-y-4">
+                  <div>
+                    {/* Filter Mode Section */}
+                    <div className="mt-4">
+                      <Label>Target campaign selection mode</Label>
+                      <Select
+                        value={formData.campaign_filter_mode}
+                        onValueChange={value => setFormData(prev => ({
+                          ...prev,
+                          campaign_filter_mode: value
+                        }))}
+                      >
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select campaign filter mode" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {CreateRuleConst.campaignFilterMode.map(mode => (
+                            <SelectItem key={mode.value} value={mode.value}>
+                              {mode.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                  {formData.campaign_filter_mode === 'FILTER' && (
+                    <div>
+                      <Label>Filters used when mode is FILTER</Label>
+                      <div className="space-y-2">
+                        <div>
+                          <Label>Name contains</Label>
+                          <Input
+                            value={formData.campaign_filter_config?.name_contains?.join(', ') || ''}
+                            onChange={e => setFormData(prev => ({
+                              ...prev,
+                              campaign_filter_config: {
+                                ...(prev.campaign_filter_config || defaultCampaignFilterConfig),
+                                name_contains: e.target.value.split(',').map(s => s.trim()),
+                              }
+                            }))}
+                            placeholder="Enter names separated by commas"
+                            className="mt-1"
+                          />
+                        </div>
+                        <div>
+                          <Label>Platform in</Label>
+                          <Select
+                            value={formData.campaign_filter_config?.platform_in?.join(', ') || ''}
+                            onValueChange={value => setFormData(prev => ({
+                              ...prev,
+                              campaign_filter_config: {
+                                ...(prev.campaign_filter_config || defaultCampaignFilterConfig),
+                                platform_in: value.split(',').map(s => s.trim())
+                              }
+                            }))}
+                          >
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select platforms" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {CreateRuleConst.platformsDevice.map(platform => (
+                                <SelectItem key={platform.value} value={platform.label}>
+                                  {platform.value}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+                        <div>
+                          <Label>Status in</Label>
+                          <Select
+                            value={formData.campaign_filter_config?.status_in?.join(', ') || ''}
+                            onValueChange={value => setFormData(prev => ({
+                              ...prev,
+                              campaign_filter_config: {
+                                ...(prev.campaign_filter_config || defaultCampaignFilterConfig),
+                                status_in: value.split(',').map(s => s.trim())
+                              }
+                            }))}
+                          >
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select statuses" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="active">Active</SelectItem>
+                              <SelectItem value="inactive">Inactive</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
+                        <div>
+                          <Label>Budget min</Label>
+                          <Input
+                            type="number"
+                            value={formData.campaign_filter_config?.budget_min || ''}
+                            onChange={e => setFormData(prev => ({
+                              ...prev,
+                              campaign_filter_config: {
+                                ...(prev.campaign_filter_config || defaultCampaignFilterConfig),
+                                budget_min: Number(e.target.value)
+                              }
+                            }))}
+                            placeholder="Enter minimum budget"
+                            className="mt-1"
+                          />
+                        </div>
+                        <div>
+                          <Label>Budget max</Label>
+                          <Input
+                            type="number"
+                            value={formData.campaign_filter_config?.budget_max || ''}
+                            onChange={e => setFormData(prev => ({
+                              ...prev,
+                              campaign_filter_config: {
+                                ...(prev.campaign_filter_config || defaultCampaignFilterConfig),
+                                budget_max: Number(e.target.value)
+                              }
+                            }))}
+                            placeholder="Enter maximum budget"
+                            className="mt-1"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+
               <div>
                 <Label>Cooldown Period (hours)</Label>
                 <Input
@@ -437,17 +658,6 @@ export default function CreateEditRuleModal({
                   placeholder="Enter hours"
                   className="mt-1"
                 />
-              </div>
-
-              <div className="flex items-center space-x-2">
-                <Checkbox
-                  id="approval"
-                  checked={formData.requires_approval}
-                  onCheckedChange={(checked) =>
-                    setFormData(prev => ({ ...prev, requires_approval: checked as boolean }))
-                  }
-                />
-                <Label htmlFor="approval">Require approval before applying changes</Label>
               </div>
 
               {mode !== 'clone' && (
