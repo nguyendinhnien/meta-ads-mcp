@@ -24,7 +24,7 @@ import {
   PaginationPrevious,
 } from "@/components/ui/pagination";
 import CreateEditRuleModal from "./create-edit-rule-modal";
-import { Rule, PaginatedResponse } from "@/lib/types-rule";
+import { Rule, PaginatedResponse, RuleToggle } from "@/lib/types-rule";
 
 const ITEMS_PER_PAGE = 50;
 
@@ -71,11 +71,12 @@ export default function ManageRules() {
   const toggleStatus = async (rule: Rule) => {
     try {
       const updatedRule = await updateRuleStatus(rule.id, !rule.enabled);
-      // Update local state after successful API call
       setData(prev => ({
         ...prev,
         items: prev.items.map(item =>
-          item.id === updatedRule.id ? updatedRule : item
+          item.id === updatedRule.id
+            ? { ...item, enabled: updatedRule.enabled }
+            : item
         )
       }));
     } catch (error) {

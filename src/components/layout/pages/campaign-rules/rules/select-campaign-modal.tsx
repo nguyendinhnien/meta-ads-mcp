@@ -205,6 +205,7 @@ export default function SelectCampaignModal({
                     addCampaigns,
                     removeCampaigns
                   });
+                  handleClose();
                 }}>
                   Update Selected ({selectedCampaigns.length})
                 </Button>

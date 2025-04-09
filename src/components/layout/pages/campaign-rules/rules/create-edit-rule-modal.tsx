@@ -1,5 +1,5 @@
 "use client";
-import React, { useState, useEffect, useCallback, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { useApiRule } from "@/lib/hooks/use-api-rule";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -71,7 +71,13 @@ export default function CreateEditRuleModal({
     { value: "6", label: "Sunday" },
   ], []);
 
+  const typeSchedule = [
+    { value: "DEFAULT", label: "Default" },
+    { value: "CUSTOM", label: "Custom" },
+  ]
+
   const [formData, setFormData] = useState<RuleCreateInput>(defaultValues);
+  const [typeScheduleGrid, setTypeScheduleGrid] = useState(typeSchedule[0].value);;
 
   useEffect(() => {
     if (initialData && (mode === 'edit' || mode === 'clone')) {
@@ -186,44 +192,48 @@ export default function CreateEditRuleModal({
   };
 
   // Memoize the schedule grid
-  const ScheduleGrid = useMemo(() => (
-    <div className="grid grid-cols-[auto_repeat(24,1fr)] gap-1">
-      <div className="h-8" />
-      {[...Array(24)].map((_, hour) => (
-        <div
-          key={hour}
-          className="flex items-center justify-center font-semibold text-sm"
-          style={{ writingMode: 'vertical-rl', textOrientation: 'mixed', height: '60px' }}
-        >
-          {hour.toString().padStart(2, '0')}:00
-        </div>
-      ))}
+  const ScheduleGridMemo = useMemo(() => {
+    if (typeScheduleGrid === typeSchedule[0].value) return null;
 
-      {daysOfWeek.map(day => (
-        <React.Fragment key={day.value}>
-          <div className="flex items-center justify-end pr-2 font-semibold text-sm min-w-[100px]">
-            {day.label}
+    return (
+      <div className="grid grid-cols-[auto_repeat(24,1fr)] gap-1">
+        <div className="h-8" />
+        {[...Array(24)].map((_, hour) => (
+          <div
+            key={hour}
+            className="flex items-center justify-center font-semibold text-sm"
+            style={{ writingMode: 'vertical-rl', textOrientation: 'mixed', height: '60px' }}
+          >
+            {hour.toString().padStart(2, '0')}:00
           </div>
+        ))}
 
-          {[...Array(24)].map((_, hour) => (
-            <div key={`${day.value}-${hour}`} className="flex items-center justify-center">
-              <Checkbox
-                id={`${day.value}-${hour}`}
-                checked={formData.schedule_config?.[day.value]?.includes(hour) || false}
-                onCheckedChange={(checked) => handleCheckedChange(day.value, hour, checked as boolean)}
-                className={cn(
-                  "h-6 w-6 rounded-sm transition-colors",
-                  formData.schedule_config?.[day.value]?.includes(hour)
-                    ? "bg-primary"
-                    : "hover:bg-muted"
-                )}
-              />
+        {daysOfWeek.map(day => (
+          <React.Fragment key={day.value}>
+            <div className="flex items-center justify-end pr-2 font-semibold text-sm min-w-[100px]">
+              {day.label}
             </div>
-          ))}
-        </React.Fragment>
-      ))}
-    </div>
-  ), [daysOfWeek, formData.schedule_config, handleCheckedChange]);
+
+            {[...Array(24)].map((_, hour) => (
+              <div key={`${day.value}-${hour}`} className="flex items-center justify-center">
+                <Checkbox
+                  id={`${day.value}-${hour}`}
+                  checked={formData.schedule_config?.[day.value]?.includes(hour) || false}
+                  onCheckedChange={(checked) => handleCheckedChange(day.value, hour, checked as boolean)}
+                  className={cn(
+                    "h-6 w-6 rounded-sm transition-colors",
+                    formData.schedule_config?.[day.value]?.includes(hour)
+                      ? "bg-primary"
+                      : "hover:bg-muted"
+                  )}
+                />
+              </div>
+            ))}
+          </React.Fragment>
+        ))}
+      </div>
+    );
+  }, [daysOfWeek, formData.schedule_config, handleCheckedChange, typeScheduleGrid]);
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
@@ -484,69 +494,103 @@ export default function CreateEditRuleModal({
                   </SelectContent>
                 </Select>
               </div>
-              <Label>Optional Schedule Config (day_of_week_str: [hour,...])</Label>
-              <Card>
-                <CardContent className="p-4">
-                  {ScheduleGrid}
-
-                  {/* Action buttons */}
-                  <div className="flex justify-end gap-2 mt-4">
-                    <Button
-                      variant="outline"
-                      onClick={() => {
-                        const newScheduleConfig: Record<string, number[]> = {};
-                        daysOfWeek.forEach(day => {
-                          newScheduleConfig[day.value] = Array.from({ length: 24 }, (_, i) => i);
-                        });
-                        setFormData(prev => ({ ...prev, schedule_config: newScheduleConfig }));
-                      }}
-                    >
-                      Select All
-                    </Button>
-                    <Button
-                      variant="outline"
-                      onClick={() => {
+              <div>
+                <div className="mt-4">
+                  <Label>Optional Schedule Config (day_of_week_str: [hour,...])</Label>
+                  <Select
+                    value={typeScheduleGrid}
+                    onValueChange={(value) => {
+                      setTypeScheduleGrid(value);
+                      if (value === 'DEFAULT') {
+                        setFormData(prev => ({ ...prev, schedule_config: null }));
+                      } else {
                         const newScheduleConfig: Record<string, number[]> = {};
                         daysOfWeek.forEach(day => {
                           newScheduleConfig[day.value] = [];
                         });
                         setFormData(prev => ({ ...prev, schedule_config: newScheduleConfig }));
-                      }}
-                    >
-                      Clear All
-                    </Button>
+                      }
+                    }}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select campaign filter mode" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {typeSchedule.map(mode => (
+                        <SelectItem key={mode.value} value={mode.value}>
+                          {mode.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                {typeScheduleGrid === 'CUSTOM' && (
+                  <div className="mt-4">
+                    <Card>
+                      <CardContent className="p-4">
+                        {ScheduleGridMemo}
+
+                        <div className="flex justify-end gap-2 mt-4">
+                          <Button
+                            variant="outline"
+                            onClick={() => {
+                              const newScheduleConfig: Record<string, number[]> = {};
+                              daysOfWeek.forEach(day => {
+                                newScheduleConfig[day.value] = Array.from({ length: 24 }, (_, i) => i);
+                              });
+                              setFormData(prev => ({ ...prev, schedule_config: newScheduleConfig }));
+                            }}
+                          >
+                            Select All
+                          </Button>
+                          <Button
+                            variant="outline"
+                            onClick={() => {
+                              const newScheduleConfig: Record<string, number[]> = {};
+                              daysOfWeek.forEach(day => {
+                                newScheduleConfig[day.value] = [];
+                              });
+                              setFormData(prev => ({ ...prev, schedule_config: newScheduleConfig }));
+                            }}
+                          >
+                            Clear All
+                          </Button>
+                        </div>
+                      </CardContent>
+                    </Card>
                   </div>
-                </CardContent>
-              </Card>
-              <Card>
-                <CardContent className="space-y-4">
-                  <div>
-                    {/* Filter Mode Section */}
-                    <div className="mt-4">
-                      <Label>Target campaign selection mode</Label>
-                      <Select
-                        value={formData.campaign_filter_mode}
-                        onValueChange={value => setFormData(prev => ({
-                          ...prev,
-                          campaign_filter_mode: value
-                        }))}
-                      >
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select campaign filter mode" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {CreateRuleConst.campaignFilterMode.map(mode => (
-                            <SelectItem key={mode.value} value={mode.value}>
-                              {mode.label}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  </div>
-                  {formData.campaign_filter_mode === 'FILTER' && (
-                    <div>
-                      <Label>Filters used when mode is FILTER</Label>
+                )}
+              </div>
+              <div>
+                {/* Filter Mode Section */}
+                <div className="mt-4">
+                  <Label>Target campaign selection mode</Label>
+                  <Select
+                    value={formData.campaign_filter_mode}
+                    onValueChange={value => setFormData(prev => ({
+                      ...prev,
+                      campaign_filter_mode: value
+                    }))}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select campaign filter mode" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {CreateRuleConst.campaignFilterMode.map(mode => (
+                        <SelectItem key={mode.value} value={mode.value}>
+                          {mode.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+              {formData.campaign_filter_mode === 'FILTER' && (
+                <div className="mt-4">
+                  <Label>Filters used when mode is FILTER</Label>
+                  <Card>
+                    <CardContent className="space-y-4">
                       <div className="space-y-2">
                         <div>
                           <Label>Name contains</Label>
@@ -641,10 +685,10 @@ export default function CreateEditRuleModal({
                           />
                         </div>
                       </div>
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
+                    </CardContent>
+                  </Card>
+                </div>
+              )}
 
               <div>
                 <Label>Cooldown Period (hours)</Label>

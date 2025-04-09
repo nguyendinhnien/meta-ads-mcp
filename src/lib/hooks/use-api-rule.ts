@@ -1,6 +1,7 @@
 import axiosInstance from '@/lib/axios-instance';
 import { generateBaseOptimizerUrl } from '@/lib/utils';
-import { Rule, RuleCampaign, RuleHistory, Campaign, RuleCreateInput, PaginatedResponse, RuleStats, fakeDashboardData } from "@/lib/types-rule";
+import { Rule, RuleToggle, RuleCampaign, RuleHistory, Campaign, RuleCreateInput, 
+  PaginatedResponse, RuleStats, ActionPendingData, fakeDashboardData } from "@/lib/types-rule";
 
 export const useApiRule = () => {
   const getRules = async (params: { 
@@ -26,7 +27,7 @@ export const useApiRule = () => {
     return response.data;
   };
 
-  const updateRuleStatus = async (ruleId: string, enabled: boolean): Promise<Rule> => {
+  const updateRuleStatus = async (ruleId: string, enabled: boolean): Promise<RuleToggle> => {
     const response = await axiosInstance.post(`${generateBaseOptimizerUrl()}/rules/${ruleId}`, { enabled });
     return response.data;
   };
@@ -108,6 +109,39 @@ export const useApiRule = () => {
     return response.data;
   };
 
+  const getActionPending = async (params: {
+    page?: number;                     
+    size?: number;                     
+    sort_by?: string;                  
+    sort_order?: 'asc' | 'desc';       
+    action_type?: string;              
+    target_id?: string;                
+    rule_id?: string;                  
+    requested_after?: string;          
+    requested_before?: string;         
+    updated_after?: string;            
+    updated_before?: string;           
+  }): Promise<PaginatedResponse<ActionPendingData>> => {
+    const response = await axiosInstance.get(`${generateBaseOptimizerUrl()}/actions/pending`, { params });
+    console.log('Response from getActionPending:', response.data);
+    return response.data;
+  }
+
+  const getActionPendingById = async (id: string): Promise<ActionPendingData> => {
+    const response = await axiosInstance.get(`${generateBaseOptimizerUrl()}/actions/pending/${id}`);
+    console.log('Response from getActionPendingById:', response.data);
+    return response.data;
+  };
+
+  const actionResponsePending = async (id: string, params: {
+    approved: boolean;
+    approver_info: string | ''
+  }) => {
+    const response = await axiosInstance.post(`${generateBaseOptimizerUrl()}/actions/pending/${id}/respond`, { params });
+    console.log('Response from actionResponsePending:', response.data);
+    return response.data;
+  };
+
   return {
     getRules,
     createRule,
@@ -119,5 +153,8 @@ export const useApiRule = () => {
     updateRuleCampaigns,
     getRuleCampaigns,
     getRuleHistories,
+    getActionPending,
+    getActionPendingById,
+    actionResponsePending,
   };
 };

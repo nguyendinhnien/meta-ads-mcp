@@ -60,6 +60,11 @@ export interface Rule {
   campaigns?: RuleCampaign[];
 }
 
+export interface RuleToggle {
+  id: string;
+  enabled: boolean;
+}
+
 export interface RuleCampaign {
   id: string;
   rule_id: string;
@@ -113,6 +118,27 @@ export interface RuleCampaignFilterConfig {
   status_in: string[];
   budget_min: number | null;
   budget_max: number | null;
+}
+
+export interface ActionPendingData {
+  id: string;                          
+  action_type: string;                 
+  status: string;                      
+  target_type: string;                 
+  target_id: string;                   
+  request_data: {};           
+  trigger_context: {};     
+  rule_id: string;                     
+  mapping_id: string;                  
+  requires_approval: boolean;          
+  requested_by: string;                
+  approver_info: string;               
+  requested_at: string;                
+  approved_at: string;                 
+  executed_at: string;                 
+  updated_at: string;                  
+  execution_result: {};   
+  error_message: string;               
 }
 
 export interface PaginatedResponse<T> {
