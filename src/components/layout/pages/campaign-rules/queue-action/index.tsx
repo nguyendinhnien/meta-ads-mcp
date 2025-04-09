@@ -106,7 +106,7 @@ export default function QueueActions() {
 
     useEffect(() => {
         fetchActionPending();
-    }, [page, size, sortBy, sortOrder]);
+    }, []);
 
     const handleSearch = () => {
         setPage(1); // Reset to first page when searching
