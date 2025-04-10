@@ -448,6 +448,30 @@ export default function CreateEditRuleModal({
                     </div>
                   </div>
                 )}
+
+                {formData.actions[0].type === 'status_budget' && (
+                  <div>
+                    <Label>Status</Label>
+                    <Select
+                      value={formData.actions[0].value ? "true" : "false"}
+                      onValueChange={value => setFormData(prev => ({
+                        ...prev,
+                        actions: [{
+                          ...prev.actions[0],
+                          value: value === "true" ? 1 : 0
+                        }]
+                      }))}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select status" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="true">On</SelectItem>
+                        <SelectItem value="false">Off</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                )}
               </div>
 
             </CardContent>

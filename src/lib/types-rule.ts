@@ -7,7 +7,7 @@ export interface RuleCondition {
 export interface RuleAction {
   target: string;
   type: string;
-  value: number;
+  value: any;
 }
 
 export interface Campaign {

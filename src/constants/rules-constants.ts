@@ -36,7 +36,7 @@ export const CreateRuleConst = {
     ],
     actionType: [
         { value: "budget_update", label: "Budget Update" },
-        { value: "off_budget", label: "Off Budget" },
+        { value: "status_budget", label: "On/Off Budget" },
     ],
     executeType: [
         { value: "ALERT_ONLY", label: "Only alert" },
