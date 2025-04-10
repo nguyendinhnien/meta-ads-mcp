@@ -416,16 +416,16 @@ export default function CreateEditRuleModal({
                 {formData.actions[0].type === 'budget_update' && (
                   <div className="grid grid-cols-2 gap-4">
                     <div>
-                      <Label>Budget Change</Label>
+                      <Label>Budget Change (%)</Label>
                       <Input
                         type="number"
                         step="any"
-                        value={formData.actions[0].value}
+                        value={formData.actions[0].value * 100}
                         onChange={e => setFormData(prev => ({
                           ...prev,
                           actions: [{
                             ...prev.actions[0],
-                            value: Number(e.target.value)
+                            value: Number(e.target.value) / 100
                           }]
                         }))}
                         placeholder="Enter percentage"
@@ -433,14 +433,14 @@ export default function CreateEditRuleModal({
                       />
                     </div>
                     <div>
-                      <Label>Maximum Change</Label>
+                      <Label>Maximum Change (%)</Label>
                       <Input
                         type="number"
                         step="any"
-                        value={formData.max_change}
+                        value={formData.max_change * 100}
                         onChange={e => setFormData(prev => ({
                           ...prev,
-                          max_change: Number(e.target.value)
+                          max_change: Number(e.target.value) / 100
                         }))}
                         placeholder="Enter maximum percentage"
                         className="mt-1"
@@ -459,20 +459,6 @@ export default function CreateEditRuleModal({
               <CardTitle>Rule Settings</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div>
-                <Label>Rule Execution Frequency (minutes)</Label>
-                <Input
-                  type="number"
-                  value={formData.frequency}
-                  onChange={e => setFormData(prev => ({
-                    ...prev,
-                    frequency: Number(e.target.value)
-                  }))}
-                  placeholder="Enter frequency in minutes"
-                  className="mt-1"
-                />
-              </div>
-
               <div>
                 <Label>How the rule actions are executed</Label>
                 <Select
@@ -494,6 +480,21 @@ export default function CreateEditRuleModal({
                   </SelectContent>
                 </Select>
               </div>
+
+              <div>
+                <Label>Rule Execution Frequency (minutes)</Label>
+                <Input
+                  type="number"
+                  value={formData.frequency}
+                  onChange={e => setFormData(prev => ({
+                    ...prev,
+                    frequency: Number(e.target.value)
+                  }))}
+                  placeholder="Enter frequency in minutes"
+                  className="mt-1"
+                />
+              </div>
+
               <div>
                 <div className="mt-4">
                   <Label>Optional Schedule Config (day_of_week_str: [hour,...])</Label>
@@ -562,11 +563,28 @@ export default function CreateEditRuleModal({
                   </div>
                 )}
               </div>
+
+              <div>
+                <Label>Delay time after trigger rule (hours)</Label>
+                <Input
+                  disabled={true}
+                  type="number"
+                  value={formData.cooldown_period / 3600}
+                  onChange={e => setFormData(prev => ({
+                    ...prev,
+                    cooldown_period: Number(e.target.value) * 3600
+                  }))}
+                  placeholder="Enter hours"
+                  className="mt-1"
+                />
+              </div>
+
               <div>
                 {/* Filter Mode Section */}
                 <div className="mt-4">
                   <Label>Target campaign selection mode</Label>
                   <Select
+                    disabled={true}
                     value={formData.campaign_filter_mode}
                     onValueChange={value => setFormData(prev => ({
                       ...prev,
@@ -689,20 +707,6 @@ export default function CreateEditRuleModal({
                   </Card>
                 </div>
               )}
-
-              <div>
-                <Label>Cooldown Period (hours)</Label>
-                <Input
-                  type="number"
-                  value={formData.cooldown_period / 3600}
-                  onChange={e => setFormData(prev => ({
-                    ...prev,
-                    cooldown_period: Number(e.target.value) * 3600
-                  }))}
-                  placeholder="Enter hours"
-                  className="mt-1"
-                />
-              </div>
 
               {mode !== 'clone' && (
                 <div className="flex items-center space-x-2">
