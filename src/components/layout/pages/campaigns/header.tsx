@@ -17,6 +17,7 @@ import { useApiCampaign } from "@/lib/hooks/use-api-campaign";
 import { Button } from "@/components/ui/button";
 
 import { AccountSelector } from "./account-selector";
+import { CountrySelector } from "./country-selector";
 import { GameSelector } from "./game-selector";
 
 import { DateRange } from "react-day-picker";
@@ -47,6 +48,7 @@ export const Header = () => {
   const workspaceCode = params.get("workspaceCode") ?? "";
   const adAccountId = params.get("adAccountId") ?? "";
   const gameId = params.get("gameId") ?? "";
+  const country = params.get("country") ?? "";
   const search = params.get("search") ?? "";
   const defaultFromDate = addDays(new Date(), -90);
   const from_date = params.get("from") ? new Date(params.get("from")!) : defaultFromDate;
@@ -77,6 +79,12 @@ export const Header = () => {
     // change state address bar
     const url = new URL(window.location.href);
     url.searchParams.set("gameId", gameId);
+    window.history.pushState({}, "", url.toString());
+  };
+  const handleChangeCountry = (country: string) => {
+    // change state address bar
+    const url = new URL(window.location.href);
+    url.searchParams.set("country", country);
     window.history.pushState({}, "", url.toString());
   };
 
@@ -129,6 +137,7 @@ export const Header = () => {
   const userInfo = keys.userInfo;
   const workspace = keys.workspace;
   const games = keys.games;
+  const countries = keys.countries;
   const adAccounts = workspace?.manageAdAccounts;
 
   const defaultAdAccountId = adAccounts?.[0].id ?? "";
@@ -159,6 +168,11 @@ export const Header = () => {
             </Breadcrumb>
           </div>
           <div className="flex items-center gap-2">
+            <AccountSelector
+              adAccounts={adAccounts}
+              handleChangeAdAccount={handleChangeAdAccount}
+              defaultAdAccountId={adAccountId ?? defaultAdAccountId}
+            />
             <Button disabled={isLoading} variant={"outline"} onClick={handleSyncCampaign}>
               {isLoading ? <Loader2Icon className="h-5 w-5 animate-spin" /> : <RefreshCcwIcon />}
             </Button>
@@ -178,10 +192,10 @@ export const Header = () => {
           </TabsList>
         </Tabs> */}
 
-        <AccountSelector
-          adAccounts={adAccounts}
-          handleChangeAdAccount={handleChangeAdAccount}
-          defaultAdAccountId={adAccountId ?? defaultAdAccountId}
+        <CountrySelector
+          countries={countries}
+          handleChangeCountry={handleChangeCountry}
+          defaultCountry={country}
         />
         <GameSelector games={games} handleChangeGame={handleChangeGame} defaultGameId={gameId} />
 

@@ -107,6 +107,7 @@ export async function getListCampaignsByIdApi({
   workspaceCode,
   adAccountId,
   gameId,
+  country,
   page,
   search,
   from,
@@ -115,6 +116,7 @@ export async function getListCampaignsByIdApi({
 }: {
   workspaceCode: string;
   adAccountId: string;
+  country?: string;
   gameId?: string;
   page?: number;
   search?: string;
@@ -128,6 +130,7 @@ export async function getListCampaignsByIdApi({
     ad_account_id: adAccountId,
     workspace_code: workspaceCode,
     game_id: gameId,
+    country,
     page,
     search,
     from,

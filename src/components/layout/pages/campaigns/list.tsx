@@ -7,7 +7,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { cn, collectLog, formatNumberWithThousandSeparator } from "@/lib/utils";
+import { cn, collectLog, formatNumberWithThousandSeparator, formatCurrency } from "@/lib/utils";
+import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { useKeys } from "@/providers/keys-provider";
 import { useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -22,13 +23,6 @@ import {
   ChevronsRightIcon,
   ChevronRightIcon,
 } from "lucide-react";
-import {
-  Pagination,
-  PaginationContent,
-  PaginationItem,
-  PaginationNext,
-  PaginationPrevious,
-} from "@/components/ui/pagination";
 import {
   Select,
   SelectContent,
@@ -62,6 +56,7 @@ export const ListCampaigns = () => {
   const workspaceCode = params.get("workspaceCode") ?? "";
   const adAccountId = params.get("adAccountId") ?? "";
   const gameId = params.get("gameId") ?? "";
+  const country = params.get("country") ?? "";
   const page = parseInt(params.get("page") ?? "1");
   const search = params.get("search") ?? "";
   const from = params.get("from") ?? "";
@@ -135,6 +130,7 @@ export const ListCampaigns = () => {
         page,
         limit,
         search,
+        country,
         from,
         to,
       });
@@ -166,7 +162,7 @@ export const ListCampaigns = () => {
       log_action: "LIST_CAMPAIGN",
       adAccountId,
     });
-  }, [adAccountId, gameId, page, search, from, to, workspaceCode]);
+  }, [adAccountId, country, gameId, page, search, from, to, workspaceCode]);
 
   const handlePage = (e: any, newPage: number) => {
     e.preventDefault();
@@ -196,102 +192,125 @@ export const ListCampaigns = () => {
           {/* <div className="absolute top-0 left-0 z-50 w-full h-full bg-white bg-opacity-90">
           <div className="p-10 text-center ">Loading...</div>
         </div> */}
-
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>
-                  <Checkbox
-                    aria-label="Select All"
-                    onCheckedChange={(checked) => handleCheckboxChange("all", Boolean(checked))}
-                  />
-                </TableHead>
-                <TableHead>
-                  {totalRecords > 1 ? `Campaigns (${totalRecords})` : "Campaign"}
-                </TableHead>
-                <TableHead>Action</TableHead>
-                {selectedColumns.includes("status") && <TableHead>Status</TableHead>}
-                <TableHead>Status</TableHead>
-                <TableHead>Daily Budget</TableHead>
-                <TableHead>Reach</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {isErrorCampaign && (
+          <ScrollArea className="w-full rounded-md border">
+            <Table className="table-fixedx">
+              <TableHeader>
                 <TableRow>
-                  <TableCell colSpan={4} className="p-10 text-center">
-                    Error fetching data
-                  </TableCell>
-                </TableRow>
-              )}
-              {isLoadingCampaign && campaigns.length == 0 && (
-                <TableRow>
-                  <TableCell colSpan={4} className="p-10 py-30 text-center">
-                    Loading...
-                  </TableCell>
-                </TableRow>
-              )}
-
-              {!isLoadingCampaign && campaigns.length == 0 && (
-                <TableRow>
-                  <TableCell colSpan={4} className="p-10 text-center">
-                    No data found
-                  </TableCell>
-                </TableRow>
-              )}
-
-              {campaigns.map((campaign, index) => (
-                <TableRow key={index}>
-                  <TableCell>
+                  <TableHead>
                     <Checkbox
-                      checked={selectedCampaigns.includes(campaign.campaignCode)}
-                      onCheckedChange={(checked) =>
-                        handleCheckboxChange(campaign.campaignCode, Boolean(checked))
-                      }
+                      aria-label="Select All"
+                      onCheckedChange={(checked) => handleCheckboxChange("all", Boolean(checked))}
                     />
-                  </TableCell>
-                  <TableCell className="text-base font-bold">{campaign.campaignName}</TableCell>
-                  <TableCell>
-                    <div className="flex space-x-2">
-                      {campaign.campaignPlatformId && (
-                        <Button
-                          onClick={() => handleEdit(campaign.campaignCode)}
-                          variant="outline"
-                          size="sm"
-                        >
-                          <EditIcon />
-                        </Button>
-                      )}
-                      {campaign.campaignPlatformId && (
-                        <Button
-                          onClick={() => handleClone(campaign.campaignCode)}
-                          variant="outline"
-                          size="sm"
-                        >
-                          <CopyIcon />
-                        </Button>
-                      )}
-
-                      {campaign.campaignPlatformId && (
-                        <Button
-                          onClick={() => handleViewFacebook(campaign.campaignPlatformId)}
-                          variant="outline"
-                          size="sm"
-                        >
-                          <ExternalLinkIcon />
-                        </Button>
-                      )}
-                    </div>
-                  </TableCell>
-                  <TableCell>{campaign.status}</TableCell>
-                  {/* <TableCell>{campaign.delivery}</TableCell>
-                <TableCell>{campaign.bidStrategy}</TableCell> */}
-                  {/* <TableCell>{formatCurrency(campaign.budgetRemain)}</TableCell> */}
-                  <TableCell>{formatNumberWithThousandSeparator(campaign.reach)}</TableCell>
+                  </TableHead>
+                  <TableHead>
+                    {totalRecords > 1 ? `Campaigns (${totalRecords})` : "Campaign"}
+                  </TableHead>
+                  <TableHead>Action</TableHead>
+                  {selectedColumns.includes("status") && <TableHead>Status</TableHead>}
+                  <TableHead>Status</TableHead>
+                  <TableHead>Budget strategy</TableHead>
+                  <TableHead>Daily Budget</TableHead>
+                  <TableHead>Install</TableHead>
+                  <TableHead>CPI</TableHead>
+                  <TableHead>Spend</TableHead>
+                  <TableHead>Reach</TableHead>
+                  <TableHead>Impression</TableHead>
+                  <TableHead>Click</TableHead>
+                  <TableHead>CPM</TableHead>
+                  <TableHead>CTR</TableHead>
+                  <TableHead>CTI</TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+              </TableHeader>
+              <TableBody>
+                {isErrorCampaign && (
+                  <TableRow>
+                    <TableCell colSpan={15} className="p-10 text-center">
+                      Error fetching data
+                    </TableCell>
+                  </TableRow>
+                )}
+                {isLoadingCampaign && campaigns.length == 0 && (
+                  <TableRow>
+                    <TableCell colSpan={15} className="p-10 py-30 text-center">
+                      Loading...
+                    </TableCell>
+                  </TableRow>
+                )}
+
+                {!isLoadingCampaign && campaigns.length == 0 && (
+                  <TableRow>
+                    <TableCell colSpan={15} className="p-10 text-center">
+                      No data found
+                    </TableCell>
+                  </TableRow>
+                )}
+
+                {campaigns.map((campaign, index) => (
+                  <TableRow key={index}>
+                    <TableCell>
+                      <Checkbox
+                        checked={selectedCampaigns.includes(campaign.campaignCode)}
+                        onCheckedChange={(checked) =>
+                          handleCheckboxChange(campaign.campaignCode, Boolean(checked))
+                        }
+                      />
+                    </TableCell>
+                    <TableCell className="w-20% text-base font-bold">
+                      {campaign.campaignName}
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex space-x-2">
+                        {campaign.campaignPlatformId && (
+                          <Button
+                            onClick={() => handleEdit(campaign.campaignCode)}
+                            variant="outline"
+                            size="sm"
+                          >
+                            <EditIcon />
+                          </Button>
+                        )}
+                        {campaign.campaignPlatformId && (
+                          <Button
+                            onClick={() => handleClone(campaign.campaignCode)}
+                            variant="outline"
+                            size="sm"
+                          >
+                            <CopyIcon />
+                          </Button>
+                        )}
+
+                        {campaign.campaignPlatformId && (
+                          <Button
+                            onClick={() => handleViewFacebook(campaign.campaignPlatformId)}
+                            variant="outline"
+                            size="sm"
+                          >
+                            <ExternalLinkIcon />
+                          </Button>
+                        )}
+                      </div>
+                    </TableCell>
+                    <TableCell>{campaign.status}</TableCell>
+                    {/* <TableCell>{campaign.delivery}</TableCell>
+                <TableCell>{campaign.bidStrategy}</TableCell> */}
+                    {/* <TableCell>{formatCurrency(campaign.budgetRemain)}</TableCell> */}
+                    <TableCell>{campaign.dailyBudget > 0 ? "Campaign" : "Adset"}</TableCell>
+                    <TableCell>
+                      {campaign.dailyBudget > 0 && formatCurrency(campaign.dailyBudget)}
+                    </TableCell>
+                    <TableCell></TableCell>
+                    <TableCell></TableCell>
+                    <TableCell></TableCell>
+                    <TableCell>{formatNumberWithThousandSeparator(campaign.reach)}</TableCell>
+                    <TableCell></TableCell>
+                    <TableCell></TableCell>
+                    <TableCell></TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+            <ScrollBar orientation="horizontal" />
+          </ScrollArea>
           <div className="flex justify-end">
             <div className="items-between flex w-full gap-8 lg:w-fit">
               <div className="hidden items-center gap-2 lg:flex">

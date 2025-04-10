@@ -7,6 +7,7 @@ import { SkeletonLoading } from "./SkeletonLoading";
 // import { BoardCampaigns } from "./board";
 
 import { useSearchParams } from "next/navigation";
+import { OverviewCampaigns } from "./overview";
 import { Label } from "@/components/ui/label";
 import { ActionBar } from "./action-bar";
 import { ListCampaigns } from "./list";
@@ -100,7 +101,7 @@ function MainComponent() {
         <>
           <Header />
           <Separator className="my-2" />
-          <Tabs defaultValue="list" className="mt-2 flex w-full flex-col justify-start gap-2">
+          <Tabs defaultValue="overview" className="w-fullX mt-2 flex flex-col justify-start gap-2">
             <div className="flex items-center justify-between px-4">
               <Label htmlFor="view-selector" className="sr-only">
                 View
@@ -118,16 +119,16 @@ function MainComponent() {
               </Select>
               <TabsList className="hidden lg:flex">
                 <TabsTrigger value="list">List Campaigns</TabsTrigger>
-                <TabsTrigger value="overview" disabled className="gap-1">
+                <TabsTrigger value="overview" className="gap-1">
                   Overview
                 </TabsTrigger>
               </TabsList>
             </div>
-            <TabsContent value="list" className="relative">
+            <TabsContent value="list" className="relative w-[calc(100vw-17rem)]">
               <ListCampaigns />
             </TabsContent>
             <TabsContent value="overview" className="relative">
-              <div>overview</div>
+              <OverviewCampaigns />
             </TabsContent>
           </Tabs>
           {/* {keys.options?.campaigns?.layout=="board" && <BoardCampaigns />} */}

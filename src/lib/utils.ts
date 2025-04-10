@@ -124,7 +124,7 @@ export const formatCampaign = (data: any) => {
     adAccount: formatAdAccount(data.ad_account),
     // Campaign Budget
     bidStrategy: data.bid_strategy,
-    dailyBudget: parseFloat(data.daily_budget),
+    dailyBudget: parseFloat(data.daily_budget) / 100,
   };
 
   return obj as CampaignConfig;
