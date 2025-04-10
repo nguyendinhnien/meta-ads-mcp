@@ -25,6 +25,7 @@ import {
 } from "@/components/ui/pagination";
 import CreateEditRuleModal from "./create-edit-rule-modal";
 import { Rule, PaginatedResponse, RuleToggle } from "@/lib/types-rule";
+import { ViewHistoriesModal } from "./view-histories-modal";
 
 const ITEMS_PER_PAGE = 50;
 
@@ -40,6 +41,8 @@ export default function ManageRules() {
   const [modalMode, setModalMode] = useState<'create' | 'edit' | 'clone'>('create');
   const [isCampaignModalOpen, setIsCampaignModalOpen] = useState(false);
   const [selectedRuleForCampaign, setSelectedRuleForCampaign] = useState<Rule | null>(null);
+  const [isHistoriesModalOpen, setIsHistoriesModalOpen] = useState(false);
+  const [selectedRuleForHistories, setSelectedRuleForHistories] = useState<Rule | null>(null);
 
   useEffect(() => {
     const fetchRules = async () => {
@@ -201,12 +204,13 @@ export default function ManageRules() {
             <TableRow>
               <TableHead>Rule Name</TableHead>
               <TableHead>Status</TableHead>
-              <TableHead>Campaign</TableHead>
-              <TableHead>Description</TableHead>
+              {/* <TableHead>Description</TableHead> */}
               <TableHead>Conditions</TableHead>
-              <TableHead>Actions</TableHead>
+              <TableHead>Actions Rule</TableHead>
               <TableHead>Last Updated</TableHead>
-              <TableHead className="w-[100px]">Actions</TableHead>
+              <TableHead></TableHead>
+              <TableHead></TableHead>
+              <TableHead></TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -232,8 +236,12 @@ export default function ManageRules() {
                       onCheckedChange={() => toggleStatus(rule)}
                     />
                   </TableCell>
+                  {/* <TableCell>{rule.description}</TableCell> */}
+                  <TableCell>{formatCondition(rule)}</TableCell>
+                  <TableCell>{formatAction(rule)}</TableCell>
+                  <TableCell>{new Date(rule.updated_at ? rule.updated_at : rule.created_at).toLocaleDateString()}</TableCell>
                   <TableCell>
-                    <div className="flex flex-col gap-2">
+                    <div>
                       {/* {rule.campaigns && rule.campaigns.length > 0 ? (
                         <div className="space-y-2">
                           <div className="text-muted-foreground text-sm">{rule.campaigns.length} campaigns assigned</div>
@@ -254,18 +262,28 @@ export default function ManageRules() {
                       </Button>
                     </div>
                   </TableCell>
-                  <TableCell>{rule.description}</TableCell>
-                  <TableCell>{formatCondition(rule)}</TableCell>
-                  <TableCell>{formatAction(rule)}</TableCell>
-                  <TableCell>{new Date(rule.updated_at ? rule.updated_at : rule.created_at).toLocaleDateString()}</TableCell>
+                  <TableCell>
+                    <div>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          setSelectedRuleForHistories(rule);
+                          setIsHistoriesModalOpen(true);
+                        }}
+                      >
+                        Logs Execution
+                      </Button>
+                    </div>
+                  </TableCell>
                   <TableCell>
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" className="h-8 w-8 p-0">
+                        <Button variant="outline" className="h-8 w-8 p-0">
                           <MoreVertical className="h-4 w-4" />
                         </Button>
                       </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
+                      <DropdownMenuContent align="center">
                         <DropdownMenuItem onClick={() => handleEdit(rule)}>
                           Edit
                         </DropdownMenuItem>
@@ -372,6 +390,16 @@ export default function ManageRules() {
           // setIsCampaignModalOpen(false);
           // setSelectedRuleForCampaign(null);
         }}
+      />
+
+      <ViewHistoriesModal
+        isOpen={isHistoriesModalOpen}
+        onClose={() => {
+          setIsHistoriesModalOpen(false);
+          setSelectedRuleForHistories(null);
+        }}
+        ruleName={selectedRuleForHistories?.name || ''}
+        ruleId={selectedRuleForHistories?.id || ''}
       />
     </div>
   );

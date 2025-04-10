@@ -32,7 +32,7 @@ import {
 const ITEMS_PER_PAGE = 50;
 
 export function HistoriesSection() {
-  const { getRuleHistories } = useApiRule();
+  const { getAllHistories } = useApiRule();
   const [selectedUser, setSelectedUser] = useState("");
   const [selectedRule, setSelectedRule] = useState("");
   const [action, setAction] = useState("");
@@ -58,7 +58,7 @@ export function HistoriesSection() {
       hasFetchedInitially.current = true;
 
       try {
-        const response = await getRuleHistories({
+        const response = await getAllHistories({
           page: currentPage,
           page_size: itemsPerPage,
           user: selectedUser,

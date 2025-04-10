@@ -253,7 +253,7 @@ export default function QueueActions() {
                             <TableHead>Target Type</TableHead>
                             <TableHead>Status</TableHead>
                             <TableHead>Requested At</TableHead>
-                            <TableHead>Actions</TableHead>
+                            <TableHead></TableHead>
                         </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -282,7 +282,7 @@ export default function QueueActions() {
                                     </Button> */}
                                     <Link href={`/campaign-rules/queue-actions/detail?id=${row.id}`}>
                                         <Button
-                                            variant="ghost"
+                                            variant="outline"
                                             size="sm"
                                         >
                                             Show Detail

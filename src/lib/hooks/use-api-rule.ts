@@ -1,7 +1,8 @@
 import axiosInstance from '@/lib/axios-instance';
 import { generateBaseOptimizerUrl } from '@/lib/utils';
 import { Rule, RuleToggle, RuleCampaign, RuleHistory, Campaign, RuleCreateInput, 
-  PaginatedResponse, RuleStats, ActionPendingData, fakeDashboardData } from "@/lib/types-rule";
+  PaginatedResponse, RuleStats, ActionPendingData, fakeDashboardData, RuleExecuteHistory } 
+  from "@/lib/types-rule";
 
 export const useApiRule = () => {
   const getRules = async (params: { 
@@ -92,7 +93,27 @@ export const useApiRule = () => {
     return response.data;
   };
 
-  const getRuleHistories = async (params: { 
+  const getHistoriesByRule = async (
+    params: {
+      rule_id?: string,
+      campaign_id?: string,
+      status?: string,
+      execution_type?: string,
+      from_date?: string, 
+      to_date?: string,
+      page: number,  
+      page_size: number,
+      sort_by: string,
+      sort_direction: string
+    }
+  ): Promise<PaginatedResponse<RuleExecuteHistory>> => {
+    if (!params.rule_id || params.rule_id === '') return { items: [], metadata: { page: 1, page_size: 20, total: 0, pages: 0, has_next: false, has_prev: false } };
+    const response = await axiosInstance.get(`${generateBaseOptimizerUrl()}/rules/executions`, { params });
+    console.log('Response from getHistoriesByRule:', response.data);
+    return response.data;
+  };
+
+  const getAllHistories = async (params: { 
     rule_id?: string; 
     page?: number; 
     page_size?: number;
@@ -105,7 +126,7 @@ export const useApiRule = () => {
     rule_name?: string;
   }): Promise<PaginatedResponse<RuleHistory>> => {
     const response = await axiosInstance.get(`${generateBaseOptimizerUrl()}/rules/audit-logs`, { params });
-    console.log('Response from getRuleHistories:', response.data);
+    console.log('Response from getAllHistories:', response.data);
     return response.data;
   };
 
@@ -137,7 +158,7 @@ export const useApiRule = () => {
     approved: boolean;
     approver_info: string | ''
   }) => {
-    const response = await axiosInstance.post(`${generateBaseOptimizerUrl()}/actions/pending/${id}/respond`, { params });
+    const response = await axiosInstance.post(`${generateBaseOptimizerUrl()}/actions/${id}/respond`, params);
     console.log('Response from actionResponsePending:', response.data);
     return response.data;
   };
@@ -152,7 +173,8 @@ export const useApiRule = () => {
     getCampaigns,
     updateRuleCampaigns,
     getRuleCampaigns,
-    getRuleHistories,
+    getHistoriesByRule,
+    getAllHistories,
     getActionPending,
     getActionPendingById,
     actionResponsePending,

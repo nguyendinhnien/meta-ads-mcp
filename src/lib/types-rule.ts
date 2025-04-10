@@ -75,6 +75,31 @@ export interface RuleCampaign {
   updated_at: string;
 }
 
+export interface RuleExecuteHistoryChange {
+  value: any;
+  status: string;
+  target: string;
+  details: string;
+  action_type: string;
+  action_request_id: string;  
+}
+
+export interface RuleExecuteHistory {
+  id: string;
+  rule_id: string;
+  campaign_id: string;
+  mapping_id: string | null;
+  triggered_at: string;
+  changes: RuleExecuteHistoryChange[];
+  status: string;
+  execution_type: string;
+  trigger_context: {
+    [key: string]: any;
+  };
+  error_message: string | null;
+  execution_time: number;
+}
+
 export interface RuleHistory {
   id: string;
   rule_id: string;
