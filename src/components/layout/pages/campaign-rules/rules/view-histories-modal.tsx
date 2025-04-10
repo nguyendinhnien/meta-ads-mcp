@@ -279,7 +279,7 @@ export function ViewHistoriesModal({
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Execution Time</TableHead>
+                      <TableHead>Trigger Time</TableHead>
                       <TableHead>Campaign</TableHead>
                       <TableHead>Status</TableHead>
                       <TableHead>Execution Type</TableHead>
@@ -302,7 +302,7 @@ export function ViewHistoriesModal({
                     ) : (
                       histories.map((history, index) => (
                         <TableRow key={index}>
-                          <TableCell>{new Date(history.execution_time).toLocaleString()}</TableCell>
+                          <TableCell>{new Date(history.triggered_at).toLocaleString()}</TableCell>
                           <TableCell>{history.campaign_id}</TableCell>
                           <TableCell>{formatExecutionStatus(history.status)}</TableCell>
                           <TableCell>{history.execution_type}</TableCell>

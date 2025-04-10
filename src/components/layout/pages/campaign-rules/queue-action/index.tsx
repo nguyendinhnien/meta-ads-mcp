@@ -42,6 +42,7 @@ import {
     TableRow,
 } from "@/components/ui/table";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 
 export default function QueueActions() {
     const { getActionPending } = useApiRule();
@@ -79,6 +80,11 @@ export default function QueueActions() {
             has_prev: false,
         }
     });
+
+    const searchParams = useSearchParams();
+    const params = new URLSearchParams(searchParams.toString());
+    const workspaceCode = params.get("workspaceCode") ?? "";
+    const adAccountId = params.get("adAccountId") ?? "";
 
     const fetchActionPending = async () => {
         setIsLoading(true);
@@ -280,7 +286,7 @@ export default function QueueActions() {
                                     >
                                         Approve
                                     </Button> */}
-                                    <Link href={`/campaign-rules/queue-actions/detail?id=${row.id}`}>
+                                    <Link href={`/campaign-rules/queue-actions/detail?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}&id=${row.id}`}>
                                         <Button
                                             variant="outline"
                                             size="sm"
