@@ -26,6 +26,10 @@ export const generateBaseApiUrl = () => {
   return process.env.NEXT_PUBLIC_URL_API;
 };
 
+export const generateBaseOptimizerUrl = () => {
+  return process.env.NEXT_PUBLIC_URL_OPTIMIZER_API + "/api/v1";
+};
+
 export const formatUser = (data: any) => {
   /* if (!data.userCode) {
     return null;

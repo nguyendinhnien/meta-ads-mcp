@@ -1,0 +1,406 @@
+"use client";
+import { useEffect, useState } from "react";
+import { useApiRule } from "@/lib/hooks/use-api-rule";
+import SelectCampaignModal from "./select-campaign-modal";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { MoreVertical } from "lucide-react";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
+  Pagination,
+  PaginationContent,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
+} from "@/components/ui/pagination";
+import CreateEditRuleModal from "./create-edit-rule-modal";
+import { Rule, PaginatedResponse, RuleToggle } from "@/lib/types-rule";
+import { ViewHistoriesModal } from "./view-histories-modal";
+
+const ITEMS_PER_PAGE = 50;
+
+export default function ManageRules() {
+  const { getRules, updateRuleStatus, deleteRule, updateRuleCampaigns } = useApiRule();
+  const [data, setData] = useState<PaginatedResponse<Rule>>({ items: [], metadata: { page: 1, page_size: 20, total: 0, pages: 0, has_next: false, has_prev: false } });
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [selectedRule, setSelectedRule] = useState<Rule | undefined>();
+  const [modalMode, setModalMode] = useState<'create' | 'edit' | 'clone'>('create');
+  const [isCampaignModalOpen, setIsCampaignModalOpen] = useState(false);
+  const [selectedRuleForCampaign, setSelectedRuleForCampaign] = useState<Rule | null>(null);
+  const [isHistoriesModalOpen, setIsHistoriesModalOpen] = useState(false);
+  const [selectedRuleForHistories, setSelectedRuleForHistories] = useState<Rule | null>(null);
+
+  useEffect(() => {
+    const fetchRules = async () => {
+      setIsLoading(true);
+      setError(null);
+      try {
+        const response = await getRules({
+          enabled_only: false,
+          page: currentPage,
+          page_size: ITEMS_PER_PAGE,
+          sort_by: "created_at",
+          sort_order: "desc",
+          search: searchQuery || undefined
+        });
+        setData(response);
+      } catch (error) {
+        console.error('Failed to fetch rules:', error);
+        setError('Failed to load rules. Please try again.');
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    // Add a small delay when searching to prevent too many API calls
+    const timeoutId = setTimeout(fetchRules, searchQuery ? 300 : 0);
+    return () => clearTimeout(timeoutId);
+  }, [currentPage, searchQuery]);
+
+  const toggleStatus = async (rule: Rule) => {
+    try {
+      const updatedRule = await updateRuleStatus(rule.id, !rule.enabled);
+      setData(prev => ({
+        ...prev,
+        items: prev.items.map(item =>
+          item.id === updatedRule.id
+            ? { ...item, enabled: updatedRule.enabled }
+            : item
+        )
+      }));
+    } catch (error) {
+      console.error('Failed to update rule status:', error);
+      setError('Failed to update rule status. Please try again.');
+    }
+  };
+
+  const handleDelete = async (rule: Rule) => {
+    try {
+      const deletedId = await deleteRule(rule.id);
+      // Remove rule from local state
+      setData(prev => ({
+        ...prev,
+        items: prev.items.filter(item => item.id !== deletedId),
+        metadata: {
+          ...prev.metadata,
+          total: prev.metadata.total - 1
+        }
+      }));
+    } catch (error) {
+      console.error('Failed to delete rule:', error);
+      setError('Failed to delete rule. Please try again.');
+    }
+  };
+
+  const handleRuleSuccess = (updatedRule: Rule) => {
+    if (modalMode === 'edit') {
+      // Update existing rule
+      setData(prev => ({
+        ...prev,
+        items: prev.items.map(item =>
+          item.id === updatedRule.id ? updatedRule : item
+        )
+      }));
+    } else {
+      // Add new rule for create and clone at the beginning of the list
+      setData(prev => ({
+        ...prev,
+        items: [updatedRule, ...prev.items],
+        metadata: {
+          ...prev.metadata,
+          total: prev.metadata.total + 1
+        }
+      }));
+    }
+    setIsModalOpen(false);
+    setSelectedRule(undefined);
+  };
+
+  // Reset to first page when search query changes
+  useEffect(() => {
+    if (searchQuery && currentPage !== 1) {
+      setCurrentPage(1);
+    }
+  }, [searchQuery]);
+
+  // No client-side filtering - use server's pagination
+  const currentItems = data.items;
+  const totalPages = data.metadata.pages;
+
+  const handleEdit = (rule: Rule) => {
+    setModalMode('edit');
+    setSelectedRule(rule);
+    setIsModalOpen(true);
+  };
+
+  const handleCreate = () => {
+    setModalMode('create');
+    setSelectedRule(undefined);
+    setIsModalOpen(true);
+  };
+
+  const handleClone = (rule: Rule) => {
+    setModalMode('clone');
+    setSelectedRule(rule);
+    setIsModalOpen(true);
+  };
+
+  const formatCondition = (rule: Rule): string => {
+    return rule.conditions.map(condition =>
+      `${condition.metric} ${condition.operator} ${condition.value}`
+    ).join(" AND ");
+  };
+
+  const formatAction = (rule: Rule): string => {
+    return rule.actions.map(action =>
+      `${action.type === 'budget_update' ? 'Update budget by' : action.type} ${action.value >= 0 ? '+' : ''
+      }${(action.value * 100).toFixed(0)}%`
+    ).join(", ");
+  };
+
+  return (
+    <div className="container mx-auto py-6">
+      <div className="mb-6 space-y-4">
+        <div className="flex justify-between items-center">
+          <h1 className="text-2xl font-bold">Campaign Rules</h1>
+          <Button onClick={handleCreate}>+ Create Rule</Button>
+        </div>
+
+        {/* <div className="flex flex-wrap gap-4">
+          <div className="flex-1 min-w-[200px]">
+            <Input
+              placeholder="Search rules..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full"
+            />
+          </div>
+        </div> */}
+      </div>
+
+      {error && (
+        <div className="mb-4 p-4 text-red-500 bg-red-50 rounded-md border border-red-200">
+          {error}
+        </div>
+      )}
+
+      <div className="rounded-md border">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Rule Name</TableHead>
+              <TableHead>Status</TableHead>
+              {/* <TableHead>Description</TableHead> */}
+              <TableHead>Conditions</TableHead>
+              <TableHead>Actions Rule</TableHead>
+              <TableHead>Last Updated</TableHead>
+              <TableHead></TableHead>
+              <TableHead></TableHead>
+              <TableHead></TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {isLoading ? (
+              <TableRow>
+                <TableCell colSpan={7} className="text-center py-8">
+                  Loading...
+                </TableCell>
+              </TableRow>
+            ) : currentItems.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={7} className="text-center py-8">
+                  No rules found
+                </TableCell>
+              </TableRow>
+            ) : (
+              currentItems.map((rule) => (
+                <TableRow key={rule.id}>
+                  <TableCell>{rule.name}</TableCell>
+                  <TableCell>
+                    <Switch
+                      checked={rule.enabled}
+                      onCheckedChange={() => toggleStatus(rule)}
+                    />
+                  </TableCell>
+                  {/* <TableCell>{rule.description}</TableCell> */}
+                  <TableCell>{formatCondition(rule)}</TableCell>
+                  <TableCell>{formatAction(rule)}</TableCell>
+                  <TableCell>{new Date(rule.updated_at ? rule.updated_at : rule.created_at).toLocaleDateString()}</TableCell>
+                  <TableCell>
+                    <div>
+                      {/* {rule.campaigns && rule.campaigns.length > 0 ? (
+                        <div className="space-y-2">
+                          <div className="text-muted-foreground text-sm">{rule.campaigns.length} campaigns assigned</div>
+                        </div>
+                      ) : (
+                        <div className="text-muted-foreground text-sm">No campaigns assigned</div>
+                      )} */}
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          setSelectedRuleForCampaign(rule);
+                          setIsCampaignModalOpen(true);
+                        }}
+                      >
+                        {/* {rule.campaigns?.length ? 'Update Campaigns' : 'Add Campaigns'} */}
+                        Update Campaigns
+                      </Button>
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    <div>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          setSelectedRuleForHistories(rule);
+                          setIsHistoriesModalOpen(true);
+                        }}
+                      >
+                        Logs Execution
+                      </Button>
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="outline" className="h-8 w-8 p-0">
+                          <MoreVertical className="h-4 w-4" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="center">
+                        <DropdownMenuItem onClick={() => handleEdit(rule)}>
+                          Edit
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => handleClone(rule)}>
+                          Clone
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          onClick={() => {
+                            if (window.confirm("Are you sure you want to delete this rule?")) {
+                              handleDelete(rule);
+                            }
+                          }}
+                          className="text-red-500"
+                        >
+                          Delete
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </TableCell>
+                </TableRow>
+              ))
+            )}
+          </TableBody>
+        </Table>
+      </div>
+
+      {totalPages > 1 && (
+        <div className="mt-4 flex justify-center">
+          <Pagination>
+            <PaginationContent>
+              {currentPage > 1 && (
+                <PaginationItem>
+                  <PaginationPrevious
+                    onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
+                  />
+                </PaginationItem>
+              )}
+
+              {Array.from({ length: totalPages }, (_, i) => i + 1).map((pageNum) => (
+                <PaginationItem key={pageNum}>
+                  <PaginationLink
+                    onClick={() => setCurrentPage(pageNum)}
+                    isActive={currentPage === pageNum}
+                  >
+                    {pageNum}
+                  </PaginationLink>
+                </PaginationItem>
+              ))}
+
+              {currentPage < totalPages && (
+                <PaginationItem>
+                  <PaginationNext
+                    onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
+                  />
+                </PaginationItem>
+              )}
+            </PaginationContent>
+          </Pagination>
+        </div>
+      )}
+
+      <div className="mt-2 text-center text-sm text-muted-foreground">
+        Showing {((currentPage - 1) * ITEMS_PER_PAGE) + 1} to {Math.min(currentPage * ITEMS_PER_PAGE, data.metadata.total)} of {data.metadata.total} entries
+      </div>
+
+      <CreateEditRuleModal
+        isOpen={isModalOpen}
+        onClose={() => {
+          setIsModalOpen(false);
+          setSelectedRule(undefined);
+        }}
+        onSuccess={handleRuleSuccess}
+        initialData={selectedRule}
+        mode={modalMode}
+      />
+
+      <SelectCampaignModal
+        isOpen={isCampaignModalOpen}
+        onClose={() => {
+          setIsCampaignModalOpen(false);
+          setSelectedRuleForCampaign(null);
+        }}
+        ruleName={selectedRuleForCampaign?.name || ''}
+        ruleId={selectedRuleForCampaign?.id || ''}
+        onSelect={async ({ addCampaigns, removeCampaigns }) => {
+          if (!selectedRuleForCampaign) return;
+          try {
+            const updatedRule = await updateRuleCampaigns(
+              selectedRuleForCampaign.id,
+              addCampaigns,
+              removeCampaigns
+            );
+            // Update the rule in the local state
+            setData(prev => ({
+              ...prev,
+              items: prev.items.map(item =>
+                item.id === updatedRule.id ? updatedRule : item
+              )
+            }));
+          } catch (error) {
+            console.error('Failed to update rule campaign:', error);
+            setError('Failed to update rule campaign. Please try again.');
+          }
+          // setIsCampaignModalOpen(false);
+          // setSelectedRuleForCampaign(null);
+        }}
+      />
+
+      <ViewHistoriesModal
+        isOpen={isHistoriesModalOpen}
+        onClose={() => {
+          setIsHistoriesModalOpen(false);
+          setSelectedRuleForHistories(null);
+        }}
+        ruleName={selectedRuleForHistories?.name || ''}
+        ruleId={selectedRuleForHistories?.id || ''}
+      />
+    </div>
+  );
+}
