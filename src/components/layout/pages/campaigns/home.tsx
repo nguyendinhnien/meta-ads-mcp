@@ -101,7 +101,7 @@ function MainComponent() {
         <>
           <Header />
           <Separator className="my-2" />
-          <Tabs defaultValue="overview" className="w-fullX mt-2 flex flex-col justify-start gap-2">
+          <Tabs defaultValue="list" className="w-fullX mt-2 flex flex-col justify-start gap-2">
             <div className="flex items-center justify-between px-4">
               <Label htmlFor="view-selector" className="sr-only">
                 View

@@ -208,8 +208,8 @@ export const ListCampaigns = () => {
                   <TableHead>Action</TableHead>
                   {selectedColumns.includes("status") && <TableHead>Status</TableHead>}
                   <TableHead>Status</TableHead>
-                  <TableHead>Budget strategy</TableHead>
-                  <TableHead>Daily Budget</TableHead>
+                  <TableHead>Budget </TableHead>
+                  {/* <TableHead>Daily Budget</TableHead> */}
                   <TableHead>Install</TableHead>
                   <TableHead>CPI</TableHead>
                   <TableHead>Spend</TableHead>
@@ -291,20 +291,16 @@ export const ListCampaigns = () => {
                       </div>
                     </TableCell>
                     <TableCell>{campaign.status}</TableCell>
-                    {/* <TableCell>{campaign.delivery}</TableCell>
-                <TableCell>{campaign.bidStrategy}</TableCell> */}
-                    {/* <TableCell>{formatCurrency(campaign.budgetRemain)}</TableCell> */}
-                    <TableCell>{campaign.dailyBudget > 0 ? "Campaign" : "Adset"}</TableCell>
-                    <TableCell>
-                      {campaign.dailyBudget > 0 && formatCurrency(campaign.dailyBudget)}
-                    </TableCell>
-                    <TableCell></TableCell>
-                    <TableCell></TableCell>
-                    <TableCell></TableCell>
-                    <TableCell>{formatNumberWithThousandSeparator(campaign.reach)}</TableCell>
-                    <TableCell></TableCell>
-                    <TableCell></TableCell>
-                    <TableCell></TableCell>
+                    <TableCell>{campaign.dailyBudget > 0 ? "Campaign" : "Adset"} {campaign.dailyBudget > 0 && formatCurrency(campaign.dailyBudget)}</TableCell>
+                    <TableCell>{campaign.insights.MobileAppInstall ?? 0}</TableCell>
+                    <TableCell>{campaign.insights.Cpc ?? 0}</TableCell>
+                    <TableCell>{campaign.insights.Spend > 0 && formatCurrency(campaign.insights.Spend)}</TableCell>
+                    <TableCell>{formatNumberWithThousandSeparator(campaign.insights.Reach)}</TableCell>
+                    <TableCell>{formatNumberWithThousandSeparator(campaign.insights.Impressions)}</TableCell>
+                    <TableCell>{formatNumberWithThousandSeparator(campaign.insights.OutboundClick)}</TableCell>
+                    <TableCell>{formatNumberWithThousandSeparator(campaign.insights.Cpm)}</TableCell>
+                    <TableCell>{formatNumberWithThousandSeparator(campaign.insights.Ctr)}</TableCell>
+                    <TableCell>?</TableCell>
                   </TableRow>
                 ))}
               </TableBody>

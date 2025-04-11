@@ -39,6 +39,7 @@ export type CampaignConfig = {
   dataJson: any;
   adAccountId: string;
   adAccount: AdAccountConfig;
+  insights: any;
 };
 export type AdAccountConfig = {
   adAccountCode: string;

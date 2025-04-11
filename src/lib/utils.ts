@@ -124,6 +124,7 @@ export const formatCampaign = (data: any) => {
     updatedTime: data.updated_time,
     isActive: data.is_active,
     dataJson: data.data_json,
+    insights: data.insights,
     adAccountId: data.ad_account_id,
     adAccount: formatAdAccount(data.ad_account),
     // Campaign Budget
