@@ -12,6 +12,7 @@ import { Plus, X } from "lucide-react";
 import { Rule, RuleCreateInput, RuleCondition, RuleAction } from "@/lib/types-rule";
 import { CreateRuleConst } from "@/constants/rules-constants";
 import { cn } from "@/lib/utils";
+import { toast } from "sonner";
 
 interface CreateEditRuleModalProps {
   isOpen: boolean;
@@ -78,6 +79,7 @@ export default function CreateEditRuleModal({
 
   const [formData, setFormData] = useState<RuleCreateInput>(defaultValues);
   const [typeScheduleGrid, setTypeScheduleGrid] = useState(typeSchedule[0].value);;
+  const [validationErrors, setValidationErrors] = useState<Record<string, string>>({});
 
   useEffect(() => {
     if (initialData && (mode === 'edit' || mode === 'clone')) {
@@ -113,6 +115,7 @@ export default function CreateEditRuleModal({
       setFormData(defaultValues);
       setTypeScheduleGrid('DEFAULT');
     }
+    setValidationErrors({});
   }, [initialData, mode, defaultValues]);
 
   const handleAddCondition = useCallback(() => {
@@ -221,9 +224,42 @@ export default function CreateEditRuleModal({
     });
   }, []);
 
+  const validateForm = (): boolean => {
+    const errors: Record<string, string> = {};
+    if (!formData.name.trim()) {
+      errors.name = "Rule name is required.";
+    } else if (formData.name.length > 255) {
+      errors.name = "Rule name cannot exceed 255 characters.";
+    }
+    if (!formData.description?.trim()) {
+      errors.description = "Description is required.";
+    }
+    if (!formData.target?.trim()) {
+      errors.target = "Target is required.";
+    }
+    if (formData.conditions.length === 0) {
+      errors.form = "At least one condition is required.";
+    }
+    if (formData.actions.length === 0) {
+      errors.form = (errors.form ? errors.form + " " : "") + "At least one action is required.";
+    }
+    if (formData.frequency === null || isNaN(formData.frequency) || formData.frequency < 1) {
+      errors.frequency = "Frequency must be a number greater than or equal to 1.";
+    }
+
+    setValidationErrors(errors);
+    return Object.keys(errors).length === 0;
+  };
+
   const handleSubmit = async () => {
-    setIsSubmitting(true);
     setError(null);
+    setValidationErrors({});
+    if (!validateForm()) {
+      toast.error("Please correct the errors in the form before submitting.");
+      return;
+    }
+
+    setIsSubmitting(true);
     try {
       const rulePayload: RuleCreateInput = {
         name: formData.name,
@@ -350,32 +386,60 @@ export default function CreateEditRuleModal({
             </CardHeader>
             <CardContent className="space-y-4">
               <div>
-                <Label className="text-sm font-semibold">Rule Name</Label>
+                <Label htmlFor="rule-name" className="text-sm font-semibold">Rule Name</Label>
                 <Input
+                  id="rule-name"
                   value={formData.name}
-                  onChange={e => setFormData(prev => ({ ...prev, name: e.target.value }))}
+                  onChange={e => {
+                    setFormData(prev => ({ ...prev, name: e.target.value }));
+                    if (validationErrors.name) {
+                      setValidationErrors(prev => ({ ...prev, name: '' }));
+                    }
+                  }}
                   placeholder="Enter rule name"
-                  className="mt-1"
+                  className={cn("mt-1", validationErrors.name && "border-red-500 focus:border-red-500")}
+                  aria-invalid={!!validationErrors.name}
+                  aria-describedby={validationErrors.name ? "rule-name-error" : undefined}
                 />
+                {validationErrors.name && (
+                  <p id="rule-name-error" className="text-red-500 text-sm mt-1">{validationErrors.name}</p>
+                )}
               </div>
 
               <div>
-                <Label className="text-sm font-semibold">Description</Label>
+                <Label htmlFor="rule-description" className="text-sm font-semibold">Description</Label>
                 <Input
+                  id="rule-description"
                   value={formData.description ?? ''}
-                  onChange={e => setFormData(prev => ({ ...prev, description: e.target.value || null }))}
+                  onChange={e => {
+                    const value = e.target.value;
+                    setFormData(prev => ({ ...prev, description: value || null }));
+                    if (validationErrors.description) {
+                      setValidationErrors(prev => ({ ...prev, description: '' }));
+                    }
+                  }}
                   placeholder="Enter description"
-                  className="mt-1"
+                  className={cn("mt-1", validationErrors.description && "border-red-500 focus:border-red-500")}
+                  aria-invalid={!!validationErrors.description}
+                  aria-describedby={validationErrors.description ? "rule-description-error" : undefined}
                 />
+                {validationErrors.description && (
+                  <p id="rule-description-error" className="text-red-500 text-sm mt-1">{validationErrors.description}</p>
+                )}
               </div>
 
               <div>
-                <Label className="text-sm font-semibold">Target</Label>
+                <Label htmlFor="rule-target" className="text-sm font-semibold">Target</Label>
                 <Select
                   value={formData.target}
                   onValueChange={value => setFormData(prev => ({ ...prev, target: value }))}
                 >
-                  <SelectTrigger className="mt-1">
+                  <SelectTrigger
+                    id="rule-target"
+                    className={cn("mt-1", validationErrors.target && "border-red-500 focus:border-red-500")}
+                    aria-invalid={!!validationErrors.target}
+                    aria-describedby={validationErrors.target ? "rule-target-error" : undefined}
+                  >
                     <SelectValue placeholder="Select target" />
                   </SelectTrigger>
                   <SelectContent>
@@ -386,6 +450,9 @@ export default function CreateEditRuleModal({
                     ))}
                   </SelectContent>
                 </Select>
+                {validationErrors.target && (
+                  <p id="rule-target-error" className="text-red-500 text-sm mt-1">{validationErrors.target}</p>
+                )}
               </div>
             </CardContent>
           </Card>
@@ -602,17 +669,26 @@ export default function CreateEditRuleModal({
               </div>
 
               <div>
-                <Label>Rule Execution Frequency (minutes)</Label>
+                <Label htmlFor="rule-frequency" className="text-sm font-semibold">Rule Execution Frequency (minutes)</Label>
                 <Input
+                  id="rule-frequency"
                   type="number"
                   value={formData.frequency}
-                  onChange={e => setFormData(prev => ({
-                    ...prev,
-                    frequency: Number(e.target.value)
-                  }))}
+                  onChange={e => {
+                    setFormData(prev => ({ ...prev, frequency: Number(e.target.value) }));
+                    if (validationErrors.frequency) {
+                      setValidationErrors(prev => ({ ...prev, frequency: '' }));
+                    }
+                  }}
                   placeholder="Enter frequency in minutes"
-                  className="mt-1"
+                  className={cn("mt-1", validationErrors.frequency && "border-red-500 focus:border-red-500")}
+                  min="1"
+                  aria-invalid={!!validationErrors.frequency}
+                  aria-describedby={validationErrors.frequency ? "rule-frequency-error" : undefined}
                 />
+                {validationErrors.frequency && (
+                  <p id="rule-frequency-error" className="text-red-500 text-sm mt-1">{validationErrors.frequency}</p>
+                )}
               </div>
 
               <div>
@@ -821,6 +897,9 @@ export default function CreateEditRuleModal({
                   }
                 />
                 <Label htmlFor="enabled">Enable rule</Label>
+                {validationErrors.form && (
+                  <p className="text-red-500 text-sm mt-2 col-span-full">{validationErrors.form}</p>
+                )}
               </div>
             </CardContent>
           </Card>
