@@ -34,15 +34,15 @@ export default function CreateEditRuleModal({
     conditions: [{
       metric: "cpi",
       operator: ">",
-      value: 0
+      value: 0,
     }],
     actions: [{
-      target: "",
-      type: "",
-      value: 0.00
+      type: "budget_update",
+      value: null,
+      params: null,
+      action_frequency: null
     }],
-    max_change: 0.00,
-    cooldown_period: 3600,
+    target: "campaign",
     enabled: false,
     frequency: 3600,
     execution_type: "APPROVAL",
@@ -81,13 +81,23 @@ export default function CreateEditRuleModal({
 
   useEffect(() => {
     if (initialData && (mode === 'edit' || mode === 'clone')) {
-      setFormData({
+      const initialFormData: RuleCreateInput = {
         name: mode === 'clone' ? `${initialData.name} (Clone)` : initialData.name,
-        description: initialData.description,
-        conditions: initialData.conditions,
-        actions: initialData.actions,
-        max_change: initialData.max_change,
-        cooldown_period: initialData.cooldown_period,
+        description: initialData.description ?? "",
+        conditions: initialData.conditions.map(c => ({
+          metric: c.metric,
+          operator: c.operator,
+          value: c.value,
+          window_days: c.window_days,
+          aggregation: c.aggregation,
+        })),
+        actions: initialData.actions.map(a => ({
+          type: a.type,
+          value: a.value,
+          params: a.params,
+          action_frequency: a.action_frequency,
+        })),
+        target: initialData.target,
         enabled: mode === 'clone' ? false : initialData.enabled,
         frequency: initialData.frequency,
         execution_type: initialData.execution_type,
@@ -96,11 +106,14 @@ export default function CreateEditRuleModal({
         campaign_filter_config: initialData.campaign_filter_config,
         campaign_filter_include: initialData.campaign_filter_include,
         campaign_filter_exclude: initialData.campaign_filter_exclude,
-      });
+      };
+      setFormData(initialFormData);
+      setTypeScheduleGrid(initialData.schedule_config ? 'CUSTOM' : 'DEFAULT');
     } else {
       setFormData(defaultValues);
+      setTypeScheduleGrid('DEFAULT');
     }
-  }, [initialData, mode]);
+  }, [initialData, mode, defaultValues]);
 
   const handleAddCondition = useCallback(() => {
     setFormData(prev => ({
@@ -125,28 +138,62 @@ export default function CreateEditRuleModal({
     }));
   }, []);
 
-  const handleAddAction = () => {
+  const handleAddAction = useCallback(() => {
     setFormData(prev => ({
       ...prev,
-      actions: [...prev.actions, { target: "", type: "", value: 0.00 }]
+      actions: [...prev.actions, {
+        type: "budget_update",
+        value: null,
+        params: null,
+        action_frequency: null
+      }]
     }));
-  };
+  }, []);
 
-  const handleRemoveAction = (index: number) => {
+  const handleRemoveAction = useCallback((index: number) => {
     setFormData(prev => ({
       ...prev,
       actions: prev.actions.filter((_, i) => i !== index)
     }));
-  };
+  }, []);
 
-  const updateAction = (index: number, field: keyof RuleAction, value: string | number) => {
+  const updateAction = useCallback((index: number, field: keyof RuleAction, value: any) => {
     setFormData(prev => ({
       ...prev,
-      actions: prev.actions.map((action, i) =>
-        i === index ? { ...action, [field]: value } : action
-      )
+      actions: prev.actions.map((action, i) => {
+        if (i !== index) return action;
+
+        let updatedValue = value;
+        if (field === 'value' || field === 'action_frequency') {
+          updatedValue = value === '' ? null : Number(value);
+          if (isNaN(updatedValue as number)) {
+            updatedValue = null;
+          }
+        } else if (field === 'params') {
+          let paramsValue = null;
+          if (value && typeof value === 'string' && value.trim()) {
+            try {
+              paramsValue = JSON.parse(value);
+            } catch (e) {
+              // Keep the invalid string or handle error? For now, keep raw value.
+              // Or maybe set params back to null or an error state?
+              // Decide how to handle invalid JSON - keep string, set null, show error?
+              // Let's keep the invalid string in the input for feedback, but state might hold null
+              // Or, alternatively, prevent setting state if JSON is invalid? For now, set null on error.
+              paramsValue = null;
+            }
+          } else if (value === null || (typeof value === 'string' && !value.trim())) {
+            paramsValue = null;
+          } else if (typeof value === 'object') {
+            paramsValue = value;
+          }
+          updatedValue = paramsValue;
+        }
+
+        return { ...action, [field]: updatedValue };
+      })
     }));
-  };
+  }, []);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -176,22 +223,69 @@ export default function CreateEditRuleModal({
 
   const handleSubmit = async () => {
     setIsSubmitting(true);
-    console.log("Submitting form data:", formData);
     setError(null);
     try {
+      const rulePayload: RuleCreateInput = {
+        name: formData.name,
+        description: formData.description,
+        conditions: formData.conditions.map(c => ({
+          metric: c.metric,
+          operator: c.operator,
+          value: c.value,
+          ...(c.window_days !== undefined && c.window_days !== null && { window_days: c.window_days }),
+          ...(c.aggregation !== undefined && c.aggregation !== null && c.aggregation !== '' && { aggregation: c.aggregation }),
+        })),
+        actions: formData.actions.map(a => ({
+          type: a.type,
+          value: a.value,
+          params: a.params,
+          action_frequency: a.action_frequency,
+        })),
+        enabled: formData.enabled,
+        frequency: formData.frequency,
+        target: formData.target,
+        execution_type: formData.execution_type,
+        schedule_config: formData.schedule_config,
+        campaign_filter_mode: formData.campaign_filter_mode,
+        campaign_filter_config: formData.campaign_filter_config ? {
+          ...(formData.campaign_filter_config.name_contains && formData.campaign_filter_config.name_contains.length > 0 && { name_contains: formData.campaign_filter_config.name_contains }),
+          ...(formData.campaign_filter_config.platform_in && formData.campaign_filter_config.platform_in.length > 0 && { platform_in: formData.campaign_filter_config.platform_in }),
+          ...(formData.campaign_filter_config.status_in && formData.campaign_filter_config.status_in.length > 0 && { status_in: formData.campaign_filter_config.status_in }),
+          ...(formData.campaign_filter_config.budget_min !== undefined && formData.campaign_filter_config.budget_min !== null && { budget_min: formData.campaign_filter_config.budget_min }),
+          ...(formData.campaign_filter_config.budget_max !== undefined && formData.campaign_filter_config.budget_max !== null && { budget_max: formData.campaign_filter_config.budget_max }),
+        } : null,
+        campaign_filter_include: formData.campaign_filter_include,
+        campaign_filter_exclude: formData.campaign_filter_exclude,
+      };
+
+      if (rulePayload.campaign_filter_config && Object.keys(rulePayload.campaign_filter_config).length === 0) {
+        rulePayload.campaign_filter_config = null;
+      }
+
       const newRule = mode === 'edit' && initialData
-        ? await updateRule(initialData.id, formData)
-        : await createRule(formData);
+        ? await updateRule(initialData.id, rulePayload)
+        : await createRule(rulePayload);
       onSuccess(newRule);
-    } catch (error) {
+    } catch (error: any) {
       console.error('Failed to save rule:', error);
-      setError(`Failed to ${mode} rule. Please try again.`);
+
+      let errorMessage = `Failed to ${mode} rule. Please try again.`;
+      if (error.response?.data) {
+        try {
+          errorMessage = `Failed to ${mode} rule: ${JSON.stringify(error.response.data)}`;
+        } catch (jsonError) {
+          errorMessage = `Failed to ${mode} rule: Backend returned an error (could not stringify details).`;
+        }
+      } else if (error.message) {
+        errorMessage = `Failed to ${mode} rule: ${error.message}`;
+      }
+
+      setError(errorMessage);
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  // Memoize the schedule grid
   const ScheduleGridMemo = useMemo(() => {
     if (typeScheduleGrid === typeSchedule[0].value) return null;
 
@@ -250,8 +344,6 @@ export default function CreateEditRuleModal({
         </DialogHeader>
 
         <div className="space-y-4 py-4">
-          {/* Basic Information */}
-
           <Card>
             <CardHeader>
               <CardTitle>Basic Information</CardTitle>
@@ -270,16 +362,34 @@ export default function CreateEditRuleModal({
               <div>
                 <Label className="text-sm font-semibold">Description</Label>
                 <Input
-                  value={formData.description}
-                  onChange={e => setFormData(prev => ({ ...prev, description: e.target.value }))}
+                  value={formData.description ?? ''}
+                  onChange={e => setFormData(prev => ({ ...prev, description: e.target.value || null }))}
                   placeholder="Enter description"
                   className="mt-1"
                 />
               </div>
+
+              <div>
+                <Label className="text-sm font-semibold">Target</Label>
+                <Select
+                  value={formData.target}
+                  onValueChange={value => setFormData(prev => ({ ...prev, target: value }))}
+                >
+                  <SelectTrigger className="mt-1">
+                    <SelectValue placeholder="Select target" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {CreateRuleConst.typeTarget.map(target => (
+                      <SelectItem key={target.value} value={target.value}>
+                        {target.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
             </CardContent>
           </Card>
 
-          {/* Conditions */}
           <Card>
             <CardHeader>
               <div className="flex items-center justify-between">
@@ -332,12 +442,15 @@ export default function CreateEditRuleModal({
                       </SelectContent>
                     </Select>
 
-                    <Input
-                      type="number"
-                      value={condition.value}
-                      onChange={e => updateCondition(index, "value", Number(e.target.value))}
-                      placeholder="Value"
-                    />
+                    <div className="flex items-center gap-2">
+                      <Input
+                        type="number"
+                        value={condition.value}
+                        onChange={e => updateCondition(index, "value", Number(e.target.value))}
+                        placeholder="Value"
+                        className="flex-1"
+                      />
+                    </div>
                   </div>
 
                   {formData.conditions.length > 1 && (
@@ -355,129 +468,112 @@ export default function CreateEditRuleModal({
             </CardContent>
           </Card>
 
-          {/* Action Settings */}
           <Card>
             <CardHeader>
-              <CardTitle>Action Settings</CardTitle>
+              <div className="flex items-center justify-between">
+                <Label className="text-sm font-semibold">Actions</Label>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={handleAddAction}
+                  className="flex items-center gap-1"
+                >
+                  <Plus className="h-4 w-4" />
+                  Add Action
+                </Button>
+              </div>
             </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <Label>Target</Label>
-                    <Select
-                      value={formData.actions[0].target}
-                      onValueChange={value => setFormData(prev => ({
-                        ...prev,
-                        actions: [{
-                          ...prev.actions[0],
-                          target: value
-                        }]
-                      }))}
+            <CardContent className="space-y-4">
+              {formData.actions.map((action, index) => (
+                <div key={index} className="border p-4 rounded-md relative space-y-3">
+                  {formData.actions.length > 1 && (
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => handleRemoveAction(index)}
+                      className="absolute top-2 right-2 text-muted-foreground hover:text-destructive"
+                      aria-label="Remove action"
                     >
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select target" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {CreateRuleConst.typeTarget.map(target => (
-                          <SelectItem key={target.value} value={target.value}>
-                            {target.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                      <X className="h-4 w-4" />
+                    </Button>
+                  )}
+
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                      <Label htmlFor={`action-type-${index}`}>Action Type</Label>
+                      <Select
+                        value={action.type}
+                        onValueChange={value => updateAction(index, "type", value)}
+                      >
+                        <SelectTrigger id={`action-type-${index}`} className="mt-1">
+                          <SelectValue placeholder="Select type" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {CreateRuleConst.actionType.map(type => (
+                            <SelectItem key={type.value} value={type.value}>
+                              {type.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    <div>
+                      <Label htmlFor={`action-value-${index}`}>Value</Label>
+                      <Input
+                        id={`action-value-${index}`}
+                        type="number"
+                        step="any"
+                        value={action.value ?? ''}
+                        onChange={e => updateAction(index, "value", e.target.value)}
+                        placeholder="Enter value (optional)"
+                        className="mt-1"
+                      />
+                    </div>
+
+                    <div>
+                      <Label htmlFor={`action-frequency-${index}`}>Action Frequency (minutes)</Label>
+                      <Input
+                        id={`action-frequency-${index}`}
+                        type="number"
+                        step="1"
+                        min="0"
+                        value={action.action_frequency ?? ''}
+                        onChange={e => updateAction(index, "action_frequency", e.target.value)}
+                        placeholder="Minutes (optional)"
+                        className="mt-1"
+                      />
+                    </div>
                   </div>
+
                   <div>
-                    <Label>Action Type</Label>
-                    <Select
-                      value={formData.actions[0].type}
-                      onValueChange={value => setFormData(prev => ({
-                        ...prev,
-                        actions: [{
-                          ...prev.actions[0],
-                          type: value
-                        }]
-                      }))}
-                    >
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select type" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {CreateRuleConst.actionType.map(type => (
-                          <SelectItem key={type.value} value={type.value}>
-                            {type.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    <Label htmlFor={`action-params-${index}`}>Params (JSON format or leave empty)</Label>
+                    <Input
+                      id={`action-params-${index}`}
+                      value={action.params ? JSON.stringify(action.params) : ''}
+                      onChange={e => {
+                        let paramsValue = null;
+                        try {
+                          if (e.target.value.trim()) {
+                            paramsValue = JSON.parse(e.target.value);
+                          }
+                        } catch (err) {
+                          console.warn("Invalid JSON entered for params");
+                          updateAction(index, "params", null);
+                          return;
+                        }
+                        updateAction(index, "params", paramsValue);
+                      }}
+                      placeholder='e.g., {"method": "SET", "cap": 500} or leave empty'
+                      className="mt-1 font-mono text-sm"
+                    />
                   </div>
                 </div>
-
-                {formData.actions[0].type === 'budget_update' && (
-                  <div className="grid grid-cols-2 gap-4">
-                    <div>
-                      <Label>Budget Change (%)</Label>
-                      <Input
-                        type="number"
-                        step="any"
-                        value={formData.actions[0].value * 100}
-                        onChange={e => setFormData(prev => ({
-                          ...prev,
-                          actions: [{
-                            ...prev.actions[0],
-                            value: Number(e.target.value) / 100
-                          }]
-                        }))}
-                        placeholder="Enter percentage"
-                        className="mt-1"
-                      />
-                    </div>
-                    <div>
-                      <Label>Maximum Change (%)</Label>
-                      <Input
-                        type="number"
-                        step="any"
-                        value={formData.max_change * 100}
-                        onChange={e => setFormData(prev => ({
-                          ...prev,
-                          max_change: Number(e.target.value) / 100
-                        }))}
-                        placeholder="Enter maximum percentage"
-                        className="mt-1"
-                      />
-                    </div>
-                  </div>
-                )}
-
-                {formData.actions[0].type === 'status_budget' && (
-                  <div>
-                    <Label>Status</Label>
-                    <Select
-                      value={formData.actions[0].value ? "true" : "false"}
-                      onValueChange={value => setFormData(prev => ({
-                        ...prev,
-                        actions: [{
-                          ...prev.actions[0],
-                          value: value === "true" ? 1 : 0
-                        }]
-                      }))}
-                    >
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select status" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="true">On</SelectItem>
-                        <SelectItem value="false">Off</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                )}
-              </div>
-
+              ))}
             </CardContent>
           </Card>
 
-          {/* Rule Settings */}
           <Card>
             <CardHeader>
               <CardTitle>Rule Settings</CardTitle>
@@ -589,22 +685,6 @@ export default function CreateEditRuleModal({
               </div>
 
               <div>
-                <Label>Delay time after trigger rule (hours)</Label>
-                <Input
-                  disabled={true}
-                  type="number"
-                  value={formData.cooldown_period / 3600}
-                  onChange={e => setFormData(prev => ({
-                    ...prev,
-                    cooldown_period: Number(e.target.value) * 3600
-                  }))}
-                  placeholder="Enter hours"
-                  className="mt-1"
-                />
-              </div>
-
-              <div>
-                {/* Filter Mode Section */}
                 <div className="mt-4">
                   <Label>Target campaign selection mode</Label>
                   <Select
@@ -645,7 +725,7 @@ export default function CreateEditRuleModal({
                                 name_contains: e.target.value.split(',').map(s => s.trim()),
                               }
                             }))}
-                            placeholder="Enter names separated by commas"
+                            placeholder="name1, name2, ..."
                             className="mt-1"
                           />
                         </div>
@@ -706,7 +786,7 @@ export default function CreateEditRuleModal({
                                 budget_min: Number(e.target.value)
                               }
                             }))}
-                            placeholder="Enter minimum budget"
+                            placeholder="e.g., 50"
                             className="mt-1"
                           />
                         </div>
@@ -722,7 +802,7 @@ export default function CreateEditRuleModal({
                                 budget_max: Number(e.target.value)
                               }
                             }))}
-                            placeholder="Enter maximum budget"
+                            placeholder="e.g., 500"
                             className="mt-1"
                           />
                         </div>
@@ -732,18 +812,16 @@ export default function CreateEditRuleModal({
                 </div>
               )}
 
-              {mode !== 'clone' && (
-                <div className="flex items-center space-x-2">
-                  <Checkbox
-                    id="enabled"
-                    checked={formData.enabled}
-                    onCheckedChange={(checked) =>
-                      setFormData(prev => ({ ...prev, enabled: checked as boolean }))
-                    }
-                  />
-                  <Label htmlFor="enabled">Enable rule</Label>
-                </div>
-              )}
+              <div className="flex items-center space-x-2">
+                <Checkbox
+                  id="enabled"
+                  checked={formData.enabled}
+                  onCheckedChange={(checked) =>
+                    setFormData(prev => ({ ...prev, enabled: checked as boolean }))
+                  }
+                />
+                <Label htmlFor="enabled">Enable rule</Label>
+              </div>
             </CardContent>
           </Card>
         </div>

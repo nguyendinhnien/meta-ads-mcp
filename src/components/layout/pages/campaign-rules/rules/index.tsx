@@ -141,6 +141,18 @@ export default function ManageRules() {
   const currentItems = data.items;
   const totalPages = data.metadata.pages;
 
+  const formatFrequency = (minutes: number): string => {
+    if (minutes < 60) {
+      return `Every ${minutes} minute${minutes !== 1 ? 's' : ''}`;
+    }
+    const hours = minutes / 60;
+    if (hours < 24) {
+      return `Every ${hours} hour${hours !== 1 ? 's' : ''}`;
+    }
+    const days = hours / 24;
+    return `Every ${days} day${days !== 1 ? 's' : ''}`;
+  };
+
   const handleEdit = (rule: Rule) => {
     setModalMode('edit');
     setSelectedRule(rule);
@@ -166,14 +178,19 @@ export default function ManageRules() {
   };
 
   const formatAction = (rule: Rule): string => {
-    return rule.actions.map(action =>
-      `${action.type === 'budget_update' ? 'Update budget by' : action.type} ${action.value >= 0 ? '+' : ''
-      }${(action.value * 100).toFixed(0)}%`
+    return rule.actions.map(action => {
+      // Handle null value for action.value
+      const valueText = action.value !== null
+        ? `${action.value >= 0 ? '+' : ''}${(action.value * 100).toFixed(0)}%`
+        : '[No Value]'; // Or some other placeholder if value is null
+
+      return `${action.type === 'budget_update' ? 'Update budget by' : action.type} ${valueText}`;
+    }
     ).join(", ");
   };
 
   return (
-    <div className="container mx-auto py-6">
+    <div className="container mx-auto py-6 pl-6 pr-6">
       <div className="mb-6 space-y-4">
         <div className="flex justify-between items-center">
           <h1 className="text-2xl font-bold">Campaign Rules</h1>
@@ -207,7 +224,7 @@ export default function ManageRules() {
               {/* <TableHead>Description</TableHead> */}
               <TableHead>Conditions</TableHead>
               <TableHead>Actions Rule</TableHead>
-              <TableHead>Last Updated</TableHead>
+              <TableHead>Frequency</TableHead>
               <TableHead>Actions</TableHead>
             </TableRow>
           </TableHeader>
@@ -237,7 +254,7 @@ export default function ManageRules() {
                   {/* <TableCell>{rule.description}</TableCell> */}
                   <TableCell>{formatCondition(rule)}</TableCell>
                   <TableCell>{formatAction(rule)}</TableCell>
-                  <TableCell>{new Date(rule.updated_at ? rule.updated_at : rule.created_at).toLocaleDateString()}</TableCell>
+                  <TableCell>{formatFrequency(rule.frequency)}</TableCell>
                   <TableCell>
                     <div className="flex space-x-2">
                       <div>

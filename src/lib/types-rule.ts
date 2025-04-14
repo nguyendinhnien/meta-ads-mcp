@@ -2,12 +2,15 @@ export interface RuleCondition {
   metric: string;
   operator: string;
   value: number;
+  window_days?: number;
+  aggregation?: string;
 }
 
 export interface RuleAction {
-  target: string;
   type: string;
-  value: any;
+  value: number | null;
+  params: Record<string, any> | null;
+  action_frequency: number | null;
 }
 
 export interface Campaign {
@@ -33,29 +36,26 @@ export interface Campaign {
 export interface Rule {
   id: string;
   name: string;
-  description: string;
+  description: string | null;
   conditions: RuleCondition[];
   actions: RuleAction[];
-  requires_approval?: boolean; // Optional if it's not mandatory in the new structure
-  max_change: number;
-  cooldown_period: number;
   enabled: boolean;
-  version: number;
+  version?: number;
   created_at: string;
-  updated_at: string;
+  updated_at: string | null;
   
-  // New properties added
   frequency: number;
+  target: string;
   execution_type: string;
   schedule_config: {
     [key: string]: number[];
-  };
+  } | null;
   
   campaign_filter_mode: string;
   campaign_filter_config: RuleCampaignFilterConfig | null;
   
-  campaign_filter_include: string[];
-  campaign_filter_exclude: string[];
+  campaign_filter_include: string[] | null;
+  campaign_filter_exclude: string[] | null;
   
   campaigns?: RuleCampaign[];
 }
@@ -120,14 +120,13 @@ export interface RuleStats {
 
 export interface RuleCreateInput {
   name: string;
-  description: string;
+  description: string | null;
   conditions: RuleCondition[];
   actions: RuleAction[];
-  max_change: number;
-  cooldown_period: number;
   enabled: boolean;
 
   frequency: number;
+  target: string;
   execution_type: string;
   schedule_config: Record<string, number[]> | null;
 
@@ -138,11 +137,11 @@ export interface RuleCreateInput {
 }
 
 export interface RuleCampaignFilterConfig {
-  name_contains: string[];
-  platform_in: string[];
-  status_in: string[];
-  budget_min: number | null;
-  budget_max: number | null;
+  name_contains?: string[];
+  platform_in?: string[];
+  status_in?: string[];
+  budget_min?: number | null;
+  budget_max?: number | null;
 }
 
 export interface ActionPendingData {
