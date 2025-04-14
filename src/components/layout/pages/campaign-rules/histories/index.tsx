@@ -86,7 +86,7 @@ export function HistoriesSection() {
   }, [selectedUser, selectedRule, dateRange]);
 
   return (
-    <div className="container mx-auto py-6">
+    <div className="container mx-auto py-6 pl-6 pr-6">
       <div className="mb-6 space-y-4">
         <h1 className="text-2xl font-bold">Rule Update History</h1>
         <div>
