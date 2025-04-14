@@ -65,9 +65,9 @@ export function NavMain() {
                 <SidebarMenuSubItem>
                   <SidebarMenuSubButton asChild>
                     <Link
-                      href={`/fb/campaign-mass/?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
+                      href={`/fb/campaign-creator/?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
                     >
-                      <span>Mass Creator</span>
+                      <span>Campaign Creator</span>
                     </Link>
                   </SidebarMenuSubButton>
                 </SidebarMenuSubItem>
