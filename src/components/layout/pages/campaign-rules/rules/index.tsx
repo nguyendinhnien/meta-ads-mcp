@@ -208,9 +208,7 @@ export default function ManageRules() {
               <TableHead>Conditions</TableHead>
               <TableHead>Actions Rule</TableHead>
               <TableHead>Last Updated</TableHead>
-              <TableHead></TableHead>
-              <TableHead></TableHead>
-              <TableHead></TableHead>
+              <TableHead>Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -241,67 +239,67 @@ export default function ManageRules() {
                   <TableCell>{formatAction(rule)}</TableCell>
                   <TableCell>{new Date(rule.updated_at ? rule.updated_at : rule.created_at).toLocaleDateString()}</TableCell>
                   <TableCell>
-                    <div>
-                      {/* {rule.campaigns && rule.campaigns.length > 0 ? (
+                    <div className="flex space-x-2">
+                      <div>
+                        {/* {rule.campaigns && rule.campaigns.length > 0 ? (
                         <div className="space-y-2">
                           <div className="text-muted-foreground text-sm">{rule.campaigns.length} campaigns assigned</div>
                         </div>
                       ) : (
                         <div className="text-muted-foreground text-sm">No campaigns assigned</div>
                       )} */}
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => {
-                          setSelectedRuleForCampaign(rule);
-                          setIsCampaignModalOpen(true);
-                        }}
-                      >
-                        {/* {rule.campaigns?.length ? 'Update Campaigns' : 'Add Campaigns'} */}
-                        Update Campaigns
-                      </Button>
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <div>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => {
-                          setSelectedRuleForHistories(rule);
-                          setIsHistoriesModalOpen(true);
-                        }}
-                      >
-                        Logs Execution
-                      </Button>
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="outline" className="h-8 w-8 p-0">
-                          <MoreVertical className="h-4 w-4" />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="center">
-                        <DropdownMenuItem onClick={() => handleEdit(rule)}>
-                          Edit
-                        </DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => handleClone(rule)}>
-                          Clone
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
+                        <Button
+                          variant="outline"
+                          size="sm"
                           onClick={() => {
-                            if (window.confirm("Are you sure you want to delete this rule?")) {
-                              handleDelete(rule);
-                            }
+                            setSelectedRuleForCampaign(rule);
+                            setIsCampaignModalOpen(true);
                           }}
-                          className="text-red-500"
                         >
-                          Delete
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
+                          {/* {rule.campaigns?.length ? 'Update Campaigns' : 'Add Campaigns'} */}
+                          Update Campaigns
+                        </Button>
+                      </div>
+                      <div>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => {
+                            setSelectedRuleForHistories(rule);
+                            setIsHistoriesModalOpen(true);
+                          }}
+                        >
+                          Logs Execution
+                        </Button>
+                      </div>
+                      <div>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="outline" className="h-8 w-8 p-0">
+                              <MoreVertical className="h-4 w-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="center">
+                            <DropdownMenuItem onClick={() => handleEdit(rule)}>
+                              Edit
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => handleClone(rule)}>
+                              Clone
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              onClick={() => {
+                                if (window.confirm("Are you sure you want to delete this rule?")) {
+                                  handleDelete(rule);
+                                }
+                              }}
+                              className="text-red-500"
+                            >
+                              Delete
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </div>
+                    </div>
                   </TableCell>
                 </TableRow>
               ))
