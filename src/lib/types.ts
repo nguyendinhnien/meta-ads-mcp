@@ -32,7 +32,7 @@ export type CampaignConfig = {
   budget: number; // unknown
   reach: number; // unknown
   budgetRemain: number;
-  status: number;
+  status: string;
   createdTime: string;
   updatedTime: string;
   isActive: boolean;

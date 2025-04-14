@@ -35,6 +35,8 @@ export function NavMain() {
     window.location.pathname.includes("/fb/queue") ||
     window.location.pathname.includes("/fb/asset-library") ||
     window.location.pathname.includes("/fb/configuration");
+  const isShowRule =
+    window.location.pathname.includes("/campaign-rules");
 
   return (
     <SidebarGroup>
@@ -54,9 +56,18 @@ export function NavMain() {
                 <SidebarMenuSubItem>
                   <SidebarMenuSubButton asChild>
                     <Link
-                      href={`/fb/campaigns?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
+                      href={`/fb/campaigns/?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
                     >
                       <span>Campaigns</span>
+                    </Link>
+                  </SidebarMenuSubButton>
+                </SidebarMenuSubItem>
+                <SidebarMenuSubItem>
+                  <SidebarMenuSubButton asChild>
+                    <Link
+                      href={`/fb/campaign-mass/?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
+                    >
+                      <span>Mass Creator</span>
                     </Link>
                   </SidebarMenuSubButton>
                 </SidebarMenuSubItem>
@@ -96,7 +107,7 @@ export function NavMain() {
             </CollapsibleContent>
           </SidebarMenuItem>
         </Collapsible>
-        <Collapsible asChild defaultOpen={isShowFb} disabled={false} className="group/collapsible">
+        <Collapsible asChild defaultOpen={isShowRule} disabled={false} className="group/collapsible">
           <SidebarMenuItem>
             <CollapsibleTrigger asChild>
               <SidebarMenuButton tooltip="Campaign Rules">
@@ -187,6 +198,7 @@ export function NavMain() {
                     </Link>
                   </SidebarMenuSubButton>
                 </SidebarMenuSubItem>
+
                 <SidebarMenuSubItem>
                   <SidebarMenuSubButton asChild>
                     <Link href="/google/queue">

@@ -13,6 +13,7 @@ import { useKeys } from "@/providers/keys-provider";
 import { useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { useState, useEffect } from "react";
+import { Status, Budget } from "./components";
 
 import {
   EditIcon,
@@ -208,7 +209,7 @@ export const ListCampaigns = () => {
                   <TableHead>Action</TableHead>
                   {selectedColumns.includes("status") && <TableHead>Status</TableHead>}
                   <TableHead>Status</TableHead>
-                  <TableHead>Budget </TableHead>
+                  <TableHead>Budget</TableHead>
                   {/* <TableHead>Daily Budget</TableHead> */}
                   <TableHead>Install</TableHead>
                   <TableHead>CPI</TableHead>
@@ -290,8 +291,8 @@ export const ListCampaigns = () => {
                         )}
                       </div>
                     </TableCell>
-                    <TableCell>{campaign.status}</TableCell>
-                    <TableCell>{campaign.dailyBudget > 0 ? "Campaign" : "Adset"} {campaign.dailyBudget > 0 && formatCurrency(campaign.dailyBudget)}</TableCell>
+                    <TableCell><Status status={campaign.status}></Status></TableCell>
+                    <TableCell>{campaign.dailyBudget > 0 ? "Campaign" : "Adset"} {campaign.dailyBudget > 0 && <Budget budget={formatCurrency(campaign.dailyBudget)} />}</TableCell>
                     <TableCell>{campaign.insights.MobileAppInstall ?? 0}</TableCell>
                     <TableCell>{campaign.insights.Cpc ?? 0}</TableCell>
                     <TableCell>{campaign.insights.Spend > 0 && formatCurrency(campaign.insights.Spend)}</TableCell>
