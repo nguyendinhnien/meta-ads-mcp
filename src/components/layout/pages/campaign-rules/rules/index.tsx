@@ -6,7 +6,17 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { MoreVertical } from "lucide-react";
+import { MoreVertical, Trash2 } from "lucide-react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import {
   Table,
   TableBody,
@@ -43,6 +53,10 @@ export default function ManageRules() {
   const [selectedRuleForCampaign, setSelectedRuleForCampaign] = useState<Rule | null>(null);
   const [isHistoriesModalOpen, setIsHistoriesModalOpen] = useState(false);
   const [selectedRuleForHistories, setSelectedRuleForHistories] = useState<Rule | null>(null);
+
+  // State for delete confirmation dialog
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  const [ruleToDelete, setRuleToDelete] = useState<Rule | null>(null);
 
   useEffect(() => {
     const fetchRules = async () => {
@@ -305,9 +319,8 @@ export default function ManageRules() {
                             </DropdownMenuItem>
                             <DropdownMenuItem
                               onClick={() => {
-                                if (window.confirm("Are you sure you want to delete this rule?")) {
-                                  handleDelete(rule);
-                                }
+                                setRuleToDelete(rule);
+                                setIsDeleteDialogOpen(true);
                               }}
                               className="text-red-500"
                             >
@@ -416,6 +429,33 @@ export default function ManageRules() {
         ruleName={selectedRuleForHistories?.name || ''}
         ruleId={selectedRuleForHistories?.id || ''}
       />
+
+      {/* Delete Confirmation Dialog */}
+      <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This action cannot be undone. This will permanently delete the rule
+              "{ruleToDelete?.name}" and all associated data.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={() => setRuleToDelete(null)}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                if (ruleToDelete) {
+                  handleDelete(ruleToDelete);
+                  setRuleToDelete(null);
+                }
+              }}
+              className="bg-red-600 hover:bg-red-700"
+            >
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

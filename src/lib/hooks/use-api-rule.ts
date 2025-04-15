@@ -186,6 +186,18 @@ export const useApiRule = () => {
     return response.data;
   };
 
+  const updateFakeCampaign = async (id: string, data: {}): Promise<FakeCampaign> => {
+    const response = await axiosInstance.put(`${generateBaseOptimizerUrl()}/fake-campaigns/${id}`,  data);
+    console.log('Response from updateFakeCampaign:', data, response.data);
+    return response.data;
+  };
+
+  const deleteFakeCampaign = async (id: string): Promise<void> => {
+    const response = await axiosInstance.delete(`${generateBaseOptimizerUrl()}/fake-campaigns/${id}`);
+    console.log('Response from deleteFakeCampaign:', response.data);
+    return response.data;
+  };
+
 
   return {
     getRules,
@@ -204,5 +216,7 @@ export const useApiRule = () => {
     actionResponsePending,
     getFakeCampaigns,
     createFakeCampaigns,
+    updateFakeCampaign,
+    deleteFakeCampaign,
   };
 };

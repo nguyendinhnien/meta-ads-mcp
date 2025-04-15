@@ -43,20 +43,20 @@ export interface Rule {
   version?: number;
   created_at: string;
   updated_at: string | null;
-  
+
   frequency: number;
   target: string;
   execution_type: string;
   schedule_config: {
     [key: string]: number[];
   } | null;
-  
+
   campaign_filter_mode: string;
   campaign_filter_config: RuleCampaignFilterConfig | null;
-  
+
   campaign_filter_include: string[] | null;
   campaign_filter_exclude: string[] | null;
-  
+
   campaigns?: RuleCampaign[];
 }
 
@@ -81,7 +81,7 @@ export interface RuleExecuteHistoryChange {
   target: string;
   details: string;
   action_type: string;
-  action_request_id: string;  
+  action_request_id: string;
 }
 
 export interface RuleExecuteHistory {
@@ -145,24 +145,24 @@ export interface RuleCampaignFilterConfig {
 }
 
 export interface ActionPendingData {
-  id: string;                          
-  action_type: string;                 
-  status: string;                      
-  target_type: string;                 
-  target_id: string;                   
-  request_data: {};           
-  trigger_context: {};     
-  rule_id: string;                     
-  mapping_id: string;                  
-  requires_approval: boolean;          
-  requested_by: string;                
-  approver_info: string;               
-  requested_at: string;                
-  approved_at: string;                 
-  executed_at: string;                 
-  updated_at: string;                  
-  execution_result: {};   
-  error_message: string;               
+  id: string;
+  action_type: string;
+  status: string;
+  target_type: string;
+  target_id: string;
+  request_data: {};
+  trigger_context: {};
+  rule_id: string;
+  mapping_id: string;
+  requires_approval: boolean;
+  requested_by: string;
+  approver_info: string;
+  requested_at: string;
+  approved_at: string;
+  executed_at: string;
+  updated_at: string;
+  execution_result: {};
+  error_message: string;
 }
 
 export interface PaginatedResponse<T> {
@@ -175,6 +175,18 @@ export interface PaginatedResponse<T> {
     has_next: boolean;
     has_prev: boolean;
   };
+}
+
+export interface CampaignMetrics {
+  cpc: number;
+  cpi: number;
+  cpm: number;
+  ctr: number;
+  spend: number;
+  clicks: number;
+  installs: number;
+  impressions: number;
+  date: string;
 }
 
 export interface FakeCampaign {
@@ -201,6 +213,7 @@ export interface FakeCampaign {
   id: string;
   created_at: string;
   updated_at: string;
+  metrics?: CampaignMetrics[];
 }
 
 // Temporary fake data for development

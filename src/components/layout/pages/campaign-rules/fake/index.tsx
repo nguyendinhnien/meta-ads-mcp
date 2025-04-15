@@ -1,7 +1,28 @@
 "use client";
 import { useEffect, useState, useCallback, useRef } from "react";
 import { useApiRule } from "@/lib/hooks/use-api-rule";
-import CreateFakeCampaignModal from "./create-fake-campaign-modal";
+import CreateFakeCampaignModal, { CreateFakeCampaignModalRef } from "./create-fake-campaign-modal";
+import { MoreHorizontal, Pencil, Copy, Trash2 } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -35,7 +56,19 @@ import { FakeCampaign, PaginatedResponse } from "@/lib/types-rule";
 const ITEMS_PER_PAGE = 20;
 
 export default function FakeCampaignsSection() {
-  const { getFakeCampaigns, createFakeCampaigns } = useApiRule();
+  const { getFakeCampaigns, deleteFakeCampaign } = useApiRule();
+
+  // State for edit/clone modal
+  const [selectedCampaign, setSelectedCampaign] = useState<FakeCampaign | null>(null);
+  const [modalMode, setModalMode] = useState<'create' | 'edit' | 'clone'>('create');
+
+  // Refs for the modals
+  const createModalRef = useRef<CreateFakeCampaignModalRef>(null);
+  const editModalRef = useRef<CreateFakeCampaignModalRef>(null);
+
+  // State for delete confirmation
+  const [campaignToDelete, setCampaignToDelete] = useState<string | null>(null);
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
 
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -111,6 +144,55 @@ export default function FakeCampaignsSection() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentPage]);
 
+  // Handle edit campaign
+  const handleEdit = (campaign: FakeCampaign) => {
+    // Make a deep copy of the campaign to avoid reference issues
+    const campaignCopy = JSON.parse(JSON.stringify(campaign));
+    console.log('Edit campaign:', campaignCopy);
+    setSelectedCampaign(campaignCopy);
+    setModalMode('edit');
+    // Use setTimeout to ensure state is updated before opening the modal
+    setTimeout(() => {
+      editModalRef.current?.openModal();
+    }, 0);
+  };
+
+  // Handle clone campaign
+  const handleClone = (campaign: FakeCampaign) => {
+    // Make a deep copy of the campaign to avoid reference issues
+    const campaignCopy = JSON.parse(JSON.stringify(campaign));
+    console.log('Clone campaign:', campaignCopy);
+    setSelectedCampaign(campaignCopy);
+    setModalMode('clone');
+    // Use setTimeout to ensure state is updated before opening the modal
+    setTimeout(() => {
+      editModalRef.current?.openModal();
+    }, 0);
+  };
+
+  // Handle delete campaign
+  const handleDelete = (campaignId: string) => {
+    setCampaignToDelete(campaignId);
+    setIsDeleteDialogOpen(true);
+  };
+
+  // Confirm delete campaign
+  const confirmDelete = async () => {
+    if (!campaignToDelete) return;
+
+    try {
+      await deleteFakeCampaign(campaignToDelete);
+      toast.success("Fake campaign deleted successfully");
+      fetchFakeCampaigns();
+    } catch (error) {
+      console.error("Error deleting fake campaign:", error);
+      toast.error("Failed to delete fake campaign");
+    } finally {
+      setCampaignToDelete(null);
+      setIsDeleteDialogOpen(false);
+    }
+  };
+
   const handleSort = (column: string) => {
     setSortConfig(prev => ({
       sort_by: column,
@@ -139,9 +221,43 @@ export default function FakeCampaignsSection() {
       <div className="flex justify-between items-center">
         <h1 className="text-2xl font-bold">Fake Campaigns</h1>
         <div className="flex items-center gap-4">
-          <CreateFakeCampaignModal onSuccess={fetchFakeCampaigns} />
+          {/* Create button - always shows create modal */}
+          <CreateFakeCampaignModal
+            ref={createModalRef}
+            onSuccess={fetchFakeCampaigns}
+            mode="create"
+          />
         </div>
       </div>
+
+      {/* Edit/Clone modal - hidden but accessible via ref */}
+      <CreateFakeCampaignModal
+        ref={editModalRef}
+        onSuccess={() => {
+          fetchFakeCampaigns();
+          setSelectedCampaign(null);
+          setModalMode('create');
+        }}
+        initialData={selectedCampaign || undefined}
+        mode={modalMode}
+      />
+
+      {/* Delete Confirmation Dialog */}
+      <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This action cannot be undone. This will permanently delete the
+              selected fake campaign and all its data.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={() => setCampaignToDelete(null)}>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmDelete}>Delete</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <Card>
         <CardContent className="p-6">
@@ -240,6 +356,7 @@ export default function FakeCampaignsSection() {
               >
                 Created At {sortConfig.sort_by === "created_at" && (sortConfig.sort_order === "asc" ? "↑" : "↓")}
               </TableHead>
+              <TableHead className="w-[100px]">Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -279,6 +396,32 @@ export default function FakeCampaignsSection() {
                     </span>
                   </TableCell>
                   <TableCell>{new Date(campaign.created_at).toLocaleDateString()}</TableCell>
+                  <TableCell>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" className="h-8 w-8 p-0">
+                          <span className="sr-only">Open menu</span>
+                          <MoreHorizontal className="h-4 w-4" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem onClick={() => handleEdit(campaign)}>
+                          <Pencil className="mr-2 h-4 w-4" />
+                          Edit
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => handleClone(campaign)}>
+                          <Copy className="mr-2 h-4 w-4" />
+                          Clone
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => handleDelete(campaign.id)}>
+                          <Trash2 className="mr-2 h-4 w-4" />
+                          Delete
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </TableCell>
                 </TableRow>
               ))
             )}
