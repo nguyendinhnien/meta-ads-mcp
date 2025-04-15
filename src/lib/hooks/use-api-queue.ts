@@ -6,6 +6,7 @@ import {
   runFacebookQueueApi,
   getStatsFacebookQueueByIdApi,
   doCreateQueueFacebookApi,
+  doCreateQueueBulkFacebookApi,
 } from "@/lib/api";
 import { formatQueue } from "@/lib/utils";
 import { useState } from "react";
@@ -160,6 +161,50 @@ export const useApiQueue = () => {
       setIsLoading(false);
     }
   };
+  const doCreateQueueBulkFacebook = async ({
+    workspaceCode,
+    adAccountId,
+    type,
+    action,
+    payload,
+  }: {
+    workspaceCode: string;
+    adAccountId: any;
+    type: string;
+    action: string;
+    payload: any;
+  }) => {
+    setIsLoading(true);
+
+    try {
+      const response = await doCreateQueueBulkFacebookApi({
+        workspaceCode,
+        adAccountId,
+        type,
+        action,
+        payload,
+      });
+      if (response.result != "success") {
+        throw new Error(response.error?.description);
+      }
+      return {
+        result: response.result,
+        stats: response.stats,
+      };
+    } catch (error) {
+      setIsError(true);
+      console.error("Error fetch:", error instanceof Error ? error.message : String(error));
+      toast.error(
+        "Failed to create queue: " + (error instanceof Error ? error.message : String(error)),
+      );
+      return {
+        result: "error",
+        message: error,
+      };
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   return {
     isLoading,
@@ -167,6 +212,7 @@ export const useApiQueue = () => {
     getListQueue,
     runFacebookQueue,
     doCreateQueueFacebook,
+    doCreateQueueBulkFacebook,
     getStatsFacebookQueue,
   };
 };

@@ -220,7 +220,7 @@ export const OverviewCampaigns = () => {
             {campaignData.map((appGroup, index) => (
               <div key={appGroup.app} className="p-0">
                 <div className="p-4">
-                  <h3 className="mb-3 text-base font-semibold">{appGroup.app}</h3>
+                  <h3 className="mb-3 text-base font-semibold"><a href="#" className="text-blue-500 uppercase ml-2">{appGroup.app}</a></h3>
 
                   {/* Column Headers */}
                   <div className="mb-2 grid grid-cols-5 gap-2 px-2 text-sm font-medium text-slate-600">
@@ -238,11 +238,10 @@ export const OverviewCampaigns = () => {
                         className="grid grid-cols-5 items-center gap-2 rounded bg-slate-50 px-2 py-2 text-sm"
                       >
                         <div>
-                          <Badge variant="outline" className="bg-white">
-                            {audience.name}
-                          </Badge>
+                          <Button variant="outline" className="text-blue-500">{audience.name}</Button>
+
                         </div>
-                        <div className="font-medium">{audience.activeCampaigns}</div>
+                        <div className="font-medium"><Button variant="ghost" className="text-blue-500">{audience.activeCampaigns}</Button></div>
                         <div>{audience.budget}</div>
                         <div>{audience.installs}</div>
                         <div>{audience.spend}</div>

@@ -28,6 +28,7 @@ export const useApiCampaign = () => {
     from,
     to,
     limit,
+    ids,
   }: {
     workspaceCode: string;
     adAccountId: string;
@@ -38,6 +39,7 @@ export const useApiCampaign = () => {
     from?: string;
     to?: string;
     limit?: number;
+    ids?: string[];
   }) => {
     setIsLoading(true);
     try {
@@ -51,6 +53,7 @@ export const useApiCampaign = () => {
         from,
         to,
         limit,
+        ids,
       });
       if (response.result != "success") {
         throw new Error(response.errorMessage);
@@ -61,6 +64,7 @@ export const useApiCampaign = () => {
         pageLimit: response.data.page_limit,
         totalRecords: response.data.total_records,
         campaigns: response.data.records.map(formatCampaign),
+        ids: response.data.ids,
       };
     } catch (error) {
       setIsError(true);

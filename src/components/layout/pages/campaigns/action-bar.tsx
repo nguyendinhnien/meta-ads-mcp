@@ -1,31 +1,62 @@
 "use client";
 import { useState } from "react";
 
-import { PlusIcon, Edit2Icon, ColumnsIcon, ChevronDownIcon } from "lucide-react";
+import { PlusIcon, Edit2Icon, ColumnsIcon, ChevronDownIcon, CircleDollarSignIcon, ALargeSmallIcon, PowerIcon, PowerOffIcon, Loader2Icon } from "lucide-react";
 import { useApiCampaign } from "@/lib/hooks/use-api-campaign";
 import { Button } from "@/components/ui/button";
-
-import { addDays } from "date-fns";
-
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuTrigger,
-  DropdownMenuCheckboxItem,
-} from "@/components/ui/dropdown-menu";
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuPortal,
+  DropdownMenuSeparator,
+  DropdownMenuShortcut,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+  DropdownMenuTrigger, DropdownMenuCheckboxItem
+} from "@/components/ui/dropdown-menu"
+
+import { useApiQueue } from "@/lib/hooks/use-api-queue";
+
+import { BulkEdit } from "./bulk-edit";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog"
 
 import { useKeys } from "@/providers/keys-provider";
 import { useSearchParams } from "next/navigation";
 import { useRouter } from "next/navigation"; // For Client
+import { toast } from "sonner";
 
 export const ActionBar = ({
   totalRecords,
-  totalChecked,
   defaultColumns,
+  // handleUpdateBulkEdit,
+  // openBulkSection,
+  // setOpenBulkSection,
+  // showConfirmTurn,
+  // setShowConfirmTurn,
+  selectedCampaignIds
 }: {
   totalRecords: number;
-  totalChecked: number;
   defaultColumns: string[];
+  // handleUpdateBulkEdit: (action: string, data: any) => void;
+  // openBulkSection: number;
+  // setOpenBulkSection: (section: number) => void;
+  // showConfirmTurn: string;
+  // setShowConfirmTurn: (action: string) => void;
+  selectedCampaignIds: string[];
 }) => {
   const { keys } = useKeys();
   const router = useRouter();
@@ -34,6 +65,31 @@ export const ActionBar = ({
 
   const workspaceCode = params.get("workspaceCode") ?? "";
   const adAccountId = params.get("adAccountId") ?? "";
+
+  const [openBulkSection, setOpenBulkSection] = useState<string>("");
+  const [showConfirmTurn, setShowConfirmTurn] = useState<string>("");
+  const { isLoading: isLoadingQueue, doCreateQueueBulkFacebook } = useApiQueue();
+
+  const handleUpdateBulkEdit = async (type: string, action: string, payloadData: any) => {
+
+    const payload = { ...payloadData, ids: selectedCampaignIds };
+    // Update Queue turn on/off campaign
+    const res = await doCreateQueueBulkFacebook({
+      workspaceCode,
+      adAccountId,
+      type,
+      action,
+      payload,
+    });
+    if (res.result === "success") {
+      toast.success(
+        res.stats.total + " queues created successfully, please wait for the process execution",
+      );
+      setShowConfirmTurn("");
+      setOpenBulkSection("");
+    }
+  };
+
 
   const handleCreateCampaign = () => {
     router.push(
@@ -48,7 +104,7 @@ export const ActionBar = ({
   const columns = [
     { id: "status", label: "Status" },
     { id: "dailyBudget", label: "Daily Budget" },
-    { id: "reach", label: "Reach" },
+    { id: "install", label: "Install" },
   ];
 
   const [selectedColumns, setSelectedColumns] = useState(defaultColumns);
@@ -70,46 +126,108 @@ export const ActionBar = ({
     window.history.pushState({}, "", url.toString());
   };
 
+  /* const handleShowBulkEdit = (num: number) => {
+    setOpenBulkSection(num);
+  }; */
+
   return (
-    <header className="items-centerX mt-2 flex shrink-0 flex-col items-start gap-2">
-      <div className="mb-2 flex w-full justify-between gap-2 px-4">
-        <div className="flex items-center gap-2">
-          <Button onClick={handleCreateCampaign}>
-            <PlusIcon /> Create Campaign
-          </Button>
-          <Button onClick={handleCreateCampaign} variant={"outline"} disabled={totalChecked == 0}>
-            <Edit2Icon /> Bulk Edit
-          </Button>
-          <div className="text-muted-foreground hidden flex-1 text-sm lg:flex">
-            {totalChecked ? totalChecked : 0} of {totalRecords} {totalRecords > 1 ? "rows" : "row"}{" "}
-            selected.
+    <>
+      <header className="items-centerX mt-2 flex shrink-0 flex-col items-start gap-2">
+        <div className="mb-2 flex w-full justify-between gap-2 px-4">
+          <div className="flex items-center gap-2">
+            <Button onClick={handleCreateCampaign}>
+              <PlusIcon /> Create Campaign
+            </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant={"outline"} disabled={selectedCampaignIds.length == 0}>
+                  <Edit2Icon /> Bulk Edit <ChevronDownIcon />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent className="w-56">
+                <DropdownMenuLabel>Bulk Edit</DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuGroup>
+                  <DropdownMenuItem onClick={() => setShowConfirmTurn("on")}>
+                    <PowerIcon />
+                    <span>Turn on</span>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => setShowConfirmTurn("off")}>
+                    <PowerOffIcon />
+                    <span>Turn off</span>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => setOpenBulkSection("name")} >
+                    <ALargeSmallIcon />
+                    <span>Name</span>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => setOpenBulkSection("budget")} >
+                    <CircleDollarSignIcon />
+                    <span>Campaign budget</span>
+                  </DropdownMenuItem>
+                </DropdownMenuGroup>
+                {/* <DropdownMenuSeparator /> */}
+
+              </DropdownMenuContent>
+            </DropdownMenu>
+
+            <div className="text-muted-foreground hidden flex-1 text-sm lg:flex">
+              {selectedCampaignIds.length} of {totalRecords} {totalRecords > 1 ? "rows" : "row"}{" "}
+              selected.
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" size="sm">
+                  <ColumnsIcon />
+                  <span className="hidden lg:inline">Customize Columns</span>
+                  <span className="lg:hidden">Columns</span>
+                  <ChevronDownIcon />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-56">
+                {columns.map((column) => (
+                  <DropdownMenuCheckboxItem
+                    key={column.id}
+                    className="capitalize"
+                    checked={selectedColumns.includes(column.id)}
+                    onCheckedChange={() => handleColumnToggle(column.id)}
+                  >
+                    {column.label}
+                  </DropdownMenuCheckboxItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         </div>
-        <div className="flex items-center gap-2">
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="outline" size="sm">
-                <ColumnsIcon />
-                <span className="hidden lg:inline">Customize Columns</span>
-                <span className="lg:hidden">Columns</span>
-                <ChevronDownIcon />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-56">
-              {columns.map((column) => (
-                <DropdownMenuCheckboxItem
-                  key={column.id}
-                  className="capitalize"
-                  checked={selectedColumns.includes(column.id)}
-                  onCheckedChange={() => handleColumnToggle(column.id)}
-                >
-                  {column.label}
-                </DropdownMenuCheckboxItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-      </div>
-    </header>
+        {openBulkSection != "" && <BulkEdit
+          workspaceCode={workspaceCode}
+          adAccountId={adAccountId}
+          handleUpdateBulkEdit={handleUpdateBulkEdit}
+          openBulkSection={openBulkSection}
+          setOpenBulkSection={setOpenBulkSection}
+          selectedCampaignIds={selectedCampaignIds}
+        />}
+
+        <AlertDialog open={showConfirmTurn != ""} /* onOpenChange={(open) => { setShowConfirmTurn(open ? showConfirmTurn : ""); }} */>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Change campaign status
+              </AlertDialogTitle>
+              <AlertDialogDescription>
+                You are turning <b className="uppercase">{showConfirmTurn}</b> {selectedCampaignIds.length} items
+
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel disabled={isLoadingQueue} onClick={() => setShowConfirmTurn("")}>Cancel</AlertDialogCancel>
+              <AlertDialogAction className="w-[90px]" disabled={isLoadingQueue} onClick={() => handleUpdateBulkEdit("campaign", "change_status", { status: showConfirmTurn })}>
+                {isLoadingQueue ? <Loader2Icon className="h-5 w-5 animate-spin" /> : <span>Confirm</span>}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      </header>
+    </>
   );
 };

@@ -16,7 +16,7 @@ export const Budget = ({
   budget: string;
 }) => {
   // const color = status === "ACTIVE" ? "text-green-500" : status === "PAUSED" ? "text-red-500" : status === "ARCHIVED" ? "text-red-500" : "text-gray-500";
-  const color = "text-blue-500";
+  const color = "text-blue-700";
 
   return (
     <span className={color}>{budget}</span>

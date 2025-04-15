@@ -10,7 +10,7 @@ import {
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { Separator } from "@/components/ui/separator";
 import { Input } from "@/components/ui/input";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { FilterIcon, CheckIcon, RefreshCcwIcon, Loader2Icon } from "lucide-react";
 import { useApiCampaign } from "@/lib/hooks/use-api-campaign";
@@ -61,6 +61,16 @@ export const Header = () => {
     to: to_date, // today
   });
 
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (date?.from && date?.to) {
+      url.searchParams.set("page", "1");
+      url.searchParams.set("from", format(date.from, "yyyy-MM-dd"));
+      url.searchParams.set("to", format(date.to, "yyyy-MM-dd"));
+    }
+    window.history.pushState({}, "", url.toString());
+  }, [date]);
+
   /* const handleLayoutChange = (layout: string) => {
     const options = keys?.options ?? {};
     setKeys((preKeys) => ({
@@ -96,7 +106,7 @@ export const Header = () => {
 
   const handleDate = (date?: DateRange) => {
     setDate(date);
-    const url = new URL(window.location.href);
+    /* const url = new URL(window.location.href);
     if (date?.from && date?.to) {
       url.searchParams.set("page", "1");
       url.searchParams.set("from", format(date.from, "yyyy-MM-dd"));
@@ -105,7 +115,7 @@ export const Header = () => {
       url.searchParams.delete("from");
       url.searchParams.delete("to");
     }
-    window.history.pushState({}, "", url.toString());
+    window.history.pushState({}, "", url.toString()); */
   };
 
   const [searchTimeout, setSearchTimeout] = useState<NodeJS.Timeout>();
