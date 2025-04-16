@@ -5,6 +5,7 @@ import {
   NameCampaignConfig,
   AppConfig,
   CountryConfig,
+  GameConfig,
   QueueConfig,
   AssetConfig,
   FileAssetConfig,
@@ -97,6 +98,14 @@ export const formatCountry = (data: any) => {
 
   return obj as CountryConfig;
 };
+export const formatGame = (data: any) => {
+  const obj = {
+    appNameID: data.AppNameID,
+    appName: data.AppName,
+  };
+
+  return obj as GameConfig;
+};
 
 export const formatCampaign = (data: any) => {
   if (!data.campaign_code) {
@@ -107,19 +116,20 @@ export const formatCampaign = (data: any) => {
     campaignPlatformId: data.campaign_platform_id,
     campaignName: data.campaign_name,
     delivery: data.delivery,
-    budget: data.budget,
+    budget: parseFloat(data.budget),
     reach: data.reach,
-    budgetRemain: data.budget_remain,
+    budgetRemain: parseFloat(data.budget_remain ?? 0),
     status: data.status,
     createdTime: data.created_time,
     updatedTime: data.updated_time,
     isActive: data.is_active,
     dataJson: data.data_json,
+    insights: data.insights ?? [],
     adAccountId: data.ad_account_id,
     adAccount: formatAdAccount(data.ad_account),
     // Campaign Budget
     bidStrategy: data.bid_strategy,
-    dailyBudget: data.daily_budget,
+    dailyBudget: parseFloat(data.daily_budget) / 100,
   };
 
   return obj as CampaignConfig;
@@ -141,6 +151,7 @@ export const formatQueue = (data: any) => {
   }
   const obj = {
     idQueue: data.id_queue,
+    groupCode: data.group_code,
     adAccountId: data.ad_account_id,
     runByOrder: data.run_by_order,
     action: data.action,

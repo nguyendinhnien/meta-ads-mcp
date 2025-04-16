@@ -35,6 +35,7 @@ export const DialogSaveAsAdset = ({
   handleCopy,
   openDialogSaveAs,
   setOpenDialogSaveAs,
+  budgetType,
 }: {
   workspaceCode: string;
   adAccountId: string;
@@ -46,6 +47,7 @@ export const DialogSaveAsAdset = ({
   ) => void;
   openDialogSaveAs: boolean;
   setOpenDialogSaveAs: (open: boolean) => void;
+  budgetType: "campaign" | "adset";
 }) => {
   const [selectedOption, setSelectedOption] = useState("original");
   const [numberOfCopies, setNumberOfCopies] = useState(1);
@@ -76,10 +78,16 @@ export const DialogSaveAsAdset = ({
         a.campaignName.localeCompare(b.campaignName),
       );
 
-      setCampaigns(campaigns);
+      setCampaigns(
+        campaigns.filter(
+          (campaign: CampaignConfig) =>
+            (budgetType == "campaign" && campaign.dailyBudget > 0) ||
+            (budgetType == "adset" && campaign.dailyBudget == 0),
+        ),
+      );
     };
     fetchCampaigns();
-  }, [workspaceCode, adAccountId]);
+  }, [workspaceCode, adAccountId, budgetType]);
 
   const handleDuplicate = () => {
     handleCopy(selectedOption, numberOfCopies, savedCampaignsSelected);
@@ -122,7 +130,7 @@ export const DialogSaveAsAdset = ({
     <Dialog open={openDialogSaveAs} onOpenChange={setOpenDialogSaveAs}>
       <DialogContent className="max-w-[425px] sm:max-w-[625px]">
         <DialogHeader>
-          <DialogTitle className="text-xl font-bold">Duplicate your adset</DialogTitle>
+          <DialogTitle className="text-xl font-bold">Duplicate your adset {budgetType}</DialogTitle>
           <DialogDescription className="text-gray-600">
             {numberOfCopies} copy of 1 adset will be duplicated into campaign(s)
           </DialogDescription>

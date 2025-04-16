@@ -20,12 +20,14 @@ export const ButtonUpdateAdset = ({
   action,
   openDialogEdit,
   setOpenDialogEdit,
+  budgetType,
 }: {
   adset: any;
   handleData: (adset: any) => void;
   action: "copy" | "create" | "edit";
   openDialogEdit: boolean;
   setOpenDialogEdit: (open: boolean) => void;
+  budgetType: "campaign" | "adset";
 }) => {
   const [open, setOpen] = useState(false);
   const [name, setName] = useState(adset.name);
@@ -43,7 +45,7 @@ export const ButtonUpdateAdset = ({
     const dataUpdate = {
       name,
       deep_link: deepLink,
-      // daily_budget: viewAdset.daily_budget,
+      ...(budgetType == "adset" ? { daily_budget: viewAdset.daily_budget } : {}),
     };
     setViewAdset(dataUpdate);
 
@@ -98,22 +100,24 @@ export const ButtonUpdateAdset = ({
               />
             </div>
           )}
-          {/* <div className="grid grid-cols-3 items-center gap-4">
-            <Label htmlFor="daily_budget" className="text-right">
-              Daily Budget ($){" "}
-            </Label>
-            <Input
-              type="number"
-              id="daily_budget"
-              defaultValue={viewAdset.daily_budget / 100}
-              onChange={(e) =>
-                setViewAdset({
-                  ...viewAdset,
-                  daily_budget: parseFloat(e.target.value) * 100,
-                })
-              }
-            />
-          </div> */}
+          {budgetType == "adset" && (
+            <div className="grid grid-cols-3 items-center gap-4">
+              <Label htmlFor="daily_budget" className="text-right">
+                Daily Budget ($){" "}
+              </Label>
+              <Input
+                type="number"
+                id="daily_budget"
+                defaultValue={viewAdset.daily_budget / 100}
+                onChange={(e) =>
+                  setViewAdset({
+                    ...viewAdset,
+                    daily_budget: parseFloat(e.target.value) * 100,
+                  })
+                }
+              />
+            </div>
+          )}
         </div>
         <DialogFooter>
           <Button onClick={handleUpdate}>Save changes</Button>

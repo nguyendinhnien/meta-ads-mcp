@@ -418,27 +418,59 @@ export const Clone = ({
     const newCampaigns = [...cloneCampaigns];
     const selectCampaign = newCampaigns[indexCampaign];
     const selectAdset = selectCampaign.adsets[indexAdset];
+    const findExistAd = selectAdset.ads.find(
+      (ad: any) => ad.creative.asset_code === asset.assetCode,
+    );
+    if (findExistAd) {
+      // remove it
+      const newAds = selectAdset.ads.filter(
+        (ad: any) => ad.creative.asset_code !== asset.assetCode,
+      );
+      setCloneCampaigns((campaigns) => {
+        const updatedCampaigns = [...campaigns];
+        updatedCampaigns[indexCampaign] = {
+          ...updatedCampaigns[indexCampaign],
+          adsets: updatedCampaigns[indexCampaign].adsets.map((adset: any, idx: number) =>
+            idx === indexAdset ? { ...adset, ads: newAds } : adset,
+          ),
+        };
+        return updatedCampaigns;
+      });
+    } else {
+      const newAd = {
+        // name: "Ad " + (selectAdset.ads.length + 1),
+        name: asset.assetName + " " + (selectAdset.ads.length + 1),
+        creative: {
+          asset_code: asset.assetCode,
+          thumbnail_url: asset.videoThumbnailPathFull || asset.filePathFull,
+          zps_action: "create_creative",
+        },
+        zps_action: "create_ad",
+        // id: selectAdset.id ?? "",
+      };
+      const updatedAdset = {
+        ...selectAdset,
+        ads: [...selectAdset.ads, newAd],
+      };
 
-    const newAd = {
-      // name: "Ad " + (selectAdset.ads.length + 1),
-      name: asset.assetName + " " + (selectAdset.ads.length + 1),
-      creative: {
-        asset_code: asset.assetCode,
-        thumbnail_url: asset.videoThumbnailPathFull || asset.filePathFull,
-        zps_action: "create_creative",
-      },
-      zps_action: "create_ad",
-      id: selectAdset.id ?? "",
-    };
-    selectAdset.ads = [...selectAdset.ads, newAd];
-
-    setCloneCampaigns(newCampaigns);
-
+      setCloneCampaigns((campaigns) => {
+        const updatedCampaigns = [...campaigns];
+        updatedCampaigns[indexCampaign] = {
+          ...updatedCampaigns[indexCampaign],
+          adsets: updatedCampaigns[indexCampaign].adsets.map((adset: any, idx: number) =>
+            idx === indexAdset ? updatedAdset : adset,
+          ),
+        };
+        return updatedCampaigns;
+      });
+      console.log("add ad");
+    }
     // Clear asset browser
-    setOpenAssetBrowser(false);
-    setIndexCampaign(-1);
-    setIndexAdset(-1);
+    // setOpenAssetBrowser(false);
+    // setIndexCampaign(-1);
+    // setIndexAdset(-1);
   };
+  console.log(cloneCampaigns[indexCampaign]?.adsets[indexAdset].ads);
 
   const handleOpenBrowser = (indx: number, indx2: number, open: boolean) => {
     setOpenAssetBrowser(open);
@@ -472,6 +504,7 @@ export const Clone = ({
   const checkValidCampaign = () => {
     let valid = true;
     cloneCampaigns.forEach((campaign) => {
+      const campaignDailyBudget = parseFloat(campaign.daily_budget) / 100 || 0;
       // check in adsets empty ads then invalid
       campaign.adsets.forEach((adset: any) => {
         if (adset.ads.length == 0) {
@@ -497,7 +530,7 @@ export const Clone = ({
       }
 
       // Check budget
-      if (campaign.daily_budget <= 0 || !campaign.daily_budget) {
+      if (campaignDailyBudget <= 0) {
         // Adset budget
         campaign.adsets.forEach((adset: any) => {
           if (adset.daily_budget < 0 || !adset.daily_budget) {
@@ -509,6 +542,12 @@ export const Clone = ({
         if (campaign.adsets.length == 1) {
           valid = false;
           errorMessage = "Ad set budget not available for campaigns with a single ad set";
+        }
+      } else if (campaignDailyBudget > 0) {
+        // Check if campaign budget is greater than 0
+        if (campaign.adsets.length > campaignDailyBudget) {
+          valid = false;
+          errorMessage = `Your campaign budget must be at least US$${campaign.adsets.length}.00 to account for all ad sets in this campaign.`;
         }
       }
     });
@@ -712,7 +751,7 @@ export const Clone = ({
             camp.daily_budget > 0
               ? `Campaign budget: $${totalBudget}`
               : `Total adset budget: $${totalBudget}`;
-          console.log(camp.status);
+
           return (
             <Card key={`camp-${indx}`} className="relative mb-4">
               <CardHeader className="light:bg-sky-50 flex flex-row items-center justify-between rounded-t-xl pb-0">
@@ -813,6 +852,7 @@ export const Clone = ({
                     handleRemoveAdMain={handleRemoveAdMain}
                     handleUpdateAdMain={handleUpdateAdMain}
                     action={action}
+                    budgetType={camp.daily_budget > 0 ? "campaign" : "adset"}
                   />
                 ))}
               </CardContent>
@@ -876,6 +916,7 @@ export const Clone = ({
         open={openAssetBrowser}
         setOpen={setOpenAssetBrowser}
         handleAddAd={handleAddAd}
+        selectAdset={cloneCampaigns[indexCampaign]?.adsets[indexAdset]}
       />
     </div>
   );

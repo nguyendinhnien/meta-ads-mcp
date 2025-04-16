@@ -42,6 +42,7 @@ interface AssetComponentProps extends React.HTMLAttributes<HTMLDivElement> {
   handleApplyTag: (asset: AssetConfig, tag: TagConfig) => void;
   handleOpenCreateTagModal: (asset: AssetConfig) => void;
   handleAddAd?: (asset: AssetConfig) => void;
+  selected?: boolean;
 }
 
 export function AssetComponent({
@@ -56,6 +57,7 @@ export function AssetComponent({
   handleApplyTag,
   handleOpenCreateTagModal,
   handleAddAd,
+  selected,
   ...props
 }: AssetComponentProps) {
   /* const handleOpenEditCreativeModal = (
@@ -105,7 +107,11 @@ export function AssetComponent({
         {/* <a className="shrink-0" href={asset.filePathFull} data-fancybox="gallery"></a> */}
 
         <a
-          className={cn("grow", asset.status != "done" && "blur-xs")}
+          className={cn(
+            "grow",
+            asset.status != "done" && "blur-xs",
+            selected && "border-5 border-blue-500",
+          )}
           href="#"
           onClick={(e) => handleClick(e, asset)}
           style={{
@@ -149,7 +155,7 @@ export function AssetComponent({
             </div>
           )}
         </a>
-        {asset.status == "done" && (
+        {selected && (
           <div className="absolute top-2 right-2 rounded-full border bg-white p-1 text-blue-500">
             <CircleCheckBig />
           </div>

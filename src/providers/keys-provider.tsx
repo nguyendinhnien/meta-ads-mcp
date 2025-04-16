@@ -1,5 +1,12 @@
 "use client";
-import { UserConfig, AppConfig, CountryConfig, PageConfig, WorkspaceConfig } from "@/lib/types";
+import {
+  UserConfig,
+  AppConfig,
+  CountryConfig,
+  PageConfig,
+  WorkspaceConfig,
+  GameConfig,
+} from "@/lib/types";
 import useLocalStorage from "@/lib/hooks/use-localstorage";
 import { providerFactory } from "@/lib/provider-factory";
 
@@ -18,6 +25,7 @@ type Keys = {
   pages?: PageConfig[];
   countries?: CountryConfig[];
   workspace?: WorkspaceConfig;
+  games?: GameConfig[];
 };
 
 const [KeysProvider, useKeys] = providerFactory(() => {
@@ -30,6 +38,10 @@ const [KeysProvider, useKeys] = providerFactory(() => {
         layout: "board",
       },
     },
+    apps: [],
+    pages: [],
+    games: [],
+    countries: [],
   });
 
   return {

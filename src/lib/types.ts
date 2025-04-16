@@ -32,13 +32,14 @@ export type CampaignConfig = {
   budget: number; // unknown
   reach: number; // unknown
   budgetRemain: number;
-  status: number;
+  status: string;
   createdTime: string;
   updatedTime: string;
   isActive: boolean;
   dataJson: any;
   adAccountId: string;
   adAccount: AdAccountConfig;
+  insights: any;
 };
 export type AdAccountConfig = {
   adAccountCode: string;
@@ -89,9 +90,14 @@ export type CountryConfig = {
   code: string;
   name: string;
 };
+export type GameConfig = {
+  appNameID: string;
+  appName: string;
+};
 
 export type QueueConfig = {
   idQueue: number;
+  groupCode: string;
   adAccountId: string;
   runByOrder: number;
   status: string;
