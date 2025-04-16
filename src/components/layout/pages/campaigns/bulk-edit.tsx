@@ -222,13 +222,13 @@ export const BulkEdit = ({
                         </div>
                       )
                     })}
-                    {updateCampaigns.map((c) => {
+                    {/* {updateCampaigns.map((c) => {
                       return (
                         <div className="mb-2 flex items-center" key={`name-show-${c.campaignPlatformId}`}>
                           {c.campaignName}
                         </div>
                       )
-                    })}
+                    })} */}
 
                   </div>
 
@@ -291,7 +291,7 @@ export const BulkEdit = ({
                         </TableRow>
 
                         {campaigns.map((campaign) => (
-                          <TableRow key={campaign.id} className="border-t border-gray-200">
+                          <TableRow key={`budget-${campaign.id}`} className="border-t border-gray-200">
                             <TableCell className="text-sm py-4">{campaign.campaignName}</TableCell>
                             <TableCell className="text-sm py-4">$0</TableCell>
                             <TableCell className="py-4">
