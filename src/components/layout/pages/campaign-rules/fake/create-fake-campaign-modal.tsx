@@ -32,9 +32,10 @@ interface CreateFakeCampaignModalProps {
   onSuccess: () => void;
   initialData?: FakeCampaign;
   mode?: 'create' | 'edit' | 'clone';
+  showButton?: boolean; // Whether to show the trigger button
 }
 
-const CreateFakeCampaignModal = forwardRef<CreateFakeCampaignModalRef, CreateFakeCampaignModalProps>(({ onSuccess, initialData, mode = 'create' }, ref) => {
+const CreateFakeCampaignModal = forwardRef<CreateFakeCampaignModalRef, CreateFakeCampaignModalProps>(({ onSuccess, initialData, mode = 'create', showButton = true }, ref) => {
   const { createFakeCampaigns, updateFakeCampaign } = useApiRule();
   const [isOpen, setIsOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -250,9 +251,11 @@ const CreateFakeCampaignModal = forwardRef<CreateFakeCampaignModalRef, CreateFak
 
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
-      <DialogTrigger asChild>
-        <Button>{buttonText}</Button>
-      </DialogTrigger>
+      {showButton && (
+        <DialogTrigger asChild>
+          <Button>{buttonText}</Button>
+        </DialogTrigger>
+      )}
       <DialogContent className="sm:max-w-[600px] max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{dialogTitle}</DialogTitle>

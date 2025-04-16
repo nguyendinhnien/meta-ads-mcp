@@ -240,6 +240,7 @@ export default function FakeCampaignsSection() {
         }}
         initialData={selectedCampaign || undefined}
         mode={modalMode}
+        showButton={false} /* Hide the button for this instance */
       />
 
       {/* Delete Confirmation Dialog */}
