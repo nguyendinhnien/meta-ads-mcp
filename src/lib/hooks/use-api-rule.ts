@@ -1,13 +1,14 @@
 import axiosInstance from '@/lib/axios-instance';
 import { generateBaseOptimizerUrl } from '@/lib/utils';
-import { Rule, RuleToggle, RuleCampaign, RuleHistory, Campaign, RuleCreateInput, 
-  PaginatedResponse, RuleStats, ActionPendingData, fakeDashboardData, RuleExecuteHistory } 
+import { Rule, RuleToggle, RuleCampaign, RuleHistory, Campaign, RuleCreateInput,
+  PaginatedResponse, RuleStats, ActionPendingData, fakeDashboardData, RuleExecuteHistory,
+  FakeCampaign }
   from "@/lib/types-rule";
 
 export const useApiRule = () => {
-  const getRules = async (params: { 
-    enabled_only?: boolean; 
-    page?: number; 
+  const getRules = async (params: {
+    enabled_only?: boolean;
+    page?: number;
     page_size?: number;
     sort_by?: string;
     sort_order?: 'asc' | 'desc';
@@ -43,7 +44,7 @@ export const useApiRule = () => {
       // TODO: Replace with actual API call
       // const response = await axiosInstance.get(`${generateBaseOptimizerUrl()}/rules/stats`);
       // return response.data;
-      
+
       // Using fake data for now
       return {
         total_rules: fakeDashboardData.rules.total_rules,
@@ -64,9 +65,9 @@ export const useApiRule = () => {
     return response.data;
   };
 
-  const getCampaigns = async (params: { 
-    page?: number; 
-    page_size?: number; 
+  const getCampaigns = async (params: {
+    page?: number;
+    page_size?: number;
     sort_by?: string;
     sort_order?: string;
     platform?: string;
@@ -81,8 +82,8 @@ export const useApiRule = () => {
   };
 
   const updateRuleCampaigns = async (
-    ruleId: string, 
-    add_campaigns: string[], 
+    ruleId: string,
+    add_campaigns: string[],
     remove_campaigns: string[]
   ): Promise<Rule> => {
     const response = await axiosInstance.patch(`${generateBaseOptimizerUrl()}/rules/${ruleId}/campaigns`, {
@@ -99,9 +100,9 @@ export const useApiRule = () => {
       campaign_id?: string,
       status?: string,
       execution_type?: string,
-      from_date?: string, 
+      from_date?: string,
       to_date?: string,
-      page: number,  
+      page: number,
       page_size: number,
       sort_by: string,
       sort_direction: string
@@ -113,9 +114,9 @@ export const useApiRule = () => {
     return response.data;
   };
 
-  const getAllHistories = async (params: { 
-    rule_id?: string; 
-    page?: number; 
+  const getAllHistories = async (params: {
+    rule_id?: string;
+    page?: number;
     page_size?: number;
     sort_by?: string;
     sort_order?: 'asc' | 'desc';
@@ -131,17 +132,17 @@ export const useApiRule = () => {
   };
 
   const getActionPending = async (params: {
-    page?: number;                     
-    size?: number;                     
-    sort_by?: string;                  
-    sort_order?: 'asc' | 'desc';       
-    action_type?: string;              
-    target_id?: string;                
-    rule_id?: string;                  
-    requested_after?: string;          
-    requested_before?: string;         
-    updated_after?: string;            
-    updated_before?: string;           
+    page?: number;
+    size?: number;
+    sort_by?: string;
+    sort_order?: 'asc' | 'desc';
+    action_type?: string;
+    target_id?: string;
+    rule_id?: string;
+    requested_after?: string;
+    requested_before?: string;
+    updated_after?: string;
+    updated_before?: string;
   }): Promise<PaginatedResponse<ActionPendingData>> => {
     const response = await axiosInstance.get(`${generateBaseOptimizerUrl()}/actions/pending`, { params });
     console.log('Response from getActionPending:', response.data);
@@ -163,6 +164,41 @@ export const useApiRule = () => {
     return response.data;
   };
 
+  const getFakeCampaigns = async (params: {
+    page?: number;
+    page_size?: number | 50;
+    sort_by?: string;
+    sort_order?: 'asc' | 'desc';
+    platform?: string;
+    campaign_type?: string;
+    country_code?: string;
+    is_active?: boolean;
+    is_campaign_budget?: boolean;
+  }): Promise<PaginatedResponse<FakeCampaign>> => {
+    const response = await axiosInstance.get(`${generateBaseOptimizerUrl()}/fake-campaigns`, { params });
+    console.log('Response from getFakeCampaigns:', response.data);
+    return response.data;
+  };
+
+  const createFakeCampaigns = async (data: {}): Promise<FakeCampaign> => {
+    const response = await axiosInstance.post(`${generateBaseOptimizerUrl()}/fake-campaigns`,  data);
+    console.log('Response from createFakeCampaigns:', data, response.data);
+    return response.data;
+  };
+
+  const updateFakeCampaign = async (id: string, data: {}): Promise<FakeCampaign> => {
+    const response = await axiosInstance.put(`${generateBaseOptimizerUrl()}/fake-campaigns/${id}`,  data);
+    console.log('Response from updateFakeCampaign:', data, response.data);
+    return response.data;
+  };
+
+  const deleteFakeCampaign = async (id: string): Promise<void> => {
+    const response = await axiosInstance.delete(`${generateBaseOptimizerUrl()}/fake-campaigns/${id}`);
+    console.log('Response from deleteFakeCampaign:', response.data);
+    return response.data;
+  };
+
+
   return {
     getRules,
     createRule,
@@ -178,5 +214,9 @@ export const useApiRule = () => {
     getActionPending,
     getActionPendingById,
     actionResponsePending,
+    getFakeCampaigns,
+    createFakeCampaigns,
+    updateFakeCampaign,
+    deleteFakeCampaign,
   };
 };
