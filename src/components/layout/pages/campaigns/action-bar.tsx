@@ -156,6 +156,7 @@ export const ActionBar = ({
                     <PowerOffIcon />
                     <span>Turn off</span>
                   </DropdownMenuItem>
+                  <DropdownMenuSeparator />
                   <DropdownMenuItem onClick={() => setOpenBulkSection("name")} >
                     <ALargeSmallIcon />
                     <span>Name</span>
@@ -165,8 +166,6 @@ export const ActionBar = ({
                     <span>Campaign budget</span>
                   </DropdownMenuItem>
                 </DropdownMenuGroup>
-                {/* <DropdownMenuSeparator /> */}
-
               </DropdownMenuContent>
             </DropdownMenu>
 

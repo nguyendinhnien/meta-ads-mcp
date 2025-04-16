@@ -7,7 +7,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { cn, collectLog, formatNumberWithThousandSeparator, formatCurrency } from "@/lib/utils";
+import { cn, collectLog, formatNumberWithThousandSeparator, formatCurrency, formatDateTime } from "@/lib/utils";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { useKeys } from "@/providers/keys-provider";
 import { useSearchParams } from "next/navigation";
@@ -263,10 +263,11 @@ export const ListCampaigns = () => {
                       {totalRecords > 1 ? `Campaigns (${totalRecords})` : "Campaign"}</div>
                   </TableHead>
                   <TableHead></TableHead>
+                  <TableHead><div className="flex flex-nowrap"><a href="#">Updated</a> <ChevronDownIcon /></div></TableHead>
                   {selectedColumns.includes("status") && <TableHead>Status</TableHead>}
                   {selectedColumns.includes("dailyBudget") && <TableHead className="py-1">Daily Budget</TableHead>}
                   {/* <TableHead>Daily Budget</TableHead> */}
-                  {selectedColumns.includes("install") && <TableHead>Install</TableHead>}
+                  {selectedColumns.includes("install") && <TableHead><div className="flex flex-nowrap"><a href="#">Install</a> <ChevronDownIcon /></div></TableHead>}
                   <TableHead>CPI</TableHead>
                   <TableHead>Spend</TableHead>
                   <TableHead>Reach</TableHead>
@@ -373,6 +374,7 @@ export const ListCampaigns = () => {
                         )}
                       </div>}
                     </TableCell>
+                    <TableCell>{formatDateTime(campaign.updatedTime)}</TableCell>
                     {selectedColumns.includes("status") && <TableCell><Status status={campaign.status}></Status></TableCell>}
                     {selectedColumns.includes("dailyBudget") && <TableCell>{campaign.dailyBudget > 0 ? "Campaign" : "Adset"} {campaign.dailyBudget > 0 && <Budget budget={formatCurrency(campaign.dailyBudget)} />}</TableCell>}
                     {selectedColumns.includes("install") && <TableCell>{campaign.insights.MobileAppInstall ?? 0}</TableCell>}
