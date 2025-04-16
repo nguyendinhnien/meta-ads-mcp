@@ -9,7 +9,7 @@ import {
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "@/components/ui/sidebar";
-import { CaseSensitiveIcon, ImageIcon } from "lucide-react";
+import { CaseSensitiveIcon, ImageIcon, Loader2Icon } from "lucide-react";
 import { useApiUpload } from "@/lib/hooks/use-api-upload";
 import { Card, CardContent } from "@/components/ui/card";
 import { PlusCircle, X, Info } from "lucide-react";
@@ -29,6 +29,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import { parse } from "path";
 
 
 interface BulkEditProps {
@@ -38,22 +39,24 @@ interface BulkEditProps {
   openBulkSection: string;
   setOpenBulkSection: (section: string) => void;
   selectedCampaignIds: string[];
+  isLoadingQueue: boolean;
 }
-interface Campaign {
+/* interface Campaign {
   id: string;
   name: string;
   amountSpent: number;
   budgetType: string;
   budget: number;
   currency: string;
-}
+} */
 export const BulkEdit = ({
   workspaceCode,
   adAccountId,
   handleUpdateBulkEdit,
   openBulkSection,
   setOpenBulkSection,
-  selectedCampaignIds
+  selectedCampaignIds,
+  isLoadingQueue
 }: BulkEditProps) => {
 
   const {
@@ -71,7 +74,8 @@ export const BulkEdit = ({
   }, [getListCampaigns]);
 
   const [campaigns, setCampaigns] = useState<CampaignConfig[]>([]);
-  const [updateCampaigns, setUpdateCampaigns] = useState<any[]>([]);
+  const [updateNameCampaigns, setUpdateNameCampaigns] = useState<any[]>([]);
+  const [updateBudgetCampaigns, setUpdateBudgetCampaigns] = useState<any[]>([]);
 
   useEffect(() => {
     if (!adAccountId || !workspaceCode || !selectedCampaignIds.length) return;
@@ -90,37 +94,18 @@ export const BulkEdit = ({
 
   }, [adAccountId, workspaceCode, selectedCampaignIds]); // Remove getListCampaigns from dependencies
 
-  /* const [campaigns, setCampaigns] = useState<Campaign[]>([
-    {
-      id: "1",
-      name: "A|116|ANDI|N|479|xxx|2025-04-04|BR||Default Name",
-      amountSpent: 0.00,
-      budgetType: "Daily budget",
-      budget: 11.00,
-      currency: "USD"
-    },
-    {
-      id: "2",
-      name: "A|116|ANDI|N|479|xxx|2025-04-04|BR||Default Name",
-      amountSpent: 0.00,
-      budgetType: "Daily budget",
-      budget: 1.10,
-      currency: "USD"
-    }
-  ]); */
-
-  const [adjustmentType, setAdjustmentType] = useState("1");
-  const [adjustmentValue, setAdjustmentValue] = useState("10");
-  const [adjustmentUnit, setAdjustmentUnit] = useState("%");
-
-  const totalDailyBudget = campaigns.reduce((sum, campaign) => sum + campaign.budget, 0);
-  const previousBudget = 11.00; // This would normally be calculated or stored
-
 
   const handleUpdateEditName = () => {
-    // handleUpdateBulkEdit("campaign", "change_name", {})
+    const payload = {
+      campaigns: updateNameCampaigns.map((campaign) => ({
+        id: campaign.campaignPlatformId,
+        name: campaign.campaignName,
+      }))
+    };
+    handleUpdateBulkEdit("campaign", "change_name", payload)
   };
-  const updateName = (nameObjOrigin: NameCampaignConfig, note: string, id: string) => {
+
+  const handleUpdateName = (nameObjOrigin: NameCampaignConfig, note: string, id: string) => {
 
     const nameObj = {
       ...nameObjOrigin,
@@ -128,14 +113,14 @@ export const BulkEdit = ({
     };
 
     // find campaign by id
-    const found = updateCampaigns.find((campaign) => campaign.campaignPlatformId === id);
+    const found = updateNameCampaigns.find((campaign) => campaign.campaignPlatformId === id);
     if (!found) {
-      // if not found, add to updateCampaigns
-      setUpdateCampaigns((prev) => [...prev, { ...nameObj, campaignPlatformId: id }]);
+      // if not found, add to updateNameCampaigns
+      setUpdateNameCampaigns((prev) => [...prev, { ...nameObj, campaignPlatformId: id }]);
       return;
     }
 
-    const newCampaigns = updateCampaigns.map((campaign) => {
+    const newCampaigns = updateNameCampaigns.map((campaign) => {
       if (campaign.campaignPlatformId === id) {
         return {
           ...campaign,
@@ -144,13 +129,88 @@ export const BulkEdit = ({
       }
       return campaign;
     });
-    setUpdateCampaigns(newCampaigns);
+    setUpdateNameCampaigns(newCampaigns);
+  };
+
+
+  const [adjustmentType, setAdjustmentType] = useState("increase");
+  const [adjustmentValue, setAdjustmentValue] = useState(0);
+  const [adjustmentUnit, setAdjustmentUnit] = useState("%");
+
+  const handleAdjustBudget = (adjustmentType: string, adjustmentValue: number, adjustmentUnit: string) => {
+
+    const newCampaigns = campaigns.filter((campaign) => campaign.dailyBudget > 0).map((campaign) => {
+      const dailyBudget = campaign.dailyBudget;
+      let newDailyBudget = 0;
+      console.log(adjustmentValue);
+
+      if (adjustmentType === "increase") {
+        // Increase daily budget by adjustmentValue
+        newDailyBudget = adjustmentUnit === "%" ? dailyBudget * (1 + adjustmentValue / 100) : dailyBudget + adjustmentValue;
+      } else if (adjustmentType === "decrease") {
+        // Decrease daily budget by adjustmentValue
+        newDailyBudget = adjustmentUnit === "%" ? dailyBudget * (1 - adjustmentValue / 100) : dailyBudget - adjustmentValue;
+      } else if (adjustmentType === "set") {
+        // Set budget to adjustmentValue
+        newDailyBudget = adjustmentValue;
+      }
+
+      return {
+        ...campaign,
+        dailyBudget: newDailyBudget < 0 ? 0 : newDailyBudget,
+      };
+    });
+
+    setUpdateBudgetCampaigns(newCampaigns);
+  };
+
+  const isHaveCampaignsDailyBudget = campaigns.filter((campaign) => campaign.dailyBudget > 0).length > 0;
+  // Calculate total daily budget, excluding campaigns present in updateBudgetCampaigns
+  const totalDailyBudget = campaigns
+    .filter(campaign => !updateBudgetCampaigns.some(updated => updated.campaignPlatformId === campaign.campaignPlatformId))
+    .reduce((sum, campaign) => sum + (campaign.dailyBudget > 0 ? campaign.dailyBudget : 0), 0)
+    +
+    updateBudgetCampaigns.reduce((sum, updated) => sum + (updated.dailyBudget > 0 ? updated.dailyBudget : 0), 0);
+  const previousBudget = campaigns.reduce((sum, campaign) => sum + (campaign.dailyBudget > 0 ? campaign.dailyBudget : 0), 0);
+
+  const handleUpdateBudget = (value: string, id: string) => {
+
+    const dailyBudget = parseFloat(value);
+
+    // find campaign by id
+    const found = updateBudgetCampaigns.find((campaign) => campaign.campaignPlatformId === id);
+    if (!found) {
+      // if not found, add to updateBudgetCampaigns
+      setUpdateBudgetCampaigns((prev) => [...prev, { campaignPlatformId: id, dailyBudget: dailyBudget }]);
+      return;
+    }
+
+    const newCampaigns = updateBudgetCampaigns.map((campaign) => {
+      if (campaign.campaignPlatformId === id) {
+        return {
+          ...campaign,
+          dailyBudget: dailyBudget,
+        };
+      }
+      return campaign;
+    });
+    setUpdateBudgetCampaigns(newCampaigns);
+  };
+
+  const handleUpdateAdjustBudget = () => {
+    const payload = {
+      campaigns: updateBudgetCampaigns.map((campaign) => ({
+        id: campaign.campaignPlatformId,
+        daily_budget: campaign.dailyBudget,
+      }))
+    };
+    handleUpdateBulkEdit("campaign", "change_budget", payload)
   };
 
   return (
     <div className="relative h-full w-full">
       <Dialog open={openBulkSection != ""} onOpenChange={(open) => setOpenBulkSection(open ? openBulkSection : "")}>
-        <DialogContent className="mx-auto min-h-[70vh] w-[70vw] p-0 sm:max-w-9/10">
+        <DialogContent className="mx-auto min-h-[70vh] w-[95vw] p-0 sm:max-w-[95vw] xl:w-[75vw]">
           <div className="flex gap-4">
             <div className="w-[230px] border-r border-gray-300 bg-gray-100/60 p-4 shadow-lg">
               <h5 className="font-bold">Bulk Edit</h5>
@@ -215,14 +275,14 @@ export const BulkEdit = ({
                           {joinNameCampaign(nameObj, 3)}|{" "}
                           <Input
                             defaultValue={nameObj.note}
-                            onChange={(e) => updateName(nameObj, e.target.value, campaign.campaignPlatformId)}
+                            onChange={(e) => handleUpdateName(nameObj, e.target.value, campaign.campaignPlatformId)}
                             placeholder=""
                             className="flex-1"
                           />
                         </div>
                       )
                     })}
-                    {/* {updateCampaigns.map((c) => {
+                    {/* {updateNameCampaigns.map((c) => {
                       return (
                         <div className="mb-2 flex items-center" key={`name-show-${c.campaignPlatformId}`}>
                           {c.campaignName}
@@ -237,8 +297,8 @@ export const BulkEdit = ({
                   <Button onClick={() => setOpenBulkSection("")} variant="outline">
                     Cancel
                   </Button>
-                  <Button variant="default" onClick={handleUpdateEditName}>
-                    Save
+                  <Button className="w-[90px]" disabled={isLoadingCampaign || isLoadingQueue} variant="default" onClick={handleUpdateEditName}>
+                    {isLoadingQueue || isLoadingCampaign ? <Loader2Icon className="h-5 w-5 animate-spin" /> : <span>Save</span>}
                   </Button>
                 </div>
               </div>
@@ -261,63 +321,112 @@ export const BulkEdit = ({
                           <TableCell className="text-sm py-4"></TableCell>
                           <TableCell className="py-4">
                             <div className="flex items-center gap-2">
-                              <Select value={adjustmentType} onValueChange={setAdjustmentType}>
+                              <Select disabled={!isHaveCampaignsDailyBudget} value={adjustmentType}
+                                onValueChange={(val) => {
+                                  setAdjustmentType(val);
+                                  if (val == 'set') {
+                                    setAdjustmentUnit("$");
+                                  }
+                                  handleAdjustBudget(val, adjustmentValue, adjustmentUnit);
+                                }}>
                                 <SelectTrigger className="w-60">
                                   <SelectValue placeholder="Select adjustment" />
                                 </SelectTrigger>
                                 <SelectContent>
-                                  <SelectItem value="1">Increase daily budget by</SelectItem>
-                                  <SelectItem value="2">Decrease daily budget by</SelectItem>
-                                  <SelectItem value="3">Set budget to</SelectItem>
+                                  <SelectItem value="increase">Increase daily budget by</SelectItem>
+                                  <SelectItem value="decrease">Decrease daily budget by</SelectItem>
+                                  <SelectItem value="set">Set budget to</SelectItem>
                                 </SelectContent>
                               </Select>
                               <Input
-                                type="text"
+                                disabled={!isHaveCampaignsDailyBudget}
+                                type="number"
+                                inputMode="decimal"
+                                pattern="[0-9]*"
+                                min={0}
                                 value={adjustmentValue}
-                                onChange={(e) => setAdjustmentValue(e.target.value)}
+                                onChange={(e) => {
+                                  // Only allow numbers and decimals
+                                  const val = e.target.value.replace(/[^0-9.]/g, "");
+                                  setAdjustmentValue(parseFloat(val));
+                                  handleAdjustBudget(adjustmentType, parseFloat(val), adjustmentUnit);
+                                }}
                                 className="w-18"
                               />
-                              <Select value={adjustmentUnit} onValueChange={setAdjustmentUnit}>
+                              <Select disabled={!isHaveCampaignsDailyBudget} value={adjustmentUnit} onValueChange={(val) => {
+                                setAdjustmentUnit(val);
+                                handleAdjustBudget(adjustmentType, adjustmentValue, val);
+                              }}>
                                 <SelectTrigger className="w-20">
                                   <SelectValue placeholder="Unit" />
                                 </SelectTrigger>
-                                <SelectContent>
-                                  <SelectItem value="%">%</SelectItem>
-                                  <SelectItem value="$">$</SelectItem>
+                                <SelectContent >
+                                  <SelectItem key={"type-%"} value="%" disabled={adjustmentType == 'set'}>%</SelectItem>
+                                  <SelectItem key={"type-$"} value="$">$</SelectItem>
                                 </SelectContent>
                               </Select>
                             </div>
                           </TableCell>
                         </TableRow>
 
-                        {campaigns.map((campaign) => (
-                          <TableRow key={`budget-${campaign.id}`} className="border-t border-gray-200">
-                            <TableCell className="text-sm py-4">{campaign.campaignName}</TableCell>
-                            <TableCell className="text-sm py-4">$0</TableCell>
-                            <TableCell className="py-4">
-                              <div className="flex items-center justify-between gap-2">
-                                <Select value="Daily budget" disabled>
-                                  <SelectTrigger className="w-40">
-                                    <SelectValue placeholder="Budget Type" />
-                                  </SelectTrigger>
-                                  <SelectContent>
-                                    <SelectItem value="Daily budget">Daily budget</SelectItem>
-                                    <SelectItem value="Lifetime budget">Lifetime budget</SelectItem>
-                                  </SelectContent>
-                                </Select>
-                                <div className="w-[180px] flex items-center border rounded-md">
-                                  <span className="px-3 text-sm text-gray-500">$</span>
-                                  <Input className="border-0" placeholder="0.00" defaultValue={campaign.dailyBudget.toFixed(2)} />
-                                  <span className="px-3 text-sm text-gray-500">USD</span>
-                                </div>
-                                {/* <div className="flex-grow text-right font-medium">${campaign.budget.toFixed(2)}</div> */}
-                                {/* <div className="w-16 text-right text-gray-600">{campaign.currency}</div> */}
-                              </div>
-                            </TableCell>
-                          </TableRow>
-                        ))}
+                        {campaigns.map((campaign) => {
+                          const campUpdate = updateBudgetCampaigns.find((c) => c.campaignPlatformId === campaign.campaignPlatformId);
+                          const dailyBudget = campUpdate ? campUpdate.dailyBudget : campaign.dailyBudget;
+
+                          return (
+                            <TableRow key={`budget-${campaign.campaignPlatformId}`} className="border-t border-gray-200">
+                              <TableCell className="text-sm py-4">{campaign.campaignName}</TableCell>
+                              <TableCell className="text-sm py-4">$0</TableCell>
+                              <TableCell className="py-4">
+                                {campaign.dailyBudget == 0 ? (
+                                  <div className="flex items-center justify-between gap-2">
+                                    <Select value="Adset Budget" disabled>
+                                      <SelectTrigger className="w-40">
+                                        <SelectValue placeholder="Budget Type" />
+                                      </SelectTrigger>
+                                      <SelectContent>
+                                        <SelectItem value="Adset Budget">Adset Budget</SelectItem>
+                                      </SelectContent>
+                                    </Select>
+                                  </div>) : (<div>
+                                    <div className="flex items-center justify-between gap-2">
+                                      <Select value="Daily budget" disabled>
+                                        <SelectTrigger className="w-40">
+                                          <SelectValue placeholder="Budget Type" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                          <SelectItem value="Daily budget">Daily budget</SelectItem>
+                                          <SelectItem disabled value="Lifetime budget">Lifetime budget</SelectItem>
+                                        </SelectContent>
+                                      </Select>
+                                      <div className="w-[180px] flex items-center border rounded-md">
+                                        <span className="px-3 text-sm text-gray-500">$</span>
+                                        <Input min={1} className="border-0" placeholder="0.00" value={dailyBudget.toFixed(2)}
+                                          onChange={(e) => handleUpdateBudget(e.target.value, campaign.campaignPlatformId)} />
+                                        <span className="px-3 text-sm text-gray-500">USD</span>
+                                      </div>
+                                    </div>
+                                    {dailyBudget <= 5 && (
+                                      <div className="text-right text-red-500 mt-1">
+                                        Warning: This budget may be too low compared to the number of ad sets.
+                                      </div>
+                                    )}
+
+                                  </div>)}
+
+                              </TableCell>
+                            </TableRow>
+                          )
+                        })}
                       </TableBody>
                     </Table>
+                    {/* {updateBudgetCampaigns.map((c) => {
+                      return (
+                        <div className="mb-2 flex items-center" key={`name-show-${c.campaignPlatformId}`}>
+                          {c.campaignPlatformId} | ${c.dailyBudget}
+                        </div>
+                      )
+                    })} */}
                   </div>
 
                   <div className="mt-4 text-right text-sm">
@@ -328,10 +437,10 @@ export const BulkEdit = ({
                   <Button onClick={() => setOpenBulkSection("")} variant="outline">
                     Cancel
                   </Button>
-                  <Button variant="default"
-                  // onClick={() => handleSave(assets)}
+                  <Button className="w-[90px]" variant="default" disabled={isLoadingCampaign || !isHaveCampaignsDailyBudget || isLoadingQueue}
+                    onClick={() => handleUpdateAdjustBudget()}
                   >
-                    Save
+                    {isLoadingQueue || isLoadingCampaign ? <Loader2Icon className="h-5 w-5 animate-spin" /> : <span>Save</span>}
                   </Button>
                 </div>
               </div>

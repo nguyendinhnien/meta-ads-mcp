@@ -10,6 +10,8 @@ npx shadcn@canary add
 
 npm i lucide-react@0.477.0
 
+# Upgrade NextJS
+npx @next/codemod@canary upgrade latest
 
 
 # Test QC

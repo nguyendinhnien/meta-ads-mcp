@@ -207,6 +207,7 @@ export const ActionBar = ({
           openBulkSection={openBulkSection}
           setOpenBulkSection={setOpenBulkSection}
           selectedCampaignIds={selectedCampaignIds}
+          isLoadingQueue={isLoadingQueue}
         />}
 
         <AlertDialog open={showConfirmTurn != ""} /* onOpenChange={(open) => { setShowConfirmTurn(open ? showConfirmTurn : ""); }} */>
