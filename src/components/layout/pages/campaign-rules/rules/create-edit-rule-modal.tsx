@@ -36,12 +36,14 @@ export default function CreateEditRuleModal({
       metric: "cpi",
       operator: ">",
       value: 0,
+      window_days: 7,
+      aggregation: "avg",
     }],
     actions: [{
       type: "budget_update",
-      value: null,
+      value: 10, // Default to 10% increase for budget_update
       params: null,
-      action_frequency: null
+      action_frequency: 60 // Default to 60 minutes
     }],
     target: "campaign",
     enabled: false,
@@ -121,7 +123,13 @@ export default function CreateEditRuleModal({
   const handleAddCondition = useCallback(() => {
     setFormData(prev => ({
       ...prev,
-      conditions: [...prev.conditions, { metric: "cpi", operator: ">", value: 0 }]
+      conditions: [...prev.conditions, {
+        metric: "cpi",
+        operator: ">",
+        value: 0,
+        window_days: 7,
+        aggregation: "avg"
+      }]
     }));
   }, []);
 
@@ -146,9 +154,9 @@ export default function CreateEditRuleModal({
       ...prev,
       actions: [...prev.actions, {
         type: "budget_update",
-        value: null,
+        value: 10, // Default to 10% increase for budget_update
         params: null,
-        action_frequency: null
+        action_frequency: 60 // Default to 60 minutes
       }]
     }));
   }, []);
@@ -161,41 +169,60 @@ export default function CreateEditRuleModal({
   }, []);
 
   const updateAction = useCallback((index: number, field: keyof RuleAction, value: any) => {
-    setFormData(prev => ({
-      ...prev,
-      actions: prev.actions.map((action, i) => {
-        if (i !== index) return action;
+    setFormData(prev => {
+      const actions = [...prev.actions];
+      const currentAction = { ...actions[index] };
 
-        let updatedValue = value;
-        if (field === 'value' || field === 'action_frequency') {
+      // Handle special case when action type changes
+      if (field === 'type') {
+        // Set appropriate default values based on the new action type
+        if (value === 'budget_update') {
+          currentAction.type = value;
+          currentAction.value = 10; // Default to 10% increase
+        } else if (value === 'status_budget') {
+          currentAction.type = value;
+          currentAction.value = 1; // Default to ON (1)
+        } else {
+          currentAction.type = value;
+        }
+        actions[index] = currentAction;
+        return { ...prev, actions };
+      }
+
+      // Handle other field updates
+      let updatedValue = value;
+      if (field === 'value' || field === 'action_frequency') {
+        if (field === 'value' && currentAction.type === 'status_budget') {
+          // For status_budget, value should be 0 or 1 (boolean representation)
+          updatedValue = value ? 1 : 0;
+        } else {
+          // For other action types or action_frequency
           updatedValue = value === '' ? null : Number(value);
           if (isNaN(updatedValue as number)) {
             updatedValue = null;
           }
-        } else if (field === 'params') {
-          let paramsValue = null;
-          if (value && typeof value === 'string' && value.trim()) {
-            try {
-              paramsValue = JSON.parse(value);
-            } catch (e) {
-              // Keep the invalid string or handle error? For now, keep raw value.
-              // Or maybe set params back to null or an error state?
-              // Decide how to handle invalid JSON - keep string, set null, show error?
-              // Let's keep the invalid string in the input for feedback, but state might hold null
-              // Or, alternatively, prevent setting state if JSON is invalid? For now, set null on error.
-              paramsValue = null;
-            }
-          } else if (value === null || (typeof value === 'string' && !value.trim())) {
-            paramsValue = null;
-          } else if (typeof value === 'object') {
-            paramsValue = value;
-          }
-          updatedValue = paramsValue;
         }
+      } else if (field === 'params') {
+        let paramsValue = null;
+        if (value && typeof value === 'string' && value.trim()) {
+          try {
+            paramsValue = JSON.parse(value);
+          } catch (e) {
+            // Set to null on error
+            paramsValue = null;
+          }
+        } else if (value === null || (typeof value === 'string' && !value.trim())) {
+          paramsValue = null;
+        } else if (typeof value === 'object') {
+          paramsValue = value;
+        }
+        updatedValue = paramsValue;
+      }
 
-        return { ...action, [field]: updatedValue };
-      })
-    }));
+      currentAction[field] = updatedValue;
+      actions[index] = currentAction;
+      return { ...prev, actions };
+    });
   }, []);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -475,61 +502,104 @@ export default function CreateEditRuleModal({
             </CardHeader>
             <CardContent className="space-y-4">
               {formData.conditions.map((condition, index) => (
-                <div key={index} className="flex gap-4 items-start">
-                  <div className="flex-1 grid gap-4" style={{ gridTemplateColumns: "3fr 2fr 2fr" }}>
-                    <Select
-                      value={condition.metric}
-                      onValueChange={value => updateCondition(index, "metric", value)}
-                    >
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select metric" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {CreateRuleConst.metrics.map(metric => (
-                          <SelectItem key={metric.value} value={metric.value}>
-                            {metric.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-
-                    <Select
-                      value={condition.operator}
-                      onValueChange={value => updateCondition(index, "operator", value)}
-                    >
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select operator" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {CreateRuleConst.operators.map(op => (
-                          <SelectItem key={op.value} value={op.value}>
-                            {op.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-
-                    <div className="flex items-center gap-2">
-                      <Input
-                        type="number"
-                        value={condition.value}
-                        onChange={e => updateCondition(index, "value", Number(e.target.value))}
-                        placeholder="Value"
-                        className="flex-1"
-                      />
-                    </div>
-                  </div>
-
+                <div key={index} className="border p-4 rounded-md relative space-y-3">
                   {formData.conditions.length > 1 && (
                     <Button
                       variant="ghost"
                       size="icon"
                       onClick={() => handleRemoveCondition(index)}
-                      className="shrink-0"
+                      className="absolute top-2 right-2 text-muted-foreground hover:text-destructive"
+                      aria-label="Remove condition"
                     >
                       <X className="h-4 w-4" />
                     </Button>
                   )}
+                  <div className="flex-1 space-y-4 grid grid-cols-1 gap-4">
+                    {formData.conditions.length >= 1 && (<Label>Condition #{index + 1}</Label>)}
+                    {/* First row: Metric, Operator, Value */}
+                    <div className="grid grid-cols-3 gap-4">
+                      <Select
+                        value={condition.metric}
+                        onValueChange={value => updateCondition(index, "metric", value)}
+                      >
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select metric" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {CreateRuleConst.metrics.map(metric => (
+                            <SelectItem key={metric.value} value={metric.value}>
+                              {metric.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+
+                      <Select
+                        value={condition.operator}
+                        onValueChange={value => updateCondition(index, "operator", value)}
+                      >
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select operator" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {CreateRuleConst.operators.map(op => (
+                            <SelectItem key={op.value} value={op.value}>
+                              {op.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+
+                      <div className="flex items-center gap-2">
+                        <Input
+                          type="number"
+                          value={condition.value}
+                          onChange={e => updateCondition(index, "value", Number(e.target.value))}
+                          placeholder="Value"
+                          className="flex-1"
+                        />
+                      </div>
+                    </div>
+
+                    {/* Second row: Window Days and Aggregation */}
+                    <div className="grid grid-cols-6 gap-4">
+                      <div>
+                        <Select
+                          value={condition.window_days?.toString() || "7"}
+                          onValueChange={value => updateCondition(index, "window_days", Number(value))}
+                        >
+                          <SelectTrigger id={`window-days-${index}`}>
+                            <SelectValue placeholder="Select window days" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {CreateRuleConst.windowDays.map(option => (
+                              <SelectItem key={option.value} value={option.value.toString()}>
+                                {option.label}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+
+                      <div>
+                        <Select
+                          value={condition.aggregation || "avg"}
+                          onValueChange={value => updateCondition(index, "aggregation", value)}
+                        >
+                          <SelectTrigger id={`aggregation-${index}`}>
+                            <SelectValue placeholder="Select aggregation" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {CreateRuleConst.aggregation.map(option => (
+                              <SelectItem key={option.value} value={option.value}>
+                                {option.label}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    </div>
+                  </div>
                 </div>
               ))}
             </CardContent>
@@ -587,16 +657,47 @@ export default function CreateEditRuleModal({
                     </div>
 
                     <div>
-                      <Label htmlFor={`action-value-${index}`}>Value</Label>
-                      <Input
-                        id={`action-value-${index}`}
-                        type="number"
-                        step="any"
-                        value={action.value ?? ''}
-                        onChange={e => updateAction(index, "value", e.target.value)}
-                        placeholder="Enter value (optional)"
-                        className="mt-1"
-                      />
+                      <Label htmlFor={`action-value-${index}`}>
+                        {action.type === "budget_update" ? "Budget Change (%)" : "Status"}
+                      </Label>
+                      {action.type === "budget_update" ? (
+                        <div className="relative mt-1">
+                          <Input
+                            id={`action-value-${index}`}
+                            type="number"
+                            step="1"
+                            value={action.value ?? ''}
+                            onChange={e => updateAction(index, "value", e.target.value)}
+                            placeholder="Enter percentage"
+                            className="pr-8"
+                          />
+                          <span className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500">%</span>
+                        </div>
+                      ) : action.type === "status_budget" ? (
+                        <div className="flex items-center space-x-2 mt-2">
+                          <Checkbox
+                            id={`action-value-toggle-${index}`}
+                            checked={action.value === 1}
+                            onCheckedChange={(checked) =>
+                              updateAction(index, "value", checked ? 1 : 0)
+                            }
+                            className="w-8 h-8"
+                          />
+                          <Label htmlFor={`action-value-toggle-${index}`} className="text-sm">
+                            {action.value === 1 ? "On" : "Off"}
+                          </Label>
+                        </div>
+                      ) : (
+                        <Input
+                          id={`action-value-${index}`}
+                          type="number"
+                          step="any"
+                          value={action.value ?? ''}
+                          onChange={e => updateAction(index, "value", e.target.value)}
+                          placeholder="Enter value (optional)"
+                          className="mt-1"
+                        />
+                      )}
                     </div>
 
                     <div>

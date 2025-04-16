@@ -8,7 +8,7 @@ export interface RuleCondition {
 
 export interface RuleAction {
   type: string;
-  value: number | null;
+  value: any;
   params: Record<string, any> | null;
   action_frequency: number | null;
 }

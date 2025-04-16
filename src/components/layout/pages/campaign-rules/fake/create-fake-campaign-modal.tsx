@@ -120,12 +120,7 @@ const CreateFakeCampaignModal = forwardRef<CreateFakeCampaignModalRef, CreateFak
   // Update form data when initialData changes or when the modal is opened
   useEffect(() => {
     if (initialData) {
-      console.log('Initializing form with data:', initialData);
-      console.log('Metrics data:', initialData.metrics);
-
-      // Ensure metrics is an array
       const metricsArray = Array.isArray(initialData.metrics) ? initialData.metrics : [];
-      console.log('Metrics array:', metricsArray);
 
       // For clone mode, remove the id to create a new campaign
       if (mode === 'clone') {
@@ -143,11 +138,6 @@ const CreateFakeCampaignModal = forwardRef<CreateFakeCampaignModalRef, CreateFak
       }
     }
   }, [initialData, mode, isOpen]);
-
-  // Debug log for metrics rendering
-  useEffect(() => {
-    console.log('Current form data metrics:', formData.metrics);
-  }, [formData.metrics]);
 
   const handleChange = (field: keyof FakeCampaign, value: any) => {
     setFormData(prev => ({
@@ -207,6 +197,7 @@ const CreateFakeCampaignModal = forwardRef<CreateFakeCampaignModalRef, CreateFak
   const handleSubmit = async () => {
     setIsLoading(true);
     try {
+      console.log("handleSubmit", formData);
       // Add required fields if they're missing
       const now = new Date().toISOString();
       const campaignData = {
