@@ -666,8 +666,8 @@ export default function CreateEditRuleModal({
                             id={`action-value-${index}`}
                             type="number"
                             step="1"
-                            value={action.value ?? ''}
-                            onChange={e => updateAction(index, "value", e.target.value)}
+                            value={((action.value ?? 0) as number) * 100}
+                            onChange={e => updateAction(index, "value", Number(e.target.value) / 100)}
                             placeholder="Enter percentage"
                             className="pr-8"
                           />
