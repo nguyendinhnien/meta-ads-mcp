@@ -179,7 +179,6 @@ export interface PaginatedResponse<T> {
 
 export interface CampaignMetrics {
   cpc: number;
-  cpi: number;
   cpm: number;
   ctr: number;
   spend: number;
