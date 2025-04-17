@@ -165,7 +165,7 @@ export const ListUsers = ({
           <TableHeader>
             <TableRow>
               <TableHead className="w-[70px]"></TableHead>
-              <TableHead className="w-[150px] text-center">Domain</TableHead>
+              <TableHead className="w-[150px]">Domain</TableHead>
               <TableHead>User</TableHead>
               <TableHead className="w-[150px] text-center"></TableHead>
               <TableHead className="w-[150px] text-center"></TableHead>

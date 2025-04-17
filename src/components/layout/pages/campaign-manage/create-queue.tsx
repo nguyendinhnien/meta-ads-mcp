@@ -16,8 +16,8 @@ import { Loader2Icon } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { platform } from "os";
-import { formatCurrency } from "@/lib/utils";
-import { GameConfig } from "@/lib/types";
+import { formatCurrency, formatNameCampaign } from "@/lib/utils";
+import { CountryConfig, GameConfig } from "@/lib/types";
 
 export const CreateQueue = ({
   disableAction,
@@ -28,7 +28,8 @@ export const CreateQueue = ({
   openCopyDialog,
   setOpenCopyDialog,
   cloneCampaigns,
-  games
+  games,
+  countries
 }: {
   disableAction: boolean;
   isLoadingQueue: boolean;
@@ -38,51 +39,59 @@ export const CreateQueue = ({
   openCopyDialog: boolean;
   setOpenCopyDialog: (val: boolean) => void;
   cloneCampaigns: any[];
-  games: GameConfig[]
+  games: GameConfig[],
+  countries: CountryConfig[]
 }) => {
 
-  const groupApps = cloneCampaigns.map((campaign: any) => {
-    const appCode = campaign.nameObj.appCode;
+  console.log("cloneCampaigns", cloneCampaigns);
+
+  const groupApps = cloneCampaigns.map((item: any) => {
+    const nameFormatted = formatNameCampaign(item.name.split('|'));
+    const appCode = nameFormatted.appCode;
     const appName = games.find((game) => game.appNameID === appCode)?.appName ?? 'Unknown Game';
-    const platform = campaign.storeAppInfo?.platform ?? "Unknown";
-    const country = campaign.country.name;
+    const platform = item.storeAppInfo?.platform ?? "Unknown";
+    const firstCountry =
+      countries?.find((country: any) => country.code === nameFormatted.country.toLocaleLowerCase()) ??
+      { name: 'Unknown Country' };
+    const country = firstCountry.name;
+    const dailyBudget = item.daily_budget ? item.zps_action.includes('no_change') ? 0 : parseFloat(item.daily_budget) / 100 : item.adsets.reduce((acc: any, adset: any) => {
+      return acc + parseFloat(adset.zps_action.includes('no_change') ? 0 : adset.daily_budget ?? 0) / 100;
+    }, 0);
     const acc = {
       appCode,
       appName,
       platform,
       country,
-      name: campaign.name,
-      totalAdsets: campaign.adsets.length,
-      totalAds: campaign.adsets.reduce((acc: any, adset: any) => {
-        return acc + adset.ads.length;
+      name: item.name,
+      totalAdsets: item.adsets.filter((adset: any) => !adset.zps_action.includes('no_change')).length,
+      totalAds: item.adsets.reduce((acc: any, adset: any) => {
+        return acc + adset.ads.filter((ad: any) => !ad.zps_action.includes('no_change')).length;
       }, 0),
-      dailyBudget: campaign.daily_budget ? parseFloat(campaign.daily_budget) / 100 : campaign.adsets.reduce((acc: any, adset: any) => {
-        return acc + parseFloat(adset.daily_budget ?? 0) / 100;
-      }, 0),
-      zps_action: campaign.zps_action,
+      dailyBudget,
+      zps_action: item.zps_action,
     };
     return acc;
   });
   // Group by appName, platform, country and sum totalCampaigns, totalAdsets, totalAds, dailyBudget
-  const groupAppsArray = groupApps.reduce((acc: any, campaign: any) => {
-    const appName = campaign.appName;
-    const platform = campaign.platform;
-    const country = campaign.country;
+  const groupAppsArray = groupApps.reduce((acc: any, item: any) => {
+    const appName = item.appName;
+    const platform = item.platform;
+    const country = item.country;
     const existingApp = acc.find((app: any) => app.appName === appName && app.platform === platform && app.country === country);
     if (existingApp) {
-      existingApp.totalCampaigns += 1;
-      existingApp.totalAdsets += campaign.totalAdsets;
-      existingApp.totalAds += campaign.totalAds;
-      existingApp.budget += campaign.dailyBudget;
+      existingApp.totalCampaigns += item.zps_action.includes('no_change') ? 0 : 1;
+      existingApp.totalAdsets += item.totalAdsets;
+      existingApp.totalAds += item.totalAds;
+      existingApp.budget += item.dailyBudget;
     } else {
       acc.push({
         appName,
         platform,
         country,
-        totalCampaigns: 1,
-        totalAdsets: campaign.totalAdsets,
-        totalAds: campaign.totalAds,
-        budget: campaign.dailyBudget,
+        totalCampaigns: item.zps_action.includes('no_change') ? 0 : 1,
+        totalAdsets: item.totalAdsets,
+        totalAds: item.totalAds,
+        budget: item.dailyBudget,
       });
     }
     return acc;
@@ -100,34 +109,8 @@ export const CreateQueue = ({
   console.log(cloneCampaigns);
   console.log(groupAppsArray);
   // get all appName
-  const appNames = [...new Set(groupAppsArray.map((campaign: any) => campaign.appName))];
+  const appNames = [...new Set(groupAppsArray.map((item: any) => item.appName))];
 
-
-  const campaignData = [
-    {
-      appName: "Pusoy",
-      items: [
-        { name: "Indo", platform: "iOS", totalCampaigns: 50, totalAdsets: 14, totalAds: 1200, budget: 4500 },
-        { name: "China", platform: "iOS", totalCampaigns: 30, totalAdsets: 24, totalAds: 850, budget: 3200 },
-        { name: "Turkey", platform: "Android", totalCampaigns: 5, totalAdsets: 52, totalAds: 300, budget: 950 },
-      ],
-    },
-    {
-      appName: "Tongits",
-      platform: "Android",
-      items: [
-        {
-          name: "Philippines",
-          platform: "iOS",
-          totalCampaigns: 100,
-          totalAdsets: "$8,000",
-          totalAds: 2500,
-          budget: 7800,
-        },
-        { name: "Vietnam", platform: "iOS", totalCampaigns: 2, totalAdsets: 32, totalAds: 120, budget: 480 },
-      ],
-    },
-  ];
 
   return (
     <>
@@ -178,7 +161,7 @@ export const CreateQueue = ({
                     ))}
                   </div>
                 </div>
-                {index < campaignData.length - 1 && <Separator />}
+                {index < appNames.length - 1 && <Separator />}
               </div>
             ))}
           </ScrollArea>

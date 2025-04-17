@@ -26,7 +26,6 @@ import { useKeys } from "@/providers/keys-provider";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { useRouter } from "next/navigation";
-import { cn } from "@/lib/utils";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -36,6 +35,7 @@ import { AssetBrowser } from "./asset-browser";
 import { ActionStatus } from "./action-status";
 
 import {
+  cn,
   formatDateTime,
   formatCurrency,
   formatNumberWithThousandSeparator,
@@ -84,7 +84,7 @@ export const Clone = ({
 
   const [openAssetBrowser, setOpenAssetBrowser] = useState(false);
 
-  const [openEditCampaign, setOpenEditCampaign] = useState(false);
+  const [openEditCampaign, setOpenEditCampaign] = useState(-1);
 
   const games = keys?.games ?? [];
   const apps = keys?.apps ?? [];
@@ -353,6 +353,11 @@ export const Clone = ({
       const firstPageInAd = adset.ads[0]?.creative?.object_story_spec ?? {};
       const pageInfo = pages?.find((page: any) => page.pageId === firstPageInAd.page_id);
 
+      const nameFormatted = formatNameCampaign(campaign.name?.split("|") ?? []);
+      const firstCountry =
+        countries?.find((country: any) => country.code === nameFormatted.country.toLocaleLowerCase()) ??
+        {};
+
       const newCampaign = {
         name: campaign.campaignName,
         id: campaign.campaignPlatformId,
@@ -364,6 +369,7 @@ export const Clone = ({
         zps_action: "no_change_anyway",
         storeAppInfo: appInfo,
         pageInfo,
+        country: firstCountry,
       };
       currentCampaigns.push(newCampaign);
     });
@@ -524,6 +530,7 @@ export const Clone = ({
   let errorMessage = "";
   const checkValidCampaign = () => {
     let valid = true;
+    let updateCounter = 0;
     cloneCampaigns.forEach((campaign) => {
       const campaignDailyBudget = parseFloat(campaign.daily_budget) / 100 || 0;
       // check in adsets empty ads then invalid
@@ -575,7 +582,32 @@ export const Clone = ({
           }
         }
       }
+
+      // Check update
+
+      if (!campaign.zps_action.includes("no_change")) {
+        updateCounter++;
+      }
+      campaign.adsets.forEach((adset: any) => {
+
+        if (!adset.zps_action.includes("no_change")) {
+          updateCounter++;
+        }
+        console.log("adset", adset);
+        console.log("updateCounter", updateCounter);
+
+        adset.ads.forEach((ad: any) => {
+          if (!ad.zps_action.includes("no_change")) {
+            updateCounter++;
+          }
+        });
+      });
     });
+    // Check if no changes made
+    if (updateCounter == 0) {
+      valid = false;
+      errorMessage = "No changes made";
+    }
     if (isLoadingQueue) {
       valid = false;
     }
@@ -812,15 +844,15 @@ export const Clone = ({
                 <div className="flex items-center gap-2">
                   {camp.zps_action != "no_change_anyway" && (
                     <>
-                      <Button variant="outline" onClick={() => setOpenEditCampaign(true)}>
+                      <Button variant="outline" onClick={() => setOpenEditCampaign(indx)}>
                         <EditIcon
                           className={cn((!camp.storeAppInfo || !camp.pageInfo) && "text-red-500")}
                         />
                       </Button>
-                      {openEditCampaign && (
+                      {openEditCampaign == indx && (
                         <ButtonUpdateCampaign
-                          open={openEditCampaign}
-                          setOpen={setOpenEditCampaign}
+                          open={openEditCampaign > -1}
+                          setOpen={(open) => setOpenEditCampaign(open ? indx : -1)}
                           indx={indx}
                           countries={countries}
                           apps={apps}
@@ -913,6 +945,8 @@ export const Clone = ({
                 nameAction={nameAction}
                 cloneCampaigns={cloneCampaigns}
                 games={games}
+                errorMessage={errorMessage}
+                countries={countries}
               />
               {/* <Dialog open={openCopyDialog} onOpenChange={setOpenCopyDialog}>
                 <DialogTrigger asChild>

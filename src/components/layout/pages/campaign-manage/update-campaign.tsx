@@ -85,6 +85,8 @@ export const ButtonUpdateCampaign = ({
     campaign?.daily_budget > 0 ? "on" : "off",
   );
 
+  console.log("campaign", campaign);
+
   // delete nameObj.note;
   // delete nameObj.appCode;
 

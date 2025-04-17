@@ -114,6 +114,8 @@ export async function getListCampaignsByIdApi({
   to,
   limit,
   ids,
+  budgetStrategy,
+  platform,
 }: {
   workspaceCode: string;
   adAccountId: string;
@@ -125,6 +127,8 @@ export async function getListCampaignsByIdApi({
   to?: string;
   limit?: number;
   ids?: string[];
+  budgetStrategy?: string;
+  platform?: string;
 }) {
   const url = generateBaseApiUrl() + `/v1/campaigns/`;
 
@@ -139,6 +143,8 @@ export async function getListCampaignsByIdApi({
     to,
     limit,
     ids,
+    budget_strategy: budgetStrategy,
+    platform,
   };
   const query = qs.stringify(fields);
 

@@ -68,11 +68,16 @@ export const DialogSaveAsAdset = ({
 
   useEffect(() => {
     const fetchCampaigns = async () => {
-      console.log(campaign);
+
+      if (campaign.daily_budget)
+        console.log("Daily budget exists:", campaign.daily_budget);
+
       const responseData = await getListCampaigns({
         workspaceCode,
         adAccountId,
+        platform: campaign.nameObj.platform,
         gameId: campaign.nameObj.appCode,
+        budgetStrategy: campaign.daily_budget > 0 ? "campaign" : "adset",
         limit: 10000,
       });
       const campaigns = responseData?.campaigns ?? [];
@@ -85,6 +90,7 @@ export const DialogSaveAsAdset = ({
       setCampaigns(
         campaigns.filter(
           (campaign: CampaignConfig) =>
+            (campaign.campaignName.includes('|IOS|') && campaign.totalAdsets < 5) &&
             (budgetType == "campaign" && campaign.dailyBudget > 0) ||
             (budgetType == "adset" && campaign.dailyBudget == 0),
         ),

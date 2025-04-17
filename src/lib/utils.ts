@@ -130,6 +130,7 @@ export const formatCampaign = (data: any) => {
     // Campaign Budget
     bidStrategy: data.bid_strategy,
     dailyBudget: parseFloat(data.daily_budget) / 100,
+    totalAdsets: data.total_adsets,
   };
 
   return obj as CampaignConfig;
