@@ -593,8 +593,6 @@ export const Clone = ({
         if (!adset.zps_action.includes("no_change")) {
           updateCounter++;
         }
-        console.log("adset", adset);
-        console.log("updateCounter", updateCounter);
 
         adset.ads.forEach((ad: any) => {
           if (!ad.zps_action.includes("no_change")) {

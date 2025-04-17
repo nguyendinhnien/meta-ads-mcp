@@ -85,8 +85,6 @@ export const ButtonUpdateCampaign = ({
     campaign?.daily_budget > 0 ? "on" : "off",
   );
 
-  console.log("campaign", campaign);
-
   // delete nameObj.note;
   // delete nameObj.appCode;
 
@@ -142,12 +140,35 @@ export const ButtonUpdateCampaign = ({
     let newCampaign = {
       ...viewCampaign,
       ...(appSelected && { storeAppInfo: appSelected ?? null }),
+      ...(appSelected && {
+        promoted_object: {
+          application_id: appSelected.applicationId,
+          object_store_url: appSelected.storeUrl,
+        }
+      }),
       ...(pageSelected && { pageInfo: pageSelected ?? null }),
       ...(countrySelected != "none" && { country: countrySelected ?? null }),
       nameObj,
       name: joinNameCampaign(nameObj, 0),
       zps_action: action === "edit" ? "update_campaign" : "create_campaign",
     };
+
+    // Change Adset with appSelected
+    if (appSelected) {
+      const updatedAdsets = viewCampaign.adsets.map(({ ...adset }: any) => {
+        return {
+          ...adset,
+          promoted_object: {
+            application_id: appSelected.applicationId,
+            object_store_url: appSelected.storeUrl,
+          },
+        };
+      });
+      newCampaign = {
+        ...newCampaign,
+        adsets: updatedAdsets,
+      };
+    }
 
     if (campaignStrategy === "on") {
       const updatedAdsets = viewCampaign.adsets.map(({ ...adset }: any) => adset);
