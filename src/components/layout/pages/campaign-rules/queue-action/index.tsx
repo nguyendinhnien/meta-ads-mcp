@@ -158,7 +158,7 @@ export default function QueueActions() {
     }
 
     return (
-        <div className="container mx-auto py-6">
+        <div className="container mx-auto py-6 pl-6 pr-6">
             <Card className="mb-6">
                 <CardContent className="pt-6">
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
