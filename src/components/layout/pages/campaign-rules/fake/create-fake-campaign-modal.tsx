@@ -67,7 +67,6 @@ const CreateFakeCampaignModal = forwardRef<CreateFakeCampaignModalRef, CreateFak
   // Default metrics data
   const defaultMetrics: CampaignMetrics = {
     cpc: 1.12,
-    cpi: 9.01,
     cpm: 18.44,
     ctr: 0.0213,
     spend: 58.03,
@@ -385,6 +384,16 @@ const CreateFakeCampaignModal = forwardRef<CreateFakeCampaignModalRef, CreateFak
                 </div>
                 <div className="grid grid-cols-3 gap-4">
                   <div className="space-y-2">
+                    <Label htmlFor={`metrics_date-${index}`}>Metrics Date</Label>
+                    <Input
+                      id={`metrics_date-${index}`}
+                      type="date"
+                      value={metric.date}
+                      onChange={(e) => handleMetricsChange(index, "date", e.target.value)}
+                      placeholder="Metrics Date"
+                    />
+                  </div>
+                  <div className="space-y-2">
                     <Label htmlFor={`cpc-${index}`}>CPC</Label>
                     <Input
                       id={`cpc-${index}`}
@@ -396,7 +405,7 @@ const CreateFakeCampaignModal = forwardRef<CreateFakeCampaignModalRef, CreateFak
                     />
                   </div>
 
-                  <div className="space-y-2">
+                  {/* <div className="space-y-2">
                     <Label htmlFor={`cpi-${index}`}>CPI</Label>
                     <Input
                       id={`cpi-${index}`}
@@ -406,7 +415,7 @@ const CreateFakeCampaignModal = forwardRef<CreateFakeCampaignModalRef, CreateFak
                       onChange={(e) => handleMetricsChange(index, "cpi", parseFloat(e.target.value))}
                       placeholder="CPI"
                     />
-                  </div>
+                  </div> */}
 
                   <div className="space-y-2">
                     <Label htmlFor={`cpm-${index}`}>CPM</Label>
@@ -474,17 +483,6 @@ const CreateFakeCampaignModal = forwardRef<CreateFakeCampaignModalRef, CreateFak
                       value={metric.impressions}
                       onChange={(e) => handleMetricsChange(index, "impressions", parseInt(e.target.value))}
                       placeholder="Impressions"
-                    />
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor={`metrics_date-${index}`}>Metrics Date</Label>
-                    <Input
-                      id={`metrics_date-${index}`}
-                      type="date"
-                      value={metric.date}
-                      onChange={(e) => handleMetricsChange(index, "date", e.target.value)}
-                      placeholder="Metrics Date"
                     />
                   </div>
                 </div>
