@@ -267,7 +267,7 @@ export const ListCampaigns = () => {
                   {selectedColumns.includes("status") && <TableHead>Status</TableHead>}
                   {selectedColumns.includes("dailyBudget") && <TableHead className="py-1">Daily Budget</TableHead>}
                   {/* <TableHead>Daily Budget</TableHead> */}
-                  {selectedColumns.includes("install") && <TableHead><div className="flex flex-nowrap"><a href="#">Install</a> <ChevronDownIcon /></div></TableHead>}
+                  {selectedColumns.includes("install") && <TableHead><div className="flex flex-nowrap"><a href="#">Install</a> {/* <ChevronDownIcon /> */}</div></TableHead>}
                   <TableHead>CPI</TableHead>
                   <TableHead>Spend</TableHead>
                   <TableHead>Reach</TableHead>

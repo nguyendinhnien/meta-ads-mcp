@@ -408,7 +408,7 @@ export const ButtonUpdateCampaign = ({
             <Popover open={openAppSelect} onOpenChange={setOpenAppSelect}>
               <PopoverTrigger asChild>
                 <Button
-                  disabled={action == "edit"}
+                  disabled={action == "edit" && campaign.storeAppInfo}
                   variant="outline"
                   role="combobox"
                   className="col-span-3 w-full justify-between"

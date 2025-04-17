@@ -26,12 +26,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { CampaignConfig } from "@/lib/types";
 import { useState, useEffect } from "react";
-import { cn } from "@/lib/utils";
+import { cn, formatNameCampaign } from "@/lib/utils";
 
 export const DialogSaveAsAdset = ({
   workspaceCode,
   adAccountId,
   adset,
+  campaign,
   handleCopy,
   openDialogSaveAs,
   setOpenDialogSaveAs,
@@ -40,10 +41,11 @@ export const DialogSaveAsAdset = ({
   workspaceCode: string;
   adAccountId: string;
   adset: any;
+  campaign: any;
   handleCopy: (
     selectedOption: string,
     numberOfCopies: number,
-    selectedCampaigns: CampaignConfig[],
+    selectedCampaigns: any[],
   ) => void;
   openDialogSaveAs: boolean;
   setOpenDialogSaveAs: (open: boolean) => void;
@@ -54,7 +56,7 @@ export const DialogSaveAsAdset = ({
   // const [showExistingReactions, setShowExistingReactions] = useState(true);
   // const [makeAbTest, setMakeAbTest] = useState(false);
   const [openSavedCampaignSelect, setOpenSavedCampaignSelect] = useState(false);
-  const [savedCampaignsSelected, setSavedCampaignsSelected] = useState<CampaignConfig[]>([]);
+  const [savedCampaignsSelected, setSavedCampaignsSelected] = useState<any[]>([]);
   const [fbSavedCampaigns, setFbSavedCampaigns] = useState<any[]>([]);
   const [campaigns, setCampaigns] = useState<CampaignConfig[]>([]);
 
@@ -66,9 +68,11 @@ export const DialogSaveAsAdset = ({
 
   useEffect(() => {
     const fetchCampaigns = async () => {
+      console.log(campaign);
       const responseData = await getListCampaigns({
         workspaceCode,
         adAccountId,
+        gameId: campaign.nameObj.appCode,
         limit: 10000,
       });
       const campaigns = responseData?.campaigns ?? [];
@@ -130,7 +134,7 @@ export const DialogSaveAsAdset = ({
     <Dialog open={openDialogSaveAs} onOpenChange={setOpenDialogSaveAs}>
       <DialogContent className="max-w-[425px] sm:max-w-[625px]">
         <DialogHeader>
-          <DialogTitle className="text-xl font-bold">Duplicate your adset {budgetType}</DialogTitle>
+          <DialogTitle className="text-xl font-bold">Duplicate your adset</DialogTitle>
           <DialogDescription className="text-gray-600">
             {numberOfCopies} copy of 1 adset will be duplicated into campaign(s)
           </DialogDescription>
