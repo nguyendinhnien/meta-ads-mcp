@@ -101,35 +101,36 @@ function MainComponent() {
         <>
           <Header />
           <Separator className="my-2" />
-          <Tabs defaultValue="list" className="w-fullX mt-2 flex flex-col justify-start gap-2">
+          <Tabs defaultValue="overview" className="w-fullX mt-2 flex flex-col justify-start gap-2">
             <div className="flex items-center justify-between px-4">
               <Label htmlFor="view-selector" className="sr-only">
                 View
               </Label>
-              <Select defaultValue="list">
+              <Select defaultValue="overview">
                 <SelectTrigger className="flex w-fit lg:hidden" id="view-selector">
                   <SelectValue placeholder="Select a view" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="list">List Campaigns</SelectItem>
-                  <SelectItem value="overview" disabled>
+                  <SelectItem value="overview">
                     Overview
                   </SelectItem>
+                  <SelectItem value="list">List Campaigns</SelectItem>
                 </SelectContent>
               </Select>
               <TabsList className="hidden lg:flex">
-                <TabsTrigger value="list">List Campaigns</TabsTrigger>
-                <TabsTrigger value="overview" className="gap-1">
+                <TabsTrigger value="overview">
                   Overview
                 </TabsTrigger>
+                <TabsTrigger value="list">List Campaigns</TabsTrigger>
               </TabsList>
             </div>
-            <TabsContent value="list" className="relative w-[calc(100vw-17rem)]">
-              <ListCampaigns />
-            </TabsContent>
             <TabsContent value="overview" className="relative">
               <OverviewCampaigns />
             </TabsContent>
+            <TabsContent value="list" className="relative w-[calc(100vw-17rem)]">
+              <ListCampaigns />
+            </TabsContent>
+
           </Tabs>
           {/* {keys.options?.campaigns?.layout=="board" && <BoardCampaigns />} */}
         </>

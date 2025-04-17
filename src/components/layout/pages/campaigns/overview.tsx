@@ -12,7 +12,7 @@ import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { useKeys } from "@/providers/keys-provider";
 import { useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 
 import {
   EditIcon,
@@ -64,40 +64,16 @@ export const OverviewCampaigns = () => {
   const from = params.get("from") ?? "";
   const to = params.get("to") ?? "";
   const visible = params.get("visible") ?? "";
-
+  const country = params.get("country") ?? "";
   const defaultColumns = ["status", "reach", "dailyBudget"];
   const selectedColumns = visible.split(",").filter((col) => col !== "") ?? defaultColumns;
 
   const limit = parseInt(params.get("limit") ?? "10");
   const userInfo = keys.userInfo;
 
-  const [tags, setTags] = useState<TagConfig[]>([]);
   const [campaigns, setCampaigns] = useState<CampaignConfig[]>([]);
   const [totalPages, setTotalPages] = useState<number>(0);
   const [totalRecords, setTotalRecords] = useState<number>(0);
-  const [totalChecked, setTotalChecked] = useState<number>(0);
-
-  const [selectedCampaigns, setSelectedCampaigns] = useState<string[]>([]);
-  const handleCheckboxChange = (campaignCode: string, checked: boolean) => {
-    if (campaignCode == "all") {
-      // Select all
-      if (checked) {
-        setSelectedCampaigns(campaigns.map((campaign) => campaign.campaignCode));
-        setTotalChecked(totalRecords);
-      } else {
-        setSelectedCampaigns([]);
-        setTotalChecked(0);
-      }
-    } else {
-      if (checked) {
-        setSelectedCampaigns((prev) => [...prev, campaignCode]);
-        setTotalChecked((prev) => prev + 1);
-      } else {
-        setSelectedCampaigns((prev) => prev.filter((code) => code !== campaignCode));
-        setTotalChecked((prev) => prev - 1);
-      }
-    }
-  };
 
   // const [items, setItems] = useState([1, 2, 3]);
 
@@ -113,25 +89,27 @@ export const OverviewCampaigns = () => {
       `/fb/campaign-manage/?campaignCode=${campaignCode}&workspaceCode=${workspaceCode}&action=edit`,
     );
   };
-  const handleViewFacebook = (campaign_platform_id: string) => {
-    // Open URL
-    window.open(
-      `https://adsmanager.facebook.com/adsmanager/manage/adsets?act=${adAccountId}&business_id=1067440066604697&global_scope_id=1067440066604697&nav_entry_point=lep_237&selected_campaign_ids=${campaign_platform_id}&treenav=false&breakdown_regrouping=true&nav_source=no_referrer`,
-      "_blank",
-    );
-  };
+
+  // Store getListCampaigns in a ref to prevent it from causing infinite loops
+  const getListCampaignsRef = useRef(getListCampaigns);
+
+  // Update the ref when getListCampaigns changes
+  useEffect(() => {
+    getListCampaignsRef.current = getListCampaigns;
+  }, [getListCampaigns]);
 
   useEffect(() => {
     if (!userInfo || !adAccountId || !workspaceCode) return;
 
     const fetchCampaigns = async () => {
-      const responseData = await getListCampaigns({
+      const responseData = await getListCampaignsRef.current({
         workspaceCode,
         adAccountId,
         gameId,
         page,
         limit,
         search,
+        country,
         from,
         to,
       });
@@ -149,36 +127,14 @@ export const OverviewCampaigns = () => {
     };
     fetchCampaigns();
 
-    const fetchTags = async () => {
-      const responseData = await getListTags({ workspaceCode });
-      const tags = responseData?.tags ?? [];
-
-      setTags(tags);
-    };
-    fetchTags();
-
     // Collection logs
     collectLog({
       userCode: userInfo.userCode,
-      log_action: "LIST_CAMPAIGN",
+      log_action: "OVERVIEW_CAMPAIGN",
       adAccountId,
     });
-  }, [adAccountId, gameId, page, search, from, to, workspaceCode]);
+  }, [adAccountId, gameId, page, search, from, to, workspaceCode, limit, userInfo, country]);
 
-  const handlePage = (e: any, newPage: number) => {
-    e.preventDefault();
-
-    const url = new URL(window.location.href);
-    url.searchParams.set("page", newPage.toString());
-    window.history.pushState({}, "", url.toString());
-  };
-
-  const handleLimit = (limit: number) => {
-    const url = new URL(window.location.href);
-    url.searchParams.set("page", "1");
-    url.searchParams.set("limit", limit.toString());
-    window.history.pushState({}, "", url.toString());
-  };
 
   const campaignData = [
     {
@@ -214,7 +170,7 @@ export const OverviewCampaigns = () => {
       <div className="mx-4 mb-4">
         <Card className="w-full shadow-md">
           <CardHeader className="bg-slate-50x border-b">
-            <CardTitle className="text-lg font-medium">Campaign Data Overview</CardTitle>
+            <CardTitle className="text-lg font-medium">Overview</CardTitle>
           </CardHeader>
           <CardContent className="p-0">
             {campaignData.map((appGroup, index) => (

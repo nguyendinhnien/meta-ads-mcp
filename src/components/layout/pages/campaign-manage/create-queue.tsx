@@ -129,7 +129,7 @@ export const CreateQueue = ({
             {appNames.map((appName: any, index: number) => (
               <div key={appName} className="p-0">
                 <div className="p-4">
-                  <h3 className="mb-3 text-base font-semibold"><span className="uppercase ml-2">{appName}</span></h3>
+                  <h3 className="mb-3 text-base font-semibold"><span className="uppercase ml-2 text-green-500">{appName}</span></h3>
 
                   {/* Column Headers */}
                   <div className="mb-2 grid grid-cols-6 gap-2 px-2 text-sm font-medium text-slate-600">
