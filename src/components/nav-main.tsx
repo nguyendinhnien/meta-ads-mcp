@@ -16,7 +16,7 @@ import {
   SidebarMenuSubItem,
 } from "@/components/ui/sidebar";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { GoogleAdsIcon, FacebookIcon } from "@/components/custom/icons";
+import { GoogleAdsIcon, FacebookIcon, TrackingIcon } from "@/components/custom/icons";
 import { RunQueue } from "@/components/layout/pages/queue/run-queue";
 import { cn } from "@/lib/utils";
 
@@ -172,6 +172,19 @@ export function NavMain() {
                   </SidebarMenuSubItem>
                 )}
               </SidebarMenuSub>
+            </CollapsibleContent>
+          </SidebarMenuItem>
+        </Collapsible>
+        <Collapsible asChild defaultOpen={true} className="group/collapsible">
+          <SidebarMenuItem>
+            <CollapsibleContent>
+                <SidebarMenuButton asChild>
+                    <Link
+                    href={`/tracking?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}>
+                        <TrackingIcon />
+                        <span>Tracking</span>
+                    </Link>
+                </SidebarMenuButton>
             </CollapsibleContent>
           </SidebarMenuItem>
         </Collapsible>
