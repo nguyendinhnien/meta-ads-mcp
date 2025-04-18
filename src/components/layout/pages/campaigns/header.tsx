@@ -79,6 +79,8 @@ export const Header = () => {
     }));
   }; */
 
+  console.log("gameId", gameId);
+
   const handleChangeAdAccount = (adAccountId: string) => {
     // change state address bar
     const url = new URL(window.location.href);

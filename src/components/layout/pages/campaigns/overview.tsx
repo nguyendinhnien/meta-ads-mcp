@@ -42,7 +42,7 @@ import { CampaignConfig, TagConfig } from "@/lib/types";
 import { useApiTag } from "@/lib/hooks/use-api-tag";
 import { ActionBar } from "./action-bar";
 
-export const OverviewCampaigns = () => {
+export const OverviewCampaigns = ({ handleChangeView }: { handleChangeView: (value: string) => void }) => {
   const { keys } = useKeys();
   const router = useRouter();
 
@@ -88,6 +88,13 @@ export const OverviewCampaigns = () => {
     router.push(
       `/fb/campaign-manage/?campaignCode=${campaignCode}&workspaceCode=${workspaceCode}&action=edit`,
     );
+  };
+  const handleViewGame = (gameId: string) => {
+    const url = new URL(window.location.href);
+    url.searchParams.set("gameId", gameId);
+    window.history.pushState({}, "", url.toString());
+
+    // handleChangeView("list");
   };
 
   // Store getOverviewCampaigns in a ref to prevent it from causing infinite loops
@@ -169,9 +176,9 @@ export const OverviewCampaigns = () => {
           </CardHeader>
           <CardContent className="p-0">
             {overviewData.map((appGroup: any, index: number) => (
-              <div key={appGroup.game_name} className="p-0">
+              <div key={appGroup.appNameID} className="p-0">
                 <div className="p-4">
-                  <h3 className="mb-3 text-base font-semibold"><a href="#" className="text-blue-500 uppercase ml-2">{appGroup.game_name}</a></h3>
+                  <h3 className="mb-3 text-base font-semibold"><Button onClick={() => handleViewGame(appGroup.appNameID)} variant="link" className="text-blue-500 uppercase pl-2">{appGroup.appName}</Button></h3>
 
                   {/* Column Headers */}
                   <div className="mb-2 grid grid-cols-6 gap-2 px-2 text-sm font-medium text-slate-600">
@@ -186,7 +193,7 @@ export const OverviewCampaigns = () => {
                   <div className="space-y-2">
                     {appGroup.items.map((it: any) => (
                       <div
-                        key={`${appGroup.game_name}-${it.country}`}
+                        key={`${appGroup.appNameID}-${it.country}`}
                         className="grid grid-cols-6 items-center gap-2 rounded bg-slate-50 px-2 py-2 text-sm"
                       >
                         <div>

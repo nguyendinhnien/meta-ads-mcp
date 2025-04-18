@@ -34,6 +34,11 @@ export function GameSelector({
     games?.find((account) => account.appNameID === defaultGameId),
   );
 
+  console.log("defaultGameId", defaultGameId);
+  console.log("selectedGame", selectedGame);
+  console.log("games", games);
+
+
   const handleChangeGameLocal = (game: GameConfig) => () => {
     handleChangeGame(game.appNameID);
     setSelectedGame(game);

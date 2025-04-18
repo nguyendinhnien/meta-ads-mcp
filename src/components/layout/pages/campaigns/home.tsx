@@ -70,6 +70,7 @@ function MainComponent() {
     window.history.pushState({}, "", url.toString());
   }, [workspaceCode]);
 
+  const [view, setView] = useState("overview");
   const [inited, setInited] = useState(false);
   useEffect(() => {
     if (inited) return;
@@ -81,6 +82,10 @@ function MainComponent() {
 
   const isLoading = false;
   const defaultView = "list";
+
+  const handleChangeView = (value: string) => {
+    setView(value);
+  }
 
   if (adAccounts?.length == 0) {
     return (
@@ -101,12 +106,12 @@ function MainComponent() {
         <>
           <Header />
           <Separator className="my-2" />
-          <Tabs defaultValue="overview" className="w-fullX mt-2 flex flex-col justify-start gap-2">
+          <Tabs value={view} onValueChange={handleChangeView} className="w-fullX mt-2 flex flex-col justify-start gap-2">
             <div className="flex items-center justify-between px-4">
               <Label htmlFor="view-selector" className="sr-only">
                 View
               </Label>
-              <Select defaultValue="overview">
+              <Select value={view} onValueChange={handleChangeView}>
                 <SelectTrigger className="flex w-fit lg:hidden" id="view-selector">
                   <SelectValue placeholder="Select a view" />
                 </SelectTrigger>
@@ -125,7 +130,7 @@ function MainComponent() {
               </TabsList>
             </div>
             <TabsContent value="overview" className="relative">
-              <OverviewCampaigns />
+              <OverviewCampaigns handleChangeView={handleChangeView} />
             </TabsContent>
             <TabsContent value="list" className="relative w-[calc(100vw-17rem)]">
               <ListCampaigns />
