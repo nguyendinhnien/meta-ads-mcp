@@ -87,26 +87,26 @@ export const useApiCampaign = () => {
     adAccountId,
     country,
     gameId,
-    page,
+    // page,
     search,
     from,
     to,
-    limit,
-    ids,
-    budgetStrategy,
+    // limit,
+    // ids,
+    // budgetStrategy,
     platform,
   }: {
     workspaceCode: string;
     adAccountId: string;
     country?: string;
     gameId?: string;
-    page?: number;
+    // page?: number;
     search?: string;
     from?: string;
     to?: string;
-    limit?: number;
-    ids?: string[];
-    budgetStrategy?: string;
+    // limit?: number;
+    // ids?: string[];
+    // budgetStrategy?: string;
     platform?: string;
   }) => {
     setIsLoading(true);
@@ -116,13 +116,13 @@ export const useApiCampaign = () => {
         adAccountId,
         gameId,
         country,
-        page,
+        // page,
         search,
         from,
         to,
-        limit,
-        ids,
-        budgetStrategy,
+        // limit,
+        // ids,
+        // budgetStrategy,
         platform,
       });
       if (response.result != "success") {

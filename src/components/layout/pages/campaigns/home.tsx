@@ -81,7 +81,6 @@ function MainComponent() {
   if (!workspaceCode) return;
 
   const isLoading = false;
-  const defaultView = "list";
 
   const handleChangeView = (value: string) => {
     setView(value);

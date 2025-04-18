@@ -13,7 +13,7 @@ import { useKeys } from "@/providers/keys-provider";
 import { useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { useState, useEffect, useRef } from "react";
-
+import { SkeletonOverviewLoading } from "./SkeletonOverviewLoading";
 import {
   EditIcon,
   CopyIcon,
@@ -89,12 +89,25 @@ export const OverviewCampaigns = ({ handleChangeView }: { handleChangeView: (val
       `/fb/campaign-manage/?campaignCode=${campaignCode}&workspaceCode=${workspaceCode}&action=edit`,
     );
   };
-  const handleViewGame = (gameId: string) => {
-    const url = new URL(window.location.href);
-    url.searchParams.set("gameId", gameId);
-    window.history.pushState({}, "", url.toString());
+  const handleViewGame = (gameId?: string, country?: string) => {
 
-    // handleChangeView("list");
+    handleChangeView("list");
+    /* setTimeout(() => {
+      handleChangeView("list");
+    }, 500); */
+
+    setTimeout(() => {
+      const url = new URL(window.location.href);
+      if (gameId) {
+        url.searchParams.set("gameId", gameId);
+      }
+      if (country) {
+        url.searchParams.set("country", country);
+      }
+      window.history.pushState({}, "", url.toString());
+    }, 500);
+
+
   };
 
   // Store getOverviewCampaigns in a ref to prevent it from causing infinite loops
@@ -175,6 +188,9 @@ export const OverviewCampaigns = ({ handleChangeView }: { handleChangeView: (val
             <CardTitle className="text-lg font-medium">Overview</CardTitle>
           </CardHeader>
           <CardContent className="p-0">
+            {isLoadingCampaign && (
+              <SkeletonOverviewLoading />
+            )}
             {overviewData.map((appGroup: any, index: number) => (
               <div key={appGroup.appNameID} className="p-0">
                 <div className="p-4">
@@ -197,10 +213,9 @@ export const OverviewCampaigns = ({ handleChangeView }: { handleChangeView: (val
                         className="grid grid-cols-6 items-center gap-2 rounded bg-slate-50 px-2 py-2 text-sm"
                       >
                         <div>
-                          <Button variant="outline" className="text-blue-500">{it.country}</Button>
-
+                          <Button onClick={() => handleViewGame(appGroup.appNameID, it.country_code)} variant="outline" className="text-blue-500">{it.country}</Button>
                         </div>
-                        <div className="font-medium"><Button variant="ghost" className="text-blue-500">{it.total_active} / {it.total}</Button></div>
+                        <div className="font-medium"><Button onClick={() => handleViewGame(appGroup.appNameID, appGroup.country_code)} variant="ghost" className="text-blue-500">{it.total_active} / {it.total}</Button></div>
                         <div>{formatCurrency(it.total_spend)}</div>
                         <div>{formatNumberWithThousandSeparator(it.total_installs)}</div>
                         <div>{formatNumberWithThousandSeparator(it.total_reach)}</div>
