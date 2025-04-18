@@ -17,7 +17,6 @@ export default function QueueActionDetail() {
     const id = searchParams.get('id');
     const { getActionPendingById, actionResponsePending } = useApiRule();
     const [isLoading, setIsLoading] = useState(true);
-    const [isProcessing, setIsProcessing] = useState(false);
     const [data, setData] = useState<ActionPendingData | null>(null);
 
     // Track if a fetch is in progress to prevent duplicate calls
@@ -43,9 +42,8 @@ export default function QueueActionDetail() {
     const handleApprove = async () => {
         if (!id) return;
 
-        setIsProcessing(true);
         try {
-            let res = await actionResponsePending(id, {
+            const res = await actionResponsePending(id, {
                 approved: true,
                 approver_info: "Approved via UI"
             });
@@ -63,16 +61,14 @@ export default function QueueActionDetail() {
             console.error("Failed to approve action:", error);
             toast.error("Failed to approve action");
         } finally {
-            setIsProcessing(false);
         }
     };
 
     const handleReject = async () => {
         if (!id) return;
 
-        setIsProcessing(true);
         try {
-            let res = await actionResponsePending(id, {
+            const res = await actionResponsePending(id, {
                 approved: false,
                 approver_info: "Rejected via UI"
             });
@@ -90,7 +86,6 @@ export default function QueueActionDetail() {
             console.error("Failed to reject action:", error);
             toast.error("Failed to reject action");
         } finally {
-            setIsProcessing(false);
         }
     };
 
