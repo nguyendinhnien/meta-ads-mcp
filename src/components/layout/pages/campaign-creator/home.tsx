@@ -15,6 +15,7 @@ import { Badge } from "@/components/ui/badge"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
+import { ButtonUpdateCampaign } from "./update-campaign";
 import {
   Select,
   SelectContent,
@@ -45,6 +46,9 @@ function MainComponent() {
     window.history.pushState({}, "", url.toString());
   }, [workspaceCode]); */
 
+  const [openEditDefineCampaigns, setOpenEditDefineCampaigns] = useState(false);
+  const [dataConfig, setDataConfig] = useState<any>({});
+
   const searchParams = useSearchParams();
 
   const params = new URLSearchParams(searchParams.toString());
@@ -57,6 +61,10 @@ function MainComponent() {
 
   const workspace = keys.workspace;
   const userInfo = keys.userInfo;
+  const games = keys?.games ?? [];
+  const apps = keys?.apps ?? [];
+  const pages = keys?.pages ?? [];
+  const countries = keys?.countries ?? [];
 
   // const adAccounts = userInfo?.manageAdAccounts;
 
@@ -131,9 +139,20 @@ function MainComponent() {
                       variant="outline"
                       size="sm"
                       className="flex items-center gap-2"
+                      onClick={() => setOpenEditDefineCampaigns(true)}
                     >
                       <Edit className="w-4 h-4" />
                     </Button>
+                    <ButtonUpdateCampaign
+                      open={openEditDefineCampaigns}
+                      setOpen={setOpenEditDefineCampaigns}
+                      countries={countries}
+                      games={games}
+                      apps={apps}
+                      pages={pages}
+                      dataConfig={dataConfig}
+                      setDataConfig={setDataConfig}
+                    />
                   </div>
                   {Array.from({ length: 3 }).map((_, i) => (
                     <div onClick={() => setViewCampaignId(i)} key={`campaign-bid-${i}`} className={cn("cursor-pointer px-4 py-1 mb-2 flex items-center justify-between", i == viewCampaignId ? "bg-blue-50" : "bg-white")}>
@@ -155,7 +174,7 @@ function MainComponent() {
                     <CardHeader className="p-4 pb-2">
                       <div className="flex items-center gap-2">
                         <Eye className="h-8 w-8 bg-blue-600 text-white p-1 rounded" />
-                        <CardTitle>Campaign Variation</CardTitle>
+                        <CardTitle>Campaign Variations</CardTitle>
                         <Select value={tempChangeAccountId} onValueChange={handleSelectAccount}>
                           <SelectTrigger className="w-[300px]">
                             <SelectValue placeholder="" />
