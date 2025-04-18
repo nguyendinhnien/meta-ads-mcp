@@ -29,6 +29,8 @@ export const useApiCampaign = () => {
     to,
     limit,
     ids,
+    budgetStrategy,
+    platform,
   }: {
     workspaceCode: string;
     adAccountId: string;
@@ -40,6 +42,8 @@ export const useApiCampaign = () => {
     to?: string;
     limit?: number;
     ids?: string[];
+    budgetStrategy?: string;
+    platform?: string;
   }) => {
     setIsLoading(true);
     try {
@@ -54,6 +58,8 @@ export const useApiCampaign = () => {
         to,
         limit,
         ids,
+        budgetStrategy,
+        platform,
       });
       if (response.result != "success") {
         throw new Error(response.errorMessage);

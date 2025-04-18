@@ -7,26 +7,19 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { cn, collectLog, formatNumberWithThousandSeparator, formatCurrency, formatDateTime } from "@/lib/utils";
+import { collectLog, formatNumberWithThousandSeparator, formatCurrency, formatDateTime } from "@/lib/utils";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { useKeys } from "@/providers/keys-provider";
 import { useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Status, Budget } from "./components";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuPortal,
-  DropdownMenuSeparator,
-  DropdownMenuShortcut,
-  DropdownMenuSub,
-  DropdownMenuSubContent,
-  DropdownMenuSubTrigger,
-  DropdownMenuTrigger, DropdownMenuCheckboxItem
+  DropdownMenuTrigger
 } from "@/components/ui/dropdown-menu"
 
 import {
@@ -138,11 +131,22 @@ export const ListCampaigns = () => {
     );
   };
 
+
+  // Store getListCampaigns in a ref to prevent it from causing infinite loops
+  const getListCampaignsRef = useRef(getListCampaigns);
+  const getListTagsRef = useRef(getListTags);
+
+  // Update the ref when getListCampaigns changes
+  useEffect(() => {
+    getListCampaignsRef.current = getListCampaigns;
+    getListTagsRef.current = getListTags;
+  }, [getListCampaigns, getListTags]);
+
   useEffect(() => {
     if (!userInfo || !adAccountId || !workspaceCode) return;
 
     const fetchCampaigns = async () => {
-      const responseData = await getListCampaigns({
+      const responseData = await getListCampaignsRef.current({
         workspaceCode,
         adAccountId,
         gameId,
@@ -170,13 +174,23 @@ export const ListCampaigns = () => {
     fetchCampaigns();
 
     const fetchTags = async () => {
-      const responseData = await getListTags({ workspaceCode });
+      const responseData = await getListTagsRef.current({ workspaceCode });
       const tags = responseData?.tags ?? [];
 
       setTags(tags);
     };
     fetchTags();
 
+    // Collection logs
+    collectLog({
+      userCode: userInfo.userCode,
+      log_action: "LIST_CAMPAIGN",
+      adAccountId,
+    });
+  }, [adAccountId, country, gameId, page, search, from, to, workspaceCode, limit, userInfo]);
+
+
+  useEffect(() => {
     const url = new URL(window.location.href);
     url.searchParams.set("page", page.toString());
     url.searchParams.set("search", search);
@@ -189,14 +203,7 @@ export const ListCampaigns = () => {
     url.searchParams.set("visible", selectedColumns.join(","));
     url.searchParams.set("limit", limit.toString());
     window.history.pushState({}, "", url.toString());
-
-    // Collection logs
-    collectLog({
-      userCode: userInfo.userCode,
-      log_action: "LIST_CAMPAIGN",
-      adAccountId,
-    });
-  }, [adAccountId, country, gameId, page, search, from, to, workspaceCode]);
+  }, [adAccountId, country, gameId, page, search, from, to, workspaceCode, limit, userInfo, selectedColumns]);
 
   const handlePage = (e: any, newPage: number) => {
     e.preventDefault();
@@ -267,7 +274,7 @@ export const ListCampaigns = () => {
                   {selectedColumns.includes("status") && <TableHead>Status</TableHead>}
                   {selectedColumns.includes("dailyBudget") && <TableHead className="py-1">Daily Budget</TableHead>}
                   {/* <TableHead>Daily Budget</TableHead> */}
-                  {selectedColumns.includes("install") && <TableHead><div className="flex flex-nowrap"><a href="#">Install</a> <ChevronDownIcon /></div></TableHead>}
+                  {selectedColumns.includes("install") && <TableHead><div className="flex flex-nowrap"><a href="#">Install</a> {/* <ChevronDownIcon /> */}</div></TableHead>}
                   <TableHead>CPI</TableHead>
                   <TableHead>Spend</TableHead>
                   <TableHead>Reach</TableHead>
