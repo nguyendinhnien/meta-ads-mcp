@@ -33,6 +33,14 @@ import {
     TableHeader,
     TableRow,
 } from "@/components/ui/table";
+import {
+    Pagination,
+    PaginationContent,
+    PaginationItem,
+    PaginationLink,
+    PaginationNext,
+    PaginationPrevious,
+} from "@/components/ui/pagination";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 
@@ -337,7 +345,7 @@ export default function QueueActions() {
             </Dialog>
 
             {/* Add pagination controls */}
-            {/* {data.metadata.pages > 1 && (
+            {data.metadata.pages > 1 && (
                 <div className="mt-4 flex justify-center">
                     <Pagination>
                         <PaginationContent>
@@ -370,7 +378,7 @@ export default function QueueActions() {
                         </PaginationContent>
                     </Pagination>
                 </div>
-            )} */}
+            )}
         </div>
     );
 };
