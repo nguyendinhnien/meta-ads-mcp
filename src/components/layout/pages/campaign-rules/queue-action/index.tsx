@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import {
     Dialog,
@@ -78,8 +78,18 @@ export default function QueueActions() {
     const workspaceCode = params.get("workspaceCode") ?? "";
     const adAccountId = params.get("adAccountId") ?? "";
 
-    const fetchActionPending = async () => {
+    // Track if a fetch is in progress to prevent duplicate calls
+    const isFetchingRef = useRef(false);
+    // Track if the initial fetch has been done
+    const initialFetchDoneRef = useRef(false);
+
+    const fetchActionPending = useCallback(async () => {
+        // Prevent duplicate calls
+        if (isFetchingRef.current) return;
+
+        isFetchingRef.current = true;
         setIsLoading(true);
+
         try {
             const response = await getActionPending({
                 page,
@@ -99,19 +109,30 @@ export default function QueueActions() {
             console.error("Failed to fetch action pending:", error);
         } finally {
             setIsLoading(false);
+            isFetchingRef.current = false;
+            initialFetchDoneRef.current = true;
+        }
+    }, [page, size, sortBy, sortOrder, actionType, targetId, ruleId, requestedDateRange, updatedDateRange, getActionPending]);
+
+    // Only fetch data on initial mount
+    useEffect(() => {
+        if (!initialFetchDoneRef.current) {
+            fetchActionPending();
+        }
+    }, [fetchActionPending]);
+
+    const handleSearch = () => {
+        // Only reset page if we're not already on page 1
+        if (page !== 1) {
+            setPage(1); // This will trigger a fetch due to the dependency array
+        } else {
+            // If we're already on page 1, manually trigger the fetch
+            fetchActionPending();
         }
     };
 
-    useEffect(() => {
-        fetchActionPending();
-    }, []);
-
-    const handleSearch = () => {
-        setPage(1); // Reset to first page when searching
-        fetchActionPending();
-    };
-
     const handleClearFilters = () => {
+        // Reset all filters
         setActionType("");
         setTargetId("");
         setRuleId("");
@@ -123,9 +144,18 @@ export default function QueueActions() {
             from: addDays(new Date(), -7),
             to: new Date(),
         });
-        setPage(1);
         setSortBy("requested_at");
         setSortOrder("desc");
+
+        // Reset page last to trigger a fetch with the new filters
+        setPage(1);
+
+        // If we're already on page 1, manually trigger the fetch
+        // since changing page won't trigger the useEffect
+        if (page === 1) {
+            // Use setTimeout to ensure all state updates have been applied
+            setTimeout(() => fetchActionPending(), 0);
+        }
     };
 
     if (isLoading) {

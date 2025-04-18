@@ -180,13 +180,13 @@ export const useApiRule = () => {
     return response.data;
   };
 
-  const createFakeCampaigns = async (data: {}): Promise<FakeCampaign> => {
+  const createFakeCampaigns = async (data: object): Promise<FakeCampaign> => {
     const response = await axiosInstance.post(`${generateBaseOptimizerUrl()}/fake-campaigns`,  data);
     console.log('Response from createFakeCampaigns:', data, response.data);
     return response.data;
   };
 
-  const updateFakeCampaign = async (id: string, data: {}): Promise<FakeCampaign> => {
+  const updateFakeCampaign = async (id: string, data: object): Promise<FakeCampaign> => {
     const response = await axiosInstance.put(`${generateBaseOptimizerUrl()}/fake-campaigns/${id}`,  data);
     console.log('Response from updateFakeCampaign:', data, response.data);
     return response.data;
