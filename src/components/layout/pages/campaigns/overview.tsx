@@ -49,9 +49,8 @@ export const OverviewCampaigns = () => {
   const {
     isLoading: isLoadingCampaign,
     isError: isErrorCampaign,
-    getListCampaigns,
+    getOverviewCampaigns,
   } = useApiCampaign();
-  const { isLoading: isLoadingTag, isError: isErrorTag, getListTags } = useApiTag();
 
   const searchParams = useSearchParams();
   const params = new URLSearchParams(searchParams.toString());
@@ -72,6 +71,7 @@ export const OverviewCampaigns = () => {
   const userInfo = keys.userInfo;
 
   const [campaigns, setCampaigns] = useState<CampaignConfig[]>([]);
+  const [overviewData, setOverviewData] = useState<any>([]);
   const [totalPages, setTotalPages] = useState<number>(0);
   const [totalRecords, setTotalRecords] = useState<number>(0);
 
@@ -90,19 +90,19 @@ export const OverviewCampaigns = () => {
     );
   };
 
-  // Store getListCampaigns in a ref to prevent it from causing infinite loops
-  const getListCampaignsRef = useRef(getListCampaigns);
+  // Store getOverviewCampaigns in a ref to prevent it from causing infinite loops
+  const getOverviewCampaignsRef = useRef(getOverviewCampaigns);
 
-  // Update the ref when getListCampaigns changes
+  // Update the ref when getOverviewCampaigns changes
   useEffect(() => {
-    getListCampaignsRef.current = getListCampaigns;
-  }, [getListCampaigns]);
+    getOverviewCampaignsRef.current = getOverviewCampaigns;
+  }, [getOverviewCampaigns]);
 
   useEffect(() => {
     if (!userInfo || !adAccountId || !workspaceCode) return;
 
-    const fetchCampaigns = async () => {
-      const responseData = await getListCampaignsRef.current({
+    const fetchOverview = async () => {
+      const responseData = await getOverviewCampaignsRef.current({
         workspaceCode,
         adAccountId,
         gameId,
@@ -113,19 +113,13 @@ export const OverviewCampaigns = () => {
         from,
         to,
       });
-      const campaigns = responseData?.campaigns ?? [];
-      const totalPages = responseData?.totalPages ?? 0;
-      const totalRecords = responseData?.totalRecords ?? 0;
-
-      // sort with active
-      /* campaigns.sort((a: CampaignConfig, b: CampaignConfig) =>
-        a.isActive === b.isActive ? 0 : a.isActive ? -1 : 1
-      ); */
-      setCampaigns(campaigns.filter((campaign: CampaignConfig) => campaign.isActive));
-      setTotalPages(totalPages);
-      setTotalRecords(totalRecords);
+      const overviewData = responseData?.records ?? [];
+      setOverviewData(overviewData);
+      // setCampaigns(campaigns.filter((campaign: CampaignConfig) => campaign.isActive));
+      // setTotalPages(totalPages);
+      // setTotalRecords(totalRecords);
     };
-    fetchCampaigns();
+    fetchOverview();
 
     // Collection logs
     collectLog({
@@ -135,6 +129,7 @@ export const OverviewCampaigns = () => {
     });
   }, [adAccountId, gameId, page, search, from, to, workspaceCode, limit, userInfo, country]);
 
+  console.log(overviewData);
 
   const campaignData = [
     {
@@ -173,34 +168,36 @@ export const OverviewCampaigns = () => {
             <CardTitle className="text-lg font-medium">Overview</CardTitle>
           </CardHeader>
           <CardContent className="p-0">
-            {campaignData.map((appGroup, index) => (
-              <div key={appGroup.app} className="p-0">
+            {overviewData.map((appGroup: any, index: number) => (
+              <div key={appGroup.game_name} className="p-0">
                 <div className="p-4">
-                  <h3 className="mb-3 text-base font-semibold"><a href="#" className="text-blue-500 uppercase ml-2">{appGroup.app}</a></h3>
+                  <h3 className="mb-3 text-base font-semibold"><a href="#" className="text-blue-500 uppercase ml-2">{appGroup.game_name}</a></h3>
 
                   {/* Column Headers */}
-                  <div className="mb-2 grid grid-cols-5 gap-2 px-2 text-sm font-medium text-slate-600">
+                  <div className="mb-2 grid grid-cols-6 gap-2 px-2 text-sm font-medium text-slate-600">
                     <div>Country</div>
-                    <div>Active Campaigns</div>
-                    <div>Budget</div>
-                    <div>Installs</div>
+                    <div>Campaigns</div>
                     <div>Spend</div>
+                    <div>Installs</div>
+                    <div>Reach</div>
+                    <div>Impressions</div>
                   </div>
 
                   <div className="space-y-2">
-                    {appGroup.audiences.map((audience) => (
+                    {appGroup.items.map((it: any) => (
                       <div
-                        key={audience.name}
-                        className="grid grid-cols-5 items-center gap-2 rounded bg-slate-50 px-2 py-2 text-sm"
+                        key={`${appGroup.game_name}-${it.country}`}
+                        className="grid grid-cols-6 items-center gap-2 rounded bg-slate-50 px-2 py-2 text-sm"
                       >
                         <div>
-                          <Button variant="outline" className="text-blue-500">{audience.name}</Button>
+                          <Button variant="outline" className="text-blue-500">{it.country}</Button>
 
                         </div>
-                        <div className="font-medium"><Button variant="ghost" className="text-blue-500">{audience.activeCampaigns}</Button></div>
-                        <div>{audience.budget}</div>
-                        <div>{audience.installs}</div>
-                        <div>{audience.spend}</div>
+                        <div className="font-medium"><Button variant="ghost" className="text-blue-500">{it.total_active} / {it.total}</Button></div>
+                        <div>{formatCurrency(it.total_spend)}</div>
+                        <div>{formatNumberWithThousandSeparator(it.total_installs)}</div>
+                        <div>{formatNumberWithThousandSeparator(it.total_reach)}</div>
+                        <div>{formatNumberWithThousandSeparator(it.total_impressions)}</div>
                       </div>
                     ))}
                   </div>

@@ -27,7 +27,7 @@ export default function Overview() {
 
   useEffect(() => {
     fetchData();
-  }, []);
+  }, [fetchData]);  
 
   if (isLoading) {
     return <div className="text-center py-8">Loading...</div>;

@@ -150,8 +150,8 @@ export interface ActionPendingData {
   status: string;
   target_type: string;
   target_id: string;
-  request_data: {};
-  trigger_context: {};
+  request_data: object;
+  trigger_context: object;
   rule_id: string;
   mapping_id: string;
   requires_approval: boolean;
@@ -161,7 +161,7 @@ export interface ActionPendingData {
   approved_at: string;
   executed_at: string;
   updated_at: string;
-  execution_result: {};
+  execution_result: object;
   error_message: string;
 }
 

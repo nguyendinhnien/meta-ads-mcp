@@ -2,11 +2,10 @@
 import { useEffect, useState } from "react";
 import { useApiRule } from "@/lib/hooks/use-api-rule";
 import SelectCampaignModal from "./select-campaign-modal";
-import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { MoreVertical, Trash2 } from "lucide-react";
+import { MoreVertical } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -34,7 +33,7 @@ import {
   PaginationPrevious,
 } from "@/components/ui/pagination";
 import CreateEditRuleModal from "./create-edit-rule-modal";
-import { Rule, PaginatedResponse, RuleToggle } from "@/lib/types-rule";
+import { Rule, PaginatedResponse } from "@/lib/types-rule";
 import { ViewHistoriesModal } from "./view-histories-modal";
 
 const ITEMS_PER_PAGE = 50;
@@ -437,7 +436,7 @@ export default function ManageRules() {
             <AlertDialogTitle>Are you sure?</AlertDialogTitle>
             <AlertDialogDescription>
               This action cannot be undone. This will permanently delete the rule
-              "{ruleToDelete?.name}" and all associated data.
+              {ruleToDelete?.name} and all associated data.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
