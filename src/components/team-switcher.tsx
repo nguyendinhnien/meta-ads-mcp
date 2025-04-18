@@ -22,6 +22,7 @@ import { WorkspaceConfig } from "@/lib/types";
 import { useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
 import Image from "next/image";
+import { toast } from "sonner";
 import * as React from "react";
 import Link from "next/link";
 
@@ -35,6 +36,12 @@ const TeamSwitcher = () => {
   const params = new URLSearchParams(searchParams.toString());
   const workspaceCode = params.get("workspaceCode") ?? "";
   const { setKeys, keys } = useKeys();
+
+  const [inited, setInited] = useState(false);
+  useEffect(() => {
+    if (inited) return;
+    setInited(true);
+  }, [inited]);
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => {
@@ -51,32 +58,39 @@ const TeamSwitcher = () => {
 
       setListWorkspace(listWorkspace);
       if (workspaceCode === "") {
-        const firstWorkspace = listWorkspace[0];
-        if (firstWorkspace) {
-          setActiveWorkspace(firstWorkspace);
+        const workspace = listWorkspace[0];
+        if (workspace) {
+          setActiveWorkspace(workspace);
           setKeys((prevKeys) => ({
             ...prevKeys,
-            workspace: firstWorkspace,
+            workspace: workspace,
           }));
           const url = new URL(window.location.href);
-          url.searchParams.set("workspaceCode", firstWorkspace.workspaceCode);
+          url.searchParams.set("workspaceCode", workspace.workspaceCode);
           window.history.pushState({}, "", url.toString());
+        } else {
+          toast.error("No workspace found");
+          const url = `/`;
+          router.push(url);
         }
       } else {
-        const firstWorkspace = listWorkspace.find(
+        const workspace = listWorkspace.find(
           (workspace: WorkspaceConfig) => workspace.workspaceCode === workspaceCode,
         );
-        if (firstWorkspace) {
-          setActiveWorkspace(firstWorkspace);
+        if (workspace) {
+          setActiveWorkspace(workspace);
           setKeys((prevKeys) => ({
             ...prevKeys,
-            workspace: firstWorkspace,
+            workspace,
           }));
+          console.log("setActiveWorkspace", workspace);
         }
       }
     };
-    fetchList();
-  }, []);
+    if (inited) {
+      fetchList();
+    }
+  }, [inited, workspaceCode]);
 
   const { isMobile } = useSidebar();
 

@@ -106,30 +106,45 @@ export async function getGeneralDataApi() {
 export async function getListCampaignsByIdApi({
   workspaceCode,
   adAccountId,
+  gameId,
+  country,
   page,
   search,
   from,
   to,
   limit,
+  ids,
+  budgetStrategy,
+  platform,
 }: {
   workspaceCode: string;
   adAccountId: string;
+  country?: string;
+  gameId?: string;
   page?: number;
   search?: string;
   from?: string;
   to?: string;
   limit?: number;
+  ids?: string[];
+  budgetStrategy?: string;
+  platform?: string;
 }) {
   const url = generateBaseApiUrl() + `/v1/campaigns/`;
 
   const fields = {
     ad_account_id: adAccountId,
     workspace_code: workspaceCode,
+    game_id: gameId,
+    country,
     page,
     search,
     from,
     to,
     limit,
+    ids,
+    budget_strategy: budgetStrategy,
+    platform,
   };
   const query = qs.stringify(fields);
 
@@ -248,6 +263,7 @@ export async function getListQueueByIdApi({
   from,
   to,
   status,
+  group,
 }: {
   workspaceCode: string;
   adAccountId?: string;
@@ -256,6 +272,7 @@ export async function getListQueueByIdApi({
   from?: string;
   to?: string;
   status?: string;
+  group: number;
 }) {
   const url = generateBaseApiUrl() + `/v1/queue/facebook/`;
 
@@ -267,6 +284,7 @@ export async function getListQueueByIdApi({
     from,
     to,
     status,
+    group,
   };
   const query = qs.stringify(fields);
 
@@ -389,7 +407,8 @@ export async function getStatsFacebookQueueByIdApi({ workspaceCode }: { workspac
     return data;
   } catch (error) {
     console.error("getListCampaignsByIdApi Error:", error);
-    throw error;
+    return [];
+    // throw error;
   }
 }
 export async function getFbListAdsetsApi({
@@ -572,6 +591,7 @@ export async function doSyncCampaignApi({
   const fields = {
     ad_id: adAccountId,
     workspace_code: workspaceCode,
+    full: 1,
   };
 
   try {
@@ -793,6 +813,42 @@ export async function doCreateQueueFacebookApi({
     original_ad_account_id: originalAdAccountId,
     campaigns,
     fb_campaign: fbCampaign,
+  };
+
+  try {
+    const response = await axiosInstance.post(url, fields, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("signInApi Error:", error);
+    throw error;
+  }
+}
+export async function doCreateQueueBulkFacebookApi({
+  workspaceCode,
+  adAccountId,
+  type,
+  action,
+  payload,
+}: {
+  workspaceCode: string;
+  adAccountId: string;
+  type: string;
+  action: string;
+  payload: any;
+}) {
+  const url = generateBaseApiUrl() + "/v1/queue/facebook/bulk/";
+  const fields = {
+    workspace_code: workspaceCode,
+    ad_account_id: adAccountId,
+    type,
+    action,
+    payload,
   };
 
   try {

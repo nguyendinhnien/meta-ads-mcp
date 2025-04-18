@@ -6,6 +6,7 @@ import localFont from "next/font/local";
 import { Toaster } from "sonner";
 
 import "@fancyapps/ui/dist/fancybox/fancybox.css";
+import "./zps_globals.css";
 import "./globals.css";
 
 const geistSans = localFont({

@@ -26,33 +26,37 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { CampaignConfig } from "@/lib/types";
 import { useState, useEffect } from "react";
-import { cn } from "@/lib/utils";
+import { cn, formatNameCampaign } from "@/lib/utils";
 
 export const DialogSaveAsAdset = ({
   workspaceCode,
   adAccountId,
   adset,
+  campaign,
   handleCopy,
   openDialogSaveAs,
   setOpenDialogSaveAs,
+  budgetType,
 }: {
   workspaceCode: string;
   adAccountId: string;
   adset: any;
+  campaign: any;
   handleCopy: (
     selectedOption: string,
     numberOfCopies: number,
-    selectedCampaigns: CampaignConfig[],
+    selectedCampaigns: any[],
   ) => void;
   openDialogSaveAs: boolean;
   setOpenDialogSaveAs: (open: boolean) => void;
+  budgetType: "campaign" | "adset";
 }) => {
   const [selectedOption, setSelectedOption] = useState("original");
   const [numberOfCopies, setNumberOfCopies] = useState(1);
   // const [showExistingReactions, setShowExistingReactions] = useState(true);
   // const [makeAbTest, setMakeAbTest] = useState(false);
   const [openSavedCampaignSelect, setOpenSavedCampaignSelect] = useState(false);
-  const [savedCampaignsSelected, setSavedCampaignsSelected] = useState<CampaignConfig[]>([]);
+  const [savedCampaignsSelected, setSavedCampaignsSelected] = useState<any[]>([]);
   const [fbSavedCampaigns, setFbSavedCampaigns] = useState<any[]>([]);
   const [campaigns, setCampaigns] = useState<CampaignConfig[]>([]);
 
@@ -64,9 +68,16 @@ export const DialogSaveAsAdset = ({
 
   useEffect(() => {
     const fetchCampaigns = async () => {
+
+      if (campaign.daily_budget)
+        console.log("Daily budget exists:", campaign.daily_budget);
+
       const responseData = await getListCampaigns({
         workspaceCode,
         adAccountId,
+        platform: campaign.nameObj.platform,
+        gameId: campaign.nameObj.appCode,
+        budgetStrategy: campaign.daily_budget > 0 ? "campaign" : "adset",
         limit: 10000,
       });
       const campaigns = responseData?.campaigns ?? [];
@@ -76,10 +87,17 @@ export const DialogSaveAsAdset = ({
         a.campaignName.localeCompare(b.campaignName),
       );
 
-      setCampaigns(campaigns);
+      setCampaigns(
+        campaigns.filter(
+          (campaign: CampaignConfig) =>
+            (campaign.campaignName.includes('|IOS|') && campaign.totalAdsets < 5) &&
+            (budgetType == "campaign" && campaign.dailyBudget > 0) ||
+            (budgetType == "adset" && campaign.dailyBudget == 0),
+        ),
+      );
     };
     fetchCampaigns();
-  }, [workspaceCode, adAccountId]);
+  }, [workspaceCode, adAccountId, budgetType]);
 
   const handleDuplicate = () => {
     handleCopy(selectedOption, numberOfCopies, savedCampaignsSelected);

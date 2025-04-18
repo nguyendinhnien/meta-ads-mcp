@@ -19,10 +19,12 @@ export const AssetBrowser = ({
   open,
   setOpen,
   handleAddAd,
+  selectAdset,
 }: {
   open: boolean;
   setOpen: (open: boolean) => void;
   handleAddAd: (asset: AssetConfig) => void;
+  selectAdset?: any;
 }) => {
   const [tags, setTags] = useState<TagConfig[]>([]);
 
@@ -65,7 +67,13 @@ export const AssetBrowser = ({
         </DialogHeader>
         <div className="grow">
           <Header tags={tags} isBrowser />
-          <GalleryAsset tags={tags} setTags={setTags} handleAddAd={handleAddAd} isBrowser />
+          <GalleryAsset
+            selectAdset={selectAdset}
+            tags={tags}
+            setTags={setTags}
+            handleAddAd={handleAddAd}
+            isBrowser
+          />
         </div>
         {/* <DialogFooter>
           <Button>Save changes</Button>

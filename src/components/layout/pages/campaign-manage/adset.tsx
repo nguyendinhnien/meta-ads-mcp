@@ -33,6 +33,7 @@ export const Adset = ({
   indx,
   indx2,
   adset,
+  campaign,
   fbAudiences,
   fbSavedAudiences,
   handleUpdateAdset,
@@ -46,10 +47,12 @@ export const Adset = ({
   action,
   workspaceCode,
   adAccountId,
+  budgetType,
 }: {
   indx: number;
   indx2: number;
   adset: any;
+  campaign: any;
   fbAudiences: any[];
   fbSavedAudiences: any[];
   handleUpdateAdset: (indx: number, indx2: number, adset: any) => void;
@@ -57,16 +60,17 @@ export const Adset = ({
   handleCopyAdsetCampaigns: (
     adset: any,
     numberOfCopies: number,
-    campaigns: CampaignConfig[],
+    campaigns: any[],
   ) => void;
   handleRemoveAdset: (indx: number, indx2: number) => void;
-  animationFadeOutAsset: number;
+  animationFadeOutAsset: string;
   handleOpenBrowser: (indx: number, indx2: number, open: boolean) => void;
   handleRemoveAdMain: (indx: number, indx2: number, indx3: number) => void;
   handleUpdateAdMain: (indx: number, indx2: number, indx3: number, ad: any) => void;
   action: "copy" | "create" | "edit";
   workspaceCode: string;
   adAccountId: string;
+  budgetType: "campaign" | "adset";
 }) => {
   const [openSavedAudienceSelect, setOpenSavedAudienceSelect] = useState(false);
   const [openDialogSaveAs, setOpenDialogSaveAs] = useState(false);
@@ -98,7 +102,7 @@ export const Adset = ({
   const handleCopy = (
     selectedOption: string,
     numberOfCopies: number,
-    selectedCampaigns: CampaignConfig[],
+    selectedCampaigns: any[],
   ) => {
     if (selectedOption === "original") {
       handleCopyAdset(indx, adsetSelect, numberOfCopies);
@@ -134,7 +138,7 @@ export const Adset = ({
     <div
       className={cn(
         "mt-4 mb-4",
-        animationFadeOutAsset === indx2 ? "animate-out fade-out zoom-out-95 duration-500" : "",
+        animationFadeOutAsset === `${indx}-${indx2}` ? "animate-out fade-out zoom-out-95 duration-500" : "",
         adset.zps_action === "delete_adset"
           ? "animate-out pointer-events-none scale-95 opacity-50 duration-500"
           : "",
@@ -155,6 +159,7 @@ export const Adset = ({
               adset={adsetSelect}
               handleData={handleData}
               action={action}
+              budgetType={budgetType}
             />
           )}
         </div>
@@ -316,10 +321,12 @@ export const Adset = ({
         <DialogSaveAsAdset
           workspaceCode={workspaceCode}
           adAccountId={adAccountId}
+          campaign={campaign}
           adset={adset}
           handleCopy={handleCopy}
           openDialogSaveAs={openDialogSaveAs}
           setOpenDialogSaveAs={setOpenDialogSaveAs}
+          budgetType={budgetType}
         />
       )}
     </div>

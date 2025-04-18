@@ -21,30 +21,45 @@ export const useApiCampaign = () => {
   const getListCampaigns = async ({
     workspaceCode,
     adAccountId,
+    country,
+    gameId,
     page,
     search,
     from,
     to,
     limit,
+    ids,
+    budgetStrategy,
+    platform,
   }: {
     workspaceCode: string;
     adAccountId: string;
+    country?: string;
+    gameId?: string;
     page?: number;
     search?: string;
     from?: string;
     to?: string;
     limit?: number;
+    ids?: string[];
+    budgetStrategy?: string;
+    platform?: string;
   }) => {
     setIsLoading(true);
     try {
       const response = await getListCampaignsByIdApi({
         workspaceCode,
         adAccountId,
+        gameId,
+        country,
         page,
         search,
         from,
         to,
         limit,
+        ids,
+        budgetStrategy,
+        platform,
       });
       if (response.result != "success") {
         throw new Error(response.errorMessage);
@@ -53,7 +68,9 @@ export const useApiCampaign = () => {
         currentPage: response.data.current_page,
         totalPages: response.data.total_pages,
         pageLimit: response.data.page_limit,
+        totalRecords: response.data.total_records,
         campaigns: response.data.records.map(formatCampaign),
+        ids: response.data.ids,
       };
     } catch (error) {
       setIsError(true);

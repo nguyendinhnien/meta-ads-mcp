@@ -69,8 +69,10 @@ const NavUser = memo(() => {
               className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
             >
               <Avatar className="h-8 w-8 rounded-lg">
-                <AvatarImage src={userInfo.avatar ?? null} alt={userInfo.username} />
-                <AvatarFallback className="rounded-lg">CN</AvatarFallback>
+                {userInfo.avatar && (
+                  <AvatarImage src={userInfo.avatar ?? null} alt={userInfo.username} />
+                )}
+                <AvatarFallback className="rounded-lg">A</AvatarFallback>
               </Avatar>
               <div className="grid flex-1 text-left text-sm leading-tight">
                 <span className="truncate font-semibold">{userInfo.username}</span>

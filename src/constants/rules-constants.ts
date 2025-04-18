@@ -1,0 +1,69 @@
+export const SelectCampaignConst = {
+    platforms: ["facebook", "instagram", "twitter", "google", "tiktok", "youtube"],
+    campaignType: ["campaign", "adset", "ad"],
+    countries: ["us", "vn", "mm", "th", "ph", "id"]
+}
+
+export const CreateRuleConst = {
+    windowDays: [
+        { value: 1, label: "1 day" },
+        { value: 3, label: "3 days" },
+        { value: 7, label: "7 days" },
+        { value: 15, label: "15 days" },
+        { value: 30, label: "30 days" },
+        { value: 60, label: "60 days" },
+    ],
+    aggregation: [
+        { value: "sum", label: "Sum" },
+        { value: "avg", label: "Average" },
+    ],
+    metrics : [
+        { value: "cpc", label: "Cost per Click" },
+        { value: "cpi", label: "Cost per Install (CPI)" },
+        { value: "cpm", label: "Cost per Thousand Impressions" },
+        { value: "ctr", label: "Click-Through Rate" },
+        { value: "spend", label: "Ad Spend" },
+        { value: "clicks", label: "Clicks" },
+        { value: "installs", label: "Installs" },
+        { value: "impressions", label: "Impressions" },
+        // { value: "cpa", label: "Cost per Action (CPA)" },
+        // { value: "roas", label: "Return on Ad Spend (ROAS)" },
+//     { "value": "Reach", "label": "Unique Users Reached" },
+//     { "value": "Spend", "label": "Total Amount Spent" },
+//     { "value": "Frequency", "label": "Average Impressions per User" },
+//     { "value": "Objective", "label": "Campaign Objective" },
+//     { "value": "MobileAppInstall", "label": "App Installs" },
+//     { "value": "MobileAppInstall1dClick", "label": "App Installs (1-Day Click)" },
+//     { "value": "OutboundClick", "label": "Outbound Clicks" },
+    ],
+    operators: [
+        { value: ">", label: "Greater than" },
+        { value: "<", label: "Less than" },
+        { value: ">=", label: "Greater than or equal to" },
+        { value: "<=", label: "Less than or equal to" },
+        { value: "=", label: "Equal to" }
+    ],
+    typeTarget: [
+        { value: "campaign", label: "Campaign" },
+        { value: "adset", label: "Ad Set" },
+        { value: "ad", label: "Ad" }
+    ],
+    actionType: [
+        { value: "budget_update", label: "Budget Update" },
+        { value: "status_budget", label: "On/Off Budget" },
+    ],
+    executeType: [
+        { value: "ALERT_ONLY", label: "Only alert" },
+        { value: "EXECUTE", label: "Immediate execute" },
+        { value: "EXECUTE_AND_ALERT", label: "Immediate execute and alert" },
+        { value: "APPROVAL", label: "Required approval" },
+    ],
+    campaignFilterMode: [
+        { value: "MANUAL", label: "Manual" },
+        { value: "FILTER", label: "Filter" },
+    ],
+    platformsDevice: [
+        { value: "IOS", label: "iOS" },
+        { value: "AND", label: "Android" }
+    ],
+}

@@ -43,11 +43,13 @@ export const GalleryAsset = ({
   setTags,
   handleAddAd,
   isBrowser,
+  selectAdset,
 }: {
   tags: TagConfig[];
   setTags: React.Dispatch<React.SetStateAction<TagConfig[]>>;
   handleAddAd?: (asset: AssetConfig) => void;
   isBrowser?: boolean;
+  selectAdset?: any;
 }) => {
   const { keys } = useKeys();
 
@@ -178,9 +180,9 @@ export const GalleryAsset = ({
         prevList.map((item) =>
           item.assetCode === asset.assetCode
             ? {
-                ...item,
-                tags: isTagged ? item.tags.filter((t) => t !== tag.tag) : [...item.tags, tag.tag],
-              }
+              ...item,
+              tags: isTagged ? item.tags.filter((t) => t !== tag.tag) : [...item.tags, tag.tag],
+            }
             : item,
         ),
       );
@@ -222,18 +224,20 @@ export const GalleryAsset = ({
       const asset = assets.find((a) => a.assetCode === item.assetCode);
       return asset
         ? {
-            ...item,
-            assetName: asset.assetName,
-            creativeAction: asset.creativeAction,
-            creativeTitles: asset.creativeTitles,
-            creativeBodies: asset.creativeBodies,
-            creativePlacements: asset.creativePlacements,
-            status: asset.status,
-          }
+          ...item,
+          assetName: asset.assetName,
+          creativeAction: asset.creativeAction,
+          creativeTitles: asset.creativeTitles,
+          creativeBodies: asset.creativeBodies,
+          creativePlacements: asset.creativePlacements,
+          status: asset.status,
+        }
         : item;
     });
     setListAsset(newAssets);
   };
+
+  console.log(selectAdset);
 
   return (
     <>
@@ -267,6 +271,9 @@ export const GalleryAsset = ({
                 listAsset.map((asset) => (
                   <AssetComponent
                     key={asset.assetCode}
+                    selected={selectAdset?.ads.some(
+                      (ad: any) => ad.creative?.asset_code === asset.assetCode,
+                    )}
                     asset={asset}
                     tags={tags}
                     className="w-full"
