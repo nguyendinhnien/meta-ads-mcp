@@ -17,17 +17,11 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { addDays } from "date-fns";
 import { format } from 'date-fns';
 import {
   Pagination,
   PaginationContent,
-  PaginationEllipsis,
-  PaginationItem,
-  PaginationLink,
-  PaginationNext,
-  PaginationPrevious,
 } from "@/components/ui/pagination";
 
 const ITEMS_PER_PAGE = 50;
@@ -122,12 +116,12 @@ const ChangeDetailViewer = ({ changes }: { changes: ChangeDetail[] }) => {
           <span className="font-medium">{change.key}:</span>{' '}
           {change.oldVal !== undefined ? (
             <>
-              <span className="text-red-600">"{formatDisplayValue(change.oldVal)}"</span>
+              <span className="text-red-600">{formatDisplayValue(change.oldVal)}</span>
               <span className="mx-1">→</span>
-              <span className="text-green-600 font-medium">"{formatDisplayValue(change.newVal)}"</span>
+              <span className="text-green-600 font-medium">{formatDisplayValue(change.newVal)}</span>
             </>
           ) : (
-            <span className="text-green-600 font-medium">"{formatDisplayValue(change.newVal)}"</span>
+            <span className="text-green-600 font-medium">{formatDisplayValue(change.newVal)}</span>
           )}
         </li>
       ))}
@@ -157,8 +151,6 @@ export function HistoriesSection() {
   const hasFetchedInitially = useRef(false);
 
   useEffect(() => {
-    let isMounted = true;
-
     const fetchHistories = async () => {
       if (!isSearchTriggered && hasFetchedInitially.current) return;
       hasFetchedInitially.current = true;

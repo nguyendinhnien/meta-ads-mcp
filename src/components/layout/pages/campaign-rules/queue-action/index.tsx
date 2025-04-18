@@ -26,14 +26,6 @@ import type { ActionPendingData, PaginatedResponse } from "@/lib/types-rule";
 import type { DateRange } from "react-day-picker";
 import { addDays } from "date-fns";
 import {
-    Pagination,
-    PaginationContent,
-    PaginationItem,
-    PaginationLink,
-    PaginationNext,
-    PaginationPrevious,
-} from "@/components/ui/pagination";
-import {
     Table,
     TableBody,
     TableCell,
@@ -134,23 +126,6 @@ export default function QueueActions() {
         setPage(1);
         setSortBy("requested_at");
         setSortOrder("desc");
-    };
-
-    const handleApprove = async (row: ActionPendingData) => {
-        console.log("Approved", row.id);
-        // TODO: Implement approve action
-        await fetchActionPending(); // Refresh data after action
-    };
-
-    const handleReject = async (row: ActionPendingData) => {
-        console.log("Rejected", row.id);
-        // TODO: Implement reject action
-        await fetchActionPending(); // Refresh data after action
-    };
-
-    const handleShowDetail = (row: ActionPendingData) => {
-        setSelected(row);
-        setOpen(true);
     };
 
     if (isLoading) {

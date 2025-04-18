@@ -64,7 +64,7 @@ export default function CreateEditRuleModal({
     budget_max: 0,
   }), []);
 
-  const daysOfWeek = useMemo(() => [
+  const daysOfWeek = [
     { value: "0", label: "Monday" },
     { value: "1", label: "Tuesday" },
     { value: "2", label: "Wednesday" },
@@ -72,7 +72,7 @@ export default function CreateEditRuleModal({
     { value: "4", label: "Friday" },
     { value: "5", label: "Saturday" },
     { value: "6", label: "Sunday" },
-  ], []);
+  ];
 
   const typeSchedule = [
     { value: "DEFAULT", label: "Default" },
@@ -210,6 +210,7 @@ export default function CreateEditRuleModal({
           } catch (e) {
             // Set to null on error
             paramsValue = null;
+            console.warn("Invalid JSON entered for params", e);
           }
         } else if (value === null || (typeof value === 'string' && !value.trim())) {
           paramsValue = null;

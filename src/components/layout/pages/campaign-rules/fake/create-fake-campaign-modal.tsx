@@ -5,7 +5,6 @@ import { FakeCampaign, CampaignMetrics } from "@/lib/types-rule";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
   DialogContent,
@@ -489,7 +488,7 @@ const CreateFakeCampaignModal = forwardRef<CreateFakeCampaignModalRef, CreateFak
               </div>
             )) : (
               <div className="text-center py-4 text-muted-foreground">
-                No metrics added yet. Click "Add Metrics" to add campaign metrics.
+                No metrics added yet. Click Add Metrics to add campaign metrics.
               </div>
             )
             }
@@ -511,5 +510,7 @@ const CreateFakeCampaignModal = forwardRef<CreateFakeCampaignModalRef, CreateFak
     </Dialog>
   );
 });
+
+CreateFakeCampaignModal.displayName = 'CreateFakeCampaignModal';
 
 export default CreateFakeCampaignModal;
