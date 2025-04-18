@@ -2,11 +2,20 @@
 import { useEffect, useState } from "react";
 import { useApiRule } from "@/lib/hooks/use-api-rule";
 import SelectCampaignModal from "./select-campaign-modal";
-import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { MoreVertical } from "lucide-react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import {
   Table,
   TableBody,
@@ -24,7 +33,7 @@ import {
   PaginationPrevious,
 } from "@/components/ui/pagination";
 import CreateEditRuleModal from "./create-edit-rule-modal";
-import { Rule, PaginatedResponse, RuleToggle } from "@/lib/types-rule";
+import { Rule, PaginatedResponse } from "@/lib/types-rule";
 import { ViewHistoriesModal } from "./view-histories-modal";
 
 const ITEMS_PER_PAGE = 50;
@@ -43,6 +52,10 @@ export default function ManageRules() {
   const [selectedRuleForCampaign, setSelectedRuleForCampaign] = useState<Rule | null>(null);
   const [isHistoriesModalOpen, setIsHistoriesModalOpen] = useState(false);
   const [selectedRuleForHistories, setSelectedRuleForHistories] = useState<Rule | null>(null);
+
+  // State for delete confirmation dialog
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  const [ruleToDelete, setRuleToDelete] = useState<Rule | null>(null);
 
   useEffect(() => {
     const fetchRules = async () => {
@@ -141,6 +154,18 @@ export default function ManageRules() {
   const currentItems = data.items;
   const totalPages = data.metadata.pages;
 
+  const formatFrequency = (minutes: number): string => {
+    if (minutes < 60) {
+      return `Every ${minutes} minute${minutes !== 1 ? 's' : ''}`;
+    }
+    const hours = minutes / 60;
+    if (hours < 24) {
+      return `Every ${hours} hour${hours !== 1 ? 's' : ''}`;
+    }
+    const days = hours / 24;
+    return `Every ${days} day${days !== 1 ? 's' : ''}`;
+  };
+
   const handleEdit = (rule: Rule) => {
     setModalMode('edit');
     setSelectedRule(rule);
@@ -166,14 +191,19 @@ export default function ManageRules() {
   };
 
   const formatAction = (rule: Rule): string => {
-    return rule.actions.map(action =>
-      `${action.type === 'budget_update' ? 'Update budget by' : action.type} ${action.value >= 0 ? '+' : ''
-      }${(action.value * 100).toFixed(0)}%`
+    return rule.actions.map(action => {
+      // Handle null value for action.value
+      const valueText = action.value !== null
+        ? `${action.value >= 0 ? '+' : ''}${(action.value * 100).toFixed(0)}%`
+        : '[No Value]'; // Or some other placeholder if value is null
+
+      return `${action.type === 'budget_update' ? 'Update budget by' : action.type} ${valueText}`;
+    }
     ).join(", ");
   };
 
   return (
-    <div className="container mx-auto py-6">
+    <div className="container mx-auto py-6 pl-6 pr-6">
       <div className="mb-6 space-y-4">
         <div className="flex justify-between items-center">
           <h1 className="text-2xl font-bold">Campaign Rules</h1>
@@ -207,10 +237,8 @@ export default function ManageRules() {
               {/* <TableHead>Description</TableHead> */}
               <TableHead>Conditions</TableHead>
               <TableHead>Actions Rule</TableHead>
-              <TableHead>Last Updated</TableHead>
-              <TableHead></TableHead>
-              <TableHead></TableHead>
-              <TableHead></TableHead>
+              <TableHead>Frequency</TableHead>
+              <TableHead>Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -239,69 +267,68 @@ export default function ManageRules() {
                   {/* <TableCell>{rule.description}</TableCell> */}
                   <TableCell>{formatCondition(rule)}</TableCell>
                   <TableCell>{formatAction(rule)}</TableCell>
-                  <TableCell>{new Date(rule.updated_at ? rule.updated_at : rule.created_at).toLocaleDateString()}</TableCell>
+                  <TableCell>{formatFrequency(rule.frequency)}</TableCell>
                   <TableCell>
-                    <div>
-                      {/* {rule.campaigns && rule.campaigns.length > 0 ? (
+                    <div className="flex space-x-2">
+                      <div>
+                        {/* {rule.campaigns && rule.campaigns.length > 0 ? (
                         <div className="space-y-2">
                           <div className="text-muted-foreground text-sm">{rule.campaigns.length} campaigns assigned</div>
                         </div>
                       ) : (
                         <div className="text-muted-foreground text-sm">No campaigns assigned</div>
                       )} */}
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => {
-                          setSelectedRuleForCampaign(rule);
-                          setIsCampaignModalOpen(true);
-                        }}
-                      >
-                        {/* {rule.campaigns?.length ? 'Update Campaigns' : 'Add Campaigns'} */}
-                        Update Campaigns
-                      </Button>
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <div>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => {
-                          setSelectedRuleForHistories(rule);
-                          setIsHistoriesModalOpen(true);
-                        }}
-                      >
-                        Logs Execution
-                      </Button>
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="outline" className="h-8 w-8 p-0">
-                          <MoreVertical className="h-4 w-4" />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="center">
-                        <DropdownMenuItem onClick={() => handleEdit(rule)}>
-                          Edit
-                        </DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => handleClone(rule)}>
-                          Clone
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
+                        <Button
+                          variant="outline"
+                          size="sm"
                           onClick={() => {
-                            if (window.confirm("Are you sure you want to delete this rule?")) {
-                              handleDelete(rule);
-                            }
+                            setSelectedRuleForCampaign(rule);
+                            setIsCampaignModalOpen(true);
                           }}
-                          className="text-red-500"
                         >
-                          Delete
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
+                          {/* {rule.campaigns?.length ? 'Update Campaigns' : 'Add Campaigns'} */}
+                          Update Campaigns
+                        </Button>
+                      </div>
+                      <div>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => {
+                            setSelectedRuleForHistories(rule);
+                            setIsHistoriesModalOpen(true);
+                          }}
+                        >
+                          Logs Execution
+                        </Button>
+                      </div>
+                      <div>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="outline" className="h-8 w-8 p-0">
+                              <MoreVertical className="h-4 w-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="center">
+                            <DropdownMenuItem onClick={() => handleEdit(rule)}>
+                              Edit
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => handleClone(rule)}>
+                              Clone
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              onClick={() => {
+                                setRuleToDelete(rule);
+                                setIsDeleteDialogOpen(true);
+                              }}
+                              className="text-red-500"
+                            >
+                              Delete
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </div>
+                    </div>
                   </TableCell>
                 </TableRow>
               ))
@@ -401,6 +428,33 @@ export default function ManageRules() {
         ruleName={selectedRuleForHistories?.name || ''}
         ruleId={selectedRuleForHistories?.id || ''}
       />
+
+      {/* Delete Confirmation Dialog */}
+      <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This action cannot be undone. This will permanently delete the rule
+              {ruleToDelete?.name} and all associated data.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={() => setRuleToDelete(null)}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                if (ruleToDelete) {
+                  handleDelete(ruleToDelete);
+                  setRuleToDelete(null);
+                }
+              }}
+              className="bg-red-600 hover:bg-red-700"
+            >
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

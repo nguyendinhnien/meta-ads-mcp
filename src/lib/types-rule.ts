@@ -2,12 +2,15 @@ export interface RuleCondition {
   metric: string;
   operator: string;
   value: number;
+  window_days?: number;
+  aggregation?: string;
 }
 
 export interface RuleAction {
-  target: string;
   type: string;
   value: any;
+  params: Record<string, any> | null;
+  action_frequency: number | null;
 }
 
 export interface Campaign {
@@ -33,30 +36,27 @@ export interface Campaign {
 export interface Rule {
   id: string;
   name: string;
-  description: string;
+  description: string | null;
   conditions: RuleCondition[];
   actions: RuleAction[];
-  requires_approval?: boolean; // Optional if it's not mandatory in the new structure
-  max_change: number;
-  cooldown_period: number;
   enabled: boolean;
-  version: number;
+  version?: number;
   created_at: string;
-  updated_at: string;
-  
-  // New properties added
+  updated_at: string | null;
+
   frequency: number;
+  target: string;
   execution_type: string;
   schedule_config: {
     [key: string]: number[];
-  };
-  
+  } | null;
+
   campaign_filter_mode: string;
   campaign_filter_config: RuleCampaignFilterConfig | null;
-  
-  campaign_filter_include: string[];
-  campaign_filter_exclude: string[];
-  
+
+  campaign_filter_include: string[] | null;
+  campaign_filter_exclude: string[] | null;
+
   campaigns?: RuleCampaign[];
 }
 
@@ -81,7 +81,7 @@ export interface RuleExecuteHistoryChange {
   target: string;
   details: string;
   action_type: string;
-  action_request_id: string;  
+  action_request_id: string;
 }
 
 export interface RuleExecuteHistory {
@@ -120,14 +120,13 @@ export interface RuleStats {
 
 export interface RuleCreateInput {
   name: string;
-  description: string;
+  description: string | null;
   conditions: RuleCondition[];
   actions: RuleAction[];
-  max_change: number;
-  cooldown_period: number;
   enabled: boolean;
 
   frequency: number;
+  target: string;
   execution_type: string;
   schedule_config: Record<string, number[]> | null;
 
@@ -138,32 +137,32 @@ export interface RuleCreateInput {
 }
 
 export interface RuleCampaignFilterConfig {
-  name_contains: string[];
-  platform_in: string[];
-  status_in: string[];
-  budget_min: number | null;
-  budget_max: number | null;
+  name_contains?: string[];
+  platform_in?: string[];
+  status_in?: string[];
+  budget_min?: number | null;
+  budget_max?: number | null;
 }
 
 export interface ActionPendingData {
-  id: string;                          
-  action_type: string;                 
-  status: string;                      
-  target_type: string;                 
-  target_id: string;                   
-  request_data: {};           
-  trigger_context: {};     
-  rule_id: string;                     
-  mapping_id: string;                  
-  requires_approval: boolean;          
-  requested_by: string;                
-  approver_info: string;               
-  requested_at: string;                
-  approved_at: string;                 
-  executed_at: string;                 
-  updated_at: string;                  
-  execution_result: {};   
-  error_message: string;               
+  id: string;
+  action_type: string;
+  status: string;
+  target_type: string;
+  target_id: string;
+  request_data: object;
+  trigger_context: object;
+  rule_id: string;
+  mapping_id: string;
+  requires_approval: boolean;
+  requested_by: string;
+  approver_info: string;
+  requested_at: string;
+  approved_at: string;
+  executed_at: string;
+  updated_at: string;
+  execution_result: object;
+  error_message: string;
 }
 
 export interface PaginatedResponse<T> {
@@ -176,6 +175,44 @@ export interface PaginatedResponse<T> {
     has_next: boolean;
     has_prev: boolean;
   };
+}
+
+export interface CampaignMetrics {
+  cpc: number;
+  cpm: number;
+  ctr: number;
+  spend: number;
+  clicks: number;
+  installs: number;
+  impressions: number;
+  date: string;
+}
+
+export interface FakeCampaign {
+  product_name: string;
+  product_code: string;
+  plan_code: string;
+  platform: string;
+  campaign_type: string;
+  app_code: string;
+  target_code: string;
+  date_created: string;
+  is_youtube: boolean;
+  country_code: string;
+  is_appsflyer: boolean;
+  is_active: boolean;
+  is_campaign_budget: boolean;
+  note: string;
+  objective: string;
+  primary_attribution: string;
+  budget_remaining: number;
+  buying_type: string;
+  status: string;
+  enabled: boolean;
+  id: string;
+  created_at: string;
+  updated_at: string;
+  metrics?: CampaignMetrics[];
 }
 
 // Temporary fake data for development

@@ -26,7 +26,6 @@ import { useKeys } from "@/providers/keys-provider";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { useRouter } from "next/navigation";
-import { cn } from "@/lib/utils";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -36,6 +35,7 @@ import { AssetBrowser } from "./asset-browser";
 import { ActionStatus } from "./action-status";
 
 import {
+  cn,
   formatDateTime,
   formatCurrency,
   formatNumberWithThousandSeparator,
@@ -43,6 +43,7 @@ import {
   formatNameCampaign,
   joinNameCampaign,
 } from "@/lib/utils";
+import { CreateQueue } from "./create-queue";
 
 export const Clone = ({
   campaign,
@@ -77,14 +78,15 @@ export const Clone = ({
   const [openChangeAccountDialog, setOpenChangeAccountDialog] = useState(false);
   const [tempChangeAccountId, setTempChangeAccountId] = useState(campaign.adAccountId);
 
-  const [animationFadeOutAsset, setAnimationFadeOutAsset] = useState(-1);
+  const [animationFadeOutAsset, setAnimationFadeOutAsset] = useState<string>("");
   const [indexCampaign, setIndexCampaign] = useState(-1);
   const [indexAdset, setIndexAdset] = useState(-1);
 
   const [openAssetBrowser, setOpenAssetBrowser] = useState(false);
 
-  const [openEditCampaign, setOpenEditCampaign] = useState(false);
+  const [openEditCampaign, setOpenEditCampaign] = useState(-1);
 
+  const games = keys?.games ?? [];
   const apps = keys?.apps ?? [];
   const pages = keys?.pages ?? [];
   const countries = keys?.countries ?? [];
@@ -300,7 +302,7 @@ export const Clone = ({
   const handleCopyAdsetCampaigns = (
     adset: any,
     numberOfCopies: number,
-    selectedCampaigns: CampaignConfig[],
+    selectedCampaigns: any[],
   ) => {
     const currentCampaigns = [...cloneCampaigns];
 
@@ -345,6 +347,17 @@ export const Clone = ({
         newAdsetCopies.push(newAdsetCopy);
       }
 
+      const firstAppInAdsets = adset?.promoted_object ?? {};
+      const appInfo = apps?.find((app: any) => app.applicationId === firstAppInAdsets.application_id);
+
+      const firstPageInAd = adset.ads[0]?.creative?.object_story_spec ?? {};
+      const pageInfo = pages?.find((page: any) => page.pageId === firstPageInAd.page_id);
+
+      const nameFormatted = formatNameCampaign(campaign.name?.split("|") ?? []);
+      const firstCountry =
+        countries?.find((country: any) => country.code === nameFormatted.country.toLocaleLowerCase()) ??
+        {};
+
       const newCampaign = {
         name: campaign.campaignName,
         id: campaign.campaignPlatformId,
@@ -354,6 +367,9 @@ export const Clone = ({
         // status: "PAUSED",
         adsets: [...newAdsetCopies],
         zps_action: "no_change_anyway",
+        storeAppInfo: appInfo,
+        pageInfo,
+        country: firstCountry,
       };
       currentCampaigns.push(newCampaign);
     });
@@ -396,22 +412,34 @@ export const Clone = ({
   };
 
   const handleRemoveAdset = (indx: number, indx2: number) => {
+    const campaign = cloneCampaigns[indx];
     const adset = cloneCampaigns[indx].adsets[indx2];
     if (action == "edit" && adset.zps_action !== "create_adset") {
       const newCampaigns = [...cloneCampaigns];
       newCampaigns[indx].adsets[indx2].zps_action = "delete_adset";
       setCloneCampaigns(newCampaigns);
     } else {
-      setAnimationFadeOutAsset(indx2);
+      setAnimationFadeOutAsset(`${indx}-${indx2}`);
 
       // settimeout 300ms
       setTimeout(() => {
         const newCampaigns = [...cloneCampaigns];
-        newCampaigns[indx].adsets.splice(indx2, 1);
-        setCloneCampaigns(newCampaigns);
-        setAnimationFadeOutAsset(-1);
+        if (Array.isArray(newCampaigns[indx].adsets)) {
+          newCampaigns[indx].adsets.splice(indx2, 1);
+        }
+
+        // trường hợp duplicate adset vào 1 campaign khác rồi xóa adset đó
+        if (campaign.zps_action == "no_change_anyway" && campaign.adsets.length <= 1) {
+          console.log("no_change_anyway", campaign);
+          setCloneCampaigns((campaigns) => campaigns.slice(0, indx).concat(campaigns.slice(indx + 1)));
+        } else {
+          setCloneCampaigns(newCampaigns);
+        }
+        setAnimationFadeOutAsset("");
       }, 500);
     }
+
+
   };
 
   const handleAddAd = (asset: AssetConfig) => {
@@ -470,7 +498,6 @@ export const Clone = ({
     // setIndexCampaign(-1);
     // setIndexAdset(-1);
   };
-  console.log(cloneCampaigns[indexCampaign]?.adsets[indexAdset].ads);
 
   const handleOpenBrowser = (indx: number, indx2: number, open: boolean) => {
     setOpenAssetBrowser(open);
@@ -503,6 +530,7 @@ export const Clone = ({
   let errorMessage = "";
   const checkValidCampaign = () => {
     let valid = true;
+    let updateCounter = 0;
     cloneCampaigns.forEach((campaign) => {
       const campaignDailyBudget = parseFloat(campaign.daily_budget) / 100 || 0;
       // check in adsets empty ads then invalid
@@ -530,27 +558,54 @@ export const Clone = ({
       }
 
       // Check budget
-      if (campaignDailyBudget <= 0) {
-        // Adset budget
-        campaign.adsets.forEach((adset: any) => {
-          if (adset.daily_budget < 0 || !adset.daily_budget) {
-            valid = false;
-            errorMessage = "Adset " + adset.name + " has no budget";
-          }
-        });
+      if (campaign.zps_action != "no_change_anyway") {
+        if (campaignDailyBudget <= 0) {
+          // Adset budget
+          campaign.adsets.forEach((adset: any) => {
+            if (adset.daily_budget < 0 || !adset.daily_budget) {
+              valid = false;
+              errorMessage = "Adset " + adset.name + " has no budget";
+            }
+          });
 
-        if (campaign.adsets.length == 1) {
-          valid = false;
-          errorMessage = "Ad set budget not available for campaigns with a single ad set";
-        }
-      } else if (campaignDailyBudget > 0) {
-        // Check if campaign budget is greater than 0
-        if (campaign.adsets.length > campaignDailyBudget) {
-          valid = false;
-          errorMessage = `Your campaign budget must be at least US$${campaign.adsets.length}.00 to account for all ad sets in this campaign.`;
+          if (campaign.adsets.length == 1) {
+            console.log(campaign);
+            valid = false;
+
+            errorMessage = "Ad set budget not available for campaigns with a single ad set";
+          }
+        } else if (campaignDailyBudget > 0) {
+          // Check if campaign budget is greater than 0
+          if (campaign.adsets.length > campaignDailyBudget) {
+            valid = false;
+            errorMessage = `Your campaign budget must be at least US$${campaign.adsets.length}.00 to account for all ad sets in this campaign.`;
+          }
         }
       }
+
+      // Check update
+
+      if (!campaign.zps_action.includes("no_change")) {
+        updateCounter++;
+      }
+      campaign.adsets.forEach((adset: any) => {
+
+        if (!adset.zps_action.includes("no_change")) {
+          updateCounter++;
+        }
+
+        adset.ads.forEach((ad: any) => {
+          if (!ad.zps_action.includes("no_change")) {
+            updateCounter++;
+          }
+        });
+      });
     });
+    // Check if no changes made
+    if (updateCounter == 0) {
+      valid = false;
+      errorMessage = "No changes made";
+    }
     if (isLoadingQueue) {
       valid = false;
     }
@@ -758,10 +813,10 @@ export const Clone = ({
                 <div className="flex flex-col">
                   <h3 className="font-bold">
                     <div className="flex items-center gap-2">
-                      <Switch
+                      {camp.zps_action != 'no_change_anyway' && <Switch
                         checked={camp.status === "ACTIVE"}
                         onCheckedChange={(checked) => handleCampaignStatus(checked, camp, indx)}
-                      />{" "}
+                      />}{" "}
                       {camp.name} <ActionStatus zpsAction={camp.zps_action} />
                     </div>
                   </h3>
@@ -787,15 +842,15 @@ export const Clone = ({
                 <div className="flex items-center gap-2">
                   {camp.zps_action != "no_change_anyway" && (
                     <>
-                      <Button variant="outline" onClick={() => setOpenEditCampaign(true)}>
+                      <Button variant="outline" onClick={() => setOpenEditCampaign(indx)}>
                         <EditIcon
                           className={cn((!camp.storeAppInfo || !camp.pageInfo) && "text-red-500")}
                         />
                       </Button>
-                      {openEditCampaign && (
+                      {openEditCampaign == indx && (
                         <ButtonUpdateCampaign
-                          open={openEditCampaign}
-                          setOpen={setOpenEditCampaign}
+                          open={openEditCampaign > -1}
+                          setOpen={(open) => setOpenEditCampaign(open ? indx : -1)}
                           indx={indx}
                           countries={countries}
                           apps={apps}
@@ -839,6 +894,7 @@ export const Clone = ({
                     workspaceCode={workspaceCode}
                     adAccountId={adAccountIdClone}
                     adset={adset}
+                    campaign={camp}
                     fbAudiences={fbAudiences}
                     fbSavedAudiences={fbSavedAudiences}
                     indx={indx}
@@ -878,7 +934,19 @@ export const Clone = ({
               </div>
             </div>
             <div className="flex flex-col items-end">
-              <Dialog open={openCopyDialog} onOpenChange={setOpenCopyDialog}>
+              <CreateQueue
+                openCopyDialog={openCopyDialog}
+                setOpenCopyDialog={setOpenCopyDialog}
+                isLoadingQueue={isLoadingQueue}
+                disableAction={disableAction}
+                handleCopyNow={handleCopyNow}
+                nameAction={nameAction}
+                cloneCampaigns={cloneCampaigns}
+                games={games}
+                errorMessage={errorMessage}
+                countries={countries}
+              />
+              {/* <Dialog open={openCopyDialog} onOpenChange={setOpenCopyDialog}>
                 <DialogTrigger asChild>
                   <Button disabled={disableAction} className="light:bg-blue-700">
                     {nameAction}
@@ -906,8 +974,8 @@ export const Clone = ({
                     </Button>
                   </DialogFooter>
                 </DialogContent>
-              </Dialog>
-              {errorMessage && <small className="text-red-500">{errorMessage}</small>}
+              </Dialog> */}
+              {/* {errorMessage && <small className="text-red-500">{errorMessage}</small>} */}
             </div>
           </div>
         )}

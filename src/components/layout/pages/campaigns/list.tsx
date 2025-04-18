@@ -7,13 +7,20 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { cn, collectLog, formatNumberWithThousandSeparator, formatCurrency } from "@/lib/utils";
+import { collectLog, formatNumberWithThousandSeparator, formatCurrency, formatDateTime } from "@/lib/utils";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { useKeys } from "@/providers/keys-provider";
 import { useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Status, Budget } from "./components";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuTrigger
+} from "@/components/ui/dropdown-menu"
 
 import {
   EditIcon,
@@ -23,6 +30,7 @@ import {
   ChevronLeftIcon,
   ChevronsRightIcon,
   ChevronRightIcon,
+  ChevronDownIcon,
 } from "lucide-react";
 import {
   Select,
@@ -64,36 +72,39 @@ export const ListCampaigns = () => {
   const to = params.get("to") ?? "";
   const visible = params.get("visible") ?? "";
 
-  const defaultColumns = ["status", "reach", "dailyBudget"];
-  const selectedColumns = visible.split(",").filter((col) => col !== "") ?? defaultColumns;
+  const defaultColumns = ["status", "dailyBudget", "install"];
+  const selectedColumns = visible !== "" ? visible.split(",").filter((col) => col !== "") : defaultColumns;
 
   const limit = parseInt(params.get("limit") ?? "10");
   const userInfo = keys.userInfo;
 
   const [tags, setTags] = useState<TagConfig[]>([]);
   const [campaigns, setCampaigns] = useState<CampaignConfig[]>([]);
+  const [campaignIds, setCampaignIds] = useState<string[]>([]);
   const [totalPages, setTotalPages] = useState<number>(0);
   const [totalRecords, setTotalRecords] = useState<number>(0);
-  const [totalChecked, setTotalChecked] = useState<number>(0);
 
-  const [selectedCampaigns, setSelectedCampaigns] = useState<string[]>([]);
-  const handleCheckboxChange = (campaignCode: string, checked: boolean) => {
-    if (campaignCode == "all") {
+
+  const [selectedCampaignIds, setSelectedCampaignIds] = useState<string[]>([]);
+  // const [totalChecked, setTotalChecked] = useState<number>(0);
+  const handleCheckboxChange = (campaignPlatformId: string, checked: boolean) => {
+    if (campaignPlatformId == "all") {
       // Select all
       if (checked) {
-        setSelectedCampaigns(campaigns.map((campaign) => campaign.campaignCode));
-        setTotalChecked(totalRecords);
+        // setSelectedCampaignIds(campaigns.map((campaign) => campaign.campaignPlatformId));
+        setSelectedCampaignIds(campaignIds);
+        // setTotalChecked(totalRecords);
       } else {
-        setSelectedCampaigns([]);
-        setTotalChecked(0);
+        setSelectedCampaignIds([]);
+        // setTotalChecked(0);
       }
     } else {
       if (checked) {
-        setSelectedCampaigns((prev) => [...prev, campaignCode]);
-        setTotalChecked((prev) => prev + 1);
+        setSelectedCampaignIds((prev) => [...prev, campaignPlatformId]);
+        // setTotalChecked((prev) => prev + 1);
       } else {
-        setSelectedCampaigns((prev) => prev.filter((code) => code !== campaignCode));
-        setTotalChecked((prev) => prev - 1);
+        setSelectedCampaignIds((prev) => prev.filter((code) => code !== campaignPlatformId));
+        // setTotalChecked((prev) => prev - 1);
       }
     }
   };
@@ -120,11 +131,22 @@ export const ListCampaigns = () => {
     );
   };
 
+
+  // Store getListCampaigns in a ref to prevent it from causing infinite loops
+  const getListCampaignsRef = useRef(getListCampaigns);
+  const getListTagsRef = useRef(getListTags);
+
+  // Update the ref when getListCampaigns changes
+  useEffect(() => {
+    getListCampaignsRef.current = getListCampaigns;
+    getListTagsRef.current = getListTags;
+  }, [getListCampaigns, getListTags]);
+
   useEffect(() => {
     if (!userInfo || !adAccountId || !workspaceCode) return;
 
     const fetchCampaigns = async () => {
-      const responseData = await getListCampaigns({
+      const responseData = await getListCampaignsRef.current({
         workspaceCode,
         adAccountId,
         gameId,
@@ -136,6 +158,7 @@ export const ListCampaigns = () => {
         to,
       });
       const campaigns = responseData?.campaigns ?? [];
+      const ids = responseData?.ids ?? [];
       const totalPages = responseData?.totalPages ?? 0;
       const totalRecords = responseData?.totalRecords ?? 0;
 
@@ -144,13 +167,14 @@ export const ListCampaigns = () => {
         a.isActive === b.isActive ? 0 : a.isActive ? -1 : 1
       ); */
       setCampaigns(campaigns.filter((campaign: CampaignConfig) => campaign.isActive));
+      setCampaignIds(ids);
       setTotalPages(totalPages);
       setTotalRecords(totalRecords);
     };
     fetchCampaigns();
 
     const fetchTags = async () => {
-      const responseData = await getListTags({ workspaceCode });
+      const responseData = await getListTagsRef.current({ workspaceCode });
       const tags = responseData?.tags ?? [];
 
       setTags(tags);
@@ -163,7 +187,23 @@ export const ListCampaigns = () => {
       log_action: "LIST_CAMPAIGN",
       adAccountId,
     });
-  }, [adAccountId, country, gameId, page, search, from, to, workspaceCode]);
+  }, [adAccountId, country, gameId, page, search, from, to, workspaceCode, limit, userInfo]);
+
+
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    url.searchParams.set("page", page.toString());
+    url.searchParams.set("search", search);
+    url.searchParams.set("from", from);
+    url.searchParams.set("to", to);
+    url.searchParams.set("country", country);
+    url.searchParams.set("gameId", gameId);
+    url.searchParams.set("workspaceCode", workspaceCode);
+    url.searchParams.set("adAccountId", adAccountId);
+    url.searchParams.set("visible", selectedColumns.join(","));
+    url.searchParams.set("limit", limit.toString());
+    window.history.pushState({}, "", url.toString());
+  }, [adAccountId, country, gameId, page, search, from, to, workspaceCode, limit, userInfo, selectedColumns]);
 
   const handlePage = (e: any, newPage: number) => {
     e.preventDefault();
@@ -180,12 +220,32 @@ export const ListCampaigns = () => {
     window.history.pushState({}, "", url.toString());
   };
 
+  /* const handleUpdateBulkEdit = (action: string, data: any) => {
+
+    console.log("action", action);
+
+    console.log("selectedCampaignIds", selectedCampaignIds);
+
+    if (action == 'status') {
+      console.log("data", data);
+      // Update Queue turn on/off campaign
+
+      // Close confirm
+      setShowConfirmTurn("");
+    }
+  }; */
+
   return (
     <>
       <ActionBar
         defaultColumns={defaultColumns}
         totalRecords={totalRecords}
-        totalChecked={totalChecked}
+        // handleUpdateBulkEdit={handleUpdateBulkEdit}
+        // openBulkSection={openBulkSection}
+        // setOpenBulkSection={setOpenBulkSection}
+        // showConfirmTurn={showConfirmTurn}
+        // setShowConfirmTurn={setShowConfirmTurn}
+        selectedCampaignIds={selectedCampaignIds}
       />
       <div className="bg-muted/30 mx-4 mb-4 flex min-h-[100vh] flex-1 flex-row gap-4 rounded-xl md:min-h-min">
         <div className="light:bg-white relative w-full rounded-xl p-3 shadow-md">
@@ -193,25 +253,28 @@ export const ListCampaigns = () => {
           {/* <div className="absolute top-0 left-0 z-50 w-full h-full bg-white bg-opacity-90">
           <div className="p-10 text-center ">Loading...</div>
         </div> */}
-          <ScrollArea className="w-full rounded-md border">
+          <ScrollArea className="w-full rounded-md border pb-2">
             <Table className="table-fixedx">
               <TableHeader>
                 <TableRow>
                   <TableHead>
-                    <Checkbox
-                      aria-label="Select All"
-                      onCheckedChange={(checked) => handleCheckboxChange("all", Boolean(checked))}
-                    />
+                    <div className="w-[40px] text-center">
+                      <Checkbox
+                        aria-label="Select All"
+                        checked={selectedCampaignIds.length == totalRecords && totalRecords > 0}
+                        onCheckedChange={(checked) => handleCheckboxChange("all", Boolean(checked))}
+                      /></div>
                   </TableHead>
                   <TableHead>
-                    {totalRecords > 1 ? `Campaigns (${totalRecords})` : "Campaign"}
+                    <div className="w-[400px]">
+                      {totalRecords > 1 ? `Campaigns (${totalRecords})` : "Campaign"}</div>
                   </TableHead>
-                  <TableHead>Action</TableHead>
+                  <TableHead></TableHead>
+                  <TableHead><div className="flex flex-nowrap"><a href="#">Updated</a> <ChevronDownIcon /></div></TableHead>
                   {selectedColumns.includes("status") && <TableHead>Status</TableHead>}
-                  <TableHead>Status</TableHead>
-                  <TableHead>Budget</TableHead>
+                  {selectedColumns.includes("dailyBudget") && <TableHead className="py-1">Daily Budget</TableHead>}
                   {/* <TableHead>Daily Budget</TableHead> */}
-                  <TableHead>Install</TableHead>
+                  {selectedColumns.includes("install") && <TableHead><div className="flex flex-nowrap"><a href="#">Install</a> {/* <ChevronDownIcon /> */}</div></TableHead>}
                   <TableHead>CPI</TableHead>
                   <TableHead>Spend</TableHead>
                   <TableHead>Reach</TableHead>
@@ -249,18 +312,45 @@ export const ListCampaigns = () => {
                 {campaigns.map((campaign, index) => (
                   <TableRow key={index}>
                     <TableCell>
-                      <Checkbox
-                        checked={selectedCampaigns.includes(campaign.campaignCode)}
-                        onCheckedChange={(checked) =>
-                          handleCheckboxChange(campaign.campaignCode, Boolean(checked))
-                        }
-                      />
+                      <div className="w-[40px] text-center">
+                        <Checkbox
+                          checked={selectedCampaignIds.includes(campaign.campaignPlatformId)}
+                          onCheckedChange={(checked) =>
+                            handleCheckboxChange(campaign.campaignPlatformId, Boolean(checked))
+                          }
+                        /></div>
                     </TableCell>
-                    <TableCell className="w-20% text-base font-bold">
+                    <TableCell className="text-blue-700 text-base cursor-pointer" onClick={() => handleEdit(campaign.campaignCode)}>
+
                       {campaign.campaignName}
                     </TableCell>
                     <TableCell>
-                      <div className="flex space-x-2">
+
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant={"outline"}>
+                            Action <ChevronDownIcon />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent className="w-56">
+                          <DropdownMenuGroup>
+                            <DropdownMenuItem onClick={() => handleEdit(campaign.campaignCode)}>
+                              <EditIcon />
+                              <span>Edit</span>
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => handleClone(campaign.campaignCode)}>
+                              <CopyIcon />
+                              <span>Duplicate</span>
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => handleViewFacebook(campaign.campaignPlatformId)} >
+                              <ExternalLinkIcon />
+                              <span>View on FB</span>
+                            </DropdownMenuItem>
+                          </DropdownMenuGroup>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+
+                      {false && <div className="flex space-x-2">
                         {campaign.campaignPlatformId && (
                           <Button
                             onClick={() => handleEdit(campaign.campaignCode)}
@@ -289,11 +379,12 @@ export const ListCampaigns = () => {
                             <ExternalLinkIcon />
                           </Button>
                         )}
-                      </div>
+                      </div>}
                     </TableCell>
-                    <TableCell><Status status={campaign.status}></Status></TableCell>
-                    <TableCell>{campaign.dailyBudget > 0 ? "Campaign" : "Adset"} {campaign.dailyBudget > 0 && <Budget budget={formatCurrency(campaign.dailyBudget)} />}</TableCell>
-                    <TableCell>{campaign.insights.MobileAppInstall ?? 0}</TableCell>
+                    <TableCell>{formatDateTime(campaign.updatedTime)}</TableCell>
+                    {selectedColumns.includes("status") && <TableCell><Status status={campaign.status}></Status></TableCell>}
+                    {selectedColumns.includes("dailyBudget") && <TableCell>{campaign.dailyBudget > 0 ? "Campaign" : "Adset"} {campaign.dailyBudget > 0 && <Budget budget={formatCurrency(campaign.dailyBudget)} />}</TableCell>}
+                    {selectedColumns.includes("install") && <TableCell>{campaign.insights.MobileAppInstall ?? 0}</TableCell>}
                     <TableCell>{campaign.insights.Cpc ?? 0}</TableCell>
                     <TableCell>{campaign.insights.Spend > 0 && formatCurrency(campaign.insights.Spend)}</TableCell>
                     <TableCell>{formatNumberWithThousandSeparator(campaign.insights.Reach)}</TableCell>
@@ -308,7 +399,7 @@ export const ListCampaigns = () => {
             </Table>
             <ScrollBar orientation="horizontal" />
           </ScrollArea>
-          <div className="flex justify-end">
+          <div className="flex justify-end mt-2">
             <div className="items-between flex w-full gap-8 lg:w-fit">
               <div className="hidden items-center gap-2 lg:flex">
                 <Label htmlFor="rows-per-page" className="text-sm font-medium">

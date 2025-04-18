@@ -27,7 +27,7 @@ export default function Overview() {
 
   useEffect(() => {
     fetchData();
-  }, []);
+  }, [fetchData]);  
 
   if (isLoading) {
     return <div className="text-center py-8">Loading...</div>;
@@ -42,7 +42,7 @@ export default function Overview() {
   }
 
   return (
-    <div className="container mx-auto py-6">
+    <div className="container mx-auto py-6 pl-6 pr-6">
       <h1 className="text-2xl font-bold mb-6">Campaign Rules Overview</h1>
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">

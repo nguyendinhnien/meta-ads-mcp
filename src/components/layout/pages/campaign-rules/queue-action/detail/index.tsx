@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import {
@@ -17,13 +17,17 @@ export default function QueueActionDetail() {
     const id = searchParams.get('id');
     const { getActionPendingById, actionResponsePending } = useApiRule();
     const [isLoading, setIsLoading] = useState(true);
-    const [isProcessing, setIsProcessing] = useState(false);
     const [data, setData] = useState<ActionPendingData | null>(null);
 
-    const fetchActionPending = async () => {
-        if (!id) return;
+    // Track if a fetch is in progress to prevent duplicate calls
+    const isFetchingRef = useRef(false);
 
+    const fetchActionPending = async () => {
+        if (!id || isFetchingRef.current) return;
+
+        isFetchingRef.current = true;
         setIsLoading(true);
+
         try {
             const response = await getActionPendingById(id);
             setData(response);
@@ -31,50 +35,71 @@ export default function QueueActionDetail() {
             console.error("Failed to fetch action pending:", error);
         } finally {
             setIsLoading(false);
+            isFetchingRef.current = false;
         }
     };
 
     const handleApprove = async () => {
         if (!id) return;
 
-        setIsProcessing(true);
         try {
-            await actionResponsePending(id, {
+            const res = await actionResponsePending(id, {
                 approved: true,
                 approver_info: "Approved via UI"
             });
-            toast.success("Action approved successfully");
-            await fetchActionPending(); // Refresh data
+            toast.success(res["message"]);
+            // Update the local state directly instead of making another API call
+            setData(prevData => {
+                if (!prevData) return null;
+                return {
+                    ...prevData,
+                    status: 'approved',
+                    approved_at: new Date().toISOString()
+                };
+            });
         } catch (error) {
             console.error("Failed to approve action:", error);
             toast.error("Failed to approve action");
         } finally {
-            setIsProcessing(false);
         }
     };
 
     const handleReject = async () => {
         if (!id) return;
 
-        setIsProcessing(true);
         try {
-            await actionResponsePending(id, {
+            const res = await actionResponsePending(id, {
                 approved: false,
                 approver_info: "Rejected via UI"
             });
-            toast.success("Action rejected successfully");
-            await fetchActionPending(); // Refresh data
+            toast.success(res["message"]);
+            // Update the local state directly instead of making another API call
+            setData(prevData => {
+                if (!prevData) return null;
+                return {
+                    ...prevData,
+                    status: 'rejected',
+                    approved_at: new Date().toISOString()
+                };
+            });
         } catch (error) {
             console.error("Failed to reject action:", error);
             toast.error("Failed to reject action");
         } finally {
-            setIsProcessing(false);
         }
     };
 
+    // Fetch data only when the component mounts or id changes
     useEffect(() => {
-        fetchActionPending();
-    }, [id]);
+        // Reset loading state and fetch data when ID changes
+        if (id) {
+            // Reset the data when ID changes to show loading state
+            setData(null);
+            setIsLoading(true);
+            // Add a small delay to ensure we don't have race conditions
+            fetchActionPending();
+        }
+    }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
 
     if (!id) {
         return <div className="flex justify-center items-center h-64">No ID provided</div>;
