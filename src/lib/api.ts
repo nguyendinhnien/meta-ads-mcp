@@ -1185,7 +1185,6 @@ export async function getTrackingSummaryApi({
   platform,
   country,
   deliveryStatus,
-  campaignName,
   campaignIds,
 }: {
   startDate: string;
@@ -1196,8 +1195,7 @@ export async function getTrackingSummaryApi({
   platform?: string;
   country?: string;
   deliveryStatus?: string;
-  campaignName?: string;
-  campaignIds?: string[];
+  campaignIds?: string;
 }) {
   const url = generateBaseOptimizerUrl() + `/tracking/summary`;
 
@@ -1210,8 +1208,7 @@ export async function getTrackingSummaryApi({
     platform,
     country,
     delivery_status: deliveryStatus,
-    campaign_name: campaignName,
-    campaign_ids: campaignIds,
+    campaign_id: campaignIds,
   };
 
   const query = qs.stringify(fields);
@@ -1296,7 +1293,7 @@ export async function getTrackingChartApi({
   startDate,
   endDate,
   metrics,
-  campaignNames,
+  campaignIds,
   granularity = "daily",
   app,
   platform,
@@ -1306,7 +1303,7 @@ export async function getTrackingChartApi({
   startDate: string;
   endDate: string;
   metrics: string; // Comma-separated list of metrics (max 3)
-  campaignNames: string; // Comma-separated list of campaign names (max 3)
+  campaignIds: string | undefined; // Comma-separated list of campaign names (max 3)
   granularity?: "daily" | "hourly"; // Default is "daily"
   app?: string;
   platform?: string;
@@ -1319,7 +1316,7 @@ export async function getTrackingChartApi({
     start_date: startDate,
     end_date: endDate,
     metrics,
-    campaign_names: campaignNames,
+    campaign_ids: campaignIds,
     granularity,
     app,
     platform,

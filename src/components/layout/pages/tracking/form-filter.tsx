@@ -108,6 +108,12 @@ interface PageChangeEvent {
 }
 
 export const FormFilter = () => {
+    // const [date, setDate] = useState<DateRange | undefined>(undefined);
+    const [gameIdSelected, setGameIdSelected] = useState<string>("");
+    const [platform, setPlatform] = useState<string>("all");
+    const [country, setCountry] = useState<string>("all");
+    const [status, setStatus] = useState<string>("all");
+
     const { filters, setFilters } = useFilterTrackingContext();
 
     const handleFilterChange = (newFilters: Record<string, any>) => {
@@ -124,7 +130,7 @@ export const FormFilter = () => {
 
     const searchParams = useSearchParams();
     const params = new URLSearchParams(searchParams.toString());
-    const defaultFromDate = addDays(new Date(), -90);
+    const defaultFromDate = addDays(new Date(), -7);
 
     const workspaceCode = params.get("workspaceCode") ?? "";
     const adAccountId = params.get("adAccountId") ?? "";
@@ -135,14 +141,14 @@ export const FormFilter = () => {
 
     // region useState
     const [date, setDate] = useState<DateRange | undefined>({
-        from: from_date, // 90 days ago
-        to: to_date, // today
+        from: filters.date.from, // 90 days ago
+        to: filters.date.to, // today
     });
     const [selectedCampaignIds, setSelectedCampaignIds] = useState<string[]>([]);
-    const [gameIdSelected, setGameIdSelected] = useState<string>(gameId);
-    const [status, setStatus] = useState<string>("active");
-    const [platform, setPlatform] = useState<string>("all");
-    const [country, setCountry] = useState<string>("all");
+    // const [gameIdSelected, setGameIdSelected] = useState<string>(gameId);
+    // const [status, setStatus] = useState<string>("all");
+    // const [platform, setPlatform] = useState<string>("all");
+    // const [country, setCountry] = useState<string>("all");
 
     const [metricsData, setMetricsData] = useState<MetricsData>({
         current_period: {
@@ -150,8 +156,8 @@ export const FormFilter = () => {
             end_date: format(to_date, "yyyy-MM-dd")
         },
         compare_period: {
-            start_date: format(addDays(from_date, -90), "yyyy-MM-dd"),
-            end_date: format(addDays(to_date, -90), "yyyy-MM-dd")
+            start_date: format(addDays(from_date, -7), "yyyy-MM-dd"),
+            end_date: format(addDays(to_date, -7), "yyyy-MM-dd")
         },
         metrics: {
             impressions: {
@@ -233,6 +239,27 @@ export const FormFilter = () => {
 
     // Call API only on initial page load and when Apply button is clicked
     useEffect(() => {
+        if (filters) {
+            if (filters.date) {
+                setDate(filters.date);
+            }
+
+            if (filters.gameId !== undefined) {
+                setGameIdSelected(filters.gameId);
+            }
+
+            if (filters.platform !== undefined) {
+                setPlatform(filters.platform);
+            }
+
+            if (filters.country !== undefined) {
+                setCountry(filters.country);
+            }
+
+            if (filters.status !== undefined) {
+                setStatus(filters.status);
+            }
+        }
         fetchData();
     }, []); // Empty dependency array means this runs once on mount
 
@@ -246,12 +273,11 @@ export const FormFilter = () => {
                 endDate: toDate,
                 compareStartDate: format(addDays(new Date(fromDate), -1), "yyyy-MM-dd"),
                 compareEndDate: format(addDays(new Date(toDate), -1), "yyyy-MM-dd"),
-                app: gameIdSelected,
-                platform: platform,
-                country: country,
-                deliveryStatus: status,
-                campaignName: selectedCampaignIds.length > 0 ? selectedCampaignIds.join(",") : undefined,
-                campaignIds: selectedCampaignIds.length > 0 ? selectedCampaignIds : undefined,
+                app: gameIdSelected !== undefined ? gameIdSelected : undefined,
+                platform: platform === "all" ? undefined : platform,
+                country: country === "all" ? undefined : country,
+                deliveryStatus: status === "all" ? undefined : status,
+                campaignIds: selectedCampaignIds.length > 0 ? selectedCampaignIds.join(",") : undefined
             });
 
             return response;
@@ -269,10 +295,10 @@ export const FormFilter = () => {
             const response = await getTrackingCampaignsApi({
                 startDate: fromDate,
                 endDate: toDate,
-                app: gameIdSelected,
-                platform: platform,
-                country: country,
-                deliveryStatus: status,
+                app: gameIdSelected !== undefined ? gameIdSelected : undefined,
+                platform: platform === "all" ? undefined : platform,
+                country: country === "all" ? undefined : country,
+                deliveryStatus: status === "all" ? undefined : status,
                 campaignName: selectedCampaignIds.length > 0 ? selectedCampaignIds.join(",") : undefined,
                 page: campaignResponse.metadata.page,
                 pageSize: limit,
@@ -304,7 +330,20 @@ export const FormFilter = () => {
 
             // Fetch campaign data
             const campaignsResponse = await fetchCampaignsData();
-            setCampaignResponse(campaignsResponse);
+            if (campaignsResponse) {
+                setCampaignResponse(campaignsResponse);
+            } else {
+                // Handle case when API returns no data
+                setCampaignResponse({
+                    metadata: {
+                        page: 1,
+                        page_size: limit,
+                        total_items: 0,
+                        total_pages: 1
+                    },
+                    items: []
+                });
+            }
         } catch (error) {
             console.error("Error fetching initial data:", error);
         }
@@ -331,6 +370,14 @@ export const FormFilter = () => {
 
     const handleFilter = () => {
         fetchData();
+        handleFilterChange({
+            date,
+            gameId: gameIdSelected,
+            platform,
+            status,
+            country,
+            selectedCampaignIds,
+        });
     }
 
     const handleSort = (field: string) => {

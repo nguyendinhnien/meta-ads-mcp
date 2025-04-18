@@ -10,7 +10,7 @@ import { CampaignConfig } from "@/lib/types";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 
-const MAX_CAMPAIGNS = 3;
+const MAX_CAMPAIGNS = 1000;
 
 interface CampaignMultiSelectProps {
     workspaceCode: string;

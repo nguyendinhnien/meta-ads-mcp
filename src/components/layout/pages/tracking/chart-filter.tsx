@@ -30,9 +30,11 @@ export const ChartFilter = () => {
 
     const { filters } = useFilterTrackingContext();
 
-    const [selectedMetric, setSelectedMetric] = useState("impressions");
+    const [selectedMetric, setSelectedMetric] = useState("cpm");
     const [selectedCampaigns, setSelectedCampaigns] = useState<string[]>([]);
     const [chartData, setChartData] = useState<any[]>([]);
+    const [showAllDots, setShowAllDots] = useState(false);
+    const [seriesData, setSeriesData] = useState<any[]>([]);
 
     // Configuration for different metrics
     const metricConfigs: Record<string, MetricConfig> = {
@@ -75,97 +77,117 @@ export const ChartFilter = () => {
             const fromDate = filters.date?.from ? format(filters.date.from, "yyyy-MM-dd") : format(defaultFromDate, "yyyy-MM-dd");
             const toDate = filters.date?.to ? format(filters.date.to, "yyyy-MM-dd") : format(new Date(), "yyyy-MM-dd");
 
+            console.log("Fetching data from API with filters:", fromDate, toDate, selectedMetric, selectedCampaigns, JSON.stringify(filters));
+
             const response = await getTrackingChartApi({
                 startDate: fromDate,
                 endDate: toDate,
-                metrics: selectedMetric,
-                campaignNames: selectedCampaigns.length > 0 ? selectedCampaigns.join(",") : "",
+                metrics: selectedMetric, // Use selected metric
+                campaignIds: selectedCampaigns.length > 0 ? selectedCampaigns.join(",") : undefined,
                 granularity: "daily", // todo update later
-                app: filters.gameIdSelected,
-                platform: filters.platform,
-                country: filters.country,
-                deliveryStatus: filters.status
+                app: filters.gameId === "" ? undefined : filters.gameId, // Use selected game
+                platform: filters.platform === "all" ? undefined : filters.platform,
+                country: filters.country === "all" ? undefined : filters.country,
+                deliveryStatus: filters.status === "all" ? undefined : filters.status,
             });
 
-            return response
+            return response;
         } catch (error) {
             console.error("Error fetching campaigns data:", error);
+            return null;
         }
     };
 
-    // Sample data based on expected response format
-    // Removed sample data as we are now using data fetched from the API
-
     // Process data for the chart when metric or campaigns change
     useEffect(() => {
-        // return;
         const fetchChartData = async () => {
             try {
                 // Fetch data from API
-                const response = await fetchData() as any;
+                if (selectedCampaigns.length === 0) { return; }
+                const response = await fetchData();
 
-                // Check if response.series and response.annotations are valid
-                if (!response.series || response.series.length === 0) {
+                // Check if response is valid
+                if (!response || !response.series || response.series.length === 0) {
                     console.warn("No series data available in the response.");
                     setChartData([]);
-                    return;
+                    setSeriesData([]);
                     return;
                 }
 
-                // Process the response to create chart data
-                const newChartData = response.series[0].data.map((item: any) => {
+                // Save the series data for reference in other components
+                setSeriesData(response.series);
+
+                // Get all unique dates from all campaigns
+                const allDates = new Set<string>();
+                response.series.forEach((campaign: any) => {
+                    if (campaign.data && Array.isArray(campaign.data)) {
+                        campaign.data.forEach((dataPoint: any) => {
+                            if (dataPoint.date) {
+                                allDates.add(dataPoint.date);
+                            }
+                        });
+                    }
+                });
+
+                // Convert to array and sort dates
+                const sortedDates = Array.from(allDates).sort();
+
+                // Process the response to create chart data with proper object references
+                const newChartData = sortedDates.map((date) => {
+                    // Create a new object for each data point
                     const result: Record<string, any> = {
-                        date: item.date,
-                        formattedDate: format(new Date(item.date), "MMM dd"), // Format date for X axis
+                        date: date,
+                        formattedDate: format(new Date(date), "MMM dd"), // Format date for X axis
                     };
 
-                    // Loop through all selected campaigns to get data
+                    // Loop through all campaigns to get data
                     response.series.forEach((campaign: any) => {
-                        if (selectedCampaigns.includes(campaign.campaign_id)) {
-                            const dataPoint = campaign.data.find((d: any) => d.date === item.date);
-                            result[campaign.campaign_id] = dataPoint && dataPoint[selectedMetric as keyof typeof dataPoint]
-                                ? dataPoint[selectedMetric as keyof typeof dataPoint]
+                        if (campaign && campaign.campaign_id) {
+                            // Find data point for this date
+                            const dataPoint = campaign.data?.find((d: any) => d.date === date);
+                            // Store the campaign data by ID with default value of 0
+                            result[campaign.campaign_id] = dataPoint && typeof dataPoint[selectedMetric] === 'number'
+                                ? dataPoint[selectedMetric]
                                 : 0;
                         }
                     });
 
-                    // Add annotation information
-                    result.hasAnnotation = response.annotations.some(
-                        (anno: any) => anno.date === item.date && selectedCampaigns.includes(anno.campaign_id)
-                    );
-
                     return result;
                 });
 
-                setChartData(newChartData);
+                console.log("Processed chart data:", newChartData.slice(0, 2));
+                // Force a new array reference to trigger re-render
+                setChartData([...newChartData]);
             } catch (error) {
                 console.error("Error fetching chart data:", error);
+                setChartData([]);
             }
         };
 
         fetchChartData();
-    }, [selectedMetric, selectedCampaigns]);
+    }, [selectedMetric, selectedCampaigns, filters]);
 
     // Create a color map for campaigns
-    const campaignColors: { [key: string]: string } = {
-        campaign1: "#8884d8",
-        campaign2: "#82ca9d",
-        campaign3: "#ffc658",
+    const generateColor = (index: number) => {
+        const colors = [
+            "#8884d8", "#82ca9d", "#ffc658", "#ff7300", "#0088fe",
+            "#00c49f", "#ffbb28", "#ff8042", "#a4de6c", "#d0ed57"
+        ];
+        return colors[index % colors.length];
     };
 
     // Get the configuration of the current metric
-    const currentMetric = metricConfigs[selectedMetric];
+    const currentMetric = metricConfigs[selectedMetric] || metricConfigs.impressions;
 
     // Custom formatter for tooltip
     const CustomTooltip = ({ active, payload, label }: any) => {
         if (active && payload && payload.length) {
-            const dateObj = new Date(label);
             return (
                 <div className="p-2 bg-white border rounded shadow-md">
-                    <p className="text-sm font-medium">{format(dateObj, "MMM dd, yyyy")}</p>
+                    <p className="text-sm font-medium">{label}</p>
                     {payload.map((entry: any, index: number) => {
-                        // Find campaign name from campaign id
-                        const campaign = chartData.find((s: any) => s.campaign_id === entry.dataKey);
+                        // Find campaign name from series data
+                        const campaign = seriesData.find((s: any) => s.campaign_id === entry.dataKey);
                         const campaignName = campaign ? campaign.campaign_name : entry.dataKey;
 
                         return (
@@ -176,7 +198,7 @@ export const ChartFilter = () => {
                                 />
                                 <span className="text-xs font-medium">{campaignName}:</span>
                                 <span className="text-xs ml-1">
-                                    {currentMetric.formatter(entry.value)}
+                                    {typeof entry.value === 'number' ? currentMetric.formatter(entry.value) : 'N/A'}
                                 </span>
                             </div>
                         );
@@ -191,7 +213,7 @@ export const ChartFilter = () => {
         <div className="p-4 bg-white rounded-lg shadow">
             <div className="flex flex-col gap-4 mb-4">
                 <div className="flex flex-row gap-4">
-                    <div className="w-1/3">
+                    <div className="w-1/4">
                         <label className="block text-sm font-medium text-gray-700 mb-1">
                             Metric
                         </label>
@@ -207,11 +229,11 @@ export const ChartFilter = () => {
                             <option value="cpm">CPM</option>
                             <option value="cpc">CPC</option>
                             <option value="installs">Installs</option>
-                            <option value="CPI">CPI</option>
+                            <option value="cpi">CPI</option>
                         </select>
                     </div>
 
-                    <div className="w-2/3">
+                    <div className="w-2/4">
                         <label className="block text-sm font-medium text-gray-700 mb-1">
                             Campaigns
                         </label>
@@ -223,57 +245,66 @@ export const ChartFilter = () => {
                             placeholder="Choose campaigns..."
                         />
                     </div>
+                    <div className="w-1/4 flex items-center gap-2">
+                        <label htmlFor="showAllDots" className="flex items-center text-sm font-medium text-gray-700 cursor-pointer">
+                            <input
+                                type="checkbox"
+                                id="showAllDots"
+                                className="h-4 w-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+                                checked={showAllDots}
+                                onChange={(e) => setShowAllDots(e.target.checked)}
+                            />
+                            <span className="ml-2">Show all changes</span>
+                        </label>
+                    </div>
                 </div>
             </div>
 
             <div className="h-80">
-                <ResponsiveContainer width="100%" height="100%">
-                    <LineChart
-                        data={chartData}
-                        margin={{ top: 5, right: 30, left: 20, bottom: 5 }}
-                    >
-                        <CartesianGrid strokeDasharray="3 3" />
-                        <XAxis
-                            dataKey="formattedDate"
-                            tick={{ fontSize: 12 }}
-                        />
-                        <YAxis
-                            domain={currentMetric.domain}
-                            tickFormatter={(value) => currentMetric.yAxisFormatter(value)}
-                            width={60}
-                        />
-                        <Tooltip content={<CustomTooltip />} />
-                        <Legend />
-                        {selectedCampaigns.map(campaignId => {
-                            const campaign = chartData.find(s => s.campaign_id === campaignId);
-                            if (!campaign) return null;
+                {chartData.length > 0 ? (
+                    <ResponsiveContainer width="100%" height="100%">
+                        <LineChart
+                            data={chartData}
+                            margin={{ top: 5, right: 30, left: 20, bottom: 5 }}
+                        >
+                            <CartesianGrid strokeDasharray="3 3" />
+                            <XAxis
+                                dataKey="formattedDate"
+                                tick={{ fontSize: 12 }}
+                            />
+                            <YAxis
+                                tickFormatter={(value) => currentMetric.yAxisFormatter(value)}
+                                width={60}
+                            />
+                            <Tooltip content={<CustomTooltip />} />
+                            <Legend />
+                            {seriesData.map((campaign, index) => {
+                                // Only render lines for selected campaigns or all if none selected
+                                if (selectedCampaigns.length > 0 && !selectedCampaigns.includes(campaign.campaign_id)) {
+                                    return null;
+                                }
 
-                            return (
-                                <Line
-                                    key={campaignId}
-                                    type="monotone"
-                                    dataKey={campaignId}
-                                    name={campaign.campaign_name}
-                                    stroke={campaignColors[campaignId]}
-                                    strokeWidth={2}
-                                    dot={(props) => {
-                                        const { payload, cx, cy } = props;
-                                        const hasAnnotation = chartData.some(
-                                            dataPoint => dataPoint.date === payload.date && dataPoint.hasAnnotation && dataPoint[campaignId] !== undefined
-                                        );
-
-                                        return hasAnnotation ? (
-                                            <circle cx={cx} cy={cy} r={6} fill={campaignColors[campaignId]} />
-                                        ) : (
-                                            <circle cx={cx} cy={cy} r={3} fill={campaignColors[campaignId]} />
-                                        );
-                                    }}
-                                    activeDot={{ r: 8 }}
-                                />
-                            );
-                        })}
-                    </LineChart>
-                </ResponsiveContainer>
+                                return (
+                                    <Line
+                                        key={campaign.campaign_id}
+                                        type="monotone"
+                                        dataKey={campaign.campaign_id}
+                                        name={campaign.campaign_name || `Campaign ${index + 1}`}
+                                        stroke={generateColor(index)}
+                                        strokeWidth={2}
+                                        dot={showAllDots ? { r: 4 } : false}
+                                        activeDot={{ r: 8 }}
+                                        isAnimationActive={true}
+                                    />
+                                );
+                            })}
+                        </LineChart>
+                    </ResponsiveContainer>
+                ) : (
+                    <div className="h-full flex items-center justify-center">
+                        <p className="text-gray-500">No data available. Please select campaigns and metrics.</p>
+                    </div>
+                )}
             </div>
         </div>
     )
