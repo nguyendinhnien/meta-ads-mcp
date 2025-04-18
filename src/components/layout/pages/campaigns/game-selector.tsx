@@ -34,6 +34,18 @@ export function GameSelector({
     games?.find((account) => account.appNameID === defaultGameId),
   );
 
+  React.useEffect(() => {
+    if (!games || games.length === 0) {
+      setSelectedGame(undefined);
+      return;
+    }
+    if (defaultGameId) {
+      setSelectedGame(games.find((game) => game.appNameID === defaultGameId));
+    } else {
+      setSelectedGame(undefined);
+    }
+  }, [defaultGameId, games]);
+
   const handleChangeGameLocal = (game: GameConfig) => () => {
     handleChangeGame(game.appNameID);
     setSelectedGame(game);

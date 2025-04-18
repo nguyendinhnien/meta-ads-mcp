@@ -2,7 +2,8 @@
 import { useState } from "react";
 
 import {
-  getListCampaignsByIdApi,
+  getListCampaignsApi,
+  getOverviewCampaignsApi,
   getCampaignByCampaignIdApi,
   getFbCampaignApi,
   getFbListAdsetsApi,
@@ -47,7 +48,7 @@ export const useApiCampaign = () => {
   }) => {
     setIsLoading(true);
     try {
-      const response = await getListCampaignsByIdApi({
+      const response = await getListCampaignsApi({
         workspaceCode,
         adAccountId,
         gameId,
@@ -71,6 +72,64 @@ export const useApiCampaign = () => {
         totalRecords: response.data.total_records,
         campaigns: response.data.records.map(formatCampaign),
         ids: response.data.ids,
+      };
+    } catch (error) {
+      setIsError(true);
+      console.error("Error fetch:", error);
+      return {};
+      // toast.error("Failed to fetch");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+  const getOverviewCampaigns = async ({
+    workspaceCode,
+    adAccountId,
+    country,
+    gameId,
+    // page,
+    search,
+    from,
+    to,
+    // limit,
+    // ids,
+    // budgetStrategy,
+    platform,
+  }: {
+    workspaceCode: string;
+    adAccountId: string;
+    country?: string;
+    gameId?: string;
+    // page?: number;
+    search?: string;
+    from?: string;
+    to?: string;
+    // limit?: number;
+    // ids?: string[];
+    // budgetStrategy?: string;
+    platform?: string;
+  }) => {
+    setIsLoading(true);
+    try {
+      const response = await getOverviewCampaignsApi({
+        workspaceCode,
+        adAccountId,
+        gameId,
+        country,
+        // page,
+        search,
+        from,
+        to,
+        // limit,
+        // ids,
+        // budgetStrategy,
+        platform,
+      });
+      if (response.result != "success") {
+        throw new Error(response.errorMessage);
+      }
+      return {
+        records: response.data.records,
       };
     } catch (error) {
       setIsError(true);
@@ -280,6 +339,7 @@ export const useApiCampaign = () => {
     isLoading,
     isError,
     getListCampaigns,
+    getOverviewCampaigns,
     getCampaign,
     getFbCampaign,
     getFbListAdsets,

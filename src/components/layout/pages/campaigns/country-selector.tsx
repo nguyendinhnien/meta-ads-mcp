@@ -35,6 +35,18 @@ export function CountrySelector({
     countries?.find((account) => account.code === defaultCountry),
   );
 
+  React.useEffect(() => {
+    if (!countries || countries.length === 0) {
+      setSelectedCountry(undefined);
+      return;
+    }
+    if (defaultCountry) {
+      setSelectedCountry(countries.find((country) => country.code.toUpperCase() === defaultCountry));
+    } else {
+      setSelectedCountry(undefined);
+    }
+  }, [defaultCountry, countries]);
+
   const handleChangeCountryLocal = (country: CountryConfig) => () => {
     handleChangeCountry(country.code);
     setSelectedCountry(country);
