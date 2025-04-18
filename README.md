@@ -3,13 +3,15 @@
 ```bash
 npm install
 
-npx shadcn@latest add command
+npx shadcn@latest add calendar
 npx shadcn@latest add "https://magicui.design/r/rainbow-button"
 
 npx shadcn@canary add
 
 npm i lucide-react@0.477.0
 
+# Upgrade NextJS
+npx @next/codemod@canary upgrade latest
 
 
 # Test QC

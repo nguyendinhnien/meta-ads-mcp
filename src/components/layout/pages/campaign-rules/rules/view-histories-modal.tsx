@@ -1,0 +1,352 @@
+"use client";
+import { useCallback, useEffect, useState } from "react";
+import {
+  Sheet,
+  SheetContent,
+  SheetTitle,
+} from "@/components/ui/sheet";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import DatePickerWithRange from "@/components/custom/date-picker-with-range";
+import { useApiRule } from "@/lib/hooks/use-api-rule";
+import { RuleExecuteHistory } from "@/lib/types-rule";
+import { addDays } from "date-fns";
+import { DateRange } from "react-day-picker";
+
+interface ViewHistoriesModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  ruleName: string;
+  ruleId: string;
+}
+
+const SORT_OPTIONS = [
+  { value: "execution_time", label: "Execution Time" },
+  { value: "campaign_name", label: "Campaign Name" },
+  { value: "status", label: "Status" },
+  { value: "execution_type", label: "Execution Type" },
+];
+
+const defaultFilters = {
+  campaign_id: "",
+  status: "",
+  // execution_type: "",
+  page: 1,
+  page_size: 50,
+  sort_by: "execution_time",
+  sort_direction: "desc" as "asc" | "desc",
+};
+
+export function ViewHistoriesModal({
+  isOpen,
+  onClose,
+  ruleName,
+  ruleId,
+}: ViewHistoriesModalProps) {
+  const { getHistoriesByRule } = useApiRule();
+  const [histories, setHistories] = useState<RuleExecuteHistory[]>([]);
+  const [totalItems, setTotalItems] = useState(0);
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  // Filter states
+  const [filters, setFilters] = useState(defaultFilters);
+  const [tempFilters, setTempFilters] = useState(defaultFilters);
+
+  const [dateRange, setDateRange] = useState<DateRange>({
+    from: addDays(new Date(), -7),
+    to: new Date(),
+  });
+  const [tempDateRange, setTempDateRange] = useState<DateRange>({
+    from: addDays(new Date(), -7),
+    to: new Date(),
+  });
+
+  const fetchHistories = useCallback(async () => {
+    if (!isOpen || !ruleId) return;
+
+    setIsLoading(true);
+    setError(null);
+    try {
+      const response = await getHistoriesByRule({
+        rule_id: ruleId,
+        campaign_id: filters.campaign_id,
+        status: filters.status,
+        // execution_type: filters.execution_type,
+        from_date: dateRange.from?.toISOString(),
+        to_date: dateRange.to?.toISOString(),
+        page: filters.page,
+        page_size: filters.page_size,
+        sort_by: filters.sort_by,
+        sort_direction: filters.sort_direction,
+      });
+      setHistories(response.items);
+      setTotalItems(response.metadata.total);
+    } catch (error) {
+      console.error("Error fetching histories:", error);
+      setError("Failed to load rule histories");
+    } finally {
+      setIsLoading(false);
+    }
+  }, [ruleId, filters, dateRange, isOpen, getHistoriesByRule]);
+
+  useEffect(() => {
+    if (isOpen) {
+      fetchHistories();
+    }
+  }, [isOpen]);
+
+  useEffect(() => {
+    if (filters.page !== 1) {
+      fetchHistories();
+    }
+  }, [filters.page]);
+
+  const handleSearch = () => {
+    setFilters(tempFilters);
+    setDateRange(tempDateRange);
+    setFilters(prev => ({ ...prev, page: 1 }));
+    fetchHistories();
+  };
+
+  const handleClearFilters = () => {
+    setTempFilters(defaultFilters);
+    setTempDateRange({
+      from: addDays(new Date(), -7),
+      to: new Date(),
+    });
+  };
+
+  const formatExecutionStatus = (status: string) => {
+    const statusMap: Record<string, { label: string; className: string }> = {
+      SUCCESS: { label: "Success", className: "text-green-600" },
+      FAILED: { label: "Failed", className: "text-red-600" },
+      PENDING: { label: "Pending", className: "text-yellow-600" },
+      IN_PROGRESS: { label: "In Progress", className: "text-blue-600" }
+    };
+
+    const statusInfo = statusMap[status] || { label: status, className: "text-gray-600" };
+    return <span className={statusInfo.className}>{statusInfo.label}</span>;
+  };
+
+  const totalPages = Math.ceil(totalItems / filters.page_size);
+
+  return (
+    <Sheet open={isOpen} onOpenChange={onClose}>
+      <SheetContent
+        side="bottom"
+        className="h-screen w-screen p-0 gap-0 max-h-screen"
+        style={{ height: '100vh' }}
+      >
+        <div className="h-full flex flex-col">
+          <div className="border-b bg-card">
+            <div className="flex justify-between items-center px-8 py-6">
+              <SheetTitle className="text-xl font-bold">Rule Execution History - {ruleName}</SheetTitle>
+            </div>
+          </div>
+
+          <div className="flex-1 flex overflow-hidden">
+            {/* Left Panel - Filters */}
+            <div className="w-[300px] border-r overflow-y-auto bg-card">
+              <Card className="border-0 rounded-none">
+                <CardContent className="p-6 space-y-6">
+                  <div className="space-y-2">
+                    <Label>Campaign ID</Label>
+                    <Input
+                      placeholder="Filter by campaign ID..."
+                      value={tempFilters.campaign_id}
+                      onChange={(e) => setTempFilters(prev => ({ ...prev, campaign_id: e.target.value }))}
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label>Status</Label>
+                    <Input
+                      placeholder="Filter by status..."
+                      value={tempFilters.status}
+                      onChange={(e) => setTempFilters(prev => ({ ...prev, status: e.target.value }))}
+                    />
+                  </div>
+
+                  {/* <div className="space-y-2">
+                    <Label>Execution Type</Label>
+                    <Input
+                      placeholder="Filter by execution type..."
+                      value={tempFilters.execution_type}
+                      onChange={(e) => setTempFilters(prev => ({ ...prev, execution_type: e.target.value }))}
+                    />
+                  </div> */}
+
+                  <div className="space-y-2">
+                    <Label>Date Range</Label>
+                    <DatePickerWithRange
+                      dateDefault={tempDateRange}
+                      handleDate={(date) => setTempDateRange(date || { from: undefined, to: undefined })}
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label>Items per page</Label>
+                    <Select
+                      value={tempFilters.page_size.toString()}
+                      onValueChange={(value) => setTempFilters(prev => ({ ...prev, page_size: Number(value) }))}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select page size" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="10">10</SelectItem>
+                        <SelectItem value="20">20</SelectItem>
+                        <SelectItem value="50">50</SelectItem>
+                        <SelectItem value="100">100</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label>Sort By</Label>
+                    <Select
+                      value={tempFilters.sort_by}
+                      onValueChange={(value) => setTempFilters(prev => ({ ...prev, sort_by: value }))}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select field to sort" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {SORT_OPTIONS.map((option) => (
+                          <SelectItem key={option.value} value={option.value}>
+                            {option.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label>Sort Direction</Label>
+                    <Select
+                      value={tempFilters.sort_direction}
+                      onValueChange={(value: "asc" | "desc") => setTempFilters(prev => ({ ...prev, sort_direction: value }))}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select sort direction" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="asc">Ascending</SelectItem>
+                        <SelectItem value="desc">Descending</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="flex flex-col gap-2">
+                    <Button
+                      variant="outline"
+                      onClick={handleClearFilters}
+                    >
+                      Clear Filters
+                    </Button>
+                    <Button
+                      variant="default"
+                      onClick={handleSearch}
+                    >
+                      Search
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+
+            {/* Right Panel - Table */}
+            <div className="flex-1 overflow-auto p-6">
+              {error && (
+                <div className="mb-4 p-4 text-red-500 bg-red-50 rounded-md">
+                  {error}
+                </div>
+              )}
+
+              <div className="rounded-md border">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Trigger Time</TableHead>
+                      <TableHead>Campaign</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead>Execution Type</TableHead>
+                      <TableHead>Details</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {isLoading ? (
+                      <TableRow>
+                        <TableCell colSpan={5} className="text-center py-8">
+                          Loading...
+                        </TableCell>
+                      </TableRow>
+                    ) : histories.length === 0 ? (
+                      <TableRow>
+                        <TableCell colSpan={5} className="text-center py-8">
+                          No execution history found
+                        </TableCell>
+                      </TableRow>
+                    ) : (
+                      histories.map((history, index) => (
+                        <TableRow key={index}>
+                          <TableCell>{new Date(history.triggered_at).toLocaleString()}</TableCell>
+                          <TableCell>{history.campaign_id}</TableCell>
+                          <TableCell>{formatExecutionStatus(history.status)}</TableCell>
+                          <TableCell>{history.execution_type}</TableCell>
+                          <TableCell>
+                            <pre className="whitespace-pre-wrap text-sm max-h-32 overflow-auto">
+                              {JSON.stringify(history.changes, null, 2)}
+                            </pre>
+                          </TableCell>
+                        </TableRow>
+                      ))
+                    )}
+                  </TableBody>
+                </Table>
+              </div>
+
+              {totalPages > 1 && (
+                <div className="mt-4 flex justify-center">
+                  <div className="flex items-center gap-2">
+                    <Button
+                      variant="outline"
+                      onClick={() => setFilters(prev => ({ ...prev, page: prev.page - 1 }))}
+                      disabled={filters.page === 1}
+                    >
+                      Previous
+                    </Button>
+                    <span className="mx-2">
+                      Page {filters.page} of {totalPages}
+                    </span>
+                    <Button
+                      variant="outline"
+                      onClick={() => setFilters(prev => ({ ...prev, page: prev.page + 1 }))}
+                      disabled={filters.page === totalPages}
+                    >
+                      Next
+                    </Button>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </SheetContent>
+    </Sheet>
+  );
+}
+
+
+

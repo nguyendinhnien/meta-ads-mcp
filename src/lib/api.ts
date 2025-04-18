@@ -103,33 +103,48 @@ export async function getGeneralDataApi() {
   }
 }
 
-export async function getListCampaignsByIdApi({
+export async function getListCampaignsApi({
   workspaceCode,
   adAccountId,
+  gameId,
+  country,
   page,
   search,
   from,
   to,
   limit,
+  ids,
+  budgetStrategy,
+  platform,
 }: {
   workspaceCode: string;
   adAccountId: string;
+  country?: string;
+  gameId?: string;
   page?: number;
   search?: string;
   from?: string;
   to?: string;
   limit?: number;
+  ids?: string[];
+  budgetStrategy?: string;
+  platform?: string;
 }) {
   const url = generateBaseApiUrl() + `/v1/campaigns/`;
 
   const fields = {
     ad_account_id: adAccountId,
     workspace_code: workspaceCode,
+    game_id: gameId,
+    country,
     page,
     search,
     from,
     to,
     limit,
+    ids,
+    budget_strategy: budgetStrategy,
+    platform,
   };
   const query = qs.stringify(fields);
 
@@ -144,7 +159,67 @@ export async function getListCampaignsByIdApi({
 
     return data;
   } catch (error) {
-    console.error("getListCampaignsByIdApi Error:", error);
+    console.error("getListCampaignsApi Error:", error);
+    throw error;
+  }
+}
+export async function getOverviewCampaignsApi({
+  workspaceCode,
+  adAccountId,
+  gameId,
+  country,
+  page,
+  search,
+  from,
+  to,
+  limit,
+  ids,
+  budgetStrategy,
+  platform,
+}: {
+  workspaceCode: string;
+  adAccountId: string;
+  country?: string;
+  gameId?: string;
+  page?: number;
+  search?: string;
+  from?: string;
+  to?: string;
+  limit?: number;
+  ids?: string[];
+  budgetStrategy?: string;
+  platform?: string;
+}) {
+  const url = generateBaseApiUrl() + `/v1/campaigns/overview/`;
+
+  const fields = {
+    ad_account_id: adAccountId,
+    workspace_code: workspaceCode,
+    game_id: gameId,
+    country,
+    page,
+    search,
+    from,
+    to,
+    limit,
+    ids,
+    budget_strategy: budgetStrategy,
+    platform,
+  };
+  const query = qs.stringify(fields);
+
+  try {
+    const response = await axiosInstance.get(`${url}?${query}`, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("getOverviewCampaignsApi Error:", error);
     throw error;
   }
 }
@@ -169,7 +244,7 @@ export async function getListTagsByIdApi({ workspaceCode }: { workspaceCode: str
 
     return data;
   } catch (error) {
-    console.error("getListCampaignsByIdApi Error:", error);
+    console.error("getListTagsByIdApi Error:", error);
     throw error;
   }
 }
@@ -194,7 +269,7 @@ export async function getUsersApi(params: any) {
 
     return data;
   } catch (error) {
-    console.error("getListCampaignsByIdApi Error:", error);
+    console.error("getUsersApi Error:", error);
     throw error;
   }
 }
@@ -215,7 +290,7 @@ export async function createUserApi({ payload }: { payload: any }) {
 
     return data;
   } catch (error) {
-    console.error("signInApi Error:", error);
+    console.error("createUserApi Error:", error);
     throw error;
   }
 }
@@ -235,7 +310,7 @@ export async function updateUserApi({ payload }: { payload: any }) {
 
     return data;
   } catch (error) {
-    console.error("signInApi Error:", error);
+    console.error("updateUserApi Error:", error);
     throw error;
   }
 }
@@ -248,6 +323,7 @@ export async function getListQueueByIdApi({
   from,
   to,
   status,
+  group,
 }: {
   workspaceCode: string;
   adAccountId?: string;
@@ -256,6 +332,7 @@ export async function getListQueueByIdApi({
   from?: string;
   to?: string;
   status?: string;
+  group: number;
 }) {
   const url = generateBaseApiUrl() + `/v1/queue/facebook/`;
 
@@ -267,6 +344,7 @@ export async function getListQueueByIdApi({
     from,
     to,
     status,
+    group,
   };
   const query = qs.stringify(fields);
 
@@ -281,7 +359,7 @@ export async function getListQueueByIdApi({
 
     return data;
   } catch (error) {
-    console.error("getListCampaignsByIdApi Error:", error);
+    console.error("getListQueueByIdApi Error:", error);
     throw error;
   }
 }
@@ -365,7 +443,7 @@ export async function getListWorkspacesApi({
 
     return data;
   } catch (error) {
-    console.error("getListAssetsApi Error:", error);
+    console.error("getListWorkspacesApi Error:", error);
     throw error;
   }
 }
@@ -388,8 +466,9 @@ export async function getStatsFacebookQueueByIdApi({ workspaceCode }: { workspac
 
     return data;
   } catch (error) {
-    console.error("getListCampaignsByIdApi Error:", error);
-    throw error;
+    console.error("getStatsFacebookQueueByIdApi Error:", error);
+    return [];
+    // throw error;
   }
 }
 export async function getFbListAdsetsApi({
@@ -449,7 +528,7 @@ export async function getFbListAdsApi({
 
     return data;
   } catch (error) {
-    console.error("getListCampaignsByIdApi Error:", error);
+    console.error("getFbListAdsApi Error:", error);
     throw error;
   }
 }
@@ -476,7 +555,7 @@ export async function getFbAudiencesApi({
 
     return data;
   } catch (error) {
-    console.error("getListCampaignsByIdApi Error:", error);
+    console.error("getFbAudiencesApi Error:", error);
     throw error;
   }
 }
@@ -505,7 +584,7 @@ export async function getFbSavedAudiencesApi({
 
     return data;
   } catch (error) {
-    console.error("getListCampaignsByIdApi Error:", error);
+    console.error("getFbSavedAudiencesApi Error:", error);
     throw error;
   }
 }
@@ -535,7 +614,7 @@ export async function getFbCampaignApi({
 
     return data;
   } catch (error) {
-    console.error("getListCampaignsByIdApi Error:", error);
+    console.error("getFbCampaignApi Error:", error);
     throw error;
   }
 }
@@ -556,7 +635,7 @@ export async function getCampaignByCampaignIdApi({ campaignCode }: { campaignCod
 
     return data;
   } catch (error) {
-    console.error("getListCampaignsByIdApi Error:", error);
+    console.error("getCampaignByCampaignIdApi Error:", error);
     throw error;
   }
 }
@@ -572,6 +651,7 @@ export async function doSyncCampaignApi({
   const fields = {
     ad_id: adAccountId,
     workspace_code: workspaceCode,
+    full: 1,
   };
 
   try {
@@ -584,7 +664,7 @@ export async function doSyncCampaignApi({
 
     return data;
   } catch (error) {
-    console.error("signInApi Error:", error);
+    console.error("doSyncCampaignApi Error:", error);
     throw error;
   }
 }
@@ -611,7 +691,7 @@ export async function createAssetApi({
 
     return data;
   } catch (error) {
-    console.error("signInApi Error:", error);
+    console.error("createAssetApi Error:", error);
     throw error;
   }
 }
@@ -628,7 +708,7 @@ export async function linkTagApi(payload: any) {
 
     return data;
   } catch (error) {
-    console.error("signInApi Error:", error);
+    console.error("linkTagApi Error:", error);
     throw error;
   }
 }
@@ -645,7 +725,7 @@ export async function unLinkTagApi(payload: any) {
 
     return data;
   } catch (error) {
-    console.error("signInApi Error:", error);
+    console.error("unLinkTagApi Error:", error);
     throw error;
   }
 }
@@ -672,7 +752,7 @@ export async function updateAssetApi({
 
     return data;
   } catch (error) {
-    console.error("signInApi Error:", error);
+    console.error("updateAssetApi Error:", error);
     throw error;
   }
 }
@@ -709,7 +789,7 @@ export async function createWorkspaceApi({ payload }: { payload: any }) {
 
     return data;
   } catch (error) {
-    console.error("signInApi Error:", error);
+    console.error("createWorkspaceApi Error:", error);
     throw error;
   }
 }
@@ -729,7 +809,7 @@ export async function updateWorkspaceApi({ payload }: { payload: any }) {
 
     return data;
   } catch (error) {
-    console.error("signInApi Error:", error);
+    console.error("updateWorkspaceApi Error:", error);
     throw error;
   }
 }
@@ -749,7 +829,7 @@ export async function assignUserWorkspaceApi({ payload }: { payload: any }) {
 
     return data;
   } catch (error) {
-    console.error("signInApi Error:", error);
+    console.error("assignUserWorkspaceApi Error:", error);
     throw error;
   }
 }
@@ -768,7 +848,7 @@ export async function deleteWorkspaceApi({ workspace }: { workspace: any }) {
 
     return data;
   } catch (error) {
-    console.error("deletePageApi Error:", error);
+    console.error("deleteWorkspaceApi Error:", error);
     throw error;
   }
 }
@@ -805,7 +885,43 @@ export async function doCreateQueueFacebookApi({
 
     return data;
   } catch (error) {
-    console.error("signInApi Error:", error);
+    console.error("doCreateQueueFacebookApi Error:", error);
+    throw error;
+  }
+}
+export async function doCreateQueueBulkFacebookApi({
+  workspaceCode,
+  adAccountId,
+  type,
+  action,
+  payload,
+}: {
+  workspaceCode: string;
+  adAccountId: string;
+  type: string;
+  action: string;
+  payload: any;
+}) {
+  const url = generateBaseApiUrl() + "/v1/queue/facebook/bulk/";
+  const fields = {
+    workspace_code: workspaceCode,
+    ad_account_id: adAccountId,
+    type,
+    action,
+    payload,
+  };
+
+  try {
+    const response = await axiosInstance.post(url, fields, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("doCreateQueueBulkFacebookApi Error:", error);
     throw error;
   }
 }
@@ -824,7 +940,7 @@ export async function runFacebookQueueApi() {
 
     return data;
   } catch (error) {
-    console.error("getListCampaignsByIdApi Error:", error);
+    console.error("runFacebookQueueApi Error:", error);
     throw error;
   }
 }
@@ -951,7 +1067,7 @@ export async function getListAppsByIdApi({
 
     return data;
   } catch (error) {
-    console.error("getListCampaignsByIdApi Error:", error);
+    console.error("getListAppsByIdApi Error:", error);
     throw error;
   }
 }

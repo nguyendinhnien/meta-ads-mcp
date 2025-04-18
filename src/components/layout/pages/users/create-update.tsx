@@ -104,8 +104,8 @@ export const CreateUpdateUser = ({
       role: values.role,
       ...(!userSelect
         ? {
-            email: values.email,
-          }
+          email: values.email,
+        }
         : {}),
     };
 

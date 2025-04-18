@@ -165,6 +165,7 @@ export const ListUsers = ({
           <TableHeader>
             <TableRow>
               <TableHead className="w-[70px]"></TableHead>
+              <TableHead className="w-[150px]">Domain</TableHead>
               <TableHead>User</TableHead>
               <TableHead className="w-[150px] text-center"></TableHead>
               <TableHead className="w-[150px] text-center"></TableHead>
@@ -204,6 +205,7 @@ export const ListUsers = ({
                     onCheckedChange={(checked) => handleActive(checked, user.userCode)}
                   />
                 </TableCell>
+                <TableCell className="text-base font-bold">{user.username}</TableCell>
                 <TableCell className="text-base font-bold">{user.fullName}</TableCell>
                 <TableCell className="text-center text-base">
                   <Badge variant={user.permission.admin ? "default" : "secondary"}>

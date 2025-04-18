@@ -1,6 +1,6 @@
 "use client";
 
-import { Settings2, ChevronRightIcon, type LucideIcon } from "lucide-react";
+import { Settings2, ChevronRightIcon, type LucideIcon, Settings2Icon } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 
@@ -35,6 +35,8 @@ export function NavMain() {
     window.location.pathname.includes("/fb/queue") ||
     window.location.pathname.includes("/fb/asset-library") ||
     window.location.pathname.includes("/fb/configuration");
+  const isShowRule =
+    window.location.pathname.includes("/campaign-rules");
 
   return (
     <SidebarGroup>
@@ -54,9 +56,18 @@ export function NavMain() {
                 <SidebarMenuSubItem>
                   <SidebarMenuSubButton asChild>
                     <Link
-                      href={`/fb/campaigns?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
+                      href={`/fb/campaigns/?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
                     >
                       <span>Campaigns</span>
+                    </Link>
+                  </SidebarMenuSubButton>
+                </SidebarMenuSubItem>
+                <SidebarMenuSubItem>
+                  <SidebarMenuSubButton asChild>
+                    <Link
+                      href={`/fb/campaign-creator/?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
+                    >
+                      <span>Campaign Creator</span>
                     </Link>
                   </SidebarMenuSubButton>
                 </SidebarMenuSubItem>
@@ -96,6 +107,74 @@ export function NavMain() {
             </CollapsibleContent>
           </SidebarMenuItem>
         </Collapsible>
+        <Collapsible asChild defaultOpen={isShowRule} disabled={false} className="group/collapsible">
+          <SidebarMenuItem>
+            <CollapsibleTrigger asChild>
+              <SidebarMenuButton tooltip="Campaign Rules">
+                <Settings2Icon />
+                <span>Campaign Rules</span>
+                <ChevronRightIcon className="ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" />
+              </SidebarMenuButton>
+            </CollapsibleTrigger>
+            <CollapsibleContent>
+              <SidebarMenuSub>
+                <SidebarMenuSubItem>
+                  <SidebarMenuSubButton asChild>
+                    <Link
+                      href={`/campaign-rules/overview?adAccountId=${adAccountId}`}
+                    >
+                      <span>Overview</span>
+                    </Link>
+                  </SidebarMenuSubButton>
+                </SidebarMenuSubItem>
+                <SidebarMenuSubItem>
+                  <SidebarMenuSubButton asChild>
+                    <div className="flex items-center justify-between gap-2">
+                      <Link
+                        href={`/campaign-rules/queue-actions?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
+                      >
+                        <span>Queue Actions</span>
+                      </Link>
+                    </div>
+                  </SidebarMenuSubButton>
+                </SidebarMenuSubItem>
+                <SidebarMenuSubItem>
+                  <SidebarMenuSubButton asChild>
+                    <div className="flex items-center justify-between gap-2">
+                      <Link
+                        href={`/campaign-rules/rules?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
+                      >
+                        <span>Rules</span>
+                      </Link>
+                    </div>
+                  </SidebarMenuSubButton>
+                </SidebarMenuSubItem>
+                <SidebarMenuSubItem>
+                  <SidebarMenuSubButton asChild>
+                    <div className="flex items-center justify-between gap-2">
+                      <Link
+                        href={`/campaign-rules/histories?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
+                      >
+                        <span>Histories</span>
+                      </Link>
+                    </div>
+                  </SidebarMenuSubButton>
+                </SidebarMenuSubItem>
+                {process.env.NEXT_PUBLIC_ENVIRONMENT !== "production" && (
+                  <SidebarMenuSubItem>
+                    <SidebarMenuSubButton asChild>
+                      <Link
+                        href={`/campaign-rules/fake?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
+                      >
+                        <span>Fake</span>
+                      </Link>
+                    </SidebarMenuSubButton>
+                  </SidebarMenuSubItem>
+                )}
+              </SidebarMenuSub>
+            </CollapsibleContent>
+          </SidebarMenuItem>
+        </Collapsible>
         <Collapsible asChild defaultOpen={false} disabled={true} className="group/collapsible">
           <SidebarMenuItem>
             <SidebarMenuButton asChild tooltip="Google Ad">
@@ -121,6 +200,7 @@ export function NavMain() {
                     </Link>
                   </SidebarMenuSubButton>
                 </SidebarMenuSubItem>
+
                 <SidebarMenuSubItem>
                   <SidebarMenuSubButton asChild>
                     <Link href="/google/queue">

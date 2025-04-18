@@ -7,25 +7,46 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { cn, collectLog, formatNumberWithThousandSeparator } from "@/lib/utils";
+import { collectLog, formatNumberWithThousandSeparator, formatCurrency, formatDateTime } from "@/lib/utils";
+import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { useKeys } from "@/providers/keys-provider";
 import { useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
+import { Status, Budget } from "./components";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuTrigger
+} from "@/components/ui/dropdown-menu"
 
 import {
-  Pagination,
-  PaginationContent,
-  PaginationItem,
-  PaginationNext,
-  PaginationPrevious,
-} from "@/components/ui/pagination";
-import { EditIcon, CopyIcon, ExternalLinkIcon } from "lucide-react";
+  EditIcon,
+  CopyIcon,
+  ExternalLinkIcon,
+  ChevronsLeftIcon,
+  ChevronLeftIcon,
+  ChevronsRightIcon,
+  ChevronRightIcon,
+  ChevronDownIcon,
+} from "lucide-react";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
 import { useRouter } from "next/navigation"; // For Client
 
 import { useApiCampaign } from "@/lib/hooks/use-api-campaign";
 import { CampaignConfig, TagConfig } from "@/lib/types";
 import { useApiTag } from "@/lib/hooks/use-api-tag";
+import { ActionBar } from "./action-bar";
 
 export const ListCampaigns = () => {
   const { keys } = useKeys();
@@ -43,15 +64,50 @@ export const ListCampaigns = () => {
 
   const workspaceCode = params.get("workspaceCode") ?? "";
   const adAccountId = params.get("adAccountId") ?? "";
+  const gameId = params.get("gameId") ?? "";
+  const country = params.get("country") ?? "";
   const page = parseInt(params.get("page") ?? "1");
   const search = params.get("search") ?? "";
   const from = params.get("from") ?? "";
   const to = params.get("to") ?? "";
+  const visible = params.get("visible") ?? "";
+
+  const defaultColumns = ["status", "dailyBudget", "install"];
+  const selectedColumns = visible !== "" ? visible.split(",").filter((col) => col !== "") : defaultColumns;
+
+  const limit = parseInt(params.get("limit") ?? "10");
   const userInfo = keys.userInfo;
 
   const [tags, setTags] = useState<TagConfig[]>([]);
   const [campaigns, setCampaigns] = useState<CampaignConfig[]>([]);
+  const [campaignIds, setCampaignIds] = useState<string[]>([]);
   const [totalPages, setTotalPages] = useState<number>(0);
+  const [totalRecords, setTotalRecords] = useState<number>(0);
+
+
+  const [selectedCampaignIds, setSelectedCampaignIds] = useState<string[]>([]);
+  // const [totalChecked, setTotalChecked] = useState<number>(0);
+  const handleCheckboxChange = (campaignPlatformId: string, checked: boolean) => {
+    if (campaignPlatformId == "all") {
+      // Select all
+      if (checked) {
+        // setSelectedCampaignIds(campaigns.map((campaign) => campaign.campaignPlatformId));
+        setSelectedCampaignIds(campaignIds);
+        // setTotalChecked(totalRecords);
+      } else {
+        setSelectedCampaignIds([]);
+        // setTotalChecked(0);
+      }
+    } else {
+      if (checked) {
+        setSelectedCampaignIds((prev) => [...prev, campaignPlatformId]);
+        // setTotalChecked((prev) => prev + 1);
+      } else {
+        setSelectedCampaignIds((prev) => prev.filter((code) => code !== campaignPlatformId));
+        // setTotalChecked((prev) => prev - 1);
+      }
+    }
+  };
 
   // const [items, setItems] = useState([1, 2, 3]);
 
@@ -75,32 +131,50 @@ export const ListCampaigns = () => {
     );
   };
 
+
+  // Store getListCampaigns in a ref to prevent it from causing infinite loops
+  const getListCampaignsRef = useRef(getListCampaigns);
+  const getListTagsRef = useRef(getListTags);
+
+  // Update the ref when getListCampaigns changes
+  useEffect(() => {
+    getListCampaignsRef.current = getListCampaigns;
+    getListTagsRef.current = getListTags;
+  }, [getListCampaigns, getListTags]);
+
   useEffect(() => {
     if (!userInfo || !adAccountId || !workspaceCode) return;
 
     const fetchCampaigns = async () => {
-      const responseData = await getListCampaigns({
+      const responseData = await getListCampaignsRef.current({
         workspaceCode,
         adAccountId,
+        gameId,
         page,
+        limit,
         search,
+        country,
         from,
         to,
       });
       const campaigns = responseData?.campaigns ?? [];
+      const ids = responseData?.ids ?? [];
       const totalPages = responseData?.totalPages ?? 0;
+      const totalRecords = responseData?.totalRecords ?? 0;
 
       // sort with active
       /* campaigns.sort((a: CampaignConfig, b: CampaignConfig) =>
         a.isActive === b.isActive ? 0 : a.isActive ? -1 : 1
       ); */
       setCampaigns(campaigns.filter((campaign: CampaignConfig) => campaign.isActive));
+      setCampaignIds(ids);
       setTotalPages(totalPages);
+      setTotalRecords(totalRecords);
     };
     fetchCampaigns();
 
     const fetchTags = async () => {
-      const responseData = await getListTags({ workspaceCode });
+      const responseData = await getListTagsRef.current({ workspaceCode });
       const tags = responseData?.tags ?? [];
 
       setTags(tags);
@@ -113,136 +187,288 @@ export const ListCampaigns = () => {
       log_action: "LIST_CAMPAIGN",
       adAccountId,
     });
-  }, [adAccountId, page, search, from, to, workspaceCode]);
+  }, [adAccountId, country, gameId, page, search, from, to, workspaceCode, limit, userInfo]);
 
-  const handlePage = (e: any, type: string) => {
+
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    url.searchParams.set("page", page.toString());
+    url.searchParams.set("search", search);
+    url.searchParams.set("from", from);
+    url.searchParams.set("to", to);
+    url.searchParams.set("country", country);
+    url.searchParams.set("gameId", gameId);
+    url.searchParams.set("workspaceCode", workspaceCode);
+    url.searchParams.set("adAccountId", adAccountId);
+    url.searchParams.set("visible", selectedColumns.join(","));
+    url.searchParams.set("limit", limit.toString());
+    window.history.pushState({}, "", url.toString());
+  }, [adAccountId, country, gameId, page, search, from, to, workspaceCode, limit, userInfo, selectedColumns]);
+
+  const handlePage = (e: any, newPage: number) => {
     e.preventDefault();
-    let newPage = page;
-    if (type == "next") {
-      newPage = newPage + 1;
-    } else {
-      newPage = newPage - 1;
-    }
+
     const url = new URL(window.location.href);
     url.searchParams.set("page", newPage.toString());
     window.history.pushState({}, "", url.toString());
   };
 
+  const handleLimit = (limit: number) => {
+    const url = new URL(window.location.href);
+    url.searchParams.set("page", "1");
+    url.searchParams.set("limit", limit.toString());
+    window.history.pushState({}, "", url.toString());
+  };
+
+  /* const handleUpdateBulkEdit = (action: string, data: any) => {
+
+    console.log("action", action);
+
+    console.log("selectedCampaignIds", selectedCampaignIds);
+
+    if (action == 'status') {
+      console.log("data", data);
+      // Update Queue turn on/off campaign
+
+      // Close confirm
+      setShowConfirmTurn("");
+    }
+  }; */
+
   return (
-    <div className="bg-muted/30 mx-4 mb-4 flex min-h-[100vh] flex-1 flex-row gap-4 rounded-xl md:min-h-min">
-      <div className="light:bg-white relative w-full rounded-xl p-4 shadow-md">
-        {/* Make overlay loading */}
-        {/* <div className="absolute top-0 left-0 z-50 w-full h-full bg-white bg-opacity-90">
+    <>
+      <ActionBar
+        defaultColumns={defaultColumns}
+        totalRecords={totalRecords}
+        // handleUpdateBulkEdit={handleUpdateBulkEdit}
+        // openBulkSection={openBulkSection}
+        // setOpenBulkSection={setOpenBulkSection}
+        // showConfirmTurn={showConfirmTurn}
+        // setShowConfirmTurn={setShowConfirmTurn}
+        selectedCampaignIds={selectedCampaignIds}
+      />
+      <div className="bg-muted/30 mx-4 mb-4 flex min-h-[100vh] flex-1 flex-row gap-4 rounded-xl md:min-h-min">
+        <div className="light:bg-white relative w-full rounded-xl p-3 shadow-md">
+          {/* Make overlay loading */}
+          {/* <div className="absolute top-0 left-0 z-50 w-full h-full bg-white bg-opacity-90">
           <div className="p-10 text-center ">Loading...</div>
         </div> */}
+          <ScrollArea className="w-full rounded-md border pb-2">
+            <Table className="table-fixedx">
+              <TableHeader>
+                <TableRow>
+                  <TableHead>
+                    <div className="w-[40px] text-center">
+                      <Checkbox
+                        aria-label="Select All"
+                        checked={selectedCampaignIds.length == totalRecords && totalRecords > 0}
+                        onCheckedChange={(checked) => handleCheckboxChange("all", Boolean(checked))}
+                      /></div>
+                  </TableHead>
+                  <TableHead>
+                    <div className="w-[400px]">
+                      {totalRecords > 1 ? `Campaigns (${totalRecords})` : "Campaign"}</div>
+                  </TableHead>
+                  <TableHead></TableHead>
+                  <TableHead><div className="flex flex-nowrap"><a href="#">Updated</a> <ChevronDownIcon /></div></TableHead>
+                  {selectedColumns.includes("status") && <TableHead>Status</TableHead>}
+                  {selectedColumns.includes("dailyBudget") && <TableHead className="py-1">Daily Budget</TableHead>}
+                  {/* <TableHead>Daily Budget</TableHead> */}
+                  {selectedColumns.includes("install") && <TableHead><div className="flex flex-nowrap"><a href="#">Install</a> {/* <ChevronDownIcon /> */}</div></TableHead>}
+                  <TableHead>CPI</TableHead>
+                  <TableHead>Spend</TableHead>
+                  <TableHead>Reach</TableHead>
+                  <TableHead>Impression</TableHead>
+                  <TableHead>Click</TableHead>
+                  <TableHead>CPM</TableHead>
+                  <TableHead>CTR</TableHead>
+                  <TableHead>CTI</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {isErrorCampaign && (
+                  <TableRow>
+                    <TableCell colSpan={15} className="p-10 text-center">
+                      Error fetching data
+                    </TableCell>
+                  </TableRow>
+                )}
+                {isLoadingCampaign && campaigns.length == 0 && (
+                  <TableRow>
+                    <TableCell colSpan={15} className="p-10 py-30 text-center">
+                      Loading...
+                    </TableCell>
+                  </TableRow>
+                )}
 
-        <Table>
-          <TableHeader>
-            <TableRow>
-              {/* <TableHead>
-                <Checkbox aria-label="Select All" />
-              </TableHead> */}
-              <TableHead>Campaign</TableHead>
-              <TableHead>Action</TableHead>
-              <TableHead>Status</TableHead>
-              {/* <TableHead>Budget Remain</TableHead> */}
-              <TableHead>Reach</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {isErrorCampaign && (
-              <TableRow>
-                <TableCell colSpan={4} className="p-10 text-center">
-                  Error fetching data
-                </TableCell>
-              </TableRow>
-            )}
-            {isLoadingCampaign && campaigns.length == 0 && (
-              <TableRow>
-                <TableCell colSpan={4} className="p-10 py-30 text-center">
-                  Loading...
-                </TableCell>
-              </TableRow>
-            )}
+                {!isLoadingCampaign && campaigns.length == 0 && (
+                  <TableRow>
+                    <TableCell colSpan={15} className="p-10 text-center">
+                      No data found
+                    </TableCell>
+                  </TableRow>
+                )}
 
-            {!isLoadingCampaign && campaigns.length == 0 && (
-              <TableRow>
-                <TableCell colSpan={4} className="p-10 text-center">
-                  No data found
-                </TableCell>
-              </TableRow>
-            )}
+                {campaigns.map((campaign, index) => (
+                  <TableRow key={index}>
+                    <TableCell>
+                      <div className="w-[40px] text-center">
+                        <Checkbox
+                          checked={selectedCampaignIds.includes(campaign.campaignPlatformId)}
+                          onCheckedChange={(checked) =>
+                            handleCheckboxChange(campaign.campaignPlatformId, Boolean(checked))
+                          }
+                        /></div>
+                    </TableCell>
+                    <TableCell className="text-blue-700 text-base cursor-pointer" onClick={() => handleEdit(campaign.campaignCode)}>
 
-            {campaigns.map((campaign, index) => (
-              <TableRow key={index}>
-                {/* <TableCell>
-                  <Checkbox aria-label={`Select ${campaign.campaign}`} />
-                </TableCell> */}
-                <TableCell className="text-base font-bold">{campaign.campaignName}</TableCell>
-                <TableCell>
-                  <div className="flex space-x-2">
-                    {campaign.campaignPlatformId && (
-                      <Button
-                        onClick={() => handleEdit(campaign.campaignCode)}
-                        variant="outline"
-                        size="sm"
-                      >
-                        <EditIcon />
-                      </Button>
-                    )}
-                    {campaign.campaignPlatformId && (
-                      <Button
-                        onClick={() => handleClone(campaign.campaignCode)}
-                        variant="outline"
-                        size="sm"
-                      >
-                        <CopyIcon />
-                      </Button>
-                    )}
+                      {campaign.campaignName}
+                    </TableCell>
+                    <TableCell>
 
-                    {campaign.campaignPlatformId && (
-                      <Button
-                        onClick={() => handleViewFacebook(campaign.campaignPlatformId)}
-                        variant="outline"
-                        size="sm"
-                      >
-                        <ExternalLinkIcon />
-                      </Button>
-                    )}
-                  </div>
-                </TableCell>
-                <TableCell>{campaign.status}</TableCell>
-                {/* <TableCell>{campaign.delivery}</TableCell>
-                <TableCell>{campaign.bidStrategy}</TableCell> */}
-                {/* <TableCell>{formatCurrency(campaign.budgetRemain)}</TableCell> */}
-                <TableCell>{formatNumberWithThousandSeparator(campaign.reach)}</TableCell>
-              </TableRow>
-            ))}
-            <TableRow>
-              <TableCell colSpan={4}>
-                <Pagination>
-                  <PaginationContent>
-                    <PaginationItem>
-                      <PaginationPrevious
-                        className={cn(page == 1 && "disabled")}
-                        href="#"
-                        onClick={(e) => handlePage(e, "prev")}
-                      />
-                    </PaginationItem>
-                    <PaginationItem>
-                      <PaginationNext
-                        className={cn(totalPages <= page && "disabled")}
-                        href="#"
-                        onClick={(e) => handlePage(e, "next")}
-                      />
-                    </PaginationItem>
-                  </PaginationContent>
-                </Pagination>
-              </TableCell>
-            </TableRow>
-          </TableBody>
-        </Table>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant={"outline"}>
+                            Action <ChevronDownIcon />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent className="w-56">
+                          <DropdownMenuGroup>
+                            <DropdownMenuItem onClick={() => handleEdit(campaign.campaignCode)}>
+                              <EditIcon />
+                              <span>Edit</span>
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => handleClone(campaign.campaignCode)}>
+                              <CopyIcon />
+                              <span>Duplicate</span>
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => handleViewFacebook(campaign.campaignPlatformId)} >
+                              <ExternalLinkIcon />
+                              <span>View on FB</span>
+                            </DropdownMenuItem>
+                          </DropdownMenuGroup>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+
+                      {false && <div className="flex space-x-2">
+                        {campaign.campaignPlatformId && (
+                          <Button
+                            onClick={() => handleEdit(campaign.campaignCode)}
+                            variant="outline"
+                            size="sm"
+                          >
+                            <EditIcon />
+                          </Button>
+                        )}
+                        {campaign.campaignPlatformId && (
+                          <Button
+                            onClick={() => handleClone(campaign.campaignCode)}
+                            variant="outline"
+                            size="sm"
+                          >
+                            <CopyIcon />
+                          </Button>
+                        )}
+
+                        {campaign.campaignPlatformId && (
+                          <Button
+                            onClick={() => handleViewFacebook(campaign.campaignPlatformId)}
+                            variant="outline"
+                            size="sm"
+                          >
+                            <ExternalLinkIcon />
+                          </Button>
+                        )}
+                      </div>}
+                    </TableCell>
+                    <TableCell>{formatDateTime(campaign.updatedTime)}</TableCell>
+                    {selectedColumns.includes("status") && <TableCell><Status status={campaign.status}></Status></TableCell>}
+                    {selectedColumns.includes("dailyBudget") && <TableCell>{campaign.dailyBudget > 0 ? "Campaign" : "Adset"} {campaign.dailyBudget > 0 && <Budget budget={formatCurrency(campaign.dailyBudget)} />}</TableCell>}
+                    {selectedColumns.includes("install") && <TableCell>{campaign.insights.MobileAppInstall ?? 0}</TableCell>}
+                    <TableCell>{campaign.insights.Cpc ?? 0}</TableCell>
+                    <TableCell>{campaign.insights.Spend > 0 && formatCurrency(campaign.insights.Spend)}</TableCell>
+                    <TableCell>{formatNumberWithThousandSeparator(campaign.insights.Reach)}</TableCell>
+                    <TableCell>{formatNumberWithThousandSeparator(campaign.insights.Impressions)}</TableCell>
+                    <TableCell>{formatNumberWithThousandSeparator(campaign.insights.OutboundClick)}</TableCell>
+                    <TableCell>{formatNumberWithThousandSeparator(campaign.insights.Cpm)}</TableCell>
+                    <TableCell>{formatNumberWithThousandSeparator(campaign.insights.Ctr)}</TableCell>
+                    <TableCell>?</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+            <ScrollBar orientation="horizontal" />
+          </ScrollArea>
+          <div className="flex justify-end mt-2">
+            <div className="items-between flex w-full gap-8 lg:w-fit">
+              <div className="hidden items-center gap-2 lg:flex">
+                <Label htmlFor="rows-per-page" className="text-sm font-medium">
+                  Rows per page
+                </Label>
+                <Select
+                  value={limit.toString()}
+                  onValueChange={(value) => handleLimit(Number(value))}
+                >
+                  <SelectTrigger className="w-20" id="rows-per-page">
+                    <SelectValue placeholder={10} />
+                  </SelectTrigger>
+                  <SelectContent side="top">
+                    {[10, 20, 30, 40, 50].map((pageSize) => (
+                      <SelectItem key={pageSize} value={`${pageSize}`}>
+                        {pageSize}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="flex w-fit items-center justify-center text-sm font-medium">
+                Page {page} of {totalPages}
+              </div>
+              <div className="ml-auto flex items-center gap-2 lg:ml-0">
+                <Button
+                  variant="outline"
+                  className="hidden h-8 w-8 p-0 lg:flex"
+                  onClick={(e) => handlePage(e, 1)}
+                  disabled={page == 1}
+                >
+                  <span className="sr-only">Go to first page</span>
+                  <ChevronsLeftIcon />
+                </Button>
+                <Button
+                  variant="outline"
+                  className="size-8"
+                  size="icon"
+                  onClick={(e) => handlePage(e, page - 1)}
+                  disabled={page == 1}
+                >
+                  <span className="sr-only">Go to previous page</span>
+                  <ChevronLeftIcon />
+                </Button>
+                <Button
+                  variant="outline"
+                  className="size-8"
+                  size="icon"
+                  onClick={(e) => handlePage(e, page + 1)}
+                  disabled={totalPages == page}
+                >
+                  <span className="sr-only">Go to next page</span>
+                  <ChevronRightIcon />
+                </Button>
+                <Button
+                  variant="outline"
+                  className="hidden size-8 lg:flex"
+                  size="icon"
+                  onClick={(e) => handlePage(e, totalPages)}
+                  disabled={totalPages == page}
+                >
+                  <span className="sr-only">Go to last page</span>
+                  <ChevronsRightIcon />
+                </Button>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
-    </div>
+    </>
   );
 };

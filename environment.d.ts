@@ -4,6 +4,7 @@ declare global {
       NEXT_PUBLIC_IS_WEB: string;
       NEXT_PUBLIC_ENVIRONMENT: string;
       NEXT_PUBLIC_URL: string;
+      NEXT_PUBLIC_URL_OPTIMIZER_API: string;
       NEXT_PUBLIC_URL_API: string;
       NEXT_PUBLIC_MEASUREMENT_ID: string;
       NEXT_PUBLIC_BUSINESS_ID: string;

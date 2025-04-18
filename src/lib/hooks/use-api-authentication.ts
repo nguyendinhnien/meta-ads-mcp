@@ -1,7 +1,7 @@
 // eslint-disable-no-unused-vars
 "use client";
 
-import { formatUser, formatApp, formatPage, formatCountry } from "@/lib/utils";
+import { formatUser, formatApp, formatPage, formatCountry, formatGame } from "@/lib/utils";
 import { useKeys } from "@/providers/keys-provider";
 import { useCookies } from "react-cookie";
 import { useState } from "react";
@@ -88,6 +88,7 @@ export const useApiAuthentication = () => {
             apps: res.apps.map(formatApp) || undefined,
             pages: res.pages.map(formatPage) || undefined,
             countries: res.countries.map(formatCountry) || undefined,
+            games: res.games.map(formatGame) || undefined,
           }));
 
           return formatUser(u);

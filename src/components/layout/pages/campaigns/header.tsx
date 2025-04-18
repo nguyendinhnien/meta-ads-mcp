@@ -10,13 +10,15 @@ import {
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { Separator } from "@/components/ui/separator";
 import { Input } from "@/components/ui/input";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { FilterIcon, CheckIcon, RefreshCcwIcon, Loader2Icon } from "lucide-react";
 import { useApiCampaign } from "@/lib/hooks/use-api-campaign";
 import { Button } from "@/components/ui/button";
 
 import { AccountSelector } from "./account-selector";
+import { CountrySelector } from "./country-selector";
+import { GameSelector } from "./game-selector";
 
 import { DateRange } from "react-day-picker";
 import { addDays, format } from "date-fns";
@@ -45,6 +47,8 @@ export const Header = () => {
 
   const workspaceCode = params.get("workspaceCode") ?? "";
   const adAccountId = params.get("adAccountId") ?? "";
+  const gameId = params.get("gameId") ?? "";
+  const country = params.get("country") ?? "";
   const search = params.get("search") ?? "";
   const defaultFromDate = addDays(new Date(), -90);
   const from_date = params.get("from") ? new Date(params.get("from")!) : defaultFromDate;
@@ -57,6 +61,16 @@ export const Header = () => {
     to: to_date, // today
   });
 
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (date?.from && date?.to) {
+      url.searchParams.set("page", "1");
+      url.searchParams.set("from", format(date.from, "yyyy-MM-dd"));
+      url.searchParams.set("to", format(date.to, "yyyy-MM-dd"));
+    }
+    window.history.pushState({}, "", url.toString());
+  }, [date]);
+
   /* const handleLayoutChange = (layout: string) => {
     const options = keys?.options ?? {};
     setKeys((preKeys) => ({
@@ -65,10 +79,24 @@ export const Header = () => {
     }));
   }; */
 
+  console.log("gameId", gameId);
+
   const handleChangeAdAccount = (adAccountId: string) => {
     // change state address bar
     const url = new URL(window.location.href);
     url.searchParams.set("adAccountId", adAccountId);
+    window.history.pushState({}, "", url.toString());
+  };
+  const handleChangeGame = (gameId: string) => {
+    // change state address bar
+    const url = new URL(window.location.href);
+    url.searchParams.set("gameId", gameId);
+    window.history.pushState({}, "", url.toString());
+  };
+  const handleChangeCountry = (country: string) => {
+    // change state address bar
+    const url = new URL(window.location.href);
+    url.searchParams.set("country", country);
     window.history.pushState({}, "", url.toString());
   };
 
@@ -80,7 +108,7 @@ export const Header = () => {
 
   const handleDate = (date?: DateRange) => {
     setDate(date);
-    const url = new URL(window.location.href);
+    /* const url = new URL(window.location.href);
     if (date?.from && date?.to) {
       url.searchParams.set("page", "1");
       url.searchParams.set("from", format(date.from, "yyyy-MM-dd"));
@@ -89,7 +117,7 @@ export const Header = () => {
       url.searchParams.delete("from");
       url.searchParams.delete("to");
     }
-    window.history.pushState({}, "", url.toString());
+    window.history.pushState({}, "", url.toString()); */
   };
 
   const [searchTimeout, setSearchTimeout] = useState<NodeJS.Timeout>();
@@ -120,6 +148,8 @@ export const Header = () => {
 
   const userInfo = keys.userInfo;
   const workspace = keys.workspace;
+  const games = keys.games;
+  const countries = keys.countries;
   const adAccounts = workspace?.manageAdAccounts;
 
   const defaultAdAccountId = adAccounts?.[0].id ?? "";
@@ -150,10 +180,15 @@ export const Header = () => {
             </Breadcrumb>
           </div>
           <div className="flex items-center gap-2">
+            <AccountSelector
+              adAccounts={adAccounts}
+              handleChangeAdAccount={handleChangeAdAccount}
+              defaultAdAccountId={adAccountId ?? defaultAdAccountId}
+            />
             <Button disabled={isLoading} variant={"outline"} onClick={handleSyncCampaign}>
               {isLoading ? <Loader2Icon className="h-5 w-5 animate-spin" /> : <RefreshCcwIcon />}
             </Button>
-            <Button onClick={handleCreateCampaign}>Create Campaign</Button>
+            {/* <Button onClick={handleCreateCampaign}>Create Campaign</Button> */}
           </div>
         </div>
       </div>
@@ -169,11 +204,12 @@ export const Header = () => {
           </TabsList>
         </Tabs> */}
 
-        <AccountSelector
-          adAccounts={adAccounts}
-          handleChangeAdAccount={handleChangeAdAccount}
-          defaultAdAccountId={adAccountId ?? defaultAdAccountId}
+        <CountrySelector
+          countries={countries}
+          handleChangeCountry={handleChangeCountry}
+          defaultCountry={country}
         />
+        <GameSelector games={games} handleChangeGame={handleChangeGame} defaultGameId={gameId} />
 
         {/* <Select defaultValue={adAccountId ?? defaultAdAccountId} onValueChange={handleChangeAdAccount}>
           <SelectTrigger className="w-[250px] [&>span]:truncate">
@@ -199,7 +235,7 @@ export const Header = () => {
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" disabled>
-              <FilterIcon /> Filter
+              <FilterIcon />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent className="w-56">
