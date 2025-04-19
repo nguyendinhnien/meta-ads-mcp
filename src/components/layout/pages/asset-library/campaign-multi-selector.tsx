@@ -1,0 +1,260 @@
+"use client";
+
+import { useState, useEffect, useRef, useCallback } from "react";
+import { Button } from "@/components/ui/button";
+import { CheckIcon, ChevronDownIcon, SearchIcon, XIcon } from "lucide-react";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { cn } from "@/lib/utils";
+import { useApiCampaign } from "@/lib/hooks/use-api-campaign";
+import { CampaignConfig } from "@/lib/types";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+
+const MAX_CAMPAIGNS = 1000;
+
+interface CampaignMultiSelectProps {
+    workspaceCode: string;
+    adAccountId: string;
+    selectedCampaigns: string[];
+    onSelectionChange: (campaignIds: string[]) => void;
+    placeholder?: string;
+    maxDisplayItems?: number;
+}
+
+export function CampaignMultiSelect({
+    workspaceCode,
+    adAccountId,
+    selectedCampaigns,
+    onSelectionChange,
+    placeholder = "Select campaigns",
+    maxDisplayItems = 3
+}: CampaignMultiSelectProps) {
+    const [isOpen, setIsOpen] = useState(false);
+    const [searchTerm, setSearchTerm] = useState("");
+    const [campaigns, setCampaigns] = useState<CampaignConfig[]>([]);
+    const [loading, setLoading] = useState(false);
+    const dropdownRef = useRef<HTMLDivElement>(null);
+    const { getListCampaigns } = useApiCampaign();
+
+    // Debounce utility function
+    const debounce = useCallback((func: (...args: any[]) => void, delay: number) => {
+        let timer: NodeJS.Timeout;
+        const debouncedFunction = (...args: any[]) => {
+            clearTimeout(timer);
+            timer = setTimeout(() => func(...args), delay);
+        };
+        debouncedFunction.cancel = () => {
+            if (timer) {
+                clearTimeout(timer);
+            }
+        };
+        return debouncedFunction;
+    }, []);
+
+    // Load campaigns
+    useEffect(() => {
+        if (!isOpen || !workspaceCode || !adAccountId) return;
+
+        const fetchCampaigns = async () => {
+            setLoading(true);
+            try {
+                const responseData = await getListCampaigns({
+                    workspaceCode,
+                    adAccountId,
+                    page: 1,
+                    limit: 100, // Adjust this as needed
+                    search: searchTerm,
+                });
+
+                const campaignsList = responseData?.campaigns ?? [];
+                setCampaigns(campaignsList.filter((campaign: CampaignConfig) => campaign.isActive));
+            } catch (error) {
+                console.error("Error fetching campaigns:", error);
+            } finally {
+                setLoading(false);
+            }
+        };
+
+        const debouncedFetchCampaigns = debounce(fetchCampaigns, 300);
+        debouncedFetchCampaigns();
+        return () => debouncedFetchCampaigns.cancel();
+    }, [isOpen, searchTerm, workspaceCode, adAccountId]);
+
+    // Close dropdown when clicking outside
+    useEffect(() => {
+        const handleClickOutside = (event: MouseEvent) => {
+            if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+                setIsOpen(false);
+            }
+        };
+
+        document.addEventListener("mousedown", handleClickOutside);
+        return () => document.removeEventListener("mousedown", handleClickOutside);
+    }, []);
+
+    const toggleCampaign = (campaignId: string) => {
+        if (selectedCampaigns.includes(campaignId)) {
+            onSelectionChange(selectedCampaigns.filter(id => id !== campaignId));
+        } else {
+            if (selectedCampaigns.length >= MAX_CAMPAIGNS) {
+                alert(`You can select up to ${MAX_CAMPAIGNS} campaigns only.`);
+                return;
+            }
+            onSelectionChange([...selectedCampaigns, campaignId]);
+        }
+    };
+
+    const handleSelectAll = () => {
+        if (campaigns.length > MAX_CAMPAIGNS) {
+            alert(`You can select up to ${MAX_CAMPAIGNS} campaigns only.`);
+            return;
+        }
+        onSelectionChange(campaigns.map(campaign => campaign.campaignPlatformId));
+    };
+
+    const handleClearAll = () => {
+        onSelectionChange([]);
+    };
+
+    const handleRemoveCampaign = (campaignId: string, e: React.MouseEvent) => {
+        console.log("Removing campaign:", campaignId);
+        e.stopPropagation();
+        onSelectionChange(selectedCampaigns.filter(id => id !== campaignId));
+    };
+
+    // Find campaign names for selected IDs
+    const getSelectedCampaignNames = () => {
+        const selectedNames: { id: string, name: string }[] = [];
+
+        // First add from currently loaded campaigns
+        campaigns.forEach(campaign => {
+            if (selectedCampaigns.includes(campaign.campaignPlatformId)) {
+                selectedNames.push({
+                    id: campaign.campaignPlatformId,
+                    name: campaign.campaignName
+                });
+            }
+        });
+
+        // For IDs not in current campaign list, show just the ID
+        selectedCampaigns.forEach(id => {
+            if (!selectedNames.some(item => item.id === id)) {
+                selectedNames.push({
+                    id: id,
+                    name: `Campaign ${id.substring(0, 8)}...`
+                });
+            }
+        });
+
+        return selectedNames;
+    };
+
+    const selectedCampaignNames = getSelectedCampaignNames();
+
+    return (
+        <div className="relative w-full" ref={dropdownRef}>
+            {/* Trigger button */}
+            <Button
+                variant="outline"
+                role="combobox"
+                aria-expanded={isOpen}
+                className={cn(
+                    "w-full justify-between",
+                    isOpen && "border-primary"
+                )}
+                onClick={() => setIsOpen(!isOpen)}
+            >
+                <div className="flex flex-wrap items-center gap-1 max-w-[90%] overflow-hidden">
+                    {selectedCampaignNames.length === 0 ? (
+                        <span className="text-muted-foreground">{placeholder}</span>
+                    ) : (
+                        <>
+                            {selectedCampaignNames.slice(0, maxDisplayItems).map((campaign) => (
+                                <Badge
+                                    key={campaign.id}
+                                    variant="secondary"
+                                    className="flex items-center gap-1"
+                                    onClick={(e) => e.stopPropagation()} // Prevent dropdown toggle on badge click
+                                >
+                                    {campaign.name}
+                                    <XIcon
+                                        className="h-3 w-3 cursor-pointer"
+                                        onClick={(e) => {
+                                            e.stopPropagation();
+                                            handleRemoveCampaign(campaign.id, e);
+                                        }}
+                                    />
+                                </Badge>
+                            ))}
+                            {selectedCampaignNames.length > maxDisplayItems && (
+                                <Badge variant="outline">
+                                    +{selectedCampaignNames.length - maxDisplayItems} more
+                                </Badge>
+                            )}
+                        </>
+                    )}
+                </div>
+                <ChevronDownIcon className="h-4 w-4 opacity-50" />
+            </Button>
+
+            {/* Dropdown */}
+            {isOpen && (
+                <div className="absolute mt-1 w-full rounded-md border bg-popover shadow-md z-50">
+                    <div className="flex items-center border-b p-2">
+                        <SearchIcon className="mr-2 h-4 w-4 shrink-0 opacity-50" />
+                        <Input
+                            placeholder="Search campaigns..."
+                            className="border-0 bg-transparent p-1 text-sm focus-visible:ring-0 focus-visible:ring-offset-0"
+                            value={searchTerm}
+                            onChange={(e) => setSearchTerm(e.target.value)}
+                        />
+                    </div>
+
+                    <div className="flex items-center justify-between px-2 py-1.5 text-xs">
+                        <span className="text-muted-foreground">
+                            {selectedCampaigns.length} selected
+                        </span>
+                        <div className="flex gap-2">
+                            <Button variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={handleSelectAll}>
+                                Select All
+                            </Button>
+                            <Button variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={handleClearAll}>
+                                Clear
+                            </Button>
+                        </div>
+                    </div>
+
+                    <ScrollArea className="h-60 overflow-auto">
+                        {loading ? (
+                            <div className="flex items-center justify-center p-4">
+                                <span className="text-sm text-muted-foreground">Loading...</span>
+                            </div>
+                        ) : campaigns.length === 0 ? (
+                            <div className="flex items-center justify-center p-4">
+                                <span className="text-sm text-muted-foreground">No campaigns found</span>
+                            </div>
+                        ) : (
+                            <div className="p-1">
+                                {campaigns.map((campaign) => (
+                                    <div
+                                        key={campaign.campaignPlatformId}
+                                        className={cn(
+                                            "flex cursor-pointer items-center justify-between rounded-sm px-2 py-1.5 text-sm hover:bg-accent",
+                                            selectedCampaigns.includes(campaign.campaignPlatformId) && "bg-accent"
+                                        )}
+                                        onClick={() => toggleCampaign(campaign.campaignPlatformId)}
+                                    >
+                                        <span className="truncate">{campaign.campaignName}</span>
+                                        {selectedCampaigns.includes(campaign.campaignPlatformId) && (
+                                            <CheckIcon className="h-4 w-4" />
+                                        )}
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+                    </ScrollArea>
+                </div>
+            )}
+        </div>
+    );
+}
