@@ -164,8 +164,11 @@ const CreateFakeCampaignModal = forwardRef<CreateFakeCampaignModalRef, CreateFak
     setFormData(prev => {
       const metrics = prev.metrics ? [...prev.metrics] : [];
       // Create a new metrics entry with default values but a different date
-      const newDate = new Date();
-      newDate.setDate(newDate.getDate() + metrics.length); // Add days equal to the current length
+      const today = new Date();
+      const newDate = new Date(today);
+      // Calculate days to subtract: 1 for the first click (yesterday), 2 for the second, etc.
+      const daysToSubtract = metrics.length + 1;
+      newDate.setDate(today.getDate() - daysToSubtract);
 
       const newMetrics = {
         ...defaultMetrics,
