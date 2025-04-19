@@ -97,7 +97,8 @@ const CreateFakeCampaignModal = forwardRef<CreateFakeCampaignModalRef, CreateFak
     buying_type: "AUCTION",
     status: "ACTIVE",
     enabled: true,
-    metrics: []
+    metrics: [],
+    daily_budget: 10.0,
   };
 
   // Initialize form data with initialData if provided (for edit/clone) or default values (for create)
@@ -164,8 +165,11 @@ const CreateFakeCampaignModal = forwardRef<CreateFakeCampaignModalRef, CreateFak
     setFormData(prev => {
       const metrics = prev.metrics ? [...prev.metrics] : [];
       // Create a new metrics entry with default values but a different date
-      const newDate = new Date();
-      newDate.setDate(newDate.getDate() + metrics.length); // Add days equal to the current length
+      const today = new Date();
+      const newDate = new Date(today);
+      // Calculate days to subtract: 1 for the first click (yesterday), 2 for the second, etc.
+      const daysToSubtract = metrics.length + 1;
+      newDate.setDate(today.getDate() - daysToSubtract);
 
       const newMetrics = {
         ...defaultMetrics,
@@ -357,6 +361,19 @@ const CreateFakeCampaignModal = forwardRef<CreateFakeCampaignModalRef, CreateFak
                 placeholder="Budget Remaining"
               />
             </div>
+          </div>
+
+          {/* Daily Budget - Placed outside the 2-column grid */}
+          <div className="space-y-2 mt-4"> {/* Added mt-4 for spacing */}
+            <Label htmlFor="daily_budget">Daily Budget</Label>
+            <Input
+              id="daily_budget"
+              type="number"
+              step="0.01"
+              value={formData.daily_budget || 0}
+              onChange={(e) => handleChange("daily_budget", parseFloat(e.target.value))}
+              placeholder="Daily Budget"
+            />
           </div>
 
           <div className="space-y-4 mt-4">
