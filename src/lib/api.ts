@@ -168,26 +168,26 @@ export async function getOverviewCampaignsApi({
   adAccountId,
   gameId,
   country,
-  page,
+  // page,
   search,
   from,
   to,
-  limit,
-  ids,
-  budgetStrategy,
+  // limit,
+  // ids,
+  // budgetStrategy,
   platform,
 }: {
   workspaceCode: string;
   adAccountId: string;
   country?: string;
   gameId?: string;
-  page?: number;
+  // page?: number;
   search?: string;
   from?: string;
   to?: string;
-  limit?: number;
-  ids?: string[];
-  budgetStrategy?: string;
+  // limit?: number;
+  // ids?: string[];
+  // budgetStrategy?: string;
   platform?: string;
 }) {
   const url = generateBaseApiUrl() + `/v1/campaigns/overview/`;
@@ -197,13 +197,13 @@ export async function getOverviewCampaignsApi({
     workspace_code: workspaceCode,
     game_id: gameId,
     country,
-    page,
+    // page,
     search,
     from,
     to,
-    limit,
-    ids,
-    budget_strategy: budgetStrategy,
+    // limit,
+    // ids,
+    // budget_strategy: budgetStrategy,
     platform,
   };
   const query = qs.stringify(fields);

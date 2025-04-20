@@ -120,15 +120,6 @@ export function NavMain() {
               <SidebarMenuSub>
                 <SidebarMenuSubItem>
                   <SidebarMenuSubButton asChild>
-                    <Link
-                      href={`/campaign-rules/overview?adAccountId=${adAccountId}`}
-                    >
-                      <span>Overview</span>
-                    </Link>
-                  </SidebarMenuSubButton>
-                </SidebarMenuSubItem>
-                <SidebarMenuSubItem>
-                  <SidebarMenuSubButton asChild>
                     <div className="flex items-center justify-between gap-2">
                       <Link
                         href={`/campaign-rules/queue-actions?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}

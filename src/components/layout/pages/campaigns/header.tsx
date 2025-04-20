@@ -12,7 +12,7 @@ import { Separator } from "@/components/ui/separator";
 import { Input } from "@/components/ui/input";
 import { useEffect, useState } from "react";
 
-import { FilterIcon, CheckIcon, RefreshCcwIcon, Loader2Icon } from "lucide-react";
+import { FilterIcon, CheckIcon, RefreshCcwIcon, Loader2Icon, FilterXIcon } from "lucide-react";
 import { useApiCampaign } from "@/lib/hooks/use-api-campaign";
 import { Button } from "@/components/ui/button";
 
@@ -54,6 +54,8 @@ export const Header = () => {
   const from_date = params.get("from") ? new Date(params.get("from")!) : defaultFromDate;
   const to_date = params.get("to") ? new Date(params.get("to")!) : new Date();
 
+  const haveFilter = params.get("gameId") || params.get("country") || params.get("search") || params.get("from") != format(defaultFromDate, "yyyy-MM-dd");
+
   const [searchVal, setSearchVal] = useState<string>(search);
 
   const [date, setDate] = useState<DateRange | undefined>({
@@ -79,6 +81,7 @@ export const Header = () => {
     }));
   }; */
 
+
   const handleChangeAdAccount = (adAccountId: string) => {
     // change state address bar
     const url = new URL(window.location.href);
@@ -102,6 +105,22 @@ export const Header = () => {
     await doSyncCampaign({ workspaceCode, adAccountId });
     // Reload page
     location.reload();
+  };
+
+  const handleClearFilter = () => {
+    const url = new URL(window.location.href);
+    url.searchParams.delete("gameId");
+    url.searchParams.delete("country");
+    url.searchParams.delete("search");
+    url.searchParams.delete("from");
+    url.searchParams.delete("to");
+    url.searchParams.set("page", "1");
+    window.history.pushState({}, "", url.toString());
+    setSearchVal("");
+    setDate({
+      from: defaultFromDate,
+      to: new Date(),
+    });
   };
 
   const handleDate = (date?: DateRange) => {
@@ -230,7 +249,10 @@ export const Header = () => {
         />
         <DatePickerWithRange dateDefault={date} handleDate={handleDate} />
 
-        <DropdownMenu>
+        {haveFilter && <Button variant="ghost" onClick={handleClearFilter} >
+          <FilterXIcon /> Clear
+        </Button>}
+        {/* <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" disabled>
               <FilterIcon />
@@ -260,7 +282,7 @@ export const Header = () => {
               </DropdownMenuItem>
             </DropdownMenuGroup>
           </DropdownMenuContent>
-        </DropdownMenu>
+        </DropdownMenu> */}
       </div>
     </header>
   );

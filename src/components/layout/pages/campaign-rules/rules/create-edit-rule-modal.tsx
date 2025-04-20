@@ -8,11 +8,15 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Plus, X } from "lucide-react";
 import { Rule, RuleCreateInput, RuleCondition, RuleAction } from "@/lib/types-rule";
 import { CreateRuleConst } from "@/constants/rules-constants";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
+
+// Import the extracted components
+import RuleConditionsSection from "./RuleConditionsSection";
+import RuleActionsSection from "./RuleActionsSection";
+import ScheduleGridSection from "./ScheduleGridSection";
 
 interface CreateEditRuleModalProps {
   isOpen: boolean;
@@ -64,16 +68,7 @@ export default function CreateEditRuleModal({
     budget_max: 0,
   }), []);
 
-  const daysOfWeek = [
-    { value: "0", label: "Monday" },
-    { value: "1", label: "Tuesday" },
-    { value: "2", label: "Wednesday" },
-    { value: "3", label: "Thursday" },
-    { value: "4", label: "Friday" },
-    { value: "5", label: "Saturday" },
-    { value: "6", label: "Sunday" },
-  ];
-
+  // These constants are now moved to the ScheduleGridSection component
   const typeSchedule = [
     { value: "DEFAULT", label: "Default" },
     { value: "CUSTOM", label: "Custom" },
@@ -118,7 +113,7 @@ export default function CreateEditRuleModal({
       setTypeScheduleGrid('DEFAULT');
     }
     setValidationErrors({});
-  }, [initialData, mode, defaultValues]);
+  }, [mode]);
 
   const handleAddCondition = useCallback(() => {
     setFormData(prev => ({
@@ -131,14 +126,14 @@ export default function CreateEditRuleModal({
         aggregation: "avg"
       }]
     }));
-  }, []);
+  }, [formData.conditions]);
 
   const handleRemoveCondition = useCallback((index: number) => {
     setFormData(prev => ({
       ...prev,
       conditions: prev.conditions.filter((_, i) => i !== index)
     }));
-  }, []);
+  }, [formData.conditions]);
 
   const updateCondition = useCallback((index: number, field: keyof RuleCondition, value: string | number) => {
     setFormData(prev => ({
@@ -147,7 +142,7 @@ export default function CreateEditRuleModal({
         i === index ? { ...condition, [field]: value } : condition
       )
     }));
-  }, []);
+  }, [formData.conditions]);
 
   const handleAddAction = useCallback(() => {
     setFormData(prev => ({
@@ -159,14 +154,14 @@ export default function CreateEditRuleModal({
         action_frequency: 60 // Default to 60 minutes
       }]
     }));
-  }, []);
+  }, [formData.actions]);
 
   const handleRemoveAction = useCallback((index: number) => {
     setFormData(prev => ({
       ...prev,
       actions: prev.actions.filter((_, i) => i !== index)
     }));
-  }, []);
+  }, [formData.actions]);
 
   const updateAction = useCallback((index: number, field: keyof RuleAction, value: any) => {
     setFormData(prev => {
@@ -224,7 +219,7 @@ export default function CreateEditRuleModal({
       actions[index] = currentAction;
       return { ...prev, actions };
     });
-  }, []);
+  }, [formData.actions]);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -250,7 +245,7 @@ export default function CreateEditRuleModal({
         schedule_config: newScheduleConfig
       };
     });
-  }, []);
+  }, [formData.schedule_config]);
 
   const validateForm = (): boolean => {
     const errors: Record<string, string> = {};
@@ -350,48 +345,7 @@ export default function CreateEditRuleModal({
     }
   };
 
-  const ScheduleGridMemo = useMemo(() => {
-    if (typeScheduleGrid === typeSchedule[0].value) return null;
-
-    return (
-      <div className="grid grid-cols-[auto_repeat(24,1fr)] gap-1">
-        <div className="h-8" />
-        {[...Array(24)].map((_, hour) => (
-          <div
-            key={hour}
-            className="flex items-center justify-center font-semibold text-sm"
-            style={{ writingMode: 'vertical-rl', textOrientation: 'mixed', height: '60px' }}
-          >
-            {hour.toString().padStart(2, '0')}:00
-          </div>
-        ))}
-
-        {daysOfWeek.map(day => (
-          <React.Fragment key={day.value}>
-            <div className="flex items-center justify-end pr-2 font-semibold text-sm min-w-[100px]">
-              {day.label}
-            </div>
-
-            {[...Array(24)].map((_, hour) => (
-              <div key={`${day.value}-${hour}`} className="flex items-center justify-center">
-                <Checkbox
-                  id={`${day.value}-${hour}`}
-                  checked={formData.schedule_config?.[day.value]?.includes(hour) || false}
-                  onCheckedChange={(checked) => handleCheckedChange(day.value, hour, checked as boolean)}
-                  className={cn(
-                    "h-6 w-6 rounded-sm transition-colors",
-                    formData.schedule_config?.[day.value]?.includes(hour)
-                      ? "bg-primary"
-                      : "hover:bg-muted"
-                  )}
-                />
-              </div>
-            ))}
-          </React.Fragment>
-        ))}
-      </div>
-    );
-  }, [daysOfWeek, formData.schedule_config, handleCheckedChange, typeScheduleGrid]);
+  // The ScheduleGridMemo has been moved to the ScheduleGridSection component
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
@@ -485,263 +439,21 @@ export default function CreateEditRuleModal({
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader>
-              <div className="flex items-center justify-between">
-                <Label className="text-sm font-semibold">Conditions</Label>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={handleAddCondition}
-                  className="flex items-center gap-1"
-                >
-                  <Plus className="h-4 w-4" />
-                  Add Condition
-                </Button>
-              </div>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              {formData.conditions.map((condition, index) => (
-                <div key={index} className="border p-4 rounded-md relative space-y-3">
-                  {formData.conditions.length > 1 && (
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => handleRemoveCondition(index)}
-                      className="absolute top-2 right-2 text-muted-foreground hover:text-destructive"
-                      aria-label="Remove condition"
-                    >
-                      <X className="h-4 w-4" />
-                    </Button>
-                  )}
-                  <div className="flex-1 space-y-4 grid grid-cols-1 gap-4">
-                    {formData.conditions.length >= 1 && (<Label>Condition #{index + 1}</Label>)}
-                    {/* First row: Metric, Operator, Value */}
-                    <div className="grid grid-cols-3 gap-4">
-                      <Select
-                        value={condition.metric}
-                        onValueChange={value => updateCondition(index, "metric", value)}
-                      >
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select metric" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {CreateRuleConst.metrics.map(metric => (
-                            <SelectItem key={metric.value} value={metric.value}>
-                              {metric.label}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+          <RuleConditionsSection
+            formData={formData}
+            handleAddCondition={handleAddCondition}
+            handleRemoveCondition={handleRemoveCondition}
+            updateCondition={updateCondition}
+            validationErrors={validationErrors}
+          />
 
-                      <Select
-                        value={condition.operator}
-                        onValueChange={value => updateCondition(index, "operator", value)}
-                      >
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select operator" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {CreateRuleConst.operators.map(op => (
-                            <SelectItem key={op.value} value={op.value}>
-                              {op.label}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-
-                      <div className="flex items-center gap-2">
-                        <Input
-                          type="number"
-                          value={condition.value}
-                          onChange={e => updateCondition(index, "value", Number(e.target.value))}
-                          placeholder="Value"
-                          className="flex-1"
-                        />
-                      </div>
-                    </div>
-
-                    {/* Second row: Window Days and Aggregation */}
-                    <div className="grid grid-cols-6 gap-4">
-                      <div>
-                        <Select
-                          value={condition.window_days?.toString() || "7"}
-                          onValueChange={value => updateCondition(index, "window_days", Number(value))}
-                        >
-                          <SelectTrigger id={`window-days-${index}`}>
-                            <SelectValue placeholder="Select window days" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {CreateRuleConst.windowDays.map(option => (
-                              <SelectItem key={option.value} value={option.value.toString()}>
-                                {option.label}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </div>
-
-                      <div>
-                        <Select
-                          value={condition.aggregation || "avg"}
-                          onValueChange={value => updateCondition(index, "aggregation", value)}
-                        >
-                          <SelectTrigger id={`aggregation-${index}`}>
-                            <SelectValue placeholder="Select aggregation" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {CreateRuleConst.aggregation.map(option => (
-                              <SelectItem key={option.value} value={option.value}>
-                                {option.label}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <div className="flex items-center justify-between">
-                <Label className="text-sm font-semibold">Actions</Label>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={handleAddAction}
-                  className="flex items-center gap-1"
-                >
-                  <Plus className="h-4 w-4" />
-                  Add Action
-                </Button>
-              </div>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              {formData.actions.map((action, index) => (
-                <div key={index} className="border p-4 rounded-md relative space-y-3">
-                  {formData.actions.length > 1 && (
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => handleRemoveAction(index)}
-                      className="absolute top-2 right-2 text-muted-foreground hover:text-destructive"
-                      aria-label="Remove action"
-                    >
-                      <X className="h-4 w-4" />
-                    </Button>
-                  )}
-
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <div>
-                      <Label htmlFor={`action-type-${index}`}>Action Type</Label>
-                      <Select
-                        value={action.type}
-                        onValueChange={value => updateAction(index, "type", value)}
-                      >
-                        <SelectTrigger id={`action-type-${index}`} className="mt-1">
-                          <SelectValue placeholder="Select type" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {CreateRuleConst.actionType.map(type => (
-                            <SelectItem key={type.value} value={type.value}>
-                              {type.label}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-
-                    <div>
-                      <Label htmlFor={`action-value-${index}`}>
-                        {action.type === "budget_update" ? "Budget Change (%)" : "Status"}
-                      </Label>
-                      {action.type === "budget_update" ? (
-                        <div className="relative mt-1">
-                          <Input
-                            id={`action-value-${index}`}
-                            type="number"
-                            step="1"
-                            value={((action.value ?? 0) as number) * 100}
-                            onChange={e => updateAction(index, "value", Number(e.target.value) / 100)}
-                            placeholder="Enter percentage"
-                            className="pr-8"
-                          />
-                          <span className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500">%</span>
-                        </div>
-                      ) : action.type === "status_budget" ? (
-                        <div className="flex items-center space-x-2 mt-2">
-                          <Checkbox
-                            id={`action-value-toggle-${index}`}
-                            checked={action.value === 1}
-                            onCheckedChange={(checked) =>
-                              updateAction(index, "value", checked ? 1 : 0)
-                            }
-                            className="w-8 h-8"
-                          />
-                          <Label htmlFor={`action-value-toggle-${index}`} className="text-sm">
-                            {action.value === 1 ? "On" : "Off"}
-                          </Label>
-                        </div>
-                      ) : (
-                        <Input
-                          id={`action-value-${index}`}
-                          type="number"
-                          step="any"
-                          value={action.value ?? ''}
-                          onChange={e => updateAction(index, "value", e.target.value)}
-                          placeholder="Enter value (optional)"
-                          className="mt-1"
-                        />
-                      )}
-                    </div>
-
-                    <div>
-                      <Label htmlFor={`action-frequency-${index}`}>Action Frequency (minutes)</Label>
-                      <Input
-                        id={`action-frequency-${index}`}
-                        type="number"
-                        step="1"
-                        min="0"
-                        value={action.action_frequency ?? ''}
-                        onChange={e => updateAction(index, "action_frequency", e.target.value)}
-                        placeholder="Minutes (optional)"
-                        className="mt-1"
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <Label htmlFor={`action-params-${index}`}>Params (JSON format or leave empty)</Label>
-                    <Input
-                      id={`action-params-${index}`}
-                      value={action.params ? JSON.stringify(action.params) : ''}
-                      onChange={e => {
-                        let paramsValue = null;
-                        try {
-                          if (e.target.value.trim()) {
-                            paramsValue = JSON.parse(e.target.value);
-                          }
-                        } catch (err) {
-                          console.warn("Invalid JSON entered for params");
-                          updateAction(index, "params", null);
-                          return;
-                        }
-                        updateAction(index, "params", paramsValue);
-                      }}
-                      placeholder='e.g., {"method": "SET", "cap": 500} or leave empty'
-                      className="mt-1 font-mono text-sm"
-                    />
-                  </div>
-                </div>
-              ))}
-            </CardContent>
-          </Card>
+          <RuleActionsSection
+            formData={formData}
+            handleAddAction={handleAddAction}
+            handleRemoveAction={handleRemoveAction}
+            updateAction={updateAction}
+            validationErrors={validationErrors}
+          />
 
           <Card>
             <CardHeader>
@@ -793,74 +505,14 @@ export default function CreateEditRuleModal({
                 )}
               </div>
 
-              <div>
-                <div className="mt-4">
-                  <Label>Optional Schedule Config (day_of_week_str: [hour,...])</Label>
-                  <Select
-                    value={typeScheduleGrid}
-                    onValueChange={(value) => {
-                      setTypeScheduleGrid(value);
-                      if (value === 'DEFAULT') {
-                        setFormData(prev => ({ ...prev, schedule_config: null }));
-                      } else {
-                        const newScheduleConfig: Record<string, number[]> = {};
-                        daysOfWeek.forEach(day => {
-                          newScheduleConfig[day.value] = [];
-                        });
-                        setFormData(prev => ({ ...prev, schedule_config: newScheduleConfig }));
-                      }
-                    }}
-                  >
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select campaign filter mode" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {typeSchedule.map(mode => (
-                        <SelectItem key={mode.value} value={mode.value}>
-                          {mode.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                {typeScheduleGrid === 'CUSTOM' && (
-                  <div className="mt-4">
-                    <Card>
-                      <CardContent className="p-4">
-                        {ScheduleGridMemo}
-
-                        <div className="flex justify-end gap-2 mt-4">
-                          <Button
-                            variant="outline"
-                            onClick={() => {
-                              const newScheduleConfig: Record<string, number[]> = {};
-                              daysOfWeek.forEach(day => {
-                                newScheduleConfig[day.value] = Array.from({ length: 24 }, (_, i) => i);
-                              });
-                              setFormData(prev => ({ ...prev, schedule_config: newScheduleConfig }));
-                            }}
-                          >
-                            Select All
-                          </Button>
-                          <Button
-                            variant="outline"
-                            onClick={() => {
-                              const newScheduleConfig: Record<string, number[]> = {};
-                              daysOfWeek.forEach(day => {
-                                newScheduleConfig[day.value] = [];
-                              });
-                              setFormData(prev => ({ ...prev, schedule_config: newScheduleConfig }));
-                            }}
-                          >
-                            Clear All
-                          </Button>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  </div>
-                )}
-              </div>
+              <ScheduleGridSection
+                formData={formData}
+                typeScheduleGrid={typeScheduleGrid}
+                setTypeScheduleGrid={setTypeScheduleGrid}
+                handleCheckedChange={handleCheckedChange}
+                setFormData={setFormData}
+                validationErrors={validationErrors}
+              />
 
               <div>
                 <div className="mt-4">
