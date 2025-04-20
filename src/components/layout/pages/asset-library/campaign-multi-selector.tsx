@@ -155,48 +155,41 @@ export function CampaignMultiSelect({
     return (
         <div className="relative w-full" ref={dropdownRef}>
             {/* Trigger button */}
-            <Button
-                variant="outline"
-                role="combobox"
-                aria-expanded={isOpen}
+            <div
                 className={cn(
-                    "w-full justify-between",
+                    "h-10 w-full rounded-md border border-input bg-background px-3 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 cursor-pointer flex items-center",
                     isOpen && "border-primary"
                 )}
                 onClick={() => setIsOpen(!isOpen)}
             >
-                <div className="flex flex-wrap items-center gap-1 max-w-[90%] overflow-hidden">
+                <div className="flex justify-between items-center w-full">
                     {selectedCampaignNames.length === 0 ? (
                         <span className="text-muted-foreground">{placeholder}</span>
                     ) : (
-                        <>
-                            {selectedCampaignNames.slice(0, maxDisplayItems).map((campaign) => (
+                        <div className="overflow-x-auto flex items-center gap-1.5 pr-2 max-w-[calc(100%-20px)] no-scrollbar">
+                            {selectedCampaignNames.map((campaign) => (
                                 <Badge
                                     key={campaign.id}
                                     variant="secondary"
-                                    className="flex items-center gap-1"
-                                    onClick={(e) => e.stopPropagation()} // Prevent dropdown toggle on badge click
+                                    className="flex items-center gap-1 text-xs whitespace-nowrap flex-shrink-0"
                                 >
-                                    {campaign.name}
-                                    <XIcon
-                                        className="h-3 w-3 cursor-pointer"
+                                    <span className="truncate max-w-[100px]">{campaign.name}</span>
+                                    <div
+                                        className="p-1 -m-1 cursor-pointer touch-manipulation flex items-center justify-center"
                                         onClick={(e) => {
                                             e.stopPropagation();
                                             handleRemoveCampaign(campaign.id, e);
                                         }}
-                                    />
+                                    >
+                                        <XIcon className="h-3 w-3 flex-shrink-0" />
+                                    </div>
                                 </Badge>
                             ))}
-                            {selectedCampaignNames.length > maxDisplayItems && (
-                                <Badge variant="outline">
-                                    +{selectedCampaignNames.length - maxDisplayItems} more
-                                </Badge>
-                            )}
-                        </>
+                        </div>
                     )}
+                    <ChevronDownIcon className="h-4 w-4 opacity-50 flex-shrink-0 ml-1" />
                 </div>
-                <ChevronDownIcon className="h-4 w-4 opacity-50" />
-            </Button>
+            </div>
 
             {/* Dropdown */}
             {isOpen && (
@@ -245,9 +238,9 @@ export function CampaignMultiSelect({
                                         )}
                                         onClick={() => toggleCampaign(campaign.campaignPlatformId)}
                                     >
-                                        <span className="truncate">{campaign.campaignName}</span>
+                                        <span className="truncate max-w-[80%]">{campaign.campaignName}</span>
                                         {selectedCampaigns.includes(campaign.campaignPlatformId) && (
-                                            <CheckIcon className="h-4 w-4" />
+                                            <CheckIcon className="h-4 w-4 flex-shrink-0" />
                                         )}
                                     </div>
                                 ))}

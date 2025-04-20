@@ -211,7 +211,7 @@ export const ChartFilter = () => {
     };
 
     return (
-        <div className="bg-muted/30 mx-4 flex flex-col gap-4 rounded-xl">
+        <div className="bg-muted/30 mx-4 mb-4 flex flex-col gap-4 rounded-xl">
             <div className="light:bg-white relative w-full rounded-xl p-4 shadow-md">
                 <div className="flex flex-col gap-4 mb-4">
                     <div className="flex flex-row gap-4">

@@ -1,7 +1,7 @@
 "use client"
 
 import DatePickerWithRange from "@/components/custom/date-picker-with-range";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useState, useEffect } from "react";
 import { DateRange } from "react-day-picker";
 import { addDays, format } from "date-fns";
@@ -108,7 +108,7 @@ interface PageChangeEvent {
 }
 
 export const FormFilter = () => {
-    // const [date, setDate] = useState<DateRange | undefined>(undefined);
+    const router = useRouter();
     const [gameIdSelected, setGameIdSelected] = useState<string>("");
     const [platform, setPlatform] = useState<string>("all");
     const [country, setCountry] = useState<string>("all");
@@ -495,6 +495,12 @@ export const FormFilter = () => {
         })();
     };
 
+    const handViewCampaignDetail = (campaignCode: string) => {
+        router.push(
+            `/fb/campaign-manage/?campaignCode=${campaignCode}&workspaceCode=${workspaceCode}&action=edit`,
+        );
+    };
+
     return (
         <div>
             <div className="bg-muted/30 mx-4 my-4 flex flex-col gap-4 rounded-xl">
@@ -779,7 +785,7 @@ export const FormFilter = () => {
                                             ) : (
                                                 campaignResponse.items.map((campaign, index) => (
                                                     <TableRow key={campaign.campaign_id} className={index % 2 === 0 ? '' : 'bg-gray-50'}>
-                                                        <TableCell className="font-medium text-blue-700 cursor-pointer">
+                                                        <TableCell className="text-blue-700 text-base cursor-pointer" onClick={() => handViewCampaignDetail(campaign.campaign_id)}>
                                                             {campaign.campaign_name}
                                                         </TableCell>
                                                         <TableCell>
