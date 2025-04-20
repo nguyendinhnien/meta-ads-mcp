@@ -10,8 +10,6 @@ import { CampaignConfig } from "@/lib/types";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 
-const MAX_CAMPAIGNS = 1000;
-
 interface CampaignMultiSelectProps {
     workspaceCode: string;
     adAccountId: string;
@@ -19,15 +17,16 @@ interface CampaignMultiSelectProps {
     onSelectionChange: (campaignIds: string[]) => void;
     placeholder?: string;
     maxDisplayItems?: number;
+    maxSelections?: number; // Maximum number of campaigns that can be selected
 }
-
 export function CampaignMultiSelect({
     workspaceCode,
     adAccountId,
     selectedCampaigns,
     onSelectionChange,
     placeholder = "Select campaigns",
-    maxDisplayItems = 3
+    maxDisplayItems = 1000,
+    maxSelections
 }: CampaignMultiSelectProps) {
     const [isOpen, setIsOpen] = useState(false);
     const [searchTerm, setSearchTerm] = useState("");
@@ -35,6 +34,7 @@ export function CampaignMultiSelect({
     const [loading, setLoading] = useState(false);
     const dropdownRef = useRef<HTMLDivElement>(null);
     const { getListCampaigns } = useApiCampaign();
+    const MAX_CAMPAIGNS = maxSelections ?? 1000; // Default to Infinity if maxSelections is not provided
 
     // Debounce utility function
     const debounce = useCallback((func: (...args: any[]) => void, delay: number) => {
@@ -105,6 +105,7 @@ export function CampaignMultiSelect({
     };
 
     const handleSelectAll = () => {
+        console.log("Selecting all campaigns", MAX_CAMPAIGNS, campaigns.length);
         if (campaigns.length > MAX_CAMPAIGNS) {
             alert(`You can select up to ${MAX_CAMPAIGNS} campaigns only.`);
             return;

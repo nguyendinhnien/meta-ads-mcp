@@ -145,10 +145,6 @@ export const FormFilter = () => {
         to: filters.date.to, // today
     });
     const [selectedCampaignIds, setSelectedCampaignIds] = useState<string[]>([]);
-    // const [gameIdSelected, setGameIdSelected] = useState<string>(gameId);
-    // const [status, setStatus] = useState<string>("all");
-    // const [platform, setPlatform] = useState<string>("all");
-    // const [country, setCountry] = useState<string>("all");
 
     const [metricsData, setMetricsData] = useState<MetricsData>({
         current_period: {
@@ -354,7 +350,6 @@ export const FormFilter = () => {
     };
 
     const handleChangeGame = (gameId: string) => {
-        // change state address bar
         const url = new URL(window.location.href);
         url.searchParams.set("gameId", gameId);
         window.history.pushState({}, "", url.toString());
@@ -411,16 +406,44 @@ export const FormFilter = () => {
         });
     };
 
-    const handlePage = (e: PageChangeEvent, newPage: number): void => {
+    const handlePage = (e: PageChangeEvent, pageNumber: number): void => {
         e.preventDefault();
 
-        // Call API with parameters: page, limit, sortField, sortDirection
+        (async () => {
+            try {
+                const fetchWithNewPage = async () => {
+                    const fromDate = date?.from ? format(date.from, "yyyy-MM-dd") : format(defaultFromDate, "yyyy-MM-dd");
+                    const toDate = date?.to ? format(date.to, "yyyy-MM-dd") : format(new Date(), "yyyy-MM-dd");
+
+                    return await getTrackingCampaignsApi({
+                        startDate: fromDate,
+                        endDate: toDate,
+                        app: gameIdSelected !== undefined ? gameIdSelected : undefined,
+                        platform: platform === "all" ? undefined : platform,
+                        country: country === "all" ? undefined : country,
+                        deliveryStatus: status === "all" ? undefined : status,
+                        campaignName: selectedCampaignIds.length > 0 ? selectedCampaignIds.join(",") : undefined,
+                        page: pageNumber,
+                        pageSize: limit,
+                        sortBy: sortField,
+                        sortOrder: sortDirection
+                    });
+                };
+
+                const campaignsResponse = await fetchWithNewPage();
+                if (campaignsResponse) {
+                    setCampaignResponse(campaignsResponse);
+                }
+            } catch (error) {
+                console.error("Error fetching campaign data after page change:", error);
+            }
+        })();
 
         setCampaignResponse({
             ...campaignResponse,
             metadata: {
                 ...campaignResponse.metadata,
-                page: newPage - 1
+                page: pageNumber - 1
             }
         });
     };
@@ -428,373 +451,438 @@ export const FormFilter = () => {
     const handleLimit = (value: string): void => {
         const newLimit = Number(value);
         setLimit(newLimit);
-
-        //  Call API with parameters: page, newLimit, sortField, sortDirection
-        // fetchCampaignData(0, newLimit, sortField, sortDirection)
+        const newPage = 1;
+        const newTotalPages = Math.ceil(campaignResponse.metadata.total_items / newLimit);
 
         setCampaignResponse({
             ...campaignResponse,
             metadata: {
                 ...campaignResponse.metadata,
-                page: 0,
+                page: newPage,
                 page_size: newLimit,
-                total_pages: Math.ceil(campaignResponse.metadata.total_items / newLimit)
+                total_pages: newTotalPages
             }
         });
+
+        (async () => {
+            try {
+                const fetchWithNewLimit = async () => {
+                    const fromDate = date?.from ? format(date.from, "yyyy-MM-dd") : format(defaultFromDate, "yyyy-MM-dd");
+                    const toDate = date?.to ? format(date.to, "yyyy-MM-dd") : format(new Date(), "yyyy-MM-dd");
+
+                    return await getTrackingCampaignsApi({
+                        startDate: fromDate,
+                        endDate: toDate,
+                        app: gameIdSelected !== undefined ? gameIdSelected : undefined,
+                        platform: platform === "all" ? undefined : platform,
+                        country: country === "all" ? undefined : country,
+                        deliveryStatus: status === "all" ? undefined : status,
+                        campaignName: selectedCampaignIds.length > 0 ? selectedCampaignIds.join(",") : undefined,
+                        page: newPage,
+                        pageSize: newLimit,
+                        sortBy: sortField,
+                        sortOrder: sortDirection
+                    });
+                };
+
+                const campaignsResponse = await fetchWithNewLimit();
+                if (campaignsResponse) {
+                    setCampaignResponse(campaignsResponse);
+                }
+            } catch (error) {
+                console.error("Error fetching campaign data after limit change:", error);
+            }
+        })();
     };
 
     return (
-        <div className="bg-muted/30 mx-4 my-4 flex flex-col gap-4 rounded-xl">
-            <div className="light:bg-white relative w-full rounded-xl p-4 shadow-md">
-                <div className="flex flex-row gap-4 ">
-                    <div className="flex flex-col w-full">
-                        <label className="text-sm font-medium text-gray-700">
-                            Time frame
-                        </label>
-                        <DatePickerWithRange dateDefault={date} handleDate={handleDate} />
-                    </div>
-                    <div className="flex flex-col w-full">
-                        <label className="text-sm font-medium text-gray-700">
-                            Game
-                        </label>
-                        <GameSelector games={games} handleChangeGame={handleChangeGame} defaultGameId={gameId} />
-                    </div>
-                    <div className="flex flex-col w-full">
-                        <label className="text-sm font-medium text-gray-700">
-                            Platform
-                        </label>
-                        <Select value={platform} onValueChange={setPlatform}>
-                            <SelectTrigger>
-                                <SelectValue placeholder="Select platform" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="ios">IOS</SelectItem>
-                                <SelectItem value="and">AND</SelectItem>
-                                <SelectItem value="all">All</SelectItem>
-                            </SelectContent>
-                        </Select>
-                    </div>
-                    <div className="flex flex-col w-full">
-                        <label className="text-sm font-medium text-gray-700">
-                            Delivery Status
-                        </label>
-                        <Select value={status} onValueChange={setStatus}>
-                            <SelectTrigger>
-                                <SelectValue placeholder="Select status" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="active">Active</SelectItem>
-                                <SelectItem value="inactive">Inactive</SelectItem>
-                                <SelectItem value="all">All</SelectItem>
-                            </SelectContent>
-                        </Select>
-                    </div>
-                    <div className="flex flex-col w-full">
-                        <label className="text-sm font-medium text-gray-700">
-                            Country
-                        </label>
-                        <CountrySelector
-                            countries={countries}
-                            handleChangeCountry={handleChangeCountry}
-                            defaultCountry={country}
-                        />
-                    </div>
-                    <div className="flex flex-col w-full">
-                        <label className="text-sm font-medium text-gray-700">
-                            Search
-                        </label>
-                        <CampaignMultiSelect
-                            workspaceCode={workspaceCode}
-                            adAccountId={adAccountId}
-                            selectedCampaigns={selectedCampaignIds}
-                            onSelectionChange={setSelectedCampaignIds}
-                            placeholder="Choose campaigns..."
-                        />
-                    </div>
-                    <div className="flex flex-col w-full">
-                        <Button onClick={handleFilter}>Apply</Button>
+        <div>
+            <div className="bg-muted/30 mx-4 my-4 flex flex-col gap-4 rounded-xl">
+                <div className="light:bg-white relative w-full rounded-xl p-4 shadow-md">
+                    <div className="flex flex-wrap gap-4">
+                        <div className="flex flex-col w-full sm:w-1/3 md:w-1/4 lg:w-1/6 min-w-[240px]">
+                            <label className="text-sm font-medium text-gray-700">
+                                Time frame
+                            </label>
+                            <DatePickerWithRange dateDefault={date} handleDate={handleDate} />
+                        </div>
+                        <div className="flex flex-col w-full sm:w-1/3 md:w-1/4 lg:w-1/6 min-w-[200px]">
+                            <label className="text-sm font-medium text-gray-700">
+                                Game
+                            </label>
+                            <GameSelector games={games} handleChangeGame={handleChangeGame} defaultGameId={gameId} />
+                        </div>
+                        <div className="flex flex-col w-full sm:w-1/3 md:w-1/4 lg:w-1/6 min-w-[200px]">
+                            <label className="text-sm font-medium text-gray-700">
+                                Platform
+                            </label>
+                            <Select value={platform} onValueChange={setPlatform}>
+                                <SelectTrigger>
+                                    <SelectValue placeholder="Select platform" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="ios">IOS</SelectItem>
+                                    <SelectItem value="and">AND</SelectItem>
+                                    <SelectItem value="all">All</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </div>
+                        <div className="flex flex-col w-full sm:w-1/3 md:w-1/4 lg:w-1/6 min-w-[200px]">
+                            <label className="text-sm font-medium text-gray-700">
+                                Delivery Status
+                            </label>
+                            <Select value={status} onValueChange={setStatus}>
+                                <SelectTrigger>
+                                    <SelectValue placeholder="Select status" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="active">Active</SelectItem>
+                                    <SelectItem value="inactive">Inactive</SelectItem>
+                                    <SelectItem value="all">All</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </div>
+                        <div className="flex flex-col w-full sm:w-1/3 md:w-1/4 lg:w-1/6 min-w-[200px]">
+                            <label className="text-sm font-medium text-gray-700">
+                                Country
+                            </label>
+                            <CountrySelector
+                                countries={countries}
+                                handleChangeCountry={handleChangeCountry}
+                                defaultCountry={country}
+                            />
+                        </div>
+                        <div className="flex flex-col w-full sm:w-1/3 md:w-1/4 lg:w-1/6 min-w-[400px]">
+                            <label className="text-sm font-medium text-gray-700">
+                                Search
+                            </label>
+                            <CampaignMultiSelect
+                                workspaceCode={workspaceCode}
+                                adAccountId={adAccountId}
+                                selectedCampaigns={selectedCampaignIds}
+                                onSelectionChange={setSelectedCampaignIds}
+                                placeholder="Choose campaigns..."
+                            />
+                        </div>
+                        <div className="flex flex-col w-full sm:w-1/3 md:w-1/4 lg:w-1/6 min-w-[200px] justify-end">
+                            <Button onClick={handleFilter} className="mt-auto h-10">Apply</Button>
+                        </div>
                     </div>
                 </div>
-
-                <div className="flex gap-4 mt-4">
-                    <div className="grid grid-cols-3 gap-4 w-1/2">
-                        <MetricCard
-                            title="Total Spend"
-                            value={metricsData.metrics.spend.value}
-                            change={metricsData.metrics.spend.change_ratio}
-                            format="currency"
-                        />
-                        <MetricCard
-                            title="Impressions"
-                            value={metricsData.metrics.impressions.value}
-                            change={metricsData.metrics.impressions.change_ratio}
-                            format="number"
-                        />
-                        <MetricCard
-                            title="Clicks"
-                            value={metricsData.metrics.clicks.value}
-                            change={metricsData.metrics.clicks.change_ratio}
-                            format="number"
-                        />
-                        <MetricCard
-                            title="CTR"
-                            value={metricsData.metrics.ctr.value}
-                            change={metricsData.metrics.ctr.change_ratio}
-                            format="percentage"
-                        />
-                        <MetricCard
-                            title="CPM"
-                            value={metricsData.metrics.cpm.value}
-                            change={metricsData.metrics.cpm.change_ratio}
-                            format="currency"
-                        />
-                        <MetricCard
-                            title="CPC"
-                            value={metricsData.metrics.cpc.value}
-                            change={metricsData.metrics.cpc.change_ratio}
-                            format="currency"
-                        />
-                        <MetricCard
-                            title="Installs"
-                            value={metricsData.metrics.installs.value}
-                            change={metricsData.metrics.installs.change_ratio}
-                            format="number"
-                        />
-                        <MetricCard
-                            title="CPI"
-                            value={metricsData.metrics.cpi.value}
-                            change={metricsData.metrics.cpi.change_ratio}
-                            format="currency"
-                        />
-                        {metricsData.metrics.conversion_rate && (
-                            <MetricCard
-                                title="Conversion Rate"
-                                value={metricsData.metrics.conversion_rate.value}
-                                change={metricsData.metrics.conversion_rate.change_ratio}
-                                format="percentage"
-                            />
-                        )}
-                        {metricsData.metrics.roas && (
-                            <MetricCard
-                                title="ROAS"
-                                value={metricsData.metrics.roas.value}
-                                change={metricsData.metrics.roas.change_ratio}
-                                format="decimal"
-                            />
-                        )}
-                    </div>
-
-                    {/* Campaign Performance Table Section */}
-                    <div className="w-1/2">
-                        <div className="light:bg-white relative w-full rounded-xl shadow-md">
-                            <div className="flex justify-between items-center p-4 border-b rounded-md border">
-                                <h3 className="text-lg font-semibold">Campaign Performance</h3>
-                                <div className="text-sm text-gray-500">
-                                    {format(metricsData.current_period.start_date ? new Date(metricsData.current_period.start_date) : new Date(), "MMM dd, yyyy")} - {format(metricsData.current_period.end_date ? new Date(metricsData.current_period.end_date) : new Date(), "MMM dd, yyyy")}
-                                </div>
+            </div>
+            <div className="bg-muted/30 mx-4 my-4 flex flex-col gap-4 rounded-xl">
+                <div className="light:bg-white relative w-full rounded-xl p-4 shadow-md">
+                    <div className="flex flex-col lg:flex-row gap-4">
+                        {/* Metrics Cards - Full width on small screens, half width on large screens */}
+                        <div className="w-full lg:w-1/2">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                                <MetricCard
+                                    title="Total Spend"
+                                    value={metricsData.metrics.spend.value}
+                                    change={metricsData.metrics.spend.change_ratio}
+                                    format="currency"
+                                />
+                                <MetricCard
+                                    title="Impressions"
+                                    value={metricsData.metrics.impressions.value}
+                                    change={metricsData.metrics.impressions.change_ratio}
+                                    format="number"
+                                />
+                                <MetricCard
+                                    title="Clicks"
+                                    value={metricsData.metrics.clicks.value}
+                                    change={metricsData.metrics.clicks.change_ratio}
+                                    format="number"
+                                />
+                                <MetricCard
+                                    title="CTR"
+                                    value={metricsData.metrics.ctr.value}
+                                    change={metricsData.metrics.ctr.change_ratio}
+                                    format="percentage"
+                                />
+                                <MetricCard
+                                    title="CPM"
+                                    value={metricsData.metrics.cpm.value}
+                                    change={metricsData.metrics.cpm.change_ratio}
+                                    format="currency"
+                                />
+                                <MetricCard
+                                    title="CPC"
+                                    value={metricsData.metrics.cpc.value}
+                                    change={metricsData.metrics.cpc.change_ratio}
+                                    format="currency"
+                                />
+                                <MetricCard
+                                    title="Installs"
+                                    value={metricsData.metrics.installs.value}
+                                    change={metricsData.metrics.installs.change_ratio}
+                                    format="number"
+                                />
+                                <MetricCard
+                                    title="CPI"
+                                    value={metricsData.metrics.cpi.value}
+                                    change={metricsData.metrics.cpi.change_ratio}
+                                    format="currency"
+                                />
+                                {metricsData.metrics.conversion_rate && (
+                                    <MetricCard
+                                        title="Conversion Rate"
+                                        value={metricsData.metrics.conversion_rate.value}
+                                        change={metricsData.metrics.conversion_rate.change_ratio}
+                                        format="percentage"
+                                    />
+                                )}
+                                {metricsData.metrics.roas && (
+                                    <MetricCard
+                                        title="ROAS"
+                                        value={metricsData.metrics.roas.value}
+                                        change={metricsData.metrics.roas.change_ratio}
+                                        format="decimal"
+                                    />
+                                )}
                             </div>
+                        </div>
 
-                            <ScrollArea className="w-full rounded-md border">
-                                <Table>
-                                    <TableHeader>
-                                        <TableRow>
-                                            <TableHead className="cursor-pointer" onClick={() => handleSort("campaign_name")}>
-                                                <div className="flex flex-nowrap items-center">
-                                                    Campaign
-                                                    {sortField === "campaign_name" && (
-                                                        <ChevronDownIcon className={cn(
-                                                            "ml-1 h-4 w-4",
-                                                            sortDirection === "desc" && "rotate-180 transform"
-                                                        )} />
-                                                    )}
-                                                </div>
-                                            </TableHead>
-                                            <TableHead className="cursor-pointer" onClick={() => handleSort("status")}>
-                                                <div className="flex flex-nowrap items-center">
-                                                    Status
-                                                    {sortField === "status" && (
-                                                        <ChevronDownIcon className={cn(
-                                                            "ml-1 h-4 w-4",
-                                                            sortDirection === "desc" && "rotate-180 transform"
-                                                        )} />
-                                                    )}
-                                                </div>
-                                            </TableHead>
-                                            <TableHead className="cursor-pointer text-right" onClick={() => handleSort("metrics.spend")}>
-                                                <div className="flex flex-nowrap items-center justify-end">
-                                                    Spend
-                                                    {sortField === "metrics.spend" && (
-                                                        <ChevronDownIcon className={cn(
-                                                            "ml-1 h-4 w-4",
-                                                            sortDirection === "desc" && "rotate-180 transform"
-                                                        )} />
-                                                    )}
-                                                </div>
-                                            </TableHead>
-                                            <TableHead className="cursor-pointer text-right" onClick={() => handleSort("metrics.impressions")}>
-                                                <div className="flex flex-nowrap items-center justify-end">
-                                                    Impressions
-                                                    {sortField === "metrics.impressions" && (
-                                                        <ChevronDownIcon className={cn(
-                                                            "ml-1 h-4 w-4",
-                                                            sortDirection === "desc" && "rotate-180 transform"
-                                                        )} />
-                                                    )}
-                                                </div>
-                                            </TableHead>
-                                            <TableHead className="cursor-pointer text-right" onClick={() => handleSort("metrics.clicks")}>
-                                                <div className="flex flex-nowrap items-center justify-end">
-                                                    Clicks
-                                                    {sortField === "metrics.clicks" && (
-                                                        <ChevronDownIcon className={cn(
-                                                            "ml-1 h-4 w-4",
-                                                            sortDirection === "desc" && "rotate-180 transform"
-                                                        )} />
-                                                    )}
-                                                </div>
-                                            </TableHead>
-                                            <TableHead className="cursor-pointer text-right" onClick={() => handleSort("metrics.ctr")}>
-                                                <div className="flex flex-nowrap items-center justify-end">
-                                                    CTR
-                                                    {sortField === "metrics.ctr" && (
-                                                        <ChevronDownIcon className={cn(
-                                                            "ml-1 h-4 w-4",
-                                                            sortDirection === "desc" && "rotate-180 transform"
-                                                        )} />
-                                                    )}
-                                                </div>
-                                            </TableHead>
-                                            <TableHead className="cursor-pointer text-right" onClick={() => handleSort("metrics.installs")}>
-                                                <div className="flex flex-nowrap items-center justify-end">
-                                                    Installs
-                                                    {sortField === "metrics.installs" && (
-                                                        <ChevronDownIcon className={cn(
-                                                            "ml-1 h-4 w-4",
-                                                            sortDirection === "desc" && "rotate-180 transform"
-                                                        )} />
-                                                    )}
-                                                </div>
-                                            </TableHead>
-                                            <TableHead className="cursor-pointer text-right" onClick={() => handleSort("metrics.cpi")}>
-                                                <div className="flex flex-nowrap items-center justify-end">
-                                                    CPI
-                                                    {sortField === "metrics.cpi" && (
-                                                        <ChevronDownIcon className={cn(
-                                                            "ml-1 h-4 w-4",
-                                                            sortDirection === "desc" && "rotate-180 transform"
-                                                        )} />
-                                                    )}
-                                                </div>
-                                            </TableHead>
-                                        </TableRow>
-                                    </TableHeader>
-                                    <TableBody>
-                                        {campaignResponse.items.length === 0 ? (
+                        {/* Campaign Performance Table Section - Full width on small screens, half width on large screens */}
+                        <div className="w-full lg:w-1/2">
+                            <div className="light:bg-white relative w-full rounded-xl shadow-md border border-gray-100">
+                                <div className="flex justify-between items-center p-4 border-b rounded-t-md">
+                                    <h3 className="text-lg font-semibold">Campaign Performance</h3>
+                                    <div className="text-sm text-gray-500">
+                                        {format(metricsData.current_period.start_date ? new Date(metricsData.current_period.start_date) : new Date(), "MMM dd, yyyy")} - {format(metricsData.current_period.end_date ? new Date(metricsData.current_period.end_date) : new Date(), "MMM dd, yyyy")}
+                                    </div>
+                                </div>
+
+                                <ScrollArea className="w-full rounded-md">
+                                    <Table>
+                                        <TableHeader>
                                             <TableRow>
-                                                <TableCell colSpan={8} className="p-10 text-center">
-                                                    No data found
-                                                </TableCell>
+                                                <TableHead className="cursor-pointer" onClick={() => handleSort("campaign_name")}>
+                                                    <div className="flex flex-nowrap items-center">
+                                                        Campaign
+                                                        {sortField === "campaign_name" && (
+                                                            <ChevronDownIcon className={cn(
+                                                                "ml-1 h-4 w-4",
+                                                                sortDirection === "desc" && "rotate-180 transform"
+                                                            )} />
+                                                        )}
+                                                    </div>
+                                                </TableHead>
+                                                <TableHead className="cursor-pointer" onClick={() => handleSort("status")}>
+                                                    <div className="flex flex-nowrap items-center">
+                                                        Status
+                                                        {sortField === "status" && (
+                                                            <ChevronDownIcon className={cn(
+                                                                "ml-1 h-4 w-4",
+                                                                sortDirection === "desc" && "rotate-180 transform"
+                                                            )} />
+                                                        )}
+                                                    </div>
+                                                </TableHead>
+                                                <TableHead className="cursor-pointer text-right" onClick={() => handleSort("metrics.spend")}>
+                                                    <div className="flex flex-nowrap items-center justify-end">
+                                                        Spend
+                                                        {sortField === "metrics.spend" && (
+                                                            <ChevronDownIcon className={cn(
+                                                                "ml-1 h-4 w-4",
+                                                                sortDirection === "desc" && "rotate-180 transform"
+                                                            )} />
+                                                        )}
+                                                    </div>
+                                                </TableHead>
+                                                <TableHead className="cursor-pointer text-right" onClick={() => handleSort("metrics.impressions")}>
+                                                    <div className="flex flex-nowrap items-center justify-end">
+                                                        Impressions
+                                                        {sortField === "metrics.impressions" && (
+                                                            <ChevronDownIcon className={cn(
+                                                                "ml-1 h-4 w-4",
+                                                                sortDirection === "desc" && "rotate-180 transform"
+                                                            )} />
+                                                        )}
+                                                    </div>
+                                                </TableHead>
+                                                <TableHead className="cursor-pointer text-right" onClick={() => handleSort("metrics.clicks")}>
+                                                    <div className="flex flex-nowrap items-center justify-end">
+                                                        Clicks
+                                                        {sortField === "metrics.clicks" && (
+                                                            <ChevronDownIcon className={cn(
+                                                                "ml-1 h-4 w-4",
+                                                                sortDirection === "desc" && "rotate-180 transform"
+                                                            )} />
+                                                        )}
+                                                    </div>
+                                                </TableHead>
+                                                <TableHead className="cursor-pointer text-right" onClick={() => handleSort("metrics.installs")}>
+                                                    <div className="flex flex-nowrap items-center justify-end">
+                                                        Installs
+                                                        {sortField === "metrics.installs" && (
+                                                            <ChevronDownIcon className={cn(
+                                                                "ml-1 h-4 w-4",
+                                                                sortDirection === "desc" && "rotate-180 transform"
+                                                            )} />
+                                                        )}
+                                                    </div>
+                                                </TableHead>
+                                                <TableHead className="cursor-pointer text-right" onClick={() => handleSort("metrics.ctr")}>
+                                                    <div className="flex flex-nowrap items-center justify-end">
+                                                        CTR
+                                                        {sortField === "metrics.ctr" && (
+                                                            <ChevronDownIcon className={cn(
+                                                                "ml-1 h-4 w-4",
+                                                                sortDirection === "desc" && "rotate-180 transform"
+                                                            )} />
+                                                        )}
+                                                    </div>
+                                                </TableHead>
+                                                <TableHead className="cursor-pointer text-right" onClick={() => handleSort("metrics.cpm")}>
+                                                    <div className="flex flex-nowrap items-center justify-end">
+                                                        CPM
+                                                        {sortField === "metrics.cpm" && (
+                                                            <ChevronDownIcon className={cn(
+                                                                "ml-1 h-4 w-4",
+                                                                sortDirection === "desc" && "rotate-180 transform"
+                                                            )} />
+                                                        )}
+                                                    </div>
+                                                </TableHead>
+                                                <TableHead className="cursor-pointer text-right" onClick={() => handleSort("metrics.cpc")}>
+                                                    <div className="flex flex-nowrap items-center justify-end">
+                                                        CPC
+                                                        {sortField === "metrics.cpc" && (
+                                                            <ChevronDownIcon className={cn(
+                                                                "ml-1 h-4 w-4",
+                                                                sortDirection === "desc" && "rotate-180 transform"
+                                                            )} />
+                                                        )}
+                                                    </div>
+                                                </TableHead>
+                                                <TableHead className="cursor-pointer text-right" onClick={() => handleSort("metrics.cpi")}>
+                                                    <div className="flex flex-nowrap items-center justify-end">
+                                                        CPI
+                                                        {sortField === "metrics.cpi" && (
+                                                            <ChevronDownIcon className={cn(
+                                                                "ml-1 h-4 w-4",
+                                                                sortDirection === "desc" && "rotate-180 transform"
+                                                            )} />
+                                                        )}
+                                                    </div>
+                                                </TableHead>
                                             </TableRow>
-                                        ) : (
-                                            campaignResponse.items.map((campaign, index) => (
-                                                <TableRow key={campaign.campaign_id} className={index % 2 === 0 ? '' : 'bg-gray-50'}>
-                                                    <TableCell className="font-medium text-blue-700 cursor-pointer">
-                                                        {campaign.campaign_name}
-                                                    </TableCell>
-                                                    <TableCell>
-                                                        <span className={`px-2 py-1 rounded-full text-xs ${campaign.status === 'active' ? 'bg-green-100 text-green-800' :
-                                                            campaign.status === 'paused' ? 'bg-yellow-100 text-yellow-800' :
-                                                                'bg-gray-100 text-gray-800'
-                                                            }`}>
-                                                            {campaign.status.charAt(0).toUpperCase() + campaign.status.slice(1)}
-                                                        </span>
-                                                    </TableCell>
-                                                    <TableCell className="text-right">
-                                                        {formatCurrency(campaign.metrics.spend)}
-                                                    </TableCell>
-                                                    <TableCell className="text-right">
-                                                        {formatNumberWithThousandSeparator(campaign.metrics.impressions)}
-                                                    </TableCell>
-                                                    <TableCell className="text-right">
-                                                        {formatNumberWithThousandSeparator(campaign.metrics.clicks)}
-                                                    </TableCell>
-                                                    <TableCell className="text-right">
-                                                        {campaign.metrics.ctr.toFixed(2)}%
-                                                    </TableCell>
-                                                    <TableCell className="text-right">
-                                                        {formatNumberWithThousandSeparator(campaign.metrics.installs)}
-                                                    </TableCell>
-                                                    <TableCell className="text-right">
-                                                        {formatCurrency(campaign.metrics.cpi)}
+                                        </TableHeader>
+                                        <TableBody>
+                                            {campaignResponse.items.length === 0 ? (
+                                                <TableRow>
+                                                    <TableCell colSpan={8} className="p-10 text-center">
+                                                        No data found
                                                     </TableCell>
                                                 </TableRow>
-                                            ))
-                                        )}
-                                    </TableBody>
-                                </Table>
-                                <ScrollBar orientation="horizontal" />
-                            </ScrollArea>
+                                            ) : (
+                                                campaignResponse.items.map((campaign, index) => (
+                                                    <TableRow key={campaign.campaign_id} className={index % 2 === 0 ? '' : 'bg-gray-50'}>
+                                                        <TableCell className="font-medium text-blue-700 cursor-pointer">
+                                                            {campaign.campaign_name}
+                                                        </TableCell>
+                                                        <TableCell>
+                                                            <span className={`px-2 py-1 rounded-full text-xs ${campaign.status === 'active' ? 'bg-green-100 text-green-800' :
+                                                                campaign.status === 'paused' ? 'bg-yellow-100 text-yellow-800' :
+                                                                    'bg-gray-100 text-gray-800'
+                                                                }`}>
+                                                                {campaign.status.charAt(0).toUpperCase() + campaign.status.slice(1)}
+                                                            </span>
+                                                        </TableCell>
+                                                        <TableCell className="text-right">
+                                                            {formatCurrency(campaign.metrics.spend)}
+                                                        </TableCell>
+                                                        <TableCell className="text-right">
+                                                            {formatNumberWithThousandSeparator(campaign.metrics.impressions)}
+                                                        </TableCell>
+                                                        <TableCell className="text-right">
+                                                            {formatNumberWithThousandSeparator(campaign.metrics.clicks)}
+                                                        </TableCell>
+                                                        <TableCell className="text-right">
+                                                            {formatNumberWithThousandSeparator(campaign.metrics.installs)}
+                                                        </TableCell>
+                                                        <TableCell className="text-right">
+                                                            {campaign.metrics.ctr.toFixed(2)}%
+                                                        </TableCell>
+                                                        <TableCell className="text-right">
+                                                            {formatCurrency(campaign.metrics.cpm)}
+                                                        </TableCell>
+                                                        <TableCell className="text-right">
+                                                            {formatCurrency(campaign.metrics.cpc)}
+                                                        </TableCell>
+                                                        <TableCell className="text-right">
+                                                            {formatCurrency(campaign.metrics.cpi)}
+                                                        </TableCell>
+                                                    </TableRow>
+                                                ))
+                                            )}
+                                        </TableBody>
+                                    </Table>
+                                    <ScrollBar orientation="horizontal" />
+                                </ScrollArea>
 
-                            <div className="flex justify-between items-center p-4 border-t">
-                                <div className="flex items-center gap-2">
-                                    <Label htmlFor="rows-per-page" className="text-sm font-medium">
-                                        Rows per page
-                                    </Label>
-                                    <Select value={limit.toString()} onValueChange={handleLimit}>
-                                        <SelectTrigger className="w-20" id="rows-per-page">
-                                            <SelectValue placeholder={limit} />
-                                        </SelectTrigger>
-                                        <SelectContent side="top">
-                                            {[5, 10, 15, 20, 25].map((pageSize) => (
-                                                <SelectItem key={pageSize} value={`${pageSize}`}>
-                                                    {pageSize}
-                                                </SelectItem>
-                                            ))}
-                                        </SelectContent>
-                                    </Select>
-                                </div>
+                                <div className="flex justify-between items-center p-4 border-t">
+                                    <div className="flex items-center gap-2">
+                                        <Label htmlFor="rows-per-page" className="text-sm font-medium">
+                                            Rows per page
+                                        </Label>
+                                        <Select value={limit.toString()} onValueChange={handleLimit}>
+                                            <SelectTrigger className="w-20" id="rows-per-page">
+                                                <SelectValue />
+                                            </SelectTrigger>
+                                            <SelectContent side="top">
+                                                {[5, 10, 15, 20, 25].map((pageSize) => (
+                                                    <SelectItem key={pageSize} value={`${pageSize}`}>
+                                                        {pageSize}
+                                                    </SelectItem>
+                                                ))}
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
 
-                                <div className="text-sm">
-                                    Page {campaignResponse.metadata.page + 1} of {campaignResponse.metadata.total_pages}
-                                </div>
+                                    <div className="text-sm">
+                                        Page {campaignResponse.metadata.page} of {campaignResponse.metadata.total_pages}
+                                    </div>
 
-                                <div className="flex items-center gap-2">
-                                    <Button
-                                        variant="outline"
-                                        className="h-8 w-8 p-0"
-                                        onClick={(e) => handlePage(e, 1)}
-                                        disabled={campaignResponse.metadata.page === 0}
-                                    >
-                                        <span className="sr-only">Go to first page</span>
-                                        <ChevronsLeftIcon className="h-4 w-4" />
-                                    </Button>
-                                    <Button
-                                        variant="outline"
-                                        className="h-8 w-8 p-0"
-                                        onClick={(e) => handlePage(e, campaignResponse.metadata.page)}
-                                        disabled={campaignResponse.metadata.page === 0}
-                                    >
-                                        <span className="sr-only">Go to previous page</span>
-                                        <ChevronLeftIcon className="h-4 w-4" />
-                                    </Button>
-                                    <Button
-                                        variant="outline"
-                                        className="h-8 w-8 p-0"
-                                        onClick={(e) => handlePage(e, campaignResponse.metadata.page + 2)}
-                                        disabled={campaignResponse.metadata.page + 1 >= campaignResponse.metadata.total_pages}
-                                    >
-                                        <span className="sr-only">Go to next page</span>
-                                        <ChevronRightIcon className="h-4 w-4" />
-                                    </Button>
-                                    <Button
-                                        variant="outline"
-                                        className="h-8 w-8 p-0"
-                                        onClick={(e) => handlePage(e, campaignResponse.metadata.total_pages)}
-                                        disabled={campaignResponse.metadata.page + 1 >= campaignResponse.metadata.total_pages}
-                                    >
-                                        <span className="sr-only">Go to last page</span>
-                                        <ChevronsRightIcon className="h-4 w-4" />
-                                    </Button>
+                                    <div className="flex items-center gap-2">
+                                        <Button
+                                            variant="outline"
+                                            className="h-8 w-8 p-0"
+                                            onClick={(e) => handlePage(e, 1)}
+                                            disabled={campaignResponse.metadata.page === 0}
+                                        >
+                                            <span className="sr-only">Go to first page</span>
+                                            <ChevronsLeftIcon className="h-4 w-4" />
+                                        </Button>
+                                        <Button
+                                            variant="outline"
+                                            className="h-8 w-8 p-0"
+                                            onClick={(e) => handlePage(e, campaignResponse.metadata.page - 1)}
+                                            disabled={campaignResponse.metadata.page === 0}
+                                        >
+                                            <span className="sr-only">Go to previous page</span>
+                                            <ChevronLeftIcon className="h-4 w-4" />
+                                        </Button>
+                                        <Button
+                                            variant="outline"
+                                            className="h-8 w-8 p-0"
+                                            onClick={(e) => handlePage(e, campaignResponse.metadata.page + 1)}
+                                            disabled={campaignResponse.metadata.page + 1 >= campaignResponse.metadata.total_pages}
+                                        >
+                                            <span className="sr-only">Go to next page</span>
+                                            <ChevronRightIcon className="h-4 w-4" />
+                                        </Button>
+                                        <Button
+                                            variant="outline"
+                                            className="h-8 w-8 p-0"
+                                            onClick={(e) => handlePage(e, campaignResponse.metadata.total_pages)}
+                                            disabled={campaignResponse.metadata.page + 1 >= campaignResponse.metadata.total_pages}
+                                        >
+                                            <span className="sr-only">Go to last page</span>
+                                            <ChevronsRightIcon className="h-4 w-4" />
+                                        </Button>
+                                    </div>
                                 </div>
                             </div>
                         </div>
