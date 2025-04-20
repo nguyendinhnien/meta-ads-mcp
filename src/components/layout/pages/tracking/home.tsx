@@ -28,7 +28,6 @@ function MainComponent() {
             ) : (
                 <>
                     <Header />
-                    <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}></div>
                     <div>
                         {/* Form Filter Component */}
                         <FormFilter />

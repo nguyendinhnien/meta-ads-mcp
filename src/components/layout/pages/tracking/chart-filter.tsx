@@ -11,6 +11,7 @@ import { format } from "date-fns";
 import { useFilterTrackingContext } from "./FilterContextTracking";
 import { getTrackingChartApi } from "@/lib/api";
 import { useSearchParams } from "next/navigation";
+import { Select, SelectContent, SelectTrigger, SelectValue, SelectItem } from "@/components/ui/select";
 
 // Define the data type for metric configs
 interface MetricConfig {
@@ -210,101 +211,105 @@ export const ChartFilter = () => {
     };
 
     return (
-        <div className="p-4 bg-white rounded-lg shadow">
-            <div className="flex flex-col gap-4 mb-4">
-                <div className="flex flex-row gap-4">
-                    <div className="w-1/4">
-                        <label className="block text-sm font-medium text-gray-700 mb-1">
-                            Metric
-                        </label>
-                        <select
-                            className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
-                            value={selectedMetric}
-                            onChange={(e) => setSelectedMetric(e.target.value)}
-                        >
-                            <option value="impressions">Impressions</option>
-                            <option value="clicks">Clicks</option>
-                            <option value="ctr">CTR</option>
-                            <option value="spend">Spend</option>
-                            <option value="cpm">CPM</option>
-                            <option value="cpc">CPC</option>
-                            <option value="installs">Installs</option>
-                            <option value="cpi">CPI</option>
-                        </select>
-                    </div>
+        <div className="bg-muted/30 mx-4 mb-4 flex flex-col gap-4 rounded-xl">
+            <div className="light:bg-white relative w-full rounded-xl p-4 shadow-md">
+                <div className="flex flex-col gap-4 mb-4">
+                    <div className="flex flex-row gap-4">
+                        <div className="w-1/4">
+                            <label className="block text-sm font-medium text-gray-700 mb-1">
+                                Metric
+                            </label>
+                            <Select value={selectedMetric} onValueChange={setSelectedMetric}>
+                                <SelectTrigger>
+                                    <SelectValue placeholder="Select metric" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="impressions">Impressions</SelectItem>
+                                    <SelectItem value="clicks">Clicks</SelectItem>
+                                    <SelectItem value="ctr">CTR</SelectItem>
+                                    <SelectItem value="spend">Spend</SelectItem>
+                                    <SelectItem value="cpm">CPM</SelectItem>
+                                    <SelectItem value="cpc">CPC</SelectItem>
+                                    <SelectItem value="installs">Installs</SelectItem>
+                                    <SelectItem value="cpi">CPI</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </div>
 
-                    <div className="w-2/4">
-                        <label className="block text-sm font-medium text-gray-700 mb-1">
-                            Campaigns
-                        </label>
-                        <CampaignMultiSelect
-                            workspaceCode={workspaceCode}
-                            adAccountId={adAccountId}
-                            selectedCampaigns={selectedCampaigns}
-                            onSelectionChange={setSelectedCampaigns}
-                            placeholder="Choose campaigns..."
-                        />
-                    </div>
-                    <div className="w-1/4 flex items-center gap-2">
-                        <label htmlFor="showAllDots" className="flex items-center text-sm font-medium text-gray-700 cursor-pointer">
-                            <input
-                                type="checkbox"
-                                id="showAllDots"
-                                className="h-4 w-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
-                                checked={showAllDots}
-                                onChange={(e) => setShowAllDots(e.target.checked)}
+                        <div className="w-2/4">
+                            <label className="block text-sm font-medium text-gray-700 mb-1">
+                                Campaigns
+                            </label>
+                            <CampaignMultiSelect
+                                workspaceCode={workspaceCode}
+                                adAccountId={adAccountId}
+                                selectedCampaigns={selectedCampaigns}
+                                onSelectionChange={setSelectedCampaigns}
+                                placeholder="Choose campaigns..."
+                                maxSelections={3}
                             />
-                            <span className="ml-2">Show all changes</span>
-                        </label>
+                        </div>
+                        <div className="w-1/4 flex items-center gap-2">
+                            <label htmlFor="showAllDots" className="flex items-center text-sm font-medium text-gray-700 cursor-pointer">
+                                <input
+                                    type="checkbox"
+                                    id="showAllDots"
+                                    className="h-4 w-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+                                    checked={showAllDots}
+                                    onChange={(e) => setShowAllDots(e.target.checked)}
+                                />
+                                <span className="ml-2">Show all changes</span>
+                            </label>
+                        </div>
                     </div>
                 </div>
-            </div>
 
-            <div className="h-80">
-                {chartData.length > 0 ? (
-                    <ResponsiveContainer width="100%" height="100%">
-                        <LineChart
-                            data={chartData}
-                            margin={{ top: 5, right: 30, left: 20, bottom: 5 }}
-                        >
-                            <CartesianGrid strokeDasharray="3 3" />
-                            <XAxis
-                                dataKey="formattedDate"
-                                tick={{ fontSize: 12 }}
-                            />
-                            <YAxis
-                                tickFormatter={(value) => currentMetric.yAxisFormatter(value)}
-                                width={60}
-                            />
-                            <Tooltip content={<CustomTooltip />} />
-                            <Legend />
-                            {seriesData.map((campaign, index) => {
-                                // Only render lines for selected campaigns or all if none selected
-                                if (selectedCampaigns.length > 0 && !selectedCampaigns.includes(campaign.campaign_id)) {
-                                    return null;
-                                }
+                <div className="h-80">
+                    {chartData.length > 0 ? (
+                        <ResponsiveContainer width="100%" height="100%">
+                            <LineChart
+                                data={chartData}
+                                margin={{ top: 5, right: 30, left: 20, bottom: 5 }}
+                            >
+                                <CartesianGrid strokeDasharray="3 3" />
+                                <XAxis
+                                    dataKey="formattedDate"
+                                    tick={{ fontSize: 12 }}
+                                />
+                                <YAxis
+                                    tickFormatter={(value) => currentMetric.yAxisFormatter(value)}
+                                    width={60}
+                                />
+                                <Tooltip content={<CustomTooltip />} />
+                                <Legend />
+                                {seriesData.map((campaign, index) => {
+                                    // Only render lines for selected campaigns or all if none selected
+                                    if (selectedCampaigns.length > 0 && !selectedCampaigns.includes(campaign.campaign_id)) {
+                                        return null;
+                                    }
 
-                                return (
-                                    <Line
-                                        key={campaign.campaign_id}
-                                        type="monotone"
-                                        dataKey={campaign.campaign_id}
-                                        name={campaign.campaign_name || `Campaign ${index + 1}`}
-                                        stroke={generateColor(index)}
-                                        strokeWidth={2}
-                                        dot={showAllDots ? { r: 4 } : false}
-                                        activeDot={{ r: 8 }}
-                                        isAnimationActive={true}
-                                    />
-                                );
-                            })}
-                        </LineChart>
-                    </ResponsiveContainer>
-                ) : (
-                    <div className="h-full flex items-center justify-center">
-                        <p className="text-gray-500">No data available. Please select campaigns and metrics.</p>
-                    </div>
-                )}
+                                    return (
+                                        <Line
+                                            key={campaign.campaign_id}
+                                            type="monotone"
+                                            dataKey={campaign.campaign_id}
+                                            name={campaign.campaign_name || `Campaign ${index + 1}`}
+                                            stroke={generateColor(index)}
+                                            strokeWidth={2}
+                                            dot={showAllDots ? { r: 4 } : false}
+                                            activeDot={{ r: 8 }}
+                                            isAnimationActive={true}
+                                        />
+                                    );
+                                })}
+                            </LineChart>
+                        </ResponsiveContainer>
+                    ) : (
+                        <div className="h-full flex items-center justify-center">
+                            <p className="text-gray-500">No data available. Please select campaigns and metrics.</p>
+                        </div>
+                    )}
+                </div>
             </div>
         </div>
     )
