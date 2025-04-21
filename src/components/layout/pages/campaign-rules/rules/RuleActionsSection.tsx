@@ -97,18 +97,19 @@ export default function RuleActionsSection({
                       <span className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500">%</span>
                     </div>
                   ) : action.type === "status_budget" ? (
-                    <div className="flex items-center space-x-2 mt-2">
-                      <Checkbox
-                        id={`action-value-toggle-${index}`}
-                        checked={action.value === 1}
-                        onCheckedChange={(checked) =>
-                          updateAction(index, "value", checked ? 1 : 0)
-                        }
-                        className="w-8 h-8"
-                      />
-                      <Label htmlFor={`action-value-toggle-${index}`} className="text-sm">
-                        {action.value === 1 ? "ON" : "OFF"}
-                      </Label>
+                    <div className="mt-1">
+                      <Select
+                        value={action.value === 1 ? "on" : "off"}
+                        onValueChange={(value) => updateAction(index, "value", value === "on" ? 1 : 0)}
+                      >
+                        <SelectTrigger id={`action-value-toggle-${index}`} className="w-20">
+                          <SelectValue placeholder="Select" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="on">ON</SelectItem>
+                          <SelectItem value="off">OFF</SelectItem>
+                        </SelectContent>
+                      </Select>
                     </div>
                   ) : (
                     <Input
@@ -136,29 +137,83 @@ export default function RuleActionsSection({
                   />
                 </div>
               </div>
+              {action.type != "status_budget" && (
+                <div>
+                  <div className="flex items-center space-x-2">
+                    <Label htmlFor={`action-params-${index}`}>Params Advanced</Label>
+                    <Checkbox
+                      id={`action-params-toggle-${index}`}
+                      checked={!!action.params}
+                      onCheckedChange={(checked) => {
+                        if (!checked) {
+                          // Clear params when unchecked
+                          updateAction(index, "params", null);
+                        } else {
+                          // Initialize with empty params when checked
+                          updateAction(index, "params", { method: "", key: "", value: "" });
+                        }
+                      }}
+                    />
+                  </div>
 
-              <div>
-                <Label htmlFor={`action-params-${index}`}>Params (JSON format or leave empty)</Label>
-                <Input
-                  id={`action-params-${index}`}
-                  value={action.params ? JSON.stringify(action.params) : ''}
-                  onChange={e => {
-                    let paramsValue = null;
-                    try {
-                      if (e.target.value.trim()) {
-                        paramsValue = JSON.parse(e.target.value);
-                      }
-                    } catch (err) {
-                      console.warn("Invalid JSON entered for params");
-                      updateAction(index, "params", null);
-                      return;
-                    }
-                    updateAction(index, "params", paramsValue);
-                  }}
-                  placeholder='e.g., {"method": "SET", "cap": 500} or leave empty'
-                  className="mt-1 font-mono text-sm"
-                />
-              </div>
+                  {action.params && (
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-1">
+                      <div>
+                        <Label htmlFor={`action-params-method-${index}`}>Method</Label>
+                        <Select
+                          value={action.params?.method || ""}
+                          onValueChange={value => {
+                            const currentParams = action.params || {};
+                            updateAction(index, "params", { ...currentParams, method: value });
+                          }}
+                        >
+                          <SelectTrigger id={`action-params-method-${index}`}>
+                            <SelectValue placeholder="Select method" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="SET">SET</SelectItem>
+                            <SelectItem value="UPDATE">UPDATE</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+
+                      <div>
+                        <Label htmlFor={`action-params-key-${index}`}>Key</Label>
+                        <Select
+                          value={action.params?.key || ""}
+                          onValueChange={value => {
+                            const currentParams = action.params || {};
+                            updateAction(index, "params", { ...currentParams, key: value });
+                          }}
+                        >
+                          <SelectTrigger id={`action-params-key-${index}`}>
+                            <SelectValue placeholder="Select key" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="cap">cap</SelectItem>
+                            <SelectItem value="min">min</SelectItem>
+                            <SelectItem value="max">max</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+
+                      <div>
+                        <Label htmlFor={`action-params-value-${index}`}>Value</Label>
+                        <Input
+                          id={`action-params-value-${index}`}
+                          type="number"
+                          value={action.params?.value || ""}
+                          onChange={e => {
+                            const currentParams = action.params || {};
+                            updateAction(index, "params", { ...currentParams, value: Number(e.target.value) });
+                          }}
+                          placeholder="Enter value"
+                        />
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           </div>
         ))}
