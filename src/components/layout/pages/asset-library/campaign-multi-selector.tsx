@@ -157,7 +157,7 @@ export function CampaignMultiSelect({
             {/* Trigger button */}
             <div
                 className={cn(
-                    "h-10 w-full rounded-md border border-input bg-background px-3 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 cursor-pointer flex items-center",
+                    "h-10 w-full rounded-md border border-input bg-background px-3 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 cursor-pointer flex items-center dark:bg-input/40",
                     isOpen && "border-primary"
                 )}
                 onClick={() => setIsOpen(!isOpen)}
@@ -171,17 +171,17 @@ export function CampaignMultiSelect({
                                 <Badge
                                     key={campaign.id}
                                     variant="secondary"
-                                    className="flex items-center gap-1 text-xs whitespace-nowrap flex-shrink-0"
+                                    className="flex items-center gap-1 text-xs whitespace-nowrap flex-shrink-0 dark:bg-input"
                                 >
                                     <span className="truncate max-w-[100px]">{campaign.name}</span>
                                     <div
-                                        className="p-1 -m-1 cursor-pointer touch-manipulation flex items-center justify-center"
+                                        className="p-1 -m-1 cursor-pointer touch-manipulation flex items-center justify-center rounded-full hover:bg-muted hover:text-foreground transition-colors"
                                         onClick={(e) => {
                                             e.stopPropagation();
                                             handleRemoveCampaign(campaign.id, e);
                                         }}
                                     >
-                                        <XIcon className="h-3 w-3 flex-shrink-0" />
+                                        <XIcon className="h-3 w-3 flex-shrink-0 text-muted-foreground" />
                                     </div>
                                 </Badge>
                             ))}
