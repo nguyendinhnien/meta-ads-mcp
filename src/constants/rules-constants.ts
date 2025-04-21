@@ -17,24 +17,34 @@ export const CreateRuleConst = {
         { value: "sum", label: "Sum" },
         { value: "avg", label: "Average" },
     ],
-    metrics : [
-        { value: "cpc", label: "Cost per Click" },
-        { value: "cpi", label: "Cost per Install (CPI)" },
-        { value: "cpm", label: "Cost per Thousand Impressions" },
-        { value: "ctr", label: "Click-Through Rate" },
-        { value: "spend", label: "Ad Spend" },
-        { value: "clicks", label: "Clicks" },
-        { value: "installs", label: "Installs" },
-        { value: "impressions", label: "Impressions" },
-        // { value: "cpa", label: "Cost per Action (CPA)" },
-        // { value: "roas", label: "Return on Ad Spend (ROAS)" },
-//     { "value": "Reach", "label": "Unique Users Reached" },
-//     { "value": "Spend", "label": "Total Amount Spent" },
-//     { "value": "Frequency", "label": "Average Impressions per User" },
-//     { "value": "Objective", "label": "Campaign Objective" },
-//     { "value": "MobileAppInstall", "label": "App Installs" },
-//     { "value": "MobileAppInstall1dClick", "label": "App Installs (1-Day Click)" },
-//     { "value": "OutboundClick", "label": "Outbound Clicks" },
+    metrics: [
+        {
+            label: "Product",
+            options: [
+                { value: "roas", label: "ROAS", disabled: true },
+                { value: "rr", label: "RR", disabled: true },
+                { value: "cv", label: "CV", disabled: true },
+            ]
+        },
+        {
+            label: "Platform",
+            options: [
+                { value: "cpc", label: "Cost per Click", disabled: false },
+                { value: "cpi", label: "Cost per Install (CPI)", disabled: false },
+                { value: "cpm", label: "Cost per Thousand Impressions", disabled: false },
+                { value: "ctr", label: "Click-Through Rate", disabled: false },
+                { value: "spend", label: "Ad Spend", disabled: false },
+                { value: "clicks", label: "Clicks", disabled: false },
+                { value: "installs", label: "Installs", disabled: false },
+                { value: "impressions", label: "Impressions", disabled: false },
+            ]
+        },
+        {
+            label: "Budget",
+            options: [
+                { value: "total_budget", label: "Total Budget", disabled: true },
+            ]
+        }
     ],
     operators: [
         { value: ">", label: "Greater than" },
