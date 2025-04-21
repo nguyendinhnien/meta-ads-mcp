@@ -215,8 +215,8 @@ export const ChartFilter = () => {
             <div className="light:bg-white relative w-full rounded-xl p-4 shadow-md">
                 <div className="flex flex-col gap-4 mb-4">
                     <div className="flex flex-row gap-4">
-                        <div className="w-1/4">
-                            <label className="block text-sm font-medium text-gray-700 mb-1">
+                        <div className="flex flex-col min-w-[120px]">
+                            <label className="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-1">
                                 Metric
                             </label>
                             <Select value={selectedMetric} onValueChange={setSelectedMetric}>
@@ -236,8 +236,8 @@ export const ChartFilter = () => {
                             </Select>
                         </div>
 
-                        <div className="w-2/4">
-                            <label className="block text-sm font-medium text-gray-700 mb-1">
+                        <div className="flex flex-col min-w-[150px] md:max-w-[400px]">
+                            <label className="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-1">
                                 Campaigns
                             </label>
                             <CampaignMultiSelect
@@ -249,7 +249,7 @@ export const ChartFilter = () => {
                                 maxSelections={3}
                             />
                         </div>
-                        <div className="w-1/4 flex items-center gap-2">
+                        <div className="flex items-center gap-2">
                             <label htmlFor="showAllDots" className="flex items-center text-sm font-medium text-gray-700 cursor-pointer">
                                 <input
                                     type="checkbox"
@@ -258,7 +258,7 @@ export const ChartFilter = () => {
                                     checked={showAllDots}
                                     onChange={(e) => setShowAllDots(e.target.checked)}
                                 />
-                                <span className="ml-2">Show all changes</span>
+                                <span className="ml-2 text-gray-700 dark:text-gray-200">Show all changes</span>
                             </label>
                         </div>
                     </div>

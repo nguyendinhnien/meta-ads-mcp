@@ -8,8 +8,8 @@ export interface RuleCondition {
 
 export interface RuleAction {
   type: string;
-  value: any;
-  params: Record<string, any> | null;
+  value: number | string | null;
+  params: IncreaseBudgetParams | DecreaseBudgetParams | Record<string, any> | null;
   action_frequency: number | null;
 }
 
@@ -189,6 +189,17 @@ export interface CampaignMetrics {
   date: string;
 }
 
+export interface Metrics {
+  cpc: number;
+  cpm: number;
+  ctr: number;
+  spend: number;
+  clicks: number;
+  installs: number;
+  impressions: number;
+  report_date: string;
+}
+
 export interface FakeCampaign {
   product_name: string;
   product_code: string;
@@ -241,3 +252,18 @@ export const fakeDashboardData = {
     ]
   }
 };
+
+// Define specific parameter interfaces for budget actions
+export interface IncreaseBudgetParams {
+  method: 'percentage' | 'value';
+  cap?: number | string; // Use string temporarily if input type="number" causes issues with empty state
+  max_change_percent?: number | string;
+  max_change_value?: number | string;
+}
+
+export interface DecreaseBudgetParams {
+  method: 'percentage' | 'value';
+  floor?: number | string; // Use string temporarily if input type="number" causes issues with empty state
+  min_change_percent?: number | string;
+  min_change_value?: number | string;
+}

@@ -119,7 +119,7 @@ export const OverviewCampaigns = ({ handleChangeView }: { handleChangeView: (val
                     {appGroup.items.map((it: any) => (
                       <div
                         key={`${appGroup.appNameID}-${it.country}`}
-                        className="grid grid-cols-6 items-center gap-2 rounded bg-slate-50 px-2 py-2 text-sm"
+                        className="grid grid-cols-6 items-center gap-2 rounded light:bg-slate-50 px-2 py-2 text-sm"
                       >
                         <div>
                           <Button onClick={() => handleViewGame(appGroup.appNameID, it.country_code)} variant="outline" className="text-blue-500">{it.country}</Button>

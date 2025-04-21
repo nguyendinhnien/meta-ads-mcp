@@ -506,50 +506,50 @@ export const FormFilter = () => {
             <div className="bg-muted/30 mx-4 my-4 flex flex-col gap-4 rounded-xl">
                 <div className="light:bg-white relative w-full rounded-xl p-4 shadow-md">
                     <div className="flex flex-wrap gap-4">
-                        <div className="flex flex-col w-full sm:w-1/3 md:w-1/4 lg:w-1/6 min-w-[240px]">
-                            <label className="text-sm font-medium text-gray-700">
+                        <div className="flex flex-col min-w-[240px]">
+                            <label className="text-sm font-medium text-gray-700 dark:text-gray-200">
                                 Time frame
                             </label>
                             <DatePickerWithRange dateDefault={date} handleDate={handleDate} />
                         </div>
-                        <div className="flex flex-col w-full sm:w-1/3 md:w-1/4 lg:w-1/6 min-w-[200px]">
-                            <label className="text-sm font-medium text-gray-700">
+                        <div className="flex flex-col">
+                            <label className="text-sm font-medium text-gray-700 dark:text-gray-200">
                                 Game
                             </label>
                             <GameSelector games={games} handleChangeGame={handleChangeGame} defaultGameId={gameId} />
                         </div>
-                        <div className="flex flex-col w-full sm:w-1/3 md:w-1/4 lg:w-1/6 min-w-[200px]">
-                            <label className="text-sm font-medium text-gray-700">
+                        <div className="flex flex-col min-w-[100px] md:max-w-[150px] lg:max-w-[300px]">
+                            <label className="text-sm font-medium text-gray-700 dark:text-gray-200">
                                 Platform
                             </label>
                             <Select value={platform} onValueChange={setPlatform}>
-                                <SelectTrigger>
+                                <SelectTrigger className="dark:bg-input/40 dark:border-input">
                                     <SelectValue placeholder="Select platform" />
                                 </SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="ios">IOS</SelectItem>
-                                    <SelectItem value="and">AND</SelectItem>
-                                    <SelectItem value="all">All</SelectItem>
+                                <SelectContent className="dark:bg-background dark:border-input">
+                                    <SelectItem value="ios" className="dark:text-foreground dark:focus:bg-accent/50">IOS</SelectItem>
+                                    <SelectItem value="and" className="dark:text-foreground dark:focus:bg-accent/50">AND</SelectItem>
+                                    <SelectItem value="all" className="dark:text-foreground dark:focus:bg-accent/50">All</SelectItem>
                                 </SelectContent>
                             </Select>
                         </div>
-                        <div className="flex flex-col w-full sm:w-1/3 md:w-1/4 lg:w-1/6 min-w-[200px]">
-                            <label className="text-sm font-medium text-gray-700">
+                        <div className="flex flex-col min-w-[100px] md:max-w-[150px]">
+                            <label className="text-sm font-medium text-gray-700 dark:text-gray-200">
                                 Delivery Status
                             </label>
                             <Select value={status} onValueChange={setStatus}>
-                                <SelectTrigger>
+                                <SelectTrigger className="dark:bg-input/40 dark:border-input">
                                     <SelectValue placeholder="Select status" />
                                 </SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="active">Active</SelectItem>
-                                    <SelectItem value="inactive">Inactive</SelectItem>
-                                    <SelectItem value="all">All</SelectItem>
+                                <SelectContent className="dark:bg-background dark:border-input">
+                                    <SelectItem value="active" className="dark:text-foreground dark:focus:bg-accent/50">Active</SelectItem>
+                                    <SelectItem value="inactive" className="dark:text-foreground dark:focus:bg-accent/50">Inactive</SelectItem>
+                                    <SelectItem value="all" className="dark:text-foreground dark:focus:bg-accent/50">All</SelectItem>
                                 </SelectContent>
                             </Select>
                         </div>
-                        <div className="flex flex-col w-full sm:w-1/3 md:w-1/4 lg:w-1/6 min-w-[200px]">
-                            <label className="text-sm font-medium text-gray-700">
+                        <div className="flex flex-col">
+                            <label className="text-sm font-medium text-gray-700 dark:text-gray-200">
                                 Country
                             </label>
                             <CountrySelector
@@ -558,8 +558,8 @@ export const FormFilter = () => {
                                 defaultCountry={country}
                             />
                         </div>
-                        <div className="flex flex-col w-full sm:w-1/3 md:w-1/4 lg:w-1/6 min-w-[400px]">
-                            <label className="text-sm font-medium text-gray-700">
+                        <div className="flex flex-col min-w-[120px] md:max-w-[300px]">
+                            <label className="text-sm font-medium text-gray-700 dark:text-gray-200">
                                 Search
                             </label>
                             <CampaignMultiSelect
@@ -570,8 +570,8 @@ export const FormFilter = () => {
                                 placeholder="Choose campaigns..."
                             />
                         </div>
-                        <div className="flex flex-col w-full sm:w-1/3 md:w-1/4 lg:w-1/6 min-w-[200px] justify-end">
-                            <Button onClick={handleFilter} className="mt-auto h-10">Apply</Button>
+                        <div className="flex flex-col min-w-[120px] justify-end">
+                            <Button onClick={handleFilter} className="mt-auto h-10 font-bold">Apply</Button>
                         </div>
                     </div>
                 </div>
@@ -601,6 +601,12 @@ export const FormFilter = () => {
                                     format="number"
                                 />
                                 <MetricCard
+                                    title="Installs"
+                                    value={metricsData.metrics.installs.value}
+                                    change={metricsData.metrics.installs.change_ratio}
+                                    format="number"
+                                />
+                                <MetricCard
                                     title="CTR"
                                     value={metricsData.metrics.ctr.value}
                                     change={metricsData.metrics.ctr.change_ratio}
@@ -617,12 +623,6 @@ export const FormFilter = () => {
                                     value={metricsData.metrics.cpc.value}
                                     change={metricsData.metrics.cpc.change_ratio}
                                     format="currency"
-                                />
-                                <MetricCard
-                                    title="Installs"
-                                    value={metricsData.metrics.installs.value}
-                                    change={metricsData.metrics.installs.change_ratio}
-                                    format="number"
                                 />
                                 <MetricCard
                                     title="CPI"
@@ -651,9 +651,9 @@ export const FormFilter = () => {
 
                         {/* Campaign Performance Table Section - Full width on small screens, half width on large screens */}
                         <div className="w-full lg:w-1/2">
-                            <div className="light:bg-white relative w-full rounded-xl shadow-md border border-gray-100">
+                            <div className="light:bg-white relative w-full rounded-xl shadow-md border dark:border-input border-gray-100">
                                 <div className="flex justify-between items-center p-4 border-b rounded-t-md">
-                                    <h3 className="text-lg font-semibold">Campaign Performance</h3>
+                                    <h3 className="text-lg font-semibold text-gray-700 dark:text-gray-200">Campaign Performance</h3>
                                     <div className="text-sm text-gray-500">
                                         {format(metricsData.current_period.start_date ? new Date(metricsData.current_period.start_date) : new Date(), "MMM dd, yyyy")} - {format(metricsData.current_period.end_date ? new Date(metricsData.current_period.end_date) : new Date(), "MMM dd, yyyy")}
                                     </div>
@@ -931,14 +931,17 @@ const MetricCard = ({ title, value, change, format }: MetricCardProps) => {
     };
 
     return (
-        <div className="bg-white p-4 rounded-lg shadow-sm border border-gray-100">
-            <p className="text-sm text-gray-600 font-medium">{title}</p>
+        <div className="bg-white dark:bg-input/30 p-4 rounded-lg shadow-sm border border-gray-100 dark:border-input">
+            <p className="text-sm text-gray-600 dark:text-gray-200 font-medium">{title}</p>
             <p className="text-2xl font-semibold mt-1">{formatValue(value, format)}</p>
-            <div className={`flex items-center mt-2 text-sm font-bold ${change >= 0 ? 'text-green-700' : 'text-red-600'}`}>
+            <div className={`flex items-center mt-2 text-sm font-bold ${change >= 0
+                ? 'text-green-700 dark:text-green-500'
+                : 'text-red-600 dark:text-red-500'
+                }`}>
                 <span className="mr-1">
                     {change >= 0 ? '↑' : '↓'}
                 </span>
-                <span>{Math.abs(change).toFixed(1)}%</span>
+                <h3>{Math.abs(change).toFixed(1)}%</h3>
             </div>
         </div>
     );

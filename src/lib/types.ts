@@ -1,3 +1,12 @@
+export type DataConfigCreator = {
+  temporaryName: string;
+  storeAppInfo: any;
+  pageInfo: any;
+  countries: CountryConfig[];
+  game: GameConfig;
+  budgets: number[];
+  campaigns: any[];
+};
 export type UserConfig = {
   userCode: string;
   firstName: string;

@@ -321,13 +321,18 @@ function replaceParam(key: string, sourceURL: string, strReplace: string): strin
 }
 export function formatCurrency(
   amount: number,
+  showDecimal: boolean = true,
   locale: string = "en-US",
   currency: string = "USD",
 ): string {
-  // if amount is not a number, return empty string
   if (isNaN(amount)) return "";
 
-  return new Intl.NumberFormat(locale, { style: "currency", currency }).format(amount);
+  return new Intl.NumberFormat(locale, {
+    style: "currency",
+    currency,
+    minimumFractionDigits: showDecimal ? 2 : 0,
+    maximumFractionDigits: showDecimal ? 2 : 0,
+  }).format(amount);
 }
 export const formatNumberWithThousandSeparator = (number: number) => {
   // if number is not a number, return empty string
@@ -699,6 +704,9 @@ export const joinNameCampaign = (objName: any, type: number) => {
     return name + name2;
   }
   const name3 = "|" + objName.note;
+  if (type === 4) {
+    return objName.note;
+  }
   return name + name2 + name3;
 };
 
