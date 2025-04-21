@@ -103,8 +103,6 @@ const CampaignMetricsModal = forwardRef<CampaignMetricsModalRef, CampaignMetrics
             // Store original metrics for comparison
             setOriginalMetrics(JSON.parse(JSON.stringify(parsedMetrics)));
         } catch (error) {
-            console.error('Error fetching campaign metrics:', error);
-            toast.error('Failed to fetch campaign metrics');
             // Set some default metrics for demonstration
             setMetrics([]);
             setOriginalMetrics([]);

@@ -153,7 +153,7 @@ export default function FakeMetricsSection() {
     };
 
     return (
-        <div className="container mx-auto py-6 space-y-6">
+        <div className="container mx-auto py-6 pl-6 pr-6 space-y-6">
             <div className="flex justify-between items-center">
                 <h1 className="text-2xl font-bold">Fake Metrics</h1>
             </div>
@@ -196,7 +196,7 @@ export default function FakeMetricsSection() {
                             campaigns.map((campaign) => (
                                 <TableRow key={campaign.id}>
                                     <TableCell>{campaign.id}</TableCell>
-                                    <TableCell>{campaign.product_name}</TableCell>
+                                    <TableCell>{campaign.note}</TableCell>
                                     <TableCell>
                                         <Button
                                             variant="outline"
@@ -213,7 +213,11 @@ export default function FakeMetricsSection() {
                 </Table>
             </div>
 
-            {renderPagination()}
+            {totalPages > 1 && !searchId.trim() && (
+                <div className="mt-4 flex justify-center">
+                    {renderPagination()}
+                </div>
+            )}
 
             <CampaignMetricsModal ref={metricsModalRef} />
         </div>
