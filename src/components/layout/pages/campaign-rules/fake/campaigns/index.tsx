@@ -122,7 +122,7 @@ export default function FakeCampaignsSection() {
       isFirstRender.current = false;
       fetchFakeCampaigns();
     }
-  }, [fetchFakeCampaigns]);  
+  }, [fetchFakeCampaigns]);
 
   // Handle page changes separately
   const prevPageRef = useRef(currentPage);

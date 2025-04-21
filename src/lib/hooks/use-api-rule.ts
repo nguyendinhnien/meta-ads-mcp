@@ -81,6 +81,12 @@ export const useApiRule = () => {
     return response.data;
   };
 
+  const getCampaignsById = async (campaign_id: string): Promise<PaginatedResponse<Campaign>> => {
+    const response = await axiosInstance.get(`${generateBaseOptimizerUrl()}/campaigns/${campaign_id}`);
+    console.log('Response from getCampaignsById:', response.data);
+    return response.data;
+  };
+
   const updateRuleCampaigns = async (
     ruleId: string,
     add_campaigns: string[],

@@ -154,15 +154,29 @@ export function NavMain() {
                 {process.env.NEXT_PUBLIC_ENVIRONMENT !== "production" && (
                   <SidebarMenuSubItem>
                     <SidebarMenuSubButton asChild>
+                      <div className="flex items-center justify-between gap-2">
+                        <Link
+                          href={`/campaign-rules/fake/metrics?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
+                        >
+                          <span>Fake Metrics</span>
+                        </Link>
+                      </div>
+                    </SidebarMenuSubButton>
+                  </SidebarMenuSubItem>
+                )}
+                {process.env.NEXT_PUBLIC_ENVIRONMENT !== "production" && (
+                  <SidebarMenuSubItem>
+                    <SidebarMenuSubButton asChild>
                       <Link
-                        href={`/campaign-rules/fake?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
+                        href={`/campaign-rules/fake/campaigns?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
                       >
-                        <span>Fake</span>
+                        <span>Fake Campaigns</span>
                       </Link>
                     </SidebarMenuSubButton>
                   </SidebarMenuSubItem>
                 )}
               </SidebarMenuSub>
+
             </CollapsibleContent>
           </SidebarMenuItem>
         </Collapsible>
