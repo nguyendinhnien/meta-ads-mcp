@@ -3,7 +3,7 @@ import React from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Plus, X } from "lucide-react";
 import { RuleCondition, RuleCreateInput } from "@/lib/types-rule";
@@ -67,10 +67,15 @@ export default function RuleConditionsSection({
                     <SelectValue placeholder="Select metric" />
                   </SelectTrigger>
                   <SelectContent>
-                    {CreateRuleConst.metrics.map(metric => (
-                      <SelectItem key={metric.value} value={metric.value}>
-                        {metric.label}
-                      </SelectItem>
+                    {CreateRuleConst.metrics.map((group, groupIndex) => (
+                      <SelectGroup key={groupIndex}>
+                        <SelectLabel>{group.label}</SelectLabel>
+                        {group.options.map(metric => (
+                          <SelectItem key={metric.value} value={metric.value} disabled={metric.disabled}>
+                            {metric.label}
+                          </SelectItem>
+                        ))}
+                      </SelectGroup>
                     ))}
                   </SelectContent>
                 </Select>
@@ -83,10 +88,15 @@ export default function RuleConditionsSection({
                     <SelectValue placeholder="Select operator" />
                   </SelectTrigger>
                   <SelectContent>
-                    {CreateRuleConst.operators.map(op => (
-                      <SelectItem key={op.value} value={op.value}>
-                        {op.label}
-                      </SelectItem>
+                    {CreateRuleConst.operators.map((group, groupIndex) => (
+                      <SelectGroup key={groupIndex}>
+                        <SelectLabel>{group.label}</SelectLabel>
+                        {group.options.map(op => (
+                          <SelectItem key={op.value} value={op.value} disabled={op.disabled}>
+                            {op.label}
+                          </SelectItem>
+                        ))}
+                      </SelectGroup>
                     ))}
                   </SelectContent>
                 </Select>
