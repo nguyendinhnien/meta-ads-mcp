@@ -338,8 +338,8 @@ export const ButtonUpdateCampaignModal = forwardRef<ButtonUpdateCampaignModalRef
       </DialogTrigger> */}
       <DialogContent
         className="max-w-[425px] sm:max-w-[625px]"
-        onInteractOutside={() => {
-          // e.preventDefault();
+        onInteractOutside={(e) => {
+          e.preventDefault();
         }}
       >
         <DialogHeader>
@@ -385,7 +385,7 @@ export const ButtonUpdateCampaignModal = forwardRef<ButtonUpdateCampaignModalRef
               </PopoverTrigger>
               <PopoverContent
                 onOpenAutoFocus={(e) => e.preventDefault()}
-                className="w-[500px] p-0"
+                className="w-[400px] p-0"
               >
                 <Command>
                   <CommandInput placeholder="Search country..." />
@@ -760,23 +760,28 @@ export const ButtonUpdateCampaignModal = forwardRef<ButtonUpdateCampaignModalRef
 
         </div>
         <DialogFooter>
-          <AlertDialog>
-            <AlertDialogTrigger asChild>
-              <Button variant="outline" disabled={!validSave()}>Save changes</Button>
-            </AlertDialogTrigger>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>Are you sure?</AlertDialogTitle>
-                <AlertDialogDescription>
-                  This action cannot be undone. This will update the campaigns with the new configuration.
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel>Cancel</AlertDialogCancel>
-                <AlertDialogAction onClick={handleUpdate}>Confirm</AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
+          {dataConfig?.temporaryName ? (
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button variant="outline" disabled={!validSave()}>Save changes</Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    This action cannot be undone. This will update the campaigns with the new configuration.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogAction onClick={handleUpdate}>Confirm</AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          ) : (
+            <Button variant="outline" disabled={!validSave()} onClick={handleUpdate}>Save changes</Button>
+          )
+          }
         </DialogFooter>
       </DialogContent>
     </Dialog>

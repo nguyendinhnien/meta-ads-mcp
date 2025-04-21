@@ -659,6 +659,7 @@ const formatAd = (fbAd: any): any => {
   return newAd;
 };
 
+
 export const formatNameCampaign = (parts: string[]) => {
   const obj = {
     projectName: parts[0] ?? "",

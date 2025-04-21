@@ -6,6 +6,8 @@ export type DataConfigCreator = {
   game: GameConfig;
   budgets: number[];
   campaigns: any[];
+  adsetConfig: any;
+  adGroupConfig: any;
 };
 export type UserConfig = {
   userCode: string;
