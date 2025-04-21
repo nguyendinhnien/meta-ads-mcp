@@ -188,6 +188,17 @@ export interface CampaignMetrics {
   date: string;
 }
 
+export interface Metrics {
+  cpc: number;
+  cpm: number;
+  ctr: number;
+  spend: number;
+  clicks: number;
+  installs: number;
+  impressions: number;
+  report_date: string;
+}
+
 export interface FakeCampaign {
   product_name: string;
   product_code: string;
