@@ -14,6 +14,7 @@ const eslintConfig = compat.config({
   rules: {
     "@typescript-eslint/no-unused-vars": ["warn"],
     "@typescript-eslint/no-explicit-any": 0,
+    "@next/next/no-img-element": 0,
   },
 });
 

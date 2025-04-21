@@ -237,8 +237,6 @@ export const GalleryAsset = ({
     setListAsset(newAssets);
   };
 
-  console.log(selectAdset);
-
   return (
     <>
       <div className="bg-muted/30 mx-4 mb-4 flex min-h-[100vh] flex-1 flex-row gap-4 rounded-xl md:min-h-min">
