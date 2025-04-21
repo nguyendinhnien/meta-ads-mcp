@@ -2,7 +2,7 @@ import axiosInstance from '@/lib/axios-instance';
 import { generateBaseOptimizerUrl } from '@/lib/utils';
 import { Rule, RuleToggle, RuleCampaign, RuleHistory, Campaign, RuleCreateInput,
   PaginatedResponse, RuleStats, ActionPendingData, fakeDashboardData, RuleExecuteHistory,
-  FakeCampaign }
+  FakeCampaign, CampaignMetrics }
   from "@/lib/types-rule";
 
 export const useApiRule = () => {
@@ -81,9 +81,15 @@ export const useApiRule = () => {
     return response.data;
   };
 
-  const getCampaignsById = async (campaign_id: string): Promise<PaginatedResponse<Campaign>> => {
+  const getCampaignsById = async (campaign_id: string): Promise<Campaign> => {
     const response = await axiosInstance.get(`${generateBaseOptimizerUrl()}/campaigns/${campaign_id}`);
     console.log('Response from getCampaignsById:', response.data);
+    return response.data;
+  };
+
+  const getCampaignMetricsById = async (campaign_id: string): Promise<CampaignMetrics[]> => {
+    const response = await axiosInstance.get(`${generateBaseOptimizerUrl()}/campaigns/${campaign_id}/metrics`);
+    console.log('Response from getCampaignMetricsById:', response.data);
     return response.data;
   };
 
@@ -204,6 +210,16 @@ export const useApiRule = () => {
     return response.data;
   };
 
+  const updateManualMetrics = async (params: {
+    campaign_id: string;
+    report_date: string;
+    metrics: object;
+  }): Promise<void> => {
+    const response = await axiosInstance.post(`${generateBaseOptimizerUrl()}/fake-campaigns/manual-metrics`,  params);
+    console.log('Response from updateManualMetrics:', response.data);
+    return response.data;
+  }
+
 
   return {
     getRules,
@@ -213,6 +229,8 @@ export const useApiRule = () => {
     deleteRule,
     getRuleStats,
     getCampaigns,
+    getCampaignsById,
+    getCampaignMetricsById,
     updateRuleCampaigns,
     getRuleCampaigns,
     getHistoriesByRule,
@@ -224,5 +242,6 @@ export const useApiRule = () => {
     createFakeCampaigns,
     updateFakeCampaign,
     deleteFakeCampaign,
+    updateManualMetrics
   };
 };

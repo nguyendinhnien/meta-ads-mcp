@@ -1,234 +1,221 @@
 "use client";
-import React, { useEffect, useState, useCallback, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
+import { Campaign } from "@/lib/types-rule";
 import { useApiRule } from "@/lib/hooks/use-api-rule";
-import { Campaign, PaginatedResponse } from "@/lib/types-rule";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Card, CardContent } from "@/components/ui/card";
-import { Label } from "@/components/ui/label";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Search } from "lucide-react";
 import {
-    Pagination,
-    PaginationContent,
-    PaginationItem,
-    PaginationLink,
-    PaginationNext,
-    PaginationPrevious,
-} from "@/components/ui/pagination";
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from "@/components/ui/table";
+import { toast } from "sonner";
+import { Pagination, PaginationContent, PaginationEllipsis, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious } from "@/components/ui/pagination";
+import CampaignMetricsModal, { CampaignMetricsModalRef } from "./campaign-fake-metrics-modal";
 
 const ITEMS_PER_PAGE = 20;
 
 export default function FakeMetricsSection() {
-    const { getCampaigns } = useApiRule();
     const [campaigns, setCampaigns] = useState<Campaign[]>([]);
-    const [loading, setLoading] = useState<boolean>(false);
-    const [searchId, setSearchId] = useState<string>("");
+    const [isLoading, setIsLoading] = useState(false);
+    const [searchId, setSearchId] = useState("");
     const [currentPage, setCurrentPage] = useState(1);
-    const [pagination, setPagination] = useState({
-        page: 1,
-        page_size: ITEMS_PER_PAGE,
-        total: 0,
-        pages: 0,
-        has_next: false,
-        has_prev: false
-    });
+    const [totalPages, setTotalPages] = useState(1);
+    const [hasNext, setHasNext] = useState(false);
+    const [hasPrev, setHasPrev] = useState(false);
+    const metricsModalRef = useRef<CampaignMetricsModalRef>(null);
+    const { getCampaigns, getCampaignsById } = useApiRule();
 
-    // Fetch campaigns on component mount
-    useEffect(() => {
-        fetchCampaigns();
-    }, []);
-
-    const fetchCampaigns = useCallback(async () => {
+    const fetchCampaigns = async (page: number = 1) => {
+        setIsLoading(true);
         try {
-            setLoading(true);
             const response = await getCampaigns({
-                page: currentPage,
+                page,
                 page_size: ITEMS_PER_PAGE,
                 is_active: true,
                 is_campaign_budget: true
             });
             setCampaigns(response.items);
-            setPagination(response.metadata);
+            setTotalPages(response.metadata.pages);
+            setHasNext(response.metadata.has_next);
+            setHasPrev(response.metadata.has_prev);
         } catch (error) {
             console.error("Error fetching campaigns:", error);
+            toast.error("Failed to fetch campaigns");
         } finally {
-            setLoading(false);
+            setIsLoading(false);
         }
-    }, [currentPage, getCampaigns]);
+    };
 
-    // Handle page changes
-    const prevPageRef = useRef(currentPage);
     useEffect(() => {
-        if (prevPageRef.current !== currentPage) {
-            prevPageRef.current = currentPage;
-            fetchCampaigns();
-        }
-    }, [currentPage, fetchCampaigns]);
+        fetchCampaigns(currentPage);
+    }, [currentPage]);
 
     const handleSearch = async () => {
         if (!searchId.trim()) {
+            fetchCampaigns(1);
             setCurrentPage(1);
-            fetchCampaigns();
             return;
         }
 
+        setIsLoading(true);
         try {
-            setLoading(true);
-            // Since getCampaignsById is not available, we'll filter the existing campaigns
-            // In a real implementation, you would use the API function
-            const filteredCampaigns = campaigns.filter(campaign =>
-                campaign.id.includes(searchId)
-            );
-            setCampaigns(filteredCampaigns);
-            // Set pagination to show only one page when searching
-            setPagination({
-                ...pagination,
-                page: 1,
-                pages: 1,
-                has_next: false,
-                has_prev: false
-            });
+            const response = await getCampaignsById(searchId);
+            setCampaigns([response]);
+            setTotalPages(1);
+            setHasNext(false);
+            setHasPrev(false);
         } catch (error) {
             console.error("Error searching campaigns:", error);
+            toast.error("Failed to search campaigns");
         } finally {
-            setLoading(false);
+            setIsLoading(false);
         }
     };
 
-    const handleFakeMetric = (campaignId: string) => {
-        // This function will be implemented to handle the fake metric action
-        console.log("Fake metric for campaign:", campaignId);
-        // You can add the actual implementation here
+    const handleFakeMetric = (campaign: Campaign) => {
+        metricsModalRef.current?.openModal(campaign);
     };
 
-    const totalPages = pagination.pages || 1;
+    const renderPagination = () => {
+        if (searchId.trim()) return null;
+
+        const pages = [];
+        const maxVisiblePages = 5;
+        let startPage = Math.max(1, currentPage - Math.floor(maxVisiblePages / 2));
+        let endPage = Math.min(totalPages, startPage + maxVisiblePages - 1);
+
+        if (endPage - startPage + 1 < maxVisiblePages) {
+            startPage = Math.max(1, endPage - maxVisiblePages + 1);
+        }
+
+        for (let i = startPage; i <= endPage; i++) {
+            pages.push(
+                <PaginationItem key={i}>
+                    <PaginationLink
+                        onClick={() => setCurrentPage(i)}
+                        isActive={currentPage === i}
+                    >
+                        {i}
+                    </PaginationLink>
+                </PaginationItem>
+            );
+        }
+
+        return (
+            <Pagination>
+                <PaginationContent>
+                    <PaginationItem>
+                        <PaginationPrevious
+                            onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
+                            className={!hasPrev ? "pointer-events-none opacity-50" : ""}
+                        />
+                    </PaginationItem>
+                    {startPage > 1 && (
+                        <>
+                            <PaginationItem>
+                                <PaginationLink onClick={() => setCurrentPage(1)}>1</PaginationLink>
+                            </PaginationItem>
+                            {startPage > 2 && (
+                                <PaginationItem>
+                                    <PaginationEllipsis />
+                                </PaginationItem>
+                            )}
+                        </>
+                    )}
+                    {pages}
+                    {endPage < totalPages && (
+                        <>
+                            {endPage < totalPages - 1 && (
+                                <PaginationItem>
+                                    <PaginationEllipsis />
+                                </PaginationItem>
+                            )}
+                            <PaginationItem>
+                                <PaginationLink onClick={() => setCurrentPage(totalPages)}>
+                                    {totalPages}
+                                </PaginationLink>
+                            </PaginationItem>
+                        </>
+                    )}
+                    <PaginationItem>
+                        <PaginationNext
+                            onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
+                            className={!hasNext ? "pointer-events-none opacity-50" : ""}
+                        />
+                    </PaginationItem>
+                </PaginationContent>
+            </Pagination>
+        );
+    };
 
     return (
         <div className="container mx-auto py-6 space-y-6">
             <div className="flex justify-between items-center">
                 <h1 className="text-2xl font-bold">Fake Metrics</h1>
             </div>
-            <div className="flex items-center space-x-2">
+            <div className="flex items-center gap-4">
                 <Input
                     placeholder="Search by Campaign ID"
                     value={searchId}
                     onChange={(e) => setSearchId(e.target.value)}
-                    className="w-64"
+                    onKeyDown={(e) => e.key === "Enter" && handleSearch()}
+                    className="max-w-sm"
                 />
-                <Button onClick={handleSearch} size="sm">
-                    <Search className="h-4 w-4 mr-1" />
+                <Button onClick={handleSearch} disabled={isLoading}>
                     Search
                 </Button>
             </div>
-            <Card>
-                <CardContent>
-                    <Table>
-                        <TableHeader>
+
+            <div className="rounded-md border">
+                <Table>
+                    <TableHeader>
+                        <TableRow>
+                            <TableHead>Campaign ID</TableHead>
+                            <TableHead>Product Name</TableHead>
+                            <TableHead>Actions</TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {isLoading ? (
                             <TableRow>
-                                <TableHead>Campaign ID</TableHead>
-                                <TableHead>Product Name</TableHead>
-                                <TableHead>Platform</TableHead>
-                                <TableHead>Campaign Type</TableHead>
-                                <TableHead>Country</TableHead>
-                                <TableHead>Status</TableHead>
-                                <TableHead>Actions</TableHead>
+                                <TableCell colSpan={3} className="text-center py-8">
+                                    Loading...
+                                </TableCell>
                             </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {loading ? (
-                                <TableRow>
-                                    <TableCell colSpan={7} className="text-center py-4">
-                                        Loading...
-                                    </TableCell>
-                                </TableRow>
-                            ) : campaigns.length === 0 ? (
-                                <TableRow>
-                                    <TableCell colSpan={7} className="text-center py-4">
-                                        No campaigns found
-                                    </TableCell>
-                                </TableRow>
-                            ) : (
-                                campaigns.map((campaign) => (
-                                    <TableRow key={campaign.id}>
-                                        <TableCell>{campaign.id}</TableCell>
-                                        <TableCell>{campaign.product_name}</TableCell>
-                                        <TableCell>{campaign.platform}</TableCell>
-                                        <TableCell>{campaign.campaign_type}</TableCell>
-                                        <TableCell>{campaign.country_code}</TableCell>
-                                        <TableCell>{campaign.is_active ? "Active" : "Inactive"}</TableCell>
-                                        <TableCell>
-                                            <Button
-                                                variant="outline"
-                                                size="sm"
-                                                onClick={() => handleFakeMetric(campaign.id)}
-                                            >
-                                                Fake Metric
-                                            </Button>
-                                        </TableCell>
-                                    </TableRow>
-                                ))
-                            )}
-                        </TableBody>
-                    </Table>
-                </CardContent>
-            </Card>
-
-            {totalPages > 1 && !searchId.trim() && (
-                <div className="mt-4 flex justify-center">
-                    <Pagination>
-                        <PaginationContent>
-                            {currentPage > 1 && (
-                                <PaginationItem>
-                                    <PaginationPrevious
-                                        onClick={() => {
-                                            const newPage = Math.max(1, currentPage - 1);
-                                            setCurrentPage(newPage);
-                                        }}
-                                    />
-                                </PaginationItem>
-                            )}
-
-                            {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
-                                // Show pages around the current page
-                                let pageNum;
-                                if (totalPages <= 5) {
-                                    pageNum = i + 1;
-                                } else if (currentPage <= 3) {
-                                    pageNum = i + 1;
-                                } else if (currentPage >= totalPages - 2) {
-                                    pageNum = totalPages - 4 + i;
-                                } else {
-                                    pageNum = currentPage - 2 + i;
-                                }
-                                return (
-                                    <PaginationItem key={pageNum}>
-                                        <PaginationLink
-                                            onClick={() => {
-                                                setCurrentPage(pageNum);
-                                            }}
-                                            isActive={currentPage === pageNum}
+                        ) : campaigns.length === 0 ? (
+                            <TableRow>
+                                <TableCell colSpan={3} className="text-center py-8">
+                                    No campaigns found
+                                </TableCell>
+                            </TableRow>
+                        ) : (
+                            campaigns.map((campaign) => (
+                                <TableRow key={campaign.id}>
+                                    <TableCell>{campaign.id}</TableCell>
+                                    <TableCell>{campaign.product_name}</TableCell>
+                                    <TableCell>
+                                        <Button
+                                            variant="outline"
+                                            size="sm"
+                                            onClick={() => handleFakeMetric(campaign)}
                                         >
-                                            {pageNum}
-                                        </PaginationLink>
-                                    </PaginationItem>
-                                );
-                            })}
+                                            Fake Metric
+                                        </Button>
+                                    </TableCell>
+                                </TableRow>
+                            ))
+                        )}
+                    </TableBody>
+                </Table>
+            </div>
 
-                            {currentPage < totalPages && (
-                                <PaginationItem>
-                                    <PaginationNext
-                                        onClick={() => {
-                                            const newPage = Math.min(totalPages, currentPage + 1);
-                                            setCurrentPage(newPage);
-                                        }}
-                                    />
-                                </PaginationItem>
-                            )}
-                        </PaginationContent>
-                    </Pagination>
-                </div>
-            )}
+            {renderPagination()}
+
+            <CampaignMetricsModal ref={metricsModalRef} />
         </div>
     );
 } 
