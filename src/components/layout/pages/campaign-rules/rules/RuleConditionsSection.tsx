@@ -88,10 +88,15 @@ export default function RuleConditionsSection({
                     <SelectValue placeholder="Select operator" />
                   </SelectTrigger>
                   <SelectContent>
-                    {CreateRuleConst.operators.map(op => (
-                      <SelectItem key={op.value} value={op.value}>
-                        {op.label}
-                      </SelectItem>
+                    {CreateRuleConst.operators.map((group, groupIndex) => (
+                      <SelectGroup key={groupIndex}>
+                        <SelectLabel>{group.label}</SelectLabel>
+                        {group.options.map(op => (
+                          <SelectItem key={op.value} value={op.value} disabled={op.disabled}>
+                            {op.label}
+                          </SelectItem>
+                        ))}
+                      </SelectGroup>
                     ))}
                   </SelectContent>
                 </Select>

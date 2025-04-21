@@ -47,11 +47,40 @@ export const CreateRuleConst = {
         }
     ],
     operators: [
-        { value: ">", label: "Greater than" },
-        { value: "<", label: "Less than" },
-        { value: ">=", label: "Greater than or equal to" },
-        { value: "<=", label: "Less than or equal to" },
-        { value: "=", label: "Equal to" }
+        {
+            label: "Basic Comparison",
+            options: [
+                { value: ">", label: "Greater than (>)", disabled: false },
+                { value: "<", label: "Less than (<)", disabled: false },
+                { value: ">=", label: "Greater than or equal (>=)", disabled: false },
+                { value: "<=", label: "Less than or equal (<=)", disabled: false },
+                { value: "==", label: "Equal (==)", disabled: false },
+                { value: "!=", label: "Not equal (!=)", disabled: false },
+            ]
+        },
+        {
+            label: "Average Comparison",
+            options: [
+                { value: "%_avg_above", label: "% Above Average", disabled: false },
+                { value: "%_avg_below", label: "% Below Average", disabled: false },
+            ]
+        },
+        {
+            label: "Total Comparison",
+            options: [
+                { value: "%_total_above", label: "% Above Total", disabled: false },
+                { value: "%_total_below", label: "% Below Total", disabled: false },
+            ]
+        },
+        {
+            label: "Ranking Comparison",
+            options: [
+                { value: "top_%", label: "Top %", disabled: false },
+                { value: "bottom_%", label: "Bottom %", disabled: false },
+                { value: "top_abs", label: "Top # (Absolute)", disabled: false },
+                { value: "bottom_abs", label: "Bottom # (Absolute)", disabled: false },
+            ]
+        }
     ],
     typeTarget: [
         { value: "campaign", label: "Campaign" },
