@@ -208,7 +208,7 @@ export default function FakeCampaignsSection() {
   const totalPages = data.metadata.pages || 1;
 
   return (
-    <div className="container mx-auto py-6 space-y-6">
+    <div className="container mx-auto py-6 pl-6 pr-6 space-y-6">
       <div className="flex justify-between items-center">
         <h1 className="text-2xl font-bold">Fake Campaigns</h1>
         <div className="flex items-center gap-4">

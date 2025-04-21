@@ -1,5 +1,5 @@
+import { generateBaseApiUrl, generateBaseOptimizerUrl } from "@/lib/utils";
 import axiosInstance from "@/lib/axios-instance";
-import { generateBaseApiUrl } from "@/lib/utils";
 import axios from "axios";
 import qs from "qs";
 
@@ -1172,6 +1172,172 @@ export async function getListPagesByIdApi({
     return data;
   } catch (error) {
     console.error("getListPagesByIdApi Error:", error);
+    throw error;
+  }
+}
+
+export async function getTrackingSummaryApi({
+  startDate,
+  endDate,
+  compareStartDate,
+  compareEndDate,
+  app,
+  platform,
+  country,
+  deliveryStatus,
+  campaignIds,
+}: {
+  startDate: string;
+  endDate: string;
+  compareStartDate: string;
+  compareEndDate: string;
+  app?: string;
+  platform?: string;
+  country?: string;
+  deliveryStatus?: string;
+  campaignIds?: string;
+}) {
+  const url = generateBaseOptimizerUrl() + `/tracking/summary`;
+
+  const fields = {
+    start_date: startDate,
+    end_date: endDate,
+    compare_start_date: compareStartDate,
+    compare_end_date: compareEndDate,
+    app,
+    platform,
+    country,
+    delivery_status: deliveryStatus,
+    campaign_id: campaignIds,
+  };
+
+  const query = qs.stringify(fields);
+
+  try {
+    const response = await axiosInstance.get(`${url}?${query}`, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("getTrackingSummaryApi Error:", error);
+    throw error;
+  }
+}
+
+export async function getTrackingCampaignsApi({
+  startDate,
+  endDate,
+  app,
+  platform,
+  country,
+  deliveryStatus,
+  campaignName,
+  page = 1,
+  pageSize = 20,
+  sortBy = "campaign_name",
+  sortOrder = "asc",
+}: {
+  startDate: string;
+  endDate: string;
+  app?: string;
+  platform?: string;
+  country?: string;
+  deliveryStatus?: string;
+  campaignName?: string;
+  page?: number;
+  pageSize?: number;
+  sortBy?: string;
+  sortOrder?: "asc" | "desc";
+}) {
+  const url = generateBaseOptimizerUrl() + `/tracking/campaigns`;
+
+  const fields = {
+    start_date: startDate,
+    end_date: endDate,
+    app,
+    platform,
+    country,
+    delivery_status: deliveryStatus,
+    campaign_name: campaignName,
+    page,
+    page_size: pageSize,
+    sort_by: sortBy,
+    sort_order: sortOrder,
+  };
+
+  const query = qs.stringify(fields);
+  console.log("getTrackingCampaignsApi", JSON.stringify(query));
+
+  try {
+    const response = await axiosInstance.get(`${url}?${query}`, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("getTrackingCampaignsApi Error:", error);
+    throw error;
+  }
+}
+
+export async function getTrackingChartApi({
+  startDate,
+  endDate,
+  metrics,
+  campaignIds,
+  granularity = "daily",
+  app,
+  platform,
+  country,
+  deliveryStatus,
+}: {
+  startDate: string;
+  endDate: string;
+  metrics: string; // Comma-separated list of metrics (max 3)
+  campaignIds: string | undefined; // Comma-separated list of campaign names (max 3)
+  granularity?: "daily" | "hourly"; // Default is "daily"
+  app?: string;
+  platform?: string;
+  country?: string;
+  deliveryStatus?: string;
+}) {
+  const url = generateBaseOptimizerUrl() + `/tracking/chart`;
+
+  const fields = {
+    start_date: startDate,
+    end_date: endDate,
+    metrics,
+    campaign_ids: campaignIds,
+    granularity,
+    app,
+    platform,
+    country,
+    delivery_status: deliveryStatus,
+  };
+
+  const query = qs.stringify(fields);
+
+  try {
+    const response = await axiosInstance.get(`${url}?${query}`, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("getTrackingChartApi Error:", error);
     throw error;
   }
 }

@@ -27,6 +27,7 @@ export interface Campaign {
   is_appsflyer: boolean;
   is_active: boolean;
   is_campaign_budget: boolean;
+  daily_budget: number;
   note: string;
   id: string;
   created_at: string;
@@ -213,6 +214,7 @@ export interface FakeCampaign {
   is_appsflyer: boolean;
   is_active: boolean;
   is_campaign_budget: boolean;
+  daily_budget: number;
   note: string;
   objective: string;
   primary_attribution: string;

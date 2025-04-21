@@ -1,0 +1,787 @@
+import { use, useEffect, useState, forwardRef, useImperativeHandle } from "react";
+
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+  DialogClose,
+} from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog"
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Separator } from "@/components/ui/separator";
+
+import {
+  Table,
+  TableBody,
+  TableCaption,
+  TableCell,
+  TableFooter,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { cn, formatCurrency, formatNameCampaign, joinNameCampaign } from "@/lib/utils";
+import { AppConfig, CountryConfig, GameConfig, PageConfig } from "@/lib/types";
+import { Check, ChevronsUpDown, EditIcon, SearchIcon, XIcon } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
+import { format } from "path";
+
+export interface ButtonUpdateCampaignModalRef {
+  openModal: (open: boolean) => void;
+}
+
+interface ButtonUpdateCampaignModalProps {
+  open: boolean;
+  setOpen: (open: boolean) => void;
+  apps: AppConfig[];
+  pages: PageConfig[];
+  countries: CountryConfig[];
+  games: GameConfig[];
+  dataConfig: any;
+  handleUpdateConfig: (dataConfig: any) => void;
+}
+
+export const ButtonUpdateCampaignModal = forwardRef<ButtonUpdateCampaignModalRef, ButtonUpdateCampaignModalProps>(({
+  open,
+  setOpen,
+  apps,
+  pages,
+  countries,
+  games,
+  dataConfig,
+  handleUpdateConfig,
+}, ref) => {
+
+  // const [open, setOpen] = useState(false);
+
+  // Expose the openModal method to parent components
+  useImperativeHandle(ref, () => ({
+    openModal: () => {
+      setOpen(true);
+    }
+  }));
+
+  const [temporaryName, setTemporaryName] = useState(dataConfig?.temporaryName ?? "");
+
+  const [appSelected, setAppSelected] = useState(dataConfig?.storeAppInfo ?? null);
+  const [pageSelected, setPageSelected] = useState(dataConfig?.pageInfo ?? null);
+  const [countriesSelected, setCountriesSelected] = useState<CountryConfig[]>(dataConfig?.countries ?? []);
+  const [gamesSelected, setGamesSelected] = useState<GameConfig[]>(dataConfig?.games ?? []);
+  const [gameSelected, setGameSelected] = useState<GameConfig | null>(dataConfig?.game ?? null);
+
+  const [budgetsSelected, setBudgetsSelected] = useState<number[]>(dataConfig?.budgets ?? []);
+  const listBudgets = [5, 10, 25, 50, 100, 200, 300, 400, 500];
+
+
+  const [openGamesSelect, setOpenGamesSelect] = useState(false);
+  const [openGameSelect, setOpenGameSelect] = useState(false);
+  const [openAppSelect, setOpenAppSelect] = useState(false);
+  const [openPageSelect, setOpenPageSelect] = useState(false);
+  const [openCountriesSelect, setOpenCountriesSelect] = useState(false);
+  const [openBudgetsSelect, setOpenBudgetsSelect] = useState(false);
+
+  const handleAppSelect = (currentValue: string) => {
+    const app = apps.find((app) => app.name === currentValue);
+    if (app) {
+      setAppSelected(app);
+      setOpenAppSelect(false);
+    }
+
+  };
+  const handleGameSelect = (currentValue: string) => {
+    const game = games.find((game) => `${game.appNameID}-${game.appName}` === currentValue,);
+    if (game) {
+      setGameSelected(game);
+      setOpenGameSelect(false);
+
+      const n = formatNameCampaign(temporaryName.split("|"));
+      const name = joinNameCampaign(n, 1) + game.appNameID + "|" + joinNameCampaign(n, 2) + "|" + joinNameCampaign(n, 4);
+      setTemporaryName(name);
+    }
+  };
+
+  const handlePageSelect = (currentValue: string) => {
+    const page = pages.find((page) => page.name === currentValue);
+    setPageSelected(page);
+    setOpenPageSelect(false);
+  };
+
+  const handleChangeName = (e: any) => {
+    const n = e.target.value;
+    setTemporaryName(n);
+  };
+
+  const handleCountriesSelect = (currentValue: string) => {
+    const savedCountry = countries.find(
+      (country: CountryConfig) =>
+        country.name === currentValue,
+    );
+    if (savedCountry) {
+      /* const tmp = (countries: any) => {
+        if (
+          countries.some(
+            (selectedItem: CountryConfig) =>
+              selectedItem.code === savedCountry.code,
+          )
+        ) {
+          return countries.filter(
+            (selectedItem: CountryConfig) =>
+              selectedItem.code !== savedCountry.code,
+          );
+        }
+        return [...countries, savedCountry];
+      };
+
+      const selected = tmp(countriesSelected);
+      setCountriesSelected(selected);
+      */
+
+      const tmp = [...countriesSelected, savedCountry].sort((a, b) => {
+        if (a.name < b.name) {
+          return -1;
+        }
+        if (a.name > b.name) {
+          return 1;
+        }
+        return 0;
+      }
+      );
+
+      setCountriesSelected(tmp);
+
+    }
+  };
+  const handleBudgetsSelect = (currentValue: string) => {
+    const savedBudget = listBudgets.find(
+      (budget: number) =>
+        budget.toString() === currentValue,
+    );
+    if (savedBudget) {
+
+      const tmp = [...budgetsSelected, savedBudget].sort((a, b) => {
+        if (a < b) {
+          return -1;
+        }
+        if (a > b) {
+          return 1;
+        }
+        return 0;
+      }
+      );
+      setBudgetsSelected(tmp);
+    }
+  };
+  const handleGamesSelect = (currentValue: string) => {
+    const savedGame = games.find(
+      (game: GameConfig) =>
+        `${game.appNameID}-${game.appName}` === currentValue,
+    );
+    if (savedGame) {
+      /* const tmp = (games: any) => {
+        if (
+          games.some(
+            (selectedItem: GameConfig) =>
+              selectedItem.appNameID === savedGame.appNameID,
+          )
+        ) {
+          return games.filter(
+            (selectedItem: GameConfig) =>
+              selectedItem.appNameID !== savedGame.appNameID,
+          );
+        }
+        return [...games, savedGame];
+      };
+
+      const selected = tmp(gamesSelected);
+      setGamesSelected(selected); */
+      const tmp = [...gamesSelected, savedGame].sort((a, b) => {
+        if (a.appName < b.appName) {
+          return -1;
+        }
+        if (a.appName > b.appName) {
+          return 1;
+        }
+        return 0;
+      }
+      );
+      setGamesSelected(tmp);
+    }
+  };
+
+  const handleRemoveCountry = (indx: number) => {
+    const updatedCountries = countriesSelected.filter(
+      (item, index) => index !== indx,
+    );
+    setCountriesSelected(updatedCountries);
+  };
+  const handleRemoveBudget = (indx: number) => {
+    const updatedBudgets = budgetsSelected.filter(
+      (item, index) => index !== indx,
+    );
+    setBudgetsSelected(updatedBudgets);
+  };
+  const handleRemoveGame = (indx: number) => {
+    const updatedGames = gamesSelected.filter(
+      (item, index) => index !== indx,
+    );
+    setGamesSelected(updatedGames);
+  };
+  /* const handleRemoveCountry = (country: CountryConfig) => {
+    const updatedCountries = countriesSelected.filter(
+      (item) => item.code !== country.code,
+    );
+    setCountriesSelected(updatedCountries);
+  };
+  const handleRemoveGame = (game: GameConfig) => {
+    const updatedGames = gamesSelected.filter(
+      (item) => item.appNameID !== game.appNameID,
+    );
+    setGamesSelected(updatedGames);
+
+  }; */
+  // sort countries by countriesSelected on top order by name
+  const sortedCountries = countries.sort((a, b) => {
+    if (countriesSelected.some((item) => item.code === a.code)) {
+      return -1;
+    }
+    if (countriesSelected.some((item) => item.code === b.code)) {
+      return 1;
+    }
+    return a.name.localeCompare(b.name);
+  });
+  // sort games by gamesSelected on top
+  const sortedGames = games.sort((a, b) => {
+    if (gamesSelected.some((item) => item.appNameID === a.appNameID)) {
+      return -1;
+    }
+    if (gamesSelected.some((item) => item.appNameID === b.appNameID)) {
+      return 1;
+    }
+    return 0;
+  });
+
+
+  const handleUpdate = () => {
+    handleUpdateConfig({
+      ...dataConfig,
+      storeAppInfo: appSelected,
+      pageInfo: pageSelected,
+      temporaryName: temporaryName,
+      countries: countriesSelected,
+      game: gameSelected,
+      budgets: budgetsSelected,
+      // games: gamesSelected,
+    });
+    setOpen(false);
+  };
+
+
+  const validName = () => {
+    const nameParts = temporaryName.split("|") ?? [];
+    if (nameParts.length != 12) {
+      return false;
+    }
+    return true;
+  }
+  const validSave = () =>
+    !!(
+      appSelected &&
+      pageSelected &&
+      countriesSelected.length &&
+      gameSelected &&
+      validName()
+    );
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      {/* <DialogTrigger asChild>
+        <Button variant="outline">
+          <EditIcon
+            className={cn((!dataConfig.storeAppInfo || !dataConfig.pageInfo) && "text-red-500")}
+          />
+        </Button>
+      </DialogTrigger> */}
+      <DialogContent
+        className="max-w-[425px] sm:max-w-[625px]"
+        onInteractOutside={() => {
+          // e.preventDefault();
+        }}
+      >
+        <DialogHeader>
+          <DialogTitle>Campaign Variations</DialogTitle>
+          <DialogDescription>
+            {/* Make changes to your campaign here. Click save when you're done. */}
+          </DialogDescription>
+        </DialogHeader>
+        <div className="grid gap-4 py-4">
+          <div className="grid grid-cols-4 items-center gap-4">
+            <Label htmlFor="temporaryName" className={cn("text-right", !validName() && "text-red-500")}>
+              Temporary Name *
+            </Label>
+            <Input
+              id="temporaryName"
+              value={temporaryName}
+              className="col-span-3"
+              onChange={handleChangeName}
+            />
+          </div>
+          <div className="grid grid-cols-4 items-center gap-4">
+            <Label
+              htmlFor="countries"
+              className={cn("text-right", !countriesSelected.length && "text-red-500")}
+            >
+              Countries *
+            </Label>
+
+            <Popover open={openCountriesSelect} onOpenChange={setOpenCountriesSelect}>
+              <PopoverTrigger asChild>
+                <Button variant="outline" role="combobox" className="col-span-3 w-full text-left">
+                  <div className="flex w-full items-center gap-2 truncate">
+                    <SearchIcon className="h-4 w-4 text-gray-500" />
+                    {/* {savedCampaignSelected
+                          ? `${savedCampaignSelected.campaignName}`
+                          : "Choose campaigns"} */}
+                    {countriesSelected.length > 0
+                      ? `${countriesSelected.length} selected`
+                      : "Select countries..."}
+                  </div>
+                  <ChevronsUpDown className="opacity-50" />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent
+                onOpenAutoFocus={(e) => e.preventDefault()}
+                className="w-[500px] p-0"
+              >
+                <Command>
+                  <CommandInput placeholder="Search country..." />
+                  <CommandList>
+                    <CommandEmpty>No country found.</CommandEmpty>
+
+                    <CommandGroup>
+                      {sortedCountries.map((country: CountryConfig) => (
+                        <CommandItem
+                          key={country.code}
+                          value={country.name}
+                          onSelect={handleCountriesSelect}
+                        >
+                          {/* <div
+                            className={cn(
+                              "mr-2 flex h-4 w-4 items-center justify-center rounded-sm border",
+                              countriesSelected.some(
+                                (item) => item.name === country.name,
+                              )
+                                ? "text-primary"
+                                : "opacity-50",
+                            )}
+                          >
+                            {countriesSelected.some(
+                              (item) => item.name === country.name,
+                            ) && <Check className="h-3 w-3" />}
+                          </div> */}
+                          {country.name} {countriesSelected.filter(
+                            (item) => item.name === country.name,
+                          ).length > 0 && <span>({countriesSelected.filter(
+                            (item) => item.name === country.name,
+                          ).length})</span>}
+
+                        </CommandItem>
+                      ))}
+                    </CommandGroup>
+                  </CommandList>
+                </Command>
+              </PopoverContent>
+            </Popover>
+            <div className={cn("w-full col-start-2 col-span-3 flex max-h-[90px] min-h-[30px] flex-wrap gap-2 overflow-y-auto", countriesSelected.length == 0 && "hidden")}>
+              {countriesSelected.length > 0 && (
+                <>
+                  {countriesSelected.map((item, indx) => (
+                    <Badge key={`${item.code}-${indx}`} variant="secondary">
+                      {item.name.length > 20
+                        ? `${item.name.slice(0, 10)}...${item.name.slice(-10)}`
+                        : item.name}
+                      <button
+                        className="ring-offset-background focus:ring-ring ml-1 rounded-full outline-none focus:ring-2 focus:ring-offset-2"
+                        onClick={() => handleRemoveCountry(indx)}
+                      >
+                        <XIcon className="h-3 w-3" />
+                      </button>
+                    </Badge>
+                  ))}
+                </>
+              )}
+            </div>
+          </div>
+          <div className="grid grid-cols-4 items-center gap-4">
+            <Label
+              htmlFor="budgets"
+              className={cn("text-right")}
+            >
+              Budgets
+            </Label>
+
+            <Popover open={openBudgetsSelect} onOpenChange={setOpenBudgetsSelect}>
+              <PopoverTrigger asChild>
+                <Button variant="outline" role="combobox" className="col-span-3 w-full text-left">
+                  <div className="flex w-full items-center gap-2 truncate">
+                    <SearchIcon className="h-4 w-4 text-gray-500" />
+                    {/* {savedCampaignSelected
+                          ? `${savedCampaignSelected.campaignName}`
+                          : "Choose campaigns"} */}
+                    {budgetsSelected.length > 0
+                      ? `${budgetsSelected.length} selected`
+                      : "Select budgets..."}
+                  </div>
+                  <ChevronsUpDown className="opacity-50" />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent
+                onOpenAutoFocus={(e) => e.preventDefault()}
+                className="w-[400px] p-0"
+              >
+                <Command>
+                  <CommandList>
+                    <CommandEmpty>No budget found.</CommandEmpty>
+
+                    <CommandGroup>
+                      {listBudgets.map((budget: number) => (
+                        <CommandItem
+                          key={budget}
+                          value={budget.toString()}
+                          onSelect={handleBudgetsSelect}
+                        >
+                          {formatCurrency(budget)} {budgetsSelected.filter(
+                            (item) => item === budget,
+                          ).length > 0 && <span>({budgetsSelected.filter(
+                            (item) => item === budget,
+                          ).length})</span>}
+
+                        </CommandItem>
+                      ))}
+                    </CommandGroup>
+                  </CommandList>
+                </Command>
+              </PopoverContent>
+            </Popover>
+            <div className={cn("w-full col-start-2 col-span-3 flex max-h-[90px] min-h-[30px] flex-wrap gap-2 overflow-y-auto", budgetsSelected.length == 0 && "hidden")}>
+              {budgetsSelected.length > 0 && (
+                <>
+                  {budgetsSelected.map((item, indx) => (
+                    <Badge key={`${item}-${indx}`} variant="secondary">
+                      {formatCurrency(item)}
+                      <button
+                        className="ring-offset-background focus:ring-ring ml-1 rounded-full outline-none focus:ring-2 focus:ring-offset-2"
+                        onClick={() => handleRemoveBudget(indx)}
+                      >
+                        <XIcon className="h-3 w-3" />
+                      </button>
+                    </Badge>
+                  ))}
+                </>
+              )}
+            </div>
+          </div>
+
+          {false && <div className="grid grid-cols-4 items-center gap-4">
+            <Label
+              htmlFor="game"
+              className={cn("text-right", !gamesSelected.length && "text-red-500")}
+            >
+              Games
+            </Label>
+            <Popover open={openGamesSelect} onOpenChange={setOpenGamesSelect}>
+              <PopoverTrigger asChild>
+                <Button
+                  variant="outline"
+                  role="combobox"
+                  className="col-span-3 w-full justify-between"
+                >
+                  <div className="flex w-full items-center gap-2 truncate">
+                    <SearchIcon className="h-4 w-4 text-gray-500" />
+                    {/* {savedCampaignSelected
+                          ? `${savedCampaignSelected.campaignName}`
+                          : "Choose campaigns"} */}
+                    {gamesSelected.length > 0
+                      ? `${gamesSelected.length} selected`
+                      : "Select games..."}
+                  </div>
+                  <ChevronsUpDown className="opacity-50" />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent
+                onOpenAutoFocus={(e) => e.preventDefault()}
+                className="p-0"
+                style={{ pointerEvents: "auto" }}
+              >
+                <Command>
+                  <CommandInput style={{ pointerEvents: "auto" }} placeholder="Search app..." />
+                  <CommandList>
+                    <CommandEmpty>No game found.</CommandEmpty>
+                    <CommandGroup>
+                      {sortedGames.map((game,) => (
+                        <CommandItem
+                          key={game.appNameID}
+                          value={`${game.appNameID}-${game.appName}`}
+                          onSelect={handleGamesSelect}
+                        >
+                          <div
+                            className={cn(
+                              "mr-2 flex h-4 w-4 items-center justify-center rounded-sm border",
+                              gamesSelected.some(
+                                (item) => item.appNameID === game.appNameID,
+                              )
+                                ? "text-primary"
+                                : "opacity-50",
+                            )}
+                          >
+                            {gamesSelected.some(
+                              (item) => item.appNameID === game.appNameID,
+                            ) && <Check className="h-3 w-3" />}
+                          </div>{" "}
+
+                          {game.appNameID} - {game.appName}
+
+                        </CommandItem>
+                      ))}
+                    </CommandGroup>
+                  </CommandList>
+                </Command>
+              </PopoverContent>
+            </Popover>
+            <div className={cn("w-full col-start-2 col-span-3 flex max-h-[90px] min-h-[30px] flex-wrap gap-2 overflow-y-auto", gamesSelected.length == 0 && "hidden")}>
+              {gamesSelected.length > 0 && (
+                <>
+                  {gamesSelected.map((item, indx) => (
+                    <Badge key={`${item.appNameID}-${indx}`} variant="secondary">
+                      {/* {item.appName.length > 20
+                        ? `${item.appName.slice(0, 10)}...${item.appName.slice(-10)}`
+                        : item.appName} */}
+                      {item.appName} ({item.appNameID})
+                      <button
+                        className="ring-offset-background focus:ring-ring ml-1 rounded-full outline-none focus:ring-2 focus:ring-offset-2"
+                        onClick={() => handleRemoveGame(indx)}
+                      >
+                        <XIcon className="h-3 w-3" />
+                      </button>
+                    </Badge>
+                  ))}
+                </>
+              )}
+            </div>
+          </div>}
+
+          <div className="grid grid-cols-4 items-center gap-4">
+            <Label
+              htmlFor="game"
+              className={cn("text-right", !gameSelected && "text-red-500")}
+            >
+              Game *
+            </Label>
+            <Popover open={openGameSelect} onOpenChange={setOpenGameSelect}>
+              <PopoverTrigger asChild>
+                <Button
+                  variant="outline"
+                  role="combobox"
+                  className="col-span-3 w-full justify-between"
+                >
+                  {gameSelected ? `${gameSelected.appName} (${gameSelected.appNameID})` : "Select game..."}
+                  <ChevronsUpDown className="opacity-50" />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent
+                onOpenAutoFocus={(e) => e.preventDefault()}
+                className="p-0"
+                style={{ pointerEvents: "auto" }}
+              >
+                <Command>
+                  <CommandInput style={{ pointerEvents: "auto" }} placeholder="Search app..." />
+                  <CommandList>
+                    <CommandEmpty>No game found.</CommandEmpty>
+                    <CommandGroup>
+                      {games.map((game) => (
+                        <CommandItem
+                          key={game.appNameID}
+                          value={`${game.appNameID}-${game.appName}`}
+                          onSelect={handleGameSelect}
+                        >
+                          {game.appNameID} - {game.appName}
+                          <Check
+                            className={cn(
+                              "ml-auto",
+                              gameSelected?.appNameID === game.appNameID
+                                ? "opacity-100"
+                                : "opacity-0",
+                            )}
+                          />
+                        </CommandItem>
+                      ))}
+                    </CommandGroup>
+                  </CommandList>
+                </Command>
+              </PopoverContent>
+            </Popover>
+          </div>
+          <div className="grid grid-cols-4 items-center gap-4">
+            <Label
+              htmlFor="game"
+              className={cn("text-right", !appSelected && "text-red-500")}
+            >
+              App *
+            </Label>
+            <Popover open={openAppSelect} onOpenChange={setOpenAppSelect}>
+              <PopoverTrigger asChild>
+                <Button
+                  variant="outline"
+                  role="combobox"
+                  className="col-span-3 w-full justify-between"
+                >
+                  {appSelected ? `${appSelected.platform} - ${appSelected.name}` : "Select app..."}
+                  <ChevronsUpDown className="opacity-50" />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent
+                onOpenAutoFocus={(e) => e.preventDefault()}
+                className="p-0"
+                style={{ pointerEvents: "auto" }}
+              >
+                <Command>
+                  <CommandInput style={{ pointerEvents: "auto" }} placeholder="Search app..." />
+                  <CommandList>
+                    <CommandEmpty>No app found.</CommandEmpty>
+                    <CommandGroup>
+                      {apps.map((app) => (
+                        <CommandItem
+                          key={app.applicationId}
+                          value={app.name}
+                          onSelect={handleAppSelect}
+                        >
+                          {app.platform} - {app.name}
+                          <Check
+                            className={cn(
+                              "ml-auto",
+                              appSelected?.applicationId === app.applicationId
+                                ? "opacity-100"
+                                : "opacity-0",
+                            )}
+                          />
+                        </CommandItem>
+                      ))}
+                    </CommandGroup>
+                  </CommandList>
+                </Command>
+              </PopoverContent>
+            </Popover>
+          </div>
+
+          <div className="grid grid-cols-4 items-center gap-4">
+            <Label
+              htmlFor="page"
+              className={cn("text-right", !pageSelected && "text-red-500")}
+            >
+              Page *
+            </Label>
+            <Popover open={openPageSelect} onOpenChange={setOpenPageSelect}>
+              <PopoverTrigger asChild>
+                <Button
+                  variant="outline"
+                  role="combobox"
+                  className="col-span-3 w-full justify-between"
+                >
+                  {pageSelected ? `${pageSelected.name}` : "Select page..."}
+                  <ChevronsUpDown className="opacity-50" />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent
+                onOpenAutoFocus={(e) => e.preventDefault()}
+                className="p-0"
+                style={{ pointerEvents: "auto" }}
+              >
+                <Command>
+                  <CommandInput style={{ pointerEvents: "auto" }} placeholder="Search app..." />
+                  <CommandList>
+                    <CommandEmpty>No page found.</CommandEmpty>
+                    <CommandGroup>
+                      {pages.map((page) => (
+                        <CommandItem
+                          key={page.pageId}
+                          value={page.name}
+                          onSelect={handlePageSelect}
+                        >
+                          {page.name}
+                          <Check
+                            className={cn(
+                              "ml-auto",
+                              pageSelected?.pageId === page.pageId ? "opacity-100" : "opacity-0",
+                            )}
+                          />
+                        </CommandItem>
+                      ))}
+                    </CommandGroup>
+                  </CommandList>
+                </Command>
+              </PopoverContent>
+            </Popover>
+          </div>
+          <Separator className="my-2" />
+
+        </div>
+        <DialogFooter>
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <Button variant="outline" disabled={!validSave()}>Save changes</Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  This action cannot be undone. This will update the campaigns with the new configuration.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogAction onClick={handleUpdate}>Confirm</AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+});
+
+ButtonUpdateCampaignModal.displayName = 'ButtonUpdateCampaignModal';
+
