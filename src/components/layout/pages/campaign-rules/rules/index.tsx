@@ -33,7 +33,7 @@ import {
   PaginationPrevious,
 } from "@/components/ui/pagination";
 import CreateEditRuleModal from "./create-edit-rule-modal";
-import { Rule, PaginatedResponse } from "@/lib/types-rule";
+import { Rule, PaginatedResponse, RuleAction, IncreaseBudgetParams, DecreaseBudgetParams } from "@/lib/types-rule";
 import { ViewHistoriesModal } from "./view-histories-modal";
 
 const ITEMS_PER_PAGE = 50;
@@ -191,15 +191,52 @@ export default function ManageRules() {
   };
 
   const formatAction = (rule: Rule): string => {
-    return rule.actions.map(action => {
-      // Handle null value for action.value
-      const valueText = action.value !== null
-        ? `${action.value >= 0 ? '+' : ''}${(action.value * 100).toFixed(0)}%`
-        : '[No Value]'; // Or some other placeholder if value is null
+    return rule.actions.map((action: RuleAction) => {
+      let valueText = "";
+      const value = action.value;
+      const params = action.params as (IncreaseBudgetParams | DecreaseBudgetParams | null);
 
-      return `${action.type === 'budget_update' ? 'Update budget by' : action.type} ${valueText}`;
-    }
-    ).join(", ");
+      switch (action.type) {
+        case 'increase_budget':
+        case 'decrease_budget':
+          if (typeof value === 'number') {
+            const sign = action.type === 'increase_budget' ? '+' : '-';
+            const unit = params?.method === 'percentage' ? '%' : '';
+            valueText = `${sign}${value}${unit}`;
+          } else {
+            valueText = '[Invalid Value]';
+          }
+          return `${action.type === 'increase_budget' ? 'Increase Budget by' : 'Decrease Budget by'} ${valueText}`;
+
+        case 'set_budget':
+          if (typeof value === 'number') {
+            valueText = `${value}`;
+          } else if (typeof value === 'string' && value.trim() !== '') {
+            valueText = value; // Keep string if not empty
+          } else {
+            valueText = '[No Value]';
+          }
+          return `Set Budget to ${valueText}`;
+
+        case 'pause':
+          return 'Pause Target';
+
+        case 'start':
+          return 'Start Target';
+
+        // Handle potential old types or unexpected types gracefully
+        default:
+          if (typeof value === 'number') {
+            // Basic formatting for unknown number values
+            valueText = value.toString();
+          } else if (value !== null && value !== undefined) {
+            valueText = String(value);
+          } else {
+            valueText = '[No Value]';
+          }
+          return `${action.type} ${valueText}`;
+      }
+    }).join(", ");
   };
 
   return (
