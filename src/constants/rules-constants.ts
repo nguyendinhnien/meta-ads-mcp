@@ -49,8 +49,23 @@ export const CreateRuleConst = {
         { value: "ad", label: "Ad" }
     ],
     actionType: [
-        { value: "budget_update", label: "Budget Update" },
-        { value: "status_budget", label: "On/Off Budget" },
+        {
+            label: "General",
+            options: [
+                { value: "pause", label: "Pause" },
+                { value: "start", label: "Start" },
+                { value: "delete", label: "Delete", disabled: true },
+                { value: "duplicate", label: "Duplicate", disabled: true },
+            ]
+        },
+        {
+            label: "Budget",
+            options: [
+                { value: "increase_budget", label: "Increase Budget" },
+                { value: "decrease_budget", label: "Decrease Budget" },
+                { value: "set_budget", label: "Set Budget" },
+            ]
+        }
     ],
     executeType: [
         { value: "ALERT_ONLY", label: "Only alert" },
