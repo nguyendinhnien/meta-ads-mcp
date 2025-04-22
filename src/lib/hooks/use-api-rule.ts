@@ -74,8 +74,8 @@ export const useApiRule = () => {
     platform?: string;
     campaign_type?: string;
     country_code?: string;
-    is_active: boolean;
-    has_cbo: boolean;
+    is_active: boolean | null;
+    has_cbo: boolean | null;
   }): Promise<PaginatedResponse<Campaign>> => {
     const response = await axiosInstance.get(`${generateBaseOptimizerUrl()}/campaigns`, { params });
     console.log('Response from getCampaigns:', response.data);

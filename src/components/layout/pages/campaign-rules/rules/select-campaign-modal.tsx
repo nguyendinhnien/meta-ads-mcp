@@ -68,11 +68,18 @@ export default function SelectCampaignModal({
     platform: "",
     campaign_type: "",
     country_code: "",
-    is_active: true,
-    has_cbo: false
+    is_active: null as boolean | null,
+    has_cbo: null as boolean | null
   };
 
-  const [filters, setFilters] = useState(initialFilters);
+  const [filters, setFilters] = useState<{
+    search_name: string;
+    platform: string;
+    campaign_type: string;
+    country_code: string;
+    is_active: boolean | null;
+    has_cbo: boolean | null;
+  }>(initialFilters);
   const [searchValue, setSearchValue] = useState("");
 
   const fetchCampaigns = useCallback(async () => {
@@ -342,21 +349,37 @@ export default function SelectCampaignModal({
               </div>
 
               <div className="space-y-4">
+                <label className="text-sm font-medium">Is Active</label>
                 <div className="flex items-center space-x-2">
-                  <Checkbox
-                    id="is_active"
-                    checked={filters.is_active}
-                    onCheckedChange={(checked) => setFilters(prev => ({ ...prev, is_active: !!checked }))}
-                  />
-                  <label htmlFor="is_active" className="text-sm">Is Active</label>
+                  <Select
+                    value={filters.is_active === null ? "*" : filters.is_active.toString()}
+                    onValueChange={(value) => setFilters(prev => ({ ...prev, is_active: value === "*" ? null : value === "true" }))}
+                  >
+                    <SelectTrigger className="w-[180px]">
+                      <SelectValue placeholder="Is Active" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="*">All</SelectItem>
+                      <SelectItem value="true">True</SelectItem>
+                      <SelectItem value="false">False</SelectItem>
+                    </SelectContent>
+                  </Select>
                 </div>
-                <div className="flex items-center space-x-2">
-                  <Checkbox
-                    id="has_cbo"
-                    checked={filters.has_cbo}
-                    onCheckedChange={(checked) => setFilters(prev => ({ ...prev, has_cbo: !!checked }))}
-                  />
-                  <label htmlFor="has_cbo" className="text-sm">Has Campaign Budget</label>
+                <div className="space-y-4">
+                  <label className="text-sm font-medium">Has Campaign Budget</label>
+                  <Select
+                    value={filters.has_cbo === null ? "*" : filters.has_cbo.toString()}
+                    onValueChange={(value) => setFilters(prev => ({ ...prev, has_cbo: value === "*" ? null : value === "true" }))}
+                  >
+                    <SelectTrigger className="w-[180px]">
+                      <SelectValue placeholder="Has Campaign Budget" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="*">All</SelectItem>
+                      <SelectItem value="true">True</SelectItem>
+                      <SelectItem value="false">False</SelectItem>
+                    </SelectContent>
+                  </Select>
                 </div>
               </div>
               <div className="space-y-4">
