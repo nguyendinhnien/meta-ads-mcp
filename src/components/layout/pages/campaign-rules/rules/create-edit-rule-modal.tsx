@@ -275,73 +275,124 @@ export default function CreateEditRuleModal({
   };
 
   const handleSubmit = async () => {
-    setError(null);
-    setValidationErrors({});
-    if (!validateForm()) {
-      toast.error("Please correct the errors in the form before submitting.");
-      return;
+    if (!validateForm()) return;
+
+    // Clean up actions before sending to API
+    const cleanedActions = formData.actions.map((action): RuleAction => {
+      if (action.type === 'pause' || action.type === 'start') {
+        // Return a valid RuleAction with null for irrelevant fields
+        return {
+          type: action.type,
+          value: null,
+          params: null,
+          action_frequency: null
+        };
+      } else if (action.type === 'increase_budget' || action.type === 'decrease_budget' || action.type === 'set_budget') {
+        // Ensure numeric values are numbers, handle potential null inputs
+        const cleanedValue = action.value === null ? null : Number(action.value);
+        const cleanedFrequency = action.action_frequency === null ? null : Number(action.action_frequency);
+
+        // Clean params: ensure numeric values are numbers
+        let cleanedParams: Record<string, any> | null = null;
+        if (action.params && typeof action.params === 'object') {
+          cleanedParams = { ...action.params };
+          Object.keys(cleanedParams).forEach(key => {
+            if (key !== 'method') { // method is string
+              const paramValue = cleanedParams![key]; // Use non-null assertion as we checked for object
+              // Only convert if not already a number or if it's a string representation of a number
+              if (typeof paramValue === 'string') {
+                const numValue = Number(paramValue);
+                cleanedParams![key] = isNaN(numValue) ? undefined : numValue;
+              } else if (typeof paramValue !== 'number') {
+                // If it's not a string or number (e.g., boolean, object), set to undefined
+                cleanedParams![key] = undefined;
+              }
+            }
+          });
+          // Remove undefined keys
+          Object.keys(cleanedParams).forEach(key => cleanedParams![key] === undefined && delete cleanedParams![key]);
+          // If params object becomes empty after cleaning, set it to null
+          if (Object.keys(cleanedParams).length === 0) {
+            cleanedParams = null;
+          }
+        }
+
+        return {
+          type: action.type,
+          // Ensure final value is number or null
+          value: (typeof cleanedValue === 'number' && !isNaN(cleanedValue)) ? cleanedValue : null,
+          params: cleanedParams,
+          // Ensure final frequency is number or null
+          action_frequency: (typeof cleanedFrequency === 'number' && !isNaN(cleanedFrequency)) ? cleanedFrequency : null,
+        };
+      }
+      // For any other action types, return them as is (with basic type check for safety)
+      return {
+        ...action,
+        value: action.value, // Keep original value for unknown types for now
+        params: action.params,
+        action_frequency: action.action_frequency
+      };
+    });
+
+    const payload: RuleCreateInput = {
+      ...formData,
+      actions: cleanedActions,
+      // Ensure schedule_config is null if type is DEFAULT
+      schedule_config: typeScheduleGrid === 'DEFAULT' ? null : formData.schedule_config,
+      // Ensure campaign_filter_config is null if mode is MANUAL
+      campaign_filter_config: formData.campaign_filter_mode === 'MANUAL' ? null : formData.campaign_filter_config,
+    };
+
+    // Remove null or empty campaign filter arrays if mode is MANUAL
+    if (payload.campaign_filter_mode === 'MANUAL') {
+      payload.campaign_filter_include = null;
+      payload.campaign_filter_exclude = null;
     }
 
-    setIsSubmitting(true);
+    // Clean campaign filter config: ensure budget min/max are numbers or null
+    if (payload.campaign_filter_config) {
+      const budget_min_num = Number(payload.campaign_filter_config.budget_min);
+      const budget_max_num = Number(payload.campaign_filter_config.budget_max);
+      payload.campaign_filter_config.budget_min = isNaN(budget_min_num) ? null : budget_min_num;
+      payload.campaign_filter_config.budget_max = isNaN(budget_max_num) ? null : budget_max_num;
+    }
+
+    // Remove description if it's empty string
+    if (payload.description === "") {
+      payload.description = null;
+    }
+
     try {
-      const rulePayload: RuleCreateInput = {
-        name: formData.name,
-        description: formData.description,
-        conditions: formData.conditions.map(c => ({
-          metric: c.metric,
-          operator: c.operator,
-          value: c.value,
-          ...(c.window_days !== undefined && c.window_days !== null && { window_days: c.window_days }),
-          ...(c.aggregation !== undefined && c.aggregation !== null && c.aggregation !== '' && { aggregation: c.aggregation }),
-        })),
-        actions: formData.actions.map(a => ({
-          type: a.type,
-          value: a.value,
-          params: a.params,
-          action_frequency: a.action_frequency,
-        })),
-        enabled: formData.enabled,
-        frequency: formData.frequency,
-        target: formData.target,
-        execution_type: formData.execution_type,
-        schedule_config: formData.schedule_config,
-        campaign_filter_mode: formData.campaign_filter_mode,
-        campaign_filter_config: formData.campaign_filter_config ? {
-          ...(formData.campaign_filter_config.name_contains && formData.campaign_filter_config.name_contains.length > 0 && { name_contains: formData.campaign_filter_config.name_contains }),
-          ...(formData.campaign_filter_config.platform_in && formData.campaign_filter_config.platform_in.length > 0 && { platform_in: formData.campaign_filter_config.platform_in }),
-          ...(formData.campaign_filter_config.status_in && formData.campaign_filter_config.status_in.length > 0 && { status_in: formData.campaign_filter_config.status_in }),
-          ...(formData.campaign_filter_config.budget_min !== undefined && formData.campaign_filter_config.budget_min !== null && { budget_min: formData.campaign_filter_config.budget_min }),
-          ...(formData.campaign_filter_config.budget_max !== undefined && formData.campaign_filter_config.budget_max !== null && { budget_max: formData.campaign_filter_config.budget_max }),
-        } : null,
-        campaign_filter_include: formData.campaign_filter_include,
-        campaign_filter_exclude: formData.campaign_filter_exclude,
-      };
-
-      if (rulePayload.campaign_filter_config && Object.keys(rulePayload.campaign_filter_config).length === 0) {
-        rulePayload.campaign_filter_config = null;
+      let result: Rule;
+      if (mode === 'edit' && initialData) {
+        result = await updateRule(initialData.id, payload);
+        toast.success("Rule updated successfully!");
+      } else {
+        result = await createRule(payload);
+        toast.success("Rule created successfully!");
       }
-
-      const newRule = mode === 'edit' && initialData
-        ? await updateRule(initialData.id, rulePayload)
-        : await createRule(rulePayload);
-      onSuccess(newRule);
+      onSuccess(result);
+      onClose();
     } catch (error: any) {
-      console.error('Failed to save rule:', error);
-
+      console.error(`Failed to ${mode} rule:`, error);
+      // Attempt to parse backend validation errors
       let errorMessage = `Failed to ${mode} rule. Please try again.`;
-      if (error.response?.data) {
+      if (error.response?.data?.detail) {
         try {
-          errorMessage = `Failed to ${mode} rule: ${JSON.stringify(error.response.data)}`;
-        } catch (jsonError) {
-          errorMessage = `Failed to ${mode} rule: Backend returned an error (could not stringify details).`;
+          const details = error.response.data.detail;
+          if (Array.isArray(details)) {
+            errorMessage = details.map((d: any) => `${d.loc.join('.')} - ${d.msg}`).join("; ");
+          } else if (typeof details === 'string') {
+            errorMessage = details;
+          }
+        } catch (parseError) {
+          console.error("Could not parse error details:", parseError);
         }
-      } else if (error.message) {
-        errorMessage = `Failed to ${mode} rule: ${error.message}`;
       }
-
-      setError(errorMessage);
-    } finally {
-      setIsSubmitting(false);
+      toast.error(errorMessage);
+      // Optionally set validation errors based on parsed details
+      // setValidationErrors(parsedValidationErrors);
     }
   };
 

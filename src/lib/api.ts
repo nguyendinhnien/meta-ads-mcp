@@ -1341,3 +1341,83 @@ export async function getTrackingChartApi({
     throw error;
   }
 }
+
+export async function getDetailCampaign({ campaignId }: { campaignId?: string }) {
+  const url = generateBaseOptimizerUrl() + `/campaigns/${campaignId}`;
+
+  try {
+    const response = await axiosInstance.get(`${url}`, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("getDetailCampaign Error:", error);
+    throw error;
+  }
+}
+
+export async function getListCampaigns({
+  workspaceCode,
+  adAccountId,
+  gameId,
+  country,
+  page,
+  search,
+  from,
+  to,
+  limit,
+  ids,
+  budgetStrategy,
+  platform,
+}: {
+  workspaceCode: string;
+  adAccountId: string;
+  country?: string;
+  gameId?: string;
+  page?: number;
+  search?: string;
+  from?: string;
+  to?: string;
+  limit?: number;
+  ids?: string[];
+  budgetStrategy?: string;
+  platform?: string;
+}) {
+  const url = generateBaseOptimizerUrl() + `/campaigns/`;
+
+  const fields = {
+    ad_account_id: adAccountId,
+    workspace_code: workspaceCode,
+    game_id: gameId,
+    country,
+    page,
+    search,
+    from,
+    to,
+    limit,
+    ids,
+    budget_strategy: budgetStrategy,
+    platform,
+  };
+  const query = qs.stringify(fields);
+
+  try {
+    const response = await axiosInstance.get(`${url}?${query}`, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("getListCampaigns Error:", error);
+    throw error;
+  }
+}

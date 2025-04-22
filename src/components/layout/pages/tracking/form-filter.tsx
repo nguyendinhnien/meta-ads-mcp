@@ -35,8 +35,10 @@ import {
 } from "lucide-react";
 import { cn, formatNumberWithThousandSeparator, formatCurrency } from "@/lib/utils";
 import { Label } from "@/components/ui/label";
-import { getTrackingCampaignsApi, getTrackingSummaryApi } from "@/lib/api";
+import { getDetailCampaign, getTrackingCampaignsApi, getTrackingSummaryApi } from "@/lib/api";
 import { useFilterTrackingContext } from "./FilterContextTracking";
+import { toast } from "sonner";
+import { CampaignDetailModal } from "./CampaignDetailModal";
 
 interface MetricValue {
     value: number;
@@ -113,6 +115,8 @@ export const FormFilter = () => {
     const [platform, setPlatform] = useState<string>("all");
     const [country, setCountry] = useState<string>("all");
     const [status, setStatus] = useState<string>("all");
+    const [campaignDetail, setCampaignDetail] = useState<any>(null);
+    const [showDetailModal, setShowDetailModal] = useState(false);
 
     const { filters, setFilters } = useFilterTrackingContext();
 
@@ -495,14 +499,35 @@ export const FormFilter = () => {
         })();
     };
 
-    const handViewCampaignDetail = (campaignCode: string) => {
-        router.push(
-            `/fb/campaign-manage/?campaignCode=${campaignCode}&workspaceCode=${workspaceCode}&action=edit`,
-        );
+    const [isLoading, setIsLoading] = useState(false);
+
+    const handViewCampaignDetail = async (campaignId: string) => {
+        setIsLoading(true);
+        try {
+            const response = await getDetailCampaign({ campaignId });
+            if (!response) {
+                throw new Error("No campaign data found");
+            }
+
+            setCampaignDetail(response);
+            setShowDetailModal(true);
+
+            toast.success("Campaign details loaded successfully");
+        } catch (error) {
+            console.error("Error fetching campaign details:", error);
+            toast.error("Failed to load campaign details");
+        } finally {
+            setIsLoading(false);
+        }
     };
 
     return (
         <div>
+            <CampaignDetailModal
+                isOpen={showDetailModal}
+                onClose={() => setShowDetailModal(false)}
+                campaign={campaignDetail}
+            />
             <div className="bg-muted/30 mx-4 my-4 flex flex-col gap-4 rounded-xl">
                 <div className="light:bg-white relative w-full rounded-xl p-4 shadow-md">
                     <div className="flex flex-wrap gap-4">
@@ -784,8 +809,8 @@ export const FormFilter = () => {
                                                 </TableRow>
                                             ) : (
                                                 campaignResponse.items.map((campaign, index) => (
-                                                    <TableRow key={campaign.campaign_id} className={index % 2 === 0 ? '' : 'bg-gray-50'}>
-                                                        <TableCell className="text-blue-700 text-base cursor-pointer" onClick={() => handViewCampaignDetail(campaign.campaign_id)}>
+                                                    <TableRow key={campaign.campaign_id} className={index % 2 === 0 ? '' : 'bg-gray-100 dark:bg-input'}>
+                                                        <TableCell className="text-gray-700 dark:text-gray-100 text-base cursor-pointer" onClick={() => handViewCampaignDetail(campaign.campaign_id)}>
                                                             {campaign.campaign_name}
                                                         </TableCell>
                                                         <TableCell>
