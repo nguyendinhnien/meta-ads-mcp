@@ -207,9 +207,10 @@ const CreateFakeCampaignModal = forwardRef<CreateFakeCampaignModalRef, CreateFak
         updated_at: now
       } as FakeCampaign;
 
-      // For create and clone modes, add created_at
+      // For create and clone modes, add created_at and set note = product_name
       if (mode === 'create' || mode === 'clone') {
         campaignData.created_at = now;
+        campaignData.note = campaignData.product_name;
       }
 
       if (campaignData.metrics?.length === 0) {
