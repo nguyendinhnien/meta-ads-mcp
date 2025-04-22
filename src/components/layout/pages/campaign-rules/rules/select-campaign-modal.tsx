@@ -390,6 +390,7 @@ export default function SelectCampaignModal({
                 <Table>
                   <TableHeader>
                     <TableRow>
+                      <TableHead>Campaign ID</TableHead>
                       <TableHead>Campaign Name</TableHead>
                       <TableHead>Platform</TableHead>
                       <TableHead>Type</TableHead>
@@ -419,7 +420,8 @@ export default function SelectCampaignModal({
                     ) : (
                       data.items.map((campaign) => (
                         <TableRow key={campaign.id}>
-                          <TableCell>{campaign.product_name}</TableCell>
+                          <TableCell>{campaign.id}</TableCell>
+                          <TableCell>{campaign.note}</TableCell>
                           <TableCell>{campaign.platform}</TableCell>
                           <TableCell>{campaign.campaign_type}</TableCell>
                           <TableCell>{campaign.country_code}</TableCell>

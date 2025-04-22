@@ -1,7 +1,8 @@
 "use client";
 
 import { Settings2, ChevronRightIcon, type LucideIcon, Settings2Icon } from "lucide-react";
-import { useSearchParams } from "next/navigation";
+import { useSearchParams, usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 
 import {
@@ -20,29 +21,70 @@ import { GoogleAdsIcon, FacebookIcon, TrackingIcon } from "@/components/custom/i
 import { RunQueue } from "@/components/layout/pages/queue/run-queue";
 import { cn } from "@/lib/utils";
 
+function loadTabs() {
+  if (typeof window !== "undefined") {
+    try {
+      const stored = window.localStorage.getItem("key_sidebar_open_tabs");
+      return stored ? JSON.parse(stored) : [];
+    } catch {
+      return [];
+    }
+  }
+  return [];
+}
+
+const TABS = {
+  FACEBOOK: "facebook",
+  RULES: "rules",
+  TRACKING: "tracking",
+  SETTINGS: "settings",
+  GOOGLE: "google",
+};
+
+function getActiveTab(path: string) {
+  if (
+    path.includes("/fb/campaigns") ||
+    path.includes("/fb/campaign-manage") ||
+    path.includes("/fb/queue") ||
+    path.includes("/fb/asset-library") ||
+    path.includes("/fb/configuration") ||
+    path.includes("/fb/campaign-creator")
+  ) return TABS.FACEBOOK;
+  if (path.includes("/campaign-rules")) return TABS.RULES;
+  if (path.includes("/fb/apps") || path.includes("/fb/pages")) return TABS.SETTINGS;
+  if (path.includes("/tracking")) return TABS.TRACKING;
+  return "";
+}
+
 export function NavMain() {
   const searchParams = useSearchParams();
   const params = new URLSearchParams(searchParams.toString());
   const workspaceCode = params.get("workspaceCode") ?? "";
   const adAccountId = params.get("adAccountId") ?? "";
+  const pathname = usePathname();
+  const [openTabs, setOpenTabs] = useState<string[]>([]);
 
-  // get current url path, if contains /fb/apps or /fb/pages then show the sidebar
-  const isShowSetting =
-    window.location.pathname.includes("/fb/apps") || window.location.pathname.includes("/fb/pages");
-  const isShowFb =
-    window.location.pathname.includes("/fb/campaigns") ||
-    window.location.pathname.includes("/fb/campaign-manage") ||
-    window.location.pathname.includes("/fb/queue") ||
-    window.location.pathname.includes("/fb/asset-library") ||
-    window.location.pathname.includes("/fb/configuration");
-  const isShowRule =
-    window.location.pathname.includes("/campaign-rules");
+  useEffect(() => {
+    const tab = getActiveTab(pathname);
+    if (tab && !openTabs.includes(tab)) {
+      setOpenTabs(prev => [...prev, tab]);
+    }
+  }, [pathname]);
+
+  const handleOpenTab = (tab: string) => {
+    setOpenTabs(prev =>
+      prev.includes(tab) ? prev.filter(t => t !== tab) : [...prev, tab]
+    );
+  };
 
   return (
     <SidebarGroup>
       <SidebarGroupLabel>Platform</SidebarGroupLabel>
       <SidebarMenu>
-        <Collapsible asChild defaultOpen={isShowFb} disabled={false} className="group/collapsible">
+        <Collapsible asChild
+          open={openTabs.includes(TABS.FACEBOOK)}
+          onOpenChange={open => handleOpenTab(TABS.FACEBOOK)}
+          className="group/collapsible">
           <SidebarMenuItem>
             <CollapsibleTrigger asChild>
               <SidebarMenuButton tooltip="Facebook Ad">
@@ -107,7 +149,10 @@ export function NavMain() {
             </CollapsibleContent>
           </SidebarMenuItem>
         </Collapsible>
-        <Collapsible asChild defaultOpen={isShowRule} disabled={false} className="group/collapsible">
+        <Collapsible asChild
+          open={openTabs.includes(TABS.RULES)}
+          onOpenChange={open => handleOpenTab(TABS.RULES)}
+          className="group/collapsible">
           <SidebarMenuItem>
             <CollapsibleTrigger asChild>
               <SidebarMenuButton tooltip="Campaign Rules">
@@ -180,20 +225,26 @@ export function NavMain() {
             </CollapsibleContent>
           </SidebarMenuItem>
         </Collapsible>
-        <Collapsible asChild defaultOpen={true} className="group/collapsible">
+        <Collapsible asChild
+          open={openTabs.includes(TABS.TRACKING)}
+          onOpenChange={open => handleOpenTab(TABS.TRACKING)}
+          className="group/collapsible">
           <SidebarMenuItem>
             <CollapsibleContent>
-                <SidebarMenuButton asChild>
-                    <Link
-                    href={`/tracking?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}>
-                        <TrackingIcon />
-                        <span>Tracking</span>
-                    </Link>
-                </SidebarMenuButton>
+              <SidebarMenuButton asChild>
+                <Link
+                  href={`/tracking?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}>
+                  <TrackingIcon />
+                  <span>Tracking</span>
+                </Link>
+              </SidebarMenuButton>
             </CollapsibleContent>
           </SidebarMenuItem>
         </Collapsible>
-        <Collapsible asChild defaultOpen={false} disabled={true} className="group/collapsible">
+        <Collapsible asChild
+          open={openTabs.includes(TABS.GOOGLE)}
+          onOpenChange={open => handleOpenTab(TABS.GOOGLE)}
+          className="group/collapsible">
           <SidebarMenuItem>
             <SidebarMenuButton asChild tooltip="Google Ad">
               <Link href="#" className={cn("pointer-events-none opacity-20")}>
@@ -237,7 +288,10 @@ export function NavMain() {
             </CollapsibleContent>
           </SidebarMenuItem>
         </Collapsible>
-        <Collapsible asChild defaultOpen={isShowSetting} className="group/collapsible">
+        <Collapsible asChild
+          open={openTabs.includes(TABS.SETTINGS)}
+          onOpenChange={open => handleOpenTab(TABS.SETTINGS)}
+          className="group/collapsible">
           <SidebarMenuItem>
             <CollapsibleTrigger asChild>
               <SidebarMenuButton tooltip="Settings">
