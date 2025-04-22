@@ -70,11 +70,12 @@ export const useApiRule = () => {
     page_size?: number;
     sort_by?: string;
     sort_order?: string;
+    search_name?: string;
     platform?: string;
     campaign_type?: string;
     country_code?: string;
     is_active: boolean;
-    is_campaign_budget: boolean;
+    has_cbo: boolean;
   }): Promise<PaginatedResponse<Campaign>> => {
     const response = await axiosInstance.get(`${generateBaseOptimizerUrl()}/campaigns`, { params });
     console.log('Response from getCampaigns:', response.data);

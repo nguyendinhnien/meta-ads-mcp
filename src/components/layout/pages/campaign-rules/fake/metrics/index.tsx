@@ -36,7 +36,7 @@ export default function FakeMetricsSection() {
                 page,
                 page_size: ITEMS_PER_PAGE,
                 is_active: true,
-                is_campaign_budget: true
+                has_cbo: true
             });
             setCampaigns(response.items);
             setTotalPages(response.metadata.pages);
