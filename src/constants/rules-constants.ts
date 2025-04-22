@@ -1,5 +1,5 @@
 export const SelectCampaignConst = {
-    platforms: ["facebook", "instagram", "twitter", "google", "tiktok", "youtube"],
+    platforms: ["android", "ios"],
     campaignType: ["campaign", "adset", "ad"],
     countries: ["us", "vn", "mm", "th", "ph", "id"]
 }

@@ -64,12 +64,12 @@ export default function SelectCampaignModal({
   });
 
   const initialFilters = {
-    search: "",
+    search_name: "",
     platform: "",
     campaign_type: "",
     country_code: "",
     is_active: true,
-    is_campaign_budget: false
+    has_cbo: false
   };
 
   const [filters, setFilters] = useState(initialFilters);
@@ -92,7 +92,7 @@ export default function SelectCampaignModal({
     } finally {
       setIsLoading(false);
     }
-  }, [currentPage, isOpen]);
+  }, [currentPage, isOpen, filters, getCampaigns]);
 
   const fetchRuleCampaigns = useCallback(async () => {
     if (!isOpen) return;
@@ -128,7 +128,7 @@ export default function SelectCampaignModal({
     if (isOpen && currentPage >= 1) {
       fetchCampaigns();
     }
-  }, [currentPage, isOpen, fetchCampaigns]);
+  }, [currentPage, isOpen]);
 
   useEffect(() => {
     if (isOpen) {
@@ -223,7 +223,7 @@ export default function SelectCampaignModal({
                       onChange={(e) => setSearchValue(e.target.value)}
                       onKeyDown={(e) => {
                         if (e.key === 'Enter') {
-                          setFilters(prev => ({ ...prev, search: searchValue }));
+                          setFilters(prev => ({ ...prev, search_name: searchValue }));
                           if (currentPage !== 1) setCurrentPage(1);
                           fetchCampaigns();
                         }
@@ -235,61 +235,95 @@ export default function SelectCampaignModal({
 
               <div className="space-y-2">
                 <label className="text-sm font-medium">Platform</label>
-                <Select value={filters.platform} onValueChange={(value) => setFilters(prev => ({ ...prev, platform: value }))}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select Platform" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {SelectCampaignConst.platforms.map(platform => (
-                      <SelectItem key={platform} value={platform}>
-                        {platform}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <Combobox
+                  value={filters.platform}
+                  onChange={(value) => setFilters(prev => ({ ...prev, platform: value ? value : "" }))}
+                >
+                  <div className="relative">
+                    <ComboboxInput
+                      as={Input}
+                      className="w-full"
+                      placeholder="Select or type a platform"
+                      value={filters.platform}
+                      onChange={(e) => {
+                        // Allow custom input
+                        const value = e.target.value;
+                        setFilters(prev => ({ ...prev, platform: value }));
+                      }}
+                    />
+                    <ComboboxButton className="absolute inset-0 w-full h-full" />
+                    {SelectCampaignConst.platforms.length > 0 && (
+                      <ComboboxOptions className="absolute w-full bg-white border rounded-md mt-1 shadow-md z-10">
+                        {SelectCampaignConst.platforms.map((platform) => (
+                          <ComboboxOption
+                            key={platform}
+                            value={platform}
+                            className="px-4 py-2 cursor-pointer hover:bg-gray-100"
+                          >
+                            {platform}
+                          </ComboboxOption>
+                        ))}
+                      </ComboboxOptions>
+                    )}
+                  </div>
+                </Combobox>
               </div>
 
               <div className="space-y-2">
                 <label className="text-sm font-medium">Type</label>
-                <Select value={filters.campaign_type} onValueChange={(value) => setFilters(prev => ({ ...prev, campaign_type: value }))}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select Type" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {SelectCampaignConst.campaignType.map(type => (
-                      <SelectItem key={type} value={type}>
-                        {type}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <Combobox
+                  value={filters.campaign_type}
+                  onChange={(value) => setFilters(prev => ({ ...prev, campaign_type: value ? value : "" }))}
+                >
+                  <div className="relative">
+                    <ComboboxInput
+                      as={Input}
+                      className="w-full"
+                      placeholder="Select or type a campaign type"
+                      value={filters.campaign_type}
+                      onChange={(e) => {
+                        // Allow custom input
+                        const value = e.target.value;
+                        setFilters(prev => ({ ...prev, campaign_type: value }));
+                      }}
+                    />
+                    <ComboboxButton className="absolute inset-0 w-full h-full" />
+                    {SelectCampaignConst.campaignType.length > 0 && (
+                      <ComboboxOptions className="absolute w-full bg-white border rounded-md mt-1 shadow-md z-10">
+                        {SelectCampaignConst.campaignType.map((type) => (
+                          <ComboboxOption
+                            key={type}
+                            value={type}
+                            className="px-4 py-2 cursor-pointer hover:bg-gray-100"
+                          >
+                            {type}
+                          </ComboboxOption>
+                        ))}
+                      </ComboboxOptions>
+                    )}
+                  </div>
+                </Combobox>
               </div>
 
               <div className="space-y-2">
                 <label className="text-sm font-medium">Country</label>
-                {/* <Select value={filters.country_code} onValueChange={(value) => setFilters(prev => ({ ...prev, country_code: value }))}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select Country" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {countries.map(country => (
-                      <SelectItem key={country} value={country}>
-                        {country}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select> */}
-                <Combobox value={filters.country_code} onChange={(value) => setFilters(prev => ({ ...prev, country_code: value ? value : "" }))}>
-                  {/* Combobox Trigger */}
+                <Combobox
+                  value={filters.country_code}
+                  onChange={(value) => setFilters(prev => ({ ...prev, country_code: value ? value : "" }))}
+                >
                   <div className="relative">
-                    {/* Input Field for typing & selection */}
                     <ComboboxInput
                       as={Input}
                       className="w-full"
                       placeholder="Select or type a country"
+                      value={filters.country_code}
+                      onChange={(e) => {
+                        // Allow custom input
+                        const value = e.target.value;
+                        setFilters(prev => ({ ...prev, country_code: value }));
+                      }}
                     />
                     <ComboboxButton className="absolute inset-0 w-full h-full" />
-                    {/* Dropdown List */}
                     {SelectCampaignConst.countries.length > 0 && (
                       <ComboboxOptions className="absolute w-full bg-white border rounded-md mt-1 shadow-md z-10">
                         {SelectCampaignConst.countries.map((country) => (
@@ -318,11 +352,11 @@ export default function SelectCampaignModal({
                 </div>
                 <div className="flex items-center space-x-2">
                   <Checkbox
-                    id="is_campaign_budget"
-                    checked={filters.is_campaign_budget}
-                    onCheckedChange={(checked) => setFilters(prev => ({ ...prev, is_campaign_budget: !!checked }))}
+                    id="has_cbo"
+                    checked={filters.has_cbo}
+                    onCheckedChange={(checked) => setFilters(prev => ({ ...prev, has_cbo: !!checked }))}
                   />
-                  <label htmlFor="is_campaign_budget" className="text-sm">Has Campaign Budget</label>
+                  <label htmlFor="has_cbo" className="text-sm">Has Campaign Budget</label>
                 </div>
               </div>
               <div className="space-y-4">
@@ -340,7 +374,7 @@ export default function SelectCampaignModal({
                   </Button>
                   <Button
                     onClick={() => {
-                      setFilters(prev => ({ ...prev, search: searchValue }));
+                      setFilters(prev => ({ ...prev, search_name: searchValue }));
                       if (currentPage !== 1) setCurrentPage(1);
                       fetchCampaigns();
                     }}
@@ -356,6 +390,7 @@ export default function SelectCampaignModal({
                 <Table>
                   <TableHeader>
                     <TableRow>
+                      <TableHead>Campaign ID</TableHead>
                       <TableHead>Campaign Name</TableHead>
                       <TableHead>Platform</TableHead>
                       <TableHead>Type</TableHead>
@@ -385,7 +420,8 @@ export default function SelectCampaignModal({
                     ) : (
                       data.items.map((campaign) => (
                         <TableRow key={campaign.id}>
-                          <TableCell>{campaign.product_name}</TableCell>
+                          <TableCell>{campaign.id}</TableCell>
+                          <TableCell>{campaign.note}</TableCell>
                           <TableCell>{campaign.platform}</TableCell>
                           <TableCell>{campaign.campaign_type}</TableCell>
                           <TableCell>{campaign.country_code}</TableCell>
