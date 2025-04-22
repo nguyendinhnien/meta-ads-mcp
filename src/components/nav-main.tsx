@@ -30,6 +30,7 @@ export function NavMain() {
   const isShowSetting =
     window.location.pathname.includes("/fb/apps") || window.location.pathname.includes("/fb/pages");
   const isShowFb =
+    window.location.pathname.includes("/fb/campaign-creator") ||
     window.location.pathname.includes("/fb/campaigns") ||
     window.location.pathname.includes("/fb/campaign-manage") ||
     window.location.pathname.includes("/fb/queue") ||
@@ -183,13 +184,13 @@ export function NavMain() {
         <Collapsible asChild defaultOpen={true} className="group/collapsible">
           <SidebarMenuItem>
             <CollapsibleContent>
-                <SidebarMenuButton asChild>
-                    <Link
-                    href={`/tracking?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}>
-                        <TrackingIcon />
-                        <span>Tracking</span>
-                    </Link>
-                </SidebarMenuButton>
+              <SidebarMenuButton asChild>
+                <Link
+                  href={`/tracking?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}>
+                  <TrackingIcon />
+                  <span>Tracking</span>
+                </Link>
+              </SidebarMenuButton>
             </CollapsibleContent>
           </SidebarMenuItem>
         </Collapsible>

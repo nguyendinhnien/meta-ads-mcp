@@ -19,6 +19,7 @@ import { AssetConfig } from "@/lib/types";
 import { useState, useRef } from "react";
 import { Replace } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { callToActionTypes } from "@/lib/data";
 
 interface EditCreativeProps {
   openEditCreative: boolean;
@@ -34,13 +35,6 @@ export const EditCreative = ({
   handleSave,
 }: EditCreativeProps) => {
   const { isError, isLoading, doUploadFile } = useApiUpload();
-
-  const callToActionTypes = [
-    { value: "INSTALL_MOBILE_APP", label: "Install now" },
-    { value: "LEARN_MORE", label: "Learn more" },
-    { value: "SIGN_UP", label: "Sign up" },
-    { value: "SHOP_NOW", label: "Shop now" },
-  ];
 
   // get creativeTitles from first asset
   const defaultArray = [""];
@@ -520,7 +514,7 @@ export const EditCreative = ({
                               {/* // if imageSize (example: 1536x2024, split x) not ratio 1:1 then show warning */}
                               {square?.imageSize &&
                                 square.imageSize.split("x")[0] !==
-                                  square.imageSize.split("x")[1] && (
+                                square.imageSize.split("x")[1] && (
                                   <div className="text-center text-xs text-red-500">
                                     Image ratio is not 1:1
                                   </div>
@@ -568,7 +562,7 @@ export const EditCreative = ({
                               {/* // if imageSize (example: 1536x2024, split x) not ratio 9:16 then show warning */}
                               {vertical?.imageSize &&
                                 parseInt(vertical.imageSize.split("x")[0]) / 9 !==
-                                  parseInt(vertical.imageSize.split("x")[1]) / 16 && (
+                                parseInt(vertical.imageSize.split("x")[1]) / 16 && (
                                   <div className="text-center text-xs text-red-500">
                                     Image ratio is not 9:16
                                   </div>
@@ -622,7 +616,7 @@ export const EditCreative = ({
                               {/* // if imageSize (example: 1536x2024, split x) not ratio 1.91/1 then show warning */}
                               {horizontal?.imageSize &&
                                 parseInt(horizontal.imageSize.split("x")[0]) / 1.91 !==
-                                  parseInt(horizontal.imageSize.split("x")[1]) && (
+                                parseInt(horizontal.imageSize.split("x")[1]) && (
                                   <div className="text-center text-xs text-red-500">
                                     Image ratio is not 1.91:1
                                   </div>
