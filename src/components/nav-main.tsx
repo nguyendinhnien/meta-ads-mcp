@@ -62,7 +62,7 @@ export function NavMain() {
   const workspaceCode = params.get("workspaceCode") ?? "";
   const adAccountId = params.get("adAccountId") ?? "";
   const pathname = usePathname();
-  const [openTabs, setOpenTabs] = useState<string[]>([]);
+  const [openTabs, setOpenTabs] = useState<string[]>([TABS.TRACKING]);
 
   useEffect(() => {
     const tab = getActiveTab(pathname);
