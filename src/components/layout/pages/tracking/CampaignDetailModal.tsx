@@ -14,7 +14,6 @@ interface CampaignDetailModalProps {
 
 // Main component for displaying campaign details in a modal
 export const CampaignDetailModal = React.memo(({ isOpen, onClose, campaign }: CampaignDetailModalProps) => {
-    if (!campaign) return null;
 
     // Helper function to format status string
     const formatStatus = (status: string) => {
@@ -34,33 +33,39 @@ export const CampaignDetailModal = React.memo(({ isOpen, onClose, campaign }: Ca
 
     // Get appropriate color for status badges
     const getStatusColor = (status: string) => {
-        const statusLower = status.toLowerCase();
+        const statusLower = status?.toLowerCase() || ''; // Add null check
         if (statusLower === 'active') return 'bg-green-100 text-green-800 dark:bg-green-800/30 dark:text-green-100';
         return 'bg-gray-100 text-gray-800 dark:bg-gray-800/30 dark:text-gray-100';
     };
 
-    // Prepare campaign data with useMemo to update when campaign changes
-    const displayData = useMemo(() => ({
-        campaign_name: campaign.product_name || "N/A",
-        campaign_id: campaign.id || campaign.product_code || "N/A",
-        status: formatStatus(campaign.status),
-        campaign_type: campaign.campaign_type || "N/A",
-        platform: campaign.platform === "AND" ? "Android" : campaign.platform || "N/A",
-        country: campaign.country_code || "N/A",
-        budget: campaign.budget_remaining || 0,
-        created_at: formatDate(campaign.created_at || campaign.date_created),
-        objective: campaign.objective?.replace(/_/g, ' ') || "N/A",
-        buying_type: campaign.buying_type || "N/A",
-        is_active: campaign.is_active || campaign.enabled || false,
-        note: campaign.note || "N/A",
-        plan_code: campaign.plan_code || "N/A",
-        app_code: campaign.app_code || "N/A",
-        target_code: campaign.target_code || "N/A",
-        is_youtube: campaign.is_youtube === true ? "Yes" : "No",
-        is_appsflyer: campaign.is_appsflyer === true ? "Yes" : "No",
-        is_campaign_budget: campaign.is_campaign_budget === true ? "Yes" : "No",
-        primary_attribution: campaign.primary_attribution || "N/A",
-    }), [campaign]);
+    // Prepare campaign data with useMemo - moved before the conditional return
+    const displayData = useMemo(() => {
+        if (!campaign) return {}; // Return empty object if no campaign
+        return {
+            campaign_name: campaign.product_name || "N/A",
+            campaign_id: campaign.id || campaign.product_code || "N/A",
+            status: formatStatus(campaign.status),
+            campaign_type: campaign.campaign_type || "N/A",
+            platform: campaign.platform === "AND" ? "Android" : campaign.platform || "N/A",
+            country: campaign.country_code || "N/A",
+            budget: campaign.budget_remaining || 0,
+            created_at: formatDate(campaign.created_at || campaign.date_created),
+            objective: campaign.objective?.replace(/_/g, ' ') || "N/A",
+            buying_type: campaign.buying_type || "N/A",
+            is_active: campaign.is_active || campaign.enabled || false,
+            note: campaign.note || "N/A",
+            plan_code: campaign.plan_code || "N/A",
+            app_code: campaign.app_code || "N/A",
+            target_code: campaign.target_code || "N/A",
+            is_youtube: campaign.is_youtube === true ? "Yes" : "No",
+            is_appsflyer: campaign.is_appsflyer === true ? "Yes" : "No",
+            is_campaign_budget: campaign.is_campaign_budget === true ? "Yes" : "No",
+            primary_attribution: campaign.primary_attribution || "N/A",
+        }
+    }, [campaign]);
+
+    // Conditionally return null after hooks
+    if (!campaign) return null;
 
     return (
         <Dialog open={isOpen} onOpenChange={onClose}>
@@ -71,9 +76,11 @@ export const CampaignDetailModal = React.memo(({ isOpen, onClose, campaign }: Ca
                         <div className="flex-1">
                             <DialogTitle className="text-xl font-bold flex items-center gap-3">
                                 {displayData.campaign_name}
-                                <Badge className={getStatusColor(displayData.status)}>
-                                    {displayData.status}
-                                </Badge>
+                                {displayData.status && (
+                                    <Badge className={getStatusColor(displayData.status)}>
+                                        {displayData.status}
+                                    </Badge>
+                                )}
                             </DialogTitle>
                         </div>
                     </div>
@@ -96,9 +103,11 @@ export const CampaignDetailModal = React.memo(({ isOpen, onClose, campaign }: Ca
                                 <div>
                                     <div className="text-sm font-medium text-muted-foreground">Status</div>
                                     <div className="mt-1">
-                                        <Badge className={getStatusColor(displayData.status)}>
-                                            {displayData.status}
-                                        </Badge>
+                                        {displayData.status && (
+                                            <Badge className={getStatusColor(displayData.status)}>
+                                                {displayData.status}
+                                            </Badge>
+                                        )}
                                     </div>
                                 </div>
                                 <div>
