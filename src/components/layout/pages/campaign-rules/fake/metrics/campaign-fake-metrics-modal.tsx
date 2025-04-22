@@ -103,8 +103,6 @@ const CampaignMetricsModal = forwardRef<CampaignMetricsModalRef, CampaignMetrics
             // Store original metrics for comparison
             setOriginalMetrics(JSON.parse(JSON.stringify(parsedMetrics)));
         } catch (error) {
-            console.error('Error fetching campaign metrics:', error);
-            toast.error('Failed to fetch campaign metrics');
             // Set some default metrics for demonstration
             setMetrics([]);
             setOriginalMetrics([]);
@@ -120,15 +118,18 @@ const CampaignMetricsModal = forwardRef<CampaignMetricsModalRef, CampaignMetrics
     };
 
     const addMetrics = () => {
-        const newDate = new Date();
-        newDate.setDate(newDate.getDate() + metrics.length); // Add days equal to the current length
+        const today = new Date();
+        const yesterday = new Date(today);
+        yesterday.setDate(today.getDate() - 1);
+
+        const newMetricDate = new Date(yesterday);
+        newMetricDate.setDate(yesterday.getDate() - metrics.length);
 
         const newMetrics = {
             ...defaultMetrics,
-            report_date: newDate.toISOString().split('T')[0]
+            report_date: newMetricDate.toISOString().split('T')[0]
         };
 
-        // Add new metrics at the beginning of the array
         setMetrics([newMetrics, ...metrics]);
     };
 

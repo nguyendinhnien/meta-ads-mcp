@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { ConfigurationForm } from "./form";
 import { Header } from "./header";
 import { AppleIcon, GoogleIcon } from "@/components/custom/icons";
-import { Eye, Settings, Database, ChevronDown, ChevronUp, Lightbulb, Edit, PlusIcon, XIcon } from "lucide-react"
+import { Eye, Settings, Database, ChevronDown, ChevronUp, Lightbulb, Edit, PlusIcon, XIcon, Loader2Icon } from "lucide-react"
 import { Switch } from "@/components/ui/switch"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Separator } from "@/components/ui/separator"
@@ -16,6 +16,8 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { cn, formatCurrency, formatNameCampaign, joinNameCampaign } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { ButtonUpdateCampaignModal, ButtonUpdateCampaignModalRef } from "./update-campaign";
+import { ButtonUpdateAdsetModal, ButtonUpdateAdsetModalRef } from "./update-adset";
+import { AssetBrowser } from "./../campaign-manage/asset-browser";
 import {
   Select,
   SelectContent,
@@ -25,7 +27,8 @@ import {
 } from "@/components/ui/select";
 
 import { useKeys } from "@/providers/keys-provider";
-import { DataConfigCreator } from "@/lib/types";
+import { AssetConfig, DataConfigCreator } from "@/lib/types";
+import { useApiCampaign } from "@/lib/hooks/use-api-campaign";
 
 export const CampaignCreatorSection = () => {
   return (
@@ -40,18 +43,22 @@ function MainComponent() {
   // const params = new URLSearchParams(searchParams.toString());
   // const workspaceCode = params.get("workspaceCode") ?? "";
 
-  /* useEffect(() => {
-    if (workspaceCode == "") return;
-    const url = new URL(window.location.href);
-    url.searchParams.set("workspaceCode", workspaceCode);
-    window.history.pushState({}, "", url.toString());
-  }, [workspaceCode]); */
-
   // Refs for the modals
   const buttonUpdateCampaignModalRef = useRef<ButtonUpdateCampaignModalRef>(null);
+  const buttonUpdateAdsetModalRef = useRef<ButtonUpdateAdsetModalRef>(null);
 
   const [openEditDefineCampaigns, setOpenEditDefineCampaigns] = useState(false);
+  const [openEditDefineAdsets, setOpenEditDefineAdsets] = useState(false);
   const [dataConfig, setDataConfig] = useState<DataConfigCreator | null>(null);
+  const [openAssetBrowser, setOpenAssetBrowser] = useState(false);
+  const [isNewGroup, setIsNewGroup] = useState(false);
+  const [selectAdset, setSelectAdset] = useState<any>(null);
+  const [savedAssets, saveSavedAsset] = useState<AssetConfig[]>([]);
+
+  const {
+    isLoading: isLoadingCampaign,
+    getFbSavedAudiences,
+  } = useApiCampaign();
 
   const searchParams = useSearchParams();
 
@@ -74,13 +81,32 @@ function MainComponent() {
 
   // const defaultId = adAccounts?.[0] ? adAccounts?.[0].id : "";
   // const adAccountId = params.get("adAccountId") ?? "";
+  const [fbSavedAudiences, setFbSavedAudiences] = useState<any[]>([]);
 
-  /* useEffect(() => {
-    if (adAccountId != "") return;
-    const url = new URL(window.location.href);
-    url.searchParams.set("adAccountId", defaultId);
-    window.history.pushState({}, "", url.toString());
-  }, [adAccountId, defaultId]); */
+  const getFbSavedAudiencesRef = useRef(getFbSavedAudiences);
+  // Update the ref when getListCampaigns changes
+  useEffect(() => {
+    getFbSavedAudiencesRef.current = getFbSavedAudiences;
+  }, [getFbSavedAudiences]);
+
+  useEffect(() => {
+    if (!adAccountId) return;
+
+    const fetchCampaignAndGatherData = async () => {
+      // Get saved audiences
+      const fbSavedAudiencesResponse = await getFbSavedAudiencesRef.current({
+        workspaceCode,
+        adAccountId,
+      });
+      if (fbSavedAudiencesResponse?.result !== "success") {
+        return;
+      }
+      const fbSavedAudiencesData = fbSavedAudiencesResponse?.saved_audiences ?? null;
+      setFbSavedAudiences(fbSavedAudiencesData);
+    }
+    fetchCampaignAndGatherData();
+
+  }, [adAccountId, workspaceCode]);
 
 
   const [adSets, setAdSets] = useState(5)
@@ -109,21 +135,22 @@ function MainComponent() {
   };
 
   const isLoading = false;
-  // const defaultView = "list";
 
-  /* if (adAccounts?.length == 0) {
-    return (
-      <div className="text-center mt-10">
-        <h1 className="text-2xl font-bold">No ad account found</h1>
-        <p className="text-gray-500 mt-2">Please add an ad account to continue</p>
-      </div>
-    );
-  } */
+
 
   const handleUpdateConfig = (data: any) => {
-    const campaigns = generateCampaigns(data);
-    data.campaigns = campaigns;
-    setDataConfig(data);
+
+    const newData = {
+      ...data,
+      adsetConfig: {
+        ...data.adsetConfig,
+        budgets: data.budgets.length > 0 ? [] : data.adsetConfig.budgets,
+      },
+    };
+
+    const campaigns = generateCampaigns(newData);
+    newData.campaigns = campaigns;
+    setDataConfig(newData);
 
     // Update data Campaign
   }
@@ -148,30 +175,63 @@ function MainComponent() {
   const generateCampaigns = (data: any) => {
     const camps: any[] = [];
     data?.countries.forEach((country: any, indx: number) => {
-      const n = formatNameCampaign(data?.temporaryName.split("|"));
-      n.country = country.code.toUpperCase();
-      n.note += " #" + (indx + 1);
-      const name = joinNameCampaign(n, 0);
+
+      const stt = indx;
 
       const newCampaign: any = {
-        name,
+        name: data?.temporaryName,
+        adsets: [],
         status: "ACTIVE",
       };
+
+      // Update adsets
+      if (data?.adsetConfig?.savedAudiences?.length > 0) {
+        data?.adsetConfig?.savedAudiences.forEach((audience: any) => {
+
+          if (data?.adsetConfig?.budgets?.length > 0) {
+            data?.adsetConfig?.budgets.forEach((budget: number) => {
+              newCampaign.adsets.push({
+                name: audience.name,
+                saved_audience_id: audience.id,
+                status: "ACTIVE",
+                daily_budget: budget,
+              });
+            });
+          } else {
+            newCampaign.adsets.push({
+              name: audience.name,
+              saved_audience_id: audience.id,
+              status: "ACTIVE",
+            });
+          }
+        });
+      }
+
       if (data?.budgets.length > 0) {
         data?.budgets.forEach((budget: any) => {
           newCampaign.daily_budget = budget;
-
-          camps.push(newCampaign);
+          camps.push({ ...newCampaign });
         });
       } else {
-        camps.push(newCampaign);
+        camps.push({ ...newCampaign });
       }
-
     });
-    return camps;
+
+    // Update Name with index
+    const newNameCampaigns = camps.map((camp: any, indx: number) => {
+      const n = formatNameCampaign(camp.name.split("|"));
+      n.note = n.note + " #" + (indx + 1);
+      camp.name = joinNameCampaign(n, 0);
+      return { ...camp };
+    });
+
+
+    return newNameCampaigns;
   }
 
-  const handleUpdateStatus = (camp: any, i: number) => {
+  const handleUpdateStatus = (e: React.MouseEvent, camp: any, i: number) => {
+    e.preventDefault();
+    e.stopPropagation();
     if (!dataConfig || !dataConfig.campaigns) return;
     const newCampaigns = [...dataConfig.campaigns];
     newCampaigns[i] = {
@@ -183,7 +243,93 @@ function MainComponent() {
       campaigns: newCampaigns
     });
   }
-  console.log(dataConfig?.campaigns);
+
+  const styleName = (name: string) => {
+    const nameObj = formatNameCampaign(name.split("|")) as any;
+    nameObj.country = `<b>${nameObj.country}</b>`;
+
+    return joinNameCampaign(nameObj, 0);
+  }
+
+  const totalAdsets = dataConfig?.campaigns.reduce((acc: number, campaign: any) => {
+    if (campaign.adsets) {
+      return acc + campaign.adsets.length;
+    }
+    return acc;
+  }, 0);
+
+  const handleCreateGroupAd = () => {
+    setOpenAssetBrowser(true);
+    setIsNewGroup(true);
+  }
+
+  const handleAddAd = (asset: AssetConfig) => {
+    if (!dataConfig) return;
+    saveSavedAsset((prev) => [...prev, asset]);
+
+    const prevGroups = dataConfig.adGroupConfig?.groups ?? [];
+    let updatedGroups: string[][];
+
+    if (isNewGroup) {
+      updatedGroups = [...prevGroups, [asset.assetCode]];
+      setIsNewGroup(false);
+    } else if (prevGroups.length > 0) {
+      updatedGroups = prevGroups.map((group: any, idx: number) =>
+        idx === prevGroups.length - 1
+          ? group.includes(asset.assetCode)
+            ? group.filter((assetCode: string) => assetCode !== asset.assetCode)
+            : [...group, asset.assetCode]
+          : group
+      );
+    } else {
+      updatedGroups = [[asset.assetCode]];
+    }
+
+    const newData = {
+      ...dataConfig,
+      adGroupConfig: {
+        ...dataConfig.adGroupConfig,
+        groups: updatedGroups,
+      },
+    };
+    newData.campaigns = generateCampaigns(newData);
+    setDataConfig(newData);
+
+    // Create temporary data adset
+    const currentGroup = updatedGroups[updatedGroups.length - 1];
+    const adset: any = { ads: [] };
+    currentGroup.forEach((assetCode: string) => {
+      adset.ads.push({ creative: { asset_code: assetCode } });
+    });
+    setSelectAdset(adset);
+
+  };
+
+  const handleShowBrowser = (show: boolean) => {
+    setOpenAssetBrowser(show);
+    if (!show) {
+      setIsNewGroup(false);
+      setSelectAdset(null);
+    }
+  }
+
+  const handleRemoveGroupAd = (index: number) => {
+    if (!dataConfig) return;
+
+    const prevGroups = dataConfig.adGroupConfig?.groups ?? [];
+    const updatedGroups = prevGroups.filter((_: any, idx: number) => idx !== index);
+
+    const newData = {
+      ...dataConfig,
+      adGroupConfig: {
+        ...dataConfig.adGroupConfig,
+        groups: updatedGroups,
+      },
+    };
+    newData.campaigns = generateCampaigns(newData);
+    setDataConfig(newData);
+  }
+
 
   return (
     <>
@@ -205,13 +351,14 @@ function MainComponent() {
                       <span className="text-sm">Define All Campaigns</span>
                     </div>
                     <Button
+                      disabled={isLoadingCampaign}
                       variant="outline"
                       size="sm"
                       className={cn("flex items-center gap-2", !validDataConfig() && "text-red-500")}
                       // onClick={() => buttonUpdateCampaignModalRef.current?.openModal(true)}
                       onClick={() => setOpenEditDefineCampaigns(true)}
                     >
-                      <Edit className="w-4 h-4" />
+                      {isLoadingCampaign ? <Loader2Icon className="h-4 w-4 animate-spin" /> : <Edit className="w-4 h-4" />}
                     </Button>
                     {openEditDefineCampaigns && <ButtonUpdateCampaignModal
                       ref={buttonUpdateCampaignModalRef}
@@ -229,9 +376,9 @@ function MainComponent() {
                     <div onClick={() => setViewCampaignId(i)} key={`campaign-bid-${i}`} className={cn("cursor-pointer px-4 py-1 mb-2 flex items-center justify-between", i == viewCampaignId ? "bg-blue-100 dark:bg-gray-800 dark:rounded" : "light:bg-white")}>
                       <div className="flex items-center gap-2">
                         {/* <Database className="h-4 w-4 text-gray-500" /> */}
-                        <span className="text-sm">{camp.name}</span>
+                        <span className="text-sm" dangerouslySetInnerHTML={{ __html: styleName(camp.name) }}></span>
                       </div>
-                      <Switch checked={camp.status == "ACTIVE"} onClick={() => handleUpdateStatus(camp, i)} />
+                      <Switch checked={camp.status == "ACTIVE"} onClick={(e) => handleUpdateStatus(e, camp, i)} />
                     </div>
                   ))}
                 </div>
@@ -389,7 +536,7 @@ function MainComponent() {
                           <CollapsibleTrigger className="flex items-center justify-between w-full p-3 light:bg-gray-50 rounded-md">
                             <div className="flex items-center gap-2">
                               <Database className="h-4 w-4 text-blue-600" />
-                              <span className="font-medium">New AdSet</span>
+                              <span className="font-medium">New Adset</span>
                               {/* <span className="text-gray-500 text-sm">(AdSet Variations: 1)</span> */}
                             </div>
                             {/* {isExpanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />} */}
@@ -402,26 +549,50 @@ function MainComponent() {
                                 {viewCampaignId == -1 &&
                                   <div className="border light:bg-white rounded-lg p-3 mb-3">
                                     <div className="w-full flex items-center justify-between mb-2">
-                                      <span className="text-sm font-medium">New AdSet Variations (9)</span>
+                                      <span className="text-sm font-medium">New AdSet Variations ({totalAdsets})</span>
+
                                       <Button
                                         variant="outline"
                                         size="sm"
+                                        className={cn(dataConfig?.budgets.length == 0 && dataConfig?.adsetConfig?.budgets?.length == 0 && "text-red-500")}
+                                        onClick={() => setOpenEditDefineAdsets(true)}
                                       >
                                         <Edit className="w-4 h-4" />
                                       </Button>
+                                      {openEditDefineAdsets && <ButtonUpdateAdsetModal
+                                        ref={buttonUpdateAdsetModalRef}
+                                        open={openEditDefineAdsets}
+                                        setOpen={setOpenEditDefineAdsets}
+                                        savedAudiences={fbSavedAudiences}
+                                        countries={countries}
+                                        games={games}
+                                        apps={apps}
+                                        pages={pages}
+                                        dataConfig={dataConfig}
+                                        handleUpdateConfig={handleUpdateConfig}
+                                      />}
                                     </div>
 
                                     <div className="grid grid-cols-1 gap-2">
-                                      <div className="">
+                                      {dataConfig?.adsetConfig?.budgets?.length > 0 && <div className="">
                                         <div className="flex items-start gap-1">
                                           <span className="text-sm">Budgets:</span>
-                                          <span className="text-sm text-gray-600 flex flex-wrap gap-1"><Badge variant="secondary">$10</Badge><Badge variant="secondary">$20</Badge><Badge variant="secondary">$100</Badge></span>
+                                          <span className="text-sm text-gray-600 flex flex-wrap gap-1">
+                                            {dataConfig?.adsetConfig?.budgets.map((budget: number, indx: number) => (
+                                              <Badge key={`budget-${indx}`} variant="secondary">{formatCurrency(budget, false)}</Badge>
+                                            ))}
+                                          </span>
                                         </div>
-                                      </div>
+                                      </div>}
                                       <div className="">
                                         <div className="flex items-start gap-1">
                                           <span className="text-sm text-nowrap">Saved audiences:</span>
-                                          <span className="text-sm text-gray-600 flex flex-wrap gap-1"><Badge variant="secondary">MPTE - ZPS - FRESHER | Pokdeng</Badge><Badge variant="secondary">Chinchón | card game segment</Badge><Badge variant="secondary">Chinchón ver 1</Badge></span>
+                                          <span className="text-sm text-gray-600 flex flex-wrap gap-1">
+                                            {dataConfig?.adsetConfig?.savedAudiences?.map((audience: any, indx: number) => (
+                                              <Badge key={`savedAudiences-${indx}`} variant="secondary">{audience.name}</Badge>
+                                            ))}
+                                            {/* <Badge variant="secondary">MPTE - ZPS - FRESHER | Pokdeng</Badge><Badge variant="secondary">Chinchón | card game segment</Badge><Badge variant="secondary">Chinchón ver 1</Badge> */}
+                                          </span>
                                         </div>
                                       </div>
                                     </div>
@@ -459,18 +630,19 @@ function MainComponent() {
                               <div className="w-1/3 ">
                                 <div className="flex items-center justify-between">
                                   <h4 className="text-sm font-medium">
-                                    Ad Group - <span className="text-gray-500">Variations (2)</span>
+                                    Ad Group - <span className="text-gray-500">Variations ({dataConfig?.adGroupConfig?.groups.length ?? 0})</span>
                                   </h4>
                                   <Button
                                     variant="ghost"
                                     size="sm"
+                                    onClick={handleCreateGroupAd}
                                   >
                                     <PlusIcon className="w-4 h-4" />
                                   </Button>
                                 </div>
 
                                 {viewCampaignId == -1 && <>
-                                  {Array.from({ length: 2 }).map((_, i) => (
+                                  {dataConfig?.adGroupConfig?.groups.map((adGroup: any, i: number) => (
                                     <div key={`ad-${i}`} className="border light:bg-white rounded-lg p-3 mb-3">
                                       <div className="flex items-center justify-between">
                                         <div className="flex items-center gap-2">
@@ -480,6 +652,7 @@ function MainComponent() {
                                         <Button
                                           variant="ghost"
                                           size="sm"
+                                          onClick={() => handleRemoveGroupAd(i)}
                                         >
                                           <XIcon className="w-4 h-4" />
                                         </Button>
@@ -510,15 +683,16 @@ function MainComponent() {
                                         </div>
                                       </div> */}
                                         <div className="flex gap-2">
-                                          <div className="w-12 h-12 bg-gray-200 rounded flex-shrink-0">
-                                            <img src="https://scontent.fsgn2-11.fna.fbcdn.net/v/t45.1600-4/476278784_120213975390280705_923284810709447616_n.png?_nc_cat=105&ccb=1-7&_nc_ohc=pcMRScYw2mUQ7kNvwFwnPiw&_nc_oc=AdlLy2SEl63ONJ7cuBB_aaRKmZudOQuGmQbdtzGHCyLNsgdeF_lJ-JesMg3KBW5kyqs&_nc_zt=1&_nc_ht=scontent.fsgn2-11.fna&edm=ANIILHsEAAAA&_nc_gid=popEjrmHXVMqSPZC9-PQWg&stp=c0.5000x0.5000f_dst-emg0_p64x64_q75_tt6&ur=4c02d7&_nc_sid=58080a&oh=00_AfG5UjtLCFbE0OQxsUVPPgNi7kHOnt7SWK4T_0AFLyroHg&oe=68028355" alt="Ad preview" className="w-full h-full object-cover rounded" />
-                                          </div>
-                                          <div className="w-12 h-12 bg-gray-200 rounded flex-shrink-0">
-                                            <img src="https://scontent.fsgn2-4.fna.fbcdn.net/v/t15.13418-10/485039517_1177219850472226_5576381057960095426_n.jpg?_nc_cat=101&ccb=1-7&_nc_ohc=s_BMXghOjh0Q7kNvwFKCdBk&_nc_oc=AdnIXU6C8MBjNyjVgz6LtQ4ISKqtKmI8x7l3B3XyXRIE0NxWx7fD2UQnCqRdCN5P3YM&_nc_zt=23&_nc_ht=scontent.fsgn2-4.fna&edm=ANIILHsEAAAA&_nc_gid=popEjrmHXVMqSPZC9-PQWg&stp=c0.5000x0.5000f_dst-emg0_p64x64_q75_tt6&ur=1727f7&_nc_sid=58080a&oh=00_AfFTwplU6CU-lBTxo-j0uFUxXms8U2NrjiBTK979GXynWw&oe=68028732" alt="Ad preview" className="w-full h-full object-cover rounded" />
-                                          </div>
-                                          <div className="w-12 h-12 bg-gray-200 rounded flex-shrink-0">
-                                            <img src="https://scontent.fsgn2-8.fna.fbcdn.net/v/t15.13418-10/481666295_508455222088565_3620879563336137060_n.jpg?_nc_cat=102&ccb=1-7&_nc_ohc=b7S5Sau6yPgQ7kNvwGqweqY&_nc_oc=Adln6F6SNw5hlo0-xCyrlWJJy_XsdTpK2eyt4plWFDKy8ieNEOSbuTIA8Gq04kUqs3c&_nc_zt=23&_nc_ht=scontent.fsgn2-8.fna&edm=ANIILHsEAAAA&_nc_gid=popEjrmHXVMqSPZC9-PQWg&stp=c0.5000x0.5000f_dst-emg0_p64x64_q75_tt6&ur=1727f7&_nc_sid=58080a&oh=00_AfHMyWOsHqciN_iG7pRM5r-KCxqCxjuP4GBF3OnFvIqnvQ&oe=680270EB" alt="Ad preview" className="w-full h-full object-cover rounded" />
-                                          </div>
+                                          {adGroup.map((assetCode: string, j: number) => {
+                                            const asset = savedAssets.find((asset) => asset.assetCode == assetCode);
+                                            if (!asset) return null;
+                                            const thumbImage = asset.assetType == "image" ? asset.filePathFull : asset.videoThumbnailPathFull;
+                                            return (
+                                              <div key={`ad-${i}-${j}`} className="w-12 h-12 bg-gray-200 rounded flex-shrink-0">
+                                                <img src={thumbImage} alt="Ad preview" className="w-full h-full object-cover rounded" />
+                                              </div>
+                                            )
+                                          })}
                                         </div>
                                       </div>
                                     </div>
@@ -592,6 +766,12 @@ function MainComponent() {
           </div>
         </>
       )}
+      <AssetBrowser
+        open={openAssetBrowser}
+        setOpen={handleShowBrowser}
+        handleAddAd={handleAddAd}
+        selectAdset={selectAdset}
+      />
     </>
   );
 }
