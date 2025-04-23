@@ -14,6 +14,8 @@ import { useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { useState, useEffect, useRef } from "react";
 import { Status, Budget } from "./components";
+import { SkeletonOverviewLoading } from "./SkeletonOverviewLoading";
+
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -293,10 +295,10 @@ export const ListCampaigns = () => {
                     </TableCell>
                   </TableRow>
                 )}
-                {isLoadingCampaign && campaigns.length == 0 && (
+                {(isLoadingCampaign && campaigns.length == 0) && (
                   <TableRow>
-                    <TableCell colSpan={15} className="p-10 py-30 text-center">
-                      Loading...
+                    <TableCell colSpan={15} className="">
+                      <SkeletonOverviewLoading />
                     </TableCell>
                   </TableRow>
                 )}

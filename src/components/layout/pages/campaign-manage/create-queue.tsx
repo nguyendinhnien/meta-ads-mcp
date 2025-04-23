@@ -43,8 +43,6 @@ export const CreateQueue = ({
   countries: CountryConfig[]
 }) => {
 
-  console.log("cloneCampaigns", cloneCampaigns);
-
   const groupApps = cloneCampaigns.map((item: any) => {
     const nameFormatted = formatNameCampaign(item.name.split('|'));
     const appCode = nameFormatted.appCode;
