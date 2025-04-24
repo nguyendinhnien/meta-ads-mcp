@@ -2,6 +2,8 @@
 import { useEffect, useState } from "react";
 import { useApiRule } from "@/lib/hooks/use-api-rule";
 import SelectCampaignModal from "./select-campaign-modal";
+import SelectAdsetModal from "./select-adset-modal";
+import SelectAdModal from "./select-ad-modal";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -39,7 +41,7 @@ import { ViewHistoriesModal } from "./view-histories-modal";
 const ITEMS_PER_PAGE = 50;
 
 export default function ManageRules() {
-  const { getRules, updateRuleStatus, deleteRule, updateRuleCampaigns } = useApiRule();
+  const { getRules, updateRuleStatus, deleteRule, updateRuleMappings } = useApiRule();
   const [data, setData] = useState<PaginatedResponse<Rule>>({ items: [], metadata: { page: 1, page_size: 20, total: 0, pages: 0, has_next: false, has_prev: false } });
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -49,7 +51,9 @@ export default function ManageRules() {
   const [selectedRule, setSelectedRule] = useState<Rule | undefined>();
   const [modalMode, setModalMode] = useState<'create' | 'edit' | 'clone'>('create');
   const [isCampaignModalOpen, setIsCampaignModalOpen] = useState(false);
-  const [selectedRuleForCampaign, setSelectedRuleForCampaign] = useState<Rule | null>(null);
+  const [isAdsetModalOpen, setIsAdsetModalOpen] = useState(false);
+  const [isAdModalOpen, setIsAdModalOpen] = useState(false);
+  const [selectedRuleForTarget, setSelectedRuleForTarget] = useState<Rule | null>(null);
   const [isHistoriesModalOpen, setIsHistoriesModalOpen] = useState(false);
   const [selectedRuleForHistories, setSelectedRuleForHistories] = useState<Rule | null>(null);
 
@@ -239,6 +243,17 @@ export default function ManageRules() {
     }).join(", ");
   };
 
+  const handleUpdateTarget = (rule: Rule) => {
+    setSelectedRuleForTarget(rule);
+    if (rule.target === 'adset') {
+      setIsAdsetModalOpen(true);
+    } else if (rule.target === 'ad') {
+      setIsAdModalOpen(true);
+    } else {
+      setIsCampaignModalOpen(true);
+    }
+  };
+
   return (
     <div className="container mx-auto py-6 pl-6 pr-6">
       <div className="mb-6 space-y-4">
@@ -271,7 +286,7 @@ export default function ManageRules() {
             <TableRow>
               <TableHead>Rule Name</TableHead>
               <TableHead>Status</TableHead>
-              {/* <TableHead>Description</TableHead> */}
+              <TableHead>Target</TableHead>
               <TableHead>Conditions</TableHead>
               <TableHead>Actions Rule</TableHead>
               <TableHead>Frequency</TableHead>
@@ -301,7 +316,7 @@ export default function ManageRules() {
                       onCheckedChange={() => toggleStatus(rule)}
                     />
                   </TableCell>
-                  {/* <TableCell>{rule.description}</TableCell> */}
+                  <TableCell>{rule.target}</TableCell>
                   <TableCell>{formatCondition(rule)}</TableCell>
                   <TableCell>{formatAction(rule)}</TableCell>
                   <TableCell>{formatFrequency(rule.frequency)}</TableCell>
@@ -318,13 +333,10 @@ export default function ManageRules() {
                         <Button
                           variant="outline"
                           size="sm"
-                          onClick={() => {
-                            setSelectedRuleForCampaign(rule);
-                            setIsCampaignModalOpen(true);
-                          }}
+                          onClick={() => handleUpdateTarget(rule)}
                         >
                           {/* {rule.campaigns?.length ? 'Update Campaigns' : 'Add Campaigns'} */}
-                          Update Campaigns
+                          Update target {rule.target}
                         </Button>
                       </div>
                       <div>
@@ -428,15 +440,16 @@ export default function ManageRules() {
         isOpen={isCampaignModalOpen}
         onClose={() => {
           setIsCampaignModalOpen(false);
-          setSelectedRuleForCampaign(null);
+          setSelectedRuleForTarget(null);
         }}
-        ruleName={selectedRuleForCampaign?.name || ''}
-        ruleId={selectedRuleForCampaign?.id || ''}
+        ruleName={selectedRuleForTarget?.name || ''}
+        ruleId={selectedRuleForTarget?.id || ''}
+        targetType={selectedRuleForTarget?.target || ''}
         onSelect={async ({ addCampaigns, removeCampaigns }) => {
-          if (!selectedRuleForCampaign) return;
+          if (!selectedRuleForTarget) return;
           try {
-            const updatedRule = await updateRuleCampaigns(
-              selectedRuleForCampaign.id,
+            const updatedRule = await updateRuleMappings(
+              selectedRuleForTarget.id,
               addCampaigns,
               removeCampaigns
             );
@@ -451,8 +464,68 @@ export default function ManageRules() {
             console.error('Failed to update rule campaign:', error);
             setError('Failed to update rule campaign. Please try again.');
           }
-          // setIsCampaignModalOpen(false);
-          // setSelectedRuleForCampaign(null);
+        }}
+      />
+
+      <SelectAdsetModal
+        isOpen={isAdsetModalOpen}
+        onClose={() => {
+          setIsAdsetModalOpen(false);
+          setSelectedRuleForTarget(null);
+        }}
+        ruleName={selectedRuleForTarget?.name || ''}
+        ruleId={selectedRuleForTarget?.id || ''}
+        targetType={selectedRuleForTarget?.target || ''}
+        onSelect={async ({ addAdsets, removeAdsets }) => {
+          if (!selectedRuleForTarget) return;
+          try {
+            const updatedRule = await updateRuleMappings(
+              selectedRuleForTarget.id,
+              addAdsets,
+              removeAdsets
+            );
+            // Update the rule in the local state
+            setData(prev => ({
+              ...prev,
+              items: prev.items.map(item =>
+                item.id === updatedRule.id ? updatedRule : item
+              )
+            }));
+          } catch (error) {
+            console.error('Failed to update rule adset:', error);
+            setError('Failed to update rule adset. Please try again.');
+          }
+        }}
+      />
+
+      <SelectAdModal
+        isOpen={isAdModalOpen}
+        onClose={() => {
+          setIsAdModalOpen(false);
+          setSelectedRuleForTarget(null);
+        }}
+        ruleName={selectedRuleForTarget?.name || ''}
+        ruleId={selectedRuleForTarget?.id || ''}
+        targetType={selectedRuleForTarget?.target || ''}
+        onSelect={async ({ addAds, removeAds }) => {
+          if (!selectedRuleForTarget) return;
+          try {
+            const updatedRule = await updateRuleMappings(
+              selectedRuleForTarget.id,
+              addAds,
+              removeAds
+            );
+            // Update the rule in the local state
+            setData(prev => ({
+              ...prev,
+              items: prev.items.map(item =>
+                item.id === updatedRule.id ? updatedRule : item
+              )
+            }));
+          } catch (error) {
+            console.error('Failed to update rule ad:', error);
+            setError('Failed to update rule ad. Please try again.');
+          }
         }}
       />
 

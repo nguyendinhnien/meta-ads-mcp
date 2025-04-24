@@ -1,9 +1,10 @@
 "use client";
 import { useState, useEffect, useRef } from "react";
-import { Campaign } from "@/lib/types-rule";
+import { Campaign, AdSet } from "@/lib/types-rule";
 import { useApiRule } from "@/lib/hooks/use-api-rule";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
     Table,
     TableBody,
@@ -14,70 +15,134 @@ import {
 } from "@/components/ui/table";
 import { toast } from "sonner";
 import { Pagination, PaginationContent, PaginationEllipsis, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious } from "@/components/ui/pagination";
-import CampaignMetricsModal, { CampaignMetricsModalRef } from "./campaign-fake-metrics-modal";
+import TargetMetricsModal, { TargetMetricsModalRef } from "./campaign-fake-metrics-modal";
 
 const ITEMS_PER_PAGE = 20;
 
 export default function FakeMetricsSection() {
-    const [campaigns, setCampaigns] = useState<Campaign[]>([]);
+    const [items, setItems] = useState<(Campaign | AdSet)[]>([]);
     const [isLoading, setIsLoading] = useState(false);
     const [searchId, setSearchId] = useState("");
+    const [targetType, setTargetType] = useState<string>("campaign");
     const [currentPage, setCurrentPage] = useState(1);
     const [totalPages, setTotalPages] = useState(1);
     const [hasNext, setHasNext] = useState(false);
     const [hasPrev, setHasPrev] = useState(false);
-    const metricsModalRef = useRef<CampaignMetricsModalRef>(null);
-    const { getCampaigns, getCampaignsById } = useApiRule();
+    const metricsModalRef = useRef<TargetMetricsModalRef>(null);
+    const { getTargets, getTargetById } = useApiRule();
 
-    const fetchCampaigns = async (page: number = 1) => {
+    const fetchItems = async (page: number = 1) => {
         setIsLoading(true);
         try {
-            const response = await getCampaigns({
+            const response = await getTargets(targetType, {
                 page,
                 page_size: ITEMS_PER_PAGE,
                 is_active: true,
                 has_cbo: true
             });
-            setCampaigns(response.items);
+            setItems(response.items as (Campaign | AdSet)[]);
             setTotalPages(response.metadata.pages);
             setHasNext(response.metadata.has_next);
             setHasPrev(response.metadata.has_prev);
         } catch (error) {
-            console.error("Error fetching campaigns:", error);
-            toast.error("Failed to fetch campaigns");
+            console.error("Error fetching items:", error);
+            toast.error("Failed to fetch items");
         } finally {
             setIsLoading(false);
         }
     };
 
     useEffect(() => {
-        fetchCampaigns(currentPage);
+        if (searchId.trim()) {
+            handleSearch();
+        } else {
+            fetchItems(currentPage);
+        }
     }, [currentPage]);
 
     const handleSearch = async () => {
         if (!searchId.trim()) {
-            fetchCampaigns(1);
+            fetchItems(1);
             setCurrentPage(1);
             return;
         }
 
         setIsLoading(true);
         try {
-            const response = await getCampaignsById(searchId);
-            setCampaigns([response]);
+            const response = await getTargetById(targetType, searchId);
+            setItems([response as Campaign | AdSet]);
             setTotalPages(1);
             setHasNext(false);
             setHasPrev(false);
         } catch (error) {
-            console.error("Error searching campaigns:", error);
-            toast.error("Failed to search campaigns");
+            console.error("Error searching items:", error);
+            toast.error("Failed to search items");
         } finally {
             setIsLoading(false);
         }
     };
 
-    const handleFakeMetric = (campaign: Campaign) => {
-        metricsModalRef.current?.openModal(campaign);
+    const handleFakeMetric = (item: Campaign | AdSet) => {
+        // We need to cast to Campaign since the modal expects a Campaign
+        // This is a temporary solution until we fully update the modal to handle both types
+        if (isCampaign(item)) {
+            metricsModalRef.current?.openModal(item);
+        } else {
+            // For AdSet, we'll create a minimal Campaign object with the necessary properties
+            const campaignData: Campaign = {
+                id: item.id,
+                product_name: item.name,
+                is_active: item.effective_status === 'ACTIVE',
+                platform: (item.targeting?.platform as string) || 'unknown',
+                // Add other required Campaign properties with default values
+                campaign_id: '',
+                account_id: '',
+                status: item.effective_status,
+                product_code: '',
+                plan_code: '',
+                campaign_type: '',
+                app_code: '',
+                target_code: '',
+                date_created: '',
+                is_youtube: false,
+                country_code: '',
+                is_appsflyer: false,
+                is_campaign_budget: false,
+                note: '',
+                objective: '',
+                primary_attribution: '',
+                budget_remaining: 0,
+                buying_type: '',
+                enabled: true,
+                created_at: '',
+                updated_at: ''
+            };
+            metricsModalRef.current?.openModal(campaignData);
+        }
+    };
+
+    // Helper function to determine if item is a Campaign
+    const isCampaign = (item: Campaign | AdSet): item is Campaign => {
+        return 'campaign_id' in item;
+    };
+
+    // Helper function to get the display name based on item type
+    const getDisplayName = (item: Campaign | AdSet): string => {
+        return isCampaign(item) ? item.product_name : item.name;
+    };
+
+    // Helper function to get the status based on item type
+    const getStatus = (item: Campaign | AdSet): string => {
+        return isCampaign(item)
+            ? (item.is_active ? 'Active' : 'Inactive')
+            : item.effective_status;
+    };
+
+    // Helper function to get the platform based on item type
+    const getPlatform = (item: Campaign | AdSet): string => {
+        return isCampaign(item)
+            ? item.platform
+            : ((item.targeting?.platform as string) || 'N/A');
     };
 
     const renderPagination = () => {
@@ -153,57 +218,87 @@ export default function FakeMetricsSection() {
     };
 
     return (
-        <div className="container mx-auto py-6 pl-6 pr-6 space-y-6">
+        <div className="container mx-auto py-6">
             <div className="flex justify-between items-center">
                 <h1 className="text-2xl font-bold">Fake Metrics</h1>
             </div>
-            <div className="flex items-center gap-4">
-                <Input
-                    placeholder="Search by Campaign ID"
-                    value={searchId}
-                    onChange={(e) => setSearchId(e.target.value)}
-                    onKeyDown={(e) => e.key === "Enter" && handleSearch()}
-                    className="max-w-sm"
-                />
-                <Button onClick={handleSearch} disabled={isLoading}>
-                    Search
-                </Button>
+            <div className="flex flex-col md:flex-row gap-4 mb-6">
+                <div className="flex-1">
+                    <div className="flex flex-col md:flex-row gap-2">
+                        <div className="w-full md:w-1/3">
+                            <Select
+                                value={targetType}
+                                onValueChange={setTargetType}
+                            >
+                                <SelectTrigger>
+                                    <SelectValue placeholder="Select target type" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="campaign">Campaign</SelectItem>
+                                    <SelectItem value="adset">Ad Set</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </div>
+                        <div className="w-full md:w-1/3">
+                            <Input
+                                placeholder="Search by ID..."
+                                value={searchId}
+                                onChange={(e) => setSearchId(e.target.value)}
+                            />
+                        </div>
+                        <div className="w-full md:w-1/3">
+                            <Button onClick={handleSearch} className="w-full">
+                                Search
+                            </Button>
+                        </div>
+                    </div>
+                </div>
             </div>
 
             <div className="rounded-md border">
                 <Table>
                     <TableHeader>
                         <TableRow>
-                            <TableHead>Campaign ID</TableHead>
-                            <TableHead>Product Name</TableHead>
+                            <TableHead>ID</TableHead>
+                            <TableHead>Name</TableHead>
+                            <TableHead>Status</TableHead>
+                            <TableHead>Platform</TableHead>
                             <TableHead>Actions</TableHead>
                         </TableRow>
                     </TableHeader>
                     <TableBody>
                         {isLoading ? (
                             <TableRow>
-                                <TableCell colSpan={3} className="text-center py-8">
+                                <TableCell colSpan={5} className="text-center py-4">
                                     Loading...
                                 </TableCell>
                             </TableRow>
-                        ) : campaigns.length === 0 ? (
+                        ) : items.length === 0 ? (
                             <TableRow>
-                                <TableCell colSpan={3} className="text-center py-8">
-                                    No campaigns found
+                                <TableCell colSpan={5} className="text-center py-4">
+                                    No items found
                                 </TableCell>
                             </TableRow>
                         ) : (
-                            campaigns.map((campaign) => (
-                                <TableRow key={campaign.id}>
-                                    <TableCell>{campaign.id}</TableCell>
-                                    <TableCell>{campaign.note}</TableCell>
+                            items.map((item) => (
+                                <TableRow key={item.id}>
+                                    <TableCell>{item.id}</TableCell>
+                                    <TableCell>
+                                        {getDisplayName(item)}
+                                    </TableCell>
+                                    <TableCell>
+                                        {getStatus(item)}
+                                    </TableCell>
+                                    <TableCell>
+                                        {getPlatform(item)}
+                                    </TableCell>
                                     <TableCell>
                                         <Button
                                             variant="outline"
                                             size="sm"
-                                            onClick={() => handleFakeMetric(campaign)}
+                                            onClick={() => handleFakeMetric(item)}
                                         >
-                                            Fake Metric
+                                            View Metrics
                                         </Button>
                                     </TableCell>
                                 </TableRow>
@@ -213,13 +308,11 @@ export default function FakeMetricsSection() {
                 </Table>
             </div>
 
-            {totalPages > 1 && !searchId.trim() && (
-                <div className="mt-4 flex justify-center">
-                    {renderPagination()}
-                </div>
-            )}
+            <div className="mt-4 flex justify-center">
+                {totalPages > 1 && renderPagination()}
+            </div>
 
-            <CampaignMetricsModal ref={metricsModalRef} />
+            <TargetMetricsModal ref={metricsModalRef} targetType={targetType} />
         </div>
     );
 } 
