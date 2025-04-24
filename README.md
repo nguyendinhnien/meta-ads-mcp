@@ -24,4 +24,9 @@ npm run build
 npm run start
 ngrok http --url=sincerely-positive-sparrow.ngrok-free.app 3000
 
+
+# Tauri
+npm run tauri dev
+npm run tauri build
+
 ```

@@ -164,6 +164,8 @@ export interface ActionPendingData {
   updated_at: string;
   execution_result: object;
   error_message: string;
+  target_name: string;
+  rule_name: string;
 }
 
 export interface PaginatedResponse<T> {
@@ -233,7 +235,7 @@ export const fakeDashboardData = {
   rules: {
     total_rules: 25,
     active_rules: 18,
-    rules_created_today: 3
+    rules_created_today: 3,
   },
   history: {
     total_actions_today: 45,
@@ -246,23 +248,23 @@ export const fakeDashboardData = {
         user_id: "user1",
         user_name: "John Doe",
         created_at: "2025-04-01T09:00:00Z",
-        details: { name: "Rule 1" }
+        details: { name: "Rule 1" },
       },
       // Add more fake history items as needed
-    ]
-  }
+    ],
+  },
 };
 
 // Define specific parameter interfaces for budget actions
 export interface IncreaseBudgetParams {
-  method: 'percentage' | 'value';
+  method: "percentage" | "value";
   cap?: number | string; // Use string temporarily if input type="number" causes issues with empty state
   max_change_percent?: number | string;
   max_change_value?: number | string;
 }
 
 export interface DecreaseBudgetParams {
-  method: 'percentage' | 'value';
+  method: "percentage" | "value";
   floor?: number | string; // Use string temporarily if input type="number" causes issues with empty state
   min_change_percent?: number | string;
   min_change_value?: number | string;

@@ -5,10 +5,10 @@ import { Button } from "@/components/ui/button";
 import { CheckIcon, ChevronDownIcon, SearchIcon, XIcon } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
-import { useApiCampaign } from "@/lib/hooks/use-api-campaign";
 import { CampaignConfig } from "@/lib/types";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import { getListCampaigns } from "@/lib/api";
 
 interface CampaignMultiSelectProps {
     workspaceCode: string;
@@ -33,7 +33,6 @@ export function CampaignMultiSelect({
     const [campaigns, setCampaigns] = useState<CampaignConfig[]>([]);
     const [loading, setLoading] = useState(false);
     const dropdownRef = useRef<HTMLDivElement>(null);
-    const { getListCampaigns } = useApiCampaign();
     const MAX_CAMPAIGNS = maxSelections ?? 1000; // Default to Infinity if maxSelections is not provided
 
     // Debounce utility function
@@ -66,8 +65,14 @@ export function CampaignMultiSelect({
                     search: searchTerm,
                 });
 
-                const campaignsList = responseData?.campaigns ?? [];
-                setCampaigns(campaignsList.filter((campaign: CampaignConfig) => campaign.isActive));
+                // Map API response to expected CampaignConfig format
+                const campaignsList = responseData?.items?.map((item: any) => ({
+                    campaignPlatformId: item.id,
+                    campaignName: `${item.product_name}|${item.note}|${item.country_code}|${item.platform}|${item.date_created}`,
+                    isActive: item.is_active
+                })) || [];
+                // setCampaigns(campaignsList.filter((campaign: CampaignConfig) => campaign.isActive)); // disabled for now
+                setCampaigns(campaignsList);
             } catch (error) {
                 console.error("Error fetching campaigns:", error);
             } finally {

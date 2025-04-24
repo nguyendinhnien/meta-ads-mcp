@@ -8,7 +8,8 @@
     "build-production": "node update-version.js && env-cmd -f .env.np.production next build",
     "build": "env-cmd -f .env.np.local next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "tauri": "tauri"
   },
   "dependencies": {
     "@fancyapps/ui": "^5.0.36",
