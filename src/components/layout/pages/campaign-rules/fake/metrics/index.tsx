@@ -58,7 +58,7 @@ export default function FakeMetricsSection() {
         } else {
             fetchItems(currentPage);
         }
-    }, [currentPage]);
+    }, [currentPage, targetType]);
 
     const handleSearch = async () => {
         if (!searchId.trim()) {
