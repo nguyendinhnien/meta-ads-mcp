@@ -1,6 +1,6 @@
 import axiosInstance from '@/lib/axios-instance';
 import { generateBaseOptimizerUrl } from '@/lib/utils';
-import { Rule, RuleToggle, RuleTarget, RuleHistory, Target, RuleCreateInput,
+import { Rule, RuleToggle, RuleTarget, RuleHistory, RuleCreateInput,
   PaginatedResponse, RuleStats, ActionPendingData, fakeDashboardData, RuleExecuteHistory,
   FakeCampaign, Metrics, Campaign, AdSet, Ad }
   from "@/lib/types-rule";

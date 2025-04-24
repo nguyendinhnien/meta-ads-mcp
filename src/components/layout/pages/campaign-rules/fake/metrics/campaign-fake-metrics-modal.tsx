@@ -1,6 +1,6 @@
 "use client";
 import { useState, forwardRef, useImperativeHandle, useEffect } from "react";
-import { Campaign, Metrics } from "@/lib/types-rule";
+import { Campaign, Metrics, AdSet } from "@/lib/types-rule";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import {
@@ -15,18 +15,18 @@ import { toast } from "sonner";
 import { useApiRule } from "@/lib/hooks/use-api-rule";
 import { Input } from "@/components/ui/input";
 
-export interface CampaignMetricsModalRef {
-    openModal: (campaign: Campaign) => void;
+export interface TargetMetricsModalRef {
+    openModal: (target: Campaign | AdSet) => void;
 }
 
-interface CampaignMetricsModalProps {
+interface TargetMetricsModalProps {
     onSuccess?: () => void;
 }
 
-const CampaignMetricsModal = forwardRef<CampaignMetricsModalRef, CampaignMetricsModalProps>(({ onSuccess }, ref) => {
+const TargetMetricsModal = forwardRef<TargetMetricsModalRef, TargetMetricsModalProps>(({ onSuccess }, ref) => {
     const [isOpen, setIsOpen] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
-    const [campaign, setCampaign] = useState<Campaign | null>(null);
+    const [target, setTarget] = useState<Campaign | AdSet | null>(null);
     const [metrics, setMetrics] = useState<Metrics[]>([]);
     const [originalMetrics, setOriginalMetrics] = useState<Metrics[]>([]);
     const { getTargetMetricsById, updateManualMetrics } = useApiRule();
@@ -45,18 +45,21 @@ const CampaignMetricsModal = forwardRef<CampaignMetricsModalRef, CampaignMetrics
 
     // Expose the openModal method to parent components
     useImperativeHandle(ref, () => ({
-        openModal: (campaignData: Campaign) => {
-            setCampaign(campaignData);
-            fetchMetrics(campaignData.id);
+        openModal: (targetData: Campaign | AdSet) => {
+            setTarget(targetData);
+            fetchMetrics(targetData.id);
             setIsOpen(true);
         }
     }));
 
-    const fetchMetrics = async (campaignId: string) => {
+    const fetchMetrics = async (targetId: string) => {
         setIsLoading(true);
         try {
+            // Determine target type
+            const targetType = 'campaign_id' in target! ? 'campaign' : 'adset';
+
             // Fetch metrics data
-            const data = await getTargetMetricsById('campaign', campaignId);
+            const data = await getTargetMetricsById(targetType, targetId);
 
             // Parse metrics data if it's a string
             let parsedMetrics: Metrics[] = [];
@@ -100,12 +103,13 @@ const CampaignMetricsModal = forwardRef<CampaignMetricsModalRef, CampaignMetrics
             }));
 
             setMetrics(parsedMetrics);
-            // Store original metrics for comparison
             setOriginalMetrics(JSON.parse(JSON.stringify(parsedMetrics)));
         } catch (error) {
-            // Set some default metrics for demonstration
-            setMetrics([]);
-            setOriginalMetrics([]);
+            console.error('Error fetching metrics:', error);
+            toast.error('Failed to fetch metrics');
+            // Set default metrics if fetch fails
+            setMetrics([defaultMetrics]);
+            setOriginalMetrics([JSON.parse(JSON.stringify(defaultMetrics))]);
         } finally {
             setIsLoading(false);
         }
@@ -140,55 +144,38 @@ const CampaignMetricsModal = forwardRef<CampaignMetricsModalRef, CampaignMetrics
     };
 
     const handleSave = async () => {
-        if (!campaign) return;
+        if (!target) return;
 
         setIsLoading(true);
         try {
-            // Find metrics that have been changed
-            const changedMetrics = metrics.filter((metric, index) => {
-                // If this is a new metric (not in original metrics), it's changed
-                if (index >= originalMetrics.length) return true;
+            // Determine target type
+            const targetType = 'campaign_id' in target ? 'campaign' : 'adset';
 
-                // Compare with original metric
-                const originalMetric = originalMetrics[index];
-                return (
-                    metric.report_date !== originalMetric.report_date ||
-                    metric.cpc !== originalMetric.cpc ||
-                    metric.cpm !== originalMetric.cpm ||
-                    metric.ctr !== originalMetric.ctr ||
-                    metric.spend !== originalMetric.spend ||
-                    metric.clicks !== originalMetric.clicks ||
-                    metric.installs !== originalMetric.installs ||
-                    metric.impressions !== originalMetric.impressions
-                );
-            });
-
-            // Update each changed metric individually
-            for (const metric of changedMetrics) {
-                // Format the metrics data according to the API requirements
-                const metricsData = {
-                    cpc: metric.cpc,
-                    cpm: metric.cpm,
-                    ctr: metric.ctr,
-                    spend: metric.spend,
-                    clicks: metric.clicks,
-                    installs: metric.installs,
-                    impressions: metric.impressions
-                };
-
+            // Save each metric
+            for (const metric of metrics) {
                 await updateManualMetrics({
-                    campaign_id: campaign.id,
+                    campaign_id: target.id,
                     report_date: metric.report_date,
-                    metrics: metricsData
+                    metrics: {
+                        cpc: metric.cpc,
+                        cpm: metric.cpm,
+                        ctr: metric.ctr,
+                        spend: metric.spend,
+                        clicks: metric.clicks,
+                        installs: metric.installs,
+                        impressions: metric.impressions
+                    }
                 });
             }
 
-            toast.success('Campaign metrics updated successfully');
-            if (onSuccess) onSuccess();
-            setIsOpen(false);
+            toast.success('Metrics updated successfully');
+            if (onSuccess) {
+                onSuccess();
+            }
+            handleClose();
         } catch (error) {
-            console.error('Error updating campaign metrics:', error);
-            toast.error('Failed to update campaign metrics');
+            console.error('Error saving metrics:', error);
+            toast.error('Failed to save metrics');
         } finally {
             setIsLoading(false);
         }
@@ -196,18 +183,42 @@ const CampaignMetricsModal = forwardRef<CampaignMetricsModalRef, CampaignMetrics
 
     const handleClose = () => {
         setIsOpen(false);
-        setCampaign(null);
+        setTarget(null);
         setMetrics([]);
         setOriginalMetrics([]);
     };
 
+    // Helper function to determine if target is a Campaign
+    const isCampaign = (target: Campaign | AdSet): target is Campaign => {
+        return 'campaign_id' in target;
+    };
+
+    // Helper function to get the display name based on target type
+    const getDisplayName = (target: Campaign | AdSet | null): string => {
+        if (!target) return '';
+        return isCampaign(target) ? target.product_name : target.name;
+    };
+
     return (
         <Dialog open={isOpen} onOpenChange={setIsOpen}>
-            <DialogContent className="sm:max-w-[600px] max-h-[90vh] overflow-y-auto">
+            <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
                 <DialogHeader>
-                    <DialogTitle>Campaign Metrics</DialogTitle>
+                    <DialogTitle>
+                        {target ? (
+                            <div>
+                                <span className="font-bold">
+                                    {getDisplayName(target)}
+                                </span>
+                                <span className="text-sm text-muted-foreground ml-2">
+                                    ({target.id})
+                                </span>
+                            </div>
+                        ) : (
+                            'Metrics'
+                        )}
+                    </DialogTitle>
                     <DialogDescription>
-                        View and edit metrics for campaign: {campaign?.product_name} ({campaign?.id})
+                        View and edit metrics for this {target && (isCampaign(target) ? 'campaign' : 'ad set')}.
                     </DialogDescription>
                 </DialogHeader>
 
@@ -215,14 +226,16 @@ const CampaignMetricsModal = forwardRef<CampaignMetricsModalRef, CampaignMetrics
                     <div className="py-8 text-center">Loading metrics...</div>
                 ) : (
                     <div className="space-y-6">
-                        <div className="grid grid-cols-2 gap-4">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
                             <div>
-                                <Label>Campaign ID</Label>
-                                <div className="mt-1 p-2 bg-muted rounded-md">{campaign?.id}</div>
+                                <Label>ID</Label>
+                                <div className="mt-1 p-2 bg-muted rounded-md">{target?.id}</div>
                             </div>
                             <div>
-                                <Label>Product Name</Label>
-                                <div className="mt-1 p-2 bg-muted rounded-md">{campaign?.product_name}</div>
+                                <Label>{target && (isCampaign(target) ? 'Product Name' : 'Name')}</Label>
+                                <div className="mt-1 p-2 bg-muted rounded-md">
+                                    {getDisplayName(target)}
+                                </div>
                             </div>
                         </div>
 
@@ -357,6 +370,6 @@ const CampaignMetricsModal = forwardRef<CampaignMetricsModalRef, CampaignMetrics
     );
 });
 
-CampaignMetricsModal.displayName = "CampaignMetricsModal";
+TargetMetricsModal.displayName = 'TargetMetricsModal';
 
-export default CampaignMetricsModal; 
+export default TargetMetricsModal; 
