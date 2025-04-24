@@ -42,7 +42,11 @@ export const ListQueue = () => {
   const { isLoading, isError, getListQueue } = useApiQueue();
 
   const searchParams = useSearchParams();
-  const params = new URLSearchParams(searchParams.toString());
+  const [params, setParams] = useState(new URLSearchParams(searchParams));
+  // Sync state with URL on external changes (e.g., browser back button)
+  useEffect(() => {
+    setParams(new URLSearchParams(searchParams));
+  }, [searchParams]);
 
   const workspaceCode = params.get("workspaceCode") ?? "";
   const adAccountId = params.get("adAccountId") ?? "";
@@ -188,10 +192,10 @@ export const ListQueue = () => {
       listQueueGroupTmp[key].filter((queue: QueueConfig) => queue.status === "pending").length > 0
         ? "pending"
         : listQueueGroupTmp[key].filter((queue: QueueConfig) => queue.status === "failed").length >
-            0
+          0
           ? "failed"
           : listQueueGroupTmp[key].filter((queue: QueueConfig) => queue.status === "running")
-                .length > 0
+            .length > 0
             ? "running"
             : "done",
   }));

@@ -77,11 +77,19 @@ function MainComponent() {
   const { isLoading: isLoadingQueue, doCreateQueueFacebook } = useApiQueue();
 
   const [restructure, setRestructure] = useState(false);
+  const [restructureMode, setRestructureMode] = useState<string>('');
   const [restructureAdset, setRestructureAdset] = useState(0);
   const [restructureAdGroup, setRestructureAdGroup] = useState(0);
 
   const handleRestructure = (checked: boolean) => {
     setRestructure(checked === true);
+    if (checked === false) {
+      setRestructureMode('');
+    } else {
+      if (restructureMode == '') {
+        setRestructureMode('A');
+      }
+    }
 
     const newData: any = {
       ...dataConfig,
@@ -101,13 +109,9 @@ function MainComponent() {
       toast.warning("Campaigns have been restructured to default!");
     }
   }
-  const handleRestructureAdset = (value: string) => {
-    setRestructureAdset(parseInt(value));
+  const handleRestructureMode = (value: string) => {
+    setRestructureMode(value);
   }
-  const handleRestructureAdGroup = (value: string) => {
-    setRestructureAdGroup(parseInt(value));
-  }
-  console.log("restructureAdset", restructureAdset);
 
   const {
     isLoading: isLoadingCampaign,
@@ -116,7 +120,11 @@ function MainComponent() {
 
   const searchParams = useSearchParams();
 
-  const params = new URLSearchParams(searchParams.toString());
+  const [params, setParams] = useState(new URLSearchParams(searchParams));
+  // Sync state with URL on external changes (e.g., browser back button)
+  useEffect(() => {
+    setParams(new URLSearchParams(searchParams));
+  }, [searchParams]);
 
   const workspaceCode = params.get("workspaceCode") ?? "";
   const adAccountId = params.get("adAccountId") ?? "";
@@ -221,7 +229,7 @@ function MainComponent() {
       dataConfig?.temporaryName &&
       dataConfig?.storeAppInfo &&
       dataConfig?.pageInfo &&
-      dataConfig?.countries.length &&
+      dataConfig?.countries?.length &&
       dataConfig?.game &&
       validName()
     );
@@ -257,24 +265,24 @@ function MainComponent() {
     return joinNameCampaign(nameObj, 0);
   }
 
-  const totalCampaigns = dataConfig?.campaigns.filter((campaign: any) => campaign.status == "ACTIVE").length ?? 0;
-  const totalAdsets = dataConfig?.campaigns.filter((campaign: any) => campaign.status == "ACTIVE").reduce((acc: number, campaign: any) => {
+  const totalCampaigns = dataConfig?.campaigns?.filter((campaign: any) => campaign.status == "ACTIVE")?.length ?? 0;
+  const totalAdsets = dataConfig?.campaigns?.filter((campaign: any) => campaign.status == "ACTIVE").reduce((acc: number, campaign: any) => {
     if (campaign.adsets) {
-      return acc + campaign.adsets.filter((adset: any) => adset.status == "ACTIVE").length;
+      return acc + campaign.adsets.filter((adset: any) => adset.status == "ACTIVE")?.length;
     }
     return acc;
   }, 0);
 
-  const totalAdsetGroup = (dataConfig?.adsetConfig?.budgets.length ?? 1) * (dataConfig?.adsetConfig?.savedAudiences.length ?? 1);
-  const totalAdGroups = dataConfig?.adGroupConfig?.groups.length ?? 0;
+  const totalAdsetGroup = (dataConfig?.adsetConfig?.budgets?.length ?? 1) * (dataConfig?.adsetConfig?.savedAudiences?.length ?? 1);
+  const totalAdGroups = dataConfig?.adGroupConfig?.groups?.length ?? 0;
 
-  const totalAds = dataConfig?.campaigns.filter((campaign: any) => campaign.status == "ACTIVE").reduce((acc: number, campaign: any) => {
+  const totalAds = dataConfig?.campaigns?.filter((campaign: any) => campaign.status == "ACTIVE").reduce((acc: number, campaign: any) => {
     if (campaign.adsets) {
       return acc + campaign.adsets.filter((adset: any) => adset.status == "ACTIVE").reduce((adAcc: number, adset: any) => {
         if (adset.adGroups) {
           return adAcc + adset.adGroups.reduce((groupAcc: number, group: any) => {
             if (group.assets) {
-              return groupAcc + group.assets.length;
+              return groupAcc + group.assets?.length;
             }
             return groupAcc;
           }, 0);
@@ -508,7 +516,7 @@ function MainComponent() {
       message = "Please add at least one ad group";
       valid = false;
     }
-    if (dataConfig?.budgets.length == 0 && dataConfig?.adsetConfig?.budgets?.length == 0) {
+    if (dataConfig?.budgets?.length == 0 && dataConfig?.adsetConfig?.budgets?.length == 0) {
       message = "Please add at least one budget for Ad set";
       valid = false;
     }
@@ -537,7 +545,7 @@ function MainComponent() {
       zps_action: "create_campaign",
     };
 
-    const campaigns = dataConfig?.campaigns.filter(camp => camp.status == "ACTIVE").map((camp: any) => {
+    const campaigns = dataConfig?.campaigns?.filter(camp => camp.status == "ACTIVE").map((camp: any) => {
       return {
         ...campaignDefault,
         name: camp.name,
@@ -614,18 +622,10 @@ function MainComponent() {
 
   const generateCampaignsRestructure = (data: any) => {
 
-    const restructAdset = restructureAdset > 0 ? restructureAdset : totalAdsetGroup;
-    const restructAdGroup = restructureAdGroup > 0 ? restructureAdGroup : totalAdGroups;
-
+    // restructureMode
     // Default
-    if (restructAdset == totalAdsetGroup && restructAdGroup == totalAdGroups) {
+    if (restructureMode == '') {
       return generateCampaignsNonRestructure(data);
-    }
-
-    // Restructure X=1 and Y=1
-    if (restructAdset == 1 && restructAdGroup == 1) {
-      // totalAdsetGroup = X
-      // totalAdGroups = Y
     }
 
     const camps: any[] = [];
@@ -682,7 +682,7 @@ function MainComponent() {
         });
       }
 
-      if (data?.budgets.length > 0) {
+      if (data?.budgets?.length > 0) {
         data?.budgets.forEach((budget: any) => {
           newCampaign.daily_budget = budget;
           camps.push({ ...newCampaign });
@@ -759,7 +759,7 @@ function MainComponent() {
         });
       }
 
-      if (data?.budgets.length > 0) {
+      if (data?.budgets?.length > 0) {
         data?.budgets.forEach((budget: any) => {
           newCampaign.daily_budget = budget;
           camps.push({ ...newCampaign });
@@ -841,7 +841,7 @@ function MainComponent() {
                       </div>
                       <div className="text-xs color-grey-100 px-2 italic">{dataConfig?.temporaryName}</div>
 
-                      {dataConfig?.campaigns.map((camp, i) => (
+                      {dataConfig?.campaigns?.map((camp, i) => (
                         <div onClick={() => setViewCampaignId(i)} key={`campaign-bid-${i}`} className={cn("cursor-pointer px-2 py-1 mb-2 flex items-center justify-between", i == viewCampaignId ? "bg-blue-100 dark:bg-gray-800 dark:rounded" : "light:bg-white")}>
                           <div className="flex items-center gap-2">
                             {/* <span className="text-sm" dangerouslySetInnerHTML={{ __html: styleName(camp.name) }}></span> */}
@@ -889,7 +889,7 @@ function MainComponent() {
                                 <span className="text-sm font-medium">•</span>
                                 <span className="text-sm font-medium">Countries:</span>
                                 <span className="text-sm text-gray-600 flex flex-wrap gap-1">
-                                  {dataConfig?.countries.map((country, indx) => (
+                                  {dataConfig?.countries?.map((country, indx) => (
                                     <Badge key={`country-${country.code}-${indx}`} variant="secondary">{country.name}</Badge>
                                   ))}
                                 </span>
@@ -898,8 +898,8 @@ function MainComponent() {
                                 <span className="text-sm font-medium">•</span>
                                 <span className="text-sm font-medium">Budgets:</span>
                                 <span className="text-sm text-gray-600 flex flex-wrap gap-1">
-                                  {dataConfig?.budgets.length == 0 && <span >No budgets</span>}
-                                  {dataConfig?.budgets.map((budget: number, indx) => (
+                                  {dataConfig?.budgets?.length == 0 && <span >No budgets</span>}
+                                  {dataConfig?.budgets?.map((budget: number, indx) => (
                                     <Badge key={`budget-${indx}`} variant="secondary">{formatCurrency(budget, false)}</Badge>
                                   ))}
                                 </span>
@@ -910,29 +910,29 @@ function MainComponent() {
                                 <span className="text-sm font-medium">•</span>
                                 <span className="text-sm font-medium">Platform:</span>
                                 <span className="text-sm text-gray-600 flex gap-2">
-                                  {dataConfig?.storeAppInfo.platform == "iOS" && <><AppleIcon size={18} /> iOS</>}
-                                  {dataConfig?.storeAppInfo.platform == "Android" && <><GoogleIcon size={16} /> Android</>}
+                                  {dataConfig?.storeAppInfo?.platform == "iOS" && <><AppleIcon size={18} /> iOS</>}
+                                  {dataConfig?.storeAppInfo?.platform == "Android" && <><GoogleIcon size={16} /> Android</>}
                                 </span>
                               </div>
                               <div className="flex items-start gap-2">
                                 <span className="text-sm font-medium">•</span>
                                 <span className="text-sm font-medium">Game:</span>
                                 <span className="text-sm text-gray-600">
-                                  {dataConfig?.game.appName}
+                                  {dataConfig?.game?.appName}
                                 </span>
                               </div>
                               <div className="flex items-start gap-2">
                                 <span className="text-sm font-medium">•</span>
                                 <span className="text-sm font-medium">App:</span>
                                 <span className="text-sm text-gray-600 truncate">
-                                  {dataConfig?.storeAppInfo.name}
+                                  {dataConfig?.storeAppInfo?.name}
                                 </span>
                               </div>
                               <div className="flex items-start gap-2">
                                 <span className="text-sm font-medium">•</span>
                                 <span className="text-sm font-medium">Page:</span>
                                 <span className="text-sm text-gray-600 truncate">
-                                  {dataConfig?.pageInfo.name}
+                                  {dataConfig?.pageInfo?.name}
                                 </span>
                               </div>
                             </div>
@@ -946,7 +946,7 @@ function MainComponent() {
                           <div className="flex items-center justify-between gap-2">
                             <div className="w-full flex items-center gap-2">
                               <Settings className="h-8 w-8 bg-blue-600 text-white p-1 rounded" />
-                              <CardTitle>Configuration</CardTitle>
+                              <CardTitle >Configuration</CardTitle>
                             </div>
                             <Checkbox
                               id="restructure"
@@ -956,17 +956,29 @@ function MainComponent() {
 
                           </div>
                         </CardHeader>
-                        <CardContent className="p-4 pt-0">
+                        <CardContent className="p-4 pt-1">
                           <div className="space-y-4">
-                            <div className="flex items-center gap-2">
-                              <label htmlFor="restructure" className="text-sm">Restructure created campaign</label>
+                            <div className="mb-0 text-sm">
+                              Restructure created campaign
                             </div>
 
                             <div className="mb-0">
                               <span className="text-sm">Create campaigns with:</span>
                             </div>
-                            <div className="flex items-center gap-2">
-                              <ToggleGroup onValueChange={handleRestructureAdset} size={"sm"} value={`${restructureAdset > 0 ? restructureAdset : totalAdsetGroup}`} type="single" disabled={!restructure}>
+                            <div className="flex items-center gap-2 mb-0">
+                              <ToggleGroup onValueChange={handleRestructureMode} size={"sm"} value={`${restructureMode}`} type="single" disabled={!restructure}>
+                                <ToggleGroupItem value="A" aria-label="Toggle bold" className={cn(restructureMode == 'A' && "font-bold")}>
+                                  Mode A
+                                </ToggleGroupItem>
+                                <ToggleGroupItem value={`B`} aria-label="Toggle italic" className={cn(restructureMode == 'B' && "font-bold")}>
+                                  Mode B
+                                </ToggleGroupItem>
+                                <ToggleGroupItem value={`C`} aria-label="Toggle italic" className={cn(restructureMode == 'C' && "font-bold")}>
+                                  Mode C
+                                </ToggleGroupItem>
+                              </ToggleGroup>
+
+                              {/* <ToggleGroup onValueChange={handleRestructureAdset} size={"sm"} value={`${restructureAdset > 0 ? restructureAdset : totalAdsetGroup}`} type="single" disabled={!restructure}>
                                 <ToggleGroupItem value="1" aria-label="Toggle bold" className={cn(restructureAdset == 1 && "font-bold")}>
                                   1
                                 </ToggleGroupItem>
@@ -983,7 +995,7 @@ function MainComponent() {
                                   {totalAdGroups}
                                 </ToggleGroupItem>
                               </ToggleGroup>
-                              <span className="text-sm">Ad Groups for <br />each Ad Set</span>
+                              <span className="text-sm">Ad Groups for <br />each Ad Set</span> */}
                             </div>
 
                             <div className="text-sm">
@@ -1035,7 +1047,7 @@ function MainComponent() {
                                           <Button
                                             variant="outline"
                                             size="sm"
-                                            className={cn((dataConfig?.budgets.length == 0 && dataConfig?.adsetConfig?.budgets?.length == 0) || (totalAdsets == 0) && "text-red-500")}
+                                            className={cn((dataConfig?.budgets?.length == 0 && dataConfig?.adsetConfig?.budgets?.length == 0) || (totalAdsets == 0) && "text-red-500")}
                                             onClick={() => setOpenEditDefineAdsets(true)}
                                           >
                                             <Edit className="w-4 h-4" />
@@ -1080,7 +1092,7 @@ function MainComponent() {
 
                                     {selectedCampaign && <>
                                       <div className="pt-3 pl-2 light:bg-gray-50 pb-2">
-                                        <h3 className="text-sm font-medium mb-0">Variations ({selectedCampaign.adsets.length})</h3>
+                                        <h3 className="text-sm font-medium mb-0">Variations ({selectedCampaign.adsets?.length})</h3>
                                       </div>
                                       {selectedCampaign.adsets.map((adset: any, i: number) => (
                                         <div key={`adset-${i}`} className="border light:bg-white rounded-lg p-3 mb-3">
