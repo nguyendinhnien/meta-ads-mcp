@@ -26,6 +26,7 @@ type Keys = {
   countries?: CountryConfig[];
   workspace?: WorkspaceConfig;
   games?: GameConfig[];
+  creator?: any;
 };
 
 const [KeysProvider, useKeys] = providerFactory(() => {
@@ -42,6 +43,7 @@ const [KeysProvider, useKeys] = providerFactory(() => {
     pages: [],
     games: [],
     countries: [],
+    creator: null,
   });
 
   return {

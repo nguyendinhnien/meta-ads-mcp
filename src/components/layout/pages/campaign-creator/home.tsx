@@ -33,7 +33,12 @@ import {
   BreadcrumbList,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb"
+import {
+  ToggleGroup,
+  ToggleGroupItem,
+} from "@/components/ui/toggle-group"
 import { EditGroupAd } from "./edit-group-ad";
+import { ButtonClearDrafts } from "./clear-drafts";
 
 import { useKeys } from "@/providers/keys-provider";
 import { AssetConfig, DataConfigCreator } from "@/lib/types";
@@ -52,23 +57,37 @@ function MainComponent() {
   // const params = new URLSearchParams(searchParams.toString());
   // const workspaceCode = params.get("workspaceCode") ?? "";
   const router = useRouter();
+  const { keys, setKeys } = useKeys();
+
   // Refs for the modals
   const buttonUpdateCampaignModalRef = useRef<ButtonUpdateCampaignModalRef>(null);
   const buttonUpdateAdsetModalRef = useRef<ButtonUpdateAdsetModalRef>(null);
 
   const [openEditDefineCampaigns, setOpenEditDefineCampaigns] = useState(false);
   const [openEditDefineAdsets, setOpenEditDefineAdsets] = useState(false);
-  const [dataConfig, setDataConfig] = useState<DataConfigCreator | null>(null);
+  const [dataConfig, setDataConfig] = useState<DataConfigCreator | null>(keys.creator ?? null);
   const [openAssetBrowser, setOpenAssetBrowser] = useState(false);
   const [isNewGroup, setIsNewGroup] = useState(false);
   const [selectAdset, setSelectAdset] = useState<any>(null);
-  const [savedAssets, saveSavedAsset] = useState<AssetConfig[]>([]);
+  // const [savedAssets, saveSavedAsset] = useState<AssetConfig[]>([]);
 
   const [openEditGroupAd, setOpenEditGroupAd] = useState(false);
   const [groupAd, setGroupAd] = useState<any>(null);
   const [groupAdIndex, setGroupAdIndex] = useState<number>(-1);
   const [openCopyDialog, setOpenCopyDialog] = useState(false);
   const { isLoading: isLoadingQueue, doCreateQueueFacebook } = useApiQueue();
+
+  const [restructure, setRestructure] = useState(false);
+  const [restructureAdset, setRestructureAdset] = useState(0);
+  const [restructureAdGroup, setRestructureAdGroup] = useState(0);
+
+  const handleRestructureAdset = (value: string) => {
+    setRestructureAdset(parseInt(value));
+  }
+  const handleRestructureAdGroup = (value: string) => {
+    setRestructureAdGroup(parseInt(value));
+  }
+  console.log("restructureAdset", restructureAdset);
 
   const {
     isLoading: isLoadingCampaign,
@@ -82,7 +101,6 @@ function MainComponent() {
   const workspaceCode = params.get("workspaceCode") ?? "";
   const adAccountId = params.get("adAccountId") ?? "";
 
-  const { keys } = useKeys();
 
   const workspace = keys.workspace;
   const userInfo = keys.userInfo;
@@ -164,7 +182,11 @@ function MainComponent() {
     newData.campaigns = campaigns;
     setDataConfig(newData);
 
-    // Update data Campaign
+    // save to local storage
+    setKeys((prev) => ({
+      ...prev,
+      creator: { ...newData },
+    }));
   }
 
   const validName = () => {
@@ -272,10 +294,18 @@ function MainComponent() {
       ...newCampaigns[i],
       status: camp.status === "ACTIVE" ? "PAUSED" : "ACTIVE",
     };
-    setDataConfig({
+
+    const newData = {
       ...dataConfig,
       campaigns: newCampaigns
-    });
+    }
+    setDataConfig(newData);
+
+    // save to local storage
+    setKeys((prev) => ({
+      ...prev,
+      creator: { ...newData }
+    }));
   }
 
   const styleName = (name: string) => {
@@ -292,6 +322,10 @@ function MainComponent() {
     }
     return acc;
   }, 0);
+
+  const totalAdsetGroup = (dataConfig?.adsetConfig?.budgets.length ?? 0) + (dataConfig?.adsetConfig?.savedAudiences.length ?? 0);
+  const totalAdGroups = dataConfig?.adGroupConfig?.groups.length ?? 0;
+
   const totalAds = dataConfig?.campaigns.filter((campaign: any) => campaign.status == "ACTIVE").reduce((acc: number, campaign: any) => {
     if (campaign.adsets) {
       return acc + campaign.adsets.filter((adset: any) => adset.status == "ACTIVE").reduce((adAcc: number, adset: any) => {
@@ -319,24 +353,24 @@ function MainComponent() {
 
   const handleAddAd = (asset: AssetConfig) => {
     if (!dataConfig) return;
-    saveSavedAsset((prev) => [...prev, asset]);
+    // saveSavedAsset((prev) => [...prev, asset]);
 
     const prevGroups = dataConfig.adGroupConfig?.groups ?? [];
-    let updatedGroups: { assets: string[], titles: string[], bodies: string[], callToAction: string }[] = [];
+    let updatedGroups: { assets: string[], dataAssets: any[], titles: string[], bodies: string[], callToAction: string }[] = [];
 
     if (isNewGroup) {
-      updatedGroups = [...prevGroups, { assets: [asset.assetCode], titles: [], bodies: [], callToAction: "" }];
+      updatedGroups = [...prevGroups, { assets: [asset.assetCode], dataAssets: [asset], titles: [], bodies: [], callToAction: "" }];
       setIsNewGroup(false);
     } else if (prevGroups.length > 0) {
       updatedGroups = prevGroups.map((group: any, idx: number) =>
         idx === prevGroups.length - 1
           ? group.assets.includes(asset.assetCode)
-            ? { ...group, assets: group.assets.filter((assetCode: string) => assetCode !== asset.assetCode), titles: [...group.titles], bodies: [...group.bodies], callToAction: group.callToAction }
-            : { ...group, assets: [...group.assets, asset.assetCode], titles: [...group.titles], bodies: [...group.bodies], callToAction: group.callToAction }
+            ? { ...group, assets: group.assets.filter((assetCode: string) => assetCode !== asset.assetCode), dataAssets: group.dataAssets.filter((a: AssetConfig) => a.assetCode !== asset.assetCode), titles: [...group.titles], bodies: [...group.bodies], callToAction: group.callToAction }
+            : { ...group, assets: [...group.assets, asset.assetCode], dataAssets: [...group.dataAssets, asset], titles: [...group.titles], bodies: [...group.bodies], callToAction: group.callToAction }
           : group
       );
     } else {
-      updatedGroups = [{ assets: [asset.assetCode], titles: [], bodies: [], callToAction: "" }];
+      updatedGroups = [{ assets: [asset.assetCode], dataAssets: [asset], titles: [], bodies: [], callToAction: "" }];
     }
 
     const newData = {
@@ -348,6 +382,12 @@ function MainComponent() {
     };
     newData.campaigns = generateCampaigns(newData);
     setDataConfig(newData);
+
+    // save to local storage
+    setKeys((prev) => ({
+      ...prev,
+      creator: { ...newData }
+    }));
 
     // Create temporary data adset
     const latestGroup = updatedGroups[updatedGroups.length - 1];
@@ -382,6 +422,12 @@ function MainComponent() {
     };
     newData.campaigns = generateCampaigns(newData);
     setDataConfig(newData);
+
+    // save to local storage
+    setKeys((prev) => ({
+      ...prev,
+      creator: { ...newData }
+    }));
   }
   const handleShowEditGroupAd = (index: number) => {
 
@@ -406,6 +452,12 @@ function MainComponent() {
     };
     newData.campaigns = generateCampaigns(newData);
     setDataConfig(newData);
+
+    // save to local storage
+    setKeys((prev) => ({
+      ...prev,
+      creator: { ...newData }
+    }));
   }
 
   const handleAdsetStatusChange = (index: number, checked: boolean) => {
@@ -419,10 +471,17 @@ function MainComponent() {
     // Update the selected adset status
     campaignsCopy[viewCampaignId].adsets[index].status = checked ? "ACTIVE" : "PAUSED";
 
-    setDataConfig({
+    const newData = {
       ...dataConfig,
       campaigns: campaignsCopy,
-    });
+    };
+    setDataConfig(newData);
+
+    // save to local storage
+    setKeys((prev) => ({
+      ...prev,
+      creator: { ...newData }
+    }));
   }
 
   const handleAdGroupStatusChange = (adsetIndex: number, adGroupIndex: number, checked: boolean) => {
@@ -439,10 +498,25 @@ function MainComponent() {
     // Update the selected adset status
     campaignsCopy[viewCampaignId].adsets[adsetIndex].adGroups[adGroupIndex].status = checked ? "ACTIVE" : "PAUSED";
 
-    setDataConfig({
+    const newData = {
       ...dataConfig,
       campaigns: campaignsCopy,
-    });
+    };
+    setDataConfig(newData);
+
+    // save to local storage
+    setKeys((prev) => ({
+      ...prev,
+      creator: { ...newData }
+    }));
+  }
+
+  const handleClearDrafts = () => {
+    setDataConfig(null)
+    setKeys((prev) => ({
+      ...prev,
+      creator: null,
+    }));
   }
 
   const selectedCampaign = viewCampaignId > -1 ? dataConfig?.campaigns[viewCampaignId] : null;
@@ -465,7 +539,10 @@ function MainComponent() {
       valid = false;
     }
 
-    if (totalAds === 0) {
+    if (totalAdsets === 0) {
+      message = "Please add at least one ad set";
+      valid = false;
+    } else if (totalAds === 0) {
       message = "Please add at least one ad group";
       valid = false;
     }
@@ -551,6 +628,14 @@ function MainComponent() {
         // const url = `/fb/campaigns?workspaceCode=${workspaceCode}&adAccountId=${tempChangeAccountId}`;
         // router.push(url);
         // }
+
+        // Reset data
+        setDataConfig(null);
+        // save to local storage
+        setKeys((prev) => ({
+          ...prev,
+          creator: null,
+        }));
       }
     }
   };
@@ -611,6 +696,7 @@ function MainComponent() {
                           handleUpdateConfig={handleUpdateConfig}
                         />}
 
+
                       </div>
                       <div className="text-xs color-grey-100 px-2 italic">{dataConfig?.temporaryName}</div>
 
@@ -629,7 +715,7 @@ function MainComponent() {
                   </div>
 
                   {/* Main content */}
-                  <div className={cn("col-span-3 space-y-3", !validDataConfig() && "opacity-10 pointer-events-none")} >
+                  <div className={cn("col-span-3 space-y-3", !validDataConfig() && "hidden")} >
                     <div className="flex items-top flex-row gap-4">
                       {/* Campaign section */}
                       <Card>
@@ -714,14 +800,18 @@ function MainComponent() {
                       </Card>
 
                       {/* Configuration section */}
-                      <Card className="pointer-events-none opacity-20">
+                      <Card className="">
                         <CardHeader className="p-4 pb-2">
                           <div className="flex items-center justify-between gap-2">
                             <div className="w-full flex items-center gap-2">
                               <Settings className="h-8 w-8 bg-blue-600 text-white p-1 rounded" />
                               <CardTitle>Configuration</CardTitle>
                             </div>
-                            <Checkbox id="restructure" />
+                            <Checkbox
+                              id="restructure"
+                              checked={restructure}
+                              onCheckedChange={(checked) => setRestructure(checked === true)}
+                            />
 
                           </div>
                         </CardHeader>
@@ -735,18 +825,24 @@ function MainComponent() {
                               <span className="text-sm">Create campaigns with:</span>
                             </div>
                             <div className="flex items-center gap-2">
-                              <Input
-                                id="name"
-                                defaultValue="0"
-                                className="w-10 text-center text-sm"
-                              />
+                              <ToggleGroup onValueChange={handleRestructureAdset} size={"sm"} value={`${restructureAdset > 0 ? restructureAdset : totalAdsetGroup}`} type="single" disabled={!restructure}>
+                                <ToggleGroupItem value="1" aria-label="Toggle bold">
+                                  1
+                                </ToggleGroupItem>
+                                <ToggleGroupItem value={`${totalAdsetGroup}`} aria-label="Toggle italic">
+                                  {totalAdsetGroup}
+                                </ToggleGroupItem>
+                              </ToggleGroup>
                               <span className="text-sm">Ad Sets and</span>
-                              <Input
-                                id="name"
-                                defaultValue="0"
-                                className="w-10 text-center text-sm"
-                              />
-                              <span className="text-sm">Ads for each Ad Set</span>
+                              <ToggleGroup onValueChange={handleRestructureAdGroup} size={"sm"} value={`${restructureAdGroup > 0 ? restructureAdGroup : totalAdGroups}`} type="single" disabled={!restructure}>
+                                <ToggleGroupItem value="1" aria-label="Toggle bold">
+                                  1
+                                </ToggleGroupItem>
+                                <ToggleGroupItem value={`${totalAdGroups}`} aria-label="Toggle italic">
+                                  {totalAdGroups}
+                                </ToggleGroupItem>
+                              </ToggleGroup>
+                              <span className="text-sm">Ad Groups for <br />each Ad Set</span>
                             </div>
 
                             <div className="text-sm">
@@ -793,12 +889,12 @@ function MainComponent() {
                                     {!selectedCampaign &&
                                       <div className="border light:bg-white rounded-lg p-3 mb-3">
                                         <div className="w-full flex items-center justify-between mb-2">
-                                          <span className="text-sm font-medium">New Ad Set Variations ({totalAdsets})</span>
+                                          <span className="text-sm font-medium">New Ad Set - <span className="text-gray-500">Variations ({totalAdsets})</span></span>
 
                                           <Button
                                             variant="outline"
                                             size="sm"
-                                            className={cn(dataConfig?.budgets.length == 0 && dataConfig?.adsetConfig?.budgets?.length == 0 && "text-red-500")}
+                                            className={cn((dataConfig?.budgets.length == 0 && dataConfig?.adsetConfig?.budgets?.length == 0) || (totalAdsets == 0) && "text-red-500")}
                                             onClick={() => setOpenEditDefineAdsets(true)}
                                           >
                                             <Edit className="w-4 h-4" />
@@ -871,9 +967,9 @@ function MainComponent() {
                                               </div>
                                             </div>
 
-                                            <div className="flex flex-warp gap-2 w-2/3">
+                                            <div className="flex flex-wrap gap-2 w-3/5">
                                               {adset.adGroups?.map((adGroup: any, ii: number) => (
-                                                <div key={`ad-${i}-${ii}`} className="border light:bg-white rounded-lg p-3">
+                                                <div key={`ad-${i}-${ii}`} className="border w-full xl:w-fit light:bg-white rounded-lg p-3">
                                                   <div className="flex items-center justify-between">
                                                     <div className="flex items-center gap-2">
                                                       <Switch checked={adGroup.status == "ACTIVE"} onCheckedChange={(checked) => handleAdGroupStatusChange(i, ii, checked)} />
@@ -884,24 +980,24 @@ function MainComponent() {
                                                   <div className="flex mt-2">
                                                     <div className="flex gap-2">
                                                       {adGroup?.assets?.map((assetCode: string, j: number) => {
-                                                        const asset = savedAssets.find((asset) => asset.assetCode == assetCode);
+                                                        const asset = adGroup?.dataAssets?.find((asset: any) => asset.assetCode == assetCode);
                                                         if (!asset) return null;
                                                         const thumbImage = asset.assetType == "image" ? asset.filePathFull : asset.videoThumbnailPathFull;
                                                         return (
-                                                          <div key={`ad-${i}-${j}`} className="w-12 h-12 bg-gray-200 rounded flex-shrink-0">
+                                                          <div key={`ad-${i}-${j}`} className="w-8 h-8 bg-gray-200 rounded flex-shrink-0">
                                                             <img src={thumbImage} alt="Ad preview" className="w-full h-full object-cover rounded" />
                                                           </div>
                                                         )
                                                       })}
                                                     </div>
-                                                    <div>
+                                                    {/* <div>
                                                       {adGroup?.titles?.map((title: string, j: number) => (
                                                         <div key={`ad-${i}-${j}`} className="flex items-start gap-1">
                                                           <span className="text-sm">Title {j + 1}:</span>
                                                           <span className="text-sm text-gray-600">{title}</span>
                                                         </div>
                                                       ))}
-                                                    </div>
+                                                    </div> */}
                                                   </div>
                                                 </div>
                                               ))}
@@ -915,7 +1011,7 @@ function MainComponent() {
                                   {!selectedCampaign && <div className="w-1/3 ">
                                     <div className="flex items-center justify-between">
                                       <h4 className="text-sm font-medium">
-                                        Ad Group - <span className="text-gray-500">Variations ({totalAds})</span>
+                                        Ad Group - <span className="text-gray-500">Variations ({totalAds} ads)</span>
                                       </h4>
                                       <Button
                                         variant="ghost"
@@ -932,7 +1028,7 @@ function MainComponent() {
                                           <div className="flex items-center justify-between">
                                             <div className="flex items-center">
                                               <Button size="sm" variant="ghost" onClick={() => handleShowEditGroupAd(i)}><EditIcon /></Button>
-                                              <span className="text-sm font-medium">New Ad Group #{i + 1}</span>
+                                              <span className="text-sm font-medium">New Ad Group #{i + 1} ({adGroup?.assets?.length ?? 0})</span>
                                             </div>
                                             <Button
                                               variant="ghost"
@@ -964,13 +1060,14 @@ function MainComponent() {
                                           </div>
                                         </div>
                                       </div> */}
-                                            <div className="flex gap-2">
+                                            <div className="flex gap-2 overflow-auto">
                                               {adGroup?.assets?.map((assetCode: string, j: number) => {
-                                                const asset = savedAssets.find((asset) => asset.assetCode == assetCode);
+                                                // const asset = savedAssets.find((asset) => asset.assetCode == assetCode);
+                                                const asset = adGroup?.dataAssets?.find((asset: any) => asset.assetCode == assetCode);
                                                 if (!asset) return null;
                                                 const thumbImage = asset.assetType == "image" ? asset.filePathFull : asset.videoThumbnailPathFull;
                                                 return (
-                                                  <div key={`ad-${i}-${j}`} className="w-12 h-12 bg-gray-200 rounded flex-shrink-0">
+                                                  <div key={`ad-${i}-${j}`} className="w-8 h-8 bg-gray-200 rounded flex-shrink-0">
                                                     <img src={thumbImage} alt="Ad preview" className="w-full h-full object-cover rounded" />
                                                   </div>
                                                 )
@@ -1000,24 +1097,25 @@ function MainComponent() {
                                           <div className="flex mt-2">
                                             <div className="flex gap-2">
                                               {adGroup?.assets?.map((assetCode: string, j: number) => {
-                                                const asset = savedAssets.find((asset) => asset.assetCode == assetCode);
+                                                // const asset = savedAssets.find((asset) => asset.assetCode == assetCode);
+                                                const asset = adGroup?.dataAssets?.find((asset: any) => asset.assetCode == assetCode);
                                                 if (!asset) return null;
                                                 const thumbImage = asset.assetType == "image" ? asset.filePathFull : asset.videoThumbnailPathFull;
                                                 return (
-                                                  <div key={`ad-${i}-${j}`} className="w-12 h-12 bg-gray-200 rounded flex-shrink-0">
+                                                  <div key={`ad-${i}-${j}`} className="w-8 h-8 bg-gray-200 rounded flex-shrink-0">
                                                     <img src={thumbImage} alt="Ad preview" className="w-full h-full object-cover rounded" />
                                                   </div>
                                                 )
                                               })}
                                             </div>
-                                            <div>
+                                            {/* <div>
                                               {adGroup?.titles?.map((title: string, j: number) => (
                                                 <div key={`ad-${i}-${j}`} className="flex items-start gap-1">
                                                   <span className="text-sm">Title {j + 1}:</span>
                                                   <span className="text-sm text-gray-600">{title}</span>
                                                 </div>
                                               ))}
-                                            </div>
+                                            </div> */}
                                           </div>
                                         </div>
                                       ))}</div>))}
@@ -1036,21 +1134,38 @@ function MainComponent() {
               </div>
             </div>
             <div className="p-3 flex items-center justify-between">
-              <Breadcrumb>
-                <BreadcrumbList>
-                  <BreadcrumbItem>
-                    <CheckCircle2Icon className="h-4 w-4 text-blue-500" /> Setup Campaigns Variations
-                  </BreadcrumbItem>
-                  <BreadcrumbSeparator>
-                    <SlashIcon />
-                  </BreadcrumbSeparator>
-                  <BreadcrumbItem>
-                    <div className="text-sm">
-                      A total of <span className="font-medium">{totalCampaigns}</span> Campaigns, <span className="font-medium">{totalAdsets}</span> Ad Sets and <span className="font-medium">{totalAds}</span> Ads will be created
-                    </div>
-                  </BreadcrumbItem>
-                </BreadcrumbList>
-              </Breadcrumb>
+              <div>
+                <Breadcrumb>
+                  <BreadcrumbList>
+                    <BreadcrumbItem>
+                      <CheckCircle2Icon className="h-4 w-4 text-blue-500" /> Setup Campaigns Variations
+                    </BreadcrumbItem>
+                    <BreadcrumbSeparator>
+                      <SlashIcon />
+                    </BreadcrumbSeparator>
+                    <BreadcrumbItem>
+                      <div className="text-sm">
+                        A total of <span className="font-medium">{totalCampaigns}</span> Campaigns, <span className="font-medium">{totalAdsets}</span> Ad Sets and <span className="font-medium">{totalAds}</span> Ads will be created
+                      </div>
+                    </BreadcrumbItem>
+
+                    {isValidPublish && <BreadcrumbItem>
+                      <ButtonClearDrafts isLoadingCampaign={isLoadingCampaign} handleClearDrafts={handleClearDrafts} />
+                      {/* <Button
+                        disabled={isLoadingCampaign}
+                        variant="ghost"
+                        size="sm"
+                        className={cn("flex items-center gap-2")}
+                        // onClick={() => buttonUpdateCampaignModalRef.current?.openModal(true)}
+                        onClick={handleClearDrafts}
+                      >
+                        <XIcon className="w-4 h-4" /> Discard drafts
+                      </Button> */}
+                    </BreadcrumbItem>}
+                  </BreadcrumbList>
+                </Breadcrumb>
+
+              </div>
               {validDataConfig() && <div className="flex items-end flex-col gap-2">
                 {/* <Button
                   variant="default"
@@ -1060,6 +1175,7 @@ function MainComponent() {
                   {isLoadingCampaign ? <Loader2Icon className="h-4 w-4 animate-spin" /> : <><FlagTriangleRight className="w-4 h-4" /> Publish</>}
                 </Button>
                 {errorMessage && <div className="text-red-500 text-sm">{errorMessage}</div>} */}
+
 
                 <CreateQueue
                   openCopyDialog={openCopyDialog}

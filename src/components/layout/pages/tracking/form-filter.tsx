@@ -693,7 +693,7 @@ export const FormFilter = () => {
                                                         Campaign
                                                         {sortField === "campaign_name" && (
                                                             <ChevronDownIcon className={cn(
-                                                                "ml-1 h-4 w-4",
+                                                                "ml-1 h-4 w-8",
                                                                 sortDirection === "desc" && "rotate-180 transform"
                                                             )} />
                                                         )}
