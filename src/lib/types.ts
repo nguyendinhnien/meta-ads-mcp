@@ -8,6 +8,7 @@ export type DataConfigCreator = {
   campaigns: any[];
   adsetConfig: any;
   adGroupConfig: any;
+  restructureMode: string;
 };
 export type UserConfig = {
   userCode: string;

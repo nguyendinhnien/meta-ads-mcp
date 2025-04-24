@@ -276,7 +276,7 @@ export const ButtonUpdateAdsetModal = forwardRef<ButtonUpdateAdsetModalRef, Butt
                     <CommandGroup>
                       {sortedSavedAudiences.map((audience: any) => (
                         <CommandItem
-                          key={audience.id}
+                          key={`sortedSavedAudiences-${audience.id}`}
                           value={`${audience.name}-${audience.id}`}
                           onSelect={handleSavedAudiencesSelect}
                         >
