@@ -101,7 +101,7 @@ export const useApiRule = () => {
   };
 
   const getTargetMetricsById = async (type_target: string, campaign_id: string): Promise<Metrics[]> => {
-    const response = await axiosInstance.get(`${getUriMapping[type_target as keyof typeof getUriMapping]}/metrics`);
+    const response = await axiosInstance.get(`${getUriMapping[type_target as keyof typeof getUriMapping]}/${campaign_id}/metrics`);
     console.log('Response from getCampaignMetricsById:', response.data);
     return response.data;
   };

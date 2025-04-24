@@ -1,6 +1,6 @@
 "use client";
 import { useState, forwardRef, useImperativeHandle, useEffect } from "react";
-import { Campaign, Metrics, AdSet } from "@/lib/types-rule";
+import { Campaign, AdSet, Metrics } from "@/lib/types-rule";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import {
@@ -21,9 +21,10 @@ export interface TargetMetricsModalRef {
 
 interface TargetMetricsModalProps {
     onSuccess?: () => void;
+    targetType: string;
 }
 
-const TargetMetricsModal = forwardRef<TargetMetricsModalRef, TargetMetricsModalProps>(({ onSuccess }, ref) => {
+const TargetMetricsModal = forwardRef<TargetMetricsModalRef, TargetMetricsModalProps>(({ onSuccess, targetType }, ref) => {
     const [isOpen, setIsOpen] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
     const [target, setTarget] = useState<Campaign | AdSet | null>(null);
@@ -33,43 +34,52 @@ const TargetMetricsModal = forwardRef<TargetMetricsModalRef, TargetMetricsModalP
 
     // Default metrics data
     const defaultMetrics: Metrics = {
-        cpc: 1.12,
-        cpm: 18.44,
-        ctr: 0.0213,
-        spend: 58.03,
-        clicks: 338,
-        installs: 28,
-        impressions: 6539,
-        report_date: new Date().toISOString().split('T')[0]
+        report_date: new Date().toISOString().split('T')[0],
+        metrics: {
+            cpc: 0,
+            cpm: 0,
+            ctr: 0,
+            spend: 0,
+            clicks: 0,
+            installs: 0,
+            impressions: 0
+        }
     };
 
     // Expose the openModal method to parent components
     useImperativeHandle(ref, () => ({
         openModal: (targetData: Campaign | AdSet) => {
             setTarget(targetData);
-            fetchMetrics(targetData.id);
+            fetchMetrics(targetData);
             setIsOpen(true);
         }
     }));
 
-    const fetchMetrics = async (targetId: string) => {
+    const fetchMetrics = async (target: Campaign | AdSet) => {
         setIsLoading(true);
         try {
-            // Determine target type
-            const targetType = 'campaign_id' in target! ? 'campaign' : 'adset';
-
-            // Fetch metrics data
-            const data = await getTargetMetricsById(targetType, targetId);
+            // Use the targetType prop instead of determining it
+            const data = await getTargetMetricsById(targetType, target.id);
 
             // Parse metrics data if it's a string
             let parsedMetrics: Metrics[] = [];
-
             if (Array.isArray(data)) {
                 parsedMetrics = data.map(metric => {
                     // If metrics is a string, try to parse it
                     if (typeof metric === 'string') {
                         try {
-                            return JSON.parse(metric);
+                            metric = JSON.parse(metric);
+                        } catch (e) {
+                            console.error('Error parsing metric string:', e);
+                            return metric;
+                        }
+                    }
+                    if (typeof metric.metrics === 'string') {
+                        try {
+                            metric.metrics = JSON.parse(metric.metrics);
+                            if (typeof metric.metrics === 'string') {
+                                metric.metrics = JSON.parse(metric.metrics);
+                            }
                         } catch (e) {
                             console.error('Error parsing metric string:', e);
                             return metric;
@@ -90,16 +100,16 @@ const TargetMetricsModal = forwardRef<TargetMetricsModalRef, TargetMetricsModalP
 
             // Ensure all metrics have the required properties
             parsedMetrics = parsedMetrics.map(metric => ({
-                ...defaultMetrics,
-                ...metric,
                 report_date: metric.report_date || new Date().toISOString().split('T')[0],
-                cpc: typeof metric.cpc === 'number' ? metric.cpc : defaultMetrics.cpc,
-                cpm: typeof metric.cpm === 'number' ? metric.cpm : defaultMetrics.cpm,
-                ctr: typeof metric.ctr === 'number' ? metric.ctr : defaultMetrics.ctr,
-                spend: typeof metric.spend === 'number' ? metric.spend : defaultMetrics.spend,
-                clicks: typeof metric.clicks === 'number' ? metric.clicks : defaultMetrics.clicks,
-                installs: typeof metric.installs === 'number' ? metric.installs : defaultMetrics.installs,
-                impressions: typeof metric.impressions === 'number' ? metric.impressions : defaultMetrics.impressions
+                metrics: {
+                    cpc: metric.metrics?.cpc || 0,
+                    cpm: metric.metrics?.cpm || 0,
+                    ctr: metric.metrics?.ctr || 0,
+                    spend: metric.metrics?.spend || 0,
+                    clicks: metric.metrics?.clicks || 0,
+                    installs: metric.metrics?.installs || 0,
+                    impressions: metric.metrics?.impressions || 0
+                }
             }));
 
             setMetrics(parsedMetrics);
@@ -115,9 +125,24 @@ const TargetMetricsModal = forwardRef<TargetMetricsModalRef, TargetMetricsModalP
         }
     };
 
-    const handleMetricsChange = (index: number, field: keyof Metrics, value: any) => {
+    const handleMetricsChange = (index: number, field: keyof Metrics['metrics'], value: any) => {
         const updatedMetrics = [...metrics];
-        updatedMetrics[index] = { ...updatedMetrics[index], [field]: value };
+        updatedMetrics[index] = {
+            ...updatedMetrics[index],
+            metrics: {
+                ...updatedMetrics[index].metrics,
+                [field]: value
+            }
+        };
+        setMetrics(updatedMetrics);
+    };
+
+    const handleDateChange = (index: number, value: string) => {
+        const updatedMetrics = [...metrics];
+        updatedMetrics[index] = {
+            ...updatedMetrics[index],
+            report_date: value
+        };
         setMetrics(updatedMetrics);
     };
 
@@ -148,23 +173,12 @@ const TargetMetricsModal = forwardRef<TargetMetricsModalRef, TargetMetricsModalP
 
         setIsLoading(true);
         try {
-            // Determine target type
-            const targetType = 'campaign_id' in target ? 'campaign' : 'adset';
-
             // Save each metric
             for (const metric of metrics) {
                 await updateManualMetrics({
                     campaign_id: target.id,
                     report_date: metric.report_date,
-                    metrics: {
-                        cpc: metric.cpc,
-                        cpm: metric.cpm,
-                        ctr: metric.ctr,
-                        spend: metric.spend,
-                        clicks: metric.clicks,
-                        installs: metric.installs,
-                        impressions: metric.impressions
-                    }
+                    metrics: metric.metrics
                 });
             }
 
@@ -268,7 +282,7 @@ const TargetMetricsModal = forwardRef<TargetMetricsModalRef, TargetMetricsModalP
                                                 id={`metrics_date-${index}`}
                                                 type="date"
                                                 value={metric.report_date}
-                                                onChange={(e) => handleMetricsChange(index, "report_date", e.target.value)}
+                                                onChange={(e) => handleDateChange(index, e.target.value)}
                                                 placeholder="Metrics Date"
                                             />
                                         </div>
@@ -278,7 +292,7 @@ const TargetMetricsModal = forwardRef<TargetMetricsModalRef, TargetMetricsModalP
                                                 id={`cpc-${index}`}
                                                 type="number"
                                                 step="0.01"
-                                                value={metric.cpc}
+                                                value={metric.metrics.cpc}
                                                 onChange={(e) => handleMetricsChange(index, "cpc", parseFloat(e.target.value))}
                                                 placeholder="CPC"
                                             />
@@ -289,7 +303,7 @@ const TargetMetricsModal = forwardRef<TargetMetricsModalRef, TargetMetricsModalP
                                                 id={`cpm-${index}`}
                                                 type="number"
                                                 step="0.01"
-                                                value={metric.cpm}
+                                                value={metric.metrics.cpm}
                                                 onChange={(e) => handleMetricsChange(index, "cpm", parseFloat(e.target.value))}
                                                 placeholder="CPM"
                                             />
@@ -300,7 +314,7 @@ const TargetMetricsModal = forwardRef<TargetMetricsModalRef, TargetMetricsModalP
                                                 id={`ctr-${index}`}
                                                 type="number"
                                                 step="0.0001"
-                                                value={metric.ctr}
+                                                value={metric.metrics.ctr}
                                                 onChange={(e) => handleMetricsChange(index, "ctr", parseFloat(e.target.value))}
                                                 placeholder="CTR"
                                             />
@@ -311,7 +325,7 @@ const TargetMetricsModal = forwardRef<TargetMetricsModalRef, TargetMetricsModalP
                                                 id={`spend-${index}`}
                                                 type="number"
                                                 step="0.01"
-                                                value={metric.spend}
+                                                value={metric.metrics.spend}
                                                 onChange={(e) => handleMetricsChange(index, "spend", parseFloat(e.target.value))}
                                                 placeholder="Spend"
                                             />
@@ -321,7 +335,7 @@ const TargetMetricsModal = forwardRef<TargetMetricsModalRef, TargetMetricsModalP
                                             <Input
                                                 id={`clicks-${index}`}
                                                 type="number"
-                                                value={metric.clicks}
+                                                value={metric.metrics.clicks}
                                                 onChange={(e) => handleMetricsChange(index, "clicks", parseInt(e.target.value))}
                                                 placeholder="Clicks"
                                             />
@@ -331,7 +345,7 @@ const TargetMetricsModal = forwardRef<TargetMetricsModalRef, TargetMetricsModalP
                                             <Input
                                                 id={`installs-${index}`}
                                                 type="number"
-                                                value={metric.installs}
+                                                value={metric.metrics.installs}
                                                 onChange={(e) => handleMetricsChange(index, "installs", parseInt(e.target.value))}
                                                 placeholder="Installs"
                                             />
@@ -341,7 +355,7 @@ const TargetMetricsModal = forwardRef<TargetMetricsModalRef, TargetMetricsModalP
                                             <Input
                                                 id={`impressions-${index}`}
                                                 type="number"
-                                                value={metric.impressions}
+                                                value={metric.metrics.impressions}
                                                 onChange={(e) => handleMetricsChange(index, "impressions", parseInt(e.target.value))}
                                                 placeholder="Impressions"
                                             />

@@ -312,7 +312,7 @@ export default function FakeMetricsSection() {
                 {totalPages > 1 && renderPagination()}
             </div>
 
-            <TargetMetricsModal ref={metricsModalRef} />
+            <TargetMetricsModal ref={metricsModalRef} targetType={targetType} />
         </div>
     );
 } 
