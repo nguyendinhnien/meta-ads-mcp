@@ -67,7 +67,7 @@ export const ListCampaigns = () => {
   const workspaceCode = params.get("workspaceCode") ?? "";
   const adAccountId = params.get("adAccountId") ?? "";
   const gameId = params.get("gameId") ?? "";
-  const country = params.get("country") ?? "";
+  const country = (params.get("country") ?? "").toUpperCase();
   const page = parseInt(params.get("page") ?? "1");
   const search = params.get("search") ?? "";
   const from = params.get("from") ?? "";

@@ -48,7 +48,7 @@ export const Header = () => {
   const workspaceCode = params.get("workspaceCode") ?? "";
   const adAccountId = params.get("adAccountId") ?? "";
   const gameId = params.get("gameId") ?? "";
-  const country = params.get("country") ?? "";
+  const country = (params.get("country") ?? "").toUpperCase();
   const search = params.get("search") ?? "";
   const defaultFromDate = addDays(new Date(), -90);
   const from_date = params.get("from") ? new Date(params.get("from")!) : defaultFromDate;
