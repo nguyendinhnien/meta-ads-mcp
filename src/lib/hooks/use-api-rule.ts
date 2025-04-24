@@ -112,10 +112,10 @@ export const useApiRule = () => {
     remove_campaigns: string[]
   ): Promise<Rule> => {
     const response = await axiosInstance.patch(`${generateBaseOptimizerUrl()}/rules/${ruleId}/mappings`, {
-      add_campaigns,
-      remove_campaigns
+      add_targets: add_campaigns,
+      remove_targets: remove_campaigns
     });
-    console.log('updateRuleMappings input: add_campaigns = ', add_campaigns, ' remove_campaigns=', remove_campaigns, ' response=', response.data);
+    console.log('updateRuleMappings input: add_targets = ', add_campaigns, ' remove_targets=', remove_campaigns, ' response=', response.data);
     return response.data;
   };
 
