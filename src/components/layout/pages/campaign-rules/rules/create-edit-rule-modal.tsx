@@ -54,10 +54,10 @@ export default function CreateEditRuleModal({
     frequency: 3600,
     execution_type: "APPROVAL",
     schedule_config: null,
-    campaign_filter_mode: "MANUAL",
-    campaign_filter_config: null,
-    campaign_filter_include: null,
-    campaign_filter_exclude: null,
+    filter_mode: "MANUAL",
+    filter_config: null,
+    filter_include: null,
+    filter_exclude: null,
   }), []);
 
   const defaultCampaignFilterConfig = useMemo(() => ({
@@ -101,10 +101,10 @@ export default function CreateEditRuleModal({
         frequency: initialData.frequency,
         execution_type: initialData.execution_type,
         schedule_config: initialData.schedule_config,
-        campaign_filter_mode: initialData.campaign_filter_mode,
-        campaign_filter_config: initialData.campaign_filter_config,
-        campaign_filter_include: initialData.campaign_filter_include,
-        campaign_filter_exclude: initialData.campaign_filter_exclude,
+        filter_mode: initialData.filter_mode,
+        filter_config: initialData.filter_config,
+        filter_include: initialData.filter_include,
+        filter_exclude: initialData.filter_exclude,
       };
       setFormData(initialFormData);
       setTypeScheduleGrid(initialData.schedule_config ? 'CUSTOM' : 'DEFAULT');
@@ -340,22 +340,22 @@ export default function CreateEditRuleModal({
       actions: cleanedActions,
       // Ensure schedule_config is null if type is DEFAULT
       schedule_config: typeScheduleGrid === 'DEFAULT' ? null : formData.schedule_config,
-      // Ensure campaign_filter_config is null if mode is MANUAL
-      campaign_filter_config: formData.campaign_filter_mode === 'MANUAL' ? null : formData.campaign_filter_config,
+      // Ensure filter_config is null if mode is MANUAL
+      filter_config: formData.filter_mode === 'MANUAL' ? null : formData.filter_config,
     };
 
     // Remove null or empty campaign filter arrays if mode is MANUAL
-    if (payload.campaign_filter_mode === 'MANUAL') {
-      payload.campaign_filter_include = null;
-      payload.campaign_filter_exclude = null;
+    if (payload.filter_mode === 'MANUAL') {
+      payload.filter_include = null;
+      payload.filter_exclude = null;
     }
 
     // Clean campaign filter config: ensure budget min/max are numbers or null
-    if (payload.campaign_filter_config) {
-      const budget_min_num = Number(payload.campaign_filter_config.budget_min);
-      const budget_max_num = Number(payload.campaign_filter_config.budget_max);
-      payload.campaign_filter_config.budget_min = isNaN(budget_min_num) ? null : budget_min_num;
-      payload.campaign_filter_config.budget_max = isNaN(budget_max_num) ? null : budget_max_num;
+    if (payload.filter_config) {
+      const budget_min_num = Number(payload.filter_config.budget_min);
+      const budget_max_num = Number(payload.filter_config.budget_max);
+      payload.filter_config.budget_min = isNaN(budget_min_num) ? null : budget_min_num;
+      payload.filter_config.budget_max = isNaN(budget_max_num) ? null : budget_max_num;
     }
 
     // Remove description if it's empty string
@@ -570,10 +570,10 @@ export default function CreateEditRuleModal({
                   <Label>Target campaign selection mode</Label>
                   <Select
                     disabled={true}
-                    value={formData.campaign_filter_mode}
+                    value={formData.filter_mode}
                     onValueChange={value => setFormData(prev => ({
                       ...prev,
-                      campaign_filter_mode: value
+                      filter_mode: value
                     }))}
                   >
                     <SelectTrigger>
@@ -589,7 +589,7 @@ export default function CreateEditRuleModal({
                   </Select>
                 </div>
               </div>
-              {formData.campaign_filter_mode === 'FILTER' && (
+              {formData.filter_mode === 'FILTER' && (
                 <div className="mt-4">
                   <Label>Filters used when mode is FILTER</Label>
                   <Card>
@@ -598,11 +598,11 @@ export default function CreateEditRuleModal({
                         <div>
                           <Label>Name contains</Label>
                           <Input
-                            value={formData.campaign_filter_config?.name_contains?.join(', ') || ''}
+                            value={formData.filter_config?.name_contains?.join(', ') || ''}
                             onChange={e => setFormData(prev => ({
                               ...prev,
-                              campaign_filter_config: {
-                                ...(prev.campaign_filter_config || defaultCampaignFilterConfig),
+                              filter_config: {
+                                ...(prev.filter_config || defaultCampaignFilterConfig),
                                 name_contains: e.target.value.split(',').map(s => s.trim()),
                               }
                             }))}
@@ -613,11 +613,11 @@ export default function CreateEditRuleModal({
                         <div>
                           <Label>Platform in</Label>
                           <Select
-                            value={formData.campaign_filter_config?.platform_in?.join(', ') || ''}
+                            value={formData.filter_config?.platform_in?.join(', ') || ''}
                             onValueChange={value => setFormData(prev => ({
                               ...prev,
-                              campaign_filter_config: {
-                                ...(prev.campaign_filter_config || defaultCampaignFilterConfig),
+                              filter_config: {
+                                ...(prev.filter_config || defaultCampaignFilterConfig),
                                 platform_in: value.split(',').map(s => s.trim())
                               }
                             }))}
@@ -637,11 +637,11 @@ export default function CreateEditRuleModal({
                         <div>
                           <Label>Status in</Label>
                           <Select
-                            value={formData.campaign_filter_config?.status_in?.join(', ') || ''}
+                            value={formData.filter_config?.status_in?.join(', ') || ''}
                             onValueChange={value => setFormData(prev => ({
                               ...prev,
-                              campaign_filter_config: {
-                                ...(prev.campaign_filter_config || defaultCampaignFilterConfig),
+                              filter_config: {
+                                ...(prev.filter_config || defaultCampaignFilterConfig),
                                 status_in: value.split(',').map(s => s.trim())
                               }
                             }))}
@@ -659,11 +659,11 @@ export default function CreateEditRuleModal({
                           <Label>Budget min</Label>
                           <Input
                             type="number"
-                            value={formData.campaign_filter_config?.budget_min || ''}
+                            value={formData.filter_config?.budget_min || ''}
                             onChange={e => setFormData(prev => ({
                               ...prev,
-                              campaign_filter_config: {
-                                ...(prev.campaign_filter_config || defaultCampaignFilterConfig),
+                              filter_config: {
+                                ...(prev.filter_config || defaultCampaignFilterConfig),
                                 budget_min: Number(e.target.value)
                               }
                             }))}
@@ -675,11 +675,11 @@ export default function CreateEditRuleModal({
                           <Label>Budget max</Label>
                           <Input
                             type="number"
-                            value={formData.campaign_filter_config?.budget_max || ''}
+                            value={formData.filter_config?.budget_max || ''}
                             onChange={e => setFormData(prev => ({
                               ...prev,
-                              campaign_filter_config: {
-                                ...(prev.campaign_filter_config || defaultCampaignFilterConfig),
+                              filter_config: {
+                                ...(prev.filter_config || defaultCampaignFilterConfig),
                                 budget_max: Number(e.target.value)
                               }
                             }))}

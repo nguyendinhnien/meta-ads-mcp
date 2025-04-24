@@ -1,8 +1,8 @@
 import axiosInstance from '@/lib/axios-instance';
 import { generateBaseOptimizerUrl } from '@/lib/utils';
-import { Rule, RuleToggle, RuleCampaign, RuleHistory, Campaign, RuleCreateInput,
+import { Rule, RuleToggle, RuleTarget, RuleHistory, RuleCreateInput,
   PaginatedResponse, RuleStats, ActionPendingData, fakeDashboardData, RuleExecuteHistory,
-  FakeCampaign, Metrics }
+  FakeCampaign, Metrics, Campaign, AdSet, Ad }
   from "@/lib/types-rule";
 
 export const useApiRule = () => {
@@ -59,13 +59,19 @@ export const useApiRule = () => {
     }
   };
 
-  const getRuleCampaigns = async (ruleId: string): Promise<RuleCampaign[]> => {
-    const response = await axiosInstance.get(`${generateBaseOptimizerUrl()}/rules/${ruleId}/campaigns`);
-    console.log('Response from getRuleCampaigns:', response.data);
+  const getRuleMappings = async (ruleId: string, target_type: string): Promise<RuleTarget[]> => {
+    const response = await axiosInstance.get(`${generateBaseOptimizerUrl()}/rules/${ruleId}/mappings?target_type=${target_type}`);
+    console.log('Response from getRuleMappings:', response.data);
     return response.data;
   };
 
-  const getCampaigns = async (params: {
+  const getUriMapping = {
+    campaign: `${generateBaseOptimizerUrl()}/campaigns`,
+    adset: `${generateBaseOptimizerUrl()}/adsets`,
+    ad: `${generateBaseOptimizerUrl()}/ads`
+  }
+
+  const getTargets = async (type_target: string, params: {
     page?: number;
     page_size?: number;
     sort_by?: string;
@@ -76,34 +82,40 @@ export const useApiRule = () => {
     country_code?: string;
     is_active: boolean | null;
     has_cbo: boolean | null;
-  }): Promise<PaginatedResponse<Campaign>> => {
-    const response = await axiosInstance.get(`${generateBaseOptimizerUrl()}/campaigns`, { params });
-    console.log('Response from getCampaigns:', response.data);
+  }): Promise<PaginatedResponse<Campaign | AdSet | Ad>> => {
+    if (!(type_target in getUriMapping)) {
+      throw new Error('Invalid target type');
+    }
+    const response = await axiosInstance.get(`${getUriMapping[type_target as keyof typeof getUriMapping]}`, { params });
+    console.log('Response from getTargets:', response.data);
     return response.data;
   };
 
-  const getCampaignsById = async (campaign_id: string): Promise<Campaign> => {
-    const response = await axiosInstance.get(`${generateBaseOptimizerUrl()}/campaigns/${campaign_id}`);
-    console.log('Response from getCampaignsById:', response.data);
+  const getTargetById = async (type_target: string, campaign_id: string): Promise<Campaign | AdSet | Ad> => {
+    if (!(type_target in getUriMapping)) {
+      throw new Error('Invalid target type');
+    }
+    const response = await axiosInstance.get(`${getUriMapping[type_target as keyof typeof getUriMapping]}/${campaign_id}`);
+    console.log('Response from getTargetById:', response.data);
     return response.data;
   };
 
-  const getCampaignMetricsById = async (campaign_id: string): Promise<Metrics[]> => {
-    const response = await axiosInstance.get(`${generateBaseOptimizerUrl()}/campaigns/${campaign_id}/metrics`);
+  const getTargetMetricsById = async (type_target: string, campaign_id: string): Promise<Metrics[]> => {
+    const response = await axiosInstance.get(`${getUriMapping[type_target as keyof typeof getUriMapping]}/${campaign_id}/metrics`);
     console.log('Response from getCampaignMetricsById:', response.data);
     return response.data;
   };
 
-  const updateRuleCampaigns = async (
+  const updateRuleMappings = async (
     ruleId: string,
     add_campaigns: string[],
     remove_campaigns: string[]
   ): Promise<Rule> => {
-    const response = await axiosInstance.patch(`${generateBaseOptimizerUrl()}/rules/${ruleId}/campaigns`, {
+    const response = await axiosInstance.patch(`${generateBaseOptimizerUrl()}/rules/${ruleId}/mappings`, {
       add_campaigns,
       remove_campaigns
     });
-    console.log('updateRuleCampaigns input: add_campaigns = ', add_campaigns, ' remove_campaigns=', remove_campaigns, ' response=', response.data);
+    console.log('updateRuleMappings input: add_campaigns = ', add_campaigns, ' remove_campaigns=', remove_campaigns, ' response=', response.data);
     return response.data;
   };
 
@@ -229,11 +241,11 @@ export const useApiRule = () => {
     updateRuleStatus,
     deleteRule,
     getRuleStats,
-    getCampaigns,
-    getCampaignsById,
-    getCampaignMetricsById,
-    updateRuleCampaigns,
-    getRuleCampaigns,
+    getRuleMappings,
+    updateRuleMappings,
+    getTargets,
+    getTargetById,
+    getTargetMetricsById,
     getHistoriesByRule,
     getAllHistories,
     getActionPending,
