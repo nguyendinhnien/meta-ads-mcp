@@ -6,6 +6,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { useTheme } from "next-themes";
 import * as React from "react";
+import version from "../../version.json";
 
 import {
   SidebarGroup,
@@ -38,7 +39,15 @@ export function NavSecondary({
     <SidebarGroup {...props}>
       <SidebarGroupContent>
         <SidebarMenu>
-          {items.map((item) => (
+          <SidebarMenuItem>
+            <SidebarMenuButton asChild size="sm" className="text-gray-500">
+              {/* <span>Version 1.0.0</span> */}
+              <small>
+                Version: {version.major}.{version.minor}.{version.revision}
+              </small>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+          {false && items.map((item) => (
             <SidebarMenuItem key={item.title}>
               <SidebarMenuButton asChild size="sm">
                 <a
