@@ -21,7 +21,11 @@ export const OverviewCampaigns = ({ handleChangeView }: { handleChangeView: (val
   } = useApiCampaign();
 
   const searchParams = useSearchParams();
-  const params = new URLSearchParams(searchParams.toString());
+  const [params, setParams] = useState(new URLSearchParams(searchParams));
+  // Sync state with URL on external changes (e.g., browser back button)
+  useEffect(() => {
+    setParams(new URLSearchParams(searchParams));
+  }, [searchParams]);
 
   const workspaceCode = params.get("workspaceCode") ?? "";
   const adAccountId = params.get("adAccountId") ?? "";
@@ -99,6 +103,14 @@ export const OverviewCampaigns = ({ handleChangeView }: { handleChangeView: (val
           <CardContent className="p-0">
             {isLoadingCampaign && (
               <SkeletonOverviewLoading />
+            )}
+            {!overviewData.length && !isLoadingCampaign && (
+              <div className="flex h-32 items-center justify-center">
+                <div className="text-center">
+                  <h3 className="text-lg font-semibold">No data available</h3>
+                  <p className="text-sm text-slate-500">Please check your filters or try again later.</p>
+                </div>
+              </div>
             )}
             {overviewData.map((appGroup: any, index: number) => (
               <div key={appGroup.appNameID} className="p-0">

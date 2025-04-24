@@ -358,7 +358,7 @@ export const ChartFilter = () => {
         if (dataKey.includes('_hasAnnotation') || dataKey.includes('_annotations')) {
             return null;
         }
-        
+
         const campaign = seriesData.find((s: any) => s.campaign_id === dataKey);
         const campaignName = campaign ? campaign.campaign_name : dataKey;
         const tooltipKey = `${dataKey}_${payload.date}`;
