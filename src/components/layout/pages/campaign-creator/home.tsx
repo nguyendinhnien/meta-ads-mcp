@@ -8,7 +8,6 @@ import { Eye, Settings, Database, Lightbulb, Edit, PlusIcon, XIcon, Loader2Icon,
 import { Switch } from "@/components/ui/switch"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
-import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import { cn, formatCurrency, formatNameCampaign, joinNameCampaign, randomString } from "@/lib/utils"
@@ -81,6 +80,27 @@ function MainComponent() {
   const [restructureAdset, setRestructureAdset] = useState(0);
   const [restructureAdGroup, setRestructureAdGroup] = useState(0);
 
+  const handleRestructure = (checked: boolean) => {
+    setRestructure(checked === true);
+
+    const newData: any = {
+      ...dataConfig,
+    };
+    const campaigns = generateCampaigns(checked, newData);
+    newData.campaigns = campaigns;
+    setDataConfig(newData);
+
+    // save to local storage
+    setKeys((prev) => ({
+      ...prev,
+      creator: { ...newData },
+    }));
+    if (checked) {
+      toast.success("Campaigns have been restructured!");
+    } else {
+      toast.warning("Campaigns have been restructured to default!");
+    }
+  }
   const handleRestructureAdset = (value: string) => {
     setRestructureAdset(parseInt(value));
   }
@@ -178,7 +198,7 @@ function MainComponent() {
       },
     };
 
-    const campaigns = generateCampaigns(newData);
+    const campaigns = generateCampaigns(restructure, newData);
     newData.campaigns = campaigns;
     setDataConfig(newData);
 
@@ -206,84 +226,6 @@ function MainComponent() {
       validName()
     );
 
-
-  const generateCampaigns = (data: any) => {
-    const camps: any[] = [];
-    data?.countries.forEach((country: any, indx: number) => {
-
-      const stt = indx;
-
-      const newCampaign: any = {
-        name: data?.temporaryName,
-        country,
-        adsets: [],
-        status: "ACTIVE",
-      };
-
-      // Update adsets
-      if (data?.adsetConfig?.savedAudiences?.length > 0) {
-        data?.adsetConfig?.savedAudiences.forEach((audience: any) => {
-          const adset: any = {
-            name: audience.name,
-            savedAudienceId: audience.id,
-            status: "ACTIVE",
-            adGroups: [],
-            // ads: [],
-          };
-
-
-          // update ads from Group Ad
-          if (data?.adGroupConfig?.groups?.length > 0) {
-            data?.adGroupConfig?.groups.forEach((group: any) => {
-              adset.adGroups.push({ ...group, status: "ACTIVE" });
-              /* group.assets.forEach((assetCode: string) => {
-                adset.ads.push({
-                  creative: { asset_code: assetCode },
-                  // titles:
-                });
-              }); */
-            });
-          }
-
-          if (data?.adsetConfig?.budgets?.length > 0) {
-            data?.adsetConfig?.budgets.forEach((budget: number) => {
-              newCampaign.adsets.push({
-                ...adset,
-                daily_budget: budget,
-              });
-            });
-          } else {
-            newCampaign.adsets.push({
-              ...adset
-            });
-          }
-
-
-        });
-      }
-
-      if (data?.budgets.length > 0) {
-        data?.budgets.forEach((budget: any) => {
-          newCampaign.daily_budget = budget;
-          camps.push({ ...newCampaign });
-        });
-      } else {
-        camps.push({ ...newCampaign });
-      }
-    });
-
-    // Update Name with index
-    const newNameCampaigns = camps.map((camp: any, indx: number) => {
-      const n = formatNameCampaign(camp.name.split("|"));
-      n.country = camp.country.code.toUpperCase();
-      n.note = n.note + " #" + (indx + 1);
-      camp.name = joinNameCampaign(n, 0);
-      camp.nameObj = n;
-      return { ...camp };
-    });
-
-    return newNameCampaigns;
-  }
 
   const handleUpdateStatus = (e: React.MouseEvent, camp: any, i: number) => {
     e.preventDefault();
@@ -323,7 +265,7 @@ function MainComponent() {
     return acc;
   }, 0);
 
-  const totalAdsetGroup = (dataConfig?.adsetConfig?.budgets.length ?? 0) + (dataConfig?.adsetConfig?.savedAudiences.length ?? 0);
+  const totalAdsetGroup = (dataConfig?.adsetConfig?.budgets.length ?? 1) * (dataConfig?.adsetConfig?.savedAudiences.length ?? 1);
   const totalAdGroups = dataConfig?.adGroupConfig?.groups.length ?? 0;
 
   const totalAds = dataConfig?.campaigns.filter((campaign: any) => campaign.status == "ACTIVE").reduce((acc: number, campaign: any) => {
@@ -358,10 +300,22 @@ function MainComponent() {
     const prevGroups = dataConfig.adGroupConfig?.groups ?? [];
     let updatedGroups: { assets: string[], dataAssets: any[], titles: string[], bodies: string[], callToAction: string }[] = [];
 
+
+
     if (isNewGroup) {
       updatedGroups = [...prevGroups, { assets: [asset.assetCode], dataAssets: [asset], titles: [], bodies: [], callToAction: "" }];
       setIsNewGroup(false);
+      toast.success("Create new Ad Group and add asset successfully");
     } else if (prevGroups.length > 0) {
+      prevGroups.map((group: any, idx: number) => {
+        if (idx === prevGroups.length - 1) {
+          if (group.assets.includes(asset.assetCode)) {
+            toast.success("Remove asset successfully");
+          } else {
+            toast.success("Add asset successfully");
+          }
+        }
+      });
       updatedGroups = prevGroups.map((group: any, idx: number) =>
         idx === prevGroups.length - 1
           ? group.assets.includes(asset.assetCode)
@@ -369,18 +323,26 @@ function MainComponent() {
             : { ...group, assets: [...group.assets, asset.assetCode], dataAssets: [...group.dataAssets, asset], titles: [...group.titles], bodies: [...group.bodies], callToAction: group.callToAction }
           : group
       );
+
     } else {
       updatedGroups = [{ assets: [asset.assetCode], dataAssets: [asset], titles: [], bodies: [], callToAction: "" }];
+      toast.success("Add asset successfully");
+    }
+
+    // check last group empty or not
+    if (updatedGroups.length > 0 && updatedGroups[updatedGroups.length - 1].assets.length == 0) {
+      setIsNewGroup(true);
     }
 
     const newData = {
       ...dataConfig,
       adGroupConfig: {
         ...dataConfig.adGroupConfig,
-        groups: updatedGroups,
+        groups: updatedGroups.filter((group) => group.assets.length > 0),
+        // groups: updatedGroups,
       },
     };
-    newData.campaigns = generateCampaigns(newData);
+    newData.campaigns = generateCampaigns(restructure, newData);
     setDataConfig(newData);
 
     // save to local storage
@@ -420,7 +382,7 @@ function MainComponent() {
         groups: updatedGroups,
       },
     };
-    newData.campaigns = generateCampaigns(newData);
+    newData.campaigns = generateCampaigns(restructure, newData);
     setDataConfig(newData);
 
     // save to local storage
@@ -450,7 +412,7 @@ function MainComponent() {
         ),
       },
     };
-    newData.campaigns = generateCampaigns(newData);
+    newData.campaigns = generateCampaigns(restructure, newData);
     setDataConfig(newData);
 
     // save to local storage
@@ -641,6 +603,185 @@ function MainComponent() {
   };
 
 
+
+  const generateCampaigns = (restructure: boolean, data: any) => {
+    if (restructure) {
+      return generateCampaignsRestructure(data);
+    } else {
+      return generateCampaignsNonRestructure(data);
+    }
+  }
+
+  const generateCampaignsRestructure = (data: any) => {
+
+    const restructAdset = restructureAdset > 0 ? restructureAdset : totalAdsetGroup;
+    const restructAdGroup = restructureAdGroup > 0 ? restructureAdGroup : totalAdGroups;
+
+    // Default
+    if (restructAdset == totalAdsetGroup && restructAdGroup == totalAdGroups) {
+      return generateCampaignsNonRestructure(data);
+    }
+
+    // Restructure X=1 and Y=1
+    if (restructAdset == 1 && restructAdGroup == 1) {
+      // totalAdsetGroup = X
+      // totalAdGroups = Y
+    }
+
+    const camps: any[] = [];
+    data?.countries.forEach((country: any, indx: number) => {
+
+      const stt = indx;
+
+      const newCampaign: any = {
+        name: data?.temporaryName,
+        country,
+        adsets: [],
+        status: "ACTIVE",
+      };
+
+      // Update adsets
+      if (data?.adsetConfig?.savedAudiences?.length > 0) {
+        data?.adsetConfig?.savedAudiences.forEach((audience: any) => {
+          const adset: any = {
+            name: audience.name,
+            savedAudienceId: audience.id,
+            status: "ACTIVE",
+            adGroups: [],
+            // ads: [],
+          };
+
+
+          // update ads from Group Ad
+          if (data?.adGroupConfig?.groups?.length > 0) {
+            data?.adGroupConfig?.groups.forEach((group: any) => {
+              adset.adGroups.push({ ...group, status: "ACTIVE" });
+              /* group.assets.forEach((assetCode: string) => {
+                adset.ads.push({
+                  creative: { asset_code: assetCode },
+                  // titles:
+                });
+              }); */
+            });
+          }
+
+          if (data?.adsetConfig?.budgets?.length > 0) {
+            data?.adsetConfig?.budgets.forEach((budget: number) => {
+              newCampaign.adsets.push({
+                ...adset,
+                daily_budget: budget,
+              });
+            });
+          } else {
+            newCampaign.adsets.push({
+              ...adset
+            });
+          }
+
+
+        });
+      }
+
+      if (data?.budgets.length > 0) {
+        data?.budgets.forEach((budget: any) => {
+          newCampaign.daily_budget = budget;
+          camps.push({ ...newCampaign });
+        });
+      } else {
+        camps.push({ ...newCampaign });
+      }
+    });
+
+    // Update Name with index
+    const newNameCampaigns = camps.map((camp: any, indx: number) => {
+      const n = formatNameCampaign(camp.name.split("|"));
+      n.country = camp.country.code.toUpperCase();
+      n.note = n.note + " #" + (indx + 1);
+      camp.name = joinNameCampaign(n, 0);
+      camp.nameObj = n;
+      return { ...camp };
+    });
+
+    return newNameCampaigns;
+  }
+  const generateCampaignsNonRestructure = (data: any) => {
+    const camps: any[] = [];
+    data?.countries.forEach((country: any, indx: number) => {
+
+      const stt = indx;
+
+      const newCampaign: any = {
+        name: data?.temporaryName,
+        country,
+        adsets: [],
+        status: "ACTIVE",
+      };
+
+      // Update adsets
+      if (data?.adsetConfig?.savedAudiences?.length > 0) {
+        data?.adsetConfig?.savedAudiences.forEach((audience: any) => {
+          const adset: any = {
+            name: audience.name,
+            savedAudienceId: audience.id,
+            status: "ACTIVE",
+            adGroups: [],
+            // ads: [],
+          };
+
+
+          // update ads from Group Ad
+          if (data?.adGroupConfig?.groups?.length > 0) {
+            data?.adGroupConfig?.groups.forEach((group: any) => {
+              adset.adGroups.push({ ...group, status: "ACTIVE" });
+              /* group.assets.forEach((assetCode: string) => {
+                adset.ads.push({
+                  creative: { asset_code: assetCode },
+                  // titles:
+                });
+              }); */
+            });
+          }
+
+          if (data?.adsetConfig?.budgets?.length > 0) {
+            data?.adsetConfig?.budgets.forEach((budget: number) => {
+              newCampaign.adsets.push({
+                ...adset,
+                daily_budget: budget,
+              });
+            });
+          } else {
+            newCampaign.adsets.push({
+              ...adset
+            });
+          }
+
+
+        });
+      }
+
+      if (data?.budgets.length > 0) {
+        data?.budgets.forEach((budget: any) => {
+          newCampaign.daily_budget = budget;
+          camps.push({ ...newCampaign });
+        });
+      } else {
+        camps.push({ ...newCampaign });
+      }
+    });
+
+    // Update Name with index
+    const newNameCampaigns = camps.map((camp: any, indx: number) => {
+      const n = formatNameCampaign(camp.name.split("|"));
+      n.country = camp.country.code.toUpperCase();
+      n.note = n.note + " #" + (indx + 1);
+      camp.name = joinNameCampaign(n, 0);
+      camp.nameObj = n;
+      return { ...camp };
+    });
+
+    return newNameCampaigns;
+  }
+
   return (
     <>
       {isLoading ? (
@@ -800,7 +941,7 @@ function MainComponent() {
                       </Card>
 
                       {/* Configuration section */}
-                      <Card className="">
+                      <Card className={cn(restructure && "bg-yellow-50/25")}>
                         <CardHeader className="p-4 pb-2">
                           <div className="flex items-center justify-between gap-2">
                             <div className="w-full flex items-center gap-2">
@@ -810,7 +951,7 @@ function MainComponent() {
                             <Checkbox
                               id="restructure"
                               checked={restructure}
-                              onCheckedChange={(checked) => setRestructure(checked === true)}
+                              onCheckedChange={(checked) => handleRestructure(checked === true)}
                             />
 
                           </div>
@@ -826,10 +967,10 @@ function MainComponent() {
                             </div>
                             <div className="flex items-center gap-2">
                               <ToggleGroup onValueChange={handleRestructureAdset} size={"sm"} value={`${restructureAdset > 0 ? restructureAdset : totalAdsetGroup}`} type="single" disabled={!restructure}>
-                                <ToggleGroupItem value="1" aria-label="Toggle bold">
+                                <ToggleGroupItem value="1" aria-label="Toggle bold" className={cn(restructureAdset == 1 && "font-bold")}>
                                   1
                                 </ToggleGroupItem>
-                                <ToggleGroupItem value={`${totalAdsetGroup}`} aria-label="Toggle italic">
+                                <ToggleGroupItem value={`${totalAdsetGroup}`} aria-label="Toggle italic" className={cn(restructureAdset == totalAdsetGroup && "font-bold")}>
                                   {totalAdsetGroup}
                                 </ToggleGroupItem>
                               </ToggleGroup>
