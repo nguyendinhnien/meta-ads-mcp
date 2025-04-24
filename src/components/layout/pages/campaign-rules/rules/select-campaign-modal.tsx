@@ -23,7 +23,7 @@ import {
   PaginationNext,
   PaginationPrevious,
 } from "@/components/ui/pagination";
-import { Campaign, PaginatedResponse, RuleCampaign } from "@/lib/types-rule";
+import { Campaign, PaginatedResponse, RuleTarget } from "@/lib/types-rule";
 
 interface SelectCampaignModalProps {
   isOpen: boolean;
@@ -32,6 +32,7 @@ interface SelectCampaignModalProps {
   initialSelectedCampaigns?: Campaign[];
   ruleName: string;
   ruleId: string;
+  targetType: string;
 }
 
 export default function SelectCampaignModal({
@@ -40,17 +41,18 @@ export default function SelectCampaignModal({
   onSelect,
   initialSelectedCampaigns,
   ruleName,
-  ruleId
+  ruleId,
+  targetType
 }: SelectCampaignModalProps) {
   const {
-    getCampaigns,
-    getRuleCampaigns
+    getTargets,
+    getRuleMappings
   } = useApiRule();
 
   const [selectedCampaigns, setSelectedCampaigns] = useState<Campaign[]>([]);
   const [currentPage, setCurrentPage] = useState(1);
   const [isLoading, setIsLoading] = useState(false);
-  const [existingRuleCampaigns, setExistingRuleCampaigns] = useState<RuleCampaign[]>([]);
+  const [existingRuleCampaigns, setExistingRuleCampaigns] = useState<RuleTarget[]>([]);
   const [data, setData] = useState<PaginatedResponse<Campaign>>({
     items: [],
     metadata: {
@@ -86,25 +88,25 @@ export default function SelectCampaignModal({
     if (!isOpen) return;
     setIsLoading(true);
     try {
-      const response = await getCampaigns({
+      const response = await getTargets(targetType, {
         page: currentPage,
         page_size: 20,
         sort_by: "created_at",
         sort_order: "desc",
         ...filters
       });
-      setData(response);
+      setData(response as PaginatedResponse<Campaign>);
     } catch (error) {
       console.error("Error fetching campaigns:", error);
     } finally {
       setIsLoading(false);
     }
-  }, [currentPage, isOpen, filters, getCampaigns]);
+  }, [currentPage, isOpen, filters, getTargets]);
 
   const fetchRuleCampaigns = useCallback(async () => {
     if (!isOpen) return;
     try {
-      const campaigns = await getRuleCampaigns(ruleId);
+      const campaigns = await getRuleMappings(ruleId, targetType);
       setExistingRuleCampaigns(campaigns);
     } catch (error) {
       console.error("Error fetching rule campaigns:", error);
@@ -142,7 +144,7 @@ export default function SelectCampaignModal({
       if (initialSelectedCampaigns) {
         setSelectedCampaigns(initialSelectedCampaigns);
       } else if (existingRuleCampaigns.length > 0) {
-        const existingCampaignIds = existingRuleCampaigns.map(rc => rc.campaign_id);
+        const existingCampaignIds = existingRuleCampaigns.map(rc => rc.target_id);
         const existingCampaigns = data.items.filter(c => existingCampaignIds.includes(c.id));
         setSelectedCampaigns(prev => [...prev, ...existingCampaigns.filter(c => !prev.some(sc => sc.id === c.id))]);
       }
@@ -197,7 +199,7 @@ export default function SelectCampaignModal({
               <div className="flex gap-2">
                 <Button variant="outline" onClick={handleClose}>Cancel</Button>
                 <Button onClick={() => {
-                  const existingCampaignIds = existingRuleCampaigns.map(rc => rc.campaign_id);
+                  const existingCampaignIds = existingRuleCampaigns.map(rc => rc.target_id);
                   const selectedCampaignIds = selectedCampaigns.map(c => c.id);
 
                   // Find campaigns to add (in selected but not in existing)
@@ -423,7 +425,7 @@ export default function SelectCampaignModal({
                       <TableHead>
                         <div className="flex items-center gap-2">
                           <Checkbox
-                            checked={data.items.every(c => selectedCampaigns.some(sc => sc.id === c.id))}
+                            checked={data.items.length > 0 && data.items.every(c => selectedCampaigns.some(sc => sc.id === c.id))}
                             onCheckedChange={() => handleSelectAllPage()}
                           />
                           <span>Select All</span>

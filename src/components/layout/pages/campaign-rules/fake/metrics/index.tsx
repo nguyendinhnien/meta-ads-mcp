@@ -27,18 +27,18 @@ export default function FakeMetricsSection() {
     const [hasNext, setHasNext] = useState(false);
     const [hasPrev, setHasPrev] = useState(false);
     const metricsModalRef = useRef<CampaignMetricsModalRef>(null);
-    const { getCampaigns, getCampaignsById } = useApiRule();
+    const { getTargets, getTargetById } = useApiRule();
 
     const fetchCampaigns = async (page: number = 1) => {
         setIsLoading(true);
         try {
-            const response = await getCampaigns({
+            const response = await getTargets('campaign', {
                 page,
                 page_size: ITEMS_PER_PAGE,
                 is_active: true,
                 has_cbo: true
             });
-            setCampaigns(response.items);
+            setCampaigns(response.items as Campaign[]);
             setTotalPages(response.metadata.pages);
             setHasNext(response.metadata.has_next);
             setHasPrev(response.metadata.has_prev);
@@ -63,8 +63,8 @@ export default function FakeMetricsSection() {
 
         setIsLoading(true);
         try {
-            const response = await getCampaignsById(searchId);
-            setCampaigns([response]);
+            const response = await getTargetById('campaign', searchId);
+            setCampaigns([response as Campaign]);
             setTotalPages(1);
             setHasNext(false);
             setHasPrev(false);

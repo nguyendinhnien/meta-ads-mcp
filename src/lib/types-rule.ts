@@ -13,27 +13,6 @@ export interface RuleAction {
   action_frequency: number | null;
 }
 
-export interface Campaign {
-  product_name: string;
-  product_code: string;
-  plan_code: string;
-  platform: string;
-  campaign_type: string;
-  app_code: string;
-  target_code: string;
-  date_created: string;
-  is_youtube: boolean;
-  country_code: string;
-  is_appsflyer: boolean;
-  is_active: boolean;
-  is_campaign_budget: boolean;
-  daily_budget: number;
-  note: string;
-  id: string;
-  created_at: string;
-  updated_at: string;
-}
-
 export interface Rule {
   id: string;
   name: string;
@@ -52,13 +31,14 @@ export interface Rule {
     [key: string]: number[];
   } | null;
 
-  campaign_filter_mode: string;
-  campaign_filter_config: RuleCampaignFilterConfig | null;
+  filter_mode: string;
+  filter_config: RuleTargetFilterConfig | null;
 
-  campaign_filter_include: string[] | null;
-  campaign_filter_exclude: string[] | null;
+  filter_include: string[] | null;
+  filter_exclude: string[] | null;
 
-  campaigns?: RuleCampaign[];
+  campaigns?: RuleTarget[];
+  priority?: number;
 }
 
 export interface RuleToggle {
@@ -66,12 +46,12 @@ export interface RuleToggle {
   enabled: boolean;
 }
 
-export interface RuleCampaign {
+export interface RuleTarget {
   id: string;
   rule_id: string;
-  campaign_id: string;
+  target_id: string;
+  target_type: string;
   enabled: boolean;
-  priority: number;
   created_at: string;
   updated_at: string;
 }
@@ -131,18 +111,79 @@ export interface RuleCreateInput {
   execution_type: string;
   schedule_config: Record<string, number[]> | null;
 
-  campaign_filter_mode: string;
-  campaign_filter_config: RuleCampaignFilterConfig | null;
-  campaign_filter_include: string[] | null;
-  campaign_filter_exclude: string[] | null;
+  filter_mode: string;
+  filter_config: RuleTargetFilterConfig | null;
+  filter_include: string[] | null;
+  filter_exclude: string[] | null;
 }
 
-export interface RuleCampaignFilterConfig {
+export interface RuleTargetFilterConfig {
   name_contains?: string[];
   platform_in?: string[];
   status_in?: string[];
   budget_min?: number | null;
   budget_max?: number | null;
+}
+
+export interface Target {
+  id: string,
+  campaign_id: string,
+  account_id: string,
+  status: string
+}
+
+export interface AdSet extends Target {
+  name: string;
+  effective_status: string;
+  daily_budget: number;
+  lifetime_budget: number;
+  budget_remaining: number;
+  optimization_goal: string;
+  billing_event: string;
+  bid_strategy: string;
+  destination_type: string;
+  start_time: string;
+  created_time: string;
+  targeting: Record<string, unknown>;
+  promoted_object: Record<string, unknown>;
+  attribution_spec: Record<string, unknown>[];
+  targeting_optimization_types: Record<string, unknown>[];
+  excluded_custom_audiences: Record<string, unknown>[];
+  custom_audiences: Record<string, unknown>[];
+  campaign_attribution: string;
+}
+
+export interface Campaign extends Target {
+  product_name: string;
+  product_code: string;
+  plan_code: string;
+  platform: string;
+  campaign_type: string;
+  app_code: string;
+  target_code: string;
+  date_created: string;
+  is_youtube: boolean;
+  country_code: string;
+  is_appsflyer: boolean;
+  is_active: boolean;
+  is_campaign_budget: boolean;
+  note: string;
+  objective: string;
+  primary_attribution: string;
+  budget_remaining: number;
+  buying_type: string;
+  enabled: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Ad extends Target {
+  name: string;
+  effective_status: string;
+  creative: Record<string, unknown>;
+  tracking_specs: Record<string, unknown>[];
+  adset_id: string;
+  created_time: string;
 }
 
 export interface ActionPendingData {

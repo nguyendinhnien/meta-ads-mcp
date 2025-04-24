@@ -29,7 +29,7 @@ const CampaignMetricsModal = forwardRef<CampaignMetricsModalRef, CampaignMetrics
     const [campaign, setCampaign] = useState<Campaign | null>(null);
     const [metrics, setMetrics] = useState<Metrics[]>([]);
     const [originalMetrics, setOriginalMetrics] = useState<Metrics[]>([]);
-    const { getCampaignMetricsById, updateManualMetrics } = useApiRule();
+    const { getTargetMetricsById, updateManualMetrics } = useApiRule();
 
     // Default metrics data
     const defaultMetrics: Metrics = {
@@ -56,7 +56,7 @@ const CampaignMetricsModal = forwardRef<CampaignMetricsModalRef, CampaignMetrics
         setIsLoading(true);
         try {
             // Fetch metrics data
-            const data = await getCampaignMetricsById(campaignId);
+            const data = await getTargetMetricsById('campaign', campaignId);
 
             // Parse metrics data if it's a string
             let parsedMetrics: Metrics[] = [];
