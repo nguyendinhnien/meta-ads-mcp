@@ -324,6 +324,11 @@ export function NavMain() {
             </CollapsibleContent>
           </SidebarMenuItem>
         </Collapsible>
+        {/* <div>
+          <div className="text-gray-500 text-xs">
+            <span>Version 1.0.0</span>
+          </div>
+        </div> */}
 
         {/* {items.map((item) => (
           <Collapsible

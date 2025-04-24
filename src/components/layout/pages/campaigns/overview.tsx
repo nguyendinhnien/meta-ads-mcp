@@ -29,7 +29,7 @@ export const OverviewCampaigns = ({ handleChangeView }: { handleChangeView: (val
   const search = params.get("search") ?? "";
   const from = params.get("from") ?? "";
   const to = params.get("to") ?? "";
-  const country = params.get("country") ?? "";
+  const country = (params.get("country") ?? "").toUpperCase();
 
   const userInfo = keys.userInfo;
 

@@ -43,7 +43,7 @@ const [KeysProvider, useKeys] = providerFactory(() => {
     pages: [],
     games: [],
     countries: [],
-    creator: null,
+    creator: {},
   });
 
   return {

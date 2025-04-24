@@ -36,7 +36,7 @@ export const FilterTrackingProvider: React.FC<{ children: React.ReactNode }> = (
     useEffect(() => {
         const gameId = searchParams.get("gameId");
         const platform = searchParams.get("platform");
-        const country = searchParams.get("country");
+        const country = (searchParams.get("country") ?? "").toUpperCase();
         const status = searchParams.get("status");
 
         const newFilters: Record<string, any> = {};
