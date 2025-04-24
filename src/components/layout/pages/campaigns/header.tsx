@@ -42,13 +42,18 @@ export const Header = () => {
   const { keys } = useKeys();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const params = new URLSearchParams(searchParams.toString());
+  const [params, setParams] = useState(new URLSearchParams(searchParams));
+  // Sync state with URL on external changes (e.g., browser back button)
+  useEffect(() => {
+    setParams(new URLSearchParams(searchParams));
+  }, [searchParams]);
+
   const { isLoading, doSyncCampaign } = useApiCampaign();
 
   const workspaceCode = params.get("workspaceCode") ?? "";
   const adAccountId = params.get("adAccountId") ?? "";
   const gameId = params.get("gameId") ?? "";
-  const country = params.get("country") ?? "";
+  const country = (params.get("country") ?? "").toUpperCase();
   const search = params.get("search") ?? "";
   const defaultFromDate = addDays(new Date(), -90);
   const from_date = params.get("from") ? new Date(params.get("from")!) : defaultFromDate;

@@ -62,12 +62,16 @@ export const ListCampaigns = () => {
   const { isLoading: isLoadingTag, isError: isErrorTag, getListTags } = useApiTag();
 
   const searchParams = useSearchParams();
-  const params = new URLSearchParams(searchParams.toString());
+  const [params, setParams] = useState(new URLSearchParams(searchParams));
+  // Sync state with URL on external changes (e.g., browser back button)
+  useEffect(() => {
+    setParams(new URLSearchParams(searchParams));
+  }, [searchParams]);
 
   const workspaceCode = params.get("workspaceCode") ?? "";
   const adAccountId = params.get("adAccountId") ?? "";
   const gameId = params.get("gameId") ?? "";
-  const country = params.get("country") ?? "";
+  const country = (params.get("country") ?? "").toUpperCase();
   const page = parseInt(params.get("page") ?? "1");
   const search = params.get("search") ?? "";
   const from = params.get("from") ?? "";
@@ -305,7 +309,7 @@ export const ListCampaigns = () => {
 
                 {!isLoadingCampaign && campaigns.length == 0 && (
                   <TableRow>
-                    <TableCell colSpan={15} className="p-10 text-center">
+                    <TableCell colSpan={15} className="p-10">
                       No data found
                     </TableCell>
                   </TableRow>

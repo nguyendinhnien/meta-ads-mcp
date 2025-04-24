@@ -64,7 +64,7 @@ function MainComponent() {
 
   const [openEditDefineCampaigns, setOpenEditDefineCampaigns] = useState(false);
   const [openEditDefineAdsets, setOpenEditDefineAdsets] = useState(false);
-  const [dataConfig, setDataConfig] = useState<DataConfigCreator | null>(keys.creator ?? null);
+  const [dataConfig, setDataConfig] = useState<DataConfigCreator | null>(keys?.creator ?? null);
   const [openAssetBrowser, setOpenAssetBrowser] = useState(false);
   const [isNewGroup, setIsNewGroup] = useState(false);
   const [selectAdset, setSelectAdset] = useState<any>(null);
