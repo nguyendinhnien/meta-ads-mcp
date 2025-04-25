@@ -63,7 +63,11 @@ export const GalleryAsset = ({
   } = useApiTag();
 
   const searchParams = useSearchParams();
-  const params = new URLSearchParams(searchParams.toString());
+  const [params, setParams] = useState(new URLSearchParams(searchParams));
+  // Sync state with URL on external changes (e.g., browser back button)
+  useEffect(() => {
+    setParams(new URLSearchParams(searchParams));
+  }, [searchParams]);
 
   const page = parseInt(params.get("page") ?? "1");
   const workspaceCode = params.get("workspaceCode") ?? "";

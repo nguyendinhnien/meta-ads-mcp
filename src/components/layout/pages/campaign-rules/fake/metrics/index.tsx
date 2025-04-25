@@ -218,7 +218,7 @@ export default function FakeMetricsSection() {
     };
 
     return (
-        <div className="container mx-auto py-6">
+        <div className="container mx-auto py-6 pl-6 pr-6">
             <div className="flex justify-between items-center">
                 <h1 className="text-2xl font-bold">Fake Metrics</h1>
             </div>

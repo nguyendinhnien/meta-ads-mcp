@@ -21,7 +21,11 @@ export const OverviewCampaigns = ({ handleChangeView }: { handleChangeView: (val
   } = useApiCampaign();
 
   const searchParams = useSearchParams();
-  const params = new URLSearchParams(searchParams.toString());
+  const [params, setParams] = useState(new URLSearchParams(searchParams));
+  // Sync state with URL on external changes (e.g., browser back button)
+  useEffect(() => {
+    setParams(new URLSearchParams(searchParams));
+  }, [searchParams]);
 
   const workspaceCode = params.get("workspaceCode") ?? "";
   const adAccountId = params.get("adAccountId") ?? "";
@@ -100,10 +104,18 @@ export const OverviewCampaigns = ({ handleChangeView }: { handleChangeView: (val
             {isLoadingCampaign && (
               <SkeletonOverviewLoading />
             )}
+            {!overviewData.length && !isLoadingCampaign && (
+              <div className="flex h-32 items-center justify-center">
+                <div className="text-center">
+                  <h3 className="text-lg font-semibold">No data available</h3>
+                  <p className="text-sm text-slate-500">Please check your filters or try again later.</p>
+                </div>
+              </div>
+            )}
             {overviewData.map((appGroup: any, index: number) => (
               <div key={appGroup.appNameID} className="p-0">
                 <div className="p-4">
-                  <h3 className="mb-3 text-base font-semibold"><Button onClick={() => handleViewGame(appGroup.appNameID)} variant="link" className="text-blue-500 uppercase pl-2">{appGroup.appName}</Button></h3>
+                  <h3 className="mb-3 text-base font-semibold"><Button onClick={() => handleViewGame(appGroup.appNameID)} variant="link" className="text-primary font-bold uppercase pl-2">{appGroup.appName}</Button></h3>
 
                   {/* Column Headers */}
                   <div className="mb-2 grid grid-cols-6 gap-2 px-2 text-sm font-medium text-slate-600">
@@ -122,9 +134,9 @@ export const OverviewCampaigns = ({ handleChangeView }: { handleChangeView: (val
                         className="grid grid-cols-6 items-center gap-2 rounded light:bg-slate-50 px-2 py-2 text-sm"
                       >
                         <div>
-                          <Button onClick={() => handleViewGame(appGroup.appNameID, it.country_code)} variant="outline" className="text-blue-500">{it.country}</Button>
+                          <Button onClick={() => handleViewGame(appGroup.appNameID, it.country_code)} variant="outline" className="text-primary">{it.country}</Button>
                         </div>
-                        <div className="font-medium"><Button onClick={() => handleViewGame(appGroup.appNameID, appGroup.country_code)} variant="ghost" className="text-blue-500">{it.total_active} / {it.total}</Button></div>
+                        <div className="font-medium"><Button onClick={() => handleViewGame(appGroup.appNameID, appGroup.country_code)} variant="ghost" className="text-primary">{it.total_active} / {it.total}</Button></div>
                         <div>{formatCurrency(it.total_spend)}</div>
                         <div>{formatNumberWithThousandSeparator(it.total_installs)}</div>
                         <div>{formatNumberWithThousandSeparator(it.total_reach)}</div>

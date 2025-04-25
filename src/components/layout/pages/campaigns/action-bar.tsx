@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 
 import { PlusIcon, Edit2Icon, ColumnsIcon, ChevronDownIcon, CircleDollarSignIcon, ALargeSmallIcon, PowerIcon, PowerOffIcon, Loader2Icon } from "lucide-react";
 import { useApiCampaign } from "@/lib/hooks/use-api-campaign";
@@ -61,7 +61,11 @@ export const ActionBar = ({
   const { keys } = useKeys();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const params = new URLSearchParams(searchParams.toString());
+  const [params, setParams] = useState(new URLSearchParams(searchParams));
+  // Sync state with URL on external changes (e.g., browser back button)
+  useEffect(() => {
+    setParams(new URLSearchParams(searchParams));
+  }, [searchParams]);
 
   const workspaceCode = params.get("workspaceCode") ?? "";
   const adAccountId = params.get("adAccountId") ?? "";

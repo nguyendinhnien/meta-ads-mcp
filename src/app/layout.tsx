@@ -8,6 +8,8 @@ import { Toaster } from "sonner";
 import "@fancyapps/ui/dist/fancybox/fancybox.css";
 import "./zps_globals.css";
 import "./globals.css";
+import "./themes.scss";
+import { cn } from "@/lib/utils";
 
 const geistSans = localFont({
   src: "./fonts/GeistVF.woff",
@@ -68,14 +70,17 @@ export const viewport: Viewport = {
   maximumScale: 1,
 };
 
-export default function RootLayout({
+
+
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+
   return (
     <html lang="en">
-      <body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
+      <body className={cn(`${geistSans.variable} ${geistMono.variable} antialiased`)}>
         <ServiceWorker />
         <GoogleAnalytics />
         <Toaster richColors />

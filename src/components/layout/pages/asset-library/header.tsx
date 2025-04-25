@@ -15,7 +15,7 @@ import { useSearchParams } from "next/navigation";
 import { FileAssetConfig } from "@/lib/types";
 import UploadSection from "./upload-section";
 import { TagConfig } from "@/lib/types";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 
 import { TagIcon, CheckCircle2, Circle } from "lucide-react";
 
@@ -39,7 +39,11 @@ export const Header = ({ tags, isBrowser }: { tags: TagConfig[]; isBrowser?: boo
   const { keys } = useKeys();
 
   const searchParams = useSearchParams();
-  const params = new URLSearchParams(searchParams.toString());
+  const [params, setParams] = useState(new URLSearchParams(searchParams));
+  // Sync state with URL on external changes (e.g., browser back button)
+  useEffect(() => {
+    setParams(new URLSearchParams(searchParams));
+  }, [searchParams]);
   const workspaceCode = params.get("workspaceCode") ?? "";
   const adAccountId = params.get("adAccountId") ?? "";
   const selectedTag = params.get("tag") ?? "";

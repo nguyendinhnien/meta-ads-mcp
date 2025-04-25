@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/form";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { ThemeSelector } from "@/components/custom/theme-selector";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
@@ -148,14 +149,17 @@ export const ConfigurationForm = ({ workspace }: { workspace: WorkspaceConfig })
             </CardContent>
           </Card>
           <Card>
-            <CardHeader>
+            {/* <CardHeader>
               <CardTitle>Appearance</CardTitle>
               <CardDescription>Customize how the dashboard looks.</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="flex items-center justify-between">
-                <Label htmlFor="theme">Theme</Label>
+            </CardHeader> */}
+            <CardContent className="space-y-4 pt-4">
+              {/* <div className="flex items-center justify-between">
+                <Label htmlFor="theme">Dark mode</Label>
                 <ThemeToggle />
+              </div> */}
+              <div className="flex items-center justify-between">
+                <ThemeSelector />
               </div>
             </CardContent>
           </Card>

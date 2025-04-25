@@ -82,7 +82,11 @@ export default function QueueActions() {
     });
 
     const searchParams = useSearchParams();
-    const params = new URLSearchParams(searchParams.toString());
+    const [params, setParams] = useState(new URLSearchParams(searchParams));
+    // Sync state with URL on external changes (e.g., browser back button)
+    useEffect(() => {
+        setParams(new URLSearchParams(searchParams));
+    }, [searchParams]);
     const workspaceCode = params.get("workspaceCode") ?? "";
     const adAccountId = params.get("adAccountId") ?? "";
 
