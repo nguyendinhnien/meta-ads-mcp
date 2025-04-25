@@ -38,6 +38,7 @@ export type CampaignConfig = {
   campaignCode: string;
   campaignPlatformId: string;
   campaignName: string;
+  campaignNameObj: NameCampaignConfig;
   delivery: string; // unknown
   bidStrategy: string; // unknown
   dailyBudget: number;

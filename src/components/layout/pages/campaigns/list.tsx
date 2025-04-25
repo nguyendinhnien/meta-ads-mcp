@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { useState, useEffect, useRef } from "react";
 import { Status, Budget } from "./components";
 import { SkeletonOverviewLoading } from "./SkeletonOverviewLoading";
+import getUnicodeFlagIcon from "country-flag-icons/unicode";
 
 import {
   DropdownMenu,
@@ -326,8 +327,9 @@ export const ListCampaigns = () => {
                           }
                         /></div>
                     </TableCell>
-                    <TableCell className="text-blue-700 text-base cursor-pointer" onClick={() => handleEdit(campaign.campaignCode)}>
+                    <TableCell className="text-primaryX text-base cursor-pointer" onClick={() => handleEdit(campaign.campaignCode)}>
 
+                      {getUnicodeFlagIcon(campaign.campaignNameObj.country.toUpperCase())}
                       {campaign.campaignName}
                     </TableCell>
                     <TableCell>
