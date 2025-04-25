@@ -1316,7 +1316,7 @@ export async function getTrackingChartApi({
     start_date: startDate,
     end_date: endDate,
     metrics,
-    campaign_ids: campaignIds,
+    target_ids: campaignIds,
     granularity,
     app,
     platform,
@@ -1388,7 +1388,7 @@ export async function getListCampaigns({
   budgetStrategy?: string;
   platform?: string;
 }) {
-  const url = generateBaseOptimizerUrl() + `/campaigns/`;
+  const url = generateBaseApiUrl() + `/v1/campaigns/`;
 
   const fields = {
     ad_account_id: adAccountId,
