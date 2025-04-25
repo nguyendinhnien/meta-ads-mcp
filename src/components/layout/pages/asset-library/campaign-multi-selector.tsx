@@ -66,7 +66,7 @@ export function CampaignMultiSelect({
                 });
 
                 const campaignsList = responseData.data.records.map((item: any) => ({
-                    campaignPlatformId: item.campaign_code,
+                    campaignPlatformId: item.campaign_platform_id,
                     campaignName: `${item.campaign_name}`,
                     isActive: item.is_active
                 })) || [];
