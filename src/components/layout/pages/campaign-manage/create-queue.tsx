@@ -104,14 +104,13 @@ export const CreateQueue = ({
     if (a.country > b.country) return 1;
     return 0;
   });
-  console.log(cloneCampaigns);
-  console.log(groupAppsArray);
   // get all appName
   const appNames = [...new Set(groupAppsArray.map((item: any) => item.appName))];
 
 
   return (
     <>
+      {errorMessage && <small className="text-red-500">{errorMessage}</small>}
       <Dialog open={openCopyDialog} onOpenChange={setOpenCopyDialog}>
         <DialogTrigger asChild>
           <Button disabled={disableAction} className="light:bg-blue-700">
@@ -181,7 +180,6 @@ export const CreateQueue = ({
           </DialogFooter>
         </DialogContent>
       </Dialog>
-      {errorMessage && <small className="text-red-500">{errorMessage}</small>}
     </>
   );
 };

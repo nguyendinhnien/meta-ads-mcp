@@ -65,13 +65,12 @@ export function CampaignMultiSelect({
                     search: searchTerm,
                 });
 
-                // Map API response to expected CampaignConfig format
-                const campaignsList = responseData?.items?.map((item: any) => ({
-                    campaignPlatformId: item.id,
-                    campaignName: `${item.product_name}|${item.note}|${item.country_code}|${item.platform}|${item.date_created}`,
+                const campaignsList = responseData.data.records.map((item: any) => ({
+                    campaignPlatformId: item.campaign_code,
+                    campaignName: `${item.campaign_name}`,
                     isActive: item.is_active
                 })) || [];
-                // setCampaigns(campaignsList.filter((campaign: CampaignConfig) => campaign.isActive)); // disabled for now
+                setCampaigns(campaignsList.filter((campaign: CampaignConfig) => campaign.isActive));
                 setCampaigns(campaignsList);
             } catch (error) {
                 console.error("Error fetching campaigns:", error);

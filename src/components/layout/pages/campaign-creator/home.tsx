@@ -76,25 +76,36 @@ function MainComponent() {
   const [openCopyDialog, setOpenCopyDialog] = useState(false);
   const { isLoading: isLoadingQueue, doCreateQueueFacebook } = useApiQueue();
 
-  const [restructure, setRestructure] = useState(false);
-  const [restructureMode, setRestructureMode] = useState<string>('');
-  const [restructureAdset, setRestructureAdset] = useState(0);
-  const [restructureAdGroup, setRestructureAdGroup] = useState(0);
+  const [restructureMode, setRestructureMode] = useState<string>(keys?.creator?.restructureMode ?? '');
 
   const handleRestructure = (checked: boolean) => {
-    setRestructure(checked === true);
+    // setRestructure(checked === true);
+    let mode = '';
     if (checked === false) {
       setRestructureMode('');
     } else {
       if (restructureMode == '') {
         setRestructureMode('A');
+        mode = 'A';
       }
     }
 
+    setupRestructure(mode);
+
+
+
+  }
+  const handleRestructureMode = (mode: string) => {
+    setRestructureMode(mode);
+  }
+
+  const setupRestructure = (mode: string) => {
+
     const newData: any = {
       ...dataConfig,
+      restructureMode: mode,
     };
-    const campaigns = generateCampaigns(checked, newData);
+    const campaigns = generateCampaigns(mode, newData);
     newData.campaigns = campaigns;
     setDataConfig(newData);
 
@@ -103,15 +114,14 @@ function MainComponent() {
       ...prev,
       creator: { ...newData },
     }));
-    if (checked) {
+    if (mode != '') {
       toast.success("Campaigns have been restructured!");
     } else {
       toast.warning("Campaigns have been restructured to default!");
     }
+
   }
-  const handleRestructureMode = (value: string) => {
-    setRestructureMode(value);
-  }
+
 
   const {
     isLoading: isLoadingCampaign,
@@ -206,7 +216,7 @@ function MainComponent() {
       },
     };
 
-    const campaigns = generateCampaigns(restructure, newData);
+    const campaigns = generateCampaigns(restructureMode, newData);
     newData.campaigns = campaigns;
     setDataConfig(newData);
 
@@ -273,8 +283,8 @@ function MainComponent() {
     return acc;
   }, 0);
 
-  const totalAdsetGroup = (dataConfig?.adsetConfig?.budgets?.length ?? 1) * (dataConfig?.adsetConfig?.savedAudiences?.length ?? 1);
-  const totalAdGroups = dataConfig?.adGroupConfig?.groups?.length ?? 0;
+  const totalAdsetGroup = (dataConfig?.adsetConfig?.budgets?.length || 1) * (dataConfig?.adsetConfig?.savedAudiences?.length || 1);
+  const totalAdGroups = dataConfig?.adGroupConfig?.groups?.length || 1;
 
   const totalAds = dataConfig?.campaigns?.filter((campaign: any) => campaign.status == "ACTIVE").reduce((acc: number, campaign: any) => {
     if (campaign.adsets) {
@@ -350,7 +360,7 @@ function MainComponent() {
         // groups: updatedGroups,
       },
     };
-    newData.campaigns = generateCampaigns(restructure, newData);
+    newData.campaigns = generateCampaigns(restructureMode, newData);
     setDataConfig(newData);
 
     // save to local storage
@@ -390,7 +400,7 @@ function MainComponent() {
         groups: updatedGroups,
       },
     };
-    newData.campaigns = generateCampaigns(restructure, newData);
+    newData.campaigns = generateCampaigns(restructureMode, newData);
     setDataConfig(newData);
 
     // save to local storage
@@ -420,7 +430,7 @@ function MainComponent() {
         ),
       },
     };
-    newData.campaigns = generateCampaigns(restructure, newData);
+    newData.campaigns = generateCampaigns(restructureMode, newData);
     setDataConfig(newData);
 
     // save to local storage
@@ -612,85 +622,67 @@ function MainComponent() {
 
 
 
-  const generateCampaigns = (restructure: boolean, data: any) => {
-    if (restructure) {
-      return generateCampaignsRestructure(data);
+  const generateCampaigns = (mode: string, data: any) => {
+    if (mode != '') {
+      return generateCampaignsRestructure(mode, data);
     } else {
       return generateCampaignsNonRestructure(data);
     }
   }
 
-  const generateCampaignsRestructure = (data: any) => {
+  const generateCampaignsRestructure = (mode: string, data: any) => {
 
-    // restructureMode
-    // Default
-    if (restructureMode == '') {
-      return generateCampaignsNonRestructure(data);
+    if (mode == "A") {
+      return generateCampaignsModeA(data);
     }
 
+    return generateCampaignsNonRestructure(data);
+
+  }
+  const generateCampaignsModeA = (data: any) => {
+
+
     const camps: any[] = [];
-    data?.countries.forEach((country: any, indx: number) => {
 
-      const stt = indx;
-
-      const newCampaign: any = {
-        name: data?.temporaryName,
-        country,
-        adsets: [],
-        status: "ACTIVE",
-      };
-
-      // Update adsets
-      if (data?.adsetConfig?.savedAudiences?.length > 0) {
-        data?.adsetConfig?.savedAudiences.forEach((audience: any) => {
-          const adset: any = {
-            name: audience.name,
-            savedAudienceId: audience.id,
-            status: "ACTIVE",
-            adGroups: [],
-            // ads: [],
-          };
+    // AdsetsV = TA*Budget
+    // Campaigns = Countries*CampBudget*AdsetsV
+    const totalAdsetGroup = (data?.adsetConfig?.budgets?.length || 1) * (data?.adsetConfig?.savedAudiences?.length || 1);
+    const totalAdGroups = data?.adGroupConfig?.groups?.length || 1;
+    const totalCampaigns = (data?.countries?.length || 1) * (data?.budgets?.length || 1);
 
 
-          // update ads from Group Ad
-          if (data?.adGroupConfig?.groups?.length > 0) {
-            data?.adGroupConfig?.groups.forEach((group: any) => {
-              adset.adGroups.push({ ...group, status: "ACTIVE" });
-              /* group.assets.forEach((assetCode: string) => {
-                adset.ads.push({
-                  creative: { asset_code: assetCode },
-                  // titles:
-                });
-              }); */
-            });
-          }
+    for (let i = 0; i < totalAdGroups; i++) {
 
-          if (data?.adsetConfig?.budgets?.length > 0) {
-            data?.adsetConfig?.budgets.forEach((budget: number) => {
-              newCampaign.adsets.push({
-                ...adset,
-                daily_budget: budget,
-              });
-            });
-          } else {
-            newCampaign.adsets.push({
-              ...adset
-            });
-          }
+      data?.countries.forEach((country: any, indx: number) => {
 
+        const newCampaign: any = {
+          name: data?.temporaryName,
+          country,
+          adsets: [],
+          status: "ACTIVE",
+        };
 
-        });
-      }
-
-      if (data?.budgets?.length > 0) {
-        data?.budgets.forEach((budget: any) => {
-          newCampaign.daily_budget = budget;
+        if (data?.budgets?.length > 0) {
+          data?.budgets.forEach((budget: any) => {
+            newCampaign.daily_budget = budget;
+            camps.push({ ...newCampaign });
+          });
+        } else {
           camps.push({ ...newCampaign });
-        });
-      } else {
-        camps.push({ ...newCampaign });
-      }
-    });
+        }
+
+      });
+    }
+    for (let i = 0; i < totalAdsetGroup; i++) {
+      for (let ii = 0; ii < totalAdsetGroup; ii++) {
+        for (let iii = 0; iii < totalAdGroups; iii++) {
+          console.log('AdGroup');
+        }
+      };
+    }
+
+    console.log(camps.length, totalAdsetGroup, totalAdGroups);
+
 
     // Update Name with index
     const newNameCampaigns = camps.map((camp: any, indx: number) => {
@@ -781,6 +773,7 @@ function MainComponent() {
 
     return newNameCampaigns;
   }
+
 
   return (
     <>
@@ -941,7 +934,7 @@ function MainComponent() {
                       </Card>
 
                       {/* Configuration section */}
-                      <Card className={cn(restructure && "bg-yellow-50/25")}>
+                      <Card className={cn(restructureMode != '' && "bg-yellow-50/25")}>
                         <CardHeader className="p-4 pb-2">
                           <div className="flex items-center justify-between gap-2">
                             <div className="w-full flex items-center gap-2">
@@ -950,7 +943,7 @@ function MainComponent() {
                             </div>
                             <Checkbox
                               id="restructure"
-                              checked={restructure}
+                              checked={restructureMode != ''}
                               onCheckedChange={(checked) => handleRestructure(checked === true)}
                             />
 
@@ -966,7 +959,7 @@ function MainComponent() {
                               <span className="text-sm">Create campaigns with:</span>
                             </div>
                             <div className="flex items-center gap-2 mb-0">
-                              <ToggleGroup onValueChange={handleRestructureMode} size={"sm"} value={`${restructureMode}`} type="single" disabled={!restructure}>
+                              <ToggleGroup onValueChange={handleRestructureMode} size={"sm"} value={`${restructureMode}`} type="single" disabled={restructureMode == ''}>
                                 <ToggleGroupItem value="A" aria-label="Toggle bold" className={cn(restructureMode == 'A' && "font-bold")}>
                                   Mode A
                                 </ToggleGroupItem>
@@ -1286,7 +1279,7 @@ function MainComponent() {
                 </div>
               </div>
             </div>
-            <div className="p-3 flex items-center justify-between">
+            <div className="p-3 flex items-end justify-between">
               <div>
                 <Breadcrumb>
                   <BreadcrumbList>
@@ -1302,7 +1295,7 @@ function MainComponent() {
                       </div>
                     </BreadcrumbItem>
 
-                    {isValidPublish && <BreadcrumbItem>
+                    {<BreadcrumbItem>
                       <ButtonClearDrafts isLoadingCampaign={isLoadingCampaign} handleClearDrafts={handleClearDrafts} />
                       {/* <Button
                         disabled={isLoadingCampaign}
