@@ -8,6 +8,7 @@ export type DataConfigCreator = {
   campaigns: any[];
   adsetConfig: any;
   adGroupConfig: any;
+  restructureMode: string;
 };
 export type UserConfig = {
   userCode: string;
@@ -37,6 +38,7 @@ export type CampaignConfig = {
   campaignCode: string;
   campaignPlatformId: string;
   campaignName: string;
+  campaignNameObj: NameCampaignConfig;
   delivery: string; // unknown
   bidStrategy: string; // unknown
   dailyBudget: number;

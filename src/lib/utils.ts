@@ -17,6 +17,7 @@ import {
 import axiosInstance from "@/lib/axios-instance";
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
+import { format } from "path";
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -115,6 +116,7 @@ export const formatCampaign = (data: any) => {
     campaignCode: data.campaign_code,
     campaignPlatformId: data.campaign_platform_id,
     campaignName: data.campaign_name,
+    campaignNameObj: formatNameCampaign(data.campaign_name.split("|")),
     delivery: data.delivery,
     budget: parseFloat(data.budget),
     reach: data.reach,
