@@ -2,8 +2,11 @@ import axiosInstance from '@/lib/axios-instance';
 import { generateBaseOptimizerUrl } from '@/lib/utils';
 import { Rule, RuleToggle, RuleTarget, RuleHistory, RuleCreateInput,
   PaginatedResponse, RuleStats, ActionPendingData, fakeDashboardData, RuleExecuteHistory,
-  FakeCampaign, Metrics, Campaign, AdSet, Ad }
+  FakeCampaign, Metrics, Campaign, AdSet, Ad, 
+  TargetHasActionPendingData,
+  RuleHasActionPendingData}
   from "@/lib/types-rule";
+import { get } from 'http';
 
 export const useApiRule = () => {
   const getRules = async (params: {
@@ -174,6 +177,32 @@ export const useApiRule = () => {
     return response.data;
   }
 
+  const getTargetHasActionPending = async (params: {
+    target_type: string;
+    page?: number;
+    size?: number;
+  }): Promise<PaginatedResponse<TargetHasActionPendingData>> => {
+    const response = await axiosInstance.get(`${generateBaseOptimizerUrl()}/actions/pending/by-target`, { params });
+    return response.data;
+  }
+
+  const getRuleHasActionPending = async (
+    target_id: string,
+    params: {
+    target_type: string;
+  }): Promise<PaginatedResponse<RuleHasActionPendingData>> => {
+    const response = await axiosInstance.get(`${generateBaseOptimizerUrl()}/actions/pending/by-target/${target_id}`, { params });
+    return response.data;
+  };
+
+  const postActionPending = async (params: {
+    action_request_ids: string[];
+    approved: boolean
+  }): Promise<void> => {
+    const response = await axiosInstance.post(`${generateBaseOptimizerUrl()}/actions/batch-respond`,  params);
+    return response.data;
+  }
+
   const getActionPendingById = async (id: string): Promise<ActionPendingData> => {
     const response = await axiosInstance.get(`${generateBaseOptimizerUrl()}/actions/pending/${id}`);
     console.log('Response from getActionPendingById:', response.data);
@@ -255,6 +284,9 @@ export const useApiRule = () => {
     createFakeCampaigns,
     updateFakeCampaign,
     deleteFakeCampaign,
-    updateManualMetrics
+    updateManualMetrics,
+    getTargetHasActionPending,
+    getRuleHasActionPending,
+    postActionPending
   };
 };

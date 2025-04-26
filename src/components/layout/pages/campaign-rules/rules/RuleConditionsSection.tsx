@@ -148,6 +148,9 @@ export default function RuleConditionsSection({
                       ))}
                     </SelectContent>
                   </Select>
+                  {validationErrors?.aggregation && (
+                    <p id="rule-name-error" className="text-red-500 text-sm mt-1">{validationErrors.aggregation}</p>
+                  )}
                 </div>
               </div>
             </div>
