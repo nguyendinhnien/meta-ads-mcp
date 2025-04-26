@@ -126,10 +126,10 @@ export interface RuleTargetFilterConfig {
 }
 
 export interface Target {
-  id: string,
-  campaign_id: string,
-  account_id: string,
-  status: string
+  id: string;
+  campaign_id: string;
+  account_id: string;
+  status: string;
 }
 
 export interface AdSet extends Target {
@@ -209,6 +209,47 @@ export interface ActionPendingData {
   rule_name: string;
 }
 
+export interface CampaignPendingData {
+  target_name: string;
+  target_type: string;
+  target_id: string;
+  requested_at: string;
+  remain_time: number;
+  items: ActionPendingData[];
+}
+
+export interface TargetHasActionPendingData {
+  date: string;
+  targets: TargetPending[];
+}
+
+export interface TargetPending {
+  target_id: string;
+  target_name: string;
+  status: string;
+  date: string;
+  target_type: string;
+}
+
+export interface RuleHasActionPendingData {
+  date: string;
+  rules: RulePending[];
+}
+
+export interface RulePending {
+  rule_id: string;
+  rule_name: string;
+  actions: ActionPending[];
+  pending_action_ids: string[];
+}
+
+export interface ActionPending {
+  type: string;
+  value: number;
+  params: Record<string, any>;
+  action_frequency: number | null;
+}
+
 export interface PaginatedResponse<T> {
   items: T[];
   metadata: {
@@ -241,8 +282,8 @@ export interface Metrics {
     spend: number;
     clicks: number;
     installs: number;
-    impressions: number; 
-  }
+    impressions: number;
+  };
 }
 
 export interface FakeCampaign {
