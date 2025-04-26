@@ -525,7 +525,7 @@ export default function CreateEditRuleModal({
                   </SelectTrigger>
                   <SelectContent>
                     {CreateRuleConst.executeType.map(type => (
-                      <SelectItem key={type.value} value={type.value}>
+                      <SelectItem key={type.value} value={type.value} disabled={type.value !== 'APPROVAL' && type.value !== 'ALERT_ONLY'}>
                         {type.label}
                       </SelectItem>
                     ))}
