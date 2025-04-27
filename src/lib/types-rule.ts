@@ -266,10 +266,13 @@ export interface CampaignMetrics {
   cpc: number;
   cpm: number;
   ctr: number;
+  cpi: number;
   spend: number;
   clicks: number;
   installs: number;
   impressions: number;
+  reach: number;
+  frequency: number;
   date: string;
 }
 
