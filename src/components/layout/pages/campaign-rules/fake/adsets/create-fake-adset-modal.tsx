@@ -50,7 +50,6 @@ export const CreateFakeAdsetModal = forwardRef<CreateFakeAdsetModalRef, CreateFa
             status: "ACTIVE",
             daily_budget: 100,
             lifetime_budget: 10,
-            bid_amount: 1,
             billing_event: "IMPRESSIONS",
             optimization_goal: "REACH",
             targeting: {
@@ -105,7 +104,6 @@ export const CreateFakeAdsetModal = forwardRef<CreateFakeAdsetModalRef, CreateFa
                         status: "ACTIVE",
                         daily_budget: 100,
                         lifetime_budget: 10,
-                        bid_amount: 1,
                         billing_event: "IMPRESSIONS",
                         optimization_goal: "REACH",
                         targeting: {
@@ -143,7 +141,7 @@ export const CreateFakeAdsetModal = forwardRef<CreateFakeAdsetModalRef, CreateFa
                 };
 
                 if (mode === 'create' || mode === 'clone') {
-                    await createFakeAdsets([updatedFormData as FakeAdset]);
+                    await createFakeAdsets(updatedFormData as FakeAdset);
                     toast.success('Ad set created successfully');
                 } else {
                     if (!formData.id) {
@@ -438,19 +436,6 @@ export const CreateFakeAdsetModal = forwardRef<CreateFakeAdsetModalRef, CreateFa
                                         value={formData.lifetime_budget || 0}
                                         onChange={handleNumberChange}
                                         placeholder="Enter lifetime budget"
-                                        required
-                                    />
-                                </div>
-
-                                <div className="space-y-2">
-                                    <Label htmlFor="bid_amount">Bid Amount</Label>
-                                    <Input
-                                        id="bid_amount"
-                                        name="bid_amount"
-                                        type="number"
-                                        value={formData.bid_amount || 0}
-                                        onChange={handleNumberChange}
-                                        placeholder="Enter bid amount"
                                         required
                                     />
                                 </div>

@@ -325,7 +325,6 @@ export interface FakeAdset {
   status: string | null;
   daily_budget: number | null;
   lifetime_budget: number | null;
-  bid_amount: number | null;
   billing_event: string | null;
   optimization_goal: string | null;
   targeting: Record<string, any> | null;

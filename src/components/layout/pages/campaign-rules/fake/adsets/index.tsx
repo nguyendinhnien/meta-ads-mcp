@@ -303,12 +303,6 @@ export default function FakeAdsetsSection() {
                             </TableHead>
                             <TableHead
                                 className="cursor-pointer"
-                                onClick={() => handleSort("bid_amount")}
-                            >
-                                Bid Amount {sortConfig.sort_by === "bid_amount" && (sortConfig.sort_order === "asc" ? "↑" : "↓")}
-                            </TableHead>
-                            <TableHead
-                                className="cursor-pointer"
                                 onClick={() => handleSort("created_at")}
                             >
                                 Created At {sortConfig.sort_by === "created_at" && (sortConfig.sort_order === "asc" ? "↑" : "↓")}
@@ -350,7 +344,6 @@ export default function FakeAdsetsSection() {
                                     </TableCell>
                                     <TableCell>{adset.daily_budget}</TableCell>
                                     <TableCell>{adset.lifetime_budget}</TableCell>
-                                    <TableCell>{adset.bid_amount}</TableCell>
                                     <TableCell>{adset.created_at ? formatDateTime(adset.created_at) : ''}</TableCell>
                                     <TableCell>
                                         <DropdownMenu>
