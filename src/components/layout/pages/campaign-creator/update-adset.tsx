@@ -31,10 +31,11 @@ import { Separator } from "@/components/ui/separator";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn, formatCurrency } from "@/lib/utils";
 import { AppConfig, CountryConfig, GameConfig, PageConfig } from "@/lib/types";
-import { ChevronsUpDown, SearchIcon, XIcon } from "lucide-react";
+import { ChevronsUpDown, PlusCircleIcon, SearchIcon, XIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
 
 export interface ButtonUpdateAdsetModalRef {
   openModal: (open: boolean) => void;
@@ -73,12 +74,30 @@ export const ButtonUpdateAdsetModal = forwardRef<ButtonUpdateAdsetModalRef, Butt
 
   const [savedAudiencesSelected, setSavedAudiencesSelected] = useState<any[]>(dataConfig?.adsetConfig?.savedAudiences ?? []);
   const [budgetsSelected, setBudgetsSelected] = useState<number[]>(dataConfig?.adsetConfig?.budgets ?? []);
+  const [dailyBudget, setDailyBudget] = useState<number>(0);
 
   const listBudgets = [5, 10, 25, 50, 100, 200, 300, 400, 500];
 
   const [openBudgetsSelect, setOpenBudgetsSelect] = useState(false);
   const [openSavedAudiencesSelect, setOpenSavedAudiencesSelect] = useState(false);
 
+  const handleAddBudget = () => {
+    if (dailyBudget == 0) {
+      return;
+    }
+    const tmp = [...budgetsSelected, dailyBudget].sort((a, b) => {
+      if (a < b) {
+        return -1;
+      }
+      if (a > b) {
+        return 1;
+      }
+      return 0;
+    }
+    );
+    setBudgetsSelected(tmp);
+    // setDailyBudget(0)
+  }
   const handleBudgetsSelect = (currentValue: string) => {
     const savedBudget = listBudgets.find(
       (budget: number) =>
@@ -183,8 +202,40 @@ export const ButtonUpdateAdsetModal = forwardRef<ButtonUpdateAdsetModalRef, Butt
             >
               Budgets
             </Label>
+            <div className="col-span-2 flex gap-2 items-center">
+              <div className="relative w-full">
+                <Input
+                  type="text"
+                  inputMode="numeric"
+                  pattern="[0-9,]*"
+                  value={
+                    dailyBudget === 0 || isNaN(dailyBudget)
+                      ? ""
+                      : dailyBudget.toLocaleString()
+                  }
+                  onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
+                    // Remove all non-digit characters except commas
+                    const raw: string = e.target.value.replace(/,/g, "");
+                    const num: number = parseFloat(raw);
+                    setDailyBudget(isNaN(num) ? 0 : num);
+                  }}
+                  className="pr-8"
+                  aria-label="Daily Budget"
+                  placeholder="0"
+                />
+                <span className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none select-none">$</span>
+              </div>
+              <Button
+                disabled={dailyBudget === 0 || isNaN(dailyBudget)}
+                variant="ghost"
+                onClick={handleAddBudget}
+                aria-label="Add Budget"
+              >
+                <PlusCircleIcon />
+              </Button>
+            </div>
 
-            <Popover open={openBudgetsSelect} onOpenChange={setOpenBudgetsSelect}>
+            {false && <Popover open={openBudgetsSelect} onOpenChange={setOpenBudgetsSelect}>
               <PopoverTrigger asChild>
                 <Button variant="outline" role="combobox" className="col-span-3 w-full text-left">
                   <div className="flex w-full items-center gap-2 truncate">
@@ -226,7 +277,7 @@ export const ButtonUpdateAdsetModal = forwardRef<ButtonUpdateAdsetModalRef, Butt
                   </CommandList>
                 </Command>
               </PopoverContent>
-            </Popover>
+            </Popover>}
             <div className={cn("w-full col-start-2 col-span-3 flex max-h-[90px] min-h-[30px] flex-wrap gap-2 overflow-y-auto", budgetsSelected.length == 0 && "hidden")}>
               {budgetsSelected.length > 0 && (
                 <>
@@ -317,7 +368,7 @@ export const ButtonUpdateAdsetModal = forwardRef<ButtonUpdateAdsetModalRef, Butt
         <DialogFooter>
           {dataConfig?.adsetConfig?.savedAudiences?.length > 0 ? (<AlertDialog>
             <AlertDialogTrigger asChild>
-              <Button variant="outline" disabled={!validSave()}>Save changes</Button>
+              <Button variant="default" disabled={!validSave()}>Save changes</Button>
             </AlertDialogTrigger>
             <AlertDialogContent>
               <AlertDialogHeader>
@@ -332,7 +383,7 @@ export const ButtonUpdateAdsetModal = forwardRef<ButtonUpdateAdsetModalRef, Butt
               </AlertDialogFooter>
             </AlertDialogContent>
           </AlertDialog>) : (
-            <Button variant="outline" disabled={!validSave()} onClick={handleUpdate}>Save changes</Button>
+            <Button variant="default" disabled={!validSave()} onClick={handleUpdate}>Save changes</Button>
           )}
 
         </DialogFooter>

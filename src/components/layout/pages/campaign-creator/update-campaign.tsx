@@ -448,17 +448,26 @@ export const ButtonUpdateCampaignModal = forwardRef<ButtonUpdateCampaignModalRef
             >
               Budgets
             </Label>
-            <div className="col-span-1 flex gap-2 items-center">
+            <div className="col-span-2 flex gap-2 items-center">
               <div className="relative w-full">
                 <Input
-                  type="number"
-                  min={0}
-                  value={dailyBudget}
-                  onChange={(e) =>
-                    setDailyBudget(parseFloat(e.target.value))
+                  type="text"
+                  inputMode="numeric"
+                  pattern="[0-9,]*"
+                  value={
+                    dailyBudget === 0 || isNaN(dailyBudget)
+                      ? ""
+                      : dailyBudget.toLocaleString()
                   }
+                  onChange={(e) => {
+                    // Remove all non-digit characters except commas
+                    const raw = e.target.value.replace(/,/g, "");
+                    const num = parseFloat(raw);
+                    setDailyBudget(isNaN(num) ? 0 : num);
+                  }}
                   className="pr-8"
                   aria-label="Daily Budget"
+                  placeholder="0"
                 />
                 <span className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none select-none">$</span>
               </div>

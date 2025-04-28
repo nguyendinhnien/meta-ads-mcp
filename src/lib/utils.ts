@@ -329,11 +329,16 @@ export function formatCurrency(
 ): string {
   if (isNaN(amount)) return "";
 
+  // If amount is an integer or has only .00, show no decimals
+  const isWhole = Number.isInteger(amount) || (amount * 100) % 100 === 0;
+  const minFrac = showDecimal && !isWhole ? 2 : 0;
+  const maxFrac = showDecimal && !isWhole ? 2 : 0;
+
   return new Intl.NumberFormat(locale, {
     style: "currency",
     currency,
-    minimumFractionDigits: showDecimal ? 2 : 0,
-    maximumFractionDigits: showDecimal ? 2 : 0,
+    minimumFractionDigits: minFrac,
+    maximumFractionDigits: maxFrac,
   }).format(amount);
 }
 export const formatNumberWithThousandSeparator = (number: number) => {
