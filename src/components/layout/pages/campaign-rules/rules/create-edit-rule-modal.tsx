@@ -344,9 +344,9 @@ export default function CreateEditRuleModal({
       const originalParams = action.params as Record<string, any> | null;
 
       if (action.type === 'pause' || action.type === 'start') {
-        cleanedParams = null; // No params for pause/start
+        cleanedParams = {};
       } else if (originalParams) {
-        cleanedParams = {}; // Start with an empty object for other types
+        cleanedParams = {};
 
         // Iterate over keys in the original params
         for (const key in originalParams) {
@@ -362,18 +362,11 @@ export default function CreateEditRuleModal({
               cleanedParams[key] = (originalValue !== null && !isNaN(numValue)) ? numValue : null;
             }
           } else if (['cap', 'floor', 'max_change_value', 'min_change_value', 'max_change_percent', 'min_change_percent'].includes(key)) {
-            // Other known numeric parameters
             const numValue = Number(originalValue);
-            // Keep null as null, otherwise use the number if valid, else null
             cleanedParams[key] = (originalValue !== null && !isNaN(numValue)) ? numValue : null;
           } else {
-            // Include other potential params as is (be careful with types)
             cleanedParams[key] = originalValue;
           }
-        }
-        // If params object is empty after cleaning (e.g., only had invalid keys), set to null?
-        if (Object.keys(cleanedParams).length === 0) {
-          cleanedParams = null;
         }
       }
 
