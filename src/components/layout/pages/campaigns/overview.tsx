@@ -113,8 +113,8 @@ export const OverviewCampaigns = ({ handleChangeView }: { handleChangeView: (val
               </div>
             )}
             {overviewData.map((appGroup: any, index: number) => (
-              <div key={appGroup.appNameID} className="p-0">
-                <div className="p-4">
+              <div key={appGroup.appNameID} className="p-2">
+                <div className="p-2 border-1 rounded-lg mb-4 last:mb-0">
                   <h3 className="mb-3 text-base font-semibold"><Button onClick={() => handleViewGame(appGroup.appNameID)} variant="link" className="text-primary font-bold uppercase pl-2">{appGroup.appName}</Button></h3>
 
                   {/* Column Headers */}
@@ -131,7 +131,7 @@ export const OverviewCampaigns = ({ handleChangeView }: { handleChangeView: (val
                     {appGroup.items.map((it: any) => (
                       <div
                         key={`${appGroup.appNameID}-${it.country}`}
-                        className="grid grid-cols-6 items-center gap-2 rounded light:bg-slate-50 px-2 py-2 text-sm"
+                        className="grid grid-cols-6 items-center gap-2 rounded px-2 pt-2 text-sm mb-0"
                       >
                         <div>
                           <Button onClick={() => handleViewGame(appGroup.appNameID, it.country_code)} variant="outline" className="text-primary">{it.country}</Button>
@@ -145,7 +145,7 @@ export const OverviewCampaigns = ({ handleChangeView }: { handleChangeView: (val
                     ))}
                   </div>
                 </div>
-                {index < (overviewData.length - 1) && <Separator />}
+                {/* {index < (overviewData.length - 1) && <Separator />} */}
 
               </div>
             ))}
