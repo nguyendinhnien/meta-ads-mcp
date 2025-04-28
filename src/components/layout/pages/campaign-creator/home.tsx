@@ -336,8 +336,8 @@ function MainComponent() {
     return acc;
   }, 0);
 
-  const totalAdsetGroup = (dataConfig?.adsetConfig?.budgets?.length || 1) * (dataConfig?.adsetConfig?.savedAudiences?.length || 1);
-  const totalAdGroups = dataConfig?.adGroupConfig?.groups?.length || 1;
+  // const totalAdsetGroup = (dataConfig?.adsetConfig?.budgets?.length || 1) * (dataConfig?.adsetConfig?.savedAudiences?.length || 1);
+  // const totalAdGroups = dataConfig?.adGroupConfig?.groups?.length || 1;
 
   const totalAds = dataConfig?.campaigns?.filter((campaign: any) => campaign.status == "ACTIVE").reduce((acc: number, campaign: any) => {
     if (campaign.adsets) {
@@ -758,7 +758,6 @@ function MainComponent() {
     const camps: any[] = [];
     data?.countries.forEach((country: any, indx: number) => {
 
-      const stt = indx;
 
       const newCampaign: any = {
         name: data?.temporaryName,
