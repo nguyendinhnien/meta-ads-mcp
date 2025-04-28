@@ -69,12 +69,12 @@ const CreateFakeCampaignModal = forwardRef<CreateFakeCampaignModalRef, CreateFak
     cpm: 0, // Calculated
     ctr: 0, // Calculated
     cpi: 0, // Calculated
-    spend: 58.03,
-    clicks: 338,
-    installs: 28,
-    impressions: 6539,
-    reach: 5000,
-    frequency: 1.3,
+    spend: 0,
+    clicks: 0,
+    installs: 0,
+    impressions: 0,
+    reach: 0,
+    frequency: 0,
     date: "2025-04-15"
   };
 
@@ -83,7 +83,7 @@ const CreateFakeCampaignModal = forwardRef<CreateFakeCampaignModalRef, CreateFak
     product_name: "test_product",
     product_code: "test_code",
     plan_code: "test_plan",
-    platform: "facebook",
+    platform: "AND",
     campaign_type: "test_type",
     app_code: "test_app",
     target_code: "test_taget",
@@ -217,6 +217,55 @@ const CreateFakeCampaignModal = forwardRef<CreateFakeCampaignModalRef, CreateFak
         metrics
       };
     });
+  };
+
+  const handleChangeMetricsDate = (index: number, value: string) => {
+    try {
+      // Validate date format (YYYY-MM-DD)
+      const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
+      if (!dateRegex.test(value)) {
+        toast.error('Invalid date format. Please use YYYY-MM-DD');
+        return;
+      }
+
+      // Parse the date to validate it's a real date
+      const date = new Date(value);
+      if (isNaN(date.getTime())) {
+        toast.error('Invalid date. Please enter a valid date');
+        return;
+      }
+
+      // Check if date is in the future
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      if (date > today) {
+        toast.error('Cannot set metrics date in the future');
+        return;
+      }
+
+      // Format date to YYYY-MM-DD
+      const formattedDate = date.toISOString().split('T')[0];
+
+      // Update metrics with new date
+      setFormData(prev => {
+        const metrics = prev.metrics ? [...prev.metrics] : [];
+        if (!metrics[index]) {
+          metrics[index] = { ...defaultMetrics };
+        }
+
+        metrics[index] = {
+          ...metrics[index],
+          date: formattedDate
+        };
+
+        return {
+          ...prev,
+          metrics
+        };
+      });
+    } catch (error) {
+      toast.error('Failed to set metrics date');
+    }
   };
 
   const addMetrics = () => {
@@ -353,9 +402,8 @@ const CreateFakeCampaignModal = forwardRef<CreateFakeCampaignModalRef, CreateFak
                   <SelectValue placeholder="Select platform" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="facebook">Facebook</SelectItem>
-                  <SelectItem value="google">Google</SelectItem>
-                  <SelectItem value="tiktok">TikTok</SelectItem>
+                  <SelectItem value="AND">Android</SelectItem>
+                  <SelectItem value="ios">IOS</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -466,8 +514,10 @@ const CreateFakeCampaignModal = forwardRef<CreateFakeCampaignModalRef, CreateFak
                       id={`metrics_date-${index}`}
                       type="date"
                       value={metric.date || ""}
-                      onChange={(e) => handleMetricsChange(index, "date", e.target.value)}
+                      onChange={(e) => handleChangeMetricsDate(index, e.target.value)}
                       placeholder="Metrics Date"
+                      max={new Date().toISOString().split('T')[0]}
+                      className="w-full"
                     />
                   </div>
                   <div className="space-y-2">
