@@ -262,6 +262,17 @@ export default function CreateEditRuleModal({
     }
     if (formData.conditions.length === 0) {
       errors.form = "At least one condition is required.";
+    } else {
+		for (let i = 0; i < formData.conditions.length; i++) {
+			const condition = formData.conditions[i];
+			const metric = condition.metric;
+			const aggregation = condition.aggregation;
+			if (["cpc", "cpi", "cpm", "ctr"].includes(metric)) {
+				if (aggregation ===  "sum") {
+					errors.aggregation = (errors.aggregation ? errors.aggregation + " " : "") + "Only use avg for " + metric;
+				}
+			}
+		}
     }
     if (formData.actions.length === 0) {
       errors.form = (errors.form ? errors.form + " " : "") + "At least one action is required.";
@@ -525,7 +536,7 @@ export default function CreateEditRuleModal({
                   </SelectTrigger>
                   <SelectContent>
                     {CreateRuleConst.executeType.map(type => (
-                      <SelectItem key={type.value} value={type.value}>
+                      <SelectItem key={type.value} value={type.value} disabled={type.value !== 'APPROVAL' && type.value !== 'ALERT_ONLY'}>
                         {type.label}
                       </SelectItem>
                     ))}
