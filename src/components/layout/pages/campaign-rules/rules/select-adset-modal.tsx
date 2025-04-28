@@ -68,7 +68,6 @@ export default function SelectAdsetModal({
     const initialFilters = {
         search_name: "",
         platform: "",
-        campaign_type: "",
         country_code: "",
         is_active: null as boolean | null,
         has_cbo: null as boolean | null
@@ -77,12 +76,10 @@ export default function SelectAdsetModal({
     const [filters, setFilters] = useState<{
         search_name: string;
         platform: string;
-        campaign_type: string;
         country_code: string;
         is_active: boolean | null;
         has_cbo: boolean | null;
     }>(initialFilters);
-    const [searchValue, setSearchValue] = useState("");
 
     const fetchAdsets = useCallback(async () => {
         if (!isOpen) return;
@@ -177,7 +174,6 @@ export default function SelectAdsetModal({
         setExistingRuleAdsets([]);
         setCurrentPage(1);
         setFilters(initialFilters);
-        setSearchValue("");
         onClose();
     };
 
@@ -228,15 +224,8 @@ export default function SelectAdsetModal({
                                         <label className="text-sm font-medium">Search</label>
                                         <Input
                                             placeholder="Search adsets..."
-                                            value={searchValue}
-                                            onChange={(e) => setSearchValue(e.target.value)}
-                                            onKeyDown={(e) => {
-                                                if (e.key === 'Enter') {
-                                                    setFilters(prev => ({ ...prev, search_name: searchValue }));
-                                                    if (currentPage !== 1) setCurrentPage(1);
-                                                    fetchAdsets();
-                                                }
-                                            }}
+                                            value={filters.search_name}
+                                            onChange={(e) => setFilters(prev => ({ ...prev, search_name: e.target.value }))}
                                         />
                                     </div>
                                 </div>
@@ -250,50 +239,30 @@ export default function SelectAdsetModal({
                                 >
                                     <div className="relative">
                                         <ComboboxInput
-                                            className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-                                            placeholder="Select platform"
+                                            as={Input}
+                                            className="w-full"
+                                            placeholder="Select or type a platform"
+                                            value={filters.platform}
+                                            onChange={(e) => {
+                                                // Allow custom input
+                                                const value = e.target.value;
+                                                setFilters(prev => ({ ...prev, platform: value }));
+                                            }}
                                         />
-                                        <ComboboxButton className="absolute inset-y-0 right-0 flex items-center pr-2">
-                                            <svg className="h-5 w-5 text-gray-400" viewBox="0 0 20 20" fill="none" stroke="currentColor">
-                                                <path d="M7 7l3-3 3 3m0 6l-3 3-3-3" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                                            </svg>
-                                        </ComboboxButton>
-                                        <ComboboxOptions className="absolute z-10 mt-1 max-h-60 w-full overflow-auto rounded-md bg-white py-1 text-base shadow-lg ring-1 ring-black ring-opacity-5 focus:outline-none sm:text-sm">
-                                            <ComboboxOption value="">All Platforms</ComboboxOption>
-                                            {SelectCampaignConst.platforms.map((platform) => (
-                                                <ComboboxOption key={platform} value={platform}>
-                                                    {platform}
-                                                </ComboboxOption>
-                                            ))}
-                                        </ComboboxOptions>
-                                    </div>
-                                </Combobox>
-                            </div>
-
-                            <div className="space-y-2">
-                                <label className="text-sm font-medium">Campaign Type</label>
-                                <Combobox
-                                    value={filters.campaign_type}
-                                    onChange={(value) => setFilters(prev => ({ ...prev, campaign_type: value ? value : "" }))}
-                                >
-                                    <div className="relative">
-                                        <ComboboxInput
-                                            className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-                                            placeholder="Select campaign type"
-                                        />
-                                        <ComboboxButton className="absolute inset-y-0 right-0 flex items-center pr-2">
-                                            <svg className="h-5 w-5 text-gray-400" viewBox="0 0 20 20" fill="none" stroke="currentColor">
-                                                <path d="M7 7l3-3 3 3m0 6l-3 3-3-3" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                                            </svg>
-                                        </ComboboxButton>
-                                        <ComboboxOptions className="absolute z-10 mt-1 max-h-60 w-full overflow-auto rounded-md bg-white py-1 text-base shadow-lg ring-1 ring-black ring-opacity-5 focus:outline-none sm:text-sm">
-                                            <ComboboxOption value="">All Types</ComboboxOption>
-                                            {SelectCampaignConst.campaignType.map((type: string) => (
-                                                <ComboboxOption key={type} value={type}>
-                                                    {type}
-                                                </ComboboxOption>
-                                            ))}
-                                        </ComboboxOptions>
+                                        <ComboboxButton className="absolute inset-0 w-full h-full" />
+                                        {SelectCampaignConst.platforms.length > 0 && (
+                                            <ComboboxOptions className="absolute w-full bg-white border rounded-md mt-1 shadow-md z-10">
+                                                {SelectCampaignConst.platforms.map((platform) => (
+                                                    <ComboboxOption
+                                                        key={platform}
+                                                        value={platform}
+                                                        className="px-4 py-2 cursor-pointer hover:bg-gray-100"
+                                                    >
+                                                        {platform}
+                                                    </ComboboxOption>
+                                                ))}
+                                            </ComboboxOptions>
+                                        )}
                                     </div>
                                 </Combobox>
                             </div>
@@ -306,150 +275,177 @@ export default function SelectAdsetModal({
                                 >
                                     <div className="relative">
                                         <ComboboxInput
-                                            className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-                                            placeholder="Select country"
+                                            as={Input}
+                                            className="w-full"
+                                            placeholder="Select or type a country"
+                                            value={filters.country_code}
+                                            onChange={(e) => {
+                                                // Allow custom input
+                                                const value = e.target.value;
+                                                setFilters(prev => ({ ...prev, country_code: value }));
+                                            }}
                                         />
-                                        <ComboboxButton className="absolute inset-y-0 right-0 flex items-center pr-2">
-                                            <svg className="h-5 w-5 text-gray-400" viewBox="0 0 20 20" fill="none" stroke="currentColor">
-                                                <path d="M7 7l3-3 3 3m0 6l-3 3-3-3" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                                            </svg>
-                                        </ComboboxButton>
-                                        <ComboboxOptions className="absolute z-10 mt-1 max-h-60 w-full overflow-auto rounded-md bg-white py-1 text-base shadow-lg ring-1 ring-black ring-opacity-5 focus:outline-none sm:text-sm">
-                                            <ComboboxOption value="">All Countries</ComboboxOption>
-                                            {SelectCampaignConst.countries.map((countryCode: string) => (
-                                                <ComboboxOption key={countryCode} value={countryCode}>
-                                                    {countryCode.toUpperCase()}
-                                                </ComboboxOption>
-                                            ))}
-                                        </ComboboxOptions>
+                                        <ComboboxButton className="absolute inset-0 w-full h-full" />
+                                        {SelectCampaignConst.countries.length > 0 && (
+                                            <ComboboxOptions className="absolute w-full bg-white border rounded-md mt-1 shadow-md z-10">
+                                                {SelectCampaignConst.countries.map((country) => (
+                                                    <ComboboxOption
+                                                        key={country}
+                                                        value={country}
+                                                        className="px-4 py-2 cursor-pointer hover:bg-gray-100"
+                                                    >
+                                                        {country}
+                                                    </ComboboxOption>
+                                                ))}
+                                            </ComboboxOptions>
+                                        )}
                                     </div>
                                 </Combobox>
                             </div>
 
-                            <div className="space-y-2">
-                                <label className="text-sm font-medium">Status</label>
-                                <Select
-                                    value={filters.is_active === null ? "*" : filters.is_active.toString()}
-                                    onValueChange={(value) => setFilters(prev => ({ ...prev, is_active: value === "*" ? null : value === "true" }))}
-                                >
-                                    <SelectTrigger>
-                                        <SelectValue placeholder="Select status" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="*">All Status</SelectItem>
-                                        <SelectItem value="true">Active</SelectItem>
-                                        <SelectItem value="false">Inactive</SelectItem>
-                                    </SelectContent>
-                                </Select>
+                            <div className="space-y-4">
+                                <label className="text-sm font-medium">Is Active</label>
+                                <div className="flex items-center space-x-2">
+                                    <Select
+                                        value={filters.is_active === null ? "*" : filters.is_active.toString()}
+                                        onValueChange={(value) => setFilters(prev => ({ ...prev, is_active: value === "*" ? null : value === "true" }))}
+                                    >
+                                        <SelectTrigger className="w-[180px]">
+                                            <SelectValue placeholder="Is Active" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="*">All</SelectItem>
+                                            <SelectItem value="true">True</SelectItem>
+                                            <SelectItem value="false">False</SelectItem>
+                                        </SelectContent>
+                                    </Select>
+                                </div>
+                                <div className="space-y-4">
+                                    <label className="text-sm font-medium">Has Campaign Budget</label>
+                                    <Select
+                                        value={filters.has_cbo === null ? "*" : filters.has_cbo.toString()}
+                                        onValueChange={(value) => setFilters(prev => ({ ...prev, has_cbo: value === "*" ? null : value === "true" }))}
+                                    >
+                                        <SelectTrigger className="w-[180px]">
+                                            <SelectValue placeholder="Has Campaign Budget" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="*">All</SelectItem>
+                                            <SelectItem value="true">True</SelectItem>
+                                            <SelectItem value="false">False</SelectItem>
+                                        </SelectContent>
+                                    </Select>
+                                </div>
                             </div>
 
-                            <div className="space-y-2">
-                                <label className="text-sm font-medium">CBO</label>
-                                <Select
-                                    value={filters.has_cbo === null ? "*" : filters.has_cbo.toString()}
-                                    onValueChange={(value) => setFilters(prev => ({ ...prev, has_cbo: value === "*" ? null : value === "true" }))}
-                                >
-                                    <SelectTrigger>
-                                        <SelectValue placeholder="Select CBO status" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="*">All</SelectItem>
-                                        <SelectItem value="true">Has CBO</SelectItem>
-                                        <SelectItem value="false">No CBO</SelectItem>
-                                    </SelectContent>
-                                </Select>
+                            <div className="space-y-4">
+                                <div className="flex items-center gap-9">
+                                    <Button
+                                        variant="outline"
+                                        onClick={() => {
+                                            setFilters(initialFilters);
+                                            if (currentPage !== 1) setCurrentPage(1);
+                                            fetchAdsets();
+                                        }}
+                                    >
+                                        Clear
+                                    </Button>
+                                    <Button
+                                        onClick={() => {
+                                            if (currentPage !== 1) setCurrentPage(1);
+                                            fetchAdsets();
+                                        }}
+                                    >
+                                        Search
+                                    </Button>
+                                </div>
                             </div>
                         </div>
 
-                        <div className="flex-1 overflow-y-auto">
-                            <div className="p-8">
-                                <div className="rounded-md border">
-                                    <Table>
-                                        <TableHeader>
+                        <div className="flex-1 overflow-hidden flex flex-col">
+                            <div className="px-8 py-6 flex-1 overflow-y-auto">
+                                <Table>
+                                    <TableHeader>
+                                        <TableRow>
+                                            <TableHead>Ad Set ID</TableHead>
+                                            <TableHead>Ad Set Name</TableHead>
+                                            <TableHead>Status</TableHead>
+                                            <TableHead>Campaign ID</TableHead>
+                                            <TableHead>Created Time</TableHead>
+                                            <TableHead>
+                                                <div className="flex items-center gap-2">
+                                                    <Checkbox
+                                                        checked={data.items.length > 0 && data.items.every(a => selectedAdsets.some(sa => sa.id === a.id))}
+                                                        onCheckedChange={() => handleSelectAllPage()}
+                                                    />
+                                                    <span>Select All</span>
+                                                </div>
+                                            </TableHead>
+                                        </TableRow>
+                                    </TableHeader>
+                                    <TableBody>
+                                        {isLoading ? (
                                             <TableRow>
-                                                <TableHead>Name</TableHead>
-                                                <TableHead>Status</TableHead>
-                                                <TableHead>Daily Budget</TableHead>
-                                                <TableHead>Lifetime Budget</TableHead>
-                                                <TableHead>Budget Remaining</TableHead>
-                                                <TableHead>Optimization Goal</TableHead>
-                                                <TableHead>
-                                                    <div className="flex items-center gap-2">
-                                                        <Checkbox
-                                                            checked={data.items.length > 0 && data.items.every(a => selectedAdsets.some(sa => sa.id === a.id))}
-                                                            onCheckedChange={handleSelectAllPage}
-                                                        />
-                                                        <span>Select All</span>
-                                                    </div>
-                                                </TableHead>
+                                                <TableCell colSpan={6} className="text-center py-4">Loading...</TableCell>
                                             </TableRow>
-                                        </TableHeader>
-                                        <TableBody>
-                                            {isLoading ? (
-                                                <TableRow>
-                                                    <TableCell colSpan={7} className="text-center py-4">
-                                                        Loading...
+                                        ) : data.items.length === 0 ? (
+                                            <TableRow>
+                                                <TableCell colSpan={6} className="text-center py-4">No ad sets found</TableCell>
+                                            </TableRow>
+                                        ) : (
+                                            data.items.map((adSet) => (
+                                                <TableRow key={adSet.id}>
+                                                    <TableCell>{adSet.id}</TableCell>
+                                                    <TableCell>{adSet.name}</TableCell>
+                                                    <TableCell>{adSet.effective_status}</TableCell>
+                                                    <TableCell>{adSet.campaign_id}</TableCell>
+                                                    <TableCell>{adSet.created_time}</TableCell>
+                                                    <TableCell>
+                                                        <Checkbox
+                                                            checked={selectedAdsets.some((a) => a.id === adSet.id)}
+                                                            onCheckedChange={() => handleToggleSelection(adSet)}
+                                                        />
                                                     </TableCell>
                                                 </TableRow>
-                                            ) : data.items.length === 0 ? (
-                                                <TableRow>
-                                                    <TableCell colSpan={7} className="text-center py-4">
-                                                        No adsets found
-                                                    </TableCell>
-                                                </TableRow>
-                                            ) : (
-                                                data.items.map((adset) => (
-                                                    <TableRow key={adset.id}>
-                                                        <TableCell>
-                                                            <Checkbox
-                                                                checked={selectedAdsets.some(sa => sa.id === adset.id)}
-                                                                onCheckedChange={() => handleToggleSelection(adset)}
-                                                            />
-                                                        </TableCell>
-                                                        <TableCell>{adset.name}</TableCell>
-                                                        <TableCell>{adset.effective_status}</TableCell>
-                                                        <TableCell>{adset.daily_budget}</TableCell>
-                                                        <TableCell>{adset.lifetime_budget}</TableCell>
-                                                        <TableCell>{adset.budget_remaining}</TableCell>
-                                                        <TableCell>{adset.optimization_goal}</TableCell>
-                                                    </TableRow>
-                                                ))
-                                            )}
-                                        </TableBody>
-                                    </Table>
-                                </div>
+                                            ))
+                                        )}
+                                    </TableBody>
+                                </Table>
+                            </div>
 
-                                {data.metadata.pages > 1 && (
-                                    <div className="mt-4">
-                                        <Pagination>
-                                            <PaginationContent>
+                            {data.metadata.pages > 1 && (
+                                <div className="px-8 py-4 border-t flex justify-center bg-card">
+                                    <Pagination>
+                                        <PaginationContent>
+                                            {currentPage > 1 && (
                                                 <PaginationItem>
                                                     <PaginationPrevious
-                                                        onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
-                                                        className={!data.metadata.has_prev ? "pointer-events-none opacity-50" : ""}
+                                                        onClick={() => setCurrentPage(prev => prev - 1)}
                                                     />
                                                 </PaginationItem>
-                                                {Array.from({ length: data.metadata.pages }, (_, i) => i + 1).map((page) => (
+                                            )}
+                                            {Array.from({ length: data.metadata.pages }, (_, i) => i + 1)
+                                                .map((page) => (
                                                     <PaginationItem key={page}>
                                                         <PaginationLink
-                                                            onClick={() => setCurrentPage(page)}
                                                             isActive={currentPage === page}
+                                                            onClick={() => setCurrentPage(page)}
                                                         >
                                                             {page}
                                                         </PaginationLink>
                                                     </PaginationItem>
                                                 ))}
+                                            {currentPage < data.metadata.pages && (
                                                 <PaginationItem>
                                                     <PaginationNext
-                                                        onClick={() => setCurrentPage(prev => Math.min(data.metadata.pages, prev + 1))}
-                                                        className={!data.metadata.has_next ? "pointer-events-none opacity-50" : ""}
+                                                        onClick={() => setCurrentPage(prev => prev + 1)}
                                                     />
                                                 </PaginationItem>
-                                            </PaginationContent>
-                                        </Pagination>
-                                    </div>
-                                )}
-                            </div>
+                                            )}
+                                        </PaginationContent>
+                                    </Pagination>
+                                </div>
+                            )}
                         </div>
                     </div>
                 </div>
