@@ -77,43 +77,55 @@ export default function CreateEditRuleModal({
   const [formData, setFormData] = useState<RuleCreateInput>(defaultValues);
   const [typeScheduleGrid, setTypeScheduleGrid] = useState(typeSchedule[0].value);;
   const [validationErrors, setValidationErrors] = useState<Record<string, string>>({});
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (initialData && (mode === 'edit' || mode === 'clone')) {
-      const initialFormData: RuleCreateInput = {
-        name: mode === 'clone' ? `${initialData.name} (Clone)` : initialData.name,
-        description: initialData.description ?? "",
-        conditions: initialData.conditions.map(c => ({
-          metric: c.metric,
-          operator: c.operator,
-          value: c.value,
-          window_days: c.window_days,
-          aggregation: c.aggregation,
-        })),
-        actions: initialData.actions.map(a => ({
-          type: a.type,
-          value: a.value,
-          params: a.params,
-          action_frequency: a.action_frequency,
-        })),
-        target: initialData.target,
-        enabled: mode === 'clone' ? false : initialData.enabled,
-        frequency: initialData.frequency,
-        execution_type: initialData.execution_type,
-        schedule_config: initialData.schedule_config,
-        filter_mode: initialData.filter_mode,
-        filter_config: initialData.filter_config,
-        filter_include: initialData.filter_include,
-        filter_exclude: initialData.filter_exclude,
-      };
-      setFormData(initialFormData);
-      setTypeScheduleGrid(initialData.schedule_config ? 'CUSTOM' : 'DEFAULT');
-    } else {
-      setFormData(defaultValues);
-      setTypeScheduleGrid('DEFAULT');
+    if (isOpen) {
+      if (initialData && (mode === 'edit' || mode === 'clone')) {
+        const initialFormData: RuleCreateInput = {
+          name: mode === 'clone' ? `${initialData.name} (Clone)` : initialData.name,
+          description: initialData.description ?? "",
+          conditions: initialData.conditions.map(c => ({
+            metric: c.metric,
+            operator: c.operator,
+            value: c.value,
+            window_days: c.window_days,
+            aggregation: c.aggregation,
+          })),
+          actions: initialData.actions.map(a => ({
+            type: a.type,
+            value: a.value,
+            params: a.params,
+            action_frequency: a.action_frequency,
+          })),
+          target: initialData.target,
+          enabled: mode === 'clone' ? false : initialData.enabled,
+          frequency: initialData.frequency,
+          execution_type: initialData.execution_type,
+          schedule_config: initialData.schedule_config,
+          filter_mode: initialData.filter_mode,
+          filter_config: initialData.filter_config,
+          filter_include: initialData.filter_include,
+          filter_exclude: initialData.filter_exclude,
+        };
+        setFormData(initialFormData);
+        setTypeScheduleGrid(initialData.schedule_config ? 'CUSTOM' : 'DEFAULT');
+      } else {
+        setFormData(defaultValues);
+        setTypeScheduleGrid('DEFAULT');
+      }
+      setValidationErrors({});
+      setError(null);
     }
+  }, [isOpen, initialData, mode, defaultValues]);
+
+  const handleClose = () => {
+    setFormData(defaultValues);
+    setTypeScheduleGrid('DEFAULT');
     setValidationErrors({});
-  }, [mode]);
+    setError(null);
+    onClose();
+  };
 
   const handleAddCondition = useCallback(() => {
     setFormData(prev => ({
@@ -222,7 +234,6 @@ export default function CreateEditRuleModal({
   }, [formData.actions]);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const { createRule, updateRule } = useApiRule();
 
   const handleCheckedChange = useCallback((day: string, hour: number, checked: boolean) => {
@@ -263,16 +274,16 @@ export default function CreateEditRuleModal({
     if (formData.conditions.length === 0) {
       errors.form = "At least one condition is required.";
     } else {
-		for (let i = 0; i < formData.conditions.length; i++) {
-			const condition = formData.conditions[i];
-			const metric = condition.metric;
-			const aggregation = condition.aggregation;
-			if (["cpc", "cpi", "cpm", "ctr"].includes(metric)) {
-				if (aggregation ===  "sum") {
-					errors.aggregation = (errors.aggregation ? errors.aggregation + " " : "") + "Only use avg for " + metric;
-				}
-			}
-		}
+      for (let i = 0; i < formData.conditions.length; i++) {
+        const condition = formData.conditions[i];
+        const metric = condition.metric;
+        const aggregation = condition.aggregation;
+        if (["cpc", "cpi", "cpm", "ctr"].includes(metric)) {
+          if (aggregation === "sum") {
+            errors.aggregation = (errors.aggregation ? errors.aggregation + " " : "") + "Only use avg for " + metric;
+          }
+        }
+      }
     }
     if (formData.actions.length === 0) {
       errors.form = (errors.form ? errors.form + " " : "") + "At least one action is required.";
@@ -410,7 +421,7 @@ export default function CreateEditRuleModal({
   // The ScheduleGridMemo has been moved to the ScheduleGridSection component
 
   return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
+    <Dialog open={isOpen} onOpenChange={handleClose}>
       <DialogContent
         className="w-full max-w-[1400px] sm:max-w-[1400px] max-h-[90vh] overflow-y-auto bg-white dark:bg-gray-950"
         style={{ margin: 'auto' }}
@@ -728,7 +739,7 @@ export default function CreateEditRuleModal({
         )}
 
         <div className="flex justify-end gap-2 mt-8 pt-4 border-t">
-          <Button variant="outline" onClick={onClose}>Cancel</Button>
+          <Button variant="outline" onClick={handleClose}>Cancel</Button>
           <Button
             onClick={handleSubmit}
             className="bg-blue-600 hover:bg-blue-700 text-white"
