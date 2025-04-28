@@ -80,12 +80,13 @@ export const useApiRule = () => {
     page_size?: number;
     sort_by?: string;
     sort_order?: string;
-    search_name?: string;
-    platform?: string;
-    campaign_type?: string;
-    country_code?: string;
-    is_active: boolean | null;
-    has_cbo: boolean | null;
+    search_name?: string | null;
+    platform?: string | null;
+    campaign_type?: string | null;
+    country?: string | null;
+    is_active?: boolean | null;
+    has_cbo?: boolean | null;
+    status?: boolean | null | undefined;
   }): Promise<PaginatedResponse<Campaign | AdSet | Ad>> => {
     if (!(type_target in getUriMapping)) {
       throw new Error('Invalid target type');

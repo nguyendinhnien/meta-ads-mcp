@@ -68,15 +68,15 @@ export default function SelectCampaignModal({
   const initialFilters = {
     search_name: "",
     platform: "",
-    country_code: "",
+    country: "",
     is_active: null as boolean | null,
-    has_cbo: null as boolean | null
+    has_cbo: null as boolean | null,
   };
 
   const [filters, setFilters] = useState<{
     search_name: string;
     platform: string;
-    country_code: string;
+    country: string;
     is_active: boolean | null;
     has_cbo: boolean | null;
   }>(initialFilters);
@@ -306,7 +306,7 @@ export default function SelectCampaignModal({
               <div className="space-y-2">
                 <label className="text-sm font-medium">Country</label>
                 <Combobox
-                  value={filters.country_code}
+                  value={filters.country}
                   onChange={(value) => setFilters(prev => ({ ...prev, country_code: value ? value : "" }))}
                 >
                   <div className="relative">
@@ -314,11 +314,11 @@ export default function SelectCampaignModal({
                       as={Input}
                       className="w-full"
                       placeholder="Select or type a country"
-                      value={filters.country_code}
+                      value={filters.country}
                       onChange={(e) => {
                         // Allow custom input
                         const value = e.target.value;
-                        setFilters(prev => ({ ...prev, country_code: value }));
+                        setFilters(prev => ({ ...prev, country: value }));
                       }}
                     />
                     <ComboboxButton className="absolute inset-0 w-full h-full" />

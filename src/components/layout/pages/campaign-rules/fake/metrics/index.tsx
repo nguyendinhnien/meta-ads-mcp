@@ -40,9 +40,7 @@ export default function FakeMetricsSection() {
         try {
             const response = await getTargets(targetType, {
                 page,
-                page_size: ITEMS_PER_PAGE,
-                is_active: true,
-                has_cbo: true
+                page_size: ITEMS_PER_PAGE
             });
             setItems(response.items as (Campaign | AdSet)[]);
             setTotalPages(response.metadata.pages);

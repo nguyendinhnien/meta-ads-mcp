@@ -67,18 +67,12 @@ export default function SelectAdModal({
 
     const initialFilters = {
         search_name: "",
-        platform: "",
-        country_code: "",
-        is_active: null as boolean | null,
-        has_cbo: null as boolean | null
+        status: null as boolean | null
     };
 
     const [filters, setFilters] = useState<{
         search_name: string;
-        platform: string;
-        country_code: string;
-        is_active: boolean | null;
-        has_cbo: boolean | null;
+        status: boolean | null;
     }>(initialFilters);
 
     const fetchAds = useCallback(async () => {
@@ -231,139 +225,17 @@ export default function SelectAdModal({
                                 </div>
                             </div>
 
-                            <div className="space-y-2">
-                                <label className="text-sm font-medium">Platform</label>
-                                <Combobox
-                                    value={filters.platform}
-                                    onChange={(value) => setFilters(prev => ({ ...prev, platform: value ? value : "" }))}
-                                >
-                                    <div className="relative">
-                                        <ComboboxInput
-                                            as={Input}
-                                            className="w-full"
-                                            placeholder="Select or type a platform"
-                                            value={filters.platform}
-                                            onChange={(e) => {
-                                                // Allow custom input
-                                                const value = e.target.value;
-                                                setFilters(prev => ({ ...prev, platform: value }));
-                                            }}
-                                        />
-                                        <ComboboxButton className="absolute inset-0 w-full h-full" />
-                                        {SelectCampaignConst.platforms.length > 0 && (
-                                            <ComboboxOptions className="absolute w-full bg-white border rounded-md mt-1 shadow-md z-10">
-                                                {SelectCampaignConst.platforms.map((platform) => (
-                                                    <ComboboxOption
-                                                        key={platform}
-                                                        value={platform}
-                                                        className="px-4 py-2 cursor-pointer hover:bg-gray-100"
-                                                    >
-                                                        {platform}
-                                                    </ComboboxOption>
-                                                ))}
-                                            </ComboboxOptions>
-                                        )}
-                                    </div>
-                                </Combobox>
-                            </div>
 
-                            {/* <div className="space-y-2">
-                                <label className="text-sm font-medium">Campaign Type</label>
-                                <Combobox
-                                    value={filters.campaign_type}
-                                    onChange={(value) => setFilters(prev => ({ ...prev, campaign_type: value ? value : "" }))}
-                                >
-                                    <div className="relative">
-                                        <ComboboxInput
-                                            as={Input}
-                                            className="w-full"
-                                            placeholder="Select or type a campaign type"
-                                            value={filters.campaign_type}
-                                            onChange={(e) => {
-                                                // Allow custom input
-                                                const value = e.target.value;
-                                                setFilters(prev => ({ ...prev, campaign_type: value }));
-                                            }}
-                                        />
-                                        <ComboboxButton className="absolute inset-0 w-full h-full" />
-                                        {SelectCampaignConst.campaignType.length > 0 && (
-                                            <ComboboxOptions className="absolute w-full bg-white border rounded-md mt-1 shadow-md z-10">
-                                                {SelectCampaignConst.campaignType.map((type) => (
-                                                    <ComboboxOption
-                                                        key={type}
-                                                        value={type}
-                                                        className="px-4 py-2 cursor-pointer hover:bg-gray-100"
-                                                    >
-                                                        {type}
-                                                    </ComboboxOption>
-                                                ))}
-                                            </ComboboxOptions>
-                                        )}
-                                    </div>
-                                </Combobox>
-                            </div> */}
-
-                            <div className="space-y-2">
-                                <label className="text-sm font-medium">Country</label>
-                                <Combobox
-                                    value={filters.country_code}
-                                    onChange={(value) => setFilters(prev => ({ ...prev, country_code: value ? value : "" }))}
-                                >
-                                    <div className="relative">
-                                        <ComboboxInput
-                                            as={Input}
-                                            className="w-full"
-                                            placeholder="Select or type a country"
-                                            value={filters.country_code}
-                                            onChange={(e) => {
-                                                // Allow custom input
-                                                const value = e.target.value;
-                                                setFilters(prev => ({ ...prev, country_code: value }));
-                                            }}
-                                        />
-                                        <ComboboxButton className="absolute inset-0 w-full h-full" />
-                                        {SelectCampaignConst.countries.length > 0 && (
-                                            <ComboboxOptions className="absolute w-full bg-white border rounded-md mt-1 shadow-md z-10">
-                                                {SelectCampaignConst.countries.map((country) => (
-                                                    <ComboboxOption
-                                                        key={country}
-                                                        value={country}
-                                                        className="px-4 py-2 cursor-pointer hover:bg-gray-100"
-                                                    >
-                                                        {country}
-                                                    </ComboboxOption>
-                                                ))}
-                                            </ComboboxOptions>
-                                        )}
-                                    </div>
-                                </Combobox>
-                            </div>
 
                             <div className="space-y-4">
-                                <label className="text-sm font-medium">Is Active</label>
+                                <label className="text-sm font-medium">Status</label>
                                 <div className="flex items-center space-x-2">
                                     <Select
-                                        value={filters.is_active === null ? "*" : filters.is_active.toString()}
-                                        onValueChange={(value) => setFilters(prev => ({ ...prev, is_active: value === "*" ? null : value === "true" }))}
+                                        value={filters.status === null ? "*" : filters.status.toString()}
+                                        onValueChange={(value) => setFilters(prev => ({ ...prev, status: value === "*" ? null : value === "true" }))}
                                     >
                                         <SelectTrigger className="w-[180px]">
-                                            <SelectValue placeholder="Is Active" />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            <SelectItem value="*">All</SelectItem>
-                                            <SelectItem value="true">True</SelectItem>
-                                            <SelectItem value="false">False</SelectItem>
-                                        </SelectContent>
-                                    </Select>
-                                </div>
-                                <div className="space-y-4">
-                                    <label className="text-sm font-medium">Has Campaign Budget</label>
-                                    <Select
-                                        value={filters.has_cbo === null ? "*" : filters.has_cbo.toString()}
-                                        onValueChange={(value) => setFilters(prev => ({ ...prev, has_cbo: value === "*" ? null : value === "true" }))}
-                                    >
-                                        <SelectTrigger className="w-[180px]">
-                                            <SelectValue placeholder="Has Campaign Budget" />
+                                            <SelectValue placeholder="Status" />
                                         </SelectTrigger>
                                         <SelectContent>
                                             <SelectItem value="*">All</SelectItem>
