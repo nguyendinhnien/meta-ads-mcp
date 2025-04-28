@@ -21,6 +21,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from "@/components/ui/select";
+import { calculateDerivedMetrics, generateRandomTargetMetrics } from "@/lib/rule-util";
 
 export interface CreateFakeAdsetModalRef {
     openModal: () => void;
@@ -41,27 +42,15 @@ export const CreateFakeAdsetModal = forwardRef<CreateFakeAdsetModalRef, CreateFa
         const buttonRef = useRef<HTMLButtonElement>(null);
 
         // Default metrics data
-        const defaultMetrics: TargetMetrics = {
-            cpc: 0,
-            cpm: 0,
-            ctr: 0,
-            cpi: 0,
-            spend: 0,
-            clicks: 0,
-            installs: 0,
-            impressions: 0,
-            reach: 0,
-            frequency: 0,
-            date: new Date().toISOString().split('T')[0]
-        };
+        const defaultMetrics: TargetMetrics = generateRandomTargetMetrics(new Date().toISOString().split('T')[0]);
 
         const [formData, setFormData] = useState<Partial<FakeAdset>>({
-            adset_name: "",
-            campaign_id: "",
+            name: "Test_adset",
+            campaign_id: "Test_campaign",
             status: "ACTIVE",
-            daily_budget: 0,
-            lifetime_budget: 0,
-            bid_amount: 0,
+            daily_budget: 100,
+            lifetime_budget: 10,
+            bid_amount: 1,
             billing_event: "IMPRESSIONS",
             optimization_goal: "REACH",
             targeting: {
@@ -111,12 +100,12 @@ export const CreateFakeAdsetModal = forwardRef<CreateFakeAdsetModalRef, CreateFa
                     }
                 } else {
                     setFormData({
-                        adset_name: "",
-                        campaign_id: "",
+                        name: "Test_adset",
+                        campaign_id: "Test_campaign",
                         status: "ACTIVE",
-                        daily_budget: 0,
-                        lifetime_budget: 0,
-                        bid_amount: 0,
+                        daily_budget: 100,
+                        lifetime_budget: 10,
+                        bid_amount: 1,
                         billing_event: "IMPRESSIONS",
                         optimization_goal: "REACH",
                         targeting: {
@@ -138,21 +127,6 @@ export const CreateFakeAdsetModal = forwardRef<CreateFakeAdsetModalRef, CreateFa
                 setIsOpen(true);
             }
         }));
-
-        // Helper function to calculate derived metrics
-        const calculateDerivedMetrics = (metric: TargetMetrics): Partial<TargetMetrics> => {
-            const spend = Number(metric.spend) || 0;
-            const clicks = Number(metric.clicks) || 0;
-            const impressions = Number(metric.impressions) || 0;
-            const installs = Number(metric.installs) || 0;
-
-            const cpc = clicks > 0 ? spend / clicks : 0;
-            const cpm = impressions > 0 ? (spend / impressions) * 1000 : 0;
-            const ctr = impressions > 0 ? (clicks / impressions) * 100 : 0; // Percentage
-            const cpi = installs > 0 ? spend / installs : 0;
-
-            return { cpc, cpm, ctr, cpi };
-        };
 
         const handleSubmit = async (e: React.FormEvent) => {
             e.preventDefault();
@@ -241,7 +215,7 @@ export const CreateFakeAdsetModal = forwardRef<CreateFakeAdsetModalRef, CreateFa
                     if (metricForCalc.impressions === null) metricForCalc.impressions = 0;
                     if (metricForCalc.installs === null) metricForCalc.installs = 0;
 
-                    const derived = calculateDerivedMetrics(metricForCalc as TargetMetrics); // Cast needed as we temporarily use 0
+                    const derived = calculateDerivedMetrics(metricForCalc as TargetMetrics);
                     Object.assign(updatedMetric, derived);
                 }
 
@@ -312,14 +286,8 @@ export const CreateFakeAdsetModal = forwardRef<CreateFakeAdsetModalRef, CreateFa
                 const daysToSubtract = metrics.length + 1;
                 newDate.setDate(today.getDate() - daysToSubtract);
 
-                // Calculate derived metrics for the new default entry
-                const calculatedDefaults = calculateDerivedMetrics(defaultMetrics);
-
-                const newMetrics = {
-                    ...defaultMetrics,
-                    ...calculatedDefaults, // Include calculated values
-                    date: newDate.toISOString().split('T')[0]
-                };
+                // Generate random metrics for the new entry
+                const newMetrics = generateRandomTargetMetrics(newDate.toISOString().split('T')[0]);
 
                 return {
                     ...prev,
@@ -366,11 +334,11 @@ export const CreateFakeAdsetModal = forwardRef<CreateFakeAdsetModalRef, CreateFa
                         <form onSubmit={handleSubmit} className="space-y-4">
                             <div className="grid grid-cols-2 gap-4">
                                 <div className="space-y-2">
-                                    <Label htmlFor="adset_name">Ad Set Name</Label>
+                                    <Label htmlFor="name">Ad Set Name</Label>
                                     <Input
-                                        id="adset_name"
-                                        name="adset_name"
-                                        value={formData.adset_name || ''}
+                                        id="name"
+                                        name="name"
+                                        value={formData.name || ''}
                                         onChange={handleChange}
                                         placeholder="Enter ad set name"
                                         required

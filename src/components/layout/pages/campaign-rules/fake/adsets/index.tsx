@@ -273,9 +273,9 @@ export default function FakeAdsetsSection() {
                         <TableRow>
                             <TableHead
                                 className="cursor-pointer"
-                                onClick={() => handleSort("adset_name")}
+                                onClick={() => handleSort("name")}
                             >
-                                Ad Set Name {sortConfig.sort_by === "adset_name" && (sortConfig.sort_order === "asc" ? "↑" : "↓")}
+                                Ad Set Name {sortConfig.sort_by === "name" && (sortConfig.sort_order === "asc" ? "↑" : "↓")}
                             </TableHead>
                             <TableHead
                                 className="cursor-pointer"
@@ -338,7 +338,7 @@ export default function FakeAdsetsSection() {
                         ) : (
                             data.items.map((adset) => (
                                 <TableRow key={adset.id}>
-                                    <TableCell>{adset.adset_name}</TableCell>
+                                    <TableCell>{adset.name}</TableCell>
                                     <TableCell>{adset.campaign_id}</TableCell>
                                     <TableCell>
                                         <span className={`px-2 py-1 rounded-full text-xs ${adset.status === 'ACTIVE' ? 'bg-green-100 text-green-800' :

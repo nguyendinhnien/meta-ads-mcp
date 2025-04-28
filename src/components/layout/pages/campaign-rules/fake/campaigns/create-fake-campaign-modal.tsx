@@ -22,6 +22,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { toast } from "sonner";
+import { calculateDerivedMetrics, generateRandomTargetMetrics } from "@/lib/rule-util";
 
 export interface CreateFakeCampaignModalRef {
   openModal: () => void;
@@ -64,19 +65,7 @@ const CreateFakeCampaignModal = forwardRef<CreateFakeCampaignModalRef, CreateFak
   }[mode];
 
   // Default metrics data
-  const defaultMetrics: TargetMetrics = {
-    cpc: 0, // Calculated
-    cpm: 0, // Calculated
-    ctr: 0, // Calculated
-    cpi: 0, // Calculated
-    spend: 0,
-    clicks: 0,
-    installs: 0,
-    impressions: 0,
-    reach: 0,
-    frequency: 0,
-    date: "2025-04-15"
-  };
+  const defaultMetrics: TargetMetrics = generateRandomTargetMetrics(new Date().toISOString().split('T')[0]);
 
   // Default values for a new fake campaign
   const defaultCampaign: Partial<FakeCampaign> = {
@@ -118,21 +107,6 @@ const CreateFakeCampaignModal = forwardRef<CreateFakeCampaignModalRef, CreateFak
     // For create mode, use the default campaign
     return defaultCampaign;
   });
-
-  // Helper function to calculate derived metrics
-  const calculateDerivedMetrics = (metric: TargetMetrics): Partial<TargetMetrics> => {
-    const spend = Number(metric.spend) || 0;
-    const clicks = Number(metric.clicks) || 0;
-    const impressions = Number(metric.impressions) || 0;
-    const installs = Number(metric.installs) || 0;
-
-    const cpc = clicks > 0 ? spend / clicks : 0;
-    const cpm = impressions > 0 ? (spend / impressions) * 1000 : 0;
-    const ctr = impressions > 0 ? (clicks / impressions) * 100 : 0; // Percentage
-    const cpi = installs > 0 ? spend / installs : 0;
-
-    return { cpc, cpm, ctr, cpi };
-  };
 
   // Update form data when initialData changes or when the modal is opened
   useEffect(() => {
@@ -276,14 +250,8 @@ const CreateFakeCampaignModal = forwardRef<CreateFakeCampaignModalRef, CreateFak
       const daysToSubtract = metrics.length + 1;
       newDate.setDate(today.getDate() - daysToSubtract);
 
-      // Calculate derived metrics for the new default entry
-      const calculatedDefaults = calculateDerivedMetrics(defaultMetrics);
-
-      const newMetrics = {
-        ...defaultMetrics,
-        ...calculatedDefaults, // Include calculated values
-        date: newDate.toISOString().split('T')[0]
-      };
+      // Generate random metrics for the new entry
+      const newMetrics = generateRandomTargetMetrics(newDate.toISOString().split('T')[0]);
 
       return {
         ...prev,

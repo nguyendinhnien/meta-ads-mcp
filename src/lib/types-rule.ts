@@ -318,7 +318,7 @@ export interface FakeCampaign {
 }
 
 export interface FakeAdset {
-  adset_name: string;
+  name: string;
   campaign_id: string;
   account_id: string | null;
   workspace_id: string | null;
