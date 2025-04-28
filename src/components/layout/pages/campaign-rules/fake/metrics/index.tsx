@@ -54,7 +54,7 @@ export default function FakeMetricsSection() {
         } finally {
             setIsLoading(false);
         }
-    }, []);
+    }, [getTargets]);
 
     // Use useCallback for handleSearch to prevent unnecessary re-renders
     const handleSearch = useCallback(async () => {
@@ -76,7 +76,7 @@ export default function FakeMetricsSection() {
         } finally {
             setIsLoading(false);
         }
-    }, []);
+    }, [fetchItems, getTargetById]);
 
     // Use a separate effect for initial load
     useEffect(() => {
@@ -87,12 +87,23 @@ export default function FakeMetricsSection() {
     }, [fetchItems]);
 
     const prevPageRef = useRef(currentPage);
+    const prevTargetTypeRef = useRef(targetType);
+
     useEffect(() => {
         if (!isFirstRender.current && prevPageRef.current !== currentPage) {
             prevPageRef.current = currentPage;
             fetchItems(currentPage);
         }
     }, [currentPage]);
+
+    // Add effect to handle targetType changes
+    useEffect(() => {
+        if (!isFirstRender.current && prevTargetTypeRef.current !== targetType) {
+            prevTargetTypeRef.current = targetType;
+            setCurrentPage(1); // Reset to first page when target type changes
+            fetchItems(1);
+        }
+    }, [targetType]);
 
     const handleFakeMetric = (item: Campaign | AdSet) => {
         // We need to cast to Campaign since the modal expects a Campaign
