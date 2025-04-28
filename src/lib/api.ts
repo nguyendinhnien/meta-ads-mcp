@@ -363,6 +363,51 @@ export async function getListQueueByIdApi({
     throw error;
   }
 }
+export async function getListQueueGroupApi({
+  workspaceCode,
+  adAccountId,
+  page,
+  search,
+  from,
+  to,
+  status,
+}: {
+  workspaceCode: string;
+  adAccountId?: string;
+  page?: number;
+  search?: string;
+  from?: string;
+  to?: string;
+  status?: string;
+}) {
+  const url = generateBaseApiUrl() + `/v1/queue/facebook/group/`;
+
+  const fields = {
+    workspace_code: workspaceCode,
+    ad_account_id: adAccountId,
+    page,
+    search,
+    from,
+    to,
+    status,
+  };
+  const query = qs.stringify(fields);
+
+  try {
+    const response = await axiosInstance.get(`${url}?${query}`, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("getListQueueGroupApi Error:", error);
+    throw error;
+  }
+}
 export async function getListAssetsApi({
   workspaceCode,
   adAccountId,
@@ -1418,6 +1463,37 @@ export async function getListCampaigns({
     return data;
   } catch (error) {
     console.error("getListCampaigns Error:", error);
+    throw error;
+  }
+}
+
+export async function doActionQueueGroupApi({
+  action,
+  groupCode,
+  workspaceCode,
+}: {
+  action: string;
+  groupCode: string;
+  workspaceCode: string;
+}) {
+  const url = generateBaseApiUrl() + "/v1/queue/facebook/group/";
+  const fields = {
+    action,
+    group_code: groupCode,
+    workspace_code: workspaceCode,
+  };
+
+  try {
+    const response = await axiosInstance.put(url, fields, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("updateAssetApi Error:", error);
     throw error;
   }
 }
