@@ -32,7 +32,7 @@ import { Separator } from "@/components/ui/separator";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn, formatCurrency, formatNameCampaign, joinNameCampaign } from "@/lib/utils";
 import { AppConfig, CountryConfig, GameConfig, PageConfig } from "@/lib/types";
-import { Check, ChevronsUpDown, SearchIcon, XIcon } from "lucide-react";
+import { Check, ChevronsUpDown, PlusCircleIcon, PlusIcon, SearchIcon, XIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -82,6 +82,7 @@ export const ButtonUpdateCampaignModal = forwardRef<ButtonUpdateCampaignModalRef
   const [gameSelected, setGameSelected] = useState<GameConfig | null>(dataConfig?.game ?? null);
 
   const [budgetsSelected, setBudgetsSelected] = useState<number[]>(dataConfig?.budgets ?? []);
+  const [dailyBudget, setDailyBudget] = useState<number>(0);
   const listBudgets = [5, 10, 25, 50, 100, 200, 300, 400, 500];
 
 
@@ -163,6 +164,23 @@ export const ButtonUpdateCampaignModal = forwardRef<ButtonUpdateCampaignModalRef
 
     }
   };
+  const handleAddBudget = () => {
+    if (dailyBudget == 0) {
+      return;
+    }
+    const tmp = [...budgetsSelected, dailyBudget].sort((a, b) => {
+      if (a < b) {
+        return -1;
+      }
+      if (a > b) {
+        return 1;
+      }
+      return 0;
+    }
+    );
+    setBudgetsSelected(tmp);
+    // setDailyBudget(0)
+  }
   const handleBudgetsSelect = (currentValue: string) => {
     const savedBudget = listBudgets.find(
       (budget: number) =>
@@ -430,8 +448,31 @@ export const ButtonUpdateCampaignModal = forwardRef<ButtonUpdateCampaignModalRef
             >
               Budgets
             </Label>
+            <div className="col-span-1 flex gap-2 items-center">
+              <div className="relative w-full">
+                <Input
+                  type="number"
+                  min={0}
+                  value={dailyBudget}
+                  onChange={(e) =>
+                    setDailyBudget(parseFloat(e.target.value))
+                  }
+                  className="pr-8"
+                  aria-label="Daily Budget"
+                />
+                <span className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none select-none">$</span>
+              </div>
+              <Button
+                disabled={dailyBudget === 0 || isNaN(dailyBudget)}
+                variant="ghost"
+                onClick={handleAddBudget}
+                aria-label="Add Budget"
+              >
+                <PlusCircleIcon />
+              </Button>
+            </div>
 
-            <Popover open={openBudgetsSelect} onOpenChange={setOpenBudgetsSelect}>
+            {false && <Popover open={openBudgetsSelect} onOpenChange={setOpenBudgetsSelect}>
               <PopoverTrigger asChild>
                 <Button variant="outline" role="combobox" className="col-span-3 w-full text-left">
                   <div className="flex w-full items-center gap-2 truncate">
@@ -473,7 +514,8 @@ export const ButtonUpdateCampaignModal = forwardRef<ButtonUpdateCampaignModalRef
                   </CommandList>
                 </Command>
               </PopoverContent>
-            </Popover>
+            </Popover>}
+
             <div className={cn("w-full col-start-2 col-span-3 flex max-h-[90px] min-h-[30px] flex-wrap gap-2 overflow-y-auto", budgetsSelected.length == 0 && "hidden")}>
               {budgetsSelected.length > 0 && (
                 <>
@@ -740,7 +782,7 @@ export const ButtonUpdateCampaignModal = forwardRef<ButtonUpdateCampaignModalRef
           {dataConfig?.temporaryName ? (
             <AlertDialog>
               <AlertDialogTrigger asChild>
-                <Button variant="outline" disabled={!validSave()}>Save changes</Button>
+                <Button variant="default" disabled={!validSave()}>Save changes</Button>
               </AlertDialogTrigger>
               <AlertDialogContent>
                 <AlertDialogHeader>

@@ -1251,7 +1251,7 @@ function MainComponent() {
                                           <div className="flex items-center justify-between">
                                             <div className="flex items-center">
                                               <Button size="sm" variant="ghost" onClick={() => handleShowEditGroupAd(i)}><EditIcon /></Button>
-                                              <span className="text-sm font-medium">New Ad Group #{i + 1} ({adGroup?.assets?.length ?? 0})</span>
+                                              <span className="text-sm font-medium">Ad Group #{i + 1} ({adGroup?.assets?.length ?? 0})</span>
                                             </div>
                                             <Button
                                               variant="ghost"
