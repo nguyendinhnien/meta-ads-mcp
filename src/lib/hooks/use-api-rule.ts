@@ -34,7 +34,7 @@ export const useApiRule = () => {
   };
 
   const updateRuleStatus = async (ruleId: string, enabled: boolean): Promise<RuleToggle> => {
-    const response = await axiosInstance.post(`${generateBaseOptimizerUrl()}/rules/${ruleId}`, { enabled });
+    const response = await axiosInstance.post(`${generateBaseOptimizerUrl()}/rules/${ruleId}/toggle`, { enabled });
     return response.data;
   };
 
