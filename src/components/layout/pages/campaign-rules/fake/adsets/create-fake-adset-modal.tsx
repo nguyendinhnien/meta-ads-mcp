@@ -42,7 +42,7 @@ export const CreateFakeAdsetModal = forwardRef<CreateFakeAdsetModalRef, CreateFa
         const buttonRef = useRef<HTMLButtonElement>(null);
 
         // Default metrics data
-        const defaultMetrics: TargetMetrics = generateRandomTargetMetrics(new Date().toISOString().split('T')[0]);
+        const defaultMetrics: TargetMetrics = generateRandomTargetMetrics();
 
         const [formData, setFormData] = useState<Partial<FakeAdset>>({
             name: "Test_adset",
@@ -287,7 +287,7 @@ export const CreateFakeAdsetModal = forwardRef<CreateFakeAdsetModalRef, CreateFa
                 newDate.setDate(today.getDate() - daysToSubtract);
 
                 // Generate random metrics for the new entry
-                const newMetrics = generateRandomTargetMetrics(newDate.toISOString().split('T')[0]);
+                const newMetrics = generateRandomTargetMetrics();
 
                 return {
                     ...prev,
