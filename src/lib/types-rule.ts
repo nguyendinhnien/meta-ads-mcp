@@ -8,7 +8,6 @@ export interface RuleCondition {
 
 export interface RuleAction {
   type: string;
-  value: number | string | null;
   params: IncreaseBudgetParams | DecreaseBudgetParams | Record<string, any> | null;
   action_frequency: number | null;
 }
@@ -363,6 +362,7 @@ export const fakeDashboardData = {
 
 // Define specific parameter interfaces for budget actions
 export interface IncreaseBudgetParams {
+  value: number | string | null;
   method: "percentage" | "value";
   cap?: number | string; // Use string temporarily if input type="number" causes issues with empty state
   max_change_percent?: number | string;
@@ -370,6 +370,7 @@ export interface IncreaseBudgetParams {
 }
 
 export interface DecreaseBudgetParams {
+  value: number | string | null;
   method: "percentage" | "value";
   floor?: number | string; // Use string temporarily if input type="number" causes issues with empty state
   min_change_percent?: number | string;

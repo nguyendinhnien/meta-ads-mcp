@@ -198,7 +198,8 @@ export default function ManageRules() {
   const formatAction = (rule: Rule): string => {
     return rule.actions.map((action: RuleAction) => {
       let valueText = "";
-      const value = action.value;
+      const value = action.params?.value;
+      console.log("action =", action);
       const params = action.params as (IncreaseBudgetParams | DecreaseBudgetParams | null);
 
       switch (action.type) {

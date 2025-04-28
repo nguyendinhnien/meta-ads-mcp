@@ -244,14 +244,14 @@ export default function QueueActions() {
                 approved: isApproved
             });
             console.log("handlePendingAction response", JSON.stringify(response));
-            
+
             // Show success toast after action is processed
             toast.success(
-                isApproved 
-                    ? "Actions have been approved successfully" 
+                isApproved
+                    ? "Actions have been approved successfully"
                     : "Actions have been rejected successfully"
             );
-            
+
             // Refetch data
             fetchActionPending();
             if (selected) {
@@ -449,7 +449,7 @@ export default function QueueActions() {
                                                                 <span className="capitalize font-medium">
                                                                     {action.type.replace(/_/g, ' ')}
                                                                 </span>
-                                                                <span className="capitalize font-medium"> {action.value}</span>
+                                                                <span className="capitalize font-medium"> {action.params?.value}</span>
                                                                 {action.params?.method && (
                                                                     <span className="font-medium">
                                                                         {''}{action.params.method === "percentage" ? `%` : ``}
