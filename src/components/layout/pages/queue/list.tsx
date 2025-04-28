@@ -205,7 +205,7 @@ export const ListQueue = () => {
       <div className="flex gap-4 rounded-xl p-4 pb-0">
         <div className="w-[180px] text-right">Created Time</div>
         <Separator orientation="vertical" />
-        <div className="w-8 text-right">Jobs</div>
+        <div className="w-14 text-center">Queues</div>
         <Separator orientation="vertical" />
         <div className="w-[110px] text-center">Status</div>
         <Separator orientation="vertical" />
@@ -221,7 +221,7 @@ export const ListQueue = () => {
               <div className="flex cursor-pointer flex-row items-center gap-4">
                 <div className="w-[180px] text-right">{formatDateTime(g.createdTime)}</div>
                 <Separator orientation="vertical" />
-                <div className="w-8 text-right">{g.totalJobs}</div>
+                <div className="w-14 text-center">{g.totalJobs}</div>
                 <Separator orientation="vertical" />
                 <div className="w-[110px] text-center">
                   <Badge className={cn(g.status == "done" ? "bg-blue-500" : "bg-red-500")}>
@@ -243,7 +243,7 @@ export const ListQueue = () => {
               </div>
             </CollapsibleTrigger>
             <CollapsibleContent className="px-6">
-              <div className="rounded-lg bg-white p-2">
+              <div className="rounded-lg bg-muted/90 p-2">
                 <Table>
                   <TableHeader>
                     <TableRow>
