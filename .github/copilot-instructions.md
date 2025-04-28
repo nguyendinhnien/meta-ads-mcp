@@ -1,7 +1,7 @@
 ### Tech Stack
 
 - Typescript
-- Nextjs14 with app router
+- Nextjs 14 with app router
 - MDX via `next/mdx` with remark and rehype plugins
 - TailwindCSS
 - SCSS

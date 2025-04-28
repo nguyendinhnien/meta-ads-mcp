@@ -42,6 +42,8 @@ import { ButtonClearDrafts } from "./clear-drafts";
 import { useKeys } from "@/providers/keys-provider";
 import { AssetConfig, DataConfigCreator } from "@/lib/types";
 import { useApiCampaign } from "@/lib/hooks/use-api-campaign";
+import { EditCampaign } from "./edit-campaign";
+import { EditAdset } from "./edit-adset";
 
 export const CampaignCreatorSection = () => {
   return (
@@ -69,6 +71,11 @@ function MainComponent() {
   const [isNewGroup, setIsNewGroup] = useState(false);
   const [selectAdset, setSelectAdset] = useState<any>(null);
   // const [savedAssets, saveSavedAsset] = useState<AssetConfig[]>([]);
+
+  // const [openEditCampaign, setOpenEditCampaign] = useState(false);
+  const [campaignIndex, setCampaignIndex] = useState<number>(-1);
+  const [adsetIndex, setAdsetIndex] = useState<number>(-1);
+
 
   const [openEditGroupAd, setOpenEditGroupAd] = useState(false);
   const [groupAd, setGroupAd] = useState<any>(null);
@@ -259,6 +266,52 @@ function MainComponent() {
       ...dataConfig,
       campaigns: newCampaigns
     }
+    setDataConfig(newData);
+
+    // save to local storage
+    setKeys((prev) => ({
+      ...prev,
+      creator: { ...newData }
+    }));
+  }
+  const handleOpenEditCampaign = (e: React.MouseEvent, index: number) => {
+    e.preventDefault();
+    e.stopPropagation();
+
+    setCampaignIndex(index);
+  }
+  const handleOpenEditAdset = (e: React.MouseEvent, index: number) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setAdsetIndex(index);
+  }
+  const handleUpdateCampaign = (data: any) => {
+    if (!dataConfig || !dataConfig.campaigns) return;
+    const newCampaigns = [...dataConfig.campaigns];
+    newCampaigns[campaignIndex].nameObj.note = data.customName;
+    newCampaigns[campaignIndex].name = joinNameCampaign(newCampaigns[campaignIndex].nameObj, 0);
+
+    const newData = {
+      ...dataConfig,
+      campaigns: newCampaigns
+    };
+    setDataConfig(newData);
+
+    // save to local storage
+    setKeys((prev) => ({
+      ...prev,
+      creator: { ...newData }
+    }));
+  }
+  const handleUpdateAdset = (data: any) => {
+    if (!dataConfig || !dataConfig.campaigns) return;
+    const newCampaigns = [...dataConfig.campaigns];
+    newCampaigns[viewCampaignId].adsets[adsetIndex].name = data.name;
+
+    const newData = {
+      ...dataConfig,
+      campaigns: newCampaigns
+    };
     setDataConfig(newData);
 
     // save to local storage
@@ -840,14 +893,25 @@ function MainComponent() {
                       <div className="text-xs color-grey-100 px-2 italic mb-2">{dataConfig?.temporaryName}</div>
 
                       {dataConfig?.campaigns?.map((camp, i) => (
-                        <div onClick={() => setViewCampaignId(i)} key={`campaign-bid-${i}`} className={cn("cursor-pointer px-2 py-1 mb-2 flex items-center justify-between", i == viewCampaignId ? "bg-secondary dark:bg-secondary/10 dark:rounded" : "light:bg-white")}>
-                          <div className="flex items-center gap-2">
+                        <div onClick={() => setViewCampaignId(i)} key={`campaign-bid-${i}`} className={cn("group cursor-pointer px-2 py-1 mb-2 flex items-center justify-between", i == viewCampaignId ? "bg-secondary dark:bg-secondary/10 dark:rounded" : "light:bg-white")}>
+                          <div className="flex items-center gap-2 truncate mr-2">
                             {/* <span className="text-sm" dangerouslySetInnerHTML={{ __html: styleName(camp.name) }}></span> */}
-                            <span className="text-sm">{camp.nameObj.note}</span>
                             <Badge variant="secondary">{camp.nameObj.country}</Badge>
+                            <span className="text-sm">{camp.nameObj.note}</span>
                             {camp.daily_budget > 0 && <Badge variant="secondary">{formatCurrency(camp.daily_budget, false)}</Badge>}
                           </div>
-                          <Switch checked={camp.status == "ACTIVE"} onClick={(e) => handleUpdateStatus(e, camp, i)} />
+                          <div className="flex items-center">
+                            <Button
+                              disabled={isLoadingCampaign}
+                              variant="ghost"
+                              size="sm"
+                              className="h-5 hidden group-hover:block"
+                              onClick={(e) => handleOpenEditCampaign(e, i)}
+                            >
+                              <Edit className="w-4 h-4" />
+                            </Button>
+                            <Switch checked={camp.status == "ACTIVE"} onClick={(e) => handleUpdateStatus(e, camp, i)} />
+                          </div>
                         </div>
                       ))}
                     </div>
@@ -1095,9 +1159,18 @@ function MainComponent() {
                                       {selectedCampaign.adsets.map((adset: any, i: number) => (
                                         <div key={`adset-${i}`} className="border light:bg-white rounded-lg p-3 mb-3">
                                           <div className="flex items-center justify-between mb-2">
-                                            <div className="flex items-center gap-2">
+                                            <div className="group flex items-center gap-2">
                                               <Switch checked={adset.status == "ACTIVE"} onCheckedChange={(checked) => handleAdsetStatusChange(i, checked)} />
-                                              <span className="text-sm font-medium">New Ad Set #{i + 1}</span>
+                                              <span className="text-sm font-medium">{adset.name}</span>
+                                              <Button
+                                                disabled={isLoadingCampaign}
+                                                variant="ghost"
+                                                size="sm"
+                                                className="h-5 hidden group-hover:block"
+                                                onClick={(e) => handleOpenEditAdset(e, i)}
+                                              >
+                                                <Edit className="w-4 h-4" />
+                                              </Button>
                                             </div>
 
                                           </div>
@@ -1358,6 +1431,22 @@ function MainComponent() {
           setOpenEditGroupAd={setOpenEditGroupAd}
           groupAd={groupAd}
           handleEditGroupAd={handleEditGroupAd}
+        />
+      )}
+      {campaignIndex > -1 && (
+        <EditCampaign
+          campaignIndex={campaignIndex}
+          setCampaignIndex={setCampaignIndex}
+          campaign={dataConfig?.campaigns[campaignIndex]}
+          handleUpdateCampaign={handleUpdateCampaign}
+        />
+      )}
+      {adsetIndex > -1 && (
+        <EditAdset
+          adsetIndex={adsetIndex}
+          setAdsetIndex={setAdsetIndex}
+          adset={dataConfig?.campaigns[viewCampaignId]?.adsets[adsetIndex]}
+          handleUpdateAdset={handleUpdateAdset}
         />
       )}
     </>
