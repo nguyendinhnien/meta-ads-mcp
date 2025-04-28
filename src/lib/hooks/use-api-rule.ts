@@ -4,7 +4,8 @@ import { Rule, RuleToggle, RuleTarget, RuleHistory, RuleCreateInput,
   PaginatedResponse, RuleStats, ActionPendingData, fakeDashboardData, RuleExecuteHistory,
   FakeCampaign, Metrics, Campaign, AdSet, Ad, 
   TargetHasActionPendingData,
-  RuleHasActionPendingData}
+  RuleHasActionPendingData,
+  FakeAdset}
   from "@/lib/types-rule";
 import { get } from 'http';
 
@@ -262,6 +263,43 @@ export const useApiRule = () => {
     return response.data;
   }
 
+  const getFakeAdsets = async (params: {
+    page?: number;
+    page_size?: number | 50;
+    sort_by?: string;
+    sort_order?: 'asc' | 'desc';
+    campaign_id?: string | undefined;
+  }): Promise<PaginatedResponse<FakeAdset>> => {
+    const response = await axiosInstance.get(`${generateBaseOptimizerUrl()}/fake-adsets`, { params });
+    console.log('Response from getFakeAdsets:', response.data);
+    return response.data;
+  };
+
+  const getFakeAdsetById = async (id: string): Promise<FakeAdset> => {
+    const response = await axiosInstance.get(`${generateBaseOptimizerUrl()}/fake-adsets/${id}`);
+    console.log('Response from getFakeAdsetById:', response.data);
+    return response.data;
+  };
+
+  const createFakeAdsets = async (data: object): Promise<FakeAdset> => {
+    const response = await axiosInstance.post(`${generateBaseOptimizerUrl()}/fake-adsets`,  data);
+    console.log('Response from createFakeAdset:', data, response.data);
+    return response.data;
+  };
+
+  const updateFakeAdset = async (id: string, data: object): Promise<FakeAdset> => {
+    const response = await axiosInstance.put(`${generateBaseOptimizerUrl()}/fake-adsets/${id}`,  data);
+    console.log('Response from updateFakeAdset:', data, response.data);
+    return response.data;
+  };
+
+  const deleteFakeAdset = async (id: string): Promise<void> => {
+    const response = await axiosInstance.delete(`${generateBaseOptimizerUrl()}/fake-adsets/${id}`);
+    console.log('Response from deleteFakeAdset:', response.data);
+    return response.data;
+  };
+  
+  
 
   return {
     getRules,
@@ -287,6 +325,10 @@ export const useApiRule = () => {
     updateManualMetrics,
     getTargetHasActionPending,
     getRuleHasActionPending,
-    postActionPending
+    postActionPending,
+    getFakeAdsets,
+    createFakeAdsets,
+    updateFakeAdset,
+    deleteFakeAdset
   };
 };

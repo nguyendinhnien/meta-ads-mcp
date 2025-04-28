@@ -262,7 +262,7 @@ export interface PaginatedResponse<T> {
   };
 }
 
-export interface CampaignMetrics {
+export interface TargetMetrics {
   cpc: number;
   cpm: number;
   ctr: number;
@@ -314,7 +314,27 @@ export interface FakeCampaign {
   id: string;
   created_at: string;
   updated_at: string;
-  metrics?: CampaignMetrics[];
+  metrics?: TargetMetrics[];
+}
+
+export interface FakeAdset {
+  adset_name: string;
+  campaign_id: string;
+  account_id: string | null;
+  workspace_id: string | null;
+  status: string | null;
+  daily_budget: number | null;
+  lifetime_budget: number | null;
+  bid_amount: number | null;
+  billing_event: string | null;
+  optimization_goal: string | null;
+  targeting: Record<string, any> | null;
+  start_time: string | null;
+  end_time: string | null;
+  id: string;
+  created_at: string | null;
+  updated_at: string | null;
+  metrics?: Array<Record<string, any>> | null;
 }
 
 // Temporary fake data for development

@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { Campaign, AdSet } from "@/lib/types-rule";
 import { useApiRule } from "@/lib/hooks/use-api-rule";
 import { Button } from "@/components/ui/button";
@@ -31,7 +31,11 @@ export default function FakeMetricsSection() {
     const metricsModalRef = useRef<TargetMetricsModalRef>(null);
     const { getTargets, getTargetById } = useApiRule();
 
-    const fetchItems = async (page: number = 1) => {
+    // Track if this is the first render
+    const isFirstRender = useRef(true);
+
+    // Use useCallback for fetchItems to prevent unnecessary re-renders
+    const fetchItems = useCallback(async (page: number = 1) => {
         setIsLoading(true);
         try {
             const response = await getTargets(targetType, {
@@ -50,17 +54,10 @@ export default function FakeMetricsSection() {
         } finally {
             setIsLoading(false);
         }
-    };
+    }, []);
 
-    useEffect(() => {
-        if (searchId.trim()) {
-            handleSearch();
-        } else {
-            fetchItems(currentPage);
-        }
-    }, [currentPage, targetType]);
-
-    const handleSearch = async () => {
+    // Use useCallback for handleSearch to prevent unnecessary re-renders
+    const handleSearch = useCallback(async () => {
         if (!searchId.trim()) {
             fetchItems(1);
             setCurrentPage(1);
@@ -75,12 +72,27 @@ export default function FakeMetricsSection() {
             setHasNext(false);
             setHasPrev(false);
         } catch (error) {
-            console.error("Error searching items:", error);
-            toast.error("Failed to search items");
+            toast.error("ID not found");
         } finally {
             setIsLoading(false);
         }
-    };
+    }, []);
+
+    // Use a separate effect for initial load
+    useEffect(() => {
+        if (isFirstRender.current) {
+            isFirstRender.current = false;
+            fetchItems(currentPage);
+        }
+    }, [fetchItems]);
+
+    const prevPageRef = useRef(currentPage);
+    useEffect(() => {
+        if (!isFirstRender.current && prevPageRef.current !== currentPage) {
+            prevPageRef.current = currentPage;
+            fetchItems(currentPage);
+        }
+    }, [currentPage]);
 
     const handleFakeMetric = (item: Campaign | AdSet) => {
         // We need to cast to Campaign since the modal expects a Campaign

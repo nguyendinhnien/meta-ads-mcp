@@ -1,7 +1,7 @@
 "use client";
 import { useState, forwardRef, useImperativeHandle, useEffect } from "react";
 import { useApiRule } from "@/lib/hooks/use-api-rule";
-import { FakeCampaign, CampaignMetrics } from "@/lib/types-rule";
+import { FakeCampaign, TargetMetrics } from "@/lib/types-rule";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -64,7 +64,7 @@ const CreateFakeCampaignModal = forwardRef<CreateFakeCampaignModalRef, CreateFak
   }[mode];
 
   // Default metrics data
-  const defaultMetrics: CampaignMetrics = {
+  const defaultMetrics: TargetMetrics = {
     cpc: 0, // Calculated
     cpm: 0, // Calculated
     ctr: 0, // Calculated
@@ -120,7 +120,7 @@ const CreateFakeCampaignModal = forwardRef<CreateFakeCampaignModalRef, CreateFak
   });
 
   // Helper function to calculate derived metrics
-  const calculateDerivedMetrics = (metric: CampaignMetrics): Partial<CampaignMetrics> => {
+  const calculateDerivedMetrics = (metric: TargetMetrics): Partial<TargetMetrics> => {
     const spend = Number(metric.spend) || 0;
     const clicks = Number(metric.clicks) || 0;
     const impressions = Number(metric.impressions) || 0;
@@ -175,7 +175,7 @@ const CreateFakeCampaignModal = forwardRef<CreateFakeCampaignModalRef, CreateFak
     }));
   };
 
-  const handleMetricsChange = (index: number, field: keyof CampaignMetrics, value: any) => {
+  const handleMetricsChange = (index: number, field: keyof TargetMetrics, value: any) => {
     setFormData(prev => {
       const metrics = prev.metrics ? [...prev.metrics] : [];
       if (!metrics[index]) {
@@ -205,7 +205,7 @@ const CreateFakeCampaignModal = forwardRef<CreateFakeCampaignModalRef, CreateFak
         if (metricForCalc.impressions === null) metricForCalc.impressions = 0;
         if (metricForCalc.installs === null) metricForCalc.installs = 0;
 
-        const derived = calculateDerivedMetrics(metricForCalc as CampaignMetrics); // Cast needed as we temporarily use 0
+        const derived = calculateDerivedMetrics(metricForCalc as TargetMetrics); // Cast needed as we temporarily use 0
         Object.assign(updatedMetric, derived);
       }
 
