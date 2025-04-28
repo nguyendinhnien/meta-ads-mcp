@@ -214,7 +214,7 @@ export default function SelectAdModal({
                                     });
                                     handleClose();
                                 }}>
-                                    Update Selected ({selectedAds.length})
+                                    Update Selected
                                 </Button>
                             </div>
                         </div>

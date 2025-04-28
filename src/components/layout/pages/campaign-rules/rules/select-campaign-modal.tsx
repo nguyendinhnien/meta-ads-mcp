@@ -214,7 +214,7 @@ export default function SelectCampaignModal({
                   });
                   handleClose();
                 }}>
-                  Update Selected ({selectedCampaigns.length})
+                  Update Selected
                 </Button>
               </div>
             </div>
