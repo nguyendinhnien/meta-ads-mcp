@@ -38,6 +38,9 @@ export interface Rule {
 
   campaigns?: RuleTarget[];
   priority?: number;
+
+  global_total_budget_cap?: number | null;
+  global_total_budget_floor?: number | null;
 }
 
 export interface RuleToggle {
@@ -114,6 +117,9 @@ export interface RuleCreateInput {
   filter_config: RuleTargetFilterConfig | null;
   filter_include: string[] | null;
   filter_exclude: string[] | null;
+
+  global_total_budget_cap?: number | null;
+  global_total_budget_floor?: number | null;
 }
 
 export interface RuleTargetFilterConfig {

@@ -60,6 +60,8 @@ export default function CreateEditRuleModal({
     filter_config: null,
     filter_include: null,
     filter_exclude: null,
+    global_total_budget_cap: null,
+    global_total_budget_floor: null,
   }), []);
 
   const defaultCampaignFilterConfig = useMemo(() => ({
@@ -135,6 +137,8 @@ export default function CreateEditRuleModal({
           filter_config: initialData.filter_config,
           filter_include: initialData.filter_include,
           filter_exclude: initialData.filter_exclude,
+          global_total_budget_cap: initialData.global_total_budget_cap ?? null,
+          global_total_budget_floor: initialData.global_total_budget_floor ?? null,
         };
         setFormData(initialFormData);
         setTypeScheduleGrid(initialData.schedule_config ? 'CUSTOM' : 'DEFAULT');
@@ -387,11 +391,13 @@ export default function CreateEditRuleModal({
     const payload: RuleCreateInput = {
       ...formData,
       actions: cleanedActions,
-      // Ensure schedule_config is null if type is DEFAULT
       schedule_config: typeScheduleGrid === 'DEFAULT' ? null : formData.schedule_config,
-      // Ensure filter_config is null if mode is MANUAL
       filter_config: formData.filter_mode === 'MANUAL' ? null : formData.filter_config,
     };
+
+    // Ensure cap/floor are numbers or null (already handled by onChange, but extra safe)
+    payload.global_total_budget_cap = formData.global_total_budget_cap === null || isNaN(Number(formData.global_total_budget_cap)) ? null : Number(formData.global_total_budget_cap);
+    payload.global_total_budget_floor = formData.global_total_budget_floor === null || isNaN(Number(formData.global_total_budget_floor)) ? null : Number(formData.global_total_budget_floor);
 
     // Remove null or empty campaign filter arrays if mode is MANUAL
     if (payload.filter_mode === 'MANUAL') {
@@ -554,6 +560,46 @@ export default function CreateEditRuleModal({
             updateAction={updateAction}
             validationErrors={validationErrors}
           />
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Global Budget Limits (Optional)</CardTitle>
+            </CardHeader>
+            <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <Label htmlFor="global-budget-cap" className="text-sm font-semibold">Global Budget Cap</Label>
+                <Input
+                  id="global-budget-cap"
+                  type="number"
+                  value={formData.global_total_budget_cap ?? ''}
+                  onChange={e => {
+                    const value = e.target.value === '' ? null : Number(e.target.value);
+                    setFormData(prev => ({ ...prev, global_total_budget_cap: (value === null || isNaN(value)) ? null : value }));
+                  }}
+                  placeholder="e.g., 1000"
+                  className="mt-1"
+                  min="0"
+                />
+                <p className="text-xs text-muted-foreground mt-1">Maximum total budget allowed across all targeted campaigns.</p>
+              </div>
+              <div>
+                <Label htmlFor="global-budget-floor" className="text-sm font-semibold">Global Budget Floor</Label>
+                <Input
+                  id="global-budget-floor"
+                  type="number"
+                  value={formData.global_total_budget_floor ?? ''}
+                  onChange={e => {
+                    const value = e.target.value === '' ? null : Number(e.target.value);
+                    setFormData(prev => ({ ...prev, global_total_budget_floor: (value === null || isNaN(value)) ? null : value }));
+                  }}
+                  placeholder="e.g., 100"
+                  className="mt-1"
+                  min="0"
+                />
+                <p className="text-xs text-muted-foreground mt-1">Minimum total budget required across all targeted campaigns.</p>
+              </div>
+            </CardContent>
+          </Card>
 
           <Card>
             <CardHeader>
