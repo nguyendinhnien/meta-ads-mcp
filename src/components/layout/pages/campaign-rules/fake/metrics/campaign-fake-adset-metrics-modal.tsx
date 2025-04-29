@@ -116,6 +116,7 @@ const TargetAdsetMetricsModal = forwardRef<TargetAdsetMetricsModalRef, TargetAds
             for (const metric of metrics) {
                 await updateManualMetrics(targetType, {
                     campaign_id: target.campaign_id,
+                    adset_id: target.id,
                     report_date: metric.report_date,
                     metrics: campaignMetricsToFakeMetrics(metric)
                 });

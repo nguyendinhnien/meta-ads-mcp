@@ -260,7 +260,8 @@ export const useApiRule = () => {
   }
 
   const updateManualMetrics = async (targetType: string, params: {
-    campaign_id: string;
+    campaign_id?: string;
+    adset_id?: string;
     report_date: string;
     metrics: FakeMetrics;
   }): Promise<void> => {
