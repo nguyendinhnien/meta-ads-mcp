@@ -329,12 +329,38 @@ function MainComponent() {
   }
 
   const totalCampaigns = dataConfig?.campaigns?.filter((campaign: any) => campaign.status == "ACTIVE")?.length ?? 0;
+  const totalCampaignBudget = dataConfig?.campaigns
+    ?.filter((campaign: any) => campaign.status === "ACTIVE")
+    ?.reduce((acc: number, campaign: any) => acc + (campaign.daily_budget || 0), 0) ?? 0;
+
   const totalAdsets = dataConfig?.campaigns?.filter((campaign: any) => campaign.status == "ACTIVE").reduce((acc: number, campaign: any) => {
     if (campaign.adsets) {
       return acc + campaign.adsets.filter((adset: any) => adset.status == "ACTIVE")?.length;
     }
     return acc;
   }, 0);
+
+  // Calculate total ad set budget (sum of all active adset daily budgets)
+  const totalAdsetBudget =
+    dataConfig?.campaigns
+      ?.filter((campaign: any) => campaign.status === "ACTIVE")
+      ?.reduce((acc: number, campaign: any) => {
+        if (campaign.adsets) {
+          return (
+            acc +
+            campaign.adsets
+              .filter((adset: any) => adset.status === "ACTIVE")
+              .reduce(
+                (adsetAcc: number, adset: any) =>
+                  adsetAcc + (adset.daily_budget || 0),
+                0
+              )
+          );
+        }
+        return acc;
+      }, 0) ?? 0;
+
+  const totalDailyBudget = totalCampaignBudget + totalAdsetBudget;
 
   // const totalAdsetGroup = (dataConfig?.adsetConfig?.budgets?.length || 1) * (dataConfig?.adsetConfig?.savedAudiences?.length || 1);
   // const totalAdGroups = dataConfig?.adGroupConfig?.groups?.length || 1;
@@ -574,7 +600,13 @@ function MainComponent() {
       valid = false;
     }
 
-    if (totalAdsets === 0) {
+    if (totalDailyBudget > 1000) {
+      message = "Please reduce budget below $1,000";
+      valid = false;
+    } else if (totalCampaigns > 20) {
+      message = "Please reduce campaigns below 20";
+      valid = false;
+    } else if (totalAdsets === 0) {
       message = "Please add at least one ad set";
       valid = false;
     } else if (totalAds === 0) {
@@ -626,18 +658,23 @@ function MainComponent() {
             ...(adset.targeting && { targeting: adset.targeting }),
 
             ads: adset.adGroups.filter((adGroup: any) => adGroup.status == "ACTIVE").flatMap((adGroup: any) =>
-              adGroup.assets.map((assetCode: string) => ({
-                zps_action: "create_ad",
-                name: "Ad " + randomString(5),
-                creative: {
-                  asset_code: assetCode,
-                  zps_action: "create_creative",
-                  // TODO: add titles, bodies, call_to_action
-                  titles: adGroup.titles ?? [],
-                  bodies: adGroup.bodies ?? [],
-                  call_to_action: adGroup.callToAction ?? "",
-                },
-              }))
+              adGroup.assets.map((assetCode: string) => {
+                const asset = adGroup?.dataAssets?.find((asset: any) => asset.assetCode == assetCode);
+
+                return {
+                  zps_action: "create_ad",
+                  name: asset.assetName,
+                  creative: {
+                    asset_code: assetCode,
+                    zps_action: "create_creative",
+                    // TODO: add titles, bodies, call_to_action
+                    titles: adGroup.titles ?? [],
+                    bodies: adGroup.bodies ?? [],
+                    call_to_action: adGroup.callToAction ?? "",
+                  },
+                }
+              }
+              )
             ),
           };
         }),
@@ -1418,7 +1455,7 @@ function MainComponent() {
                   isLoadingQueue={isLoadingQueue}
                   disableAction={!isValidPublish}
                   handleCopyNow={handleCopyNow}
-                  nameAction="Publish"
+                  nameAction={`Publish (${formatCurrency(totalDailyBudget, false)})`}
                   cloneCampaigns={cloneCampaigns ?? []}
                   games={games}
                   errorMessage={errorMessage}

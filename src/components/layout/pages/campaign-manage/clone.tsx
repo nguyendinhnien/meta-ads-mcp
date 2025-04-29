@@ -612,6 +612,10 @@ export const Clone = ({
     if (totalAds == 0) {
       valid = false;
     }
+    if (totalCampaigns >= 20) {
+      errorMessage = "Please reduce campaigns below 20";
+      valid = false;
+    }
 
     return valid;
   };

@@ -13,6 +13,7 @@
     "plaintext": false,
     "markdown": true,
     "scminput": false,
+    "php": false,
     "typescriptreact": false
   }
 }
