@@ -13,6 +13,7 @@ import {
   WorkspaceConfig,
   PageConfig,
   TagConfig,
+  QueueGroupConfig,
 } from "@/lib/types";
 import axiosInstance from "@/lib/axios-instance";
 import { clsx, type ClassValue } from "clsx";
@@ -32,9 +33,9 @@ export const generateBaseOptimizerUrl = () => {
 };
 
 export const formatUser = (data: any) => {
-  /* if (!data.userCode) {
+  if (!data?.user_code && !data?.userCode) {
     return null;
-  } */
+  }
   let obj = {
     userCode: data.user_code ? data.user_code : data.userCode,
     username: data.username,
@@ -170,6 +171,29 @@ export const formatQueue = (data: any) => {
   };
 
   return obj as QueueConfig;
+};
+export const formatQueueGroup = (data: any) => {
+  if (!data.id_queue_group) {
+    return null;
+  }
+  const obj = {
+    idQueueGroup: data.id_queue_group,
+    groupCode: data.group_code,
+    adAccountId: data.ad_account_id,
+    createdTime: data.created_time,
+    updatedTime: data.updated_time,
+    totalQueue: data.total_queue,
+    totalCampaign: data.total_campaign,
+    totalAdset: data.total_adset,
+    totalAd: data.total_ad,
+    status: data.status,
+    statusApprovalWorkflow: data.status_approval_workflow,
+    creatorUser: formatUser(data.creator_user),
+    workflowUser: formatUser(data.workflow_user),
+    queues: data.queues.map(formatQueue),
+  };
+
+  return obj as QueueGroupConfig;
 };
 export const formatAdAccount = (data: any) => {
   if (!data.ad_account_code) {
@@ -329,11 +353,16 @@ export function formatCurrency(
 ): string {
   if (isNaN(amount)) return "";
 
+  // If amount is an integer or has only .00, show no decimals
+  const isWhole = Number.isInteger(amount) || (amount * 100) % 100 === 0;
+  const minFrac = showDecimal && !isWhole ? 2 : 0;
+  const maxFrac = showDecimal && !isWhole ? 2 : 0;
+
   return new Intl.NumberFormat(locale, {
     style: "currency",
     currency,
-    minimumFractionDigits: showDecimal ? 2 : 0,
-    maximumFractionDigits: showDecimal ? 2 : 0,
+    minimumFractionDigits: minFrac,
+    maximumFractionDigits: maxFrac,
   }).format(amount);
 }
 export const formatNumberWithThousandSeparator = (number: number) => {

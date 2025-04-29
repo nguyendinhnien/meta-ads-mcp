@@ -119,9 +119,9 @@ export default function QueueActions() {
 
     const convertResponseData = (data: PaginatedResponse<TargetHasActionPendingData>): PaginatedResponse<TargetPending> => {
         const targetsData: Record<string, TargetPending> = {};
-        for (let item of data.items) {
-            let formatDate = formatRequestedAt(item.date);
-            for (let target of item.targets) {
+        for (const item of data.items) {
+            const formatDate = formatRequestedAt(item.date);
+            for (const target of item.targets) {
                 const key = `${target.target_id}|${formatDate}`;
                 if (!targetsData[key]) {
                     targetsData[key] = {

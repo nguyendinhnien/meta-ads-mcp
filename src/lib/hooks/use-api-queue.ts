@@ -3,12 +3,14 @@
 
 import {
   getListQueueByIdApi,
+  getListQueueGroupApi,
   runFacebookQueueApi,
   getStatsFacebookQueueByIdApi,
   doCreateQueueFacebookApi,
   doCreateQueueBulkFacebookApi,
+  doActionQueueGroupApi,
 } from "@/lib/api";
-import { formatQueue } from "@/lib/utils";
+import { formatQueue, formatQueueGroup } from "@/lib/utils";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -56,6 +58,53 @@ export const useApiQueue = () => {
         totalPages: response.data.total_pages,
         pageLimit: response.data.page_limit,
         queue: response.data.records.map(formatQueue),
+      };
+    } catch (error) {
+      setIsError(true);
+      console.error("Error fetch:", error);
+      return {};
+      // toast.error("Failed to fetch");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+  const getListQueueGroup = async ({
+    workspaceCode,
+    adAccountId,
+    page,
+    search,
+    from,
+    to,
+    status,
+  }: {
+    workspaceCode: string;
+    adAccountId?: string;
+    page?: number;
+    search?: string;
+    from?: string;
+    to?: string;
+    status?: string;
+  }) => {
+    setIsLoading(true);
+    try {
+      const response = await getListQueueGroupApi({
+        workspaceCode,
+        adAccountId,
+        page,
+        search,
+        from,
+        to,
+        status,
+      });
+      if (response.result != "success") {
+        toast.error(response.error.description);
+        throw new Error(response.errorMessage);
+      }
+      return {
+        currentPage: response.data.current_page,
+        totalPages: response.data.total_pages,
+        pageLimit: response.data.page_limit,
+        queueGroup: response.data.records.map(formatQueueGroup),
       };
     } catch (error) {
       setIsError(true);
@@ -206,10 +255,36 @@ export const useApiQueue = () => {
     }
   };
 
+  const doActionQueueGroup = async (action: string, groupCode: string, workspaceCode: string) => {
+    setIsLoading(true);
+
+    try {
+      const response = await doActionQueueGroupApi({ action, groupCode, workspaceCode });
+      if (response.result != "success") {
+        throw new Error(response.errorMessage);
+      }
+      return {
+        result: response.result,
+      };
+    } catch (error) {
+      setIsError(true);
+      console.error("Error fetch:", error);
+      toast.error("Failed to " + action + " queue group");
+      return {
+        result: "error",
+        message: error,
+      };
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   return {
     isLoading,
     isError,
     getListQueue,
+    getListQueueGroup,
+    doActionQueueGroup,
     runFacebookQueue,
     doCreateQueueFacebook,
     doCreateQueueBulkFacebook,

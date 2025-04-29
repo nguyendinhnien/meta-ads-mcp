@@ -176,6 +176,9 @@ export const Header = () => {
 
   const defaultAdAccountId = adAccounts?.[0].id ?? "";
 
+  console.log(userInfo)
+  console.log(adAccounts)
+  console.log(adAccountId)
   if (!userInfo || !adAccounts || !adAccountId) {
     return null;
   }

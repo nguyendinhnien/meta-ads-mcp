@@ -1,4 +1,3 @@
-import { useState } from "react";
 
 import {
   Dialog,
@@ -10,12 +9,9 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Loader2Icon } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
 import { ScrollArea } from "@/components/ui/scroll-area"
-import { platform } from "os";
 import { formatCurrency, formatNameCampaign } from "@/lib/utils";
 import { CountryConfig, GameConfig } from "@/lib/types";
 

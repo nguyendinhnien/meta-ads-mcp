@@ -109,6 +109,22 @@ export type GameConfig = {
   appName: string;
 };
 
+export type QueueGroupConfig = {
+  idQueueGroup: number;
+  groupCode: string;
+  adAccountId: string;
+  createdTime: string;
+  updatedTime: string;
+  totalQueue: number;
+  totalCampaign: number;
+  totalAdset: number;
+  totalAd: number;
+  status: string;
+  statusApprovalWorkflow: string;
+  creatorUser: UserConfig;
+  workflowUser: UserConfig;
+  queues: QueueConfig[];
+};
 export type QueueConfig = {
   idQueue: number;
   groupCode: string;

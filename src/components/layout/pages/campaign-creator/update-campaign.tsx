@@ -1,4 +1,4 @@
-import { use, useEffect, useState, forwardRef, useImperativeHandle } from "react";
+import { useState, forwardRef, useImperativeHandle } from "react";
 
 import {
   Dialog,
@@ -7,8 +7,6 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
-  DialogClose,
 } from "@/components/ui/dialog";
 import {
   AlertDialog,
@@ -29,37 +27,16 @@ import {
   CommandItem,
   CommandList,
 } from "@/components/ui/command";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Separator } from "@/components/ui/separator";
 
-import {
-  Table,
-  TableBody,
-  TableCaption,
-  TableCell,
-  TableFooter,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn, formatCurrency, formatNameCampaign, joinNameCampaign } from "@/lib/utils";
 import { AppConfig, CountryConfig, GameConfig, PageConfig } from "@/lib/types";
-import { Check, ChevronsUpDown, EditIcon, SearchIcon, XIcon } from "lucide-react";
+import { Check, ChevronsUpDown, PlusCircleIcon, PlusIcon, SearchIcon, XIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { format } from "path";
 
 export interface ButtonUpdateCampaignModalRef {
   openModal: (open: boolean) => void;
@@ -105,6 +82,7 @@ export const ButtonUpdateCampaignModal = forwardRef<ButtonUpdateCampaignModalRef
   const [gameSelected, setGameSelected] = useState<GameConfig | null>(dataConfig?.game ?? null);
 
   const [budgetsSelected, setBudgetsSelected] = useState<number[]>(dataConfig?.budgets ?? []);
+  const [dailyBudget, setDailyBudget] = useState<number>(0);
   const listBudgets = [5, 10, 25, 50, 100, 200, 300, 400, 500];
 
 
@@ -186,6 +164,23 @@ export const ButtonUpdateCampaignModal = forwardRef<ButtonUpdateCampaignModalRef
 
     }
   };
+  const handleAddBudget = () => {
+    if (dailyBudget == 0) {
+      return;
+    }
+    const tmp = [...budgetsSelected, dailyBudget].sort((a, b) => {
+      if (a < b) {
+        return -1;
+      }
+      if (a > b) {
+        return 1;
+      }
+      return 0;
+    }
+    );
+    setBudgetsSelected(tmp);
+    // setDailyBudget(0)
+  }
   const handleBudgetsSelect = (currentValue: string) => {
     const savedBudget = listBudgets.find(
       (budget: number) =>
@@ -453,8 +448,40 @@ export const ButtonUpdateCampaignModal = forwardRef<ButtonUpdateCampaignModalRef
             >
               Budgets
             </Label>
+            <div className="col-span-2 flex gap-2 items-center">
+              <div className="relative w-full">
+                <Input
+                  type="text"
+                  inputMode="numeric"
+                  pattern="[0-9,]*"
+                  value={
+                    dailyBudget === 0 || isNaN(dailyBudget)
+                      ? ""
+                      : dailyBudget.toLocaleString()
+                  }
+                  onChange={(e) => {
+                    // Remove all non-digit characters except commas
+                    const raw = e.target.value.replace(/,/g, "");
+                    const num = parseFloat(raw);
+                    setDailyBudget(isNaN(num) ? 0 : num);
+                  }}
+                  className="pr-8"
+                  aria-label="Daily Budget"
+                  placeholder="0"
+                />
+                <span className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none select-none">$</span>
+              </div>
+              <Button
+                disabled={dailyBudget === 0 || isNaN(dailyBudget)}
+                variant="ghost"
+                onClick={handleAddBudget}
+                aria-label="Add Budget"
+              >
+                <PlusCircleIcon />
+              </Button>
+            </div>
 
-            <Popover open={openBudgetsSelect} onOpenChange={setOpenBudgetsSelect}>
+            {false && <Popover open={openBudgetsSelect} onOpenChange={setOpenBudgetsSelect}>
               <PopoverTrigger asChild>
                 <Button variant="outline" role="combobox" className="col-span-3 w-full text-left">
                   <div className="flex w-full items-center gap-2 truncate">
@@ -496,7 +523,8 @@ export const ButtonUpdateCampaignModal = forwardRef<ButtonUpdateCampaignModalRef
                   </CommandList>
                 </Command>
               </PopoverContent>
-            </Popover>
+            </Popover>}
+
             <div className={cn("w-full col-start-2 col-span-3 flex max-h-[90px] min-h-[30px] flex-wrap gap-2 overflow-y-auto", budgetsSelected.length == 0 && "hidden")}>
               {budgetsSelected.length > 0 && (
                 <>
@@ -763,7 +791,7 @@ export const ButtonUpdateCampaignModal = forwardRef<ButtonUpdateCampaignModalRef
           {dataConfig?.temporaryName ? (
             <AlertDialog>
               <AlertDialogTrigger asChild>
-                <Button variant="outline" disabled={!validSave()}>Save changes</Button>
+                <Button variant="default" disabled={!validSave()}>Save changes</Button>
               </AlertDialogTrigger>
               <AlertDialogContent>
                 <AlertDialogHeader>
