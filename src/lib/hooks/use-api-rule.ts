@@ -254,12 +254,18 @@ export const useApiRule = () => {
     return response.data;
   };
 
-  const updateManualMetrics = async (params: {
+  const getUriFakeMapping = {
+    campaign: `${generateBaseOptimizerUrl()}/fake-campaigns`,
+    adset: `${generateBaseOptimizerUrl()}/fake-adsets`,
+    ad: `${generateBaseOptimizerUrl()}/fake-ads`
+  }
+
+  const updateManualMetrics = async (targetType: string, params: {
     campaign_id: string;
     report_date: string;
     metrics: object;
   }): Promise<void> => {
-    const response = await axiosInstance.post(`${generateBaseOptimizerUrl()}/fake-campaigns/manual-metrics`,  params);
+    const response = await axiosInstance.post(`${getUriFakeMapping[targetType as keyof typeof getUriFakeMapping]}/manual-metrics`,  params);
     console.log('Response from updateManualMetrics:', response.data);
     return response.data;
   }

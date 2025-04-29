@@ -175,7 +175,7 @@ const TargetMetricsModal = forwardRef<TargetMetricsModalRef, TargetMetricsModalP
         try {
             // Save each metric
             for (const metric of metrics) {
-                await updateManualMetrics({
+                await updateManualMetrics(targetType, {
                     campaign_id: target.id,
                     report_date: metric.report_date,
                     metrics: metric.metrics
