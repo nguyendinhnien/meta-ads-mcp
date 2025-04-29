@@ -389,7 +389,7 @@ export async function getListQueueGroupApi({
     search,
     from,
     to,
-    status,
+    status_approval_workflow: status,
   };
   const query = qs.stringify(fields);
 
@@ -1471,14 +1471,17 @@ export async function doActionQueueGroupApi({
   action,
   groupCode,
   workspaceCode,
+  reason,
 }: {
   action: string;
   groupCode: string;
   workspaceCode: string;
+  reason?: string;
 }) {
   const url = generateBaseApiUrl() + "/v1/queue/facebook/group/";
   const fields = {
     action,
+    reason,
     group_code: groupCode,
     workspace_code: workspaceCode,
   };

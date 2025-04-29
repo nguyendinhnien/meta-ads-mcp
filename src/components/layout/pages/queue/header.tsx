@@ -9,7 +9,8 @@ import {
 } from "@/components/ui/breadcrumb";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { Separator } from "@/components/ui/separator";
-
+import { useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import {
   Select,
   SelectContent,
@@ -19,6 +20,16 @@ import {
 } from "@/components/ui/select";
 
 export const Header = () => {
+
+  const searchParams = useSearchParams();
+  const [params, setParams] = useState(new URLSearchParams(searchParams));
+  // Sync state with URL on external changes (e.g., browser back button)
+  useEffect(() => {
+    setParams(new URLSearchParams(searchParams));
+  }, [searchParams]);
+
+  const status = params.get("status") ?? "all";
+
   const handleChangeStatus = (status: string) => {
     // change state address bar
     const url = new URL(window.location.href);
@@ -50,7 +61,7 @@ export const Header = () => {
       </div>
       <div className="mb-4 flex items-center gap-2 px-4">
         <div>Filter:</div>
-        <Select defaultValue={"all"} onValueChange={handleChangeStatus}>
+        <Select defaultValue={status} onValueChange={handleChangeStatus}>
           <SelectTrigger className="w-[250px]">
             <SelectValue placeholder="all" />
           </SelectTrigger>
