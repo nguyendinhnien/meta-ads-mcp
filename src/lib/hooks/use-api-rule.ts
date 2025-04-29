@@ -2,12 +2,11 @@ import axiosInstance from '@/lib/axios-instance';
 import { generateBaseOptimizerUrl } from '@/lib/utils';
 import { Rule, RuleToggle, RuleTarget, RuleHistory, RuleCreateInput,
   PaginatedResponse, RuleStats, ActionPendingData, fakeDashboardData, RuleExecuteHistory,
-  FakeCampaign, Metrics, Campaign, AdSet, Ad, 
+  FakeCampaign, CampaignMetrics, Campaign, AdSet, Ad, 
   TargetHasActionPendingData,
-  RuleHasActionPendingData,
-  FakeAdset}
+  RuleHasActionPendingData, 
+  FakeAdset, FakeMetrics}
   from "@/lib/types-rule";
-import { get } from 'http';
 
 export const useApiRule = () => {
   const getRules = async (params: {
@@ -105,7 +104,7 @@ export const useApiRule = () => {
     return response.data;
   };
 
-  const getTargetMetricsById = async (type_target: string, campaign_id: string): Promise<Metrics[]> => {
+  const getTargetMetricsById = async (type_target: string, campaign_id: string): Promise<CampaignMetrics[]> => {
     const response = await axiosInstance.get(`${getUriMapping[type_target as keyof typeof getUriMapping]}/${campaign_id}/metrics`);
     console.log('Response from getCampaignMetricsById:', response.data);
     return response.data;
@@ -263,7 +262,7 @@ export const useApiRule = () => {
   const updateManualMetrics = async (targetType: string, params: {
     campaign_id: string;
     report_date: string;
-    metrics: object;
+    metrics: FakeMetrics;
   }): Promise<void> => {
     const response = await axiosInstance.post(`${getUriFakeMapping[targetType as keyof typeof getUriFakeMapping]}/manual-metrics`,  params);
     console.log('Response from updateManualMetrics:', response.data);

@@ -281,17 +281,33 @@ export interface TargetMetrics {
   date: string;
 }
 
-export interface Metrics {
+export interface CampaignMetrics {
   report_date: string;
-  metrics: {
-    cpc: number;
-    cpm: number;
-    ctr: number;
-    spend: number;
-    clicks: number;
-    installs: number;
-    impressions: number;
-  };
+  campaign_id: string;
+  account_id: string;
+  campaign_name: string;
+  cpc: number;
+  cpm: number;
+  impressions: number;
+  reach: number;
+  spend: number;
+  frequency: number;
+  objective: string;
+  mobile_app_install: number;
+  OutboundClick: number;
+  ctr: number;
+}
+
+export interface FakeMetrics {
+  cpc: number;
+  cpm: number;
+  impressions: number;
+  reach: number;
+  spend: number;
+  frequency: number;
+  mobile_app_install: number;
+  OutboundClick: number;
+  ctr: number;
 }
 
 export interface FakeCampaign {
