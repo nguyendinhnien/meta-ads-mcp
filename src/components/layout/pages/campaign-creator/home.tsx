@@ -552,6 +552,8 @@ function MainComponent() {
     }));
   }
 
+  console.log(dataConfig?.campaigns);
+
   const selectedCampaign = viewCampaignId > -1 ? dataConfig?.campaigns[viewCampaignId] : null;
   if (selectedCampaign) {
     selectedCampaign.adsets.forEach((adset: any) => {
@@ -587,7 +589,7 @@ function MainComponent() {
   };
   const [isValidPublish, errorMessage] = validPublish();
 
-  const reformatCampaigns = () => {
+  const reFormatCampaigns = () => {
 
     const storeAppInfo = dataConfig?.storeAppInfo;
     const pageInfo = dataConfig?.pageInfo;
@@ -621,6 +623,8 @@ function MainComponent() {
             zps_action: "create_adset",
             ...(adset.daily_budget && { daily_budget: adset.daily_budget * 100 }),
             ...(adset.bid_strategy && { bid_strategy: "LOWEST_COST_WITHOUT_CAP" }),
+            ...(adset.targeting && { targeting: adset.targeting }),
+
             ads: adset.adGroups.filter((adGroup: any) => adGroup.status == "ACTIVE").flatMap((adGroup: any) =>
               adGroup.assets.map((assetCode: string) => ({
                 zps_action: "create_ad",
@@ -628,6 +632,10 @@ function MainComponent() {
                 creative: {
                   asset_code: assetCode,
                   zps_action: "create_creative",
+                  // TODO: add titles, bodies, call_to_action
+                  titles: adGroup.titles ?? [],
+                  bodies: adGroup.bodies ?? [],
+                  call_to_action: adGroup.callToAction ?? "",
                 },
               }))
             ),
@@ -638,7 +646,9 @@ function MainComponent() {
     return campaigns;
   }
 
-  const cloneCampaigns = reformatCampaigns();
+  const cloneCampaigns = reFormatCampaigns();
+  console.log(cloneCampaigns);
+
 
   const handleCopyNow = async () => {
     // DEBUG: check values
@@ -769,9 +779,11 @@ function MainComponent() {
       // Update adsets
       if (data?.adsetConfig?.savedAudiences?.length > 0) {
         data?.adsetConfig?.savedAudiences.forEach((audience: any) => {
+          const savedAudience = fbSavedAudiences.find((audience: any) => audience.id === audience.id);
           const adset: any = {
             name: audience.name,
             savedAudienceId: audience.id,
+            ...(savedAudience && { targeting: savedAudience.targeting }),
             status: "ACTIVE",
             adGroups: [],
             // ads: [],
