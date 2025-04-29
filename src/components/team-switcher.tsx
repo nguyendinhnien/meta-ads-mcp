@@ -66,7 +66,6 @@ const TeamSwitcher = () => {
       if (workspaceCode === "") {
         const workspace = listWorkspace[0];
         if (workspace) {
-          console.log('setActiveWorkspace 1', workspace);
           setActiveWorkspace(workspace);
           setKeys((prevKeys) => ({
             ...prevKeys,
@@ -85,16 +84,12 @@ const TeamSwitcher = () => {
           (workspace: WorkspaceConfig) => workspace.workspaceCode === workspaceCode,
         );
         if (workspace) {
-          console.log('setActiveWorkspace 2', workspace);
           setActiveWorkspace(workspace);
           setKeys((prevKeys) => ({
             ...prevKeys,
             workspace,
           }));
-          console.log('check 2', {
-            ...keys,
-            workspace,
-          });
+
 
         }
       }

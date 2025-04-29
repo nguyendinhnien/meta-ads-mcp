@@ -807,7 +807,7 @@ export const ButtonUpdateCampaignModal = forwardRef<ButtonUpdateCampaignModalRef
               </AlertDialogContent>
             </AlertDialog>
           ) : (
-            <Button variant="outline" disabled={!validSave()} onClick={handleUpdate}>Save changes</Button>
+            <Button variant="default" disabled={!validSave()} onClick={handleUpdate}>Save changes</Button>
           )
           }
         </DialogFooter>

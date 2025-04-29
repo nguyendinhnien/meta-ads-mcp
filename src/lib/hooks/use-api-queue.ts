@@ -255,16 +255,27 @@ export const useApiQueue = () => {
     }
   };
 
-  const doActionQueueGroup = async (action: string, groupCode: string, workspaceCode: string) => {
+  const doActionQueueGroup = async ({
+    action,
+    groupCode,
+    workspaceCode,
+    reason,
+  }: {
+    action: string;
+    groupCode: string;
+    workspaceCode: string;
+    reason?: string;
+  }) => {
     setIsLoading(true);
 
     try {
-      const response = await doActionQueueGroupApi({ action, groupCode, workspaceCode });
+      const response = await doActionQueueGroupApi({ action, groupCode, workspaceCode, reason });
       if (response.result != "success") {
         throw new Error(response.errorMessage);
       }
       return {
         result: response.result,
+        queueGroup: formatQueueGroup(response.queue_group),
       };
     } catch (error) {
       setIsError(true);
