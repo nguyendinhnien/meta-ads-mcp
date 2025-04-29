@@ -170,14 +170,14 @@ export default function CreateEditRuleModal({
         aggregation: "avg"
       }]
     }));
-  }, [formData.conditions]);
+  }, []);
 
   const handleRemoveCondition = useCallback((index: number) => {
     setFormData(prev => ({
       ...prev,
       conditions: prev.conditions.filter((_, i) => i !== index)
     }));
-  }, [formData.conditions]);
+  }, []);
 
   const updateCondition = useCallback((index: number, field: keyof RuleCondition, value: string | number) => {
     setFormData(prev => ({
@@ -186,7 +186,7 @@ export default function CreateEditRuleModal({
         i === index ? { ...condition, [field]: value } : condition
       )
     }));
-  }, [formData.conditions]);
+  }, []);
 
   const handleAddAction = useCallback(() => {
     setFormData(prev => ({
@@ -204,7 +204,7 @@ export default function CreateEditRuleModal({
       ...prev,
       actions: prev.actions.filter((_, i) => i !== index)
     }));
-  }, [formData.actions]);
+  }, []);
 
   const updateAction = useCallback((index: number, field: keyof Omit<RuleAction, 'value'> | 'param' | 'value', value: any, paramKey?: string) => {
     // Temporary check to ignore calls with field === 'value' until RuleActionsSection is updated
@@ -295,7 +295,7 @@ export default function CreateEditRuleModal({
         schedule_config: newScheduleConfig
       };
     });
-  }, [formData.schedule_config]);
+  }, []);
 
   const validateForm = (): boolean => {
     const errors: Record<string, string> = {};
