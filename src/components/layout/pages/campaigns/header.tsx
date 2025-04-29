@@ -23,16 +23,6 @@ import { GameSelector } from "./game-selector";
 import { DateRange } from "react-day-picker";
 import { addDays, format } from "date-fns";
 
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-
 import DatePickerWithRange from "@/components/custom/date-picker-with-range";
 import { useKeys } from "@/providers/keys-provider";
 import { useSearchParams } from "next/navigation";
@@ -176,6 +166,9 @@ export const Header = () => {
 
   const defaultAdAccountId = adAccounts?.[0].id ?? "";
 
+  console.log(userInfo)
+  console.log(adAccounts)
+  console.log(adAccountId)
   if (!userInfo || !adAccounts || !adAccountId) {
     return null;
   }

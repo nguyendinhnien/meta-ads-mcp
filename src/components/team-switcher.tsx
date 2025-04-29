@@ -39,7 +39,7 @@ const TeamSwitcher = () => {
     setParams(new URLSearchParams(searchParams));
   }, [searchParams]);
   const workspaceCode = params.get("workspaceCode") ?? "";
-  const { setKeys, keys } = useKeys();
+  const { keys, setKeys } = useKeys();
 
   const [inited, setInited] = useState(false);
   useEffect(() => {
@@ -59,6 +59,8 @@ const TeamSwitcher = () => {
       listWorkspace.sort((a: WorkspaceConfig, b: WorkspaceConfig) =>
         a.name === b.name ? 0 : a.name < b.name ? -1 : 1,
       );
+
+      console.log('listWorkspace', listWorkspace);
 
       setListWorkspace(listWorkspace);
       if (workspaceCode === "") {
@@ -87,11 +89,15 @@ const TeamSwitcher = () => {
             ...prevKeys,
             workspace,
           }));
+
+
         }
       }
     };
     if (inited) {
-      fetchList();
+      setTimeout(() => {
+        fetchList();
+      }, 1000);
     }
   }, [inited, workspaceCode]);
 

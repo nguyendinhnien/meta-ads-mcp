@@ -2,13 +2,10 @@
 
 - Typescript
 - Nextjs 14 with app router
-- MDX via `next/mdx` with remark and rehype plugins
 - TailwindCSS
 - SCSS
 - shadcn/ui
-- framer-motion
 - react-icons
-- font-awesome
 - lucide-react
 - other helpful libraries
 

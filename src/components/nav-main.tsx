@@ -4,6 +4,8 @@ import { Settings2, ChevronRightIcon, type LucideIcon, Settings2Icon } from "luc
 import { useSearchParams, usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import LoadingIndicator from "@/components/custom/loading-indicator";
+
 
 import {
   SidebarGroup,
@@ -46,6 +48,7 @@ function getActiveTab(path: string) {
     path.includes("/fb/campaigns") ||
     path.includes("/fb/campaign-manage") ||
     path.includes("/fb/queue") ||
+    path.includes("/fb/approval-workflow") ||
     path.includes("/fb/asset-library") ||
     path.includes("/fb/configuration") ||
     path.includes("/fb/campaign-creator")
@@ -100,52 +103,74 @@ export function NavMain() {
             <CollapsibleContent>
               <SidebarMenuSub>
                 <SidebarMenuSubItem>
-                  <SidebarMenuSubButton asChild>
+                  <SidebarMenuSubButton
+                    asChild
+                    isActive={pathname.startsWith("/fb/approval-workflow")}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <Link
+                        href={`/fb/approval-workflow?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
+                        className="flex flex-nowrap gap-2"
+                      >
+                        <span>Approval Workflow</span> <LoadingIndicator />
+                      </Link>
+                      {/* <RunQueue workspaceCode={workspaceCode} /> */}
+                    </div>
+                  </SidebarMenuSubButton>
+                </SidebarMenuSubItem>
+                <SidebarMenuSubItem>
+                  <SidebarMenuSubButton asChild isActive={pathname.startsWith("/fb/campaigns")}>
                     <Link
                       href={`/fb/campaigns/?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
+                      className="flex flex-nowrap gap-2"
                     >
-                      <span>Campaigns</span>
+                      <span>Campaigns</span> <LoadingIndicator />
                     </Link>
                   </SidebarMenuSubButton>
                 </SidebarMenuSubItem>
                 <SidebarMenuSubItem>
-                  <SidebarMenuSubButton asChild>
+                  <SidebarMenuSubButton asChild isActive={pathname.startsWith("/fb/campaign-creator")}>
                     <Link
                       href={`/fb/campaign-creator/?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
+                      className="flex flex-nowrap gap-2"
                     >
-                      <span>Campaign Creator</span>
+                      <span>Campaign Creator</span> <LoadingIndicator />
                     </Link>
                   </SidebarMenuSubButton>
                 </SidebarMenuSubItem>
+
                 <SidebarMenuSubItem>
-                  <SidebarMenuSubButton asChild>
+                  <SidebarMenuSubButton asChild isActive={pathname.startsWith("/fb/queue")}>
                     <div className="flex items-center justify-between gap-2">
                       <Link
                         href={`/fb/queue?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
+                        className="flex flex-nowrap gap-2"
                       >
-                        <span>Queue</span>
+                        <span>Queue</span> <LoadingIndicator />
                       </Link>
                       <RunQueue workspaceCode={workspaceCode} />
                     </div>
                   </SidebarMenuSubButton>
                 </SidebarMenuSubItem>
                 <SidebarMenuSubItem>
-                  <SidebarMenuSubButton asChild>
+                  <SidebarMenuSubButton asChild isActive={pathname.startsWith("/fb/asset-library")}>
                     <div className="flex items-center justify-between gap-2">
                       <Link
                         href={`/fb/asset-library?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
+                        className="flex flex-nowrap gap-2"
                       >
-                        <span>Asset Library</span>
+                        <span>Asset Library</span> <LoadingIndicator />
                       </Link>
                     </div>
                   </SidebarMenuSubButton>
                 </SidebarMenuSubItem>
                 <SidebarMenuSubItem>
-                  <SidebarMenuSubButton asChild>
+                  <SidebarMenuSubButton asChild isActive={pathname.startsWith("/fb/configuration")}>
                     <Link
                       href={`/fb/configuration?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
+                      className="flex flex-nowrap gap-2"
                     >
-                      <span>Configurations</span>
+                      <span>Configurations</span> <LoadingIndicator />
                     </Link>
                   </SidebarMenuSubButton>
                 </SidebarMenuSubItem>

@@ -23,6 +23,7 @@ import {
   Command,
   CommandEmpty,
   CommandGroup,
+  CommandInput,
   CommandItem,
   CommandList,
 } from "@/components/ui/command";
@@ -321,6 +322,7 @@ export const ButtonUpdateAdsetModal = forwardRef<ButtonUpdateAdsetModalRef, Butt
                 className="w-[400px] p-0"
               >
                 <Command>
+                  <CommandInput placeholder="Filter saved audience..." autoFocus={true} />
                   <CommandList>
                     <CommandEmpty>No saved audience found.</CommandEmpty>
 

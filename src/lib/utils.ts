@@ -13,6 +13,7 @@ import {
   WorkspaceConfig,
   PageConfig,
   TagConfig,
+  QueueGroupConfig,
 } from "@/lib/types";
 import axiosInstance from "@/lib/axios-instance";
 import { clsx, type ClassValue } from "clsx";
@@ -32,9 +33,9 @@ export const generateBaseOptimizerUrl = () => {
 };
 
 export const formatUser = (data: any) => {
-  /* if (!data.userCode) {
+  if (!data?.user_code && !data?.userCode) {
     return null;
-  } */
+  }
   let obj = {
     userCode: data.user_code ? data.user_code : data.userCode,
     username: data.username,
@@ -170,6 +171,33 @@ export const formatQueue = (data: any) => {
   };
 
   return obj as QueueConfig;
+};
+export const formatQueueGroup = (data: any) => {
+  if (!data.id_queue_group) {
+    return null;
+  }
+  const obj = {
+    idQueueGroup: data.id_queue_group,
+    groupCode: data.group_code,
+    typeQueue: data.type_queue,
+    adAccountId: data.ad_account_id,
+    createdTime: data.created_time,
+    updatedTime: data.updated_time,
+    totalQueue: data.total_queue,
+    totalCampaign: data.total_campaign,
+    totalBudget: data.total_budget,
+    totalAdset: data.total_adset,
+    totalAd: data.total_ad,
+    status: data.status,
+    statusApprovalWorkflow: data.status_approval_workflow,
+    workflowUpdatedAt: data.workflow_updated_at,
+    rejectedReason: data.rejected_reason,
+    creatorUser: formatUser(data.creator_user),
+    workflowUser: formatUser(data.workflow_user),
+    queues: data.queues.map(formatQueue),
+  };
+
+  return obj as QueueGroupConfig;
 };
 export const formatAdAccount = (data: any) => {
   if (!data.ad_account_code) {
