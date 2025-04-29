@@ -2,7 +2,7 @@ import axiosInstance from '@/lib/axios-instance';
 import { generateBaseOptimizerUrl } from '@/lib/utils';
 import { Rule, RuleToggle, RuleTarget, RuleHistory, RuleCreateInput,
   PaginatedResponse, RuleStats, ActionPendingData, fakeDashboardData, RuleExecuteHistory,
-  FakeCampaign, CampaignMetrics, Campaign, AdSet, Ad, 
+  FakeCampaign, CampaignMetrics, AdsetMetrics, Campaign, AdSet, Ad, 
   TargetHasActionPendingData,
   RuleHasActionPendingData, 
   FakeAdset, FakeMetrics}
@@ -104,7 +104,7 @@ export const useApiRule = () => {
     return response.data;
   };
 
-  const getTargetMetricsById = async (type_target: string, campaign_id: string): Promise<CampaignMetrics[]> => {
+  const getTargetMetricsById = async (type_target: string, campaign_id: string): Promise<CampaignMetrics[] | AdsetMetrics[]> => {
     const response = await axiosInstance.get(`${getUriMapping[type_target as keyof typeof getUriMapping]}/${campaign_id}/metrics`);
     console.log('Response from getCampaignMetricsById:', response.data);
     return response.data;

@@ -1,4 +1,4 @@
-import { TargetMetrics, CampaignMetrics, FakeMetrics } from "./types-rule";
+import { TargetMetrics, CampaignMetrics, FakeMetrics, AdsetMetrics } from "./types-rule";
 
 export const calculateDerivedMetrics = (metrics: TargetMetrics) => {
     const {
@@ -58,7 +58,7 @@ export const generateRandomTargetMetrics = (date: string = new Date(Date.now() -
     return calculateDerivedMetrics(metrics);
 }; 
 
-export function campaignMetricsToFakeMetrics(metrics: CampaignMetrics): FakeMetrics {
+export function campaignMetricsToFakeMetrics(metrics: CampaignMetrics | AdsetMetrics): FakeMetrics {
     return {
       cpc: metrics.cpc,
       cpm: metrics.cpm,

@@ -1,6 +1,6 @@
 "use client";
 import { useState, forwardRef, useImperativeHandle, useEffect } from "react";
-import { Campaign, AdSet, CampaignMetrics } from "@/lib/types-rule";
+import { AdSet, AdsetMetrics } from "@/lib/types-rule";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import {
@@ -16,28 +16,28 @@ import { useApiRule } from "@/lib/hooks/use-api-rule";
 import { Input } from "@/components/ui/input";
 import { campaignMetricsToFakeMetrics } from "@/lib/rule-util";
 
-export interface TargetMetricsModalRef {
-    openModal: (target: Campaign | AdSet) => void;
+export interface TargetAdsetMetricsModalRef {
+    openModal: (target: AdSet) => void;
 }
 
-interface TargetMetricsModalProps {
+interface TargetAdsetMetricsModalProps {
     onSuccess?: () => void;
     targetType: string;
 }
 
-const TargetMetricsModal = forwardRef<TargetMetricsModalRef, TargetMetricsModalProps>(({ onSuccess, targetType }, ref) => {
+const TargetAdsetMetricsModal = forwardRef<TargetAdsetMetricsModalRef, TargetAdsetMetricsModalProps>(({ onSuccess, targetType }, ref) => {
     const [isOpen, setIsOpen] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
-    const [target, setTarget] = useState<Campaign | AdSet | null>(null);
-    const [metrics, setMetrics] = useState<CampaignMetrics[]>([]);
+    const [target, setTarget] = useState<AdSet | null>(null);
+    const [metrics, setMetrics] = useState<AdsetMetrics[]>([]);
     const { getTargetMetricsById, updateManualMetrics } = useApiRule();
 
     // Default metrics data
-    const defaultMetrics: CampaignMetrics = {
+    const defaultMetrics: AdsetMetrics = {
         report_date: new Date().toISOString().split('T')[0],
         campaign_id: '',
-        account_id: '',
-        campaign_name: '',
+        adset_id: '',
+        adset_name: '',
         cpc: 0,
         cpm: 0,
         impressions: 0,
@@ -52,18 +52,18 @@ const TargetMetricsModal = forwardRef<TargetMetricsModalRef, TargetMetricsModalP
 
     // Expose the openModal method to parent components
     useImperativeHandle(ref, () => ({
-        openModal: (targetData: Campaign | AdSet) => {
+        openModal: (targetData: AdSet) => {
             setTarget(targetData);
             fetchMetrics(targetData);
             setIsOpen(true);
         }
     }));
 
-    const fetchMetrics = async (target: Campaign | AdSet) => {
+    const fetchMetrics = async (target: AdSet) => {
         setIsLoading(true);
         try {
             // Use the targetType prop instead of determining it
-            const data = await getTargetMetricsById(targetType, target.id);
+            const data = await getTargetMetricsById(targetType, target.id) as AdsetMetrics[];
 
             setMetrics(data);
         } catch (error) {
@@ -76,7 +76,7 @@ const TargetMetricsModal = forwardRef<TargetMetricsModalRef, TargetMetricsModalP
         }
     };
 
-    const handleMetricsChange = (index: number, field: keyof CampaignMetrics, value: any) => {
+    const handleMetricsChange = (index: number, field: keyof AdsetMetrics, value: any) => {
         const updatedMetrics = [...metrics];
         updatedMetrics[index] = {
             ...updatedMetrics[index],
@@ -115,7 +115,7 @@ const TargetMetricsModal = forwardRef<TargetMetricsModalRef, TargetMetricsModalP
             // Save each metric
             for (const metric of metrics) {
                 await updateManualMetrics(targetType, {
-                    campaign_id: target.id,
+                    campaign_id: target.campaign_id,
                     report_date: metric.report_date,
                     metrics: campaignMetricsToFakeMetrics(metric)
                 });
@@ -140,37 +140,15 @@ const TargetMetricsModal = forwardRef<TargetMetricsModalRef, TargetMetricsModalP
         setMetrics([]);
     };
 
-    // Helper function to determine if target is a Campaign
-    const isCampaign = (target: Campaign | AdSet): target is Campaign => {
-        return 'campaign_id' in target;
-    };
-
-    // Helper function to get the display name based on target type
-    const getDisplayName = (target: Campaign | AdSet | null): string => {
-        if (!target) return '';
-        return isCampaign(target) ? target.product_name : target.name;
-    };
-
     return (
         <Dialog open={isOpen} onOpenChange={setIsOpen}>
             <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
                 <DialogHeader>
                     <DialogTitle>
-                        {target ? (
-                            <div>
-                                <span className="font-bold">
-                                    {getDisplayName(target)}
-                                </span>
-                                <span className="text-sm text-muted-foreground ml-2">
-                                    ({target.id})
-                                </span>
-                            </div>
-                        ) : (
-                            'Metrics'
-                        )}
+                        Metrics Ad Set
                     </DialogTitle>
                     <DialogDescription>
-                        View and edit metrics for this {target && (isCampaign(target) ? 'campaign' : 'ad set')}.
+                        View and edit metrics for this {target?.id}.
                     </DialogDescription>
                 </DialogHeader>
 
@@ -184,16 +162,14 @@ const TargetMetricsModal = forwardRef<TargetMetricsModalRef, TargetMetricsModalP
                                 <div className="mt-1 p-2 bg-muted rounded-md">{target?.id}</div>
                             </div>
                             <div>
-                                <Label>{target && (isCampaign(target) ? 'Campaign Name' : 'Ad Set Name')}</Label>
-                                <div className="mt-1 p-2 bg-muted rounded-md">
-                                    {getDisplayName(target)}
-                                </div>
+                                <Label>Name</Label>
+                                <div className="mt-1 p-2 bg-muted rounded-md">{target?.name}</div>
                             </div>
                         </div>
 
                         <div className="space-y-4 mt-4">
                             <div className="flex justify-between items-center">
-                                <h3 className="text-lg font-medium">Campaign Metrics</h3>
+                                <h3 className="text-lg font-medium">Ad Set Metrics</h3>
                                 <Button type="button" variant="outline" size="sm" onClick={addMetrics}>
                                     Add Metrics
                                 </Button>
@@ -335,7 +311,7 @@ const TargetMetricsModal = forwardRef<TargetMetricsModalRef, TargetMetricsModalP
                                 </div>
                             )) : (
                                 <div className="text-center py-4 text-muted-foreground">
-                                    No metrics available. Click Add Metrics to add campaign metrics.
+                                    No metrics available. Click Add Metrics to add ad set metrics.
                                 </div>
                             )}
                         </div>
@@ -355,6 +331,6 @@ const TargetMetricsModal = forwardRef<TargetMetricsModalRef, TargetMetricsModalP
     );
 });
 
-TargetMetricsModal.displayName = 'TargetMetricsModal';
+TargetAdsetMetricsModal.displayName = 'TargetAdsetMetricsModal';
 
-export default TargetMetricsModal; 
+export default TargetAdsetMetricsModal; 

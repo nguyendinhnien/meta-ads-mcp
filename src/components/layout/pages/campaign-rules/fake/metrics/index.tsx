@@ -15,7 +15,8 @@ import {
 } from "@/components/ui/table";
 import { toast } from "sonner";
 import { Pagination, PaginationContent, PaginationEllipsis, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious } from "@/components/ui/pagination";
-import TargetMetricsModal, { TargetMetricsModalRef } from "./campaign-fake-metrics-modal";
+import TargetCampaignMetricsModal, { TargetCampaignMetricsModalRef } from "./campaign-fake-campaign-metrics-modal";
+import TargetAdsetMetricsModal, { TargetAdsetMetricsModalRef } from "./campaign-fake-adset-metrics-modal";
 
 const ITEMS_PER_PAGE = 20;
 
@@ -28,7 +29,8 @@ export default function FakeMetricsSection() {
     const [totalPages, setTotalPages] = useState(1);
     const [hasNext, setHasNext] = useState(false);
     const [hasPrev, setHasPrev] = useState(false);
-    const metricsModalRef = useRef<TargetMetricsModalRef>(null);
+    const campaignMetricsModalRef = useRef<TargetCampaignMetricsModalRef>(null);
+    const adsetMetricsModalRef = useRef<TargetAdsetMetricsModalRef>(null);
     const { getTargets, getTargetById } = useApiRule();
 
     // Track if this is the first render
@@ -104,41 +106,13 @@ export default function FakeMetricsSection() {
     }, [targetType]);
 
     const handleFakeMetric = (item: Campaign | AdSet) => {
-        // We need to cast to Campaign since the modal expects a Campaign
-        // This is a temporary solution until we fully update the modal to handle both types
-        if (isCampaign(item)) {
-            metricsModalRef.current?.openModal(item);
+        console.log("item", item, targetType);
+        if (targetType === "campaign") {
+            // For campaigns, use the campaign metrics modal
+            campaignMetricsModalRef.current?.openModal(item as Campaign);
         } else {
-            // For AdSet, we'll create a minimal Campaign object with the necessary properties
-            const campaignData: Campaign = {
-                id: item.id,
-                product_name: item.name,
-                is_active: item.effective_status === 'ACTIVE',
-                platform: (item.targeting?.platform as string) || 'unknown',
-                // Add other required Campaign properties with default values
-                campaign_id: '',
-                account_id: '',
-                status: item.effective_status,
-                product_code: '',
-                plan_code: '',
-                campaign_type: '',
-                app_code: '',
-                target_code: '',
-                date_created: '',
-                is_youtube: false,
-                country_code: '',
-                is_appsflyer: false,
-                is_campaign_budget: false,
-                note: '',
-                objective: '',
-                primary_attribution: '',
-                budget_remaining: 0,
-                buying_type: '',
-                enabled: true,
-                created_at: '',
-                updated_at: ''
-            };
-            metricsModalRef.current?.openModal(campaignData);
+            // For ad sets, use the ad set metrics modal
+            adsetMetricsModalRef.current?.openModal(item as AdSet);
         }
     };
 
@@ -333,7 +307,8 @@ export default function FakeMetricsSection() {
                 {totalPages > 1 && renderPagination()}
             </div>
 
-            <TargetMetricsModal ref={metricsModalRef} targetType={targetType} />
+            <TargetCampaignMetricsModal ref={campaignMetricsModalRef} targetType={targetType} />
+            <TargetAdsetMetricsModal ref={adsetMetricsModalRef} targetType={targetType} />
         </div>
     );
 } 

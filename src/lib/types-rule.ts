@@ -298,6 +298,23 @@ export interface CampaignMetrics {
   ctr: number;
 }
 
+export interface AdsetMetrics {
+  report_date: string;
+  campaign_id: string;
+  adset_id: string;
+  adset_name: string;
+  cpc: number;
+  cpm: number;
+  impressions: number;
+  reach: number;
+  spend: number;
+  frequency: number;
+  objective: string;
+  mobile_app_install: number;
+  OutboundClick: number;
+  ctr: number;
+}
+
 export interface FakeMetrics {
   cpc: number;
   cpm: number;
