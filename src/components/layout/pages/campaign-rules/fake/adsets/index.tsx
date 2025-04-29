@@ -379,59 +379,61 @@ export default function FakeAdsetsSection() {
             </div>
 
             {/* Pagination */}
-            <div className="mt-4 flex justify-center">
-                <Pagination>
-                    <PaginationContent>
-                        {currentPage > 1 && (
-                            <PaginationItem>
-                                <PaginationPrevious
-                                    onClick={() => {
-                                        const newPage = Math.max(1, currentPage - 1);
-                                        setCurrentPage(newPage);
-                                    }}
-                                />
-                            </PaginationItem>
-                        )}
-
-                        {Array.from({ length: Math.min(5, data.metadata.pages) }, (_, i) => {
-                            // Show pages around the current page
-                            let pageNum;
-                            if (data.metadata.pages <= 5) {
-                                pageNum = i + 1;
-                            } else if (currentPage <= 3) {
-                                pageNum = i + 1;
-                            } else if (currentPage >= data.metadata.pages - 2) {
-                                pageNum = data.metadata.pages - 4 + i;
-                            } else {
-                                pageNum = currentPage - 2 + i;
-                            }
-                            return (
-                                <PaginationItem key={pageNum}>
-                                    <PaginationLink
+            {data.metadata.pages > 1 && (
+                <div className="mt-4 flex justify-center">
+                    <Pagination>
+                        <PaginationContent>
+                            {currentPage > 1 && (
+                                <PaginationItem>
+                                    <PaginationPrevious
                                         onClick={() => {
-                                            setCurrentPage(pageNum);
+                                            const newPage = Math.max(1, currentPage - 1);
+                                            setCurrentPage(newPage);
                                         }}
-                                        isActive={currentPage === pageNum}
-                                    >
-                                        {pageNum}
-                                    </PaginationLink>
+                                    />
                                 </PaginationItem>
-                            );
-                        })}
+                            )}
 
-                        {currentPage < data.metadata.pages && (
-                            <PaginationItem>
-                                <PaginationNext
-                                    onClick={() => {
-                                        const newPage = Math.min(data.metadata.pages, currentPage + 1);
-                                        setCurrentPage(newPage);
-                                    }}
-                                />
-                            </PaginationItem>
-                        )}
-                    </PaginationContent>
-                </Pagination>
-            </div>
+                            {Array.from({ length: Math.min(5, data.metadata.pages) }, (_, i) => {
+                                // Show pages around the current page
+                                let pageNum;
+                                if (data.metadata.pages <= 5) {
+                                    pageNum = i + 1;
+                                } else if (currentPage <= 3) {
+                                    pageNum = i + 1;
+                                } else if (currentPage >= data.metadata.pages - 2) {
+                                    pageNum = data.metadata.pages - 4 + i;
+                                } else {
+                                    pageNum = currentPage - 2 + i;
+                                }
+                                return (
+                                    <PaginationItem key={pageNum}>
+                                        <PaginationLink
+                                            onClick={() => {
+                                                setCurrentPage(pageNum);
+                                            }}
+                                            isActive={currentPage === pageNum}
+                                        >
+                                            {pageNum}
+                                        </PaginationLink>
+                                    </PaginationItem>
+                                );
+                            })}
+
+                            {currentPage < data.metadata.pages && (
+                                <PaginationItem>
+                                    <PaginationNext
+                                        onClick={() => {
+                                            const newPage = Math.min(data.metadata.pages, currentPage + 1);
+                                            setCurrentPage(newPage);
+                                        }}
+                                    />
+                                </PaginationItem>
+                            )}
+                        </PaginationContent>
+                    </Pagination>
+                </div>
+            )}
         </div>
     );
 } 

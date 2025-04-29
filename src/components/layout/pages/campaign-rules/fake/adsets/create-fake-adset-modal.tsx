@@ -1,7 +1,7 @@
 "use client";
-import { forwardRef, useImperativeHandle, useState, useRef } from "react";
+import { forwardRef, useImperativeHandle, useState, useRef, useEffect } from "react";
 import { useApiRule } from "@/lib/hooks/use-api-rule";
-import { FakeAdset, TargetMetrics } from "@/lib/types-rule";
+import { FakeAdset, TargetMetrics, FakeCampaign, PaginatedResponse } from "@/lib/types-rule";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -36,10 +36,17 @@ interface CreateFakeAdsetModalProps {
 
 export const CreateFakeAdsetModal = forwardRef<CreateFakeAdsetModalRef, CreateFakeAdsetModalProps>(
     ({ onSuccess, initialData = null, mode = 'create', showButton = true }, ref) => {
-        const { createFakeAdsets, updateFakeAdset } = useApiRule();
+        const { createFakeAdsets, updateFakeAdset, getFakeCampaigns } = useApiRule();
         const [isOpen, setIsOpen] = useState(false);
         const [isLoading, setIsLoading] = useState(false);
         const buttonRef = useRef<HTMLButtonElement>(null);
+
+        // State for campaigns dropdown
+        const [campaigns, setCampaigns] = useState<FakeCampaign[]>([]);
+        const [campaignsPage, setCampaignsPage] = useState(1);
+        const [hasMoreCampaigns, setHasMoreCampaigns] = useState(true);
+        const [isLoadingCampaigns, setIsLoadingCampaigns] = useState(false);
+        const campaignsContainerRef = useRef<HTMLDivElement>(null);
 
         // Default metrics data
         const defaultMetrics: TargetMetrics = generateRandomTargetMetrics();
@@ -306,6 +313,48 @@ export const CreateFakeAdsetModal = forwardRef<CreateFakeAdsetModalRef, CreateFa
             });
         };
 
+        // Fetch campaigns for the dropdown
+        const fetchCampaigns = async (page: number = 1, append: boolean = false) => {
+            if (isLoadingCampaigns) return;
+
+            setIsLoadingCampaigns(true);
+            try {
+                const response = await getFakeCampaigns({
+                    page,
+                    page_size: 20,
+                    sort_by: "created_at",
+                    sort_order: "desc"
+                });
+
+                const newCampaigns = response.items;
+                setCampaigns(prev => append ? [...prev, ...newCampaigns] : newCampaigns);
+                setHasMoreCampaigns(response.metadata.has_next);
+                setCampaignsPage(page);
+            } catch (error) {
+                console.error('Failed to fetch campaigns:', error);
+                toast.error('Failed to load campaigns');
+            } finally {
+                setIsLoadingCampaigns(false);
+            }
+        };
+
+        // Load campaigns when modal opens
+        useEffect(() => {
+            if (isOpen) {
+                fetchCampaigns(1, false);
+            }
+        }, [isOpen]);
+
+        // Handle scroll for infinite loading
+        const handleCampaignsScroll = () => {
+            if (!campaignsContainerRef.current || isLoadingCampaigns || !hasMoreCampaigns) return;
+
+            const { scrollTop, scrollHeight, clientHeight } = campaignsContainerRef.current;
+            if (scrollHeight - scrollTop <= clientHeight * 1.5) {
+                fetchCampaigns(campaignsPage + 1, true);
+            }
+        };
+
         return (
             <>
                 {showButton && (
@@ -344,15 +393,36 @@ export const CreateFakeAdsetModal = forwardRef<CreateFakeAdsetModalRef, CreateFa
                                 </div>
 
                                 <div className="space-y-2">
-                                    <Label htmlFor="campaign_id">Campaign ID</Label>
-                                    <Input
-                                        id="campaign_id"
-                                        name="campaign_id"
+                                    <Label htmlFor="campaign_id">Campaign</Label>
+                                    <Select
                                         value={formData.campaign_id || ''}
-                                        onChange={handleChange}
-                                        placeholder="Enter campaign ID"
-                                        required
-                                    />
+                                        onValueChange={(value) => handleSelectChange("campaign_id", value)}
+                                    >
+                                        <SelectTrigger id="campaign_id" className="w-full">
+                                            <SelectValue placeholder="Select a campaign" />
+                                        </SelectTrigger>
+                                        <SelectContent
+                                            ref={campaignsContainerRef}
+                                            onScroll={handleCampaignsScroll}
+                                            className="max-h-[300px]"
+                                        >
+                                            {campaigns.map((campaign) => (
+                                                <SelectItem key={campaign.id} value={campaign.id}>
+                                                    {campaign.product_name + " - " + campaign.id}
+                                                </SelectItem>
+                                            ))}
+                                            {isLoadingCampaigns && (
+                                                <div className="py-2 text-center text-sm text-muted-foreground">
+                                                    Loading more campaigns...
+                                                </div>
+                                            )}
+                                            {!isLoadingCampaigns && campaigns.length === 0 && (
+                                                <div className="py-2 text-center text-sm text-muted-foreground">
+                                                    No campaigns found
+                                                </div>
+                                            )}
+                                        </SelectContent>
+                                    </Select>
                                 </div>
                             </div>
 

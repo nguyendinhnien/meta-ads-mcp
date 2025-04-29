@@ -302,6 +302,12 @@ export default function FakeCampaignsSection() {
             <TableRow>
               <TableHead
                 className="cursor-pointer"
+                onClick={() => handleSort("id")}
+              >
+                Campaign ID {sortConfig.sort_by === "id" && (sortConfig.sort_order === "asc" ? "↑" : "↓")}
+              </TableHead>
+              <TableHead
+                className="cursor-pointer"
                 onClick={() => handleSort("product_name")}
               >
                 Campaign Name {sortConfig.sort_by === "product_name" && (sortConfig.sort_order === "asc" ? "↑" : "↓")}
@@ -373,6 +379,7 @@ export default function FakeCampaignsSection() {
             ) : (
               data.items.map((campaign) => (
                 <TableRow key={campaign.id}>
+                  <TableCell>{campaign.id}</TableCell>
                   <TableCell>{campaign.product_name}</TableCell>
                   <TableCell>{campaign.platform}</TableCell>
                   <TableCell>{campaign.campaign_type}</TableCell>
