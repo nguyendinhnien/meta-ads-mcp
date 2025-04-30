@@ -67,7 +67,7 @@ export function campaignMetricsToFakeMetrics(metrics: CampaignMetrics | AdsetMet
       spend: metrics.spend,
       frequency: metrics.frequency,
       mobile_app_install: metrics.mobile_app_install,
-      OutboundClick: metrics.OutboundClick,
+      clicks: metrics.clicks,
       ctr: metrics.ctr,
     };
   }
