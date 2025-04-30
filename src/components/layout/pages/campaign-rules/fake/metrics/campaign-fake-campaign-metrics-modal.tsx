@@ -78,10 +78,23 @@ const TargetCampaignMetricsModal = forwardRef<TargetCampaignMetricsModalRef, Tar
 
     const handleMetricsChange = (index: number, field: keyof CampaignMetrics, value: any) => {
         const updatedMetrics = [...metrics];
-        updatedMetrics[index] = {
-            ...updatedMetrics[index],
-            [field]: value
-        };
+        const currentMetric = { ...updatedMetrics[index], [field]: value };
+
+        // Recalculate derived metrics
+        const spend = currentMetric.spend || 0;
+        const clicks = currentMetric.clicks || 0;
+        const impressions = currentMetric.impressions || 0;
+
+        // Calculate CPC (Cost Per Click)
+        currentMetric.cpc = clicks > 0 ? spend / clicks : 0;
+
+        // Calculate CPM (Cost Per Mille/Thousand Impressions)
+        currentMetric.cpm = impressions > 0 ? (spend / impressions) * 1000 : 0;
+
+        // Calculate CTR (Click-Through Rate)
+        currentMetric.ctr = impressions > 0 ? (clicks / impressions) * 100 : 0;
+
+        updatedMetrics[index] = currentMetric;
         setMetrics(updatedMetrics);
     };
 
