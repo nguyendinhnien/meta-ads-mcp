@@ -46,7 +46,7 @@ const TargetCampaignMetricsModal = forwardRef<TargetCampaignMetricsModalRef, Tar
         frequency: 0,
         objective: '',
         mobile_app_install: 0,
-        OutboundClick: 0,
+        clicks: 0,
         ctr: 0
     };
 
@@ -215,8 +215,8 @@ const TargetCampaignMetricsModal = forwardRef<TargetCampaignMetricsModalRef, Tar
                                             <Input
                                                 id={`clicks-${index}`}
                                                 type="number"
-                                                value={metric.OutboundClick ?? ''}
-                                                onChange={(e) => handleMetricsChange(index, "OutboundClick", parseInt(e.target.value))}
+                                                value={metric.clicks ?? ''}
+                                                onChange={(e) => handleMetricsChange(index, "clicks", parseInt(e.target.value))}
                                                 placeholder="Clicks"
                                             />
                                         </div>

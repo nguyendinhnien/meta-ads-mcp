@@ -294,7 +294,7 @@ export interface CampaignMetrics {
   frequency: number;
   objective: string;
   mobile_app_install: number;
-  OutboundClick: number;
+  clicks: number;
   ctr: number;
 }
 
@@ -311,7 +311,7 @@ export interface AdsetMetrics {
   frequency: number;
   objective: string;
   mobile_app_install: number;
-  OutboundClick: number;
+  clicks: number;
   ctr: number;
 }
 
@@ -323,7 +323,7 @@ export interface FakeMetrics {
   spend: number;
   frequency: number;
   mobile_app_install: number;
-  OutboundClick: number;
+  clicks: number;
   ctr: number;
 }
 
