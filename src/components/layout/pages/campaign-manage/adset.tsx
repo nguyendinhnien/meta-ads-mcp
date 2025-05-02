@@ -166,7 +166,7 @@ export const Adset = ({
         <div className="flex items-center gap-2">
           {adset.daily_budget > 0 && (
             <small className="text-gray-500">
-              Daily Budget: {formatCurrency(adset.daily_budget / 100)}
+              Daily Budget: {formatCurrency(adset.daily_budget)}
             </small>
           )}
           {/* <Select defaultValue="brazil">

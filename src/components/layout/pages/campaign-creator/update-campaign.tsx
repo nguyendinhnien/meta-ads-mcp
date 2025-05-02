@@ -81,9 +81,9 @@ export const ButtonUpdateCampaignModal = forwardRef<ButtonUpdateCampaignModalRef
   const [gamesSelected, setGamesSelected] = useState<GameConfig[]>(dataConfig?.games ?? []);
   const [gameSelected, setGameSelected] = useState<GameConfig | null>(dataConfig?.game ?? null);
 
-  const [budgetsSelected, setBudgetsSelected] = useState<number[]>(dataConfig?.budgets ?? []);
+  const [budgetsSelected, setBudgetsSelected] = useState<number[]>(dataConfig?.budgets.map((budget: number) => budget / 100) ?? []);
   const [dailyBudget, setDailyBudget] = useState<number>(0);
-  const listBudgets = [5, 10, 25, 50, 100, 200, 300, 400, 500];
+  const listBudgets = [5_00, 10_00, 25_00, 50_00, 100_00, 200_00, 300_00, 400_00, 500_00];
 
 
   const [openGamesSelect, setOpenGamesSelect] = useState(false);
@@ -299,7 +299,7 @@ export const ButtonUpdateCampaignModal = forwardRef<ButtonUpdateCampaignModalRef
       temporaryName: temporaryName,
       countries: countriesSelected,
       game: gameSelected,
-      budgets: budgetsSelected,
+      budgets: budgetsSelected.map(budget => budget * 100),
       // games: gamesSelected,
     });
     setOpen(false);
@@ -530,7 +530,7 @@ export const ButtonUpdateCampaignModal = forwardRef<ButtonUpdateCampaignModalRef
                 <>
                   {budgetsSelected.map((item, indx) => (
                     <Badge key={`${item}-${indx}`} variant="secondary">
-                      {formatCurrency(item)}
+                      {formatCurrency(item * 100)}
                       <button
                         className="ring-offset-background focus:ring-ring ml-1 rounded-full outline-none focus:ring-2 focus:ring-offset-2"
                         onClick={() => handleRemoveBudget(indx)}

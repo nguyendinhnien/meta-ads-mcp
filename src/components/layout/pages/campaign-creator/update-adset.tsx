@@ -74,10 +74,10 @@ export const ButtonUpdateAdsetModal = forwardRef<ButtonUpdateAdsetModalRef, Butt
   }));
 
   const [savedAudiencesSelected, setSavedAudiencesSelected] = useState<any[]>(dataConfig?.adsetConfig?.savedAudiences ?? []);
-  const [budgetsSelected, setBudgetsSelected] = useState<number[]>(dataConfig?.adsetConfig?.budgets ?? []);
+  const [budgetsSelected, setBudgetsSelected] = useState<number[]>(dataConfig?.adsetConfig?.budgets.map((budget: number) => budget / 100) ?? []);
   const [dailyBudget, setDailyBudget] = useState<number>(0);
 
-  const listBudgets = [5, 10, 25, 50, 100, 200, 300, 400, 500];
+  const listBudgets = [5_00, 10_00, 25_00, 50_00, 100_00, 200_00, 300_00, 400_00, 500_00];
 
   const [openBudgetsSelect, setOpenBudgetsSelect] = useState(false);
   const [openSavedAudiencesSelect, setOpenSavedAudiencesSelect] = useState(false);
@@ -167,7 +167,7 @@ export const ButtonUpdateAdsetModal = forwardRef<ButtonUpdateAdsetModalRef, Butt
     handleUpdateConfig({
       ...dataConfig,
       adsetConfig: {
-        budgets: budgetsSelected,
+        budgets: budgetsSelected.map(budget => budget * 100),
         savedAudiences: savedAudiencesSelected,
       },
     });
@@ -284,7 +284,7 @@ export const ButtonUpdateAdsetModal = forwardRef<ButtonUpdateAdsetModalRef, Butt
                 <>
                   {budgetsSelected.map((item, indx) => (
                     <Badge key={`${item}-${indx}`} variant="secondary">
-                      {formatCurrency(item)}
+                      {formatCurrency(item * 100)}
                       <button
                         className="ring-offset-background focus:ring-ring ml-1 rounded-full outline-none focus:ring-2 focus:ring-offset-2"
                         onClick={() => handleRemoveBudget(indx)}

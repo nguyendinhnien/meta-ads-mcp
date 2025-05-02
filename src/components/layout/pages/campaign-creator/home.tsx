@@ -578,7 +578,6 @@ function MainComponent() {
     }));
   }
 
-  console.log(dataConfig?.campaigns);
 
   const selectedCampaign = viewCampaignId > -1 ? dataConfig?.campaigns[viewCampaignId] : null;
   if (selectedCampaign) {
@@ -600,7 +599,7 @@ function MainComponent() {
       valid = false;
     }
 
-    if (totalDailyBudget > 1000) {
+    if (totalDailyBudget > 1000_00) {
       message = "Please reduce budget below $1,000";
       valid = false;
     } else if (totalCampaigns > 20) {
@@ -617,6 +616,13 @@ function MainComponent() {
       message = "Please add at least one budget for Ad set";
       valid = false;
     }
+
+    // Check adset budget level much have >1 adset
+    if (totalCampaigns == totalAdsets && dataConfig?.adsetConfig?.budgets?.length == 1 && dataConfig?.adsetConfig?.savedAudiences?.length == 1) {
+      message = "Please add at least two Adset, because you are using Adset budget level";
+      valid = false;
+    }
+
     return [valid, message];
   };
   const [isValidPublish, errorMessage] = validPublish();
@@ -647,13 +653,13 @@ function MainComponent() {
         ...campaignDefault,
         name: camp.name,
         country: camp.country,
-        ...(camp.daily_budget && { daily_budget: camp.daily_budget * 100 }),
+        ...(camp.daily_budget && { daily_budget: camp.daily_budget }),
         ...(camp.bid_strategy && { bid_strategy: "LOWEST_COST_WITHOUT_CAP" }),
         adsets: camp.adsets.filter((adset: any) => adset.status == "ACTIVE").map((adset: any) => {
           return {
             name: adset.name,
             zps_action: "create_adset",
-            ...(adset.daily_budget && { daily_budget: adset.daily_budget * 100 }),
+            ...(adset.daily_budget && { daily_budget: adset.daily_budget }),
             ...(adset.bid_strategy && { bid_strategy: "LOWEST_COST_WITHOUT_CAP" }),
             ...(adset.targeting && { targeting: adset.targeting }),
 
@@ -684,7 +690,6 @@ function MainComponent() {
   }
 
   const cloneCampaigns = reFormatCampaigns();
-  console.log(cloneCampaigns);
 
 
   const handleCopyNow = async () => {

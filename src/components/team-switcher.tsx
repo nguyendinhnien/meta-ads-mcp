@@ -60,7 +60,6 @@ const TeamSwitcher = () => {
         a.name === b.name ? 0 : a.name < b.name ? -1 : 1,
       );
 
-      console.log('listWorkspace', listWorkspace);
 
       setListWorkspace(listWorkspace);
       if (workspaceCode === "") {
