@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { Campaign, AdSet } from "@/lib/types-rule";
 import { useApiRule } from "@/lib/hooks/use-api-rule";
 import { Button } from "@/components/ui/button";
@@ -15,7 +15,8 @@ import {
 } from "@/components/ui/table";
 import { toast } from "sonner";
 import { Pagination, PaginationContent, PaginationEllipsis, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious } from "@/components/ui/pagination";
-import TargetMetricsModal, { TargetMetricsModalRef } from "./campaign-fake-metrics-modal";
+import TargetCampaignMetricsModal, { TargetCampaignMetricsModalRef } from "./campaign-fake-campaign-metrics-modal";
+import TargetAdsetMetricsModal, { TargetAdsetMetricsModalRef } from "./campaign-fake-adset-metrics-modal";
 
 const ITEMS_PER_PAGE = 20;
 
@@ -28,17 +29,20 @@ export default function FakeMetricsSection() {
     const [totalPages, setTotalPages] = useState(1);
     const [hasNext, setHasNext] = useState(false);
     const [hasPrev, setHasPrev] = useState(false);
-    const metricsModalRef = useRef<TargetMetricsModalRef>(null);
+    const campaignMetricsModalRef = useRef<TargetCampaignMetricsModalRef>(null);
+    const adsetMetricsModalRef = useRef<TargetAdsetMetricsModalRef>(null);
     const { getTargets, getTargetById } = useApiRule();
 
-    const fetchItems = async (page: number = 1) => {
+    // Track if this is the first render
+    const isFirstRender = useRef(true);
+
+    // Use useCallback for fetchItems to prevent unnecessary re-renders
+    const fetchItems = useCallback(async (page: number = 1) => {
         setIsLoading(true);
         try {
             const response = await getTargets(targetType, {
                 page,
-                page_size: ITEMS_PER_PAGE,
-                is_active: true,
-                has_cbo: true
+                page_size: ITEMS_PER_PAGE
             });
             setItems(response.items as (Campaign | AdSet)[]);
             setTotalPages(response.metadata.pages);
@@ -50,17 +54,10 @@ export default function FakeMetricsSection() {
         } finally {
             setIsLoading(false);
         }
-    };
+    }, [getTargets]);
 
-    useEffect(() => {
-        if (searchId.trim()) {
-            handleSearch();
-        } else {
-            fetchItems(currentPage);
-        }
-    }, [currentPage, targetType]);
-
-    const handleSearch = async () => {
+    // Use useCallback for handleSearch to prevent unnecessary re-renders
+    const handleSearch = useCallback(async () => {
         if (!searchId.trim()) {
             fetchItems(1);
             setCurrentPage(1);
@@ -75,60 +72,58 @@ export default function FakeMetricsSection() {
             setHasNext(false);
             setHasPrev(false);
         } catch (error) {
-            console.error("Error searching items:", error);
-            toast.error("Failed to search items");
+            toast.error("ID not found");
         } finally {
             setIsLoading(false);
         }
-    };
+    }, [fetchItems, getTargetById]);
+
+    // Use a separate effect for initial load
+    useEffect(() => {
+        if (isFirstRender.current) {
+            isFirstRender.current = false;
+            fetchItems(currentPage);
+        }
+    }, [fetchItems]);
+
+    const prevPageRef = useRef(currentPage);
+    const prevTargetTypeRef = useRef(targetType);
+
+    useEffect(() => {
+        if (!isFirstRender.current && prevPageRef.current !== currentPage) {
+            prevPageRef.current = currentPage;
+            fetchItems(currentPage);
+        }
+    }, [currentPage]);
+
+    // Add effect to handle targetType changes
+    useEffect(() => {
+        if (!isFirstRender.current && prevTargetTypeRef.current !== targetType) {
+            prevTargetTypeRef.current = targetType;
+            setCurrentPage(1); // Reset to first page when target type changes
+            fetchItems(1);
+        }
+    }, [targetType]);
 
     const handleFakeMetric = (item: Campaign | AdSet) => {
-        // We need to cast to Campaign since the modal expects a Campaign
-        // This is a temporary solution until we fully update the modal to handle both types
-        if (isCampaign(item)) {
-            metricsModalRef.current?.openModal(item);
+        console.log("item", item, targetType);
+        if (targetType === "campaign") {
+            // For campaigns, use the campaign metrics modal
+            campaignMetricsModalRef.current?.openModal(item as Campaign);
         } else {
-            // For AdSet, we'll create a minimal Campaign object with the necessary properties
-            const campaignData: Campaign = {
-                id: item.id,
-                product_name: item.name,
-                is_active: item.effective_status === 'ACTIVE',
-                platform: (item.targeting?.platform as string) || 'unknown',
-                // Add other required Campaign properties with default values
-                campaign_id: '',
-                account_id: '',
-                status: item.effective_status,
-                product_code: '',
-                plan_code: '',
-                campaign_type: '',
-                app_code: '',
-                target_code: '',
-                date_created: '',
-                is_youtube: false,
-                country_code: '',
-                is_appsflyer: false,
-                is_campaign_budget: false,
-                note: '',
-                objective: '',
-                primary_attribution: '',
-                budget_remaining: 0,
-                buying_type: '',
-                enabled: true,
-                created_at: '',
-                updated_at: ''
-            };
-            metricsModalRef.current?.openModal(campaignData);
+            // For ad sets, use the ad set metrics modal
+            adsetMetricsModalRef.current?.openModal(item as AdSet);
         }
     };
 
     // Helper function to determine if item is a Campaign
     const isCampaign = (item: Campaign | AdSet): item is Campaign => {
-        return 'campaign_id' in item;
+        return 'note' in item;
     };
 
     // Helper function to get the display name based on item type
     const getDisplayName = (item: Campaign | AdSet): string => {
-        return isCampaign(item) ? item.product_name : item.name;
+        return isCampaign(item) ? item.note : item.name;
     };
 
     // Helper function to get the status based on item type
@@ -136,13 +131,6 @@ export default function FakeMetricsSection() {
         return isCampaign(item)
             ? (item.is_active ? 'Active' : 'Inactive')
             : item.effective_status;
-    };
-
-    // Helper function to get the platform based on item type
-    const getPlatform = (item: Campaign | AdSet): string => {
-        return isCampaign(item)
-            ? item.platform
-            : ((item.targeting?.platform as string) || 'N/A');
     };
 
     const renderPagination = () => {
@@ -262,7 +250,9 @@ export default function FakeMetricsSection() {
                             <TableHead>ID</TableHead>
                             <TableHead>Name</TableHead>
                             <TableHead>Status</TableHead>
-                            <TableHead>Platform</TableHead>
+                            <TableHead>
+                                {targetType === 'adset' ? 'Campaign ID' : 'Platform'}
+                            </TableHead>
                             <TableHead>Actions</TableHead>
                         </TableRow>
                     </TableHeader>
@@ -290,7 +280,7 @@ export default function FakeMetricsSection() {
                                         {getStatus(item)}
                                     </TableCell>
                                     <TableCell>
-                                        {getPlatform(item)}
+                                        {targetType === 'adset' ? (item as AdSet).campaign_id : (item as Campaign).platform}
                                     </TableCell>
                                     <TableCell>
                                         <Button
@@ -312,7 +302,8 @@ export default function FakeMetricsSection() {
                 {totalPages > 1 && renderPagination()}
             </div>
 
-            <TargetMetricsModal ref={metricsModalRef} targetType={targetType} />
+            <TargetCampaignMetricsModal ref={campaignMetricsModalRef} targetType={targetType} />
+            <TargetAdsetMetricsModal ref={adsetMetricsModalRef} targetType={targetType} />
         </div>
     );
 } 

@@ -8,7 +8,6 @@ export interface RuleCondition {
 
 export interface RuleAction {
   type: string;
-  value: number | string | null;
   params: IncreaseBudgetParams | DecreaseBudgetParams | Record<string, any> | null;
   action_frequency: number | null;
 }
@@ -39,6 +38,9 @@ export interface Rule {
 
   campaigns?: RuleTarget[];
   priority?: number;
+
+  global_total_budget_cap?: number | null;
+  global_total_budget_floor?: number | null;
 }
 
 export interface RuleToggle {
@@ -115,6 +117,9 @@ export interface RuleCreateInput {
   filter_config: RuleTargetFilterConfig | null;
   filter_include: string[] | null;
   filter_exclude: string[] | null;
+
+  global_total_budget_cap?: number | null;
+  global_total_budget_floor?: number | null;
 }
 
 export interface RuleTargetFilterConfig {
@@ -262,28 +267,64 @@ export interface PaginatedResponse<T> {
   };
 }
 
-export interface CampaignMetrics {
+export interface TargetMetrics {
   cpc: number;
   cpm: number;
   ctr: number;
+  cpi: number;
   spend: number;
   clicks: number;
   installs: number;
   impressions: number;
+  reach: number;
+  frequency: number;
   date: string;
 }
 
-export interface Metrics {
+export interface CampaignMetrics {
   report_date: string;
-  metrics: {
-    cpc: number;
-    cpm: number;
-    ctr: number;
-    spend: number;
-    clicks: number;
-    installs: number;
-    impressions: number;
-  };
+  campaign_id: string;
+  account_id: string;
+  campaign_name: string;
+  cpc: number;
+  cpm: number;
+  impressions: number;
+  reach: number;
+  spend: number;
+  frequency: number;
+  objective: string;
+  mobile_app_install: number;
+  clicks: number;
+  ctr: number;
+}
+
+export interface AdsetMetrics {
+  report_date: string;
+  campaign_id: string;
+  adset_id: string;
+  adset_name: string;
+  cpc: number;
+  cpm: number;
+  impressions: number;
+  reach: number;
+  spend: number;
+  frequency: number;
+  objective: string;
+  mobile_app_install: number;
+  clicks: number;
+  ctr: number;
+}
+
+export interface FakeMetrics {
+  cpc: number;
+  cpm: number;
+  impressions: number;
+  reach: number;
+  spend: number;
+  frequency: number;
+  mobile_app_install: number;
+  clicks: number;
+  ctr: number;
 }
 
 export interface FakeCampaign {
@@ -311,7 +352,26 @@ export interface FakeCampaign {
   id: string;
   created_at: string;
   updated_at: string;
-  metrics?: CampaignMetrics[];
+  metrics?: TargetMetrics[];
+}
+
+export interface FakeAdset {
+  name: string;
+  campaign_id: string;
+  account_id: string | null;
+  workspace_id: string | null;
+  status: string | null;
+  daily_budget: number | null;
+  lifetime_budget: number | null;
+  billing_event: string | null;
+  optimization_goal: string | null;
+  targeting: Record<string, any> | null;
+  start_time: string | null;
+  end_time: string | null;
+  id: string;
+  created_at: string | null;
+  updated_at: string | null;
+  metrics?: Array<Record<string, any>> | null;
 }
 
 // Temporary fake data for development
@@ -341,6 +401,7 @@ export const fakeDashboardData = {
 
 // Define specific parameter interfaces for budget actions
 export interface IncreaseBudgetParams {
+  value: number | string | null;
   method: "percentage" | "value";
   cap?: number | string; // Use string temporarily if input type="number" causes issues with empty state
   max_change_percent?: number | string;
@@ -348,6 +409,7 @@ export interface IncreaseBudgetParams {
 }
 
 export interface DecreaseBudgetParams {
+  value: number | string | null;
   method: "percentage" | "value";
   floor?: number | string; // Use string temporarily if input type="number" causes issues with empty state
   min_change_percent?: number | string;

@@ -1,22 +1,27 @@
 "use client";
-import React from "react";
+import React, { useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Plus, X } from "lucide-react";
-import { RuleAction, RuleCreateInput, IncreaseBudgetParams, DecreaseBudgetParams } from "@/lib/types-rule";
+import { RuleAction, RuleCreateInput } from "@/lib/types-rule";
 import { CreateRuleConst } from "@/constants/rules-constants";
+
+type UpdateActionParam = <K extends keyof Omit<RuleAction, 'value'> | 'param' | 'params'>(index: number, field: K, value: any, paramKey?: string) => void;
 
 interface RuleActionsSectionProps {
   formData: RuleCreateInput;
   handleAddAction: () => void;
   handleRemoveAction: (index: number) => void;
-  updateAction: <K extends keyof RuleAction>(index: number, field: K, value: RuleAction[K]) => void;
+  updateAction: UpdateActionParam;
   validationErrors?: Record<string, string>;
 }
+
+const advancedParamKeys: string[] = [
+  'cap', 'max_change_percent', 'max_change_value', 'floor', 'min_change_percent', 'min_change_value'
+];
 
 export default function RuleActionsSection({
   formData,
@@ -27,19 +32,24 @@ export default function RuleActionsSection({
 }: RuleActionsSectionProps) {
 
   const budgetActionTypes = ["increase_budget", "decrease_budget", "set_budget"];
+  const showValueInput = (type: string) => budgetActionTypes.includes(type);
   const showFrequency = (type: string) => budgetActionTypes.includes(type);
-  const showValue = (type: string) => budgetActionTypes.includes(type);
   const showUnitSelector = (type: string) => ["increase_budget", "decrease_budget"].includes(type);
   const showAdvancedParams = (type: string) => ["increase_budget", "decrease_budget"].includes(type);
 
-  // Helper to safely access params with type assertion, returns new empty object if null/undefined
-  const getParams = (action: RuleAction): IncreaseBudgetParams | DecreaseBudgetParams => {
-    if (typeof action.params === 'object' && action.params !== null && 'method' in action.params) {
-      return action.params as IncreaseBudgetParams | DecreaseBudgetParams;
+  const getParams = useCallback((action: RuleAction): Record<string, any> | null => {
+    return (typeof action.params === 'object' && action.params !== null) ? action.params : null;
+  }, []);
+
+  const getParamValue = useCallback((action: RuleAction, key: string, defaultValue: any = '') => {
+    const params = getParams(action);
+    if (key === 'value' && params && (params[key] === null || params[key] === undefined)) {
+      return 10;
+    } else if (key === 'value' && !params) {
+      return 10;
     }
-    // Return a default structure if params are not valid or null
-    return { method: 'percentage' };
-  };
+    return params?.[key] ?? defaultValue;
+  }, [getParams]);
 
   return (
     <Card>
@@ -61,13 +71,17 @@ export default function RuleActionsSection({
       </CardHeader>
       <CardContent className="space-y-4">
         {formData.actions.map((action, index) => {
-          // Cast params directly inside the map for each action
-          const params = action.params as (IncreaseBudgetParams | DecreaseBudgetParams | null);
           const isIncrease = action.type === 'increase_budget';
           const isDecrease = action.type === 'decrease_budget';
           const isSet = action.type === 'set_budget';
-          // Check if params object exists and has keys other than 'method'
-          const advancedEnabled = !!params && Object.keys(params).some(k => k !== 'method');
+
+          const currentParams = getParams(action);
+          const isAdvancedToggled = !!currentParams && advancedParamKeys.some((key: string) =>
+            Object.prototype.hasOwnProperty.call(currentParams, key) &&
+            currentParams[key as keyof typeof currentParams] !== null &&
+            currentParams[key as keyof typeof currentParams] !== undefined &&
+            currentParams[key as keyof typeof currentParams] !== ''
+          );
 
           return (
             <div key={index} className="border p-4 rounded-md relative space-y-4">
@@ -90,30 +104,7 @@ export default function RuleActionsSection({
                     <Label htmlFor={`action-type-${index}`}>Action Type</Label>
                     <Select
                       value={action.type}
-                      onValueChange={(value) => {
-                        // Reset logic when type changes
-                        let defaultValue: number | string | null = null;
-                        let defaultParams: RuleAction['params'] = null;
-                        let defaultFrequency: number | null = 60; // Default frequency
-
-                        if (value === 'increase_budget' || value === 'decrease_budget') {
-                          defaultValue = 10;
-                          defaultParams = { method: 'percentage' };
-                        } else if (value === 'set_budget') {
-                          defaultValue = ''; // Use empty string for initial controlled input state
-                          defaultParams = null;
-                        } else {
-                          // For pause, start, delete, duplicate
-                          defaultValue = null;
-                          defaultParams = null;
-                          defaultFrequency = null; // No frequency for general actions
-                        }
-
-                        updateAction(index, "type", value);
-                        updateAction(index, "value", defaultValue);
-                        updateAction(index, "params", defaultParams);
-                        updateAction(index, "action_frequency", defaultFrequency);
-                      }}
+                      onValueChange={(value) => updateAction(index, "type", value)}
                     >
                       <SelectTrigger id={`action-type-${index}`} className="mt-1">
                         <SelectValue placeholder="Select type" />
@@ -133,26 +124,23 @@ export default function RuleActionsSection({
                     </Select>
                   </div>
 
-                  {showValue(action.type) && (
+                  {showValueInput(action.type) && (
                     <div>
                       <Label htmlFor={`action-value-${index}`}>Value</Label>
                       <div className="flex items-center gap-2 mt-1">
                         <Input
                           id={`action-value-${index}`}
                           type="number"
-                          step={params?.method === 'percentage' ? "1" : "any"}
-                          value={action.value ?? ''}
-                          onChange={e => updateAction(index, "value", e.target.value === '' ? null : Number(e.target.value))}
+                          step={getParamValue(action, 'method') === 'percentage' ? "1" : "any"}
+                          value={getParamValue(action, 'value')}
+                          onChange={e => updateAction(index, "param", e.target.value, 'value')}
                           placeholder={isSet ? "Enter budget" : "Enter value"}
                           className="flex-grow"
                         />
                         {showUnitSelector(action.type) && (
                           <Select
-                            value={params?.method || 'percentage'}
-                            onValueChange={(value: 'percentage' | 'value') => {
-                              const currentParams = getParams(action);
-                              updateAction(index, 'params', { ...currentParams, method: value });
-                            }}
+                            value={getParamValue(action, 'method', 'percentage')}
+                            onValueChange={(value) => updateAction(index, 'param', value, 'method')}
                           >
                             <SelectTrigger className="w-[80px]">
                               <SelectValue />
@@ -174,8 +162,8 @@ export default function RuleActionsSection({
                         id={`action-frequency-${index}`}
                         type="number"
                         min="1"
-                        value={action.action_frequency ?? 60}
-                        onChange={e => updateAction(index, "action_frequency", e.target.value === '' ? null : Number(e.target.value))}
+                        value={action.action_frequency ?? ''}
+                        onChange={e => updateAction(index, "action_frequency", e.target.value)}
                         placeholder="e.g., 60"
                         className="mt-1"
                       />
@@ -184,44 +172,7 @@ export default function RuleActionsSection({
                 </div>
 
                 {showAdvancedParams(action.type) && (
-                  <div className="flex items-center space-x-2 pt-2">
-                    <Checkbox
-                      id={`action-params-toggle-${index}`}
-                      checked={advancedEnabled}
-                      onCheckedChange={(checked) => {
-                        const baseParams = { method: params?.method || 'percentage' };
-                        if (checked) {
-                          // Initialize advanced fields based on action type
-                          let advancedFields = {};
-                          if (action.type === 'increase_budget') {
-                            advancedFields = {
-                              cap: (params as IncreaseBudgetParams)?.cap ?? '',
-                              max_change_percent: (params as IncreaseBudgetParams)?.max_change_percent ?? '',
-                              max_change_value: (params as IncreaseBudgetParams)?.max_change_value ?? ''
-                            };
-                          } else if (action.type === 'decrease_budget') {
-                            advancedFields = {
-                              floor: (params as DecreaseBudgetParams)?.floor ?? '',
-                              min_change_percent: (params as DecreaseBudgetParams)?.min_change_percent ?? '',
-                              min_change_value: (params as DecreaseBudgetParams)?.min_change_value ?? ''
-                            };
-                          }
-                          updateAction(index, 'params', { ...baseParams, ...advancedFields });
-                        } else {
-                          // Remove advanced fields, keep only method
-                          updateAction(index, 'params', baseParams);
-                        }
-                      }}
-                      aria-label="Toggle advanced parameters"
-                    />
-                    <Label htmlFor={`action-params-toggle-${index}`} className="cursor-pointer">
-                      Advanced Parameters
-                    </Label>
-                  </div>
-                )}
-
-                {showAdvancedParams(action.type) && advancedEnabled && params && (
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2 border-t mt-3">
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-4 border-t mt-4">
                     {isIncrease && (
                       <>
                         <div>
@@ -229,12 +180,8 @@ export default function RuleActionsSection({
                           <Input
                             id={`action-params-cap-${index}`}
                             type="number"
-                            value={(params as IncreaseBudgetParams).cap ?? ""}
-                            onChange={e => {
-                              const currentParams = getParams(action) as IncreaseBudgetParams;
-                              const value = e.target.value === '' ? undefined : Number(e.target.value);
-                              updateAction(index, 'params', { ...currentParams, cap: value });
-                            }}
+                            value={getParamValue(action, 'cap')}
+                            onChange={e => updateAction(index, 'param', e.target.value, 'cap')}
                             placeholder="Optional max budget"
                             className="mt-1"
                           />
@@ -244,13 +191,9 @@ export default function RuleActionsSection({
                           <Input
                             id={`action-params-max-change-percent-${index}`}
                             type="number"
-                            value={(params as IncreaseBudgetParams).max_change_percent ?? ""}
-                            onChange={e => {
-                              const currentParams = getParams(action) as IncreaseBudgetParams;
-                              const value = e.target.value === '' ? undefined : Number(e.target.value);
-                              updateAction(index, 'params', { ...currentParams, max_change_percent: value });
-                            }}
-                            placeholder="Optional max % change"
+                            value={getParamValue(action, 'max_change_percent')}
+                            onChange={e => updateAction(index, 'param', e.target.value, 'max_change_percent')}
+                            placeholder="Optional max change %"
                             className="mt-1"
                           />
                         </div>
@@ -259,19 +202,14 @@ export default function RuleActionsSection({
                           <Input
                             id={`action-params-max-change-value-${index}`}
                             type="number"
-                            value={(params as IncreaseBudgetParams).max_change_value ?? ""}
-                            onChange={e => {
-                              const currentParams = getParams(action) as IncreaseBudgetParams;
-                              const value = e.target.value === '' ? undefined : Number(e.target.value);
-                              updateAction(index, 'params', { ...currentParams, max_change_value: value });
-                            }}
-                            placeholder="Optional max value change"
+                            value={getParamValue(action, 'max_change_value')}
+                            onChange={e => updateAction(index, 'param', e.target.value, 'max_change_value')}
+                            placeholder="Optional max change value"
                             className="mt-1"
                           />
                         </div>
                       </>
                     )}
-
                     {isDecrease && (
                       <>
                         <div>
@@ -279,12 +217,8 @@ export default function RuleActionsSection({
                           <Input
                             id={`action-params-floor-${index}`}
                             type="number"
-                            value={(params as DecreaseBudgetParams).floor ?? ""}
-                            onChange={e => {
-                              const currentParams = getParams(action) as DecreaseBudgetParams;
-                              const value = e.target.value === '' ? undefined : Number(e.target.value);
-                              updateAction(index, 'params', { ...currentParams, floor: value });
-                            }}
+                            value={getParamValue(action, 'floor')}
+                            onChange={e => updateAction(index, 'param', e.target.value, 'floor')}
                             placeholder="Optional min budget"
                             className="mt-1"
                           />
@@ -294,13 +228,9 @@ export default function RuleActionsSection({
                           <Input
                             id={`action-params-min-change-percent-${index}`}
                             type="number"
-                            value={(params as DecreaseBudgetParams).min_change_percent ?? ""}
-                            onChange={e => {
-                              const currentParams = getParams(action) as DecreaseBudgetParams;
-                              const value = e.target.value === '' ? undefined : Number(e.target.value);
-                              updateAction(index, 'params', { ...currentParams, min_change_percent: value });
-                            }}
-                            placeholder="Optional min % change"
+                            value={getParamValue(action, 'min_change_percent')}
+                            onChange={e => updateAction(index, 'param', e.target.value, 'min_change_percent')}
+                            placeholder="Optional min change %"
                             className="mt-1"
                           />
                         </div>
@@ -309,13 +239,9 @@ export default function RuleActionsSection({
                           <Input
                             id={`action-params-min-change-value-${index}`}
                             type="number"
-                            value={(params as DecreaseBudgetParams).min_change_value ?? ""}
-                            onChange={e => {
-                              const currentParams = getParams(action) as DecreaseBudgetParams;
-                              const value = e.target.value === '' ? undefined : Number(e.target.value);
-                              updateAction(index, 'params', { ...currentParams, min_change_value: value });
-                            }}
-                            placeholder="Optional min value change"
+                            value={getParamValue(action, 'min_change_value')}
+                            onChange={e => updateAction(index, 'param', e.target.value, 'min_change_value')}
+                            placeholder="Optional min change value"
                             className="mt-1"
                           />
                         </div>
@@ -327,8 +253,8 @@ export default function RuleActionsSection({
             </div>
           );
         })}
-        {validationErrors?.actions && (
-          <p className="text-red-500 text-sm mt-2">{validationErrors.actions}</p>
+        {validationErrors?.form && (
+          <p className="text-red-500 text-sm mt-1">{validationErrors.form}</p>
         )}
       </CardContent>
     </Card>

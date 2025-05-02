@@ -44,10 +44,12 @@ export default function CreateEditRuleModal({
       aggregation: "avg",
     }],
     actions: [{
-      type: "budget_update",
-      value: 10, // Default to 10% increase for budget_update
-      params: null,
-      action_frequency: 60 // Default to 60 minutes
+      type: "increase_budget",
+      params: {
+        method: "percentage",
+        value: 10
+      },
+      action_frequency: 60
     }],
     target: "campaign",
     enabled: false,
@@ -58,6 +60,8 @@ export default function CreateEditRuleModal({
     filter_config: null,
     filter_include: null,
     filter_exclude: null,
+    global_total_budget_cap: null,
+    global_total_budget_floor: null,
   }), []);
 
   const defaultCampaignFilterConfig = useMemo(() => ({
@@ -77,43 +81,83 @@ export default function CreateEditRuleModal({
   const [formData, setFormData] = useState<RuleCreateInput>(defaultValues);
   const [typeScheduleGrid, setTypeScheduleGrid] = useState(typeSchedule[0].value);;
   const [validationErrors, setValidationErrors] = useState<Record<string, string>>({});
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (initialData && (mode === 'edit' || mode === 'clone')) {
-      const initialFormData: RuleCreateInput = {
-        name: mode === 'clone' ? `${initialData.name} (Clone)` : initialData.name,
-        description: initialData.description ?? "",
-        conditions: initialData.conditions.map(c => ({
-          metric: c.metric,
-          operator: c.operator,
-          value: c.value,
-          window_days: c.window_days,
-          aggregation: c.aggregation,
-        })),
-        actions: initialData.actions.map(a => ({
-          type: a.type,
-          value: a.value,
-          params: a.params,
-          action_frequency: a.action_frequency,
-        })),
-        target: initialData.target,
-        enabled: mode === 'clone' ? false : initialData.enabled,
-        frequency: initialData.frequency,
-        execution_type: initialData.execution_type,
-        schedule_config: initialData.schedule_config,
-        filter_mode: initialData.filter_mode,
-        filter_config: initialData.filter_config,
-        filter_include: initialData.filter_include,
-        filter_exclude: initialData.filter_exclude,
-      };
-      setFormData(initialFormData);
-      setTypeScheduleGrid(initialData.schedule_config ? 'CUSTOM' : 'DEFAULT');
-    } else {
-      setFormData(defaultValues);
-      setTypeScheduleGrid('DEFAULT');
+    if (isOpen) {
+      if (initialData && (mode === 'edit' || mode === 'clone')) {
+        const initialFormData: RuleCreateInput = {
+          name: mode === 'clone' ? `${initialData.name} (Clone)` : initialData.name,
+          description: initialData.description ?? "",
+          conditions: initialData.conditions.map(c => ({
+            metric: c.metric,
+            operator: c.operator,
+            value: c.value,
+            window_days: c.window_days,
+            aggregation: c.aggregation,
+          })),
+          actions: initialData.actions.map((a: any): RuleAction => {
+            let newParams: Record<string, any> | null = null;
+            const existingParams = a.params;
+            const actionValue = a.value; // Access value via 'any' type
+
+            if (a.type === 'pause' || a.type === 'start') {
+              newParams = null;
+            } else {
+              newParams = existingParams ?? {}; // Start with existing or empty
+              // Add value if it exists and is relevant
+              if (actionValue !== undefined && actionValue !== null) {
+                if (newParams === null || typeof newParams !== 'object') {
+                  newParams = {};
+                }
+                newParams.value = actionValue;
+              }
+              // Ensure object isn't empty if it shouldn't be (optional)
+              if (newParams !== null && Object.keys(newParams).length === 0 && a.type !== 'pause' && a.type !== 'start') {
+                // Decide if an empty params object {} is valid or should be null
+                // Keeping it as {} for now, adjust if backend expects null
+                // Example: If backend expects null instead of {}, uncomment below
+                // newParams = null;
+              }
+            }
+
+            // Explicitly return type RuleAction
+            return {
+              type: a.type,
+              params: newParams,
+              action_frequency: a.action_frequency,
+            };
+          }),
+          target: initialData.target,
+          enabled: mode === 'clone' ? false : initialData.enabled,
+          frequency: initialData.frequency,
+          execution_type: initialData.execution_type,
+          schedule_config: initialData.schedule_config,
+          filter_mode: initialData.filter_mode,
+          filter_config: initialData.filter_config,
+          filter_include: initialData.filter_include,
+          filter_exclude: initialData.filter_exclude,
+          global_total_budget_cap: initialData.global_total_budget_cap ?? null,
+          global_total_budget_floor: initialData.global_total_budget_floor ?? null,
+        };
+        setFormData(initialFormData);
+        setTypeScheduleGrid(initialData.schedule_config ? 'CUSTOM' : 'DEFAULT');
+      } else {
+        setFormData(defaultValues);
+        setTypeScheduleGrid('DEFAULT');
+      }
+      setValidationErrors({});
+      setError(null);
     }
+  }, [isOpen, initialData, mode, defaultValues]);
+
+  const handleClose = () => {
+    setFormData(defaultValues);
+    setTypeScheduleGrid('DEFAULT');
     setValidationErrors({});
-  }, [mode]);
+    setError(null);
+    onClose();
+  };
 
   const handleAddCondition = useCallback(() => {
     setFormData(prev => ({
@@ -126,14 +170,14 @@ export default function CreateEditRuleModal({
         aggregation: "avg"
       }]
     }));
-  }, [formData.conditions]);
+  }, []);
 
   const handleRemoveCondition = useCallback((index: number) => {
     setFormData(prev => ({
       ...prev,
       conditions: prev.conditions.filter((_, i) => i !== index)
     }));
-  }, [formData.conditions]);
+  }, []);
 
   const updateCondition = useCallback((index: number, field: keyof RuleCondition, value: string | number) => {
     setFormData(prev => ({
@@ -142,87 +186,93 @@ export default function CreateEditRuleModal({
         i === index ? { ...condition, [field]: value } : condition
       )
     }));
-  }, [formData.conditions]);
+  }, []);
 
   const handleAddAction = useCallback(() => {
     setFormData(prev => ({
       ...prev,
       actions: [...prev.actions, {
-        type: "budget_update",
-        value: 10, // Default to 10% increase for budget_update
-        params: null,
-        action_frequency: 60 // Default to 60 minutes
+        type: "increase_budget",
+        params: { method: 'percentage', value: 10 },
+        action_frequency: 60
       }]
     }));
-  }, [formData.actions]);
+  }, []);
 
   const handleRemoveAction = useCallback((index: number) => {
     setFormData(prev => ({
       ...prev,
       actions: prev.actions.filter((_, i) => i !== index)
     }));
-  }, [formData.actions]);
+  }, []);
 
-  const updateAction = useCallback((index: number, field: keyof RuleAction, value: any) => {
+  const updateAction = useCallback((index: number, field: keyof Omit<RuleAction, 'value'> | 'param' | 'value', value: any, paramKey?: string) => {
+    // Temporary check to ignore calls with field === 'value' until RuleActionsSection is updated
+    if (field === 'value') {
+      console.warn("updateAction called with deprecated field 'value'. Ignoring.");
+      return;
+    }
+
     setFormData(prev => {
       const actions = [...prev.actions];
-      const currentAction = { ...actions[index] };
+      // Ensure we have a deep copy to avoid mutation issues
+      const currentAction = JSON.parse(JSON.stringify(actions[index]));
 
-      // Handle special case when action type changes
       if (field === 'type') {
-        // Set appropriate default values based on the new action type
-        if (value === 'budget_update') {
-          currentAction.type = value;
-          currentAction.value = 10; // Default to 10% increase
-        } else if (value === 'status_budget') {
-          currentAction.type = value;
-          currentAction.value = 1; // Default to ON (1)
-        } else {
-          currentAction.type = value;
+        currentAction.type = value;
+        // Reset params based on new type
+        switch (value) {
+          case 'increase_budget':
+          case 'decrease_budget':
+          case 'set_budget':
+            currentAction.params = { method: 'percentage', value: 10 };
+            break;
+          case 'pause':
+          case 'start':
+            currentAction.params = null;
+            break;
+          case 'status_budget':
+            currentAction.params = { value: 1 };
+            break;
+          default:
+            currentAction.params = {};
         }
-        actions[index] = currentAction;
-        return { ...prev, actions };
-      }
+      } else if (field === 'action_frequency') {
+        const freqValue = value === '' ? null : Number(value);
+        currentAction.action_frequency = isNaN(freqValue as number) ? null : freqValue;
+      } else if (field === 'param' && paramKey) {
+        // Ensure params is initialized as an object if it was null
+        if (currentAction.params === null || typeof currentAction.params !== 'object') {
+          currentAction.params = {};
+        }
 
-      // Handle other field updates
-      let updatedValue = value;
-      if (field === 'value' || field === 'action_frequency') {
-        if (field === 'value' && currentAction.type === 'status_budget') {
-          // For status_budget, value should be 0 or 1 (boolean representation)
-          updatedValue = value ? 1 : 0;
-        } else {
-          // For other action types or action_frequency
-          updatedValue = value === '' ? null : Number(value);
-          if (isNaN(updatedValue as number)) {
-            updatedValue = null;
+        let parsedParamValue: any = value; // Start with original value
+
+        // Specific parsing logic for known param keys
+        if (paramKey === 'value' || paramKey === 'cap' || paramKey === 'floor' || paramKey === 'max_change_value' || paramKey === 'min_change_value' || paramKey === 'max_change_percent' || paramKey === 'min_change_percent') {
+          if (currentAction.type === 'status_budget' && paramKey === 'value') {
+            parsedParamValue = value ? 1 : 0;
+          } else {
+            const num = Number(value);
+            parsedParamValue = (value === '' || value === null || isNaN(num)) ? null : num;
           }
         }
+        // Note: 'method' is expected to be a string, no parsing needed here.
+
+        // Assign the parsed value using paramKey as string index
+        (currentAction.params as Record<string, any>)[paramKey] = parsedParamValue;
+
       } else if (field === 'params') {
-        let paramsValue = null;
-        if (value && typeof value === 'string' && value.trim()) {
-          try {
-            paramsValue = JSON.parse(value);
-          } catch (e) {
-            // Set to null on error
-            paramsValue = null;
-            console.warn("Invalid JSON entered for params", e);
-          }
-        } else if (value === null || (typeof value === 'string' && !value.trim())) {
-          paramsValue = null;
-        } else if (typeof value === 'object') {
-          paramsValue = value;
-        }
-        updatedValue = paramsValue;
+        // Replace the entire params object
+        currentAction.params = value;
       }
 
-      currentAction[field] = updatedValue;
       actions[index] = currentAction;
       return { ...prev, actions };
     });
-  }, [formData.actions]);
+  }, []);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const { createRule, updateRule } = useApiRule();
 
   const handleCheckedChange = useCallback((day: string, hour: number, checked: boolean) => {
@@ -245,7 +295,7 @@ export default function CreateEditRuleModal({
         schedule_config: newScheduleConfig
       };
     });
-  }, [formData.schedule_config]);
+  }, []);
 
   const validateForm = (): boolean => {
     const errors: Record<string, string> = {};
@@ -263,16 +313,16 @@ export default function CreateEditRuleModal({
     if (formData.conditions.length === 0) {
       errors.form = "At least one condition is required.";
     } else {
-		for (let i = 0; i < formData.conditions.length; i++) {
-			const condition = formData.conditions[i];
-			const metric = condition.metric;
-			const aggregation = condition.aggregation;
-			if (["cpc", "cpi", "cpm", "ctr"].includes(metric)) {
-				if (aggregation ===  "sum") {
-					errors.aggregation = (errors.aggregation ? errors.aggregation + " " : "") + "Only use avg for " + metric;
-				}
-			}
-		}
+      for (let i = 0; i < formData.conditions.length; i++) {
+        const condition = formData.conditions[i];
+        const metric = condition.metric;
+        const aggregation = condition.aggregation;
+        if (["cpc", "cpi", "cpm", "ctr"].includes(metric)) {
+          if (aggregation === "sum") {
+            errors.aggregation = (errors.aggregation ? errors.aggregation + " " : "") + "Only use avg for " + metric;
+          }
+        }
+      }
     }
     if (formData.actions.length === 0) {
       errors.form = (errors.form ? errors.form + " " : "") + "At least one action is required.";
@@ -290,70 +340,57 @@ export default function CreateEditRuleModal({
 
     // Clean up actions before sending to API
     const cleanedActions = formData.actions.map((action): RuleAction => {
-      if (action.type === 'pause' || action.type === 'start') {
-        // Return a valid RuleAction with null for irrelevant fields
-        return {
-          type: action.type,
-          value: null,
-          params: null,
-          action_frequency: null
-        };
-      } else if (action.type === 'increase_budget' || action.type === 'decrease_budget' || action.type === 'set_budget') {
-        // Ensure numeric values are numbers, handle potential null inputs
-        const cleanedValue = action.value === null ? null : Number(action.value);
-        const cleanedFrequency = action.action_frequency === null ? null : Number(action.action_frequency);
+      let cleanedParams: Record<string, any> | null = null;
+      const originalParams = action.params as Record<string, any> | null;
 
-        // Clean params: ensure numeric values are numbers
-        let cleanedParams: Record<string, any> | null = null;
-        if (action.params && typeof action.params === 'object') {
-          cleanedParams = { ...action.params };
-          Object.keys(cleanedParams).forEach(key => {
-            if (key !== 'method') { // method is string
-              const paramValue = cleanedParams![key]; // Use non-null assertion as we checked for object
-              // Only convert if not already a number or if it's a string representation of a number
-              if (typeof paramValue === 'string') {
-                const numValue = Number(paramValue);
-                cleanedParams![key] = isNaN(numValue) ? undefined : numValue;
-              } else if (typeof paramValue !== 'number') {
-                // If it's not a string or number (e.g., boolean, object), set to undefined
-                cleanedParams![key] = undefined;
-              }
+      if (action.type === 'pause' || action.type === 'start') {
+        cleanedParams = {};
+      } else if (originalParams) {
+        cleanedParams = {};
+
+        // Iterate over keys in the original params
+        for (const key in originalParams) {
+          const originalValue = originalParams[key];
+
+          if (key === 'method' && typeof originalValue === 'string') {
+            cleanedParams[key] = originalValue;
+          } else if (key === 'value') {
+            if (action.type === 'status_budget') {
+              cleanedParams[key] = originalValue ? 1 : 0;
+            } else {
+              const numValue = Number(originalValue);
+              cleanedParams[key] = (originalValue !== null && !isNaN(numValue)) ? numValue : null;
             }
-          });
-          // Remove undefined keys
-          Object.keys(cleanedParams).forEach(key => cleanedParams![key] === undefined && delete cleanedParams![key]);
-          // If params object becomes empty after cleaning, set it to null
-          if (Object.keys(cleanedParams).length === 0) {
-            cleanedParams = null;
+          } else if (['cap', 'floor', 'max_change_value', 'min_change_value', 'max_change_percent', 'min_change_percent'].includes(key)) {
+            const numValue = Number(originalValue);
+            cleanedParams[key] = (originalValue !== null && !isNaN(numValue)) ? numValue : null;
+          } else {
+            cleanedParams[key] = originalValue;
           }
         }
-
-        return {
-          type: action.type,
-          // Ensure final value is number or null
-          value: (typeof cleanedValue === 'number' && !isNaN(cleanedValue)) ? cleanedValue : null,
-          params: cleanedParams,
-          // Ensure final frequency is number or null
-          action_frequency: (typeof cleanedFrequency === 'number' && !isNaN(cleanedFrequency)) ? cleanedFrequency : null,
-        };
       }
-      // For any other action types, return them as is (with basic type check for safety)
+
+      // Clean frequency
+      const cleanedFrequency = action.action_frequency === null ? null : Number(action.action_frequency);
+      const finalFrequency = (typeof cleanedFrequency === 'number' && !isNaN(cleanedFrequency)) ? cleanedFrequency : null;
+
       return {
-        ...action,
-        value: action.value, // Keep original value for unknown types for now
-        params: action.params,
-        action_frequency: action.action_frequency
+        type: action.type,
+        params: cleanedParams,
+        action_frequency: finalFrequency,
       };
     });
 
     const payload: RuleCreateInput = {
       ...formData,
       actions: cleanedActions,
-      // Ensure schedule_config is null if type is DEFAULT
       schedule_config: typeScheduleGrid === 'DEFAULT' ? null : formData.schedule_config,
-      // Ensure filter_config is null if mode is MANUAL
       filter_config: formData.filter_mode === 'MANUAL' ? null : formData.filter_config,
     };
+
+    // Ensure cap/floor are numbers or null (already handled by onChange, but extra safe)
+    payload.global_total_budget_cap = formData.global_total_budget_cap === null || isNaN(Number(formData.global_total_budget_cap)) ? null : Number(formData.global_total_budget_cap);
+    payload.global_total_budget_floor = formData.global_total_budget_floor === null || isNaN(Number(formData.global_total_budget_floor)) ? null : Number(formData.global_total_budget_floor);
 
     // Remove null or empty campaign filter arrays if mode is MANUAL
     if (payload.filter_mode === 'MANUAL') {
@@ -410,7 +447,7 @@ export default function CreateEditRuleModal({
   // The ScheduleGridMemo has been moved to the ScheduleGridSection component
 
   return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
+    <Dialog open={isOpen} onOpenChange={handleClose}>
       <DialogContent
         className="w-full max-w-[1400px] sm:max-w-[1400px] max-h-[90vh] overflow-y-auto bg-white dark:bg-gray-950"
         style={{ margin: 'auto' }}
@@ -516,6 +553,46 @@ export default function CreateEditRuleModal({
             updateAction={updateAction}
             validationErrors={validationErrors}
           />
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Global Budget Limits (Optional)</CardTitle>
+            </CardHeader>
+            <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <Label htmlFor="global-budget-cap" className="text-sm font-semibold">Global Budget Cap</Label>
+                <Input
+                  id="global-budget-cap"
+                  type="number"
+                  value={formData.global_total_budget_cap ?? ''}
+                  onChange={e => {
+                    const value = e.target.value === '' ? null : Number(e.target.value);
+                    setFormData(prev => ({ ...prev, global_total_budget_cap: (value === null || isNaN(value)) ? null : value }));
+                  }}
+                  placeholder="e.g., 1000"
+                  className="mt-1"
+                  min="0"
+                />
+                <p className="text-xs text-muted-foreground mt-1">Maximum total budget allowed across all targeted campaigns.</p>
+              </div>
+              <div>
+                <Label htmlFor="global-budget-floor" className="text-sm font-semibold">Global Budget Floor</Label>
+                <Input
+                  id="global-budget-floor"
+                  type="number"
+                  value={formData.global_total_budget_floor ?? ''}
+                  onChange={e => {
+                    const value = e.target.value === '' ? null : Number(e.target.value);
+                    setFormData(prev => ({ ...prev, global_total_budget_floor: (value === null || isNaN(value)) ? null : value }));
+                  }}
+                  placeholder="e.g., 100"
+                  className="mt-1"
+                  min="0"
+                />
+                <p className="text-xs text-muted-foreground mt-1">Minimum total budget required across all targeted campaigns.</p>
+              </div>
+            </CardContent>
+          </Card>
 
           <Card>
             <CardHeader>
@@ -728,7 +805,7 @@ export default function CreateEditRuleModal({
         )}
 
         <div className="flex justify-end gap-2 mt-8 pt-4 border-t">
-          <Button variant="outline" onClick={onClose}>Cancel</Button>
+          <Button variant="outline" onClick={handleClose}>Cancel</Button>
           <Button
             onClick={handleSubmit}
             className="bg-blue-600 hover:bg-blue-700 text-white"

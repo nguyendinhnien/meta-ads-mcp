@@ -37,6 +37,7 @@ import {
 import CreateEditRuleModal from "./create-edit-rule-modal";
 import { Rule, PaginatedResponse, RuleAction, IncreaseBudgetParams, DecreaseBudgetParams } from "@/lib/types-rule";
 import { ViewHistoriesModal } from "./view-histories-modal";
+import { toast } from "sonner";
 
 const ITEMS_PER_PAGE = 50;
 
@@ -44,7 +45,6 @@ export default function ManageRules() {
   const { getRules, updateRuleStatus, deleteRule, updateRuleMappings } = useApiRule();
   const [data, setData] = useState<PaginatedResponse<Rule>>({ items: [], metadata: { page: 1, page_size: 20, total: 0, pages: 0, has_next: false, has_prev: false } });
   const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -64,7 +64,6 @@ export default function ManageRules() {
   useEffect(() => {
     const fetchRules = async () => {
       setIsLoading(true);
-      setError(null);
       try {
         const response = await getRules({
           enabled_only: false,
@@ -77,7 +76,7 @@ export default function ManageRules() {
         setData(response);
       } catch (error) {
         console.error('Failed to fetch rules:', error);
-        setError('Failed to load rules. Please try again.');
+        toast.error('Failed to load rules. Please try again.');
       } finally {
         setIsLoading(false);
       }
@@ -99,9 +98,10 @@ export default function ManageRules() {
             : item
         )
       }));
+      toast.success(`Update rule ${rule.name} status success`);
     } catch (error) {
       console.error('Failed to update rule status:', error);
-      setError('Failed to update rule status. Please try again.');
+      toast.error('Failed to update rule status. Please try again.');
     }
   };
 
@@ -117,9 +117,10 @@ export default function ManageRules() {
           total: prev.metadata.total - 1
         }
       }));
+      toast.success(`Delete rule ${rule.name} success`);
     } catch (error) {
       console.error('Failed to delete rule:', error);
-      setError('Failed to delete rule. Please try again.');
+      toast.error('Failed to delete rule. Please try again.');
     }
   };
 
@@ -197,7 +198,8 @@ export default function ManageRules() {
   const formatAction = (rule: Rule): string => {
     return rule.actions.map((action: RuleAction) => {
       let valueText = "";
-      const value = action.value;
+      const value = action.params?.value;
+      console.log("action =", action);
       const params = action.params as (IncreaseBudgetParams | DecreaseBudgetParams | null);
 
       switch (action.type) {
@@ -274,11 +276,11 @@ export default function ManageRules() {
         </div> */}
       </div>
 
-      {error && (
+      {/* {error && (
         <div className="mb-4 p-4 text-red-500 bg-red-50 rounded-md border border-red-200">
           {error}
         </div>
-      )}
+      )} */}
 
       <div className="rounded-md border">
         <Table>
@@ -446,6 +448,10 @@ export default function ManageRules() {
         ruleId={selectedRuleForTarget?.id || ''}
         targetType={selectedRuleForTarget?.target || ''}
         onSelect={async ({ addCampaigns, removeCampaigns }) => {
+          if (addCampaigns.length === 0 && removeCampaigns.length === 0) {
+            toast.warning('No campaigns changed');
+            return;
+          }
           if (!selectedRuleForTarget) return;
           try {
             const updatedRule = await updateRuleMappings(
@@ -460,9 +466,10 @@ export default function ManageRules() {
                 item.id === updatedRule.id ? updatedRule : item
               )
             }));
+            toast.success(`Update rule ${selectedRuleForTarget.name} campaign success`);
           } catch (error) {
             console.error('Failed to update rule campaign:', error);
-            setError('Failed to update rule campaign. Please try again.');
+            toast.error('Failed to update rule campaign. Please try again.');
           }
         }}
       />
@@ -477,6 +484,10 @@ export default function ManageRules() {
         ruleId={selectedRuleForTarget?.id || ''}
         targetType={selectedRuleForTarget?.target || ''}
         onSelect={async ({ addAdsets, removeAdsets }) => {
+          if (addAdsets.length === 0 && removeAdsets.length === 0) {
+            toast.warning('No adsets changed');
+            return;
+          }
           if (!selectedRuleForTarget) return;
           try {
             const updatedRule = await updateRuleMappings(
@@ -491,9 +502,10 @@ export default function ManageRules() {
                 item.id === updatedRule.id ? updatedRule : item
               )
             }));
+            toast.success(`Update rule ${selectedRuleForTarget.name} adset success`);
           } catch (error) {
             console.error('Failed to update rule adset:', error);
-            setError('Failed to update rule adset. Please try again.');
+            toast.error('Failed to update rule adset. Please try again.');
           }
         }}
       />
@@ -508,6 +520,10 @@ export default function ManageRules() {
         ruleId={selectedRuleForTarget?.id || ''}
         targetType={selectedRuleForTarget?.target || ''}
         onSelect={async ({ addAds, removeAds }) => {
+          if (addAds.length === 0 && addAds.length === 0) {
+            toast.warning('No ads changed');
+            return;
+          }
           if (!selectedRuleForTarget) return;
           try {
             const updatedRule = await updateRuleMappings(
@@ -522,9 +538,10 @@ export default function ManageRules() {
                 item.id === updatedRule.id ? updatedRule : item
               )
             }));
+            toast.success(`Update rule ${selectedRuleForTarget.name} ad success`);
           } catch (error) {
             console.error('Failed to update rule ad:', error);
-            setError('Failed to update rule ad. Please try again.');
+            toast.error('Failed to update rule ad. Please try again.');
           }
         }}
       />

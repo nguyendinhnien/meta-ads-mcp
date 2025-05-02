@@ -68,21 +68,18 @@ export default function SelectCampaignModal({
   const initialFilters = {
     search_name: "",
     platform: "",
-    campaign_type: "",
-    country_code: "",
+    country: "",
     is_active: null as boolean | null,
-    has_cbo: null as boolean | null
+    has_cbo: null as boolean | null,
   };
 
   const [filters, setFilters] = useState<{
     search_name: string;
     platform: string;
-    campaign_type: string;
-    country_code: string;
+    country: string;
     is_active: boolean | null;
     has_cbo: boolean | null;
   }>(initialFilters);
-  const [searchValue, setSearchValue] = useState("");
 
   const fetchCampaigns = useCallback(async () => {
     if (!isOpen) return;
@@ -111,7 +108,7 @@ export default function SelectCampaignModal({
     } catch (error) {
       console.error("Error fetching rule campaigns:", error);
     }
-  }, [ruleId, isOpen]);
+  }, [ruleId, isOpen, filters, getRuleMappings]);
 
   // Initial load when modal opens
   useEffect(() => {
@@ -177,7 +174,6 @@ export default function SelectCampaignModal({
     setExistingRuleCampaigns([]);
     setCurrentPage(1);
     setFilters(initialFilters);
-    setSearchValue("");
     onClose();
   };
 
@@ -214,7 +210,7 @@ export default function SelectCampaignModal({
                   });
                   handleClose();
                 }}>
-                  Update Selected ({selectedCampaigns.length})
+                  Update Selected
                 </Button>
               </div>
             </div>
@@ -228,15 +224,8 @@ export default function SelectCampaignModal({
                     <label className="text-sm font-medium">Search</label>
                     <Input
                       placeholder="Search campaigns..."
-                      value={searchValue}
-                      onChange={(e) => setSearchValue(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') {
-                          setFilters(prev => ({ ...prev, search_name: searchValue }));
-                          if (currentPage !== 1) setCurrentPage(1);
-                          fetchCampaigns();
-                        }
-                      }}
+                      value={filters.search_name}
+                      onChange={(e) => setFilters(prev => ({ ...prev, search_name: e.target.value }))}
                     />
                   </div>
                 </div>
@@ -278,7 +267,7 @@ export default function SelectCampaignModal({
                 </Combobox>
               </div>
 
-              <div className="space-y-2">
+              {/* <div className="space-y-2">
                 <label className="text-sm font-medium">Type</label>
                 <Combobox
                   value={filters.campaign_type}
@@ -312,12 +301,12 @@ export default function SelectCampaignModal({
                     )}
                   </div>
                 </Combobox>
-              </div>
+              </div> */}
 
               <div className="space-y-2">
                 <label className="text-sm font-medium">Country</label>
                 <Combobox
-                  value={filters.country_code}
+                  value={filters.country}
                   onChange={(value) => setFilters(prev => ({ ...prev, country_code: value ? value : "" }))}
                 >
                   <div className="relative">
@@ -325,11 +314,11 @@ export default function SelectCampaignModal({
                       as={Input}
                       className="w-full"
                       placeholder="Select or type a country"
-                      value={filters.country_code}
+                      value={filters.country}
                       onChange={(e) => {
                         // Allow custom input
                         const value = e.target.value;
-                        setFilters(prev => ({ ...prev, country_code: value }));
+                        setFilters(prev => ({ ...prev, country: value }));
                       }}
                     />
                     <ComboboxButton className="absolute inset-0 w-full h-full" />
@@ -389,7 +378,6 @@ export default function SelectCampaignModal({
                   <Button
                     variant="outline"
                     onClick={() => {
-                      setSearchValue("");
                       setFilters(initialFilters);
                       if (currentPage !== 1) setCurrentPage(1);
                       fetchCampaigns();
@@ -399,7 +387,6 @@ export default function SelectCampaignModal({
                   </Button>
                   <Button
                     onClick={() => {
-                      setFilters(prev => ({ ...prev, search_name: searchValue }));
                       if (currentPage !== 1) setCurrentPage(1);
                       fetchCampaigns();
                     }}

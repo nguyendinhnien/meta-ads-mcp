@@ -449,7 +449,7 @@ export default function QueueActions() {
                                                                 <span className="capitalize font-medium">
                                                                     {action.type.replace(/_/g, ' ')}
                                                                 </span>
-                                                                <span className="capitalize font-medium"> {action.value}</span>
+                                                                <span className="capitalize font-medium"> {action.params?.value}</span>
                                                                 {action.params?.method && (
                                                                     <span className="font-medium">
                                                                         {''}{action.params.method === "percentage" ? `%` : ``}

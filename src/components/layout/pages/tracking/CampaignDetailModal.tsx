@@ -1,5 +1,5 @@
 import React, { useMemo } from "react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatCurrency } from "@/lib/utils";
@@ -26,7 +26,8 @@ export const CampaignDetailModal = React.memo(({ isOpen, onClose, campaign }: Ca
         if (!dateString) return "N/A";
         try {
             return new Date(dateString).toLocaleDateString();
-        } catch (error) {
+        } catch {
+            console.warn(`Could not format date: ${dateString}`);
             return dateString;
         }
     };

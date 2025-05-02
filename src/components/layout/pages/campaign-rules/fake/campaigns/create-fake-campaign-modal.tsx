@@ -1,7 +1,7 @@
 "use client";
 import { useState, forwardRef, useImperativeHandle, useEffect } from "react";
 import { useApiRule } from "@/lib/hooks/use-api-rule";
-import { FakeCampaign, CampaignMetrics } from "@/lib/types-rule";
+import { FakeCampaign, TargetMetrics } from "@/lib/types-rule";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -22,6 +22,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { toast } from "sonner";
+import { calculateDerivedMetrics, generateRandomTargetMetrics } from "@/lib/rule-util";
 
 export interface CreateFakeCampaignModalRef {
   openModal: () => void;
@@ -64,23 +65,14 @@ const CreateFakeCampaignModal = forwardRef<CreateFakeCampaignModalRef, CreateFak
   }[mode];
 
   // Default metrics data
-  const defaultMetrics: CampaignMetrics = {
-    cpc: 1.12,
-    cpm: 18.44,
-    ctr: 0.0213,
-    spend: 58.03,
-    clicks: 338,
-    installs: 28,
-    impressions: 6539,
-    date: "2025-04-15"
-  };
+  const defaultMetrics: TargetMetrics = generateRandomTargetMetrics();
 
   // Default values for a new fake campaign
   const defaultCampaign: Partial<FakeCampaign> = {
     product_name: "test_product",
     product_code: "test_code",
     plan_code: "test_plan",
-    platform: "facebook",
+    platform: "AND",
     campaign_type: "test_type",
     app_code: "test_app",
     target_code: "test_taget",
@@ -119,24 +111,36 @@ const CreateFakeCampaignModal = forwardRef<CreateFakeCampaignModalRef, CreateFak
   // Update form data when initialData changes or when the modal is opened
   useEffect(() => {
     if (initialData) {
-      const metricsArray = Array.isArray(initialData.metrics) ? initialData.metrics : [];
+      // Deep copy metrics and calculate derived values
+      const initialMetrics = (Array.isArray(initialData.metrics) ? initialData.metrics : []).map(m => ({
+        ...m,
+        ...calculateDerivedMetrics(m)
+      }));
 
       // For clone mode, remove the id to create a new campaign
       if (mode === 'clone') {
         const { id, ...rest } = initialData;
         setFormData({
           ...rest,
-          metrics: metricsArray
+          metrics: initialMetrics
         });
       } else {
-        // For edit mode, use the initialData as is
+        // For edit mode, use the initialData as is but with calculated metrics
         setFormData({
           ...initialData,
-          metrics: metricsArray
+          metrics: initialMetrics
         });
       }
+    } else if (mode === 'create') {
+      // Calculate initial derived metrics for default campaign
+      const calculatedDefaultMetrics = calculateDerivedMetrics(defaultMetrics);
+      const initialDefaultCampaign = {
+        ...defaultCampaign,
+        metrics: [{ ...defaultMetrics, ...calculatedDefaultMetrics }],
+      };
+      setFormData(initialDefaultCampaign);
     }
-  }, [initialData, mode, isOpen]);
+  }, [initialData, mode, isOpen]); // Add isOpen dependency
 
   const handleChange = (field: keyof FakeCampaign, value: any) => {
     setFormData(prev => ({
@@ -145,14 +149,42 @@ const CreateFakeCampaignModal = forwardRef<CreateFakeCampaignModalRef, CreateFak
     }));
   };
 
-  const handleMetricsChange = (index: number, field: keyof CampaignMetrics, value: any) => {
+  const handleMetricsChange = (index: number, field: keyof TargetMetrics, value: any) => {
     setFormData(prev => {
-      // Create a copy of the metrics array or initialize it if it doesn't exist
       const metrics = prev.metrics ? [...prev.metrics] : [];
+      if (!metrics[index]) {
+        metrics[index] = { ...defaultMetrics };
+      }
 
-      // Update the metrics object at the specified index or create a new one if it doesn't exist
-      const updatedMetrics = metrics[index] ? { ...metrics[index], [field]: value } : { ...defaultMetrics, [field]: value };
-      metrics[index] = updatedMetrics;
+      // Parse the input value, defaulting to null if empty or invalid
+      let parsedValue: number | null;
+      if (value === '') {
+        parsedValue = null; // Allow empty input field
+      } else {
+        const num = (field === 'spend' || field === 'frequency' || field === 'cpc' || field === 'cpm' || field === 'ctr' || field === 'cpi')
+          ? parseFloat(value)
+          : parseInt(value, 10);
+        parsedValue = isNaN(num) ? null : num; // Keep null if parsing fails
+      }
+
+      // Create the updated metric object with the parsed value (or null)
+      const updatedMetric = { ...metrics[index], [field]: parsedValue };
+
+      // Recalculate derived metrics using 0 for null/invalid inputs
+      if (['spend', 'clicks', 'impressions', 'installs'].includes(field)) {
+        // Pass a temporary object with 0 for null values to the calculation function
+        const metricForCalc = { ...updatedMetric };
+        if (metricForCalc.spend === null) metricForCalc.spend = 0;
+        if (metricForCalc.clicks === null) metricForCalc.clicks = 0;
+        if (metricForCalc.impressions === null) metricForCalc.impressions = 0;
+        if (metricForCalc.installs === null) metricForCalc.installs = 0;
+
+        const derived = calculateDerivedMetrics(metricForCalc as TargetMetrics); // Cast needed as we temporarily use 0
+        Object.assign(updatedMetric, derived);
+      }
+
+      // Update the metrics array in the state
+      metrics[index] = updatedMetric;
 
       return {
         ...prev,
@@ -161,25 +193,69 @@ const CreateFakeCampaignModal = forwardRef<CreateFakeCampaignModalRef, CreateFak
     });
   };
 
+  const handleChangeMetricsDate = (index: number, value: string) => {
+    try {
+      // Validate date format (YYYY-MM-DD)
+      const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
+      if (!dateRegex.test(value)) {
+        toast.error('Invalid date format. Please use YYYY-MM-DD');
+        return;
+      }
+
+      // Parse the date to validate it's a real date
+      const date = new Date(value);
+      if (isNaN(date.getTime())) {
+        toast.error('Invalid date. Please enter a valid date');
+        return;
+      }
+
+      // Check if date is in the future
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      if (date > today) {
+        toast.error('Cannot set metrics date in the future');
+        return;
+      }
+
+      // Format date to YYYY-MM-DD
+      const formattedDate = date.toISOString().split('T')[0];
+
+      // Update metrics with new date
+      setFormData(prev => {
+        const metrics = prev.metrics ? [...prev.metrics] : [];
+        if (!metrics[index]) {
+          metrics[index] = { ...defaultMetrics };
+        }
+
+        metrics[index] = {
+          ...metrics[index],
+          date: formattedDate
+        };
+
+        return {
+          ...prev,
+          metrics
+        };
+      });
+    } catch (error) {
+      toast.error('Failed to set metrics date');
+    }
+  };
+
   const addMetrics = () => {
     setFormData(prev => {
       const metrics = prev.metrics ? [...prev.metrics] : [];
-      // Create a new metrics entry with default values but a different date
       const today = new Date();
       const newDate = new Date(today);
-      // Calculate days to subtract: 1 for the first click (yesterday), 2 for the second, etc.
       const daysToSubtract = metrics.length + 1;
       newDate.setDate(today.getDate() - daysToSubtract);
 
-      const newMetrics = {
-        ...defaultMetrics,
-        date: newDate.toISOString().split('T')[0]
-      };
+      // Generate random metrics for the new entry
+      const newMetrics = generateRandomTargetMetrics();
 
-      // Add new metrics at the beginning of the array
       return {
         ...prev,
-        metrics: [newMetrics, ...metrics]
+        metrics: [newMetrics, ...metrics] // Add new metrics at the beginning
       };
     });
   };
@@ -294,9 +370,8 @@ const CreateFakeCampaignModal = forwardRef<CreateFakeCampaignModalRef, CreateFak
                   <SelectValue placeholder="Select platform" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="facebook">Facebook</SelectItem>
-                  <SelectItem value="google">Google</SelectItem>
-                  <SelectItem value="tiktok">TikTok</SelectItem>
+                  <SelectItem value="AND">Android</SelectItem>
+                  <SelectItem value="ios">IOS</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -400,108 +475,161 @@ const CreateFakeCampaignModal = forwardRef<CreateFakeCampaignModalRef, CreateFak
                   </Button>
                 </div>
                 <div className="grid grid-cols-3 gap-4">
+                  {/* Input Metrics */}
                   <div className="space-y-2">
                     <Label htmlFor={`metrics_date-${index}`}>Metrics Date</Label>
                     <Input
                       id={`metrics_date-${index}`}
                       type="date"
-                      value={metric.date}
-                      onChange={(e) => handleMetricsChange(index, "date", e.target.value)}
+                      value={metric.date || ""}
+                      onChange={(e) => handleChangeMetricsDate(index, e.target.value)}
                       placeholder="Metrics Date"
+                      max={new Date().toISOString().split('T')[0]}
+                      className="w-full"
                     />
                   </div>
-                  <div className="space-y-2">
-                    <Label htmlFor={`cpc-${index}`}>CPC</Label>
-                    <Input
-                      id={`cpc-${index}`}
-                      type="number"
-                      step="0.01"
-                      value={metric.cpc}
-                      onChange={(e) => handleMetricsChange(index, "cpc", parseFloat(e.target.value))}
-                      placeholder="CPC"
-                    />
-                  </div>
-
-                  {/* <div className="space-y-2">
-                    <Label htmlFor={`cpi-${index}`}>CPI</Label>
-                    <Input
-                      id={`cpi-${index}`}
-                      type="number"
-                      step="0.01"
-                      value={metric.cpi}
-                      onChange={(e) => handleMetricsChange(index, "cpi", parseFloat(e.target.value))}
-                      placeholder="CPI"
-                    />
-                  </div> */}
-
-                  <div className="space-y-2">
-                    <Label htmlFor={`cpm-${index}`}>CPM</Label>
-                    <Input
-                      id={`cpm-${index}`}
-                      type="number"
-                      step="0.01"
-                      value={metric.cpm}
-                      onChange={(e) => handleMetricsChange(index, "cpm", parseFloat(e.target.value))}
-                      placeholder="CPM"
-                    />
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor={`ctr-${index}`}>CTR</Label>
-                    <Input
-                      id={`ctr-${index}`}
-                      type="number"
-                      step="0.0001"
-                      value={metric.ctr}
-                      onChange={(e) => handleMetricsChange(index, "ctr", parseFloat(e.target.value))}
-                      placeholder="CTR"
-                    />
-                  </div>
-
                   <div className="space-y-2">
                     <Label htmlFor={`spend-${index}`}>Spend</Label>
                     <Input
                       id={`spend-${index}`}
                       type="number"
                       step="0.01"
-                      value={metric.spend}
-                      onChange={(e) => handleMetricsChange(index, "spend", parseFloat(e.target.value))}
+                      value={metric.spend ?? ''}
+                      onChange={(e) => handleMetricsChange(index, "spend", e.target.value)}
                       placeholder="Spend"
                     />
                   </div>
-
                   <div className="space-y-2">
                     <Label htmlFor={`clicks-${index}`}>Clicks</Label>
                     <Input
                       id={`clicks-${index}`}
                       type="number"
-                      value={metric.clicks}
-                      onChange={(e) => handleMetricsChange(index, "clicks", parseInt(e.target.value))}
+                      value={metric.clicks ?? ''}
+                      onChange={(e) => handleMetricsChange(index, "clicks", e.target.value)}
                       placeholder="Clicks"
                     />
                   </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor={`installs-${index}`}>Installs</Label>
-                    <Input
-                      id={`installs-${index}`}
-                      type="number"
-                      value={metric.installs}
-                      onChange={(e) => handleMetricsChange(index, "installs", parseInt(e.target.value))}
-                      placeholder="Installs"
-                    />
-                  </div>
-
                   <div className="space-y-2">
                     <Label htmlFor={`impressions-${index}`}>Impressions</Label>
                     <Input
                       id={`impressions-${index}`}
                       type="number"
-                      value={metric.impressions}
-                      onChange={(e) => handleMetricsChange(index, "impressions", parseInt(e.target.value))}
+                      value={metric.impressions ?? ''}
+                      onChange={(e) => handleMetricsChange(index, "impressions", e.target.value)}
                       placeholder="Impressions"
                     />
                   </div>
+                  <div className="space-y-2">
+                    <Label htmlFor={`installs-${index}`}>Installs</Label>
+                    <Input
+                      id={`installs-${index}`}
+                      type="number"
+                      value={metric.installs ?? ''}
+                      onChange={(e) => handleMetricsChange(index, "installs", e.target.value)}
+                      placeholder="Installs"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor={`reach-${index}`}>Reach</Label>
+                    <Input
+                      id={`reach-${index}`}
+                      type="number"
+                      value={metric.reach ?? ''}
+                      onChange={(e) => handleMetricsChange(index, "reach", e.target.value)}
+                      placeholder="Reach"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor={`frequency-${index}`}>Frequency</Label>
+                    <Input
+                      id={`frequency-${index}`}
+                      type="number"
+                      step="0.01"
+                      value={metric.frequency ?? ''}
+                      onChange={(e) => handleMetricsChange(index, "frequency", e.target.value)}
+                      placeholder="Frequency"
+                    />
+                  </div>
+
+                  {/* Calculated Metrics (Read Only) */}
+                  <div className="space-y-2">
+                    <Label htmlFor={`cpc-${index}`}>CPC (Calculated)</Label>
+                    <Input
+                      id={`cpc-${index}`}
+                      type="number"
+                      value={metric.cpc?.toFixed(2) || '0.00'}
+                      readOnly
+                      className="bg-muted" // Style as read-only
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor={`cpm-${index}`}>CPM (Calculated)</Label>
+                    <Input
+                      id={`cpm-${index}`}
+                      type="number"
+                      value={metric.cpm?.toFixed(2) || '0.00'}
+                      readOnly
+                      className="bg-muted"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor={`ctr-${index}`}>CTR % (Calculated)</Label>
+                    <Input
+                      id={`ctr-${index}`}
+                      type="number"
+                      value={metric.ctr?.toFixed(2) || '0.00'} // Display as percentage
+                      readOnly
+                      className="bg-muted"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor={`cpi-${index}`}>CPI (Calculated)</Label>
+                    <Input
+                      id={`cpi-${index}`}
+                      type="number"
+                      value={metric.cpi?.toFixed(2) || '0.00'}
+                      readOnly
+                      className="bg-muted"
+                    />
+                  </div>
+
+                  {/* Commented out old direct inputs for CPC, CPM, CTR */}
+                  {/*
+                   <div className="space-y-2">
+                     <Label htmlFor={`cpc-${index}`}>CPC</Label>
+                     <Input
+                       id={`cpc-${index}`}
+                       type="number"
+                       step="0.01"
+                       value={metric.cpc}
+                       onChange={(e) => handleMetricsChange(index, "cpc", parseFloat(e.target.value))}
+                       placeholder="CPC"
+                     />
+                   </div>
+                   <div className="space-y-2">
+                     <Label htmlFor={`cpm-${index}`}>CPM</Label>
+                     <Input
+                       id={`cpm-${index}`}
+                       type="number"
+                       step="0.01"
+                       value={metric.cpm}
+                       onChange={(e) => handleMetricsChange(index, "cpm", parseFloat(e.target.value))}
+                       placeholder="CPM"
+                     />
+                   </div>
+                    <div className="space-y-2">
+                     <Label htmlFor={`ctr-${index}`}>CTR</Label>
+                     <Input
+                       id={`ctr-${index}`}
+                       type="number"
+                       step="0.0001"
+                       value={metric.ctr}
+                       onChange={(e) => handleMetricsChange(index, "ctr", parseFloat(e.target.value))}
+                       placeholder="CTR"
+                     />
+                   </div>
+                   */}
+
                 </div>
               </div>
             )) : (
