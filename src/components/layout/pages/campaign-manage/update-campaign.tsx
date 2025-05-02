@@ -37,7 +37,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { cn, formatNameCampaign, joinNameCampaign } from "@/lib/utils";
+import { cn, formatCurrency, formatNameCampaign, joinNameCampaign } from "@/lib/utils";
 import { AppConfig, CountryConfig, PageConfig } from "@/lib/types";
 import { Check, ChevronsUpDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -231,7 +231,7 @@ export const ButtonUpdateCampaign = ({
     }
   };
   const handleChangeAdsetDailyBudget = (e: any, adset_id: string) => {
-    const value = parseFloat(e.target.value) * 100;
+    const value = parseFloat(e.target.value);
     if (isNaN(value)) {
       return;
     }
@@ -241,7 +241,7 @@ export const ButtonUpdateCampaign = ({
 
       const updatedAdset = {
         ...adset,
-        daily_budget: value,
+        daily_budget: value * 100, // USD to Cents
         zps_action,
       };
       const updatedAdsets = viewCampaign.adsets.map((adset: any) =>
@@ -252,10 +252,11 @@ export const ButtonUpdateCampaign = ({
   };
 
   const handleChangeCampaignBudget = (e: any) => {
-    let value = parseFloat(e.target.value) * 100;
+    let value = parseFloat(e.target.value);
     if (isNaN(value)) {
       return;
     }
+    value = value * 100;  // USD to Cents
     if (value < viewCampaign.adsets.length * 100) {
       value = viewCampaign.adsets.length * 100;
     }
@@ -283,13 +284,13 @@ export const ButtonUpdateCampaign = ({
   const totalAdsetBudget = viewCampaign.adsets.reduce((total: number, adset: any) => {
     return total + (parseFloat(adset.daily_budget) ?? 0);
   }, 0);
-  const totalAdsetBudgetFormatted = (totalAdsetBudget / 100).toFixed(2);
-  const totalCampaignBudget = (viewCampaign.daily_budget / 100).toFixed(2);
+  const totalAdsetBudgetFormatted = (totalAdsetBudget);
+  const totalCampaignBudget = (viewCampaign.daily_budget);
   const totalBudget = campaignStrategy === "on" ? totalCampaignBudget : totalAdsetBudgetFormatted;
   const totalBudgetText =
     campaignStrategy === "on"
-      ? `Total campaign budget: $${totalBudget}`
-      : `Total adset budget: $${totalBudget}`;
+      ? `Total campaign budget: $${formatCurrency(totalBudget)}`
+      : `Total adset budget: $${formatCurrency(totalBudget)}`;
 
   const checkAdsetBudget = () => {
     const adsetBudget = viewCampaign.adsets.every((adset: any) => {
@@ -576,7 +577,7 @@ export const ButtonUpdateCampaign = ({
                     <div className="grid w-full gap-1.5">
                       <Label htmlFor="campaignBudgetOff" className="font-semibold">
                         Ad set budget{" "}
-                        {totalAdsetBudget > 0 && `($${totalAdsetBudgetFormatted} / day)`}
+                        {totalAdsetBudget > 0 && `(${formatCurrency(totalAdsetBudgetFormatted)} / day)`}
                       </Label>
                       <p className="text-sm text-gray-600">
                         Set different bid strategies or budget schedules for each ad set.
@@ -622,7 +623,7 @@ export const ButtonUpdateCampaign = ({
                                         className="text-right"
                                         type="number"
                                         defaultValue={
-                                          adset.daily_budget ? adset.daily_budget / 100 : 0
+                                          adset.daily_budget ? adset.daily_budget / 100 : 0 // Cents to USD
                                         }
                                         onChange={(e) => handleChangeAdsetDailyBudget(e, adset.id)}
                                         disabled={campaignStrategy === "on"}

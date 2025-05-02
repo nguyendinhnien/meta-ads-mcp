@@ -132,7 +132,7 @@ export const formatCampaign = (data: any) => {
     adAccount: formatAdAccount(data.ad_account),
     // Campaign Budget
     bidStrategy: data.bid_strategy,
-    dailyBudget: parseFloat(data.daily_budget) / 100,
+    dailyBudget: parseFloat(data.daily_budget),
     totalAdsets: data.total_adsets,
   };
 
@@ -356,6 +356,8 @@ export function formatCurrency(
   currency: string = "USD",
 ): string {
   if (isNaN(amount)) return "";
+
+  amount = amount / 100;
 
   // If amount is an integer or has only .00, show no decimals
   const isWhole = Number.isInteger(amount) || (amount * 100) % 100 === 0;

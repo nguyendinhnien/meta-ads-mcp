@@ -48,8 +48,8 @@ export const CreateQueue = ({
       countries?.find((country: any) => country.code === nameFormatted.country.toLocaleLowerCase()) ??
       { name: 'Unknown Country' };
     const country = firstCountry.name;
-    const dailyBudget = item.daily_budget ? item.zps_action.includes('no_change') ? 0 : parseFloat(item.daily_budget) / 100 : item.adsets.reduce((acc: any, adset: any) => {
-      return acc + parseFloat(adset.zps_action.includes('no_change') ? 0 : adset.daily_budget ?? 0) / 100;
+    const dailyBudget = item.daily_budget ? item.zps_action.includes('no_change') ? 0 : parseFloat(item.daily_budget) : item.adsets.reduce((acc: any, adset: any) => {
+      return acc + parseFloat(adset.zps_action.includes('no_change') ? 0 : adset.daily_budget ?? 0);
     }, 0);
     const acc = {
       appCode,

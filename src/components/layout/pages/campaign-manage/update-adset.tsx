@@ -106,11 +106,11 @@ export const ButtonUpdateAdset = ({
               <Input
                 type="number"
                 id="daily_budget"
-                defaultValue={viewAdset.daily_budget / 100}
+                defaultValue={viewAdset.daily_budget / 100} // Cent to USD
                 onChange={(e) =>
                   setViewAdset({
                     ...viewAdset,
-                    daily_budget: parseFloat(e.target.value) * 100,
+                    daily_budget: parseFloat(e.target.value) * 100, // USD to Cents
                   })
                 }
               />

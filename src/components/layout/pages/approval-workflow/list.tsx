@@ -183,7 +183,7 @@ export const ListQueue = () => {
         actions.push("Status: " + payload.status);
       }
       if (payload.daily_budget) {
-        actions.push("D.Budget: " + formatCurrency(payload.daily_budget / 100));
+        actions.push("D.Budget: " + formatCurrency(payload.daily_budget));
       }
     } else if (action.includes("adset")) {
       if (payload.name) {
@@ -193,7 +193,7 @@ export const ListQueue = () => {
         actions.push("Status: " + payload.status);
       }
       if (payload.daily_budget) {
-        actions.push("D.Budget: " + formatCurrency(payload.daily_budget / 100));
+        actions.push("D.Budget: " + formatCurrency(payload.daily_budget));
       }
     }
     return actions;
