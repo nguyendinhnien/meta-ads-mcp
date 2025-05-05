@@ -467,7 +467,8 @@ export const Clone = ({
     } else {
       const newAd = {
         // name: "Ad " + (selectAdset.ads.length + 1),
-        name: asset.assetName + " " + (selectAdset.ads.length + 1),
+        // name: asset.assetName + " " + (selectAdset.ads.length + 1),
+        name: asset.assetName,
         creative: {
           asset_code: asset.assetCode,
           thumbnail_url: asset.videoThumbnailPathFull || asset.filePathFull,
