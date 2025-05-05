@@ -9,6 +9,15 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger
+} from "@/components/ui/dropdown-menu"
+import {
   Table,
   TableBody,
   TableCell,
@@ -30,7 +39,7 @@ import {
   PaginationPrevious,
 } from "@/components/ui/pagination";
 import { Separator } from "@/components/ui/separator";
-import { InfoIcon, ExternalLink } from "lucide-react";
+import { InfoIcon, ExternalLink, ChevronDownIcon, EditIcon, Edit2Icon, PowerIcon, PowerOffIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -61,6 +70,7 @@ export const ListQueue = () => {
   const [totalPages, setTotalPages] = useState<number>(0);
   const [openInfo, setOpenInfo] = useState<boolean>(false);
   const [infoMessage, setInfoMessage] = useState<string>("");
+  const [showConfirmTurn, setShowConfirmTurn] = useState<string>("");
 
   /* useEffect(() => {
     if (!userInfo) return;
@@ -230,14 +240,36 @@ export const ListQueue = () => {
                 </div>
                 <Separator orientation="vertical" />
                 {/* <div className="max-w-full overflow-hidden text-ellipsis whitespace-nowrap"> */}
-                <div className="">
-                  <div className="text-base font-bold">{g.adAccountId}</div>
-                  <div className="flex h-5 items-center gap-2">
-                    <div>Campaigns: {g.totalCampaigns}</div>
-                    <Separator orientation="vertical" />
-                    <div>adset: {g.totalAdsets}</div>
-                    <Separator orientation="vertical" />
-                    <div>ad: {g.totalAds}</div>
+                <div className=" flex justify-between gap-2 grow">
+                  <div>
+                    <div className="text-base font-bold">{g.adAccountId}</div>
+                    <div className="flex h-5 items-center gap-2">
+                      <div>Campaigns: {g.totalCampaigns}</div>
+                      <Separator orientation="vertical" />
+                      <div>adset: {g.totalAdsets}</div>
+                      <Separator orientation="vertical" />
+                      <div>ad: {g.totalAds}</div>
+                    </div>
+                  </div>
+                  <div>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant={"outline"} disabled={true}>
+                          <Edit2Icon /> Action <ChevronDownIcon />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent className="w-56">
+                        <DropdownMenuLabel>Action</DropdownMenuLabel>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuGroup>
+                          <DropdownMenuItem onClick={() => setShowConfirmTurn("off")}>
+                            <PowerOffIcon />
+                            <span>Turn off</span>
+                          </DropdownMenuItem>
+
+                        </DropdownMenuGroup>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
                   </div>
                 </div>
               </div>
