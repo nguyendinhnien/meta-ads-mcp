@@ -432,6 +432,7 @@ export async function getListAssetsApi({
   const fields = {
     workspace_code: workspaceCode,
     ad_account_id: adAccountId,
+    page_limit: 30,
     page,
     search,
     from,

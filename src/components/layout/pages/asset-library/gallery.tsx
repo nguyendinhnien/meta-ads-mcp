@@ -268,7 +268,7 @@ export const GalleryAsset = ({
               </div>
             )}
             {/* <ScrollArea className="h-[600px] w-full"> */}
-            <div className="grid grid-cols-3 gap-4 pb-4 lg:grid-cols-4 xl:grid-cols-6">
+            <div className="grid grid-cols-3 gap-4 pb-4 lg:grid-cols-6 xl:grid-cols-8">
               {listAsset &&
                 listAsset.map((asset) => (
                   <AssetComponent
@@ -279,9 +279,6 @@ export const GalleryAsset = ({
                     asset={asset}
                     tags={tags}
                     className="w-full"
-                    aspectRatio="square"
-                    width={150}
-                    height={150}
                     handleOpenEditCreativeModal={handleOpenEditCreativeModal}
                     handleRemove={handleRemove}
                     handleApplyTag={handleApplyTag}
