@@ -70,7 +70,8 @@ export interface RuleExecuteHistoryChange {
 export interface RuleExecuteHistory {
   id: string;
   rule_id: string;
-  campaign_id: string;
+  target_id: string;
+  target_type: string;
   mapping_id: string | null;
   triggered_at: string;
   changes: RuleExecuteHistoryChange[];
