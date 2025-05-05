@@ -168,6 +168,9 @@ export const formatQueue = (data: any) => {
     fbAdsetId: data.fb_adset_id,
     fbAdId: data.fb_ad_id,
     facebookPayload: data.facebook_payload,
+    originalAdAccountId: data.original_ad_account_id,
+    originCampaignId: data.origin_campaign_id,
+    originAdsetId: data.origin_adset_id,
   };
 
   return obj as QueueConfig;

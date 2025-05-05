@@ -31,7 +31,7 @@ import {
   PaginationPrevious,
 } from "@/components/ui/pagination";
 import { Separator } from "@/components/ui/separator";
-import { InfoIcon, ExternalLink, ThumbsDownIcon } from "lucide-react";
+import { InfoIcon, ExternalLink, ThumbsDownIcon, ExternalLinkIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -199,6 +199,20 @@ export const ListQueue = () => {
     return actions;
   }
 
+  const handleViewFacebook = (adAccountId: string, campaignId: string, adsetId: string) => {
+    if (adsetId) {
+      window.open(
+        `https://adsmanager.facebook.com/adsmanager/manage/adsets?act=${adAccountId}&business_id=${process.env.NEXT_PUBLIC_BUSINESS_ID}&global_scope_id=${process.env.NEXT_PUBLIC_BUSINESS_ID}&nav_entry_point=lep_237&selected_campaign_ids=${campaignId}&selected_adset_ids=${adsetId}&treenav=false&breakdown_regrouping=true&nav_source=no_referrer`,
+        "_blank",
+      );
+    } else {
+      window.open(
+        `https://adsmanager.facebook.com/adsmanager/manage/campaigns?act=${adAccountId}&business_id=${process.env.NEXT_PUBLIC_BUSINESS_ID}&global_scope_id=${process.env.NEXT_PUBLIC_BUSINESS_ID}&nav_entry_point=lep_237&selected_campaign_ids=${campaignId}&treenav=false&breakdown_regrouping=true&nav_source=no_referrer`,
+        "_blank",
+      );
+    }
+  }
+
   return (
     <div className="mx-4 mb-4 flex min-h-[100vh] flex-1 flex-col gap-4 rounded-xl md:min-h-min">
       <div className="flex gap-2 rounded-xl p-2 pb-0">
@@ -304,11 +318,17 @@ export const ListQueue = () => {
                           </Badge>
                         </TableCell>
                         <TableCell>
-                          <div className="text-base font-bold">{queue.action}</div>
-                          {/* {queue.action != "create_creative" && queue.facebookPayload?.name} */}
+                          <div className="flex items-center gap-2">
+                            <div className="text-base font-bold">{queue.action}</div>
+                            {queue.action.includes("update") &&
+                              <Button variant={"ghost"} onClick={() => handleViewFacebook(queue.originalAdAccountId, queue.originCampaignId, queue.originAdsetId)} >
+                                <ExternalLinkIcon />
+                              </Button>}
+
+                          </div>
                         </TableCell>
 
-                        <TableCell className="flex items-center gap-2">
+                        <TableCell>
                           <div className="flex flex-col">
                             {reviewAction(queue.action, queue.facebookPayload).map((action, idx) => (
                               <div key={idx}>{action}</div>

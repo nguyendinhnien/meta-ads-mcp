@@ -144,6 +144,9 @@ export type QueueConfig = {
   fbCampaignId: string;
   fbAdsetId: string;
   fbAdId: string;
+  originalAdAccountId: string;
+  originCampaignId: string;
+  originAdsetId: string;
 };
 
 export type FileAssetConfig = {
