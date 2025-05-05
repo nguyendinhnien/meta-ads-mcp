@@ -31,7 +31,7 @@ export const calculateDerivedMetrics = (metrics: TargetMetrics) => {
     };
 };
 
-export const generateRandomTargetMetrics = (date: string = new Date(Date.now() - 86400 * 1000).toISOString().split('T')[0]): TargetMetrics => {
+export const generateRandomTargetMetrics = (date: string = new Date(Date.now() - 86400 * 1000).toISOString().split('T')[0]): TargetMetrics | AdsetMetrics | CampaignMetrics => {
     // Generate random base metrics
     const impressions = Math.floor(Math.random() * 100000) + 1000; // 1,000 to 100,000
     const clicks = Math.floor(Math.random() * impressions * 0.1); // 0-10% of impressions
