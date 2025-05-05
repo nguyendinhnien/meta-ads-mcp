@@ -376,6 +376,19 @@ export const formatNumberWithThousandSeparator = (number: number) => {
   if (isNaN(number) || number == 0) return "";
   return new Intl.NumberFormat("en-US").format(number);
 };
+// format number with no decimal if decimal is 0
+// if decimal is not 0, show 2 decimal
+// if number is not a number, return empty String
+export const formatNumber = (number: number, showDecimal: boolean = true) => {
+  // if number is not a number, return empty string
+  if (isNaN(number) || number == 0) return "";
+  // if number is a integer, return number
+  if (Number.isInteger(number)) return number;
+  // if showDecimal is false, return number with no decimal
+  if (!showDecimal) return Math.floor(number);
+  // if showDecimal is true, return number with 2 decimal
+  return parseFloat(number.toFixed(2));
+};
 
 // create function to show date time in format from 2025-02-05T13:49:34+0700
 export const formatDateTime = (dateTime: string) => {
