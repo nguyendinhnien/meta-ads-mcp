@@ -57,7 +57,7 @@ function MainComponent() {
   // const searchParams = useSearchParams();
   // const params = new URLSearchParams(searchParams.toString());
   // const workspaceCode = params.get("workspaceCode") ?? "";
-  const router = useRouter();
+  // const router = useRouter();
   const { keys, setKeys } = useKeys();
 
   // Refs for the modals
@@ -598,13 +598,14 @@ function MainComponent() {
       valid = false;
     }
 
-    if (totalDailyBudget > 1000_00) {
+    /* if (totalDailyBudget > 1000_00) {
       message = "Please reduce budget below $1,000";
       valid = false;
     } else if (totalCampaigns > 20) {
       message = "Please reduce campaigns below 20";
       valid = false;
-    } else if (totalAdsets === 0) {
+    } */
+    if (totalAdsets === 0) {
       message = "Please add at least one ad set";
       valid = false;
     } else if (totalAds === 0) {
@@ -619,6 +620,61 @@ function MainComponent() {
     // Check adset budget level much have >1 adset
     if (totalCampaigns == totalAdsets && dataConfig?.adsetConfig?.budgets?.length == 1 && dataConfig?.adsetConfig?.savedAudiences?.length == 1) {
       message = "Please add at least two Adset, because you are using Adset budget level";
+      valid = false;
+    }
+
+    // Check config Limits
+    // Mỗi group campaign <= 20 campaign
+    const limitCampaign = keys?.limits?.find(l => l.code === 'group_campaign')?.maxValue ?? 20;
+    if (totalCampaigns > Number(limitCampaign)) {
+      message = `Please reduce campaigns below ${limitCampaign}`;
+      valid = false;
+    }
+
+    // Mỗi group campaign có số adset <= 100
+    const limitAdset = keys?.limits?.find(l => l.code === 'group_adset')?.maxValue ?? 100;
+    if (totalAdsets > Number(limitAdset)) {
+      message = `Please reduce adsets below ${limitAdset}`;
+      valid = false;
+    }
+
+    // Mỗi group campaign có số ads <= 1,000
+    const limitAds = keys?.limits?.find(l => l.code === 'group_ad')?.maxValue ?? 1000;
+    if (totalAds > Number(limitAds)) {
+      message = `Please reduce ads below ${limitAds}`;
+      valid = false;
+    }
+
+    // Mỗi group campaign có budget daily tổng <$1,000
+    const limitBudget = keys?.limits?.find(l => l.code === 'group_budget')?.maxValue ?? 1000_00;
+    if (totalDailyBudget > Number(limitBudget)) {
+      message = `Please reduce budget below ${formatCurrency(Number(limitBudget))}`;
+      valid = false;
+    }
+
+    // Each campaign in the group must have a daily budget less than $300
+    const limitCampaignBudget = keys?.limits?.find(l => l.code === 'campaign_budget')?.maxValue ?? 300_00;
+    // Check if any campaign's daily budget exceeds the limit
+    const overBudgetCampaign = dataConfig?.campaigns?.find(
+      (campaign: any) =>
+        campaign.status === "ACTIVE" &&
+        (campaign.daily_budget ?? 0) > Number(limitCampaignBudget)
+    );
+    if (overBudgetCampaign) {
+      message = `Please reduce campaign budget below ${formatCurrency(Number(limitCampaignBudget))} for all campaigns.`;
+      valid = false;
+    }
+
+    // Check if any campaign's total adset budget exceeds the limit
+    const overBudgetAdsetCampaign = dataConfig?.campaigns?.find((campaign: any) => {
+      if (campaign.status !== "ACTIVE" || !campaign.adsets) return false;
+      const totalAdsetBudget = campaign.adsets
+        .filter((adset: any) => adset.status === "ACTIVE")
+        .reduce((sum: number, adset: any) => sum + (adset.daily_budget ?? 0), 0);
+      return totalAdsetBudget > Number(limitCampaignBudget);
+    });
+    if (overBudgetAdsetCampaign) {
+      message = `Please reduce total ad set budget below ${formatCurrency(Number(limitCampaignBudget))} for each campaign.`;
       valid = false;
     }
 
@@ -672,7 +728,6 @@ function MainComponent() {
                   creative: {
                     asset_code: assetCode,
                     zps_action: "create_creative",
-                    // TODO: add titles, bodies, call_to_action
                     titles: adGroup.titles ?? [],
                     bodies: adGroup.bodies ?? [],
                     call_to_action: adGroup.callToAction ?? "",
@@ -705,7 +760,7 @@ function MainComponent() {
       });
       if (res.result === "success") {
         toast.success(
-          res.stats.total + " queues created successfully, please wait for the process execution",
+          res.stats.total + " queues created successfully",
         );
         setOpenCopyDialog(false);
         // if (action == "create") {
@@ -974,7 +1029,7 @@ function MainComponent() {
 
     return newNameCampaigns;
   }
-  const generateCampaignsModeC = (data: any) => {
+  /* const generateCampaignsModeC = (data: any) => {
 
 
     const campaignTemplates: any[] = [];
@@ -1085,7 +1140,8 @@ function MainComponent() {
     console.log(newNameCampaigns);
 
     return newNameCampaigns;
-  }
+  } */
+
   const generateCampaignsNonRestructure = (data: any) => {
     const camps: any[] = [];
     data?.countries.forEach((country: any) => {

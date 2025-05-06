@@ -151,6 +151,9 @@ export const BulkEdit = ({
         newDailyBudget = adjustmentUnit === "%" ? dailyBudget * (1 - adjustmentValue / 100) : dailyBudget - (adjustmentValue * 100);
       } else if (adjustmentType === "set") {
         // Set budget to adjustmentValue
+        /* if (adjustmentValue > 300) {
+          adjustmentValue = 300;
+        } */
         newDailyBudget = (adjustmentValue * 100);
       }
 
@@ -174,7 +177,15 @@ export const BulkEdit = ({
 
   const handleUpdateBudget = (value: string, id: string) => {
 
-    const dailyBudget = parseFloat(value) * 100;
+    let val = parseFloat(value);
+    if (isNaN(val) || val < 0) {
+      val = 0;
+    }
+    if (val > 300) {
+      val = 300;
+    }
+
+    const dailyBudget = val * 100;
 
     // find campaign by id
     const found = updateBudgetCampaigns.find((campaign) => campaign.campaignPlatformId === id);
@@ -346,9 +357,19 @@ export const BulkEdit = ({
                                 value={adjustmentValue}
                                 onChange={(e) => {
                                   // Only allow numbers and decimals
-                                  const val = e.target.value.replace(/[^0-9.]/g, "");
-                                  setAdjustmentValue(parseFloat(val));
-                                  handleAdjustBudget(adjustmentType, parseFloat(val), adjustmentUnit);
+                                  let val = parseFloat(e.target.value.replace(/[^0-9.]/g, ""));
+                                  if (adjustmentType == 'set' && val > 300) {
+                                    val = 300;
+                                  } else if ((adjustmentType == 'increase' || adjustmentType == 'decrease') && val > 100) {
+                                    if (adjustmentUnit == '$') {
+                                      val = 300;
+                                    } else {
+                                      val = 100;
+                                    }
+                                  }
+
+                                  setAdjustmentValue(val);
+                                  handleAdjustBudget(adjustmentType, val, adjustmentUnit);
                                 }}
                                 className="w-18"
                               />

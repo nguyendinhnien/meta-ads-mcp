@@ -462,7 +462,10 @@ export const ButtonUpdateCampaignModal = forwardRef<ButtonUpdateCampaignModalRef
                   onChange={(e) => {
                     // Remove all non-digit characters except commas
                     const raw = e.target.value.replace(/,/g, "");
-                    const num = parseFloat(raw);
+                    let num = parseFloat(raw);
+                    if (num > 300) {
+                      num = 300;
+                    }
                     setDailyBudget(isNaN(num) ? 0 : num);
                   }}
                   className="pr-8"

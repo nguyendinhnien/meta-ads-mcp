@@ -217,7 +217,10 @@ export const ButtonUpdateAdsetModal = forwardRef<ButtonUpdateAdsetModalRef, Butt
                   onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
                     // Remove all non-digit characters except commas
                     const raw: string = e.target.value.replace(/,/g, "");
-                    const num: number = parseFloat(raw);
+                    let num: number = parseFloat(raw);
+                    if (num > 300) {
+                      num = 300;
+                    }
                     setDailyBudget(isNaN(num) ? 0 : num);
                   }}
                   className="pr-8"

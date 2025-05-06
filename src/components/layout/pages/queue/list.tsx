@@ -1,6 +1,7 @@
 "use client";
 import {
   AlertDialog,
+  AlertDialogAction,
   AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
@@ -39,16 +40,17 @@ import {
   PaginationPrevious,
 } from "@/components/ui/pagination";
 import { Separator } from "@/components/ui/separator";
-import { InfoIcon, ExternalLink, ChevronDownIcon, EditIcon, Edit2Icon, PowerIcon, PowerOffIcon } from "lucide-react";
+import { InfoIcon, ExternalLink, ChevronDownIcon, EditIcon, Edit2Icon, PowerIcon, PowerOffIcon, Loader2Icon, Trash2Icon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { useApiQueue } from "@/lib/hooks/use-api-queue";
 import { QueueConfig } from "@/lib/types";
+import { toast } from "sonner";
 export const ListQueue = () => {
   const { keys } = useKeys();
 
-  const { isLoading, isError, getListQueue } = useApiQueue();
+  const { isLoading, isError, getListQueue, doCreateQueueBulkFacebook } = useApiQueue();
 
   const searchParams = useSearchParams();
   const [params, setParams] = useState(new URLSearchParams(searchParams));
@@ -71,6 +73,7 @@ export const ListQueue = () => {
   const [openInfo, setOpenInfo] = useState<boolean>(false);
   const [infoMessage, setInfoMessage] = useState<string>("");
   const [showConfirmTurn, setShowConfirmTurn] = useState<string>("");
+  const [selectedCampaignIds, setSelectedCampaignIds] = useState<string[]>([]);
 
   /* useEffect(() => {
     if (!userInfo) return;
@@ -169,6 +172,10 @@ export const ListQueue = () => {
       url = `https://adsmanager.facebook.com/adsmanager/manage/adsets/edit/standalone?act=${queue.adAccountId}&business_id=${process.env.NEXT_PUBLIC_BUSINESS_ID}&selected_adset_ids=${queue.fbAdsetId}&current_step=0`;
     } else if (queue.action == "create_ad" || queue.action == "create_creative") {
       url = `https://adsmanager.facebook.com/adsmanager/manage/ads/edit/standalone?act=${queue.adAccountId}&business_id=${process.env.NEXT_PUBLIC_BUSINESS_ID}&selected_campaign_ids=${queue.fbCampaignId}&selected_adset_ids=${queue.fbAdsetId}&selected_ad_ids=${queue.fbAdId}&current_step=0`;
+    } else if (queue.action == "update_campaign") {
+      url = `https://adsmanager.facebook.com/adsmanager/manage/campaigns/edit/standalone?act=${queue.adAccountId}&business_id=${process.env.NEXT_PUBLIC_BUSINESS_ID}&selected_campaign_ids=${queue.originCampaignId}&current_step=0`;
+    } else if (queue.action == "update_adset") {
+      url = `https://adsmanager.facebook.com/adsmanager/manage/adsets/edit/standalone?act=${queue.adAccountId}&business_id=${process.env.NEXT_PUBLIC_BUSINESS_ID}&selected_adset_ids=${queue.originAdsetId}&current_step=0`;
     }
     if (url) {
       window.open(url, "_blank");
@@ -208,7 +215,43 @@ export const ListQueue = () => {
             .length > 0
             ? "running"
             : "done",
+    haveStatusDone: listQueueGroupTmp[key].filter(
+      (queue: QueueConfig) => queue.status === "done",
+    ).length > 0,
+    campaignIds: listQueueGroupTmp[key]
+      .filter((queue: QueueConfig) => queue.action.includes("campaign"))
+      .map((queue: QueueConfig) => queue.fbCampaignId),
   }));
+
+  const handleUpdateBulkEdit = async (type: string, action: string, payloadData: any) => {
+
+    const payload = { ...payloadData, ids: selectedCampaignIds };
+    // Update Queue turn on/off campaign
+    const res = await doCreateQueueBulkFacebook({
+      workspaceCode,
+      adAccountId,
+      type,
+      action,
+      payload,
+    });
+    if (res.result === "success") {
+      toast.success(
+        res.stats.total + " queues created successfully",
+      );
+      setShowConfirmTurn("");
+      // setOpenBulkSection("");
+      setSelectedCampaignIds([]);
+    }
+  };
+
+  const handleSelect = (action: string, campaignIds: string[]) => {
+    setShowConfirmTurn(action);
+    setSelectedCampaignIds(campaignIds);
+  }
+  const handleCloseAction = () => {
+    setShowConfirmTurn("");
+    setSelectedCampaignIds([]);
+  }
 
   return (
     <div className="mx-4 mb-4 flex min-h-[100vh] flex-1 flex-col gap-4 rounded-xl md:min-h-min">
@@ -254,7 +297,7 @@ export const ListQueue = () => {
                   <div>
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
-                        <Button variant={"outline"} disabled={true}>
+                        <Button variant={"outline"} disabled={!g.haveStatusDone}>
                           <Edit2Icon /> Action <ChevronDownIcon />
                         </Button>
                       </DropdownMenuTrigger>
@@ -262,9 +305,13 @@ export const ListQueue = () => {
                         <DropdownMenuLabel>Action</DropdownMenuLabel>
                         <DropdownMenuSeparator />
                         <DropdownMenuGroup>
-                          <DropdownMenuItem onClick={() => setShowConfirmTurn("off")}>
+                          <DropdownMenuItem onClick={() => handleSelect("off", g.campaignIds)}>
                             <PowerOffIcon />
                             <span>Turn off</span>
+                          </DropdownMenuItem>
+                          <DropdownMenuItem disabled={true} onClick={() => handleSelect("archive", g.campaignIds)}>
+                            <Trash2Icon />
+                            <span>Make archive</span>
                           </DropdownMenuItem>
 
                         </DropdownMenuGroup>
@@ -313,8 +360,9 @@ export const ListQueue = () => {
                       <TableRow key={queue.idQueue}>
                         {/* <TableCell>{queue.idQueue}</TableCell> */}
                         <TableCell>
-                          <div className="text-base font-bold">{queue.action}</div>
+                          <div className="text-base font-bold">{queue.action} #{queue.idQueue}</div>
                           {queue.action != "create_creative" && queue.facebookPayload?.name}
+                          {queue.action.includes("update_campaign") && <div>#{queue.originCampaignId}</div>}
                         </TableCell>
                         <TableCell>
                           <Badge
@@ -475,6 +523,24 @@ export const ListQueue = () => {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Close</AlertDialogCancel>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog open={showConfirmTurn != ""} /* onOpenChange={(open) => { setShowConfirmTurn(open ? showConfirmTurn : ""); }} */>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Change campaign status
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              You are {showConfirmTurn == 'archive' ? 'making' : 'turning'} <b className="uppercase">{showConfirmTurn}</b> this Group
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isLoading} onClick={() => handleCloseAction()}>Cancel</AlertDialogCancel>
+            <AlertDialogAction className="w-[90px]" disabled={isLoading} onClick={() => handleUpdateBulkEdit("campaign", "change_status", { status: showConfirmTurn })}>
+              {isLoading ? <Loader2Icon className="h-5 w-5 animate-spin" /> : <span>Confirm</span>}
+            </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

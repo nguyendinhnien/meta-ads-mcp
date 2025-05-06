@@ -230,23 +230,26 @@ export const ButtonUpdateCampaign = ({
       setOpenAdsetsBudget(true);
     }
   };
-  const handleChangeAdsetDailyBudget = (e: any, adset_id: string) => {
-    const value = parseFloat(e.target.value);
+  const handleChangeAdsetDailyBudget = (e: any, index: number) => {
+    let value = parseFloat(e.target.value);
     if (isNaN(value)) {
       return;
     }
-    const adset = viewCampaign.adsets.find((adset: any) => adset.id === adset_id);
+    const adset = viewCampaign.adsets[index];
     if (adset) {
       const zps_action = adset.zps_action === "create_adset" ? "create_adset" : "update_adset";
+
+      if (value > 300) {
+        value = 300;
+      }
 
       const updatedAdset = {
         ...adset,
         daily_budget: value * 100, // USD to Cents
         zps_action,
       };
-      const updatedAdsets = viewCampaign.adsets.map((adset: any) =>
-        adset.id === adset_id ? updatedAdset : adset,
-      );
+      viewCampaign.adsets[index] = updatedAdset;
+      const updatedAdsets = [...viewCampaign.adsets];
       setViewCampaign({ ...viewCampaign, adsets: updatedAdsets });
     }
   };
@@ -256,6 +259,10 @@ export const ButtonUpdateCampaign = ({
     if (isNaN(value)) {
       return;
     }
+    if (value > 300) {
+      value = 300;
+    }
+
     value = value * 100;  // USD to Cents
     if (value < viewCampaign.adsets.length * 100) {
       value = viewCampaign.adsets.length * 100;
@@ -289,8 +296,8 @@ export const ButtonUpdateCampaign = ({
   const totalBudget = campaignStrategy === "on" ? totalCampaignBudget : totalAdsetBudgetFormatted;
   const totalBudgetText =
     campaignStrategy === "on"
-      ? `Total campaign budget: $${formatCurrency(totalBudget)}`
-      : `Total adset budget: $${formatCurrency(totalBudget)}`;
+      ? `Total campaign budget: ${formatCurrency(totalBudget)}`
+      : `Total adset budget: ${formatCurrency(totalBudget)}`;
 
   const checkAdsetBudget = () => {
     const adsetBudget = viewCampaign.adsets.every((adset: any) => {
@@ -559,7 +566,11 @@ export const ButtonUpdateCampaign = ({
                           className="w-30"
                           type="number"
                           id="daily_budget"
-                          defaultValue={(viewCampaign?.daily_budget ?? 0) / 100}
+                          value={
+                            typeof viewCampaign?.daily_budget === "number" && !isNaN(viewCampaign.daily_budget)
+                              ? viewCampaign.daily_budget / 100
+                              : ""
+                          }
                           onChange={(e) => handleChangeCampaignBudget(e)}
                           disabled={campaignStrategy === "off"}
                           min={viewCampaign.adsets.length}
@@ -622,10 +633,10 @@ export const ButtonUpdateCampaign = ({
                                       <Input
                                         className="text-right"
                                         type="number"
-                                        defaultValue={
-                                          adset.daily_budget ? adset.daily_budget / 100 : 0 // Cents to USD
+                                        value={
+                                          adset.daily_budget != null ? adset.daily_budget / 100 : 0 // Cents to USD
                                         }
-                                        onChange={(e) => handleChangeAdsetDailyBudget(e, adset.id)}
+                                        onChange={(e) => handleChangeAdsetDailyBudget(e, indx)}
                                         disabled={campaignStrategy === "on"}
                                         min={1}
                                       />

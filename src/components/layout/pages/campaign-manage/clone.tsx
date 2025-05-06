@@ -223,7 +223,7 @@ export const Clone = ({
       });
       if (res.result === "success") {
         toast.success(
-          res.stats.total + " queues created successfully, please wait for the process execution",
+          res.stats.total + " queues created successfully",
         );
         setOpenCopyDialog(false);
         setCloneCampaigns([]);

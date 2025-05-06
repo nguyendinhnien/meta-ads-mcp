@@ -324,6 +324,7 @@ export const ListQueue = () => {
                               <Button variant={"ghost"} onClick={() => handleViewFacebook(queue.originalAdAccountId, queue.originCampaignId, queue.originAdsetId)} >
                                 <ExternalLinkIcon />
                               </Button>}
+                            {queue.action.includes("update_campaign") && <div>#{queue.originCampaignId}</div>}
 
                           </div>
                         </TableCell>
