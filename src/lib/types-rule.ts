@@ -70,7 +70,8 @@ export interface RuleExecuteHistoryChange {
 export interface RuleExecuteHistory {
   id: string;
   rule_id: string;
-  campaign_id: string;
+  target_id: string;
+  target_type: string;
   mapping_id: string | null;
   triggered_at: string;
   changes: RuleExecuteHistoryChange[];
@@ -283,36 +284,38 @@ export interface TargetMetrics {
 
 export interface CampaignMetrics {
   report_date: string;
-  campaign_id: string;
-  account_id: string;
-  campaign_name: string;
+  campaign_id: string | "";
+  account_id: string | "";
+  campaign_name: string | "";
   cpc: number;
   cpm: number;
   impressions: number;
   reach: number;
   spend: number;
   frequency: number;
-  objective: string;
-  mobile_app_install: number;
-  clicks: number;
+  objective: string | "";
+  mobile_app_install: number | 0;
+  clicks: number | 0;
   ctr: number;
+  cpi: number;
 }
 
 export interface AdsetMetrics {
   report_date: string;
-  campaign_id: string;
-  adset_id: string;
-  adset_name: string;
+  campaign_id: string | "";
+  adset_id: string | "";
+  adset_name: string | "";
   cpc: number;
   cpm: number;
   impressions: number;
   reach: number;
   spend: number;
   frequency: number;
-  objective: string;
-  mobile_app_install: number;
-  clicks: number;
+  objective: string | "";
+  mobile_app_install: number | 0;
+  clicks: number | 0;
   ctr: number;
+  cpi: number;
 }
 
 export interface FakeMetrics {

@@ -38,7 +38,7 @@ const SORT_OPTIONS = [
 ];
 
 const defaultFilters = {
-  campaign_id: "",
+  target_id: "",
   status: "",
   // execution_type: "",
   page: 1,
@@ -80,7 +80,7 @@ export function ViewHistoriesModal({
     try {
       const response = await getHistoriesByRule({
         rule_id: ruleId,
-        campaign_id: filters.campaign_id,
+        target_id: filters.target_id,
         status: filters.status,
         // execution_type: filters.execution_type,
         from_date: dateRange.from?.toISOString(),
@@ -161,11 +161,11 @@ export function ViewHistoriesModal({
               <Card className="border-0 rounded-none">
                 <CardContent className="p-6 space-y-6">
                   <div className="space-y-2">
-                    <Label>Campaign ID</Label>
+                    <Label>Target ID</Label>
                     <Input
-                      placeholder="Filter by campaign ID..."
-                      value={tempFilters.campaign_id}
-                      onChange={(e) => setTempFilters(prev => ({ ...prev, campaign_id: e.target.value }))}
+                      placeholder="Filter by target ID..."
+                      value={tempFilters.target_id}
+                      onChange={(e) => setTempFilters(prev => ({ ...prev, target_id: e.target.value }))}
                     />
                   </div>
 
@@ -279,7 +279,7 @@ export function ViewHistoriesModal({
                   <TableHeader>
                     <TableRow>
                       <TableHead>Trigger Time</TableHead>
-                      <TableHead>Campaign</TableHead>
+                      <TableHead>Target Id</TableHead>
                       <TableHead>Status</TableHead>
                       <TableHead>Execution Type</TableHead>
                       <TableHead>Details</TableHead>
@@ -302,7 +302,7 @@ export function ViewHistoriesModal({
                       histories.map((history, index) => (
                         <TableRow key={index}>
                           <TableCell>{new Date(history.triggered_at).toLocaleString()}</TableCell>
-                          <TableCell>{history.campaign_id}</TableCell>
+                          <TableCell>{history.target_id}</TableCell>
                           <TableCell>{formatExecutionStatus(history.status)}</TableCell>
                           <TableCell>{history.execution_type}</TableCell>
                           <TableCell>

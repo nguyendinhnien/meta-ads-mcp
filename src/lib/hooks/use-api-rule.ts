@@ -126,7 +126,8 @@ export const useApiRule = () => {
   const getHistoriesByRule = async (
     params: {
       rule_id?: string,
-      campaign_id?: string,
+      target_id?: string,
+      target_type?: string,
       status?: string,
       execution_type?: string,
       from_date?: string,
