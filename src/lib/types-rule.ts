@@ -327,6 +327,36 @@ export interface FakeMetrics {
   ctr: number;
 }
 
+export interface GameMetrics {
+  report_date: string;
+  app_name: string;
+  platform: string;
+  ip2_country_code: string;
+  Rev0: number;
+  Rev1: number;
+  Rev3: number;
+  Rev7: number;
+  Rev15: number;
+  Rev30: number;
+  ROAS0: number;
+  ROAS1: number;
+  ROAS3: number;
+  ROAS7: number;
+  ROAS15: number;
+  ROAS30: number;
+  CV0: number;
+  CV1: number;
+  CV3: number;
+  CV7: number;
+  CV15: number;
+  CV30: number;
+  RR1: number;
+  RR3: number;
+  RR7: number;
+  RR15: number;
+  RR30: number;
+}
+
 export interface FakeCampaign {
   product_name: string;
   product_code: string;

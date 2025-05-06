@@ -292,19 +292,21 @@ export default function ManageRules() {
               <TableHead>Conditions</TableHead>
               <TableHead>Actions Rule</TableHead>
               <TableHead>Frequency</TableHead>
-              <TableHead>Actions</TableHead>
+              <TableHead className="w-[150px]"></TableHead>
+              <TableHead className="w-[150px]"></TableHead>
+              <TableHead className="w-[100px]"></TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {isLoading ? (
               <TableRow>
-                <TableCell colSpan={7} className="text-center py-8">
+                <TableCell colSpan={9} className="text-center py-8">
                   Loading...
                 </TableCell>
               </TableRow>
             ) : currentItems.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={7} className="text-center py-8">
+                <TableCell colSpan={9} className="text-center py-8">
                   No rules found
                 </TableCell>
               </TableRow>
@@ -322,64 +324,56 @@ export default function ManageRules() {
                   <TableCell>{formatCondition(rule)}</TableCell>
                   <TableCell>{formatAction(rule)}</TableCell>
                   <TableCell>{formatFrequency(rule.frequency)}</TableCell>
-                  <TableCell>
-                    <div className="flex space-x-2">
-                      <div>
-                        {/* {rule.campaigns && rule.campaigns.length > 0 ? (
-                        <div className="space-y-2">
-                          <div className="text-muted-foreground text-sm">{rule.campaigns.length} campaigns assigned</div>
-                        </div>
-                      ) : (
-                        <div className="text-muted-foreground text-sm">No campaigns assigned</div>
-                      )} */}
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => handleUpdateTarget(rule)}
-                        >
-                          {/* {rule.campaigns?.length ? 'Update Campaigns' : 'Add Campaigns'} */}
-                          Update target {rule.target}
-                        </Button>
-                      </div>
-                      <div>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => {
-                            setSelectedRuleForHistories(rule);
-                            setIsHistoriesModalOpen(true);
-                          }}
-                        >
-                          Logs Execution
-                        </Button>
-                      </div>
-                      <div>
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button variant="outline" className="h-8 w-8 p-0">
-                              <MoreVertical className="h-4 w-4" />
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="center">
-                            <DropdownMenuItem onClick={() => handleEdit(rule)}>
-                              Edit
-                            </DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => handleClone(rule)}>
-                              Clone
-                            </DropdownMenuItem>
-                            <DropdownMenuItem
-                              onClick={() => {
-                                setRuleToDelete(rule);
-                                setIsDeleteDialogOpen(true);
-                              }}
-                              className="text-red-500"
-                            >
-                              Delete
-                            </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      </div>
+                  <TableCell className="w-[150px] whitespace-nowrap">
+                    <div>
+                      <Button className="w-full center"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => handleUpdateTarget(rule)}
+                      >
+                        Update target {rule.target}
+                      </Button>
                     </div>
+                  </TableCell>
+                  <TableCell className="w-[150px] whitespace-nowrap">
+                    <div>
+                      <Button className="w-full center"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          setSelectedRuleForHistories(rule);
+                          setIsHistoriesModalOpen(true);
+                        }}
+                      >
+                        Logs Execution
+                      </Button>
+                    </div>
+                  </TableCell>
+                  <TableCell className="w-[100px] whitespace-nowrap">
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="outline" className="h-8 w-8 p-0">
+                          <MoreVertical className="h-4 w-4" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="center">
+                        <DropdownMenuItem onClick={() => handleEdit(rule)}>
+                          Edit
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => handleClone(rule)}>
+                          Clone
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          onClick={() => {
+                            setRuleToDelete(rule);
+                            setIsDeleteDialogOpen(true);
+                          }}
+                          className="text-red-500"
+                        >
+                          Delete
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
                   </TableCell>
                 </TableRow>
               ))

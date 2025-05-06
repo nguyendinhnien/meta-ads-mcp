@@ -5,7 +5,8 @@ import { Rule, RuleToggle, RuleTarget, RuleHistory, RuleCreateInput,
   FakeCampaign, CampaignMetrics, AdsetMetrics, Campaign, AdSet, Ad, 
   TargetHasActionPendingData,
   RuleHasActionPendingData, 
-  FakeAdset, FakeMetrics}
+  FakeAdset, FakeMetrics,
+  GameMetrics}
   from "@/lib/types-rule";
 
 export const useApiRule = () => {
@@ -305,8 +306,31 @@ export const useApiRule = () => {
     console.log('Response from deleteFakeAdset:', response.data);
     return response.data;
   };
+
+  const getGameMetricsByGameId = async (gameId: string): Promise<GameMetrics[]> => {
+    const response = await axiosInstance.get(`${generateBaseOptimizerUrl()}/game-metrics/${gameId}`);
+    console.log('Response from getGameMetricsByGameId:', response.data);
+    return response.data;
+  }
   
-  
+  const getListAppName = async (): Promise<string[]> => {
+    try {
+      const response = await axiosInstance.get(`${generateBaseOptimizerUrl()}/game-metrics/app-names`);
+      console.log('Response from getListAppName:', response.data);
+      if (response.data && Array.isArray(response.data)) {
+        return response.data;
+      }
+      return [];
+    } catch (error) {
+      return [];
+    }
+  }
+
+  const fakeGameMetrics = async (gameMetrics: GameMetrics):Promise<void> => {
+    const response = await axiosInstance.post(`${generateBaseOptimizerUrl()}/fake/game-metrics/manual-metrics`, gameMetrics);
+    console.log('Response from fakeGameMetrics:', response.data);
+    return response.data;
+  }
 
   return {
     getRules,
@@ -336,6 +360,9 @@ export const useApiRule = () => {
     getFakeAdsets,
     createFakeAdsets,
     updateFakeAdset,
-    deleteFakeAdset
+    deleteFakeAdset,
+    fakeGameMetrics,
+    getGameMetricsByGameId,
+    getListAppName
   };
 };
