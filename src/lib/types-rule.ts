@@ -297,6 +297,7 @@ export interface CampaignMetrics {
   mobile_app_install: number | 0;
   clicks: number | 0;
   ctr: number;
+  cpi: number;
 }
 
 export interface AdsetMetrics {
@@ -314,6 +315,7 @@ export interface AdsetMetrics {
   mobile_app_install: number | 0;
   clicks: number | 0;
   ctr: number;
+  cpi: number;
 }
 
 export interface FakeMetrics {
