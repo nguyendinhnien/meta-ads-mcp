@@ -65,7 +65,7 @@ const CreateFakeCampaignModal = forwardRef<CreateFakeCampaignModalRef, CreateFak
   }[mode];
 
   // Default metrics data
-  const defaultMetrics: TargetMetrics = generateRandomTargetMetrics();
+  const defaultMetrics: TargetMetrics = generateRandomTargetMetrics() as TargetMetrics;
 
   // Default values for a new fake campaign
   const defaultCampaign: Partial<FakeCampaign> = {
@@ -251,7 +251,7 @@ const CreateFakeCampaignModal = forwardRef<CreateFakeCampaignModalRef, CreateFak
       newDate.setDate(today.getDate() - daysToSubtract);
 
       // Generate random metrics for the new entry
-      const newMetrics = generateRandomTargetMetrics();
+      const newMetrics = generateRandomTargetMetrics() as TargetMetrics;
 
       return {
         ...prev,

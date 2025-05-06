@@ -138,7 +138,7 @@ export const CreateQueue = ({
                     {groupAppsArray.filter((item: any) => item.appName === appName).map((item: any, indx: number) => (
                       <div
                         key={`${index}-${indx}`}
-                        className="grid grid-cols-6 items-center gap-2 rounded bg-slate-50 px-2 py-2 text-sm"
+                        className="grid grid-cols-6 items-center gap-2 rounded bg-secondary/50 px-2 py-2 text-sm"
                       >
                         <div>
                           {item.platform}

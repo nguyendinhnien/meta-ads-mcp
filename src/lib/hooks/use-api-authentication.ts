@@ -1,7 +1,14 @@
 // eslint-disable-no-unused-vars
 "use client";
 
-import { formatUser, formatApp, formatPage, formatCountry, formatGame } from "@/lib/utils";
+import {
+  formatUser,
+  formatApp,
+  formatPage,
+  formatCountry,
+  formatGame,
+  formatLimit,
+} from "@/lib/utils";
 import { useKeys } from "@/providers/keys-provider";
 import { useCookies } from "react-cookie";
 import { useState } from "react";
@@ -80,16 +87,23 @@ export const useApiAuthentication = () => {
             manageAdAccounts: user.manage_ad_accounts,
           };
 
-          // Get Data
           const res = await getGeneralDataApi();
           setKeys((prevKeys) => ({
             ...prevKeys,
             userInfo: formatUser(u) || undefined,
-            apps: res.apps.map(formatApp) || undefined,
-            pages: res.pages.map(formatPage) || undefined,
-            countries: res.countries.map(formatCountry) || undefined,
-            games: res.games.map(formatGame) || undefined,
           }));
+
+          // Get Data
+          setTimeout(async () => {
+            setKeys((prevKeys) => ({
+              ...prevKeys,
+              apps: res.apps.map(formatApp) || undefined,
+              pages: res.pages.map(formatPage) || undefined,
+              countries: res.countries.map(formatCountry) || undefined,
+              games: res.games.map(formatGame) || undefined,
+              limits: res.limits.map(formatLimit) || undefined,
+            }));
+          }, 2000);
 
           return formatUser(u);
         } else {

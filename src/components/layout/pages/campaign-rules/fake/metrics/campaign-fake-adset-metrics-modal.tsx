@@ -14,7 +14,7 @@ import {
 import { toast } from "sonner";
 import { useApiRule } from "@/lib/hooks/use-api-rule";
 import { Input } from "@/components/ui/input";
-import { campaignMetricsToFakeMetrics } from "@/lib/rule-util";
+import { campaignMetricsToFakeMetrics, generateRandomCoreMetricValues } from "@/lib/rule-util";
 
 export interface TargetAdsetMetricsModalRef {
     openModal: (target: AdSet) => void;
@@ -33,21 +33,18 @@ const TargetAdsetMetricsModal = forwardRef<TargetAdsetMetricsModalRef, TargetAds
     const { getTargetMetricsById, updateManualMetrics } = useApiRule();
 
     // Default metrics data
+    const randomCoreMetrics = generateRandomCoreMetricValues();
     const defaultMetrics: AdsetMetrics = {
         report_date: new Date().toISOString().split('T')[0],
         campaign_id: '',
         adset_id: '',
         adset_name: '',
+        objective: '',
+        ...randomCoreMetrics,
         cpc: 0,
         cpm: 0,
-        impressions: 0,
-        reach: 0,
-        spend: 0,
-        frequency: 0,
-        objective: '',
-        mobile_app_install: 0,
-        clicks: 0,
-        ctr: 0
+        ctr: 0,
+        cpi: 0,
     };
 
     // Expose the openModal method to parent components

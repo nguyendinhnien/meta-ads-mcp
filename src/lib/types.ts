@@ -26,6 +26,10 @@ export type UserConfig = {
   manageAdAccounts: Array<{ name: string; id: string }>;
 };
 
+export type LimitConfig = {
+  code: string;
+  maxValue: string;
+};
 export type TaskConfig = {
   title: string;
   displayName: string;

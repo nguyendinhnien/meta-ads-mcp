@@ -14,6 +14,7 @@ import {
   PageConfig,
   TagConfig,
   QueueGroupConfig,
+  LimitConfig,
 } from "@/lib/types";
 import axiosInstance from "@/lib/axios-instance";
 import { clsx, type ClassValue } from "clsx";
@@ -107,6 +108,14 @@ export const formatGame = (data: any) => {
   };
 
   return obj as GameConfig;
+};
+export const formatLimit = (data: any) => {
+  const obj = {
+    code: data.code_limit,
+    maxValue: data.max_value,
+  };
+
+  return obj as LimitConfig;
 };
 
 export const formatCampaign = (data: any) => {
