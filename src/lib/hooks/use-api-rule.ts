@@ -6,7 +6,8 @@ import { Rule, RuleToggle, RuleTarget, RuleHistory, RuleCreateInput,
   TargetHasActionPendingData,
   RuleHasActionPendingData, 
   FakeAdset, FakeMetrics,
-  GameMetrics}
+  GameMetrics,
+  GameMetricsConverted}
   from "@/lib/types-rule";
 
 export const useApiRule = () => {
@@ -307,15 +308,15 @@ export const useApiRule = () => {
     return response.data;
   };
 
-  const getGameMetricsByGameId = async (gameId: string): Promise<GameMetrics[]> => {
-    const response = await axiosInstance.get(`${generateBaseOptimizerUrl()}/game-metrics/${gameId}`);
-    console.log('Response from getGameMetricsByGameId:', response.data);
+  const getGameMetricsByGameId = async (gameId: string): Promise<GameMetricsConverted[]> => {
+    const response = await axiosInstance.get(`${generateBaseOptimizerUrl()}/games/${gameId}/metrics`);
+    console.log('Response from getGameMetricsByGameId:', gameId, response.data);
     return response.data;
   }
   
-  const getListAppName = async (): Promise<string[]> => {
+  const getListAppName = async (): Promise<{app_name_id: string, app_name: string}[]> => {
     try {
-      const response = await axiosInstance.get(`${generateBaseOptimizerUrl()}/game-metrics/app-names`);
+      const response = await axiosInstance.get(`${generateBaseOptimizerUrl()}/games`);
       console.log('Response from getListAppName:', response.data);
       if (response.data && Array.isArray(response.data)) {
         return response.data;

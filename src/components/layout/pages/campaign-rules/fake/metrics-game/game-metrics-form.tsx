@@ -9,26 +9,54 @@ import { toast } from "sonner";
 interface GameMetricsFormProps {
     value: GameMetrics;
     onChange: (value: GameMetrics) => void;
+    onClose: (value: boolean) => void;
 }
 
-export const GameMetricsForm = ({ value, onChange }: GameMetricsFormProps) => {
+export const GameMetricsForm = ({ value, onChange, onClose }: GameMetricsFormProps) => {
     const { fakeGameMetrics } = useApiRule();
 
-    const handleChange = (field: keyof GameMetrics, newValue: string) => {
-        const numericValue = newValue === '' ? 0 : parseFloat(newValue) || 0;
-        onChange({
-            ...value,
-            [field]: numericValue
+    const formatNumber = (num: number): string => {
+        if (num === 0) return "0";
+        if (num < 0.01) return num.toExponential(2);
+        return num.toLocaleString('en-US', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
         });
     };
 
+    const handleChange = (field: keyof GameMetrics, newValue: string) => {
+        if (field === 'report_date') {
+            // Ensure the date is in the correct format
+            const date = new Date(newValue);
+            if (!isNaN(date.getTime())) {
+                const formattedDate = date.toISOString().split('T')[0];
+                onChange({
+                    ...value,
+                    [field]: formattedDate
+                });
+            }
+        } else {
+            // Remove any non-numeric characters except decimal point
+            const cleanValue = newValue.replace(/[^0-9.-]/g, '');
+            const numericValue = cleanValue === '' ? 0 : parseFloat(cleanValue) || 0;
+            onChange({
+                ...value,
+                [field]: numericValue
+            });
+        }
+    };
+
     const handleSave = async () => {
+        let isReload = false;
         try {
             await fakeGameMetrics(value);
             toast.success("Game metrics saved successfully");
+            isReload = true;
         } catch (error) {
             console.error('Failed to save game metrics:', error);
             toast.error("Failed to save game metrics");
+        } finally {
+            onClose(isReload);
         }
     };
 
@@ -42,8 +70,11 @@ export const GameMetricsForm = ({ value, onChange }: GameMetricsFormProps) => {
                     <Input
                         id="report_date"
                         type="date"
-                        value={value.report_date}
+                        value={value.report_date ? new Date(value.report_date).toISOString().split('T')[0] : ""}
                         onChange={(e) => handleChange('report_date', e.target.value)}
+                        placeholder="Metrics Date"
+                        max={new Date().toISOString().split('T')[0]}
+                        className="w-full"
                     />
                 </div>
                 <div className="space-y-2">
@@ -54,6 +85,7 @@ export const GameMetricsForm = ({ value, onChange }: GameMetricsFormProps) => {
                         type="text"
                         value={value.app_name}
                         onChange={(e) => handleChange('app_name', e.target.value)}
+                        className="w-full"
                     />
                 </div>
                 <div className="space-y-2">
@@ -63,6 +95,7 @@ export const GameMetricsForm = ({ value, onChange }: GameMetricsFormProps) => {
                         type="text"
                         value={value.platform}
                         onChange={(e) => handleChange('platform', e.target.value)}
+                        className="w-full"
                     />
                 </div>
                 <div className="space-y-2">
@@ -72,6 +105,7 @@ export const GameMetricsForm = ({ value, onChange }: GameMetricsFormProps) => {
                         type="text"
                         value={value.ip2_country_code}
                         onChange={(e) => handleChange('ip2_country_code', e.target.value)}
+                        className="w-full"
                     />
                 </div>
             </div>
@@ -85,10 +119,11 @@ export const GameMetricsForm = ({ value, onChange }: GameMetricsFormProps) => {
                             <Label htmlFor={`rev${days}`} className="text-xs">Rev{days}</Label>
                             <Input
                                 id={`rev${days}`}
-                                type="number"
-                                step="0.01"
-                                value={value[`Rev${days}` as keyof GameMetrics] || 0}
+                                type="text"
+                                inputMode="decimal"
+                                value={formatNumber(Number(value[`Rev${days}` as keyof GameMetrics] || 0))}
                                 onChange={(e) => handleChange(`Rev${days}` as keyof GameMetrics, e.target.value)}
+                                className="w-full text-right"
                             />
                         </div>
                     ))}
@@ -102,10 +137,11 @@ export const GameMetricsForm = ({ value, onChange }: GameMetricsFormProps) => {
                             <Label htmlFor={`roas${days}`} className="text-xs">ROAS{days}</Label>
                             <Input
                                 id={`roas${days}`}
-                                type="number"
-                                step="0.01"
-                                value={value[`ROAS${days}` as keyof GameMetrics] || 0}
+                                type="text"
+                                inputMode="decimal"
+                                value={formatNumber(Number(value[`ROAS${days}` as keyof GameMetrics] || 0))}
                                 onChange={(e) => handleChange(`ROAS${days}` as keyof GameMetrics, e.target.value)}
+                                className="w-full text-right"
                             />
                         </div>
                     ))}
@@ -119,10 +155,11 @@ export const GameMetricsForm = ({ value, onChange }: GameMetricsFormProps) => {
                             <Label htmlFor={`cv${days}`} className="text-xs">CV{days}</Label>
                             <Input
                                 id={`cv${days}`}
-                                type="number"
-                                step="0.01"
-                                value={value[`CV${days}` as keyof GameMetrics] || 0}
+                                type="text"
+                                inputMode="decimal"
+                                value={formatNumber(Number(value[`CV${days}` as keyof GameMetrics] || 0))}
                                 onChange={(e) => handleChange(`CV${days}` as keyof GameMetrics, e.target.value)}
+                                className="w-full text-right"
                             />
                         </div>
                     ))}
@@ -136,10 +173,11 @@ export const GameMetricsForm = ({ value, onChange }: GameMetricsFormProps) => {
                             <Label htmlFor={`rr${days}`} className="text-xs">RR{days}</Label>
                             <Input
                                 id={`rr${days}`}
-                                type="number"
-                                step="0.01"
-                                value={value[`RR${days}` as keyof GameMetrics] || 0}
+                                type="text"
+                                inputMode="decimal"
+                                value={formatNumber(Number(value[`RR${days}` as keyof GameMetrics] || 0))}
                                 onChange={(e) => handleChange(`RR${days}` as keyof GameMetrics, e.target.value)}
+                                className="w-full text-right"
                             />
                         </div>
                     ))}
