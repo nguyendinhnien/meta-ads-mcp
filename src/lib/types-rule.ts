@@ -4,6 +4,7 @@ export interface RuleCondition {
   value: number;
   window_days?: number;
   aggregation?: string;
+  game?: string | null;
 }
 
 export interface RuleAction {
