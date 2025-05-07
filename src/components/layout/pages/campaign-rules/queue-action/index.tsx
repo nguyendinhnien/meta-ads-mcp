@@ -44,6 +44,7 @@ import {
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { toast } from "sonner";
+import { CreateRuleConst } from "@/constants/rules-constants";
 
 export default function QueueActions() {
     const { getActionPending, getTargetHasActionPending, getRuleHasActionPending, postActionPending } = useApiRule();
@@ -54,12 +55,13 @@ export default function QueueActions() {
 
     // Filter states
     const [page, setPage] = useState(1);
-    const [size, setSize] = useState(10);
+    const [size, setSize] = useState(50);
     const [sortBy, setSortBy] = useState("requested_at");
     const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc");
     const [actionType, setActionType] = useState("");
     const [targetId, setTargetId] = useState("");
     const [ruleId, setRuleId] = useState("");
+    const [targetType, setTargetType] = useState("campaign");
 
     const [requestedDateRange, setRequestedDateRange] = useState<DateRange>({
         from: addDays(new Date(), -7),
@@ -176,7 +178,7 @@ export default function QueueActions() {
 
         try {
             const response = await getTargetHasActionPending({
-                target_type: "campaign",
+                target_type: targetType,
                 page,
                 size,
             });
@@ -190,7 +192,7 @@ export default function QueueActions() {
             isFetchingRef.current = false;
             initialFetchDoneRef.current = true;
         }
-    }, [page, size, sortBy, sortOrder, actionType, targetId, ruleId, requestedDateRange, updatedDateRange, getActionPending]);
+    }, [page, size, sortBy, sortOrder, actionType, targetId, ruleId, requestedDateRange, updatedDateRange, targetType]);
 
     // Only fetch data on initial mount
     useEffect(() => {
@@ -198,6 +200,11 @@ export default function QueueActions() {
             fetchActionPending();
         }
     }, [fetchActionPending]);
+
+    // Add effect to watch targetType changes
+    useEffect(() => {
+        fetchActionPending();
+    }, [targetType, fetchActionPending]);
 
     const handleSearch = () => {
         // Only reset page if we're not already on page 1
@@ -214,6 +221,7 @@ export default function QueueActions() {
         setActionType("");
         setTargetId("");
         setRuleId("");
+        setTargetType("campaign");
         setRequestedDateRange({
             from: addDays(new Date(), -7),
             to: new Date(),
@@ -274,92 +282,113 @@ export default function QueueActions() {
         <div className="container mx-auto py-6 pl-6 pr-6">
             <Card className="mb-6">
                 <CardContent className="pt-6">
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                        <div>
-                            <Label>Action Type</Label>
-                            <Input
-                                placeholder="Filter by action type..."
-                                value={actionType}
-                                onChange={(e) => setActionType(e.target.value)}
-                            />
+                    <div className="space-y-6">
+                        {/* Main Filters */}
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                            <div className="space-y-2">
+                                <Label className="text-sm font-medium">Target Type</Label>
+                                <Select value={targetType} onValueChange={setTargetType}>
+                                    <SelectTrigger className="w-full">
+                                        <SelectValue placeholder="Select target type" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {CreateRuleConst.typeTarget.map((type) => (
+                                            <SelectItem key={type.value} value={type.value}>
+                                                {type.label}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                            <div className="space-y-2">
+                                <Label className="text-sm font-medium">Action Type</Label>
+                                <Input
+                                    placeholder="Filter by action type..."
+                                    value={actionType}
+                                    onChange={(e) => setActionType(e.target.value)}
+                                    className="w-full"
+                                />
+                            </div>
+                            <div className="space-y-2">
+                                <Label className="text-sm font-medium">Target ID</Label>
+                                <Input
+                                    placeholder="Filter by target ID..."
+                                    value={targetId}
+                                    onChange={(e) => setTargetId(e.target.value)}
+                                    className="w-full"
+                                />
+                            </div>
+                            <div className="space-y-2">
+                                <Label className="text-sm font-medium">Rule ID</Label>
+                                <Input
+                                    placeholder="Filter by rule ID..."
+                                    value={ruleId}
+                                    onChange={(e) => setRuleId(e.target.value)}
+                                    className="w-full"
+                                />
+                            </div>
                         </div>
-                        <div>
-                            <Label>Target ID</Label>
-                            <Input
-                                placeholder="Filter by target ID..."
-                                value={targetId}
-                                onChange={(e) => setTargetId(e.target.value)}
-                            />
+
+                        {/* Controls Row */}
+                        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                            <div className="space-y-2">
+                                <Label className="text-sm font-medium">Sort By</Label>
+                                <Select value={sortBy} onValueChange={setSortBy}>
+                                    <SelectTrigger className="w-full">
+                                        <SelectValue placeholder="Select field to sort" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="requested_at">Requested At</SelectItem>
+                                        <SelectItem value="updated_at">Updated At</SelectItem>
+                                        <SelectItem value="action_type">Action Type</SelectItem>
+                                        <SelectItem value="status">Status</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                            <div className="space-y-2">
+                                <Label className="text-sm font-medium">Sort Order</Label>
+                                <Select value={sortOrder} onValueChange={(value: "asc" | "desc") => setSortOrder(value)}>
+                                    <SelectTrigger className="w-full">
+                                        <SelectValue placeholder="Select sort order" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="asc">Ascending</SelectItem>
+                                        <SelectItem value="desc">Descending</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                            <div className="space-y-2">
+                                <Label className="text-sm font-medium">Requested Date Range</Label>
+                                <DatePickerWithRange
+                                    dateDefault={requestedDateRange}
+                                    handleDate={(date) => setRequestedDateRange(date || { from: undefined, to: undefined })}
+                                />
+                            </div>
+                            <div className="space-y-2">
+                                <Label className="text-sm font-medium">Updated Date Range</Label>
+                                <DatePickerWithRange
+                                    dateDefault={updatedDateRange}
+                                    handleDate={(date) => setUpdatedDateRange(date || { from: undefined, to: undefined })}
+                                />
+                            </div>
                         </div>
-                        <div>
-                            <Label>Rule ID</Label>
-                            <Input
-                                placeholder="Filter by rule ID..."
-                                value={ruleId}
-                                onChange={(e) => setRuleId(e.target.value)}
-                            />
+
+                        {/* Action Buttons */}
+                        <div className="flex justify-start gap-3 pt-2">
+                            <Button
+                                variant="outline"
+                                onClick={handleClearFilters}
+                                className="min-w-[100px]"
+                            >
+                                Clear Filters
+                            </Button>
+                            <Button
+                                onClick={handleSearch}
+                                className="min-w-[100px]"
+                            >
+                                Search
+                            </Button>
                         </div>
-                        <div>
-                            <Label>Sort By</Label>
-                            <Select value={sortBy} onValueChange={setSortBy}>
-                                <SelectTrigger>
-                                    <SelectValue placeholder="Select field to sort" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="requested_at">Requested At</SelectItem>
-                                    <SelectItem value="updated_at">Updated At</SelectItem>
-                                    <SelectItem value="action_type">Action Type</SelectItem>
-                                    <SelectItem value="status">Status</SelectItem>
-                                </SelectContent>
-                            </Select>
-                        </div>
-                        <div>
-                            <Label>Sort Order</Label>
-                            <Select value={sortOrder} onValueChange={(value: "asc" | "desc") => setSortOrder(value)}>
-                                <SelectTrigger>
-                                    <SelectValue placeholder="Select sort order" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="asc">Ascending</SelectItem>
-                                    <SelectItem value="desc">Descending</SelectItem>
-                                </SelectContent>
-                            </Select>
-                        </div>
-                        <div>
-                            <Label>Items per page</Label>
-                            <Select value={size.toString()} onValueChange={(value) => setSize(Number(value))}>
-                                <SelectTrigger>
-                                    <SelectValue placeholder="Select page size" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="10">10</SelectItem>
-                                    <SelectItem value="20">20</SelectItem>
-                                    <SelectItem value="50">50</SelectItem>
-                                </SelectContent>
-                            </Select>
-                        </div>
-                        <div>
-                            <Label>Requested Date Range</Label>
-                            <DatePickerWithRange
-                                dateDefault={requestedDateRange}
-                                handleDate={(date) => setRequestedDateRange(date || { from: undefined, to: undefined })}
-                            />
-                        </div>
-                        <div>
-                            <Label>Updated Date Range</Label>
-                            <DatePickerWithRange
-                                dateDefault={updatedDateRange}
-                                handleDate={(date) => setUpdatedDateRange(date || { from: undefined, to: undefined })}
-                            />
-                        </div>
-                    </div>
-                    <div className="flex justify-end gap-2 mt-4">
-                        <Button variant="outline" onClick={handleClearFilters}>
-                            Clear Filters
-                        </Button>
-                        <Button onClick={handleSearch}>
-                            Search
-                        </Button>
                     </div>
                 </CardContent>
             </Card>

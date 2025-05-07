@@ -1,4 +1,4 @@
-import { TargetMetrics, CampaignMetrics, FakeMetrics, AdsetMetrics } from "./types-rule";
+import { TargetMetrics, CampaignMetrics, FakeMetrics, AdsetMetrics, GameMetrics } from "./types-rule";
 
 export const calculateDerivedMetrics = (metrics: TargetMetrics) => {
     const {
@@ -88,4 +88,37 @@ export function campaignMetricsToFakeMetrics(metrics: CampaignMetrics | AdsetMet
       clicks: metrics.clicks,
       ctr: metrics.ctr,
     };
-  }
+}
+
+export function randomGameMetrics(): GameMetrics {
+    return {
+        Rev0: Math.floor(Math.random() * 1000000),
+        Rev1: Math.floor(Math.random() * 1000000),
+        Rev3: Math.floor(Math.random() * 1000000),
+        Rev7: Math.floor(Math.random() * 1000000),
+        Rev15: Math.floor(Math.random() * 1000000),
+        Rev30: Math.floor(Math.random() * 1000000),
+        ROAS0: Math.floor(Math.random() * 100),
+        ROAS1: Math.floor(Math.random() * 100), 
+        ROAS3: Math.floor(Math.random() * 100),
+        ROAS7: Math.floor(Math.random() * 100),
+        ROAS15: Math.floor(Math.random() * 100),
+        ROAS30: Math.floor(Math.random() * 100),
+        CV0: Math.floor(Math.random() * 10),
+        CV1: Math.floor(Math.random() * 10),
+        CV3: Math.floor(Math.random() * 10),
+        CV7: Math.floor(Math.random() * 10),
+        CV15: Math.floor(Math.random() * 10),
+        CV30: Math.floor(Math.random() * 10),
+        RR1: Math.floor(Math.random() * 100),
+        RR3: Math.floor(Math.random() * 100),
+        RR7: Math.floor(Math.random() * 100),
+        RR15: Math.floor(Math.random() * 100),
+        RR30: Math.floor(Math.random() * 100),
+        report_date: new Date().toISOString().split('T')[0],
+        app_name: "",
+        platform: "iOS",
+        ip2_country_code: "US",
+    };
+}
+

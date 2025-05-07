@@ -82,9 +82,11 @@ export default function CreateEditRuleModal({
   const [typeScheduleGrid, setTypeScheduleGrid] = useState(typeSchedule[0].value);;
   const [validationErrors, setValidationErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
+  const [appList, setAppList] = useState<string[]>([]);
 
   useEffect(() => {
     if (isOpen) {
+      fetchAppList();
       if (initialData && (mode === 'edit' || mode === 'clone')) {
         const initialFormData: RuleCreateInput = {
           name: mode === 'clone' ? `${initialData.name} (Clone)` : initialData.name,
@@ -95,6 +97,7 @@ export default function CreateEditRuleModal({
             value: c.value,
             window_days: c.window_days,
             aggregation: c.aggregation,
+            game: c.game,
           })),
           actions: initialData.actions.map((a: any): RuleAction => {
             let newParams: Record<string, any> | null = null;
@@ -151,6 +154,22 @@ export default function CreateEditRuleModal({
     }
   }, [isOpen, initialData, mode, defaultValues]);
 
+  const fetchAppList = async () => {
+    try {
+      const apps = await getListAppName();
+      if (apps.length > 0) {
+        const appList = apps.map((app) => app.app_name);
+        setAppList(appList);
+      }
+      else {
+        //fake
+        setAppList(["App 1", "App 2", "App 3"]);
+      }
+    } catch (error) {
+      toast.error("Failed to fetch app list");
+    }
+  };
+
   const handleClose = () => {
     setFormData(defaultValues);
     setTypeScheduleGrid('DEFAULT');
@@ -167,7 +186,8 @@ export default function CreateEditRuleModal({
         operator: ">",
         value: 0,
         window_days: 7,
-        aggregation: "avg"
+        aggregation: "avg",
+        game: null
       }]
     }));
   }, []);
@@ -273,7 +293,7 @@ export default function CreateEditRuleModal({
   }, []);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const { createRule, updateRule } = useApiRule();
+  const { createRule, updateRule, getListAppName } = useApiRule();
 
   const handleCheckedChange = useCallback((day: string, hour: number, checked: boolean) => {
     setFormData(prev => {
@@ -539,6 +559,7 @@ export default function CreateEditRuleModal({
           </Card>
 
           <RuleConditionsSection
+            appList={appList}
             formData={formData}
             handleAddCondition={handleAddCondition}
             handleRemoveCondition={handleRemoveCondition}
