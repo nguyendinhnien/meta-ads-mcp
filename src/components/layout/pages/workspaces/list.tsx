@@ -165,10 +165,11 @@ export const ListWorkspaces = ({
     }
   };
 
-  const handleAssignUser = async (workspaceCode: string, userCode: string) => {
+  const handleAssignUser = async (workspaceCode: string, userCode: string, role: string) => {
     const payload = {
       workspaceCode: workspaceCode,
       userCode: userCode,
+      role: role,
     };
     const response = await assignUserWorkspace({
       ...payload,
@@ -193,7 +194,8 @@ export const ListWorkspaces = ({
             <TableRow>
               <TableHead className="w-[70px]"></TableHead>
               <TableHead>Workspace</TableHead>
-              <TableHead className="w-[150px] text-center"></TableHead>
+              <TableHead className="w-[150px] text-center">Member</TableHead>
+              <TableHead className="w-[150px] text-center">Leader</TableHead>
               <TableHead className="w-[60px]"></TableHead>
             </TableRow>
           </TableHeader>
@@ -232,6 +234,15 @@ export const ListWorkspaces = ({
                 <TableCell className="text-base font-bold">{workspace.name}</TableCell>
                 <TableCell className="text-center text-base">
                   <ManageMembers
+                    role="user"
+                    handleAssignUser={handleAssignUser}
+                    users={users}
+                    workspace={workspace}
+                  />
+                </TableCell>
+                <TableCell className="text-center text-base">
+                  <ManageMembers
+                    role="leader"
                     handleAssignUser={handleAssignUser}
                     users={users}
                     workspace={workspace}

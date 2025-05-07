@@ -243,8 +243,8 @@ export const GalleryAsset = ({
 
   return (
     <>
-      <div className="bg-muted/30 mx-4 mb-4 flex min-h-[100vh] flex-1 flex-row gap-4 rounded-xl md:min-h-min">
-        <div className="relative w-full rounded-xl bg-white p-4 shadow-md">
+      <div className="mx-4 mb-4 flex min-h-[100vh] flex-1 flex-row gap-4 rounded-xl md:min-h-min">
+        <div className="bg-muted/50 relative w-full rounded-xl  p-4 shadow-md">
           {/* Make overlay loading */}
           {/* <div className="absolute top-0 left-0 z-50 w-full h-full bg-white bg-opacity-90">
           <div className="p-10 text-center ">Loading...</div>
@@ -268,7 +268,7 @@ export const GalleryAsset = ({
               </div>
             )}
             {/* <ScrollArea className="h-[600px] w-full"> */}
-            <div className="grid grid-cols-3 gap-4 pb-4 lg:grid-cols-4 xl:grid-cols-6">
+            <div className="grid grid-cols-3 gap-4 pb-4 lg:grid-cols-6 xl:grid-cols-8">
               {listAsset &&
                 listAsset.map((asset) => (
                   <AssetComponent
@@ -279,9 +279,6 @@ export const GalleryAsset = ({
                     asset={asset}
                     tags={tags}
                     className="w-full"
-                    aspectRatio="square"
-                    width={150}
-                    height={150}
                     handleOpenEditCreativeModal={handleOpenEditCreativeModal}
                     handleRemove={handleRemove}
                     handleApplyTag={handleApplyTag}

@@ -24,8 +24,13 @@ export type UserConfig = {
     admin: number;
   };
   manageAdAccounts: Array<{ name: string; id: string }>;
+  workspaces: Array<{ workspaceCode: string; role: string }>;
 };
 
+export type LimitConfig = {
+  code: string;
+  maxValue: string;
+};
 export type TaskConfig = {
   title: string;
   displayName: string;
@@ -94,6 +99,14 @@ export type PageConfig = {
   url: string;
   logoUrl: string;
 };
+export type ActivityConfig = {
+  platform: string;
+  actCode: string;
+  workspaceCode: string;
+  appId: string;
+  actionCode: string;
+  user: UserConfig;
+};
 export type TagConfig = {
   tag: string;
   totalAssets: number;
@@ -144,6 +157,9 @@ export type QueueConfig = {
   fbCampaignId: string;
   fbAdsetId: string;
   fbAdId: string;
+  originalAdAccountId: string;
+  originCampaignId: string;
+  originAdsetId: string;
 };
 
 export type FileAssetConfig = {

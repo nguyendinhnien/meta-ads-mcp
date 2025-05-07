@@ -31,7 +31,7 @@ export const calculateDerivedMetrics = (metrics: TargetMetrics) => {
     };
 };
 
-export const generateRandomTargetMetrics = (date: string = new Date(Date.now() - 86400 * 1000).toISOString().split('T')[0]): TargetMetrics | AdsetMetrics | CampaignMetrics => {
+export const generateRandomTargetMetrics = (date: string = new Date(Date.now() - 86400 * 1000).toISOString().split('T')[0]): TargetMetrics => {
     // Generate random base metrics
     const impressions = Math.floor(Math.random() * 100000) + 1000; // 1,000 to 100,000
     const clicks = Math.floor(Math.random() * impressions * 0.1); // 0-10% of impressions
@@ -56,7 +56,25 @@ export const generateRandomTargetMetrics = (date: string = new Date(Date.now() -
 
     // Calculate derived metrics
     return calculateDerivedMetrics(metrics);
-}; 
+};
+
+export const generateRandomCoreMetricValues = () => {
+    const impressions = Math.floor(Math.random() * 100000) + 1000; // 1,000 to 100,000
+    const clicks = Math.floor(Math.random() * impressions * 0.1); // 0-10% of impressions
+    const mobile_app_install = Math.floor(Math.random() * clicks * 0.3); // 0-30% of clicks
+    const reach = Math.floor(Math.random() * impressions * 1.2); // 0-120% of impressions
+    const frequency = Number((Math.random() * 5 + 1).toFixed(2)); // 1-6
+    const spend = Number((Math.random() * 1000 + 100).toFixed(2)); // $100-$1,100
+
+    return {
+        impressions,
+        clicks,
+        mobile_app_install,
+        reach,
+        frequency,
+        spend,
+    };
+};
 
 export function campaignMetricsToFakeMetrics(metrics: CampaignMetrics | AdsetMetrics): FakeMetrics {
     return {

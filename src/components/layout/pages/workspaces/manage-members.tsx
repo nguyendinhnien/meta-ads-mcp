@@ -14,12 +14,16 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 interface ManageMembersProps {
+  role: string;
   workspace: WorkspaceConfig;
   users: UserConfig[];
-  handleAssignUser: (workspaceCode: string, userCode: string) => void;
+  handleAssignUser: (role: string, workspaceCode: string, userCode: string) => void;
 }
 
-export const ManageMembers = ({ workspace, users, handleAssignUser }: ManageMembersProps) => {
+export const ManageMembers = ({ role, workspace, users, handleAssignUser }: ManageMembersProps) => {
+
+  const totalMembers = workspace.members.filter((m) => m.role === role).length;
+
   return (
     <Popover>
       <PopoverTrigger asChild>
@@ -28,7 +32,7 @@ export const ManageMembers = ({ workspace, users, handleAssignUser }: ManageMemb
           role="combobox"
           className={cn("w-[120px] justify-between", false && "text-muted-foreground")}
         >
-          {workspace.totalMembers} member{workspace.totalMembers > 1 ? "s" : ""}
+          {totalMembers} {role == "leader" ? "leader" : "member"}{totalMembers > 1 ? "s" : ""}
           <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
         </Button>
       </PopoverTrigger>
@@ -42,13 +46,13 @@ export const ManageMembers = ({ workspace, users, handleAssignUser }: ManageMemb
                 <CommandItem
                   value={user.username}
                   key={user.userCode}
-                  onSelect={() => handleAssignUser(workspace.workspaceCode, user.userCode)}
+                  onSelect={() => handleAssignUser(workspace.workspaceCode, user.userCode, role)}
                 >
                   {user.username}
                   <Check
                     className={cn(
                       "ml-auto",
-                      workspace.members.find((m) => m.userCode === user.userCode)
+                      workspace.members.find((m) => m.role === role && m.userCode === user.userCode)
                         ? "opacity-100"
                         : "opacity-0",
                     )}

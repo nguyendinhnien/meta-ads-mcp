@@ -22,7 +22,7 @@ import {
 } from "@/components/ui/select";
 import DatePickerWithRange from "@/components/custom/date-picker-with-range";
 import { useApiRule } from "@/lib/hooks/use-api-rule";
-import type { PaginatedResponse, TargetHasActionPendingData, TargetPending, RuleHasActionPendingData } from "@/lib/types-rule";
+import type { PaginatedResponse, TargetHasActionPendingData, TargetPending, RuleHasActionPendingData, PendingActionDetail } from "@/lib/types-rule";
 import type { DateRange } from "react-day-picker";
 import { addDays } from "date-fns";
 import {
@@ -244,8 +244,12 @@ export default function QueueActions() {
         }
     };
 
-    const handlePendingAction = async (pendingActionIds: string[], isApproved: boolean) => {
+    const handlePendingAction = async (pendingActions: PendingActionDetail[], isApproved: boolean) => {
         try {
+            const pendingActionIds = []
+            for (let i = 0; i < pendingActions.length; ++i) {
+                pendingActionIds.push(pendingActions[i].action_request_id)
+            }
             // Call the API to approve or reject the pending action
             const response = await postActionPending({
                 action_request_ids: pendingActionIds,
@@ -497,7 +501,7 @@ export default function QueueActions() {
                                                             variant="outline"
                                                             size="sm"
                                                             onClick={() => {
-                                                                handlePendingAction(rule.pending_action_ids, true)
+                                                                handlePendingAction(rule.pending_actions, true)
                                                             }}
                                                         >
                                                             Approve
@@ -507,7 +511,7 @@ export default function QueueActions() {
                                                             variant="outline"
                                                             size="sm"
                                                             onClick={() => {
-                                                                handlePendingAction(rule.pending_action_ids, false)
+                                                                handlePendingAction(rule.pending_actions, false)
                                                             }}
                                                         >
                                                             Reject

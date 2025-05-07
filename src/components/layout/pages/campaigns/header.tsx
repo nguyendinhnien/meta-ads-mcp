@@ -18,7 +18,7 @@ import { Button } from "@/components/ui/button";
 
 import { AccountSelector } from "./account-selector";
 import { CountrySelector } from "./country-selector";
-import { GameSelector } from "./game-selector";
+import { GameSelector } from "@/components/custom/game-selector";
 
 import { DateRange } from "react-day-picker";
 import { addDays, format } from "date-fns";
@@ -166,9 +166,6 @@ export const Header = () => {
 
   const defaultAdAccountId = adAccounts?.[0].id ?? "";
 
-  console.log(userInfo)
-  console.log(adAccounts)
-  console.log(adAccountId)
   if (!userInfo || !adAccounts || !adAccountId) {
     return null;
   }

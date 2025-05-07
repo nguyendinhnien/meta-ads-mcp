@@ -12,8 +12,10 @@ import {
   PlacementConfig,
   WorkspaceConfig,
   PageConfig,
+  ActivityConfig,
   TagConfig,
   QueueGroupConfig,
+  LimitConfig,
 } from "@/lib/types";
 import axiosInstance from "@/lib/axios-instance";
 import { clsx, type ClassValue } from "clsx";
@@ -56,9 +58,20 @@ export const formatUser = (data: any) => {
     ...(data.manage_ad_accounts && {
       manageAdAccounts: data.manage_ad_accounts ?? [],
     }),
+    ...(data.workspaces && {
+      workspaces: data.workspaces ? data.workspaces.map(formatRoleWorkspace) : [],
+    }),
   };
 
   return obj as UserConfig;
+};
+export const formatRoleWorkspace = (data: any) => {
+  const obj = {
+    workspaceCode: data.workspace_code,
+    role: data.role,
+  };
+
+  return obj;
 };
 
 export const formatApp = (data: any) => {
@@ -89,6 +102,18 @@ export const formatPage = (data: any) => {
 
   return obj as PageConfig;
 };
+export const formatActivity = (data: any) => {
+  const obj = {
+    platform: data.platform,
+    actCode: data.act_code,
+    workspaceCode: data.workspace_code,
+    appId: data.app_id,
+    actionCode: data.actionCode,
+    user: formatUser(data.user),
+  };
+
+  return obj as ActivityConfig;
+};
 export const formatCountry = (data: any) => {
   if (!data.country_code) {
     return null;
@@ -107,6 +132,14 @@ export const formatGame = (data: any) => {
   };
 
   return obj as GameConfig;
+};
+export const formatLimit = (data: any) => {
+  const obj = {
+    code: data.code_limit,
+    maxValue: data.max_value,
+  };
+
+  return obj as LimitConfig;
 };
 
 export const formatCampaign = (data: any) => {
@@ -132,7 +165,7 @@ export const formatCampaign = (data: any) => {
     adAccount: formatAdAccount(data.ad_account),
     // Campaign Budget
     bidStrategy: data.bid_strategy,
-    dailyBudget: parseFloat(data.daily_budget) / 100,
+    dailyBudget: parseFloat(data.daily_budget),
     totalAdsets: data.total_adsets,
   };
 
@@ -168,6 +201,9 @@ export const formatQueue = (data: any) => {
     fbAdsetId: data.fb_adset_id,
     fbAdId: data.fb_ad_id,
     facebookPayload: data.facebook_payload,
+    originalAdAccountId: data.original_ad_account_id,
+    originCampaignId: data.origin_campaign_id,
+    originAdsetId: data.origin_adset_id,
   };
 
   return obj as QueueConfig;
@@ -357,6 +393,8 @@ export function formatCurrency(
 ): string {
   if (isNaN(amount)) return "";
 
+  amount = amount / 100;
+
   // If amount is an integer or has only .00, show no decimals
   const isWhole = Number.isInteger(amount) || (amount * 100) % 100 === 0;
   const minFrac = showDecimal && !isWhole ? 2 : 0;
@@ -373,6 +411,19 @@ export const formatNumberWithThousandSeparator = (number: number) => {
   // if number is not a number, return empty string
   if (isNaN(number) || number == 0) return "";
   return new Intl.NumberFormat("en-US").format(number);
+};
+// format number with no decimal if decimal is 0
+// if decimal is not 0, show 2 decimal
+// if number is not a number, return empty String
+export const formatNumber = (number: number, showDecimal: boolean = true) => {
+  // if number is not a number, return empty string
+  if (isNaN(number) || number == 0) return "";
+  // if number is a integer, return number
+  if (Number.isInteger(number)) return number;
+  // if showDecimal is false, return number with no decimal
+  if (!showDecimal) return Math.floor(number);
+  // if showDecimal is true, return number with 2 decimal
+  return parseFloat(number.toFixed(2));
 };
 
 // create function to show date time in format from 2025-02-05T13:49:34+0700

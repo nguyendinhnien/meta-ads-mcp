@@ -705,4 +705,10 @@ export const CreateFakeAdsetModal = forwardRef<CreateFakeAdsetModalRef, CreateFa
             </>
         );
     }
-); 
+);
+
+// Add displayName here
+CreateFakeAdsetModal.displayName = 'CreateFakeAdsetModal';
+
+// Removed default export if this is the intended named export
+// export default CreateFakeAdsetModal; // Remove or comment out if not needed 

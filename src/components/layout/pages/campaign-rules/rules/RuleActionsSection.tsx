@@ -6,7 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Plus, X } from "lucide-react";
-import { RuleAction, RuleCreateInput, IncreaseBudgetParams, DecreaseBudgetParams } from "@/lib/types-rule";
+import { RuleAction, RuleCreateInput } from "@/lib/types-rule";
 import { CreateRuleConst } from "@/constants/rules-constants";
 
 type UpdateActionParam = <K extends keyof Omit<RuleAction, 'value'> | 'param' | 'params'>(index: number, field: K, value: any, paramKey?: string) => void;
@@ -18,6 +18,10 @@ interface RuleActionsSectionProps {
   updateAction: UpdateActionParam;
   validationErrors?: Record<string, string>;
 }
+
+const advancedParamKeys: string[] = [
+  'cap', 'max_change_percent', 'max_change_value', 'floor', 'min_change_percent', 'min_change_value'
+];
 
 export default function RuleActionsSection({
   formData,
@@ -67,10 +71,17 @@ export default function RuleActionsSection({
       </CardHeader>
       <CardContent className="space-y-4">
         {formData.actions.map((action, index) => {
-          const params = getParams(action);
           const isIncrease = action.type === 'increase_budget';
           const isDecrease = action.type === 'decrease_budget';
           const isSet = action.type === 'set_budget';
+
+          const currentParams = getParams(action);
+          const isAdvancedToggled = !!currentParams && advancedParamKeys.some((key: string) =>
+            Object.prototype.hasOwnProperty.call(currentParams, key) &&
+            currentParams[key as keyof typeof currentParams] !== null &&
+            currentParams[key as keyof typeof currentParams] !== undefined &&
+            currentParams[key as keyof typeof currentParams] !== ''
+          );
 
           return (
             <div key={index} className="border p-4 rounded-md relative space-y-4">

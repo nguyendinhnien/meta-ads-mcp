@@ -118,12 +118,12 @@ export default function FakeMetricsSection() {
 
     // Helper function to determine if item is a Campaign
     const isCampaign = (item: Campaign | AdSet): item is Campaign => {
-        return 'campaign_id' in item;
+        return 'note' in item;
     };
 
     // Helper function to get the display name based on item type
     const getDisplayName = (item: Campaign | AdSet): string => {
-        return isCampaign(item) ? item.product_name : item.name;
+        return isCampaign(item) ? item.note : item.name;
     };
 
     // Helper function to get the status based on item type
@@ -131,13 +131,6 @@ export default function FakeMetricsSection() {
         return isCampaign(item)
             ? (item.is_active ? 'Active' : 'Inactive')
             : item.effective_status;
-    };
-
-    // Helper function to get the platform based on item type
-    const getPlatform = (item: Campaign | AdSet): string => {
-        return isCampaign(item)
-            ? item.platform
-            : ((item.targeting?.platform as string) || 'N/A');
     };
 
     const renderPagination = () => {
@@ -257,7 +250,9 @@ export default function FakeMetricsSection() {
                             <TableHead>ID</TableHead>
                             <TableHead>Name</TableHead>
                             <TableHead>Status</TableHead>
-                            <TableHead>Platform</TableHead>
+                            <TableHead>
+                                {targetType === 'adset' ? 'Campaign ID' : 'Platform'}
+                            </TableHead>
                             <TableHead>Actions</TableHead>
                         </TableRow>
                     </TableHeader>
@@ -285,7 +280,7 @@ export default function FakeMetricsSection() {
                                         {getStatus(item)}
                                     </TableCell>
                                     <TableCell>
-                                        {getPlatform(item)}
+                                        {targetType === 'adset' ? (item as AdSet).campaign_id : (item as Campaign).platform}
                                     </TableCell>
                                     <TableCell>
                                         <Button

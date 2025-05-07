@@ -18,7 +18,7 @@ import { Input } from "@/components/ui/input";
 import { AssetConfig } from "@/lib/types";
 import { useState, useEffect, useRef } from "react";
 import { Replace } from "lucide-react";
-import { cn, formatNameCampaign, joinNameCampaign } from "@/lib/utils";
+import { cn, formatCurrency, formatNameCampaign, formatNumber, joinNameCampaign } from "@/lib/utils";
 import { useApiCampaign } from "@/lib/hooks/use-api-campaign";
 import { CampaignConfig, NameCampaignConfig } from "@/lib/types";
 import {
@@ -142,17 +142,19 @@ export const BulkEdit = ({
     const newCampaigns = campaigns.filter((campaign) => campaign.dailyBudget > 0).map((campaign) => {
       const dailyBudget = campaign.dailyBudget;
       let newDailyBudget = 0;
-      console.log(adjustmentValue);
 
       if (adjustmentType === "increase") {
         // Increase daily budget by adjustmentValue
-        newDailyBudget = adjustmentUnit === "%" ? dailyBudget * (1 + adjustmentValue / 100) : dailyBudget + adjustmentValue;
+        newDailyBudget = adjustmentUnit === "%" ? dailyBudget * (1 + adjustmentValue / 100) : dailyBudget + (adjustmentValue * 100);
       } else if (adjustmentType === "decrease") {
         // Decrease daily budget by adjustmentValue
-        newDailyBudget = adjustmentUnit === "%" ? dailyBudget * (1 - adjustmentValue / 100) : dailyBudget - adjustmentValue;
+        newDailyBudget = adjustmentUnit === "%" ? dailyBudget * (1 - adjustmentValue / 100) : dailyBudget - (adjustmentValue * 100);
       } else if (adjustmentType === "set") {
         // Set budget to adjustmentValue
-        newDailyBudget = adjustmentValue;
+        /* if (adjustmentValue > 300) {
+          adjustmentValue = 300;
+        } */
+        newDailyBudget = (adjustmentValue * 100);
       }
 
       return {
@@ -166,16 +168,24 @@ export const BulkEdit = ({
 
   const isHaveCampaignsDailyBudget = campaigns.filter((campaign) => campaign.dailyBudget > 0).length > 0;
   // Calculate total daily budget, excluding campaigns present in updateBudgetCampaigns
-  const totalDailyBudget = campaigns
+  const totalDailyBudget = (campaigns
     .filter(campaign => !updateBudgetCampaigns.some(updated => updated.campaignPlatformId === campaign.campaignPlatformId))
     .reduce((sum, campaign) => sum + (campaign.dailyBudget > 0 ? campaign.dailyBudget : 0), 0)
     +
-    updateBudgetCampaigns.reduce((sum, updated) => sum + (updated.dailyBudget > 0 ? updated.dailyBudget : 0), 0);
-  const previousBudget = campaigns.reduce((sum, campaign) => sum + (campaign.dailyBudget > 0 ? campaign.dailyBudget : 0), 0);
+    updateBudgetCampaigns.reduce((sum, updated) => sum + (updated.dailyBudget > 0 ? updated.dailyBudget : 0), 0)) / 100;
+  const previousBudget = (campaigns.reduce((sum, campaign) => sum + (campaign.dailyBudget > 0 ? campaign.dailyBudget : 0), 0)) / 100;
 
   const handleUpdateBudget = (value: string, id: string) => {
 
-    const dailyBudget = parseFloat(value);
+    let val = parseFloat(value);
+    if (isNaN(val) || val < 0) {
+      val = 0;
+    }
+    if (val > 300) {
+      val = 300;
+    }
+
+    const dailyBudget = val * 100;
 
     // find campaign by id
     const found = updateBudgetCampaigns.find((campaign) => campaign.campaignPlatformId === id);
@@ -238,7 +248,7 @@ export const BulkEdit = ({
             <div className="w-full space-y-6 py-4">
               {/* Text Section */}
               <div className={cn(openBulkSection === "name" ? "block" : "hidden")}>
-                <DialogTitle className="ms-4">Name for 2 campaigns</DialogTitle>
+                <DialogTitle className="ms-4">Name for {selectedCampaignIds.length} campaigns</DialogTitle>
                 <DialogDescription className="ms-4 mb-4 text-sm text-gray-500">
 
                 </DialogDescription>
@@ -303,13 +313,13 @@ export const BulkEdit = ({
                 </div>
               </div>
               <div className={cn(openBulkSection === "budget" ? "block" : "hidden")}>
-                <DialogTitle className="ms-4">Campaign budget for 2 campaigns
+                <DialogTitle className="ms-4">Campaign budget for {selectedCampaignIds.length} campaigns
                 </DialogTitle>
                 <div className="max-h-[55vh] min-h-[55vh] overflow-auto p-4 mb-4">
                   <div className="border rounded">
                     <Table>
                       <TableHeader>
-                        <TableRow className="bg-gray-50">
+                        <TableRow>
                           <TableHead className="w-1/2 font-medium">Campaign name</TableHead>
                           <TableHead className="w-[100px] font-medium text-nowrap">Spent</TableHead>
                           <TableHead className="w-full font-medium">Campaign budget</TableHead>
@@ -347,9 +357,19 @@ export const BulkEdit = ({
                                 value={adjustmentValue}
                                 onChange={(e) => {
                                   // Only allow numbers and decimals
-                                  const val = e.target.value.replace(/[^0-9.]/g, "");
-                                  setAdjustmentValue(parseFloat(val));
-                                  handleAdjustBudget(adjustmentType, parseFloat(val), adjustmentUnit);
+                                  let val = parseFloat(e.target.value.replace(/[^0-9.]/g, ""));
+                                  if (adjustmentType == 'set' && val > 300) {
+                                    val = 300;
+                                  } else if ((adjustmentType == 'increase' || adjustmentType == 'decrease') && val > 100) {
+                                    if (adjustmentUnit == '$') {
+                                      val = 300;
+                                    } else {
+                                      val = 100;
+                                    }
+                                  }
+
+                                  setAdjustmentValue(val);
+                                  handleAdjustBudget(adjustmentType, val, adjustmentUnit);
                                 }}
                                 className="w-18"
                               />
@@ -371,7 +391,7 @@ export const BulkEdit = ({
 
                         {campaigns.map((campaign) => {
                           const campUpdate = updateBudgetCampaigns.find((c) => c.campaignPlatformId === campaign.campaignPlatformId);
-                          const dailyBudget = campUpdate ? campUpdate.dailyBudget : campaign.dailyBudget;
+                          const dailyBudget = (campUpdate ? campUpdate.dailyBudget : campaign.dailyBudget) / 100;
 
                           return (
                             <TableRow key={`budget-${campaign.campaignPlatformId}`} className="border-t border-gray-200">
@@ -401,7 +421,7 @@ export const BulkEdit = ({
                                       </Select>
                                       <div className="w-[180px] flex items-center border rounded-md">
                                         <span className="px-3 text-sm text-gray-500">$</span>
-                                        <Input min={1} className="border-0" placeholder="0.00" value={dailyBudget.toFixed(2)}
+                                        <Input min={1} className="border-0" placeholder="0.00" value={formatNumber(dailyBudget, false)}
                                           onChange={(e) => handleUpdateBudget(e.target.value, campaign.campaignPlatformId)} />
                                         <span className="px-3 text-sm text-gray-500">USD</span>
                                       </div>

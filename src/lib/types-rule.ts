@@ -71,7 +71,8 @@ export interface RuleExecuteHistoryChange {
 export interface RuleExecuteHistory {
   id: string;
   rule_id: string;
-  campaign_id: string;
+  target_id: string;
+  target_type: string;
   mapping_id: string | null;
   triggered_at: string;
   changes: RuleExecuteHistoryChange[];
@@ -246,7 +247,14 @@ export interface RulePending {
   rule_id: string;
   rule_name: string;
   actions: ActionPending[];
-  pending_action_ids: string[];
+  pending_actions: PendingActionDetail[]
+  //pending_action_ids: string[];
+}
+
+export interface PendingActionDetail {
+  action_request_id: string;
+  action_type: string;
+  remaining_time: number | null;
 }
 
 export interface ActionPending {
@@ -297,6 +305,7 @@ export interface CampaignMetrics {
   mobile_app_install: number | 0;
   clicks: number | 0;
   ctr: number;
+  cpi: number;
 }
 
 export interface AdsetMetrics {
@@ -314,6 +323,7 @@ export interface AdsetMetrics {
   mobile_app_install: number | 0;
   clicks: number | 0;
   ctr: number;
+  cpi: number;
 }
 
 export interface FakeMetrics {

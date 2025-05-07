@@ -6,6 +6,7 @@ import {
   PageConfig,
   WorkspaceConfig,
   GameConfig,
+  LimitConfig
 } from "@/lib/types";
 import useLocalStorage from "@/lib/hooks/use-localstorage";
 import { providerFactory } from "@/lib/provider-factory";
@@ -26,6 +27,7 @@ type Keys = {
   countries?: CountryConfig[];
   workspace?: WorkspaceConfig;
   games?: GameConfig[];
+  limits?: LimitConfig[];
   creator?: any;
 };
 

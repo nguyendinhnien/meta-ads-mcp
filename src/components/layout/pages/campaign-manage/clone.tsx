@@ -223,7 +223,7 @@ export const Clone = ({
       });
       if (res.result === "success") {
         toast.success(
-          res.stats.total + " queues created successfully, please wait for the process execution",
+          res.stats.total + " queues created successfully",
         );
         setOpenCopyDialog(false);
         setCloneCampaigns([]);
@@ -467,7 +467,8 @@ export const Clone = ({
     } else {
       const newAd = {
         // name: "Ad " + (selectAdset.ads.length + 1),
-        name: asset.assetName + " " + (selectAdset.ads.length + 1),
+        // name: asset.assetName + " " + (selectAdset.ads.length + 1),
+        name: asset.assetName,
         creative: {
           asset_code: asset.assetCode,
           thumbnail_url: asset.videoThumbnailPathFull || asset.filePathFull,
@@ -532,7 +533,7 @@ export const Clone = ({
     let valid = true;
     let updateCounter = 0;
     cloneCampaigns.forEach((campaign) => {
-      const campaignDailyBudget = parseFloat(campaign.daily_budget) / 100 || 0;
+      const campaignDailyBudget = parseFloat(campaign.daily_budget) || 0;
       // check in adsets empty ads then invalid
       campaign.adsets.forEach((adset: any) => {
         if (adset.ads.length == 0) {
@@ -801,15 +802,15 @@ export const Clone = ({
             camp.adsets.reduce((total: number, adset: any) => {
               return total + (parseFloat(adset.daily_budget) ?? 0);
             }, 0) || 0;
-          const totalAdsetBudgetFormatted = (totalAdsetBudget / 100).toFixed(2);
+          const totalAdsetBudgetFormatted = (totalAdsetBudget);
           const totalCampaignBudget = parseFloat(camp.daily_budget) || 0;
-          const totalCampaignBudgetFormatted = (totalCampaignBudget / 100).toFixed(2);
+          const totalCampaignBudgetFormatted = (totalCampaignBudget);
           const totalBudget =
             camp.daily_budget > 0 ? totalCampaignBudgetFormatted : totalAdsetBudgetFormatted;
           const totalBudgetText =
             camp.daily_budget > 0
-              ? `Campaign budget: $${totalBudget}`
-              : `Total adset budget: $${totalBudget}`;
+              ? `Campaign budget: ${formatCurrency(totalBudget)}`
+              : `Total adset budget: ${formatCurrency(totalBudget)}`;
 
           return (
             <Card key={`camp-${indx}`} className="relative mb-4">

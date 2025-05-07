@@ -9,11 +9,11 @@
     "editor.defaultFormatter": "vscode.typescript-language-features"
   },
   "github.copilot.enable": {
-    "*": false,
+    "*": true,
     "plaintext": false,
     "markdown": true,
     "scminput": false,
     "php": false,
-    "typescriptreact": false
+    "typescriptreact": true
   }
 }

@@ -242,8 +242,8 @@ export const CreateUpdateUser = ({
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                          <SelectItem value="member">Member</SelectItem>
-                          <SelectItem value="admin">Admin</SelectItem>
+                          <SelectItem value="user">Member</SelectItem>
+                          <SelectItem value="leader">Admin</SelectItem>
                         </SelectContent>
                       </Select>
                       <FormMessage />

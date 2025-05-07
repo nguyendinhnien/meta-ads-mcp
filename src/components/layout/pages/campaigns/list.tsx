@@ -133,7 +133,7 @@ export const ListCampaigns = () => {
   const handleViewFacebook = (campaign_platform_id: string) => {
     // Open URL
     window.open(
-      `https://adsmanager.facebook.com/adsmanager/manage/adsets?act=${adAccountId}&business_id=1067440066604697&global_scope_id=1067440066604697&nav_entry_point=lep_237&selected_campaign_ids=${campaign_platform_id}&treenav=false&breakdown_regrouping=true&nav_source=no_referrer`,
+      `https://adsmanager.facebook.com/adsmanager/manage/campaigns?act=${adAccountId}&business_id=${process.env.NEXT_PUBLIC_BUSINESS_ID}&global_scope_id=${process.env.NEXT_PUBLIC_BUSINESS_ID}&nav_entry_point=lep_237&selected_campaign_ids=${campaign_platform_id}&treenav=false&breakdown_regrouping=true&nav_source=no_referrer`,
       "_blank",
     );
   };
@@ -281,7 +281,7 @@ export const ListCampaigns = () => {
                   {selectedColumns.includes("status") && <TableHead>Status</TableHead>}
                   {selectedColumns.includes("dailyBudget") && <TableHead className="py-1">Daily Budget</TableHead>}
                   {/* <TableHead>Daily Budget</TableHead> */}
-                  {selectedColumns.includes("install") && <TableHead><div className="flex flex-nowrap"><a href="#">Install</a> {/* <ChevronDownIcon /> */}</div></TableHead>}
+                  {selectedColumns.includes("install") && <TableHead><div className="flex flex-nowrap"><a href="#">Installs</a> {/* <ChevronDownIcon /> */}</div></TableHead>}
                   <TableHead>CPI</TableHead>
                   <TableHead>Spend</TableHead>
                   <TableHead>Reach</TableHead>
@@ -392,14 +392,14 @@ export const ListCampaigns = () => {
                     <TableCell>{formatDateTime(campaign.updatedTime)}</TableCell>
                     {selectedColumns.includes("status") && <TableCell><Status status={campaign.status}></Status></TableCell>}
                     {selectedColumns.includes("dailyBudget") && <TableCell>{campaign.dailyBudget > 0 ? "Campaign" : "Adset"} {campaign.dailyBudget > 0 && <Budget budget={formatCurrency(campaign.dailyBudget)} />}</TableCell>}
-                    {selectedColumns.includes("install") && <TableCell>{campaign.insights.MobileAppInstall ?? 0}</TableCell>}
-                    <TableCell>{campaign.insights.Cpc ?? 0}</TableCell>
-                    <TableCell>{campaign.insights.Spend > 0 && formatCurrency(campaign.insights.Spend)}</TableCell>
-                    <TableCell>{formatNumberWithThousandSeparator(campaign.insights.Reach)}</TableCell>
-                    <TableCell>{formatNumberWithThousandSeparator(campaign.insights.Impressions)}</TableCell>
-                    <TableCell>{formatNumberWithThousandSeparator(campaign.insights.OutboundClick)}</TableCell>
-                    <TableCell>{formatNumberWithThousandSeparator(campaign.insights.Cpm)}</TableCell>
-                    <TableCell>{formatNumberWithThousandSeparator(campaign.insights.Ctr)}</TableCell>
+                    {selectedColumns.includes("install") && <TableCell>{campaign.insights.installs ?? 0}</TableCell>}
+                    <TableCell>{campaign.insights.cpc ?? 0}</TableCell>
+                    <TableCell>{campaign.insights.spend > 0 && formatCurrency(campaign.insights.spend)}</TableCell>
+                    <TableCell>{formatNumberWithThousandSeparator(campaign.insights.reach)}</TableCell>
+                    <TableCell>{formatNumberWithThousandSeparator(campaign.insights.impressions)}</TableCell>
+                    <TableCell>{formatNumberWithThousandSeparator(campaign.insights.clicks)}</TableCell>
+                    <TableCell>{formatNumberWithThousandSeparator(campaign.insights.cpm)}</TableCell>
+                    <TableCell>{formatNumberWithThousandSeparator(campaign.insights.ctr)}</TableCell>
                     <TableCell>?</TableCell>
                   </TableRow>
                 ))}

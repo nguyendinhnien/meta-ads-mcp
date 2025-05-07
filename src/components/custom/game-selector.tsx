@@ -69,7 +69,7 @@ export function GameSelector({
           aria-expanded={open}
           className="flex-1 justify-between md:max-w-[100px] lg:max-w-[300px]"
         >
-          <span className="w-[130px] truncate">
+          <span className="w-[130px] truncate text-left">
             {selectedGame ? `${selectedGame.appNameID} - ${selectedGame.appName}` : "All games"}
           </span>
           <ChevronsUpDown className="opacity-50" />

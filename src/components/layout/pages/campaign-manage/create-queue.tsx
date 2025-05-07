@@ -48,8 +48,8 @@ export const CreateQueue = ({
       countries?.find((country: any) => country.code === nameFormatted.country.toLocaleLowerCase()) ??
       { name: 'Unknown Country' };
     const country = firstCountry.name;
-    const dailyBudget = item.daily_budget ? item.zps_action.includes('no_change') ? 0 : parseFloat(item.daily_budget) / 100 : item.adsets.reduce((acc: any, adset: any) => {
-      return acc + parseFloat(adset.zps_action.includes('no_change') ? 0 : adset.daily_budget ?? 0) / 100;
+    const dailyBudget = item.daily_budget ? item.zps_action.includes('no_change') ? 0 : parseFloat(item.daily_budget) : item.adsets.reduce((acc: any, adset: any) => {
+      return acc + parseFloat(adset.zps_action.includes('no_change') ? 0 : adset.daily_budget ?? 0);
     }, 0);
     const acc = {
       appCode,
@@ -138,7 +138,7 @@ export const CreateQueue = ({
                     {groupAppsArray.filter((item: any) => item.appName === appName).map((item: any, indx: number) => (
                       <div
                         key={`${index}-${indx}`}
-                        className="grid grid-cols-6 items-center gap-2 rounded bg-slate-50 px-2 py-2 text-sm"
+                        className="grid grid-cols-6 items-center gap-2 rounded bg-secondary/50 px-2 py-2 text-sm"
                       >
                         <div>
                           {item.platform}

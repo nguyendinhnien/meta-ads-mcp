@@ -31,7 +31,7 @@ import {
   PaginationPrevious,
 } from "@/components/ui/pagination";
 import { Separator } from "@/components/ui/separator";
-import { InfoIcon, ExternalLink, ThumbsDownIcon } from "lucide-react";
+import { InfoIcon, ExternalLink, ThumbsDownIcon, ExternalLinkIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -43,7 +43,7 @@ import { Textarea } from "@/components/ui/textarea";
 export const ListQueue = () => {
   const { keys } = useKeys();
 
-
+  const userInfo = keys.userInfo;
 
   const { isLoading, isError, getListQueueGroup, doActionQueueGroup } = useApiQueue();
   const getListQueueGroupRef = useRef(getListQueueGroup);
@@ -73,6 +73,10 @@ export const ListQueue = () => {
   const [action, setAction] = useState<string>("");
   const [reason, setReason] = useState<string>("");
 
+  // Get permission user for this workspace
+  const role = userInfo?.workspaces?.find((w) => w.workspaceCode == workspaceCode)?.role;
+  console.log(userInfo?.workspaces);
+  console.log("role", role);
 
   const fetchList = useCallback(async () => {
     const responseData = await getListQueueGroupRef.current({
@@ -183,7 +187,7 @@ export const ListQueue = () => {
         actions.push("Status: " + payload.status);
       }
       if (payload.daily_budget) {
-        actions.push("D.Budget: " + formatCurrency(payload.daily_budget / 100));
+        actions.push("D.Budget: " + formatCurrency(payload.daily_budget));
       }
     } else if (action.includes("adset")) {
       if (payload.name) {
@@ -193,10 +197,24 @@ export const ListQueue = () => {
         actions.push("Status: " + payload.status);
       }
       if (payload.daily_budget) {
-        actions.push("D.Budget: " + formatCurrency(payload.daily_budget / 100));
+        actions.push("D.Budget: " + formatCurrency(payload.daily_budget));
       }
     }
     return actions;
+  }
+
+  const handleViewFacebook = (adAccountId: string, campaignId: string, adsetId: string) => {
+    if (adsetId) {
+      window.open(
+        `https://adsmanager.facebook.com/adsmanager/manage/adsets?act=${adAccountId}&business_id=${process.env.NEXT_PUBLIC_BUSINESS_ID}&global_scope_id=${process.env.NEXT_PUBLIC_BUSINESS_ID}&nav_entry_point=lep_237&selected_campaign_ids=${campaignId}&selected_adset_ids=${adsetId}&treenav=false&breakdown_regrouping=true&nav_source=no_referrer`,
+        "_blank",
+      );
+    } else {
+      window.open(
+        `https://adsmanager.facebook.com/adsmanager/manage/campaigns?act=${adAccountId}&business_id=${process.env.NEXT_PUBLIC_BUSINESS_ID}&global_scope_id=${process.env.NEXT_PUBLIC_BUSINESS_ID}&nav_entry_point=lep_237&selected_campaign_ids=${campaignId}&treenav=false&breakdown_regrouping=true&nav_source=no_referrer`,
+        "_blank",
+      );
+    }
   }
 
   return (
@@ -252,7 +270,7 @@ export const ListQueue = () => {
                 </div>
                 <Separator orientation="vertical" />
                 <div className="w-[180px] flex justify-end items-center gap-2">
-                  {g.statusApprovalWorkflow == 'new' && <>
+                  {role == "leader" && g.statusApprovalWorkflow == 'new' && <>
                     <Button variant={"default"} onClick={(e) => handleAction(e, g, 'approve')}>Approve</Button>
                     <Button variant={"destructive"} onClick={(e) => handleAction(e, g, 'reject')}><ThumbsDownIcon /></Button>
                   </>}
@@ -304,11 +322,18 @@ export const ListQueue = () => {
                           </Badge>
                         </TableCell>
                         <TableCell>
-                          <div className="text-base font-bold">{queue.action}</div>
-                          {/* {queue.action != "create_creative" && queue.facebookPayload?.name} */}
+                          <div className="flex items-center gap-2">
+                            <div className="text-base font-bold">{queue.action}</div>
+                            {queue.action.includes("update") &&
+                              <Button variant={"ghost"} onClick={() => handleViewFacebook(queue.originalAdAccountId, queue.originCampaignId, queue.originAdsetId)} >
+                                <ExternalLinkIcon />
+                              </Button>}
+                            {queue.action.includes("update_campaign") && <div>#{queue.originCampaignId}</div>}
+
+                          </div>
                         </TableCell>
 
-                        <TableCell className="flex items-center gap-2">
+                        <TableCell>
                           <div className="flex flex-col">
                             {reviewAction(queue.action, queue.facebookPayload).map((action, idx) => (
                               <div key={idx}>{action}</div>

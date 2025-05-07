@@ -1,7 +1,14 @@
 // eslint-disable-no-unused-vars
 "use client";
 
-import { formatUser, formatApp, formatPage, formatCountry, formatGame } from "@/lib/utils";
+import {
+  formatUser,
+  formatApp,
+  formatPage,
+  formatCountry,
+  formatGame,
+  formatLimit,
+} from "@/lib/utils";
 import { useKeys } from "@/providers/keys-provider";
 import { useCookies } from "react-cookie";
 import { useState } from "react";
@@ -9,6 +16,7 @@ import jwt from "jsonwebtoken";
 import { toast } from "sonner";
 
 import { signInApi, signInSocialApi, getUserInfoApi, getGeneralDataApi } from "@/lib/api";
+import { umask } from "node:process";
 
 export const useApiAuthentication = () => {
   const [isLoading, setIsLoading] = useState(false);
@@ -40,6 +48,7 @@ export const useApiAuthentication = () => {
             fullName: user.full_name,
             avatar: user.avatar,
             manageAdAccounts: user.manage_ad_accounts,
+            workspaces: user.workspaces,
           };
           setKeys((prevKeys) => ({ ...prevKeys, userInfo: formatUser(u) || undefined }));
         }
@@ -71,6 +80,7 @@ export const useApiAuthentication = () => {
       // Get sid
       if (res.result == "success") {
         const user = res.user;
+
         if (user) {
           const u = {
             ...keys?.userInfo,
@@ -78,18 +88,27 @@ export const useApiAuthentication = () => {
             avatar: user.avatar,
             permission: user.permission,
             manageAdAccounts: user.manage_ad_accounts,
+            workspaces: user.workspaces,
           };
 
-          // Get Data
           const res = await getGeneralDataApi();
-          setKeys((prevKeys) => ({
+          /* setKeys((prevKeys) => ({
             ...prevKeys,
             userInfo: formatUser(u) || undefined,
-            apps: res.apps.map(formatApp) || undefined,
-            pages: res.pages.map(formatPage) || undefined,
-            countries: res.countries.map(formatCountry) || undefined,
-            games: res.games.map(formatGame) || undefined,
-          }));
+          })); */
+
+          // Get Data
+          setTimeout(async () => {
+            setKeys((prevKeys) => ({
+              ...prevKeys,
+              userInfo: formatUser(u) || undefined,
+              apps: res.apps.map(formatApp) || undefined,
+              pages: res.pages.map(formatPage) || undefined,
+              countries: res.countries.map(formatCountry) || undefined,
+              games: res.games.map(formatGame) || undefined,
+              limits: res.limits.map(formatLimit) || undefined,
+            }));
+          }, 2000);
 
           return formatUser(u);
         } else {

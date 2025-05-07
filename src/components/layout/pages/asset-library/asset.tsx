@@ -33,10 +33,7 @@ import { Button } from "@/components/ui/button";
 
 interface AssetComponentProps extends React.HTMLAttributes<HTMLDivElement> {
   asset: AssetConfig;
-  aspectRatio?: "portrait" | "square";
   tags: TagConfig[];
-  width?: number;
-  height?: number;
   handleOpenEditCreativeModal: (asset: AssetConfig) => void;
   handleRemove: (asset: AssetConfig) => void;
   handleApplyTag: (asset: AssetConfig, tag: TagConfig) => void;
@@ -47,9 +44,6 @@ interface AssetComponentProps extends React.HTMLAttributes<HTMLDivElement> {
 
 export function AssetComponent({
   asset,
-  aspectRatio = "portrait",
-  width,
-  height,
   className,
   tags,
   handleOpenEditCreativeModal,
@@ -103,7 +97,7 @@ export function AssetComponent({
 
   return (
     <div className={cn("h-full space-y-3", className)} {...props}>
-      <div className="relative flex min-h-[180px] flex-col overflow-hidden rounded-lg border border-gray-300">
+      <div className="relative flex min-h-[130px] flex-col overflow-hidden rounded-lg border border-gray-300">
         {/* <a className="shrink-0" href={asset.filePathFull} data-fancybox="gallery"></a> */}
 
         <a
@@ -135,7 +129,7 @@ export function AssetComponent({
               /> */}
             </div>
           ) : (
-            <div className={`flex h-[170px] w-full items-center justify-center`}>
+            <div className={`flex h-[130px] w-full items-center justify-center`}>
               {/* <Image
                 src={asset.videoThumbnailPathFull || "/assets/images/video_thumb.jpg"}
                 alt={"Video"}
@@ -160,7 +154,7 @@ export function AssetComponent({
             <CircleCheckBig />
           </div>
         )}
-        {creativePlacements.map((placement) => (
+        {false && creativePlacements.map((placement) => (
           <div
             key={placement.placement}
             className={cn(
