@@ -26,6 +26,10 @@ import {
 } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
+import { FixedSizeList as List } from "react-window";
+
+const VISIBLE_COUNT = 30;
+const ITEM_HEIGHT = 35;
 
 export const MetricGamePage = () => {
     const [isOpen, setIsOpen] = useState(false);
@@ -34,8 +38,39 @@ export const MetricGamePage = () => {
     const [appList, setAppList] = useState<string[]>([]);
     const [metricsList, setMetricsList] = useState<GameMetricsConverted[]>([]);
     const [openAppSelect, setOpenAppSelect] = useState(false);
+    const [searchValue, setSearchValue] = useState("");
     const { getListAppName, getGameMetricsByGameId } = useApiRule();
     const isInitialMount = useRef(true);
+
+    const filteredApps = searchValue
+        ? appList.filter(app =>
+            app.toLowerCase().includes(searchValue.toLowerCase())
+        )
+        : appList;
+
+    const Row = ({ index, style }: { index: number; style: React.CSSProperties }) => {
+        const app = filteredApps[index];
+        return (
+            <div style={style}>
+                <CommandItem
+                    key={app}
+                    value={app}
+                    onSelect={(currentValue) => {
+                        setSelectedApp(currentValue === selectedApp ? "" : currentValue);
+                        setOpenAppSelect(false);
+                    }}
+                >
+                    <Check
+                        className={cn(
+                            "mr-2 h-4 w-4",
+                            selectedApp === app ? "opacity-100" : "opacity-0"
+                        )}
+                    />
+                    {app}
+                </CommandItem>
+            </div>
+        );
+    };
 
     const formatNumber = (num: number): string => {
         if (num === 0) return "0";
@@ -130,28 +165,22 @@ export const MetricGamePage = () => {
                                 </PopoverTrigger>
                                 <PopoverContent className="w-[200px] p-0">
                                     <Command>
-                                        <CommandInput placeholder="Search app..." />
+                                        <CommandInput
+                                            placeholder="Search app..."
+                                            value={searchValue}
+                                            onValueChange={setSearchValue}
+                                        />
                                         <CommandList>
                                             <CommandEmpty>No app found.</CommandEmpty>
                                             <CommandGroup>
-                                                {appList.map((app) => (
-                                                    <CommandItem
-                                                        key={app}
-                                                        value={app}
-                                                        onSelect={(currentValue) => {
-                                                            setSelectedApp(currentValue === selectedApp ? "" : currentValue);
-                                                            setOpenAppSelect(false);
-                                                        }}
-                                                    >
-                                                        <Check
-                                                            className={cn(
-                                                                "mr-2 h-4 w-4",
-                                                                selectedApp === app ? "opacity-100" : "opacity-0"
-                                                            )}
-                                                        />
-                                                        {app}
-                                                    </CommandItem>
-                                                ))}
+                                                <List
+                                                    height={Math.min(filteredApps.length * ITEM_HEIGHT, VISIBLE_COUNT * ITEM_HEIGHT)}
+                                                    itemCount={filteredApps.length}
+                                                    itemSize={ITEM_HEIGHT}
+                                                    width={200}
+                                                >
+                                                    {Row}
+                                                </List>
                                             </CommandGroup>
                                         </CommandList>
                                     </Command>
