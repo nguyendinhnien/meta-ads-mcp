@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useState, useEffect } from "react";
 import { DateRange } from "react-day-picker";
 import { addDays, format } from "date-fns";
-import { GameSelector } from "../campaigns/game-selector";
+import { GameSelector } from "../../../custom/game-selector";
 import { Button } from "@/components/ui/button";
 import { useKeys } from "@/providers/keys-provider";
 import {

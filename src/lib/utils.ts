@@ -12,6 +12,7 @@ import {
   PlacementConfig,
   WorkspaceConfig,
   PageConfig,
+  ActivityConfig,
   TagConfig,
   QueueGroupConfig,
   LimitConfig,
@@ -57,9 +58,20 @@ export const formatUser = (data: any) => {
     ...(data.manage_ad_accounts && {
       manageAdAccounts: data.manage_ad_accounts ?? [],
     }),
+    ...(data.workspaces && {
+      workspaces: data.workspaces ? data.workspaces.map(formatRoleWorkspace) : [],
+    }),
   };
 
   return obj as UserConfig;
+};
+export const formatRoleWorkspace = (data: any) => {
+  const obj = {
+    workspaceCode: data.workspace_code,
+    role: data.role,
+  };
+
+  return obj;
 };
 
 export const formatApp = (data: any) => {
@@ -89,6 +101,18 @@ export const formatPage = (data: any) => {
   };
 
   return obj as PageConfig;
+};
+export const formatActivity = (data: any) => {
+  const obj = {
+    platform: data.platform,
+    actCode: data.act_code,
+    workspaceCode: data.workspace_code,
+    appId: data.app_id,
+    actionCode: data.actionCode,
+    user: formatUser(data.user),
+  };
+
+  return obj as ActivityConfig;
 };
 export const formatCountry = (data: any) => {
   if (!data.country_code) {

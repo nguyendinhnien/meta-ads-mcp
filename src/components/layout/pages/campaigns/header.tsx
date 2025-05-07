@@ -18,7 +18,7 @@ import { Button } from "@/components/ui/button";
 
 import { AccountSelector } from "./account-selector";
 import { CountrySelector } from "./country-selector";
-import { GameSelector } from "./game-selector";
+import { GameSelector } from "@/components/custom/game-selector";
 
 import { DateRange } from "react-day-picker";
 import { addDays, format } from "date-fns";

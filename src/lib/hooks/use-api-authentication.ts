@@ -16,6 +16,7 @@ import jwt from "jsonwebtoken";
 import { toast } from "sonner";
 
 import { signInApi, signInSocialApi, getUserInfoApi, getGeneralDataApi } from "@/lib/api";
+import { umask } from "node:process";
 
 export const useApiAuthentication = () => {
   const [isLoading, setIsLoading] = useState(false);
@@ -47,6 +48,7 @@ export const useApiAuthentication = () => {
             fullName: user.full_name,
             avatar: user.avatar,
             manageAdAccounts: user.manage_ad_accounts,
+            workspaces: user.workspaces,
           };
           setKeys((prevKeys) => ({ ...prevKeys, userInfo: formatUser(u) || undefined }));
         }
@@ -78,6 +80,7 @@ export const useApiAuthentication = () => {
       // Get sid
       if (res.result == "success") {
         const user = res.user;
+
         if (user) {
           const u = {
             ...keys?.userInfo,
@@ -85,18 +88,20 @@ export const useApiAuthentication = () => {
             avatar: user.avatar,
             permission: user.permission,
             manageAdAccounts: user.manage_ad_accounts,
+            workspaces: user.workspaces,
           };
 
           const res = await getGeneralDataApi();
-          setKeys((prevKeys) => ({
+          /* setKeys((prevKeys) => ({
             ...prevKeys,
             userInfo: formatUser(u) || undefined,
-          }));
+          })); */
 
           // Get Data
           setTimeout(async () => {
             setKeys((prevKeys) => ({
               ...prevKeys,
+              userInfo: formatUser(u) || undefined,
               apps: res.apps.map(formatApp) || undefined,
               pages: res.pages.map(formatPage) || undefined,
               countries: res.countries.map(formatCountry) || undefined,

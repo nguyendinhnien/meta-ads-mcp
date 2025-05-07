@@ -665,16 +665,19 @@ function MainComponent() {
       valid = false;
     }
 
-    // Check if any campaign's total adset budget exceeds the limit
-    const overBudgetAdsetCampaign = dataConfig?.campaigns?.find((campaign: any) => {
-      if (campaign.status !== "ACTIVE" || !campaign.adsets) return false;
-      const totalAdsetBudget = campaign.adsets
-        .filter((adset: any) => adset.status === "ACTIVE")
-        .reduce((sum: number, adset: any) => sum + (adset.daily_budget ?? 0), 0);
-      return totalAdsetBudget > Number(limitCampaignBudget);
-    });
-    if (overBudgetAdsetCampaign) {
-      message = `Please reduce total ad set budget below ${formatCurrency(Number(limitCampaignBudget))} for each campaign.`;
+    // Each adset in the group must have a daily budget less than $300
+    const limitAdsetBudget = keys?.limits?.find(l => l.code === 'adset_budget')?.maxValue ?? 300_00;
+    // Check if any adset's daily budget exceeds the limit
+    const overBudgetAdset = dataConfig?.campaigns?.some((campaign: any) =>
+      campaign.status === "ACTIVE" &&
+      campaign.adsets?.some(
+        (adset: any) =>
+          adset.status === "ACTIVE" &&
+          (adset.daily_budget ?? 0) > Number(limitAdsetBudget)
+      )
+    );
+    if (overBudgetAdset) {
+      message = `Please reduce ad set budget below ${formatCurrency(Number(limitAdsetBudget))} for each ad set.`;
       valid = false;
     }
 

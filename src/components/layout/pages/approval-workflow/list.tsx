@@ -43,7 +43,7 @@ import { Textarea } from "@/components/ui/textarea";
 export const ListQueue = () => {
   const { keys } = useKeys();
 
-
+  const userInfo = keys.userInfo;
 
   const { isLoading, isError, getListQueueGroup, doActionQueueGroup } = useApiQueue();
   const getListQueueGroupRef = useRef(getListQueueGroup);
@@ -73,6 +73,10 @@ export const ListQueue = () => {
   const [action, setAction] = useState<string>("");
   const [reason, setReason] = useState<string>("");
 
+  // Get permission user for this workspace
+  const role = userInfo?.workspaces?.find((w) => w.workspaceCode == workspaceCode)?.role;
+  console.log(userInfo?.workspaces);
+  console.log("role", role);
 
   const fetchList = useCallback(async () => {
     const responseData = await getListQueueGroupRef.current({
@@ -266,7 +270,7 @@ export const ListQueue = () => {
                 </div>
                 <Separator orientation="vertical" />
                 <div className="w-[180px] flex justify-end items-center gap-2">
-                  {g.statusApprovalWorkflow == 'new' && <>
+                  {role == "leader" && g.statusApprovalWorkflow == 'new' && <>
                     <Button variant={"default"} onClick={(e) => handleAction(e, g, 'approve')}>Approve</Button>
                     <Button variant={"destructive"} onClick={(e) => handleAction(e, g, 'reject')}><ThumbsDownIcon /></Button>
                   </>}

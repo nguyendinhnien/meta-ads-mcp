@@ -24,6 +24,7 @@ export type UserConfig = {
     admin: number;
   };
   manageAdAccounts: Array<{ name: string; id: string }>;
+  workspaces: Array<{ workspaceCode: string; role: string }>;
 };
 
 export type LimitConfig = {
@@ -97,6 +98,14 @@ export type PageConfig = {
   name: string;
   url: string;
   logoUrl: string;
+};
+export type ActivityConfig = {
+  platform: string;
+  actCode: string;
+  workspaceCode: string;
+  appId: string;
+  actionCode: string;
+  user: UserConfig;
 };
 export type TagConfig = {
   tag: string;

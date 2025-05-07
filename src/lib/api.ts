@@ -863,6 +863,7 @@ export async function assignUserWorkspaceApi({ payload }: { payload: any }) {
   const url = generateBaseApiUrl() + `/v1/workspaces/assign/${payload.workspace_code}`;
   const fields = {
     user_code: payload.user_code,
+    role: payload.role,
   };
 
   try {
@@ -1218,6 +1219,54 @@ export async function getListPagesByIdApi({
     return data;
   } catch (error) {
     console.error("getListPagesByIdApi Error:", error);
+    throw error;
+  }
+}
+export async function getListActivitiesByIdApi({
+  workspaceCode,
+  page,
+  appId,
+  search,
+  from,
+  to,
+  limit,
+}: {
+  workspaceCode: string;
+  page?: number;
+  search?: string;
+  appId?: string;
+  from?: string;
+  to?: string;
+  limit?: number;
+}) {
+  const url = generateBaseApiUrl() + `/v1/activities/${workspaceCode}`;
+
+  const fields = {
+    workspace_code: workspaceCode,
+    page,
+    search,
+    appId,
+    from,
+    to,
+    limit,
+    order_by: "name",
+    order_type: "asc",
+  };
+
+  const query = qs.stringify(fields);
+
+  try {
+    const response = await axiosInstance.get(`${url}?${query}`, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("getListActivitiesByIdApi Error:", error);
     throw error;
   }
 }
