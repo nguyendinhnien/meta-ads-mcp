@@ -15,7 +15,8 @@ interface GameMetricsFormProps {
 export const GameMetricsForm = ({ value, onChange, onClose }: GameMetricsFormProps) => {
     const { fakeGameMetrics } = useApiRule();
 
-    const formatNumber = (num: number): string => {
+    const formatNumber = (num: number | null): string => {
+        if (num === null) return "Null";
         if (num === 0) return "0";
         if (num < 0.01) return num.toExponential(2);
         return num.toLocaleString('en-US', {
