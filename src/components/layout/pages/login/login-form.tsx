@@ -49,7 +49,7 @@ export function LoginFormComponent({ className, ...props }: React.ComponentProps
 
   useEffect(() => {
     signOut();
-  }, [signOut]);
+  }, []);
 
   // const params = useSearchParams();
   // const token = params.get("code") ?? "";
