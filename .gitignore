@@ -47,3 +47,4 @@ next-env.d.ts
 /src-tauri/target/
 /src-tauri/gen/schemas
 .gitlab-ci.yml
+Dockerfile
