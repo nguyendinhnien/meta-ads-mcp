@@ -4,6 +4,7 @@ export interface RuleCondition {
   value: number;
   window_days?: number;
   aggregation?: string;
+  game?: string | null;
 }
 
 export interface RuleAction {
@@ -160,6 +161,7 @@ export interface AdSet extends Target {
 }
 
 export interface Campaign extends Target {
+  campaign_name: string;
   product_name: string;
   product_code: string;
   plan_code: string;
@@ -335,6 +337,67 @@ export interface FakeMetrics {
   mobile_app_install: number;
   clicks: number;
   ctr: number;
+}
+
+export interface GameMetrics {
+  report_date: string;
+  app_name: string;
+  platform: string;
+  ip2_country_code: string;
+  Rev0: number;
+  Rev1: number;
+  Rev3: number;
+  Rev7: number;
+  Rev15: number;
+  Rev30: number;
+  ROAS0: number;
+  ROAS1: number;
+  ROAS3: number;
+  ROAS7: number;
+  ROAS15: number;
+  ROAS30: number;
+  CV0: number;
+  CV1: number;
+  CV3: number;
+  CV7: number;
+  CV15: number;
+  CV30: number;
+  RR1: number;
+  RR3: number;
+  RR7: number;
+  RR15: number;
+  RR30: number;
+}
+
+export interface GameMetricsConverted {
+  report_date: string;
+  data_source: string;
+  app_name: string;
+  platform: string;
+  ip2_country_code: string;
+  rev0: number;
+  rev1: number;
+  rev3: number;
+  rev7: number;
+  rev15: number;
+  rev30: number;
+  roas0: number;
+  roas1: number;
+  roas3: number;
+  roas7: number;
+  roas15: number;
+  roas30: number;
+  cv0: number;
+  cv1: number;
+  cv3: number;
+  cv7: number;
+  cv15: number;
+  cv30: number;
+  rr1: number;
+  rr3: number;
+  rr7: number;
+  rr15: number;
+  rr30: number;
 }
 
 export interface FakeCampaign {

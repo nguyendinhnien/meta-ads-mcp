@@ -272,6 +272,17 @@ export function NavMain() {
                     </SidebarMenuSubButton>
                   </SidebarMenuSubItem>
                 )}
+                {process.env.NEXT_PUBLIC_ENVIRONMENT !== "production" && (
+                  <SidebarMenuSubItem>
+                    <SidebarMenuSubButton asChild>
+                      <Link
+                        href={`/campaign-rules/fake/metrics-game?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
+                      >
+                        <span>Fake Metrics Game</span>
+                      </Link>
+                    </SidebarMenuSubButton>
+                  </SidebarMenuSubItem>
+                )}
               </SidebarMenuSub>
 
             </CollapsibleContent>
