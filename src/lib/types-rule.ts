@@ -4,33 +4,13 @@ export interface RuleCondition {
   value: number;
   window_days?: number;
   aggregation?: string;
+  game?: string | null;
 }
 
 export interface RuleAction {
   type: string;
-  value: any;
-  params: Record<string, any> | null;
+  params: IncreaseBudgetParams | DecreaseBudgetParams | Record<string, any> | null;
   action_frequency: number | null;
-}
-
-export interface Campaign {
-  product_name: string;
-  product_code: string;
-  plan_code: string;
-  platform: string;
-  campaign_type: string;
-  app_code: string;
-  target_code: string;
-  date_created: string;
-  is_youtube: boolean;
-  country_code: string;
-  is_appsflyer: boolean;
-  is_active: boolean;
-  is_campaign_budget: boolean;
-  note: string;
-  id: string;
-  created_at: string;
-  updated_at: string;
 }
 
 export interface Rule {
@@ -51,13 +31,17 @@ export interface Rule {
     [key: string]: number[];
   } | null;
 
-  campaign_filter_mode: string;
-  campaign_filter_config: RuleCampaignFilterConfig | null;
+  filter_mode: string;
+  filter_config: RuleTargetFilterConfig | null;
 
-  campaign_filter_include: string[] | null;
-  campaign_filter_exclude: string[] | null;
+  filter_include: string[] | null;
+  filter_exclude: string[] | null;
 
-  campaigns?: RuleCampaign[];
+  campaigns?: RuleTarget[];
+  priority?: number;
+
+  global_total_budget_cap?: number | null;
+  global_total_budget_floor?: number | null;
 }
 
 export interface RuleToggle {
@@ -65,12 +49,12 @@ export interface RuleToggle {
   enabled: boolean;
 }
 
-export interface RuleCampaign {
+export interface RuleTarget {
   id: string;
   rule_id: string;
-  campaign_id: string;
+  target_id: string;
+  target_type: string;
   enabled: boolean;
-  priority: number;
   created_at: string;
   updated_at: string;
 }
@@ -87,7 +71,8 @@ export interface RuleExecuteHistoryChange {
 export interface RuleExecuteHistory {
   id: string;
   rule_id: string;
-  campaign_id: string;
+  target_id: string;
+  target_type: string;
   mapping_id: string | null;
   triggered_at: string;
   changes: RuleExecuteHistoryChange[];
@@ -130,18 +115,83 @@ export interface RuleCreateInput {
   execution_type: string;
   schedule_config: Record<string, number[]> | null;
 
-  campaign_filter_mode: string;
-  campaign_filter_config: RuleCampaignFilterConfig | null;
-  campaign_filter_include: string[] | null;
-  campaign_filter_exclude: string[] | null;
+  filter_mode: string;
+  filter_config: RuleTargetFilterConfig | null;
+  filter_include: string[] | null;
+  filter_exclude: string[] | null;
+
+  global_total_budget_cap?: number | null;
+  global_total_budget_floor?: number | null;
 }
 
-export interface RuleCampaignFilterConfig {
+export interface RuleTargetFilterConfig {
   name_contains?: string[];
   platform_in?: string[];
   status_in?: string[];
   budget_min?: number | null;
   budget_max?: number | null;
+}
+
+export interface Target {
+  id: string;
+  campaign_id: string;
+  account_id: string;
+  status: string;
+}
+
+export interface AdSet extends Target {
+  name: string;
+  effective_status: string;
+  daily_budget: number;
+  lifetime_budget: number;
+  budget_remaining: number;
+  optimization_goal: string;
+  billing_event: string;
+  bid_strategy: string;
+  destination_type: string;
+  start_time: string;
+  created_time: string;
+  targeting: Record<string, unknown>;
+  promoted_object: Record<string, unknown>;
+  attribution_spec: Record<string, unknown>[];
+  targeting_optimization_types: Record<string, unknown>[];
+  excluded_custom_audiences: Record<string, unknown>[];
+  custom_audiences: Record<string, unknown>[];
+  campaign_attribution: string;
+}
+
+export interface Campaign extends Target {
+  campaign_name: string;
+  product_name: string;
+  product_code: string;
+  plan_code: string;
+  platform: string;
+  campaign_type: string;
+  app_code: string;
+  target_code: string;
+  date_created: string;
+  is_youtube: boolean;
+  country_code: string;
+  is_appsflyer: boolean;
+  is_active: boolean;
+  is_campaign_budget: boolean;
+  note: string;
+  objective: string;
+  primary_attribution: string;
+  budget_remaining: number;
+  buying_type: string;
+  enabled: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Ad extends Target {
+  name: string;
+  effective_status: string;
+  creative: Record<string, unknown>;
+  tracking_specs: Record<string, unknown>[];
+  adset_id: string;
+  created_time: string;
 }
 
 export interface ActionPendingData {
@@ -163,6 +213,56 @@ export interface ActionPendingData {
   updated_at: string;
   execution_result: object;
   error_message: string;
+  target_name: string;
+  rule_name: string;
+}
+
+export interface CampaignPendingData {
+  target_name: string;
+  target_type: string;
+  target_id: string;
+  requested_at: string;
+  remain_time: number;
+  items: ActionPendingData[];
+}
+
+export interface TargetHasActionPendingData {
+  date: string;
+  targets: TargetPending[];
+}
+
+export interface TargetPending {
+  target_id: string;
+  target_name: string;
+  status: string;
+  date: string;
+  target_type: string;
+}
+
+export interface RuleHasActionPendingData {
+  date: string;
+  rules: RulePending[];
+}
+
+export interface RulePending {
+  rule_id: string;
+  rule_name: string;
+  actions: ActionPending[];
+  pending_actions: PendingActionDetail[]
+  //pending_action_ids: string[];
+}
+
+export interface PendingActionDetail {
+  action_request_id: string;
+  action_type: string;
+  remaining_time: number | null;
+}
+
+export interface ActionPending {
+  type: string;
+  value: number;
+  params: Record<string, any>;
+  action_frequency: number | null;
 }
 
 export interface PaginatedResponse<T> {
@@ -177,15 +277,127 @@ export interface PaginatedResponse<T> {
   };
 }
 
-export interface CampaignMetrics {
+export interface TargetMetrics {
   cpc: number;
   cpm: number;
   ctr: number;
+  cpi: number;
   spend: number;
   clicks: number;
   installs: number;
   impressions: number;
+  reach: number;
+  frequency: number;
   date: string;
+}
+
+export interface CampaignMetrics {
+  report_date: string;
+  campaign_id: string | "";
+  account_id: string | "";
+  campaign_name: string | "";
+  cpc: number;
+  cpm: number;
+  impressions: number;
+  reach: number;
+  spend: number;
+  frequency: number;
+  objective: string | "";
+  mobile_app_install: number | 0;
+  clicks: number | 0;
+  ctr: number;
+  cpi: number;
+}
+
+export interface AdsetMetrics {
+  report_date: string;
+  campaign_id: string | "";
+  adset_id: string | "";
+  adset_name: string | "";
+  cpc: number;
+  cpm: number;
+  impressions: number;
+  reach: number;
+  spend: number;
+  frequency: number;
+  objective: string | "";
+  mobile_app_install: number | 0;
+  clicks: number | 0;
+  ctr: number;
+  cpi: number;
+}
+
+export interface FakeMetrics {
+  cpc: number;
+  cpm: number;
+  impressions: number;
+  reach: number;
+  spend: number;
+  frequency: number;
+  mobile_app_install: number;
+  clicks: number;
+  ctr: number;
+}
+
+export interface GameMetrics {
+  report_date: string;
+  app_name: string;
+  platform: string;
+  ip2_country_code: string;
+  Rev0: number;
+  Rev1: number;
+  Rev3: number;
+  Rev7: number;
+  Rev15: number;
+  Rev30: number;
+  ROAS0: number;
+  ROAS1: number;
+  ROAS3: number;
+  ROAS7: number;
+  ROAS15: number;
+  ROAS30: number;
+  CV0: number;
+  CV1: number;
+  CV3: number;
+  CV7: number;
+  CV15: number;
+  CV30: number;
+  RR1: number;
+  RR3: number;
+  RR7: number;
+  RR15: number;
+  RR30: number;
+}
+
+export interface GameMetricsConverted {
+  report_date: string;
+  data_source: string;
+  app_name: string;
+  platform: string;
+  ip2_country_code: string;
+  rev0: number;
+  rev1: number;
+  rev3: number;
+  rev7: number;
+  rev15: number;
+  rev30: number;
+  roas0: number;
+  roas1: number;
+  roas3: number;
+  roas7: number;
+  roas15: number;
+  roas30: number;
+  cv0: number;
+  cv1: number;
+  cv3: number;
+  cv7: number;
+  cv15: number;
+  cv30: number;
+  rr1: number;
+  rr3: number;
+  rr7: number;
+  rr15: number;
+  rr30: number;
 }
 
 export interface FakeCampaign {
@@ -202,6 +414,7 @@ export interface FakeCampaign {
   is_appsflyer: boolean;
   is_active: boolean;
   is_campaign_budget: boolean;
+  daily_budget: number;
   note: string;
   objective: string;
   primary_attribution: string;
@@ -212,7 +425,26 @@ export interface FakeCampaign {
   id: string;
   created_at: string;
   updated_at: string;
-  metrics?: CampaignMetrics[];
+  metrics?: TargetMetrics[];
+}
+
+export interface FakeAdset {
+  name: string;
+  campaign_id: string;
+  account_id: string | null;
+  workspace_id: string | null;
+  status: string | null;
+  daily_budget: number | null;
+  lifetime_budget: number | null;
+  billing_event: string | null;
+  optimization_goal: string | null;
+  targeting: Record<string, any> | null;
+  start_time: string | null;
+  end_time: string | null;
+  id: string;
+  created_at: string | null;
+  updated_at: string | null;
+  metrics?: Array<Record<string, any>> | null;
 }
 
 // Temporary fake data for development
@@ -220,7 +452,7 @@ export const fakeDashboardData = {
   rules: {
     total_rules: 25,
     active_rules: 18,
-    rules_created_today: 3
+    rules_created_today: 3,
   },
   history: {
     total_actions_today: 45,
@@ -233,9 +465,26 @@ export const fakeDashboardData = {
         user_id: "user1",
         user_name: "John Doe",
         created_at: "2025-04-01T09:00:00Z",
-        details: { name: "Rule 1" }
+        details: { name: "Rule 1" },
       },
       // Add more fake history items as needed
-    ]
-  }
+    ],
+  },
 };
+
+// Define specific parameter interfaces for budget actions
+export interface IncreaseBudgetParams {
+  value: number | string | null;
+  method: "percentage" | "value";
+  cap?: number | string; // Use string temporarily if input type="number" causes issues with empty state
+  max_change_percent?: number | string;
+  max_change_value?: number | string;
+}
+
+export interface DecreaseBudgetParams {
+  value: number | string | null;
+  method: "percentage" | "value";
+  floor?: number | string; // Use string temporarily if input type="number" causes issues with empty state
+  min_change_percent?: number | string;
+  min_change_value?: number | string;
+}

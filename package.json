@@ -8,7 +8,8 @@
     "build-production": "node update-version.js && env-cmd -f .env.np.production next build",
     "build": "env-cmd -f .env.np.local next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "tauri": "tauri"
   },
   "dependencies": {
     "@fancyapps/ui": "^5.0.36",
@@ -40,6 +41,7 @@
     "@radix-ui/react-toggle": "^1.1.2",
     "@radix-ui/react-toggle-group": "^1.1.2",
     "@radix-ui/react-tooltip": "^1.1.8",
+    "@types/react-window": "^1.8.8",
     "ag-grid-community": "^33.2.1",
     "ag-grid-react": "^33.2.1",
     "axios": "^1.7.9",
@@ -65,6 +67,7 @@
     "react-microsoft-login": "^2.0.1",
     "react-resizable-panels": "^2.1.7",
     "react-select": "^5.10.1",
+    "react-window": "^1.8.11",
     "recharts": "^2.15.1",
     "sonner": "^1.7.4",
     "tailwind-merge": "^2.6.0",
@@ -72,6 +75,7 @@
     "zod": "^3.24.2"
   },
   "devDependencies": {
+    "@eslint/eslintrc": "^3.3.1",
     "@next/bundle-analyzer": "15.3.0",
     "@tailwindcss/postcss": "^4.1.0",
     "@tauri-apps/cli": "^2.3.1",
@@ -87,6 +91,7 @@
     "prettier": "^3.5.0",
     "prettier-plugin-sort-imports": "^1.8.6",
     "prettier-plugin-tailwindcss": "^0.6.11",
+    "sass": "^1.87.0",
     "tailwindcss": "^4.1.0",
     "tw-animate-css": "^1.2.5",
     "typescript": "^5.7.3",

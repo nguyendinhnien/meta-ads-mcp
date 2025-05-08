@@ -1,14 +1,11 @@
 ### Tech Stack
 
 - Typescript
-- Nextjs14 with app router
-- MDX via `next/mdx` with remark and rehype plugins
+- Nextjs 14 with app router
 - TailwindCSS
 - SCSS
 - shadcn/ui
-- framer-motion
 - react-icons
-- font-awesome
 - lucide-react
 - other helpful libraries
 

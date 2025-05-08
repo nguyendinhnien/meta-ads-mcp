@@ -1,5 +1,5 @@
 export const SelectCampaignConst = {
-    platforms: ["facebook", "instagram", "twitter", "google", "tiktok", "youtube"],
+    platforms: ["android", "ios"],
     campaignType: ["campaign", "adset", "ad"],
     countries: ["us", "vn", "mm", "th", "ph", "id"]
 }
@@ -17,31 +17,90 @@ export const CreateRuleConst = {
         { value: "sum", label: "Sum" },
         { value: "avg", label: "Average" },
     ],
-    metrics : [
-        { value: "cpc", label: "Cost per Click" },
-        { value: "cpi", label: "Cost per Install (CPI)" },
-        { value: "cpm", label: "Cost per Thousand Impressions" },
-        { value: "ctr", label: "Click-Through Rate" },
-        { value: "spend", label: "Ad Spend" },
-        { value: "clicks", label: "Clicks" },
-        { value: "installs", label: "Installs" },
-        { value: "impressions", label: "Impressions" },
-        // { value: "cpa", label: "Cost per Action (CPA)" },
-        // { value: "roas", label: "Return on Ad Spend (ROAS)" },
-//     { "value": "Reach", "label": "Unique Users Reached" },
-//     { "value": "Spend", "label": "Total Amount Spent" },
-//     { "value": "Frequency", "label": "Average Impressions per User" },
-//     { "value": "Objective", "label": "Campaign Objective" },
-//     { "value": "MobileAppInstall", "label": "App Installs" },
-//     { "value": "MobileAppInstall1dClick", "label": "App Installs (1-Day Click)" },
-//     { "value": "OutboundClick", "label": "Outbound Clicks" },
+    metrics: [
+        {
+            label: "Product",
+            options: [
+                { value: "rev0", label: "Revenue 0", disabled: false },
+                { value: "rev1", label: "Revenue 1", disabled: false },
+                { value: "rev3", label: "Revenue 3", disabled: false },
+                { value: "rev7", label: "Revenue 7", disabled: false },
+                { value: "rev15", label: "Revenue 15", disabled: false },
+                { value: "rev30", label: "Revenue 30", disabled: false },
+                { value: "roas0", label: "ROAS 0", disabled: false },
+                { value: "roas1", label: "ROAS 1", disabled: false },
+                { value: "roas3", label: "ROAS 3", disabled: false },
+                { value: "roas7", label: "ROAS 7", disabled: false },
+                { value: "roas15", label: "ROAS 15", disabled: false },
+                { value: "roas30", label: "ROAS 30", disabled: false },
+                { value: "cv0", label: "CV 0", disabled: false },
+                { value: "cv1", label: "CV 1", disabled: false },
+                { value: "cv3", label: "CV 3", disabled: false },
+                { value: "cv7", label: "CV 7", disabled: false },
+                { value: "cv15", label: "CV 15", disabled: false },
+                { value: "cv30", label: "CV 30", disabled: false },
+                { value: "rr1", label: "RR 1", disabled: false },
+                { value: "rr3", label: "RR 3", disabled: false },
+                { value: "rr7", label: "RR 7", disabled: false },
+                { value: "rr15", label: "RR 15", disabled: false },
+                { value: "rr30", label: "RR 30", disabled: false },
+            ]
+        },
+        {
+            label: "Platform",
+            options: [
+                { value: "cpc", label: "Cost per Click", disabled: false },
+                { value: "cpi", label: "Cost per Install (CPI)", disabled: false },
+                { value: "cpm", label: "Cost per Thousand Impressions", disabled: false },
+                { value: "ctr", label: "Click-Through Rate", disabled: false },
+                { value: "spend", label: "Ad Spend", disabled: false },
+                { value: "clicks", label: "Clicks", disabled: false },
+                { value: "installs", label: "Installs", disabled: false },
+                { value: "impressions", label: "Impressions", disabled: false },
+            ]
+        },
+        {
+            label: "Budget",
+            options: [
+                { value: "total_budget", label: "Total Budget", disabled: true },
+            ]
+        }
     ],
     operators: [
-        { value: ">", label: "Greater than" },
-        { value: "<", label: "Less than" },
-        { value: ">=", label: "Greater than or equal to" },
-        { value: "<=", label: "Less than or equal to" },
-        { value: "=", label: "Equal to" }
+        {
+            label: "Basic Comparison",
+            options: [
+                { value: ">", label: "Greater than (>)", disabled: false },
+                { value: "<", label: "Less than (<)", disabled: false },
+                { value: ">=", label: "Greater than or equal (>=)", disabled: false },
+                { value: "<=", label: "Less than or equal (<=)", disabled: false },
+                { value: "==", label: "Equal (==)", disabled: false },
+                { value: "!=", label: "Not equal (!=)", disabled: false },
+            ]
+        },
+        {
+            label: "Average Comparison",
+            options: [
+                { value: "%_avg_above", label: "% Above Average", disabled: false },
+                { value: "%_avg_below", label: "% Below Average", disabled: false },
+            ]
+        },
+        {
+            label: "Total Comparison",
+            options: [
+                { value: "%_total_above", label: "% Above Total", disabled: false },
+                { value: "%_total_below", label: "% Below Total", disabled: false },
+            ]
+        },
+        {
+            label: "Ranking Comparison",
+            options: [
+                { value: "top_%", label: "Top %", disabled: false },
+                { value: "bottom_%", label: "Bottom %", disabled: false },
+                { value: "top_abs", label: "Top # (Absolute)", disabled: false },
+                { value: "bottom_abs", label: "Bottom # (Absolute)", disabled: false },
+            ]
+        }
     ],
     typeTarget: [
         { value: "campaign", label: "Campaign" },
@@ -49,8 +108,23 @@ export const CreateRuleConst = {
         { value: "ad", label: "Ad" }
     ],
     actionType: [
-        { value: "budget_update", label: "Budget Update" },
-        { value: "status_budget", label: "On/Off Budget" },
+        {
+            label: "General",
+            options: [
+                { value: "pause", label: "Pause" },
+                { value: "start", label: "Start" },
+                { value: "delete", label: "Delete", disabled: true },
+                { value: "duplicate", label: "Duplicate", disabled: true },
+            ]
+        },
+        {
+            label: "Budget",
+            options: [
+                { value: "increase_budget", label: "Increase Budget" },
+                { value: "decrease_budget", label: "Decrease Budget" },
+                { value: "set_budget", label: "Set Budget" },
+            ]
+        }
     ],
     executeType: [
         { value: "ALERT_ONLY", label: "Only alert" },
@@ -66,4 +140,17 @@ export const CreateRuleConst = {
         { value: "IOS", label: "iOS" },
         { value: "AND", label: "Android" }
     ],
+    daysOfWeek: [
+        { value: "0", label: "Monday" },
+        { value: "1", label: "Tuesday" },
+        { value: "2", label: "Wednesday" },
+        { value: "3", label: "Thursday" },
+        { value: "4", label: "Friday" },
+        { value: "5", label: "Saturday" },
+        { value: "6", label: "Sunday" },
+    ],
+    typeSchedule: [
+        { value: "DEFAULT", label: "Default" },
+        { value: "CUSTOM", label: "Custom" },
+    ]
 }

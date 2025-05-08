@@ -34,10 +34,17 @@ export function GameSelector({
     games?.find((account) => account.appNameID === defaultGameId),
   );
 
-  console.log("defaultGameId", defaultGameId);
-  console.log("selectedGame", selectedGame);
-  console.log("games", games);
-
+  React.useEffect(() => {
+    if (!games || games.length === 0) {
+      setSelectedGame(undefined);
+      return;
+    }
+    if (defaultGameId) {
+      setSelectedGame(games.find((game) => game.appNameID === defaultGameId));
+    } else {
+      setSelectedGame(undefined);
+    }
+  }, [defaultGameId, games]);
 
   const handleChangeGameLocal = (game: GameConfig) => () => {
     handleChangeGame(game.appNameID);
@@ -62,7 +69,7 @@ export function GameSelector({
           aria-expanded={open}
           className="flex-1 justify-between md:max-w-[100px] lg:max-w-[300px]"
         >
-          <span className="w-[130px] truncate">
+          <span className="w-[130px] truncate text-left">
             {selectedGame ? `${selectedGame.appNameID} - ${selectedGame.appName}` : "All games"}
           </span>
           <ChevronsUpDown className="opacity-50" />

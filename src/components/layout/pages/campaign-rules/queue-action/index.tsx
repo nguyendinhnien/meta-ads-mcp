@@ -22,7 +22,7 @@ import {
 } from "@/components/ui/select";
 import DatePickerWithRange from "@/components/custom/date-picker-with-range";
 import { useApiRule } from "@/lib/hooks/use-api-rule";
-import type { ActionPendingData, PaginatedResponse } from "@/lib/types-rule";
+import type { PaginatedResponse, TargetHasActionPendingData, TargetPending, RuleHasActionPendingData, PendingActionDetail } from "@/lib/types-rule";
 import type { DateRange } from "react-day-picker";
 import { addDays } from "date-fns";
 import {
@@ -33,23 +33,35 @@ import {
     TableHeader,
     TableRow,
 } from "@/components/ui/table";
+import {
+    Pagination,
+    PaginationContent,
+    PaginationItem,
+    PaginationLink,
+    PaginationNext,
+    PaginationPrevious,
+} from "@/components/ui/pagination";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { toast } from "sonner";
+import { CreateRuleConst } from "@/constants/rules-constants";
 
 export default function QueueActions() {
-    const { getActionPending } = useApiRule();
-    const [selected, setSelected] = useState<ActionPendingData | null>(null);
+    const { getActionPending, getTargetHasActionPending, getRuleHasActionPending, postActionPending } = useApiRule();
+    const [selected, setSelected] = useState<TargetPending | null>(null);
+    const [rulesOfTarget, setRulesOfTarget] = useState<RuleHasActionPendingData[]>([]);
     const [open, setOpen] = useState(false);
     const [isLoading, setIsLoading] = useState(true);
 
     // Filter states
     const [page, setPage] = useState(1);
-    const [size, setSize] = useState(10);
+    const [size, setSize] = useState(50);
     const [sortBy, setSortBy] = useState("requested_at");
     const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc");
     const [actionType, setActionType] = useState("");
     const [targetId, setTargetId] = useState("");
     const [ruleId, setRuleId] = useState("");
+    const [targetType, setTargetType] = useState("campaign");
 
     const [requestedDateRange, setRequestedDateRange] = useState<DateRange>({
         from: addDays(new Date(), -7),
@@ -61,7 +73,19 @@ export default function QueueActions() {
         to: new Date(),
     });
 
-    const [data, setData] = useState<PaginatedResponse<ActionPendingData>>({
+    const [data, setData] = useState<PaginatedResponse<TargetHasActionPendingData>>({
+        items: [],
+        metadata: {
+            page: 1,
+            page_size: 10,
+            total: 0,
+            pages: 0,
+            has_next: false,
+            has_prev: false,
+        }
+    })
+
+    const [dataConvert, setDataConvert] = useState<PaginatedResponse<TargetPending>>({
         items: [],
         metadata: {
             page: 1,
@@ -74,7 +98,11 @@ export default function QueueActions() {
     });
 
     const searchParams = useSearchParams();
-    const params = new URLSearchParams(searchParams.toString());
+    const [params, setParams] = useState(new URLSearchParams(searchParams));
+    // Sync state with URL on external changes (e.g., browser back button)
+    useEffect(() => {
+        setParams(new URLSearchParams(searchParams));
+    }, [searchParams]);
     const workspaceCode = params.get("workspaceCode") ?? "";
     const adAccountId = params.get("adAccountId") ?? "";
 
@@ -82,6 +110,64 @@ export default function QueueActions() {
     const isFetchingRef = useRef(false);
     // Track if the initial fetch has been done
     const initialFetchDoneRef = useRef(false);
+
+    const formatRequestedAt = (dateString: string) => {
+        const date = new Date(dateString);
+        const day = String(date.getDate()).padStart(2, '0');
+        const month = String(date.getMonth() + 1).padStart(2, '0');
+        const year = date.getFullYear();
+        return `${day}-${month}-${year}`;
+    };
+
+    const convertResponseData = (data: PaginatedResponse<TargetHasActionPendingData>): PaginatedResponse<TargetPending> => {
+        const targetsData: Record<string, TargetPending> = {};
+        for (const item of data.items) {
+            const formatDate = formatRequestedAt(item.date);
+            for (const target of item.targets) {
+                const key = `${target.target_id}|${formatDate}`;
+                if (!targetsData[key]) {
+                    targetsData[key] = {
+                        target_id: target.target_id,
+                        target_name: target.target_name,
+                        status: target.status,
+                        date: formatDate,
+                        target_type: target.target_type,
+                    };
+                }
+            }
+        }
+
+        // Convert the grouped data to the expected PaginatedResponse format
+        const finalData: TargetPending[] = Object.values(targetsData).map(target => ({
+            target_name: target.target_name,
+            target_id: target.target_id,
+            status: target.status,
+            date: target.date,
+            target_type: target.target_type ? target.target_type : "campaign",
+        }));
+
+        return {
+            items: finalData,
+            metadata: data.metadata
+        }
+    }
+
+    const fetchRuleHasActionPending = useCallback(async (targetId: string, targetType: string) => {
+        try {
+            console.log("fetchRuleHasActionPending", targetId, targetType);
+            const response = await getRuleHasActionPending(
+                targetId,
+                {
+                    target_type: targetType,
+                }
+            );
+            setRulesOfTarget(response.items);
+        } catch (error) {
+            console.error("Failed to fetch rules has action pending:", error);
+        } finally {
+
+        }
+    }, [selected, postActionPending]);
 
     const fetchActionPending = useCallback(async () => {
         // Prevent duplicate calls
@@ -91,19 +177,13 @@ export default function QueueActions() {
         setIsLoading(true);
 
         try {
-            const response = await getActionPending({
+            const response = await getTargetHasActionPending({
+                target_type: targetType,
                 page,
                 size,
-                sort_by: sortBy,
-                sort_order: sortOrder,
-                action_type: actionType || undefined,
-                target_id: targetId || undefined,
-                rule_id: ruleId || undefined,
-                requested_after: requestedDateRange.from?.toISOString(),
-                requested_before: requestedDateRange.to?.toISOString(),
-                updated_after: updatedDateRange.from?.toISOString(),
-                updated_before: updatedDateRange.to?.toISOString(),
             });
+            const convertData = convertResponseData(response);
+            setDataConvert(convertData);
             setData(response);
         } catch (error) {
             console.error("Failed to fetch action pending:", error);
@@ -112,7 +192,7 @@ export default function QueueActions() {
             isFetchingRef.current = false;
             initialFetchDoneRef.current = true;
         }
-    }, [page, size, sortBy, sortOrder, actionType, targetId, ruleId, requestedDateRange, updatedDateRange, getActionPending]);
+    }, [page, size, sortBy, sortOrder, actionType, targetId, ruleId, requestedDateRange, updatedDateRange, targetType]);
 
     // Only fetch data on initial mount
     useEffect(() => {
@@ -120,6 +200,11 @@ export default function QueueActions() {
             fetchActionPending();
         }
     }, [fetchActionPending]);
+
+    // Add effect to watch targetType changes
+    useEffect(() => {
+        fetchActionPending();
+    }, [targetType, fetchActionPending]);
 
     const handleSearch = () => {
         // Only reset page if we're not already on page 1
@@ -136,6 +221,7 @@ export default function QueueActions() {
         setActionType("");
         setTargetId("");
         setRuleId("");
+        setTargetType("campaign");
         setRequestedDateRange({
             from: addDays(new Date(), -7),
             to: new Date(),
@@ -158,6 +244,36 @@ export default function QueueActions() {
         }
     };
 
+    const handlePendingAction = async (pendingActions: PendingActionDetail[], isApproved: boolean) => {
+        try {
+            const pendingActionIds = []
+            for (let i = 0; i < pendingActions.length; ++i) {
+                pendingActionIds.push(pendingActions[i].action_request_id)
+            }
+            // Call the API to approve or reject the pending action
+            const response = await postActionPending({
+                action_request_ids: pendingActionIds,
+                approved: isApproved
+            });
+            console.log("handlePendingAction response", JSON.stringify(response));
+
+            // Show success toast after action is processed
+            toast.success(
+                isApproved
+                    ? "Actions have been approved successfully"
+                    : "Actions have been rejected successfully"
+            );
+
+            // Refetch data
+            fetchActionPending();
+            if (selected) {
+                fetchRuleHasActionPending(selected.target_id, selected.target_type);
+            }
+        } catch (error) {
+            console.error("Failed to handle pending action:", error);
+        }
+    };
+
     if (isLoading) {
         return <div className="flex justify-center items-center h-64">Loading...</div>;
     }
@@ -166,92 +282,113 @@ export default function QueueActions() {
         <div className="container mx-auto py-6 pl-6 pr-6">
             <Card className="mb-6">
                 <CardContent className="pt-6">
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                        <div>
-                            <Label>Action Type</Label>
-                            <Input
-                                placeholder="Filter by action type..."
-                                value={actionType}
-                                onChange={(e) => setActionType(e.target.value)}
-                            />
+                    <div className="space-y-6">
+                        {/* Main Filters */}
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                            <div className="space-y-2">
+                                <Label className="text-sm font-medium">Target Type</Label>
+                                <Select value={targetType} onValueChange={setTargetType}>
+                                    <SelectTrigger className="w-full">
+                                        <SelectValue placeholder="Select target type" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {CreateRuleConst.typeTarget.map((type) => (
+                                            <SelectItem key={type.value} value={type.value}>
+                                                {type.label}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                            <div className="space-y-2">
+                                <Label className="text-sm font-medium">Action Type</Label>
+                                <Input
+                                    placeholder="Filter by action type..."
+                                    value={actionType}
+                                    onChange={(e) => setActionType(e.target.value)}
+                                    className="w-full"
+                                />
+                            </div>
+                            <div className="space-y-2">
+                                <Label className="text-sm font-medium">Target ID</Label>
+                                <Input
+                                    placeholder="Filter by target ID..."
+                                    value={targetId}
+                                    onChange={(e) => setTargetId(e.target.value)}
+                                    className="w-full"
+                                />
+                            </div>
+                            <div className="space-y-2">
+                                <Label className="text-sm font-medium">Rule ID</Label>
+                                <Input
+                                    placeholder="Filter by rule ID..."
+                                    value={ruleId}
+                                    onChange={(e) => setRuleId(e.target.value)}
+                                    className="w-full"
+                                />
+                            </div>
                         </div>
-                        <div>
-                            <Label>Target ID</Label>
-                            <Input
-                                placeholder="Filter by target ID..."
-                                value={targetId}
-                                onChange={(e) => setTargetId(e.target.value)}
-                            />
+
+                        {/* Controls Row */}
+                        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                            <div className="space-y-2">
+                                <Label className="text-sm font-medium">Sort By</Label>
+                                <Select value={sortBy} onValueChange={setSortBy}>
+                                    <SelectTrigger className="w-full">
+                                        <SelectValue placeholder="Select field to sort" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="requested_at">Requested At</SelectItem>
+                                        <SelectItem value="updated_at">Updated At</SelectItem>
+                                        <SelectItem value="action_type">Action Type</SelectItem>
+                                        <SelectItem value="status">Status</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                            <div className="space-y-2">
+                                <Label className="text-sm font-medium">Sort Order</Label>
+                                <Select value={sortOrder} onValueChange={(value: "asc" | "desc") => setSortOrder(value)}>
+                                    <SelectTrigger className="w-full">
+                                        <SelectValue placeholder="Select sort order" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="asc">Ascending</SelectItem>
+                                        <SelectItem value="desc">Descending</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                            <div className="space-y-2">
+                                <Label className="text-sm font-medium">Requested Date Range</Label>
+                                <DatePickerWithRange
+                                    dateDefault={requestedDateRange}
+                                    handleDate={(date) => setRequestedDateRange(date || { from: undefined, to: undefined })}
+                                />
+                            </div>
+                            <div className="space-y-2">
+                                <Label className="text-sm font-medium">Updated Date Range</Label>
+                                <DatePickerWithRange
+                                    dateDefault={updatedDateRange}
+                                    handleDate={(date) => setUpdatedDateRange(date || { from: undefined, to: undefined })}
+                                />
+                            </div>
                         </div>
-                        <div>
-                            <Label>Rule ID</Label>
-                            <Input
-                                placeholder="Filter by rule ID..."
-                                value={ruleId}
-                                onChange={(e) => setRuleId(e.target.value)}
-                            />
+
+                        {/* Action Buttons */}
+                        <div className="flex justify-start gap-3 pt-2">
+                            <Button
+                                variant="outline"
+                                onClick={handleClearFilters}
+                                className="min-w-[100px]"
+                            >
+                                Clear Filters
+                            </Button>
+                            <Button
+                                onClick={handleSearch}
+                                className="min-w-[100px]"
+                            >
+                                Search
+                            </Button>
                         </div>
-                        <div>
-                            <Label>Sort By</Label>
-                            <Select value={sortBy} onValueChange={setSortBy}>
-                                <SelectTrigger>
-                                    <SelectValue placeholder="Select field to sort" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="requested_at">Requested At</SelectItem>
-                                    <SelectItem value="updated_at">Updated At</SelectItem>
-                                    <SelectItem value="action_type">Action Type</SelectItem>
-                                    <SelectItem value="status">Status</SelectItem>
-                                </SelectContent>
-                            </Select>
-                        </div>
-                        <div>
-                            <Label>Sort Order</Label>
-                            <Select value={sortOrder} onValueChange={(value: "asc" | "desc") => setSortOrder(value)}>
-                                <SelectTrigger>
-                                    <SelectValue placeholder="Select sort order" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="asc">Ascending</SelectItem>
-                                    <SelectItem value="desc">Descending</SelectItem>
-                                </SelectContent>
-                            </Select>
-                        </div>
-                        <div>
-                            <Label>Items per page</Label>
-                            <Select value={size.toString()} onValueChange={(value) => setSize(Number(value))}>
-                                <SelectTrigger>
-                                    <SelectValue placeholder="Select page size" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="10">10</SelectItem>
-                                    <SelectItem value="20">20</SelectItem>
-                                    <SelectItem value="50">50</SelectItem>
-                                </SelectContent>
-                            </Select>
-                        </div>
-                        <div>
-                            <Label>Requested Date Range</Label>
-                            <DatePickerWithRange
-                                dateDefault={requestedDateRange}
-                                handleDate={(date) => setRequestedDateRange(date || { from: undefined, to: undefined })}
-                            />
-                        </div>
-                        <div>
-                            <Label>Updated Date Range</Label>
-                            <DatePickerWithRange
-                                dateDefault={updatedDateRange}
-                                handleDate={(date) => setUpdatedDateRange(date || { from: undefined, to: undefined })}
-                            />
-                        </div>
-                    </div>
-                    <div className="flex justify-end gap-2 mt-4">
-                        <Button variant="outline" onClick={handleClearFilters}>
-                            Clear Filters
-                        </Button>
-                        <Button onClick={handleSearch}>
-                            Search
-                        </Button>
                     </div>
                 </CardContent>
             </Card>
@@ -260,45 +397,34 @@ export default function QueueActions() {
                 <Table>
                     <TableHeader>
                         <TableRow>
-                            <TableHead>Action Type</TableHead>
-                            <TableHead>Target Type</TableHead>
-                            <TableHead>Status</TableHead>
+                            <TableHead>Campaign</TableHead>
+                            <TableHead>Campaign Type</TableHead>
                             <TableHead>Requested At</TableHead>
+                            <TableHead>Remain time</TableHead>
                             <TableHead></TableHead>
                         </TableRow>
                     </TableHeader>
                     <TableBody>
-                        {data.items.map((row) => (
-                            <TableRow key={row.id}>
-                                <TableCell>{row.action_type}</TableCell>
-                                <TableCell>{row.target_type}</TableCell>
+                        {dataConvert.items.map((row) => (
+                            <TableRow key={row.target_id}>
+                                <TableCell>{row.target_name}</TableCell>
                                 <TableCell>{row.status}</TableCell>
                                 <TableCell>
-                                    {new Date(row.requested_at).toLocaleString()}
+                                    {row.date}
                                 </TableCell>
+                                <TableCell></TableCell>
                                 <TableCell className="space-x-2">
-                                    {/* <Button
+                                    <Button
                                         variant="outline"
                                         size="sm"
-                                        onClick={() => handleReject(row)}
+                                        onClick={() => {
+                                            setSelected(row);
+                                            setOpen(true);
+                                            fetchRuleHasActionPending(row.target_id, row.target_type);
+                                        }}
                                     >
-                                        Reject
+                                        Action
                                     </Button>
-                                    <Button
-                                        variant="default"
-                                        size="sm"
-                                        onClick={() => handleApprove(row)}
-                                    >
-                                        Approve
-                                    </Button> */}
-                                    <Link href={`/campaign-rules/queue-actions/detail?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}&id=${row.id}`}>
-                                        <Button
-                                            variant="outline"
-                                            size="sm"
-                                        >
-                                            Show Detail
-                                        </Button>
-                                    </Link>
                                 </TableCell>
                             </TableRow>
                         ))}
@@ -308,24 +434,96 @@ export default function QueueActions() {
 
             {/* Modal with Detail */}
             <Dialog open={open} onOpenChange={setOpen}>
-                <DialogContent className="max-w-2xl">
+                <DialogContent className="w-full max-w-[90vw] lg:max-w-[80vw] max-h-[85vh] overflow-y-auto p-6 dark:border-gray-500">
                     <DialogHeader>
-                        <DialogTitle>Action Detail</DialogTitle>
-                        <DialogDescription>View full action data</DialogDescription>
+                        <DialogTitle>Campaign Action Details</DialogTitle>
+                        <DialogDescription>
+                            {selected?.target_name && (
+                                <span className="font-medium">{selected.target_name} ({selected.target_id})</span>
+                            )}
+                        </DialogDescription>
                     </DialogHeader>
 
-                    <div className="grid grid-cols-2 gap-4 text-sm max-h-[60vh] overflow-y-auto">
-                        {selected &&
-                            Object.entries(selected).map(([key, value]) => (
-                                <div key={key}>
-                                    <span className="font-medium">{key}:</span>{" "}
-                                    <span className="text-gray-600">
-                                        {typeof value === 'object'
-                                            ? JSON.stringify(value, null, 2)
-                                            : String(value)}
-                                    </span>
+                    <div className="max-h-[60vh] overflow-y-auto mt-4">
+                        {rulesOfTarget.length === 0 ? (
+                            <div className="text-center py-8 text-gray-500">
+                                No rules with pending actions found for this campaign.
+                            </div>
+                        ) : (
+                            rulesOfTarget.map((item, index) => (
+                                <div key={index} className="mb-6 border rounded-md overflow-hidden">
+                                    <div className="bg-muted py-2 px-4 font-semibold border-b">
+                                        Trigger Date: {new Date(item.date).toLocaleDateString('en-GB', {
+                                            weekday: 'long',
+                                            day: '2-digit',
+                                            month: 'short',
+                                            year: 'numeric'
+                                        })}
+                                    </div>
+                                    <Table>
+                                        <TableHeader>
+                                            <TableRow>
+                                                <TableHead>Rule Name</TableHead>
+                                                <TableHead>Actions</TableHead>
+                                                <TableHead className="text-right">Frequency</TableHead>
+                                                <TableHead></TableHead>
+                                            </TableRow>
+                                        </TableHeader>
+                                        <TableBody>
+                                            {item.rules.map((rule) => (
+                                                <TableRow key={rule.rule_id}>
+                                                    <TableCell>
+                                                        <div className="font-medium">{rule.rule_name}</div>
+                                                        <div className="text-xs text-muted-foreground">ID: {rule.rule_id}</div>
+                                                    </TableCell>
+                                                    <TableCell>
+                                                        {rule.actions.map((action, actionIndex) => (
+                                                            <div key={actionIndex} className="mb-1">
+                                                                <span className="capitalize font-medium">
+                                                                    {action.type.replace(/_/g, ' ')}
+                                                                </span>
+                                                                <span className="capitalize font-medium"> {action.params?.value}</span>
+                                                                {action.params?.method && (
+                                                                    <span className="font-medium">
+                                                                        {''}{action.params.method === "percentage" ? `%` : ``}
+                                                                    </span>
+                                                                )}
+                                                            </div>
+                                                        ))}
+                                                    </TableCell>
+                                                    <TableCell className="text-right">
+                                                        {rule.actions[0]?.action_frequency ?
+                                                            `${rule.actions[0].action_frequency} mins` : '-'}
+                                                    </TableCell>
+                                                    <TableCell className="space-x-2 text-right">
+                                                        <Button
+                                                            className="bg-emerald-300 hover:bg-emerald-400"
+                                                            variant="outline"
+                                                            size="sm"
+                                                            onClick={() => {
+                                                                handlePendingAction(rule.pending_actions, true)
+                                                            }}
+                                                        >
+                                                            Approve
+                                                        </Button>
+                                                        <Button
+                                                            className="bg-red-300 hover:bg-red-400"
+                                                            variant="outline"
+                                                            size="sm"
+                                                            onClick={() => {
+                                                                handlePendingAction(rule.pending_actions, false)
+                                                            }}
+                                                        >
+                                                            Reject
+                                                        </Button>
+                                                    </TableCell>
+                                                </TableRow>
+                                            ))}
+                                        </TableBody>
+                                    </Table>
                                 </div>
-                            ))}
+                            ))
+                        )}
                     </div>
 
                     <DialogFooter className="pt-4">
@@ -337,7 +535,7 @@ export default function QueueActions() {
             </Dialog>
 
             {/* Add pagination controls */}
-            {/* {data.metadata.pages > 1 && (
+            {data.metadata.pages > 1 && (
                 <div className="mt-4 flex justify-center">
                     <Pagination>
                         <PaginationContent>
@@ -370,7 +568,7 @@ export default function QueueActions() {
                         </PaginationContent>
                     </Pagination>
                 </div>
-            )} */}
+            )}
         </div>
     );
 };

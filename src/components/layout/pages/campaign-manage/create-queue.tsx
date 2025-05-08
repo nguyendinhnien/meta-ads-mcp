@@ -1,4 +1,3 @@
-import { useState } from "react";
 
 import {
   Dialog,
@@ -10,12 +9,9 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Loader2Icon } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
 import { ScrollArea } from "@/components/ui/scroll-area"
-import { platform } from "os";
 import { formatCurrency, formatNameCampaign } from "@/lib/utils";
 import { CountryConfig, GameConfig } from "@/lib/types";
 
@@ -43,8 +39,6 @@ export const CreateQueue = ({
   countries: CountryConfig[]
 }) => {
 
-  console.log("cloneCampaigns", cloneCampaigns);
-
   const groupApps = cloneCampaigns.map((item: any) => {
     const nameFormatted = formatNameCampaign(item.name.split('|'));
     const appCode = nameFormatted.appCode;
@@ -54,8 +48,8 @@ export const CreateQueue = ({
       countries?.find((country: any) => country.code === nameFormatted.country.toLocaleLowerCase()) ??
       { name: 'Unknown Country' };
     const country = firstCountry.name;
-    const dailyBudget = item.daily_budget ? item.zps_action.includes('no_change') ? 0 : parseFloat(item.daily_budget) / 100 : item.adsets.reduce((acc: any, adset: any) => {
-      return acc + parseFloat(adset.zps_action.includes('no_change') ? 0 : adset.daily_budget ?? 0) / 100;
+    const dailyBudget = item.daily_budget ? item.zps_action.includes('no_change') ? 0 : parseFloat(item.daily_budget) : item.adsets.reduce((acc: any, adset: any) => {
+      return acc + parseFloat(adset.zps_action.includes('no_change') ? 0 : adset.daily_budget ?? 0);
     }, 0);
     const acc = {
       appCode,
@@ -106,14 +100,13 @@ export const CreateQueue = ({
     if (a.country > b.country) return 1;
     return 0;
   });
-  console.log(cloneCampaigns);
-  console.log(groupAppsArray);
   // get all appName
   const appNames = [...new Set(groupAppsArray.map((item: any) => item.appName))];
 
 
   return (
     <>
+      {errorMessage && <small className="text-red-500">{errorMessage}</small>}
       <Dialog open={openCopyDialog} onOpenChange={setOpenCopyDialog}>
         <DialogTrigger asChild>
           <Button disabled={disableAction} className="light:bg-blue-700">
@@ -145,7 +138,7 @@ export const CreateQueue = ({
                     {groupAppsArray.filter((item: any) => item.appName === appName).map((item: any, indx: number) => (
                       <div
                         key={`${index}-${indx}`}
-                        className="grid grid-cols-6 items-center gap-2 rounded bg-slate-50 px-2 py-2 text-sm"
+                        className="grid grid-cols-6 items-center gap-2 rounded bg-secondary/50 px-2 py-2 text-sm"
                       >
                         <div>
                           {item.platform}
@@ -183,7 +176,6 @@ export const CreateQueue = ({
           </DialogFooter>
         </DialogContent>
       </Dialog>
-      {errorMessage && <small className="text-red-500">{errorMessage}</small>}
     </>
   );
 };

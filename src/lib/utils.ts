@@ -12,11 +12,15 @@ import {
   PlacementConfig,
   WorkspaceConfig,
   PageConfig,
+  ActivityConfig,
   TagConfig,
+  QueueGroupConfig,
+  LimitConfig,
 } from "@/lib/types";
 import axiosInstance from "@/lib/axios-instance";
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
+import { format } from "path";
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -31,9 +35,9 @@ export const generateBaseOptimizerUrl = () => {
 };
 
 export const formatUser = (data: any) => {
-  /* if (!data.userCode) {
+  if (!data?.user_code && !data?.userCode) {
     return null;
-  } */
+  }
   let obj = {
     userCode: data.user_code ? data.user_code : data.userCode,
     username: data.username,
@@ -54,9 +58,20 @@ export const formatUser = (data: any) => {
     ...(data.manage_ad_accounts && {
       manageAdAccounts: data.manage_ad_accounts ?? [],
     }),
+    ...(data.workspaces && {
+      workspaces: data.workspaces ? data.workspaces.map(formatRoleWorkspace) : [],
+    }),
   };
 
   return obj as UserConfig;
+};
+export const formatRoleWorkspace = (data: any) => {
+  const obj = {
+    workspaceCode: data.workspace_code,
+    role: data.role,
+  };
+
+  return obj;
 };
 
 export const formatApp = (data: any) => {
@@ -87,6 +102,19 @@ export const formatPage = (data: any) => {
 
   return obj as PageConfig;
 };
+export const formatActivity = (data: any) => {
+  const obj = {
+    platform: data.platform,
+    actCode: data.act_code,
+    workspaceCode: data.workspace_code,
+    appId: data.app_id,
+    actionCode: data.action_code,
+    createdTime: data.created_time,
+    user: formatUser(data.user),
+  };
+
+  return obj as ActivityConfig;
+};
 export const formatCountry = (data: any) => {
   if (!data.country_code) {
     return null;
@@ -106,6 +134,14 @@ export const formatGame = (data: any) => {
 
   return obj as GameConfig;
 };
+export const formatLimit = (data: any) => {
+  const obj = {
+    code: data.code_limit,
+    maxValue: data.max_value,
+  };
+
+  return obj as LimitConfig;
+};
 
 export const formatCampaign = (data: any) => {
   if (!data.campaign_code) {
@@ -115,6 +151,7 @@ export const formatCampaign = (data: any) => {
     campaignCode: data.campaign_code,
     campaignPlatformId: data.campaign_platform_id,
     campaignName: data.campaign_name,
+    campaignNameObj: formatNameCampaign(data.campaign_name.split("|")),
     delivery: data.delivery,
     budget: parseFloat(data.budget),
     reach: data.reach,
@@ -129,7 +166,7 @@ export const formatCampaign = (data: any) => {
     adAccount: formatAdAccount(data.ad_account),
     // Campaign Budget
     bidStrategy: data.bid_strategy,
-    dailyBudget: parseFloat(data.daily_budget) / 100,
+    dailyBudget: parseFloat(data.daily_budget),
     totalAdsets: data.total_adsets,
   };
 
@@ -165,9 +202,39 @@ export const formatQueue = (data: any) => {
     fbAdsetId: data.fb_adset_id,
     fbAdId: data.fb_ad_id,
     facebookPayload: data.facebook_payload,
+    originalAdAccountId: data.original_ad_account_id,
+    originCampaignId: data.origin_campaign_id,
+    originAdsetId: data.origin_adset_id,
   };
 
   return obj as QueueConfig;
+};
+export const formatQueueGroup = (data: any) => {
+  if (!data.id_queue_group) {
+    return null;
+  }
+  const obj = {
+    idQueueGroup: data.id_queue_group,
+    groupCode: data.group_code,
+    typeQueue: data.type_queue,
+    adAccountId: data.ad_account_id,
+    createdTime: data.created_time,
+    updatedTime: data.updated_time,
+    totalQueue: data.total_queue,
+    totalCampaign: data.total_campaign,
+    totalBudget: data.total_budget,
+    totalAdset: data.total_adset,
+    totalAd: data.total_ad,
+    status: data.status,
+    statusApprovalWorkflow: data.status_approval_workflow,
+    workflowUpdatedAt: data.workflow_updated_at,
+    rejectedReason: data.rejected_reason,
+    creatorUser: formatUser(data.creator_user),
+    workflowUser: formatUser(data.workflow_user),
+    queues: data.queues.map(formatQueue),
+  };
+
+  return obj as QueueGroupConfig;
 };
 export const formatAdAccount = (data: any) => {
   if (!data.ad_account_code) {
@@ -321,18 +388,43 @@ function replaceParam(key: string, sourceURL: string, strReplace: string): strin
 }
 export function formatCurrency(
   amount: number,
+  showDecimal: boolean = true,
   locale: string = "en-US",
   currency: string = "USD",
 ): string {
-  // if amount is not a number, return empty string
   if (isNaN(amount)) return "";
 
-  return new Intl.NumberFormat(locale, { style: "currency", currency }).format(amount);
+  amount = amount / 100;
+
+  // If amount is an integer or has only .00, show no decimals
+  const isWhole = Number.isInteger(amount) || (amount * 100) % 100 === 0;
+  const minFrac = showDecimal && !isWhole ? 2 : 0;
+  const maxFrac = showDecimal && !isWhole ? 2 : 0;
+
+  return new Intl.NumberFormat(locale, {
+    style: "currency",
+    currency,
+    minimumFractionDigits: minFrac,
+    maximumFractionDigits: maxFrac,
+  }).format(amount);
 }
 export const formatNumberWithThousandSeparator = (number: number) => {
   // if number is not a number, return empty string
   if (isNaN(number) || number == 0) return "";
   return new Intl.NumberFormat("en-US").format(number);
+};
+// format number with no decimal if decimal is 0
+// if decimal is not 0, show 2 decimal
+// if number is not a number, return empty String
+export const formatNumber = (number: number, showDecimal: boolean = true) => {
+  // if number is not a number, return empty string
+  if (isNaN(number) || number == 0) return "";
+  // if number is a integer, return number
+  if (Number.isInteger(number)) return number;
+  // if showDecimal is false, return number with no decimal
+  if (!showDecimal) return Math.floor(number);
+  // if showDecimal is true, return number with 2 decimal
+  return parseFloat(number.toFixed(2));
 };
 
 // create function to show date time in format from 2025-02-05T13:49:34+0700
@@ -699,6 +791,9 @@ export const joinNameCampaign = (objName: any, type: number) => {
     return name + name2;
   }
   const name3 = "|" + objName.note;
+  if (type === 4) {
+    return objName.note;
+  }
   return name + name2 + name3;
 };
 
@@ -716,4 +811,13 @@ export function convertCamelToSnake(obj: any): any {
   } else {
     return obj;
   }
+}
+
+export function randomString(length: number): string {
+  const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+  let result = "";
+  for (let i = 0; i < length; i++) {
+    result += chars.charAt(Math.floor(Math.random() * chars.length));
+  }
+  return result;
 }

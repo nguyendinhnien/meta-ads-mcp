@@ -9,8 +9,6 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
-import { SettingsIcon, EditIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -108,12 +106,22 @@ export const ButtonUpdateAdset = ({
               <Input
                 type="number"
                 id="daily_budget"
-                defaultValue={viewAdset.daily_budget / 100}
-                onChange={(e) =>
+                value={viewAdset.daily_budget != null ? viewAdset.daily_budget / 100 : 0} // Cent to USD
+                onChange={(e) => {
+
+                  // Remove all non-digit characters except commas
+                  const raw = e.target.value.replace(/,/g, "");
+                  let num = parseFloat(raw);
+                  if (num > 300) {
+                    num = 300;
+                  }
+                  console.log(num);
+
                   setViewAdset({
                     ...viewAdset,
-                    daily_budget: parseFloat(e.target.value) * 100,
+                    daily_budget: num * 100, // USD to Cents
                   })
+                }
                 }
               />
             </div>

@@ -122,7 +122,7 @@ export default function FakeCampaignsSection() {
       isFirstRender.current = false;
       fetchFakeCampaigns();
     }
-  }, [fetchFakeCampaigns]);  
+  }, [fetchFakeCampaigns]);
 
   // Handle page changes separately
   const prevPageRef = useRef(currentPage);
@@ -208,7 +208,7 @@ export default function FakeCampaignsSection() {
   const totalPages = data.metadata.pages || 1;
 
   return (
-    <div className="container mx-auto py-6 space-y-6">
+    <div className="container mx-auto py-6 pl-6 pr-6 space-y-6">
       <div className="flex justify-between items-center">
         <h1 className="text-2xl font-bold">Fake Campaigns</h1>
         <div className="flex items-center gap-4">
@@ -302,6 +302,12 @@ export default function FakeCampaignsSection() {
             <TableRow>
               <TableHead
                 className="cursor-pointer"
+                onClick={() => handleSort("id")}
+              >
+                Campaign ID {sortConfig.sort_by === "id" && (sortConfig.sort_order === "asc" ? "↑" : "↓")}
+              </TableHead>
+              <TableHead
+                className="cursor-pointer"
                 onClick={() => handleSort("product_name")}
               >
                 Campaign Name {sortConfig.sort_by === "product_name" && (sortConfig.sort_order === "asc" ? "↑" : "↓")}
@@ -373,12 +379,13 @@ export default function FakeCampaignsSection() {
             ) : (
               data.items.map((campaign) => (
                 <TableRow key={campaign.id}>
+                  <TableCell>{campaign.id}</TableCell>
                   <TableCell>{campaign.product_name}</TableCell>
                   <TableCell>{campaign.platform}</TableCell>
                   <TableCell>{campaign.campaign_type}</TableCell>
                   <TableCell>{campaign.country_code}</TableCell>
                   <TableCell>{campaign.objective}</TableCell>
-                  <TableCell>${campaign.budget_remaining.toFixed(2)}</TableCell>
+                  <TableCell>${campaign.daily_budget.toFixed(2)}</TableCell>
                   <TableCell>
                     <span className={`px-2 py-1 rounded-full text-xs ${campaign.status === 'ACTIVE' ? 'bg-green-100 text-green-800' :
                       campaign.status === 'PAUSED' ? 'bg-yellow-100 text-yellow-800' :

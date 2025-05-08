@@ -12,26 +12,16 @@ import { Separator } from "@/components/ui/separator";
 import { Input } from "@/components/ui/input";
 import { useEffect, useState } from "react";
 
-import { FilterIcon, CheckIcon, RefreshCcwIcon, Loader2Icon } from "lucide-react";
+import { FilterIcon, CheckIcon, RefreshCcwIcon, Loader2Icon, FilterXIcon } from "lucide-react";
 import { useApiCampaign } from "@/lib/hooks/use-api-campaign";
 import { Button } from "@/components/ui/button";
 
 import { AccountSelector } from "./account-selector";
 import { CountrySelector } from "./country-selector";
-import { GameSelector } from "./game-selector";
+import { GameSelector } from "@/components/custom/game-selector";
 
 import { DateRange } from "react-day-picker";
 import { addDays, format } from "date-fns";
-
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 
 import DatePickerWithRange from "@/components/custom/date-picker-with-range";
 import { useKeys } from "@/providers/keys-provider";
@@ -42,17 +32,24 @@ export const Header = () => {
   const { keys } = useKeys();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const params = new URLSearchParams(searchParams.toString());
+  const [params, setParams] = useState(new URLSearchParams(searchParams));
+  // Sync state with URL on external changes (e.g., browser back button)
+  useEffect(() => {
+    setParams(new URLSearchParams(searchParams));
+  }, [searchParams]);
+
   const { isLoading, doSyncCampaign } = useApiCampaign();
 
   const workspaceCode = params.get("workspaceCode") ?? "";
   const adAccountId = params.get("adAccountId") ?? "";
   const gameId = params.get("gameId") ?? "";
-  const country = params.get("country") ?? "";
+  const country = (params.get("country") ?? "").toUpperCase();
   const search = params.get("search") ?? "";
   const defaultFromDate = addDays(new Date(), -90);
   const from_date = params.get("from") ? new Date(params.get("from")!) : defaultFromDate;
   const to_date = params.get("to") ? new Date(params.get("to")!) : new Date();
+
+  const haveFilter = params.get("gameId") || params.get("country") || params.get("search") || params.get("from") != format(defaultFromDate, "yyyy-MM-dd");
 
   const [searchVal, setSearchVal] = useState<string>(search);
 
@@ -79,7 +76,6 @@ export const Header = () => {
     }));
   }; */
 
-  console.log("gameId", gameId);
 
   const handleChangeAdAccount = (adAccountId: string) => {
     // change state address bar
@@ -104,6 +100,22 @@ export const Header = () => {
     await doSyncCampaign({ workspaceCode, adAccountId });
     // Reload page
     location.reload();
+  };
+
+  const handleClearFilter = () => {
+    const url = new URL(window.location.href);
+    url.searchParams.delete("gameId");
+    url.searchParams.delete("country");
+    url.searchParams.delete("search");
+    url.searchParams.delete("from");
+    url.searchParams.delete("to");
+    url.searchParams.set("page", "1");
+    window.history.pushState({}, "", url.toString());
+    setSearchVal("");
+    setDate({
+      from: defaultFromDate,
+      to: new Date(),
+    });
   };
 
   const handleDate = (date?: DateRange) => {
@@ -232,7 +244,10 @@ export const Header = () => {
         />
         <DatePickerWithRange dateDefault={date} handleDate={handleDate} />
 
-        <DropdownMenu>
+        {haveFilter && <Button variant="ghost" onClick={handleClearFilter} >
+          <FilterXIcon /> Clear
+        </Button>}
+        {/* <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" disabled>
               <FilterIcon />
@@ -262,7 +277,7 @@ export const Header = () => {
               </DropdownMenuItem>
             </DropdownMenuGroup>
           </DropdownMenuContent>
-        </DropdownMenu>
+        </DropdownMenu> */}
       </div>
     </header>
   );

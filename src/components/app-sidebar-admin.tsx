@@ -19,7 +19,7 @@ const AppSidebar = ({ ...props }: React.ComponentProps<typeof Sidebar>) => {
         <Link href={`/`} className="flex items-center gap-2">
           <div className="bg-sidebar-primary text-sidebar-primary-foreground flex aspect-square size-8 items-center justify-center rounded-lg">
             <Image
-              src="/assets/images/zps_icon_square_bg_white.jpg"
+              src="/assets/images/zps_icon_square.png"
               alt="ZPS"
               width={32}
               height={32}

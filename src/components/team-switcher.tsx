@@ -33,9 +33,13 @@ const TeamSwitcher = () => {
   const [activeWorkspace, setActiveWorkspace] = React.useState<WorkspaceConfig | null>(null);
   const [listWorkspace, setListWorkspace] = useState<WorkspaceConfig[]>([]);
   const searchParams = useSearchParams();
-  const params = new URLSearchParams(searchParams.toString());
+  const [params, setParams] = useState(new URLSearchParams(searchParams));
+  // Sync state with URL on external changes (e.g., browser back button)
+  useEffect(() => {
+    setParams(new URLSearchParams(searchParams));
+  }, [searchParams]);
   const workspaceCode = params.get("workspaceCode") ?? "";
-  const { setKeys, keys } = useKeys();
+  const { keys, setKeys } = useKeys();
 
   const [inited, setInited] = useState(false);
   useEffect(() => {
@@ -43,7 +47,7 @@ const TeamSwitcher = () => {
     setInited(true);
   }, [inited]);
 
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+
   useEffect(() => {
     const fetchList = async () => {
       const responseData = await getListWorkspaces({});
@@ -55,6 +59,7 @@ const TeamSwitcher = () => {
       listWorkspace.sort((a: WorkspaceConfig, b: WorkspaceConfig) =>
         a.name === b.name ? 0 : a.name < b.name ? -1 : 1,
       );
+
 
       setListWorkspace(listWorkspace);
       if (workspaceCode === "") {
@@ -83,12 +88,15 @@ const TeamSwitcher = () => {
             ...prevKeys,
             workspace,
           }));
-          console.log("setActiveWorkspace", workspace);
+
+
         }
       }
     };
     if (inited) {
-      fetchList();
+      setTimeout(() => {
+        fetchList();
+      }, 1000);
     }
   }, [inited, workspaceCode]);
 
@@ -122,9 +130,9 @@ const TeamSwitcher = () => {
                 size="lg"
                 className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
               >
-                <div className="bg-sidebar-primary text-sidebar-primary-foreground flex aspect-square size-8 items-center justify-center rounded-lg">
+                <div className="bg-sidebar-primaryX text-sidebar-primary-foreground flex aspect-square size-8 items-center justify-center rounded-lg">
                   <Image
-                    src="/assets/images/zps_icon_square_bg_white.jpg"
+                    src="/assets/images/zps_icon_square.png"
                     alt="ZPS"
                     width={32}
                     height={32}
@@ -153,7 +161,7 @@ const TeamSwitcher = () => {
               >
                 <div className="bg-sidebar-primary text-sidebar-primary-foreground flex aspect-square size-8 items-center justify-center rounded-lg">
                   <Image
-                    src="/assets/images/zps_icon_square_bg_white.jpg"
+                    src="/assets/images/zps_icon_square.png"
                     alt="ZPS"
                     width={32}
                     height={32}
@@ -184,7 +192,7 @@ const TeamSwitcher = () => {
               >
                 <div className="flex size-6 items-center justify-center rounded-sm border">
                   <Image
-                    src="/assets/images/zps_icon_square_bg_white.jpg"
+                    src="/assets/images/zps_icon_square.png"
                     alt="ZPS"
                     width={32}
                     height={32}

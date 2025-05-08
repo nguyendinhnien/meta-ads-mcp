@@ -83,6 +83,7 @@ export const useApiWorkspace = () => {
     const formatted = {
       workspace_code: payload.workspaceCode,
       user_code: payload.userCode,
+      role: payload.role,
     };
     try {
       const response = await assignUserWorkspaceApi({ payload: formatted });

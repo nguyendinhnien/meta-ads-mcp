@@ -43,7 +43,11 @@ export const CampaignsSection = () => {
 
 function MainComponent() {
   const searchParams = useSearchParams();
-  const params = new URLSearchParams(searchParams.toString());
+  const [params, setParams] = useState(new URLSearchParams(searchParams));
+  // Sync state with URL on external changes (e.g., browser back button)
+  useEffect(() => {
+    setParams(new URLSearchParams(searchParams));
+  }, [searchParams]);
   const { keys } = useKeys();
 
   // const userInfo = keys.userInfo;
@@ -81,7 +85,6 @@ function MainComponent() {
   if (!workspaceCode) return;
 
   const isLoading = false;
-  const defaultView = "list";
 
   const handleChangeView = (value: string) => {
     setView(value);

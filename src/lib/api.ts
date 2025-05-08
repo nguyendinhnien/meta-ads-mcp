@@ -1,5 +1,5 @@
+import { generateBaseApiUrl, generateBaseOptimizerUrl } from "@/lib/utils";
 import axiosInstance from "@/lib/axios-instance";
-import { generateBaseApiUrl } from "@/lib/utils";
 import axios from "axios";
 import qs from "qs";
 
@@ -168,26 +168,26 @@ export async function getOverviewCampaignsApi({
   adAccountId,
   gameId,
   country,
-  page,
+  // page,
   search,
   from,
   to,
-  limit,
-  ids,
-  budgetStrategy,
+  // limit,
+  // ids,
+  // budgetStrategy,
   platform,
 }: {
   workspaceCode: string;
   adAccountId: string;
   country?: string;
   gameId?: string;
-  page?: number;
+  // page?: number;
   search?: string;
   from?: string;
   to?: string;
-  limit?: number;
-  ids?: string[];
-  budgetStrategy?: string;
+  // limit?: number;
+  // ids?: string[];
+  // budgetStrategy?: string;
   platform?: string;
 }) {
   const url = generateBaseApiUrl() + `/v1/campaigns/overview/`;
@@ -197,13 +197,13 @@ export async function getOverviewCampaignsApi({
     workspace_code: workspaceCode,
     game_id: gameId,
     country,
-    page,
+    // page,
     search,
     from,
     to,
-    limit,
-    ids,
-    budget_strategy: budgetStrategy,
+    // limit,
+    // ids,
+    // budget_strategy: budgetStrategy,
     platform,
   };
   const query = qs.stringify(fields);
@@ -363,6 +363,51 @@ export async function getListQueueByIdApi({
     throw error;
   }
 }
+export async function getListQueueGroupApi({
+  workspaceCode,
+  adAccountId,
+  page,
+  search,
+  from,
+  to,
+  status,
+}: {
+  workspaceCode: string;
+  adAccountId?: string;
+  page?: number;
+  search?: string;
+  from?: string;
+  to?: string;
+  status?: string;
+}) {
+  const url = generateBaseApiUrl() + `/v1/queue/facebook/group/`;
+
+  const fields = {
+    workspace_code: workspaceCode,
+    ad_account_id: adAccountId,
+    page,
+    search,
+    from,
+    to,
+    status_approval_workflow: status,
+  };
+  const query = qs.stringify(fields);
+
+  try {
+    const response = await axiosInstance.get(`${url}?${query}`, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("getListQueueGroupApi Error:", error);
+    throw error;
+  }
+}
 export async function getListAssetsApi({
   workspaceCode,
   adAccountId,
@@ -387,6 +432,7 @@ export async function getListAssetsApi({
   const fields = {
     workspace_code: workspaceCode,
     ad_account_id: adAccountId,
+    page_limit: 30,
     page,
     search,
     from,
@@ -817,6 +863,7 @@ export async function assignUserWorkspaceApi({ payload }: { payload: any }) {
   const url = generateBaseApiUrl() + `/v1/workspaces/assign/${payload.workspace_code}`;
   const fields = {
     user_code: payload.user_code,
+    role: payload.role,
   };
 
   try {
@@ -1172,6 +1219,334 @@ export async function getListPagesByIdApi({
     return data;
   } catch (error) {
     console.error("getListPagesByIdApi Error:", error);
+    throw error;
+  }
+}
+export async function getListActivitiesByIdApi({
+  workspaceCode,
+  page,
+  appId,
+  search,
+  from,
+  to,
+  limit,
+}: {
+  workspaceCode: string;
+  page?: number;
+  search?: string;
+  appId?: string;
+  from?: string;
+  to?: string;
+  limit?: number;
+}) {
+  const url = generateBaseApiUrl() + `/v1/activities/${workspaceCode}`;
+
+  const fields = {
+    workspace_code: workspaceCode,
+    page,
+    search,
+    appId,
+    from,
+    to,
+    limit,
+    order_by: "name",
+    order_type: "asc",
+  };
+
+  const query = qs.stringify(fields);
+
+  try {
+    const response = await axiosInstance.get(`${url}?${query}`, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("getListActivitiesByIdApi Error:", error);
+    throw error;
+  }
+}
+
+export async function getTrackingSummaryApi({
+  startDate,
+  endDate,
+  compareStartDate,
+  compareEndDate,
+  app,
+  platform,
+  country,
+  deliveryStatus,
+  campaignIds,
+}: {
+  startDate: string;
+  endDate: string;
+  compareStartDate: string;
+  compareEndDate: string;
+  app?: string;
+  platform?: string;
+  country?: string;
+  deliveryStatus?: string;
+  campaignIds?: string;
+}) {
+  const url = generateBaseOptimizerUrl() + `/tracking/summary`;
+
+  const fields = {
+    start_date: startDate,
+    end_date: endDate,
+    compare_start_date: compareStartDate,
+    compare_end_date: compareEndDate,
+    app,
+    platform,
+    country,
+    delivery_status: deliveryStatus,
+    campaign_id: campaignIds,
+  };
+
+  const query = qs.stringify(fields);
+
+  try {
+    const response = await axiosInstance.get(`${url}?${query}`, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("getTrackingSummaryApi Error:", error);
+    throw error;
+  }
+}
+
+export async function getTrackingCampaignsApi({
+  startDate,
+  endDate,
+  app,
+  platform,
+  country,
+  deliveryStatus,
+  campaignName,
+  page = 1,
+  pageSize = 20,
+  sortBy = "campaign_name",
+  sortOrder = "asc",
+}: {
+  startDate: string;
+  endDate: string;
+  app?: string;
+  platform?: string;
+  country?: string;
+  deliveryStatus?: string;
+  campaignName?: string;
+  page?: number;
+  pageSize?: number;
+  sortBy?: string;
+  sortOrder?: "asc" | "desc";
+}) {
+  const url = generateBaseOptimizerUrl() + `/tracking/campaigns`;
+
+  const fields = {
+    start_date: startDate,
+    end_date: endDate,
+    app,
+    platform,
+    country,
+    delivery_status: deliveryStatus,
+    campaign_name: campaignName,
+    page,
+    page_size: pageSize,
+    sort_by: sortBy,
+    sort_order: sortOrder,
+  };
+
+  const query = qs.stringify(fields);
+  console.log("getTrackingCampaignsApi", JSON.stringify(query));
+
+  try {
+    const response = await axiosInstance.get(`${url}?${query}`, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("getTrackingCampaignsApi Error:", error);
+    throw error;
+  }
+}
+
+export async function getTrackingChartApi({
+  startDate,
+  endDate,
+  metrics,
+  campaignIds,
+  granularity = "daily",
+  app,
+  platform,
+  country,
+  deliveryStatus,
+}: {
+  startDate: string;
+  endDate: string;
+  metrics: string; // Comma-separated list of metrics (max 3)
+  campaignIds: string | undefined; // Comma-separated list of campaign names (max 3)
+  granularity?: "daily" | "hourly"; // Default is "daily"
+  app?: string;
+  platform?: string;
+  country?: string;
+  deliveryStatus?: string;
+}) {
+  const url = generateBaseOptimizerUrl() + `/tracking/chart`;
+
+  const fields = {
+    start_date: startDate,
+    end_date: endDate,
+    metrics,
+    target_ids: campaignIds,
+    granularity,
+    app,
+    platform,
+    country,
+    delivery_status: deliveryStatus,
+  };
+
+  const query = qs.stringify(fields);
+
+  try {
+    const response = await axiosInstance.get(`${url}?${query}`, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("getTrackingChartApi Error:", error);
+    throw error;
+  }
+}
+
+export async function getDetailCampaign({ campaignId }: { campaignId?: string }) {
+  const url = generateBaseOptimizerUrl() + `/campaigns/${campaignId}`;
+
+  try {
+    const response = await axiosInstance.get(`${url}`, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("getDetailCampaign Error:", error);
+    throw error;
+  }
+}
+
+export async function getListCampaigns({
+  workspaceCode,
+  adAccountId,
+  gameId,
+  country,
+  page,
+  search,
+  from,
+  to,
+  limit,
+  ids,
+  budgetStrategy,
+  platform,
+}: {
+  workspaceCode: string;
+  adAccountId: string;
+  country?: string;
+  gameId?: string;
+  page?: number;
+  search?: string;
+  from?: string;
+  to?: string;
+  limit?: number;
+  ids?: string[];
+  budgetStrategy?: string;
+  platform?: string;
+}) {
+  const url = generateBaseApiUrl() + `/v1/campaigns/`;
+
+  const fields = {
+    ad_account_id: adAccountId,
+    workspace_code: workspaceCode,
+    game_id: gameId,
+    country,
+    page,
+    search,
+    from,
+    to,
+    limit,
+    ids,
+    budget_strategy: budgetStrategy,
+    platform,
+  };
+  const query = qs.stringify(fields);
+
+  try {
+    const response = await axiosInstance.get(`${url}?${query}`, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("getListCampaigns Error:", error);
+    throw error;
+  }
+}
+
+export async function doActionQueueGroupApi({
+  action,
+  groupCode,
+  workspaceCode,
+  reason,
+}: {
+  action: string;
+  groupCode: string;
+  workspaceCode: string;
+  reason?: string;
+}) {
+  const url = generateBaseApiUrl() + "/v1/queue/facebook/group/";
+  const fields = {
+    action,
+    reason,
+    group_code: groupCode,
+    workspace_code: workspaceCode,
+  };
+
+  try {
+    const response = await axiosInstance.put(url, fields, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("updateAssetApi Error:", error);
     throw error;
   }
 }

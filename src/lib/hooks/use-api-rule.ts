@@ -1,8 +1,13 @@
 import axiosInstance from '@/lib/axios-instance';
 import { generateBaseOptimizerUrl } from '@/lib/utils';
-import { Rule, RuleToggle, RuleCampaign, RuleHistory, Campaign, RuleCreateInput,
+import { Rule, RuleToggle, RuleTarget, RuleHistory, RuleCreateInput,
   PaginatedResponse, RuleStats, ActionPendingData, fakeDashboardData, RuleExecuteHistory,
-  FakeCampaign }
+  FakeCampaign, CampaignMetrics, AdsetMetrics, Campaign, AdSet, Ad, 
+  TargetHasActionPendingData,
+  RuleHasActionPendingData, 
+  FakeAdset, FakeMetrics,
+  GameMetrics,
+  GameMetricsConverted}
   from "@/lib/types-rule";
 
 export const useApiRule = () => {
@@ -30,7 +35,7 @@ export const useApiRule = () => {
   };
 
   const updateRuleStatus = async (ruleId: string, enabled: boolean): Promise<RuleToggle> => {
-    const response = await axiosInstance.post(`${generateBaseOptimizerUrl()}/rules/${ruleId}`, { enabled });
+    const response = await axiosInstance.post(`${generateBaseOptimizerUrl()}/rules/${ruleId}/toggle`, { enabled });
     return response.data;
   };
 
@@ -59,45 +64,72 @@ export const useApiRule = () => {
     }
   };
 
-  const getRuleCampaigns = async (ruleId: string): Promise<RuleCampaign[]> => {
-    const response = await axiosInstance.get(`${generateBaseOptimizerUrl()}/rules/${ruleId}/campaigns`);
-    console.log('Response from getRuleCampaigns:', response.data);
+  const getRuleMappings = async (ruleId: string, target_type: string): Promise<RuleTarget[]> => {
+    const response = await axiosInstance.get(`${generateBaseOptimizerUrl()}/rules/${ruleId}/mappings?target_type=${target_type}`);
+    console.log('Response from getRuleMappings:', response.data);
     return response.data;
   };
 
-  const getCampaigns = async (params: {
+  const getUriMapping = {
+    campaign: `${generateBaseOptimizerUrl()}/campaigns`,
+    adset: `${generateBaseOptimizerUrl()}/adsets`,
+    ad: `${generateBaseOptimizerUrl()}/ads`
+  }
+
+  const getTargets = async (type_target: string, params: {
     page?: number;
     page_size?: number;
     sort_by?: string;
     sort_order?: string;
-    platform?: string;
-    campaign_type?: string;
-    country_code?: string;
-    is_active: boolean;
-    is_campaign_budget: boolean;
-  }): Promise<PaginatedResponse<Campaign>> => {
-    const response = await axiosInstance.get(`${generateBaseOptimizerUrl()}/campaigns`, { params });
-    console.log('Response from getCampaigns:', response.data);
+    search_name?: string | null;
+    platform?: string | null;
+    campaign_type?: string | null;
+    country?: string | null;
+    is_active?: boolean | null;
+    has_cbo?: boolean | null;
+    status?: boolean | null | undefined;
+  }): Promise<PaginatedResponse<Campaign | AdSet | Ad>> => {
+    if (!(type_target in getUriMapping)) {
+      throw new Error('Invalid target type');
+    }
+    const response = await axiosInstance.get(`${getUriMapping[type_target as keyof typeof getUriMapping]}`, { params });
+    console.log('Response from getTargets:', response.data);
     return response.data;
   };
 
-  const updateRuleCampaigns = async (
+  const getTargetById = async (type_target: string, campaign_id: string): Promise<Campaign | AdSet | Ad> => {
+    if (!(type_target in getUriMapping)) {
+      throw new Error('Invalid target type');
+    }
+    const response = await axiosInstance.get(`${getUriMapping[type_target as keyof typeof getUriMapping]}/${campaign_id}`);
+    console.log('Response from getTargetById:', response.data);
+    return response.data;
+  };
+
+  const getTargetMetricsById = async (type_target: string, campaign_id: string): Promise<CampaignMetrics[] | AdsetMetrics[]> => {
+    const response = await axiosInstance.get(`${getUriMapping[type_target as keyof typeof getUriMapping]}/${campaign_id}/metrics`);
+    console.log('Response from getCampaignMetricsById:', response.data);
+    return response.data;
+  };
+
+  const updateRuleMappings = async (
     ruleId: string,
     add_campaigns: string[],
     remove_campaigns: string[]
   ): Promise<Rule> => {
-    const response = await axiosInstance.patch(`${generateBaseOptimizerUrl()}/rules/${ruleId}/campaigns`, {
-      add_campaigns,
-      remove_campaigns
+    const response = await axiosInstance.patch(`${generateBaseOptimizerUrl()}/rules/${ruleId}/mappings`, {
+      add_targets: add_campaigns,
+      remove_targets: remove_campaigns
     });
-    console.log('updateRuleCampaigns input: add_campaigns = ', add_campaigns, ' remove_campaigns=', remove_campaigns, ' response=', response.data);
+    console.log('updateRuleMappings input: add_targets = ', add_campaigns, ' remove_targets=', remove_campaigns, ' response=', response.data);
     return response.data;
   };
 
   const getHistoriesByRule = async (
     params: {
       rule_id?: string,
-      campaign_id?: string,
+      target_id?: string,
+      target_type?: string,
       status?: string,
       execution_type?: string,
       from_date?: string,
@@ -146,6 +178,32 @@ export const useApiRule = () => {
   }): Promise<PaginatedResponse<ActionPendingData>> => {
     const response = await axiosInstance.get(`${generateBaseOptimizerUrl()}/actions/pending`, { params });
     console.log('Response from getActionPending:', response.data);
+    return response.data;
+  }
+
+  const getTargetHasActionPending = async (params: {
+    target_type: string;
+    page?: number;
+    size?: number;
+  }): Promise<PaginatedResponse<TargetHasActionPendingData>> => {
+    const response = await axiosInstance.get(`${generateBaseOptimizerUrl()}/actions/pending/by-target`, { params });
+    return response.data;
+  }
+
+  const getRuleHasActionPending = async (
+    target_id: string,
+    params: {
+    target_type: string;
+  }): Promise<PaginatedResponse<RuleHasActionPendingData>> => {
+    const response = await axiosInstance.get(`${generateBaseOptimizerUrl()}/actions/pending/by-target/${target_id}`, { params });
+    return response.data;
+  };
+
+  const postActionPending = async (params: {
+    action_request_ids: string[];
+    approved: boolean
+  }): Promise<void> => {
+    const response = await axiosInstance.post(`${generateBaseOptimizerUrl()}/actions/batch-respond`,  params);
     return response.data;
   }
 
@@ -198,6 +256,83 @@ export const useApiRule = () => {
     return response.data;
   };
 
+  const getUriFakeMapping = {
+    campaign: `${generateBaseOptimizerUrl()}/fake-campaigns`,
+    adset: `${generateBaseOptimizerUrl()}/fake-adsets`,
+    ad: `${generateBaseOptimizerUrl()}/fake-ads`
+  }
+
+  const updateManualMetrics = async (targetType: string, params: {
+    campaign_id?: string;
+    adset_id?: string;
+    report_date: string;
+    metrics: FakeMetrics;
+  }): Promise<void> => {
+    const response = await axiosInstance.post(`${getUriFakeMapping[targetType as keyof typeof getUriFakeMapping]}/manual-metrics`,  params);
+    console.log('Response from updateManualMetrics:', response.data);
+    return response.data;
+  }
+
+  const getFakeAdsets = async (params: {
+    page?: number;
+    page_size?: number | 50;
+    sort_by?: string;
+    sort_order?: 'asc' | 'desc';
+    campaign_id?: string | undefined;
+  }): Promise<PaginatedResponse<FakeAdset>> => {
+    const response = await axiosInstance.get(`${generateBaseOptimizerUrl()}/fake-adsets`, { params });
+    console.log('Response from getFakeAdsets:', response.data);
+    return response.data;
+  };
+
+  const getFakeAdsetById = async (id: string): Promise<FakeAdset> => {
+    const response = await axiosInstance.get(`${generateBaseOptimizerUrl()}/fake-adsets/${id}`);
+    console.log('Response from getFakeAdsetById:', response.data);
+    return response.data;
+  };
+
+  const createFakeAdsets = async (data: object): Promise<FakeAdset> => {
+    const response = await axiosInstance.post(`${generateBaseOptimizerUrl()}/fake-adsets`,  data);
+    console.log('Response from createFakeAdset:', data, response.data);
+    return response.data;
+  };
+
+  const updateFakeAdset = async (id: string, data: object): Promise<FakeAdset> => {
+    const response = await axiosInstance.put(`${generateBaseOptimizerUrl()}/fake-adsets/${id}`,  data);
+    console.log('Response from updateFakeAdset:', data, response.data);
+    return response.data;
+  };
+
+  const deleteFakeAdset = async (id: string): Promise<void> => {
+    const response = await axiosInstance.delete(`${generateBaseOptimizerUrl()}/fake-adsets/${id}`);
+    console.log('Response from deleteFakeAdset:', response.data);
+    return response.data;
+  };
+
+  const getGameMetricsByGameId = async (gameId: string): Promise<GameMetricsConverted[]> => {
+    const response = await axiosInstance.get(`${generateBaseOptimizerUrl()}/games/${gameId}/metrics`);
+    console.log('Response from getGameMetricsByGameId:', gameId, response.data);
+    return response.data;
+  }
+  
+  const getListAppName = async (): Promise<{app_name_id: string, app_name: string}[]> => {
+    try {
+      const response = await axiosInstance.get(`${generateBaseOptimizerUrl()}/games`);
+      console.log('Response from getListAppName:', response.data);
+      if (response.data && Array.isArray(response.data)) {
+        return response.data;
+      }
+      return [];
+    } catch (error) {
+      return [];
+    }
+  }
+
+  const fakeGameMetrics = async (gameMetrics: GameMetrics):Promise<void> => {
+    const response = await axiosInstance.post(`${generateBaseOptimizerUrl()}/fake/game-metrics/manual-metrics`, gameMetrics);
+    console.log('Response from fakeGameMetrics:', response.data);
+    return response.data;
+  }
 
   return {
     getRules,
@@ -206,9 +341,11 @@ export const useApiRule = () => {
     updateRuleStatus,
     deleteRule,
     getRuleStats,
-    getCampaigns,
-    updateRuleCampaigns,
-    getRuleCampaigns,
+    getRuleMappings,
+    updateRuleMappings,
+    getTargets,
+    getTargetById,
+    getTargetMetricsById,
     getHistoriesByRule,
     getAllHistories,
     getActionPending,
@@ -218,5 +355,16 @@ export const useApiRule = () => {
     createFakeCampaigns,
     updateFakeCampaign,
     deleteFakeCampaign,
+    updateManualMetrics,
+    getTargetHasActionPending,
+    getRuleHasActionPending,
+    postActionPending,
+    getFakeAdsets,
+    createFakeAdsets,
+    updateFakeAdset,
+    deleteFakeAdset,
+    fakeGameMetrics,
+    getGameMetricsByGameId,
+    getListAppName
   };
 };

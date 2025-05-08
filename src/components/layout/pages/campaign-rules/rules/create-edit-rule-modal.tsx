@@ -8,11 +8,15 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Plus, X } from "lucide-react";
 import { Rule, RuleCreateInput, RuleCondition, RuleAction } from "@/lib/types-rule";
 import { CreateRuleConst } from "@/constants/rules-constants";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
+
+// Import the extracted components
+import RuleConditionsSection from "./RuleConditionsSection";
+import RuleActionsSection from "./RuleActionsSection";
+import ScheduleGridSection from "./ScheduleGridSection";
 
 interface CreateEditRuleModalProps {
   isOpen: boolean;
@@ -40,20 +44,24 @@ export default function CreateEditRuleModal({
       aggregation: "avg",
     }],
     actions: [{
-      type: "budget_update",
-      value: 10, // Default to 10% increase for budget_update
-      params: null,
-      action_frequency: 60 // Default to 60 minutes
+      type: "increase_budget",
+      params: {
+        method: "percentage",
+        value: 10
+      },
+      action_frequency: 60
     }],
     target: "campaign",
     enabled: false,
     frequency: 3600,
     execution_type: "APPROVAL",
     schedule_config: null,
-    campaign_filter_mode: "MANUAL",
-    campaign_filter_config: null,
-    campaign_filter_include: null,
-    campaign_filter_exclude: null,
+    filter_mode: "MANUAL",
+    filter_config: null,
+    filter_include: null,
+    filter_exclude: null,
+    global_total_budget_cap: null,
+    global_total_budget_floor: null,
   }), []);
 
   const defaultCampaignFilterConfig = useMemo(() => ({
@@ -64,16 +72,7 @@ export default function CreateEditRuleModal({
     budget_max: 0,
   }), []);
 
-  const daysOfWeek = [
-    { value: "0", label: "Monday" },
-    { value: "1", label: "Tuesday" },
-    { value: "2", label: "Wednesday" },
-    { value: "3", label: "Thursday" },
-    { value: "4", label: "Friday" },
-    { value: "5", label: "Saturday" },
-    { value: "6", label: "Sunday" },
-  ];
-
+  // These constants are now moved to the ScheduleGridSection component
   const typeSchedule = [
     { value: "DEFAULT", label: "Default" },
     { value: "CUSTOM", label: "Custom" },
@@ -82,43 +81,102 @@ export default function CreateEditRuleModal({
   const [formData, setFormData] = useState<RuleCreateInput>(defaultValues);
   const [typeScheduleGrid, setTypeScheduleGrid] = useState(typeSchedule[0].value);;
   const [validationErrors, setValidationErrors] = useState<Record<string, string>>({});
+  const [error, setError] = useState<string | null>(null);
+  const [appList, setAppList] = useState<string[]>([]);
 
   useEffect(() => {
-    if (initialData && (mode === 'edit' || mode === 'clone')) {
-      const initialFormData: RuleCreateInput = {
-        name: mode === 'clone' ? `${initialData.name} (Clone)` : initialData.name,
-        description: initialData.description ?? "",
-        conditions: initialData.conditions.map(c => ({
-          metric: c.metric,
-          operator: c.operator,
-          value: c.value,
-          window_days: c.window_days,
-          aggregation: c.aggregation,
-        })),
-        actions: initialData.actions.map(a => ({
-          type: a.type,
-          value: a.value,
-          params: a.params,
-          action_frequency: a.action_frequency,
-        })),
-        target: initialData.target,
-        enabled: mode === 'clone' ? false : initialData.enabled,
-        frequency: initialData.frequency,
-        execution_type: initialData.execution_type,
-        schedule_config: initialData.schedule_config,
-        campaign_filter_mode: initialData.campaign_filter_mode,
-        campaign_filter_config: initialData.campaign_filter_config,
-        campaign_filter_include: initialData.campaign_filter_include,
-        campaign_filter_exclude: initialData.campaign_filter_exclude,
-      };
-      setFormData(initialFormData);
-      setTypeScheduleGrid(initialData.schedule_config ? 'CUSTOM' : 'DEFAULT');
-    } else {
-      setFormData(defaultValues);
-      setTypeScheduleGrid('DEFAULT');
+    if (isOpen) {
+      fetchAppList();
+      if (initialData && (mode === 'edit' || mode === 'clone')) {
+        const initialFormData: RuleCreateInput = {
+          name: mode === 'clone' ? `${initialData.name} (Clone)` : initialData.name,
+          description: initialData.description ?? "",
+          conditions: initialData.conditions.map(c => ({
+            metric: c.metric,
+            operator: c.operator,
+            value: c.value,
+            window_days: c.window_days,
+            aggregation: c.aggregation,
+            game: c.game,
+          })),
+          actions: initialData.actions.map((a: any): RuleAction => {
+            let newParams: Record<string, any> | null = null;
+            const existingParams = a.params;
+            const actionValue = a.value; // Access value via 'any' type
+
+            if (a.type === 'pause' || a.type === 'start') {
+              newParams = null;
+            } else {
+              newParams = existingParams ?? {}; // Start with existing or empty
+              // Add value if it exists and is relevant
+              if (actionValue !== undefined && actionValue !== null) {
+                if (newParams === null || typeof newParams !== 'object') {
+                  newParams = {};
+                }
+                newParams.value = actionValue;
+              }
+              // Ensure object isn't empty if it shouldn't be (optional)
+              if (newParams !== null && Object.keys(newParams).length === 0 && a.type !== 'pause' && a.type !== 'start') {
+                // Decide if an empty params object {} is valid or should be null
+                // Keeping it as {} for now, adjust if backend expects null
+                // Example: If backend expects null instead of {}, uncomment below
+                // newParams = null;
+              }
+            }
+
+            // Explicitly return type RuleAction
+            return {
+              type: a.type,
+              params: newParams,
+              action_frequency: a.action_frequency,
+            };
+          }),
+          target: initialData.target,
+          enabled: mode === 'clone' ? false : initialData.enabled,
+          frequency: initialData.frequency,
+          execution_type: initialData.execution_type,
+          schedule_config: initialData.schedule_config,
+          filter_mode: initialData.filter_mode,
+          filter_config: initialData.filter_config,
+          filter_include: initialData.filter_include,
+          filter_exclude: initialData.filter_exclude,
+          global_total_budget_cap: initialData.global_total_budget_cap ?? null,
+          global_total_budget_floor: initialData.global_total_budget_floor ?? null,
+        };
+        setFormData(initialFormData);
+        setTypeScheduleGrid(initialData.schedule_config ? 'CUSTOM' : 'DEFAULT');
+      } else {
+        setFormData(defaultValues);
+        setTypeScheduleGrid('DEFAULT');
+      }
+      setValidationErrors({});
+      setError(null);
     }
+  }, [isOpen, initialData, mode, defaultValues]);
+
+  const fetchAppList = async () => {
+    try {
+      const apps = await getListAppName();
+      if (apps.length > 0) {
+        const appList = apps.map((app) => app.app_name);
+        setAppList(appList);
+      }
+      else {
+        //fake
+        setAppList(["App 1", "App 2", "App 3"]);
+      }
+    } catch (error) {
+      toast.error("Failed to fetch app list");
+    }
+  };
+
+  const handleClose = () => {
+    setFormData(defaultValues);
+    setTypeScheduleGrid('DEFAULT');
     setValidationErrors({});
-  }, [initialData, mode, defaultValues]);
+    setError(null);
+    onClose();
+  };
 
   const handleAddCondition = useCallback(() => {
     setFormData(prev => ({
@@ -128,7 +186,8 @@ export default function CreateEditRuleModal({
         operator: ">",
         value: 0,
         window_days: 7,
-        aggregation: "avg"
+        aggregation: "avg",
+        game: null
       }]
     }));
   }, []);
@@ -153,10 +212,9 @@ export default function CreateEditRuleModal({
     setFormData(prev => ({
       ...prev,
       actions: [...prev.actions, {
-        type: "budget_update",
-        value: 10, // Default to 10% increase for budget_update
-        params: null,
-        action_frequency: 60 // Default to 60 minutes
+        type: "increase_budget",
+        params: { method: 'percentage', value: 10 },
+        action_frequency: 60
       }]
     }));
   }, []);
@@ -168,67 +226,74 @@ export default function CreateEditRuleModal({
     }));
   }, []);
 
-  const updateAction = useCallback((index: number, field: keyof RuleAction, value: any) => {
+  const updateAction = useCallback((index: number, field: keyof Omit<RuleAction, 'value'> | 'param' | 'value', value: any, paramKey?: string) => {
+    // Temporary check to ignore calls with field === 'value' until RuleActionsSection is updated
+    if (field === 'value') {
+      console.warn("updateAction called with deprecated field 'value'. Ignoring.");
+      return;
+    }
+
     setFormData(prev => {
       const actions = [...prev.actions];
-      const currentAction = { ...actions[index] };
+      // Ensure we have a deep copy to avoid mutation issues
+      const currentAction = JSON.parse(JSON.stringify(actions[index]));
 
-      // Handle special case when action type changes
       if (field === 'type') {
-        // Set appropriate default values based on the new action type
-        if (value === 'budget_update') {
-          currentAction.type = value;
-          currentAction.value = 10; // Default to 10% increase
-        } else if (value === 'status_budget') {
-          currentAction.type = value;
-          currentAction.value = 1; // Default to ON (1)
-        } else {
-          currentAction.type = value;
+        currentAction.type = value;
+        // Reset params based on new type
+        switch (value) {
+          case 'increase_budget':
+          case 'decrease_budget':
+          case 'set_budget':
+            currentAction.params = { method: 'percentage', value: 10 };
+            break;
+          case 'pause':
+          case 'start':
+            currentAction.params = null;
+            break;
+          case 'status_budget':
+            currentAction.params = { value: 1 };
+            break;
+          default:
+            currentAction.params = {};
         }
-        actions[index] = currentAction;
-        return { ...prev, actions };
-      }
+      } else if (field === 'action_frequency') {
+        const freqValue = value === '' ? null : Number(value);
+        currentAction.action_frequency = isNaN(freqValue as number) ? null : freqValue;
+      } else if (field === 'param' && paramKey) {
+        // Ensure params is initialized as an object if it was null
+        if (currentAction.params === null || typeof currentAction.params !== 'object') {
+          currentAction.params = {};
+        }
 
-      // Handle other field updates
-      let updatedValue = value;
-      if (field === 'value' || field === 'action_frequency') {
-        if (field === 'value' && currentAction.type === 'status_budget') {
-          // For status_budget, value should be 0 or 1 (boolean representation)
-          updatedValue = value ? 1 : 0;
-        } else {
-          // For other action types or action_frequency
-          updatedValue = value === '' ? null : Number(value);
-          if (isNaN(updatedValue as number)) {
-            updatedValue = null;
+        let parsedParamValue: any = value; // Start with original value
+
+        // Specific parsing logic for known param keys
+        if (paramKey === 'value' || paramKey === 'cap' || paramKey === 'floor' || paramKey === 'max_change_value' || paramKey === 'min_change_value' || paramKey === 'max_change_percent' || paramKey === 'min_change_percent') {
+          if (currentAction.type === 'status_budget' && paramKey === 'value') {
+            parsedParamValue = value ? 1 : 0;
+          } else {
+            const num = Number(value);
+            parsedParamValue = (value === '' || value === null || isNaN(num)) ? null : num;
           }
         }
+        // Note: 'method' is expected to be a string, no parsing needed here.
+
+        // Assign the parsed value using paramKey as string index
+        (currentAction.params as Record<string, any>)[paramKey] = parsedParamValue;
+
       } else if (field === 'params') {
-        let paramsValue = null;
-        if (value && typeof value === 'string' && value.trim()) {
-          try {
-            paramsValue = JSON.parse(value);
-          } catch (e) {
-            // Set to null on error
-            paramsValue = null;
-            console.warn("Invalid JSON entered for params", e);
-          }
-        } else if (value === null || (typeof value === 'string' && !value.trim())) {
-          paramsValue = null;
-        } else if (typeof value === 'object') {
-          paramsValue = value;
-        }
-        updatedValue = paramsValue;
+        // Replace the entire params object
+        currentAction.params = value;
       }
 
-      currentAction[field] = updatedValue;
       actions[index] = currentAction;
       return { ...prev, actions };
     });
   }, []);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const { createRule, updateRule } = useApiRule();
+  const { createRule, updateRule, getListAppName } = useApiRule();
 
   const handleCheckedChange = useCallback((day: string, hour: number, checked: boolean) => {
     setFormData(prev => {
@@ -267,6 +332,17 @@ export default function CreateEditRuleModal({
     }
     if (formData.conditions.length === 0) {
       errors.form = "At least one condition is required.";
+    } else {
+      for (let i = 0; i < formData.conditions.length; i++) {
+        const condition = formData.conditions[i];
+        const metric = condition.metric;
+        const aggregation = condition.aggregation;
+        if (["cpc", "cpi", "cpm", "ctr"].includes(metric)) {
+          if (aggregation === "sum") {
+            errors.aggregation = (errors.aggregation ? errors.aggregation + " " : "") + "Only use avg for " + metric;
+          }
+        }
+      }
     }
     if (formData.actions.length === 0) {
       errors.form = (errors.form ? errors.form + " " : "") + "At least one action is required.";
@@ -280,121 +356,118 @@ export default function CreateEditRuleModal({
   };
 
   const handleSubmit = async () => {
-    setError(null);
-    setValidationErrors({});
-    if (!validateForm()) {
-      toast.error("Please correct the errors in the form before submitting.");
-      return;
+    if (!validateForm()) return;
+
+    // Clean up actions before sending to API
+    const cleanedActions = formData.actions.map((action): RuleAction => {
+      let cleanedParams: Record<string, any> | null = null;
+      const originalParams = action.params as Record<string, any> | null;
+
+      if (action.type === 'pause' || action.type === 'start') {
+        cleanedParams = {};
+      } else if (originalParams) {
+        cleanedParams = {};
+
+        // Iterate over keys in the original params
+        for (const key in originalParams) {
+          const originalValue = originalParams[key];
+
+          if (key === 'method' && typeof originalValue === 'string') {
+            cleanedParams[key] = originalValue;
+          } else if (key === 'value') {
+            if (action.type === 'status_budget') {
+              cleanedParams[key] = originalValue ? 1 : 0;
+            } else {
+              const numValue = Number(originalValue);
+              cleanedParams[key] = (originalValue !== null && !isNaN(numValue)) ? numValue : null;
+            }
+          } else if (['cap', 'floor', 'max_change_value', 'min_change_value', 'max_change_percent', 'min_change_percent'].includes(key)) {
+            const numValue = Number(originalValue);
+            cleanedParams[key] = (originalValue !== null && !isNaN(numValue)) ? numValue : null;
+          } else {
+            cleanedParams[key] = originalValue;
+          }
+        }
+      }
+
+      // Clean frequency
+      const cleanedFrequency = action.action_frequency === null ? null : Number(action.action_frequency);
+      const finalFrequency = (typeof cleanedFrequency === 'number' && !isNaN(cleanedFrequency)) ? cleanedFrequency : null;
+
+      return {
+        type: action.type,
+        params: cleanedParams,
+        action_frequency: finalFrequency,
+      };
+    });
+
+    const payload: RuleCreateInput = {
+      ...formData,
+      actions: cleanedActions,
+      schedule_config: typeScheduleGrid === 'DEFAULT' ? null : formData.schedule_config,
+      filter_config: formData.filter_mode === 'MANUAL' ? null : formData.filter_config,
+    };
+
+    // Ensure cap/floor are numbers or null (already handled by onChange, but extra safe)
+    payload.global_total_budget_cap = formData.global_total_budget_cap === null || isNaN(Number(formData.global_total_budget_cap)) ? null : Number(formData.global_total_budget_cap);
+    payload.global_total_budget_floor = formData.global_total_budget_floor === null || isNaN(Number(formData.global_total_budget_floor)) ? null : Number(formData.global_total_budget_floor);
+
+    // Remove null or empty campaign filter arrays if mode is MANUAL
+    if (payload.filter_mode === 'MANUAL') {
+      payload.filter_include = null;
+      payload.filter_exclude = null;
     }
 
-    setIsSubmitting(true);
+    // Clean campaign filter config: ensure budget min/max are numbers or null
+    if (payload.filter_config) {
+      const budget_min_num = Number(payload.filter_config.budget_min);
+      const budget_max_num = Number(payload.filter_config.budget_max);
+      payload.filter_config.budget_min = isNaN(budget_min_num) ? null : budget_min_num;
+      payload.filter_config.budget_max = isNaN(budget_max_num) ? null : budget_max_num;
+    }
+
+    // Remove description if it's empty string
+    if (payload.description === "") {
+      payload.description = null;
+    }
+
     try {
-      const rulePayload: RuleCreateInput = {
-        name: formData.name,
-        description: formData.description,
-        conditions: formData.conditions.map(c => ({
-          metric: c.metric,
-          operator: c.operator,
-          value: c.value,
-          ...(c.window_days !== undefined && c.window_days !== null && { window_days: c.window_days }),
-          ...(c.aggregation !== undefined && c.aggregation !== null && c.aggregation !== '' && { aggregation: c.aggregation }),
-        })),
-        actions: formData.actions.map(a => ({
-          type: a.type,
-          value: a.value,
-          params: a.params,
-          action_frequency: a.action_frequency,
-        })),
-        enabled: formData.enabled,
-        frequency: formData.frequency,
-        target: formData.target,
-        execution_type: formData.execution_type,
-        schedule_config: formData.schedule_config,
-        campaign_filter_mode: formData.campaign_filter_mode,
-        campaign_filter_config: formData.campaign_filter_config ? {
-          ...(formData.campaign_filter_config.name_contains && formData.campaign_filter_config.name_contains.length > 0 && { name_contains: formData.campaign_filter_config.name_contains }),
-          ...(formData.campaign_filter_config.platform_in && formData.campaign_filter_config.platform_in.length > 0 && { platform_in: formData.campaign_filter_config.platform_in }),
-          ...(formData.campaign_filter_config.status_in && formData.campaign_filter_config.status_in.length > 0 && { status_in: formData.campaign_filter_config.status_in }),
-          ...(formData.campaign_filter_config.budget_min !== undefined && formData.campaign_filter_config.budget_min !== null && { budget_min: formData.campaign_filter_config.budget_min }),
-          ...(formData.campaign_filter_config.budget_max !== undefined && formData.campaign_filter_config.budget_max !== null && { budget_max: formData.campaign_filter_config.budget_max }),
-        } : null,
-        campaign_filter_include: formData.campaign_filter_include,
-        campaign_filter_exclude: formData.campaign_filter_exclude,
-      };
-
-      if (rulePayload.campaign_filter_config && Object.keys(rulePayload.campaign_filter_config).length === 0) {
-        rulePayload.campaign_filter_config = null;
+      let result: Rule;
+      if (mode === 'edit' && initialData) {
+        result = await updateRule(initialData.id, payload);
+        toast.success("Rule updated successfully!");
+      } else {
+        result = await createRule(payload);
+        toast.success("Rule created successfully!");
       }
-
-      const newRule = mode === 'edit' && initialData
-        ? await updateRule(initialData.id, rulePayload)
-        : await createRule(rulePayload);
-      onSuccess(newRule);
+      onSuccess(result);
+      onClose();
     } catch (error: any) {
-      console.error('Failed to save rule:', error);
-
+      console.error(`Failed to ${mode} rule:`, error);
+      // Attempt to parse backend validation errors
       let errorMessage = `Failed to ${mode} rule. Please try again.`;
-      if (error.response?.data) {
+      if (error.response?.data?.detail) {
         try {
-          errorMessage = `Failed to ${mode} rule: ${JSON.stringify(error.response.data)}`;
-        } catch (jsonError) {
-          errorMessage = `Failed to ${mode} rule: Backend returned an error (could not stringify details).`;
+          const details = error.response.data.detail;
+          if (Array.isArray(details)) {
+            errorMessage = details.map((d: any) => `${d.loc.join('.')} - ${d.msg}`).join("; ");
+          } else if (typeof details === 'string') {
+            errorMessage = details;
+          }
+        } catch (parseError) {
+          console.error("Could not parse error details:", parseError);
         }
-      } else if (error.message) {
-        errorMessage = `Failed to ${mode} rule: ${error.message}`;
       }
-
-      setError(errorMessage);
-    } finally {
-      setIsSubmitting(false);
+      toast.error(errorMessage);
+      // Optionally set validation errors based on parsed details
+      // setValidationErrors(parsedValidationErrors);
     }
   };
 
-  const ScheduleGridMemo = useMemo(() => {
-    if (typeScheduleGrid === typeSchedule[0].value) return null;
-
-    return (
-      <div className="grid grid-cols-[auto_repeat(24,1fr)] gap-1">
-        <div className="h-8" />
-        {[...Array(24)].map((_, hour) => (
-          <div
-            key={hour}
-            className="flex items-center justify-center font-semibold text-sm"
-            style={{ writingMode: 'vertical-rl', textOrientation: 'mixed', height: '60px' }}
-          >
-            {hour.toString().padStart(2, '0')}:00
-          </div>
-        ))}
-
-        {daysOfWeek.map(day => (
-          <React.Fragment key={day.value}>
-            <div className="flex items-center justify-end pr-2 font-semibold text-sm min-w-[100px]">
-              {day.label}
-            </div>
-
-            {[...Array(24)].map((_, hour) => (
-              <div key={`${day.value}-${hour}`} className="flex items-center justify-center">
-                <Checkbox
-                  id={`${day.value}-${hour}`}
-                  checked={formData.schedule_config?.[day.value]?.includes(hour) || false}
-                  onCheckedChange={(checked) => handleCheckedChange(day.value, hour, checked as boolean)}
-                  className={cn(
-                    "h-6 w-6 rounded-sm transition-colors",
-                    formData.schedule_config?.[day.value]?.includes(hour)
-                      ? "bg-primary"
-                      : "hover:bg-muted"
-                  )}
-                />
-              </div>
-            ))}
-          </React.Fragment>
-        ))}
-      </div>
-    );
-  }, [daysOfWeek, formData.schedule_config, handleCheckedChange, typeScheduleGrid]);
+  // The ScheduleGridMemo has been moved to the ScheduleGridSection component
 
   return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
+    <Dialog open={isOpen} onOpenChange={handleClose}>
       <DialogContent
         className="w-full max-w-[1400px] sm:max-w-[1400px] max-h-[90vh] overflow-y-auto bg-white dark:bg-gray-950"
         style={{ margin: 'auto' }}
@@ -485,261 +558,60 @@ export default function CreateEditRuleModal({
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader>
-              <div className="flex items-center justify-between">
-                <Label className="text-sm font-semibold">Conditions</Label>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={handleAddCondition}
-                  className="flex items-center gap-1"
-                >
-                  <Plus className="h-4 w-4" />
-                  Add Condition
-                </Button>
-              </div>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              {formData.conditions.map((condition, index) => (
-                <div key={index} className="border p-4 rounded-md relative space-y-3">
-                  {formData.conditions.length > 1 && (
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => handleRemoveCondition(index)}
-                      className="absolute top-2 right-2 text-muted-foreground hover:text-destructive"
-                      aria-label="Remove condition"
-                    >
-                      <X className="h-4 w-4" />
-                    </Button>
-                  )}
-                  <div className="flex-1 space-y-4 grid grid-cols-1 gap-4">
-                    {formData.conditions.length >= 1 && (<Label>Condition #{index + 1}</Label>)}
-                    {/* First row: Metric, Operator, Value */}
-                    <div className="grid grid-cols-3 gap-4">
-                      <Select
-                        value={condition.metric}
-                        onValueChange={value => updateCondition(index, "metric", value)}
-                      >
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select metric" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {CreateRuleConst.metrics.map(metric => (
-                            <SelectItem key={metric.value} value={metric.value}>
-                              {metric.label}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+          <RuleConditionsSection
+            appList={appList}
+            formData={formData}
+            handleAddCondition={handleAddCondition}
+            handleRemoveCondition={handleRemoveCondition}
+            updateCondition={updateCondition}
+            validationErrors={validationErrors}
+          />
 
-                      <Select
-                        value={condition.operator}
-                        onValueChange={value => updateCondition(index, "operator", value)}
-                      >
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select operator" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {CreateRuleConst.operators.map(op => (
-                            <SelectItem key={op.value} value={op.value}>
-                              {op.label}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-
-                      <div className="flex items-center gap-2">
-                        <Input
-                          type="number"
-                          value={condition.value}
-                          onChange={e => updateCondition(index, "value", Number(e.target.value))}
-                          placeholder="Value"
-                          className="flex-1"
-                        />
-                      </div>
-                    </div>
-
-                    {/* Second row: Window Days and Aggregation */}
-                    <div className="grid grid-cols-6 gap-4">
-                      <div>
-                        <Select
-                          value={condition.window_days?.toString() || "7"}
-                          onValueChange={value => updateCondition(index, "window_days", Number(value))}
-                        >
-                          <SelectTrigger id={`window-days-${index}`}>
-                            <SelectValue placeholder="Select window days" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {CreateRuleConst.windowDays.map(option => (
-                              <SelectItem key={option.value} value={option.value.toString()}>
-                                {option.label}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </div>
-
-                      <div>
-                        <Select
-                          value={condition.aggregation || "avg"}
-                          onValueChange={value => updateCondition(index, "aggregation", value)}
-                        >
-                          <SelectTrigger id={`aggregation-${index}`}>
-                            <SelectValue placeholder="Select aggregation" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {CreateRuleConst.aggregation.map(option => (
-                              <SelectItem key={option.value} value={option.value}>
-                                {option.label}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </CardContent>
-          </Card>
+          <RuleActionsSection
+            formData={formData}
+            handleAddAction={handleAddAction}
+            handleRemoveAction={handleRemoveAction}
+            updateAction={updateAction}
+            validationErrors={validationErrors}
+          />
 
           <Card>
             <CardHeader>
-              <div className="flex items-center justify-between">
-                <Label className="text-sm font-semibold">Actions</Label>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={handleAddAction}
-                  className="flex items-center gap-1"
-                >
-                  <Plus className="h-4 w-4" />
-                  Add Action
-                </Button>
-              </div>
+              <CardTitle>Global Budget Limits (Optional)</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-4">
-              {formData.actions.map((action, index) => (
-                <div key={index} className="border p-4 rounded-md relative space-y-3">
-                  {formData.actions.length > 1 && (
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => handleRemoveAction(index)}
-                      className="absolute top-2 right-2 text-muted-foreground hover:text-destructive"
-                      aria-label="Remove action"
-                    >
-                      <X className="h-4 w-4" />
-                    </Button>
-                  )}
-
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <div>
-                      <Label htmlFor={`action-type-${index}`}>Action Type</Label>
-                      <Select
-                        value={action.type}
-                        onValueChange={value => updateAction(index, "type", value)}
-                      >
-                        <SelectTrigger id={`action-type-${index}`} className="mt-1">
-                          <SelectValue placeholder="Select type" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {CreateRuleConst.actionType.map(type => (
-                            <SelectItem key={type.value} value={type.value}>
-                              {type.label}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-
-                    <div>
-                      <Label htmlFor={`action-value-${index}`}>
-                        {action.type === "budget_update" ? "Budget Change (%)" : "Status"}
-                      </Label>
-                      {action.type === "budget_update" ? (
-                        <div className="relative mt-1">
-                          <Input
-                            id={`action-value-${index}`}
-                            type="number"
-                            step="1"
-                            value={((action.value ?? 0) as number) * 100}
-                            onChange={e => updateAction(index, "value", Number(e.target.value) / 100)}
-                            placeholder="Enter percentage"
-                            className="pr-8"
-                          />
-                          <span className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500">%</span>
-                        </div>
-                      ) : action.type === "status_budget" ? (
-                        <div className="flex items-center space-x-2 mt-2">
-                          <Checkbox
-                            id={`action-value-toggle-${index}`}
-                            checked={action.value === 1}
-                            onCheckedChange={(checked) =>
-                              updateAction(index, "value", checked ? 1 : 0)
-                            }
-                            className="w-8 h-8"
-                          />
-                          <Label htmlFor={`action-value-toggle-${index}`} className="text-sm">
-                            {action.value === 1 ? "On" : "Off"}
-                          </Label>
-                        </div>
-                      ) : (
-                        <Input
-                          id={`action-value-${index}`}
-                          type="number"
-                          step="any"
-                          value={action.value ?? ''}
-                          onChange={e => updateAction(index, "value", e.target.value)}
-                          placeholder="Enter value (optional)"
-                          className="mt-1"
-                        />
-                      )}
-                    </div>
-
-                    <div>
-                      <Label htmlFor={`action-frequency-${index}`}>Action Frequency (minutes)</Label>
-                      <Input
-                        id={`action-frequency-${index}`}
-                        type="number"
-                        step="1"
-                        min="0"
-                        value={action.action_frequency ?? ''}
-                        onChange={e => updateAction(index, "action_frequency", e.target.value)}
-                        placeholder="Minutes (optional)"
-                        className="mt-1"
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <Label htmlFor={`action-params-${index}`}>Params (JSON format or leave empty)</Label>
-                    <Input
-                      id={`action-params-${index}`}
-                      value={action.params ? JSON.stringify(action.params) : ''}
-                      onChange={e => {
-                        let paramsValue = null;
-                        try {
-                          if (e.target.value.trim()) {
-                            paramsValue = JSON.parse(e.target.value);
-                          }
-                        } catch (err) {
-                          console.warn("Invalid JSON entered for params");
-                          updateAction(index, "params", null);
-                          return;
-                        }
-                        updateAction(index, "params", paramsValue);
-                      }}
-                      placeholder='e.g., {"method": "SET", "cap": 500} or leave empty'
-                      className="mt-1 font-mono text-sm"
-                    />
-                  </div>
-                </div>
-              ))}
+            <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <Label htmlFor="global-budget-cap" className="text-sm font-semibold">Global Budget Cap</Label>
+                <Input
+                  id="global-budget-cap"
+                  type="number"
+                  value={formData.global_total_budget_cap ?? ''}
+                  onChange={e => {
+                    const value = e.target.value === '' ? null : Number(e.target.value);
+                    setFormData(prev => ({ ...prev, global_total_budget_cap: (value === null || isNaN(value)) ? null : value }));
+                  }}
+                  placeholder="e.g., 1000"
+                  className="mt-1"
+                  min="0"
+                />
+                <p className="text-xs text-muted-foreground mt-1">Maximum total budget allowed across all targeted campaigns.</p>
+              </div>
+              <div>
+                <Label htmlFor="global-budget-floor" className="text-sm font-semibold">Global Budget Floor</Label>
+                <Input
+                  id="global-budget-floor"
+                  type="number"
+                  value={formData.global_total_budget_floor ?? ''}
+                  onChange={e => {
+                    const value = e.target.value === '' ? null : Number(e.target.value);
+                    setFormData(prev => ({ ...prev, global_total_budget_floor: (value === null || isNaN(value)) ? null : value }));
+                  }}
+                  placeholder="e.g., 100"
+                  className="mt-1"
+                  min="0"
+                />
+                <p className="text-xs text-muted-foreground mt-1">Minimum total budget required across all targeted campaigns.</p>
+              </div>
             </CardContent>
           </Card>
 
@@ -762,7 +634,7 @@ export default function CreateEditRuleModal({
                   </SelectTrigger>
                   <SelectContent>
                     {CreateRuleConst.executeType.map(type => (
-                      <SelectItem key={type.value} value={type.value}>
+                      <SelectItem key={type.value} value={type.value} disabled={type.value !== 'APPROVAL' && type.value !== 'ALERT_ONLY'}>
                         {type.label}
                       </SelectItem>
                     ))}
@@ -793,84 +665,24 @@ export default function CreateEditRuleModal({
                 )}
               </div>
 
-              <div>
-                <div className="mt-4">
-                  <Label>Optional Schedule Config (day_of_week_str: [hour,...])</Label>
-                  <Select
-                    value={typeScheduleGrid}
-                    onValueChange={(value) => {
-                      setTypeScheduleGrid(value);
-                      if (value === 'DEFAULT') {
-                        setFormData(prev => ({ ...prev, schedule_config: null }));
-                      } else {
-                        const newScheduleConfig: Record<string, number[]> = {};
-                        daysOfWeek.forEach(day => {
-                          newScheduleConfig[day.value] = [];
-                        });
-                        setFormData(prev => ({ ...prev, schedule_config: newScheduleConfig }));
-                      }
-                    }}
-                  >
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select campaign filter mode" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {typeSchedule.map(mode => (
-                        <SelectItem key={mode.value} value={mode.value}>
-                          {mode.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                {typeScheduleGrid === 'CUSTOM' && (
-                  <div className="mt-4">
-                    <Card>
-                      <CardContent className="p-4">
-                        {ScheduleGridMemo}
-
-                        <div className="flex justify-end gap-2 mt-4">
-                          <Button
-                            variant="outline"
-                            onClick={() => {
-                              const newScheduleConfig: Record<string, number[]> = {};
-                              daysOfWeek.forEach(day => {
-                                newScheduleConfig[day.value] = Array.from({ length: 24 }, (_, i) => i);
-                              });
-                              setFormData(prev => ({ ...prev, schedule_config: newScheduleConfig }));
-                            }}
-                          >
-                            Select All
-                          </Button>
-                          <Button
-                            variant="outline"
-                            onClick={() => {
-                              const newScheduleConfig: Record<string, number[]> = {};
-                              daysOfWeek.forEach(day => {
-                                newScheduleConfig[day.value] = [];
-                              });
-                              setFormData(prev => ({ ...prev, schedule_config: newScheduleConfig }));
-                            }}
-                          >
-                            Clear All
-                          </Button>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  </div>
-                )}
-              </div>
+              <ScheduleGridSection
+                formData={formData}
+                typeScheduleGrid={typeScheduleGrid}
+                setTypeScheduleGrid={setTypeScheduleGrid}
+                handleCheckedChange={handleCheckedChange}
+                setFormData={setFormData}
+                validationErrors={validationErrors}
+              />
 
               <div>
                 <div className="mt-4">
                   <Label>Target campaign selection mode</Label>
                   <Select
                     disabled={true}
-                    value={formData.campaign_filter_mode}
+                    value={formData.filter_mode}
                     onValueChange={value => setFormData(prev => ({
                       ...prev,
-                      campaign_filter_mode: value
+                      filter_mode: value
                     }))}
                   >
                     <SelectTrigger>
@@ -886,7 +698,7 @@ export default function CreateEditRuleModal({
                   </Select>
                 </div>
               </div>
-              {formData.campaign_filter_mode === 'FILTER' && (
+              {formData.filter_mode === 'FILTER' && (
                 <div className="mt-4">
                   <Label>Filters used when mode is FILTER</Label>
                   <Card>
@@ -895,11 +707,11 @@ export default function CreateEditRuleModal({
                         <div>
                           <Label>Name contains</Label>
                           <Input
-                            value={formData.campaign_filter_config?.name_contains?.join(', ') || ''}
+                            value={formData.filter_config?.name_contains?.join(', ') || ''}
                             onChange={e => setFormData(prev => ({
                               ...prev,
-                              campaign_filter_config: {
-                                ...(prev.campaign_filter_config || defaultCampaignFilterConfig),
+                              filter_config: {
+                                ...(prev.filter_config || defaultCampaignFilterConfig),
                                 name_contains: e.target.value.split(',').map(s => s.trim()),
                               }
                             }))}
@@ -910,11 +722,11 @@ export default function CreateEditRuleModal({
                         <div>
                           <Label>Platform in</Label>
                           <Select
-                            value={formData.campaign_filter_config?.platform_in?.join(', ') || ''}
+                            value={formData.filter_config?.platform_in?.join(', ') || ''}
                             onValueChange={value => setFormData(prev => ({
                               ...prev,
-                              campaign_filter_config: {
-                                ...(prev.campaign_filter_config || defaultCampaignFilterConfig),
+                              filter_config: {
+                                ...(prev.filter_config || defaultCampaignFilterConfig),
                                 platform_in: value.split(',').map(s => s.trim())
                               }
                             }))}
@@ -934,11 +746,11 @@ export default function CreateEditRuleModal({
                         <div>
                           <Label>Status in</Label>
                           <Select
-                            value={formData.campaign_filter_config?.status_in?.join(', ') || ''}
+                            value={formData.filter_config?.status_in?.join(', ') || ''}
                             onValueChange={value => setFormData(prev => ({
                               ...prev,
-                              campaign_filter_config: {
-                                ...(prev.campaign_filter_config || defaultCampaignFilterConfig),
+                              filter_config: {
+                                ...(prev.filter_config || defaultCampaignFilterConfig),
                                 status_in: value.split(',').map(s => s.trim())
                               }
                             }))}
@@ -956,11 +768,11 @@ export default function CreateEditRuleModal({
                           <Label>Budget min</Label>
                           <Input
                             type="number"
-                            value={formData.campaign_filter_config?.budget_min || ''}
+                            value={formData.filter_config?.budget_min || ''}
                             onChange={e => setFormData(prev => ({
                               ...prev,
-                              campaign_filter_config: {
-                                ...(prev.campaign_filter_config || defaultCampaignFilterConfig),
+                              filter_config: {
+                                ...(prev.filter_config || defaultCampaignFilterConfig),
                                 budget_min: Number(e.target.value)
                               }
                             }))}
@@ -972,11 +784,11 @@ export default function CreateEditRuleModal({
                           <Label>Budget max</Label>
                           <Input
                             type="number"
-                            value={formData.campaign_filter_config?.budget_max || ''}
+                            value={formData.filter_config?.budget_max || ''}
                             onChange={e => setFormData(prev => ({
                               ...prev,
-                              campaign_filter_config: {
-                                ...(prev.campaign_filter_config || defaultCampaignFilterConfig),
+                              filter_config: {
+                                ...(prev.filter_config || defaultCampaignFilterConfig),
                                 budget_max: Number(e.target.value)
                               }
                             }))}
@@ -1014,7 +826,7 @@ export default function CreateEditRuleModal({
         )}
 
         <div className="flex justify-end gap-2 mt-8 pt-4 border-t">
-          <Button variant="outline" onClick={onClose}>Cancel</Button>
+          <Button variant="outline" onClick={handleClose}>Cancel</Button>
           <Button
             onClick={handleSubmit}
             className="bg-blue-600 hover:bg-blue-700 text-white"

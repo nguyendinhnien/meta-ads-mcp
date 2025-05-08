@@ -1,3 +1,15 @@
+export type DataConfigCreator = {
+  temporaryName: string;
+  storeAppInfo: any;
+  pageInfo: any;
+  countries: CountryConfig[];
+  game: GameConfig;
+  budgets: number[];
+  campaigns: any[];
+  adsetConfig: any;
+  adGroupConfig: any;
+  restructureMode: string;
+};
 export type UserConfig = {
   userCode: string;
   firstName: string;
@@ -12,8 +24,13 @@ export type UserConfig = {
     admin: number;
   };
   manageAdAccounts: Array<{ name: string; id: string }>;
+  workspaces: Array<{ workspaceCode: string; role: string }>;
 };
 
+export type LimitConfig = {
+  code: string;
+  maxValue: string;
+};
 export type TaskConfig = {
   title: string;
   displayName: string;
@@ -26,6 +43,7 @@ export type CampaignConfig = {
   campaignCode: string;
   campaignPlatformId: string;
   campaignName: string;
+  campaignNameObj: NameCampaignConfig;
   delivery: string; // unknown
   bidStrategy: string; // unknown
   dailyBudget: number;
@@ -81,6 +99,15 @@ export type PageConfig = {
   url: string;
   logoUrl: string;
 };
+export type ActivityConfig = {
+  platform: string;
+  actCode: string;
+  workspaceCode: string;
+  appId: string;
+  actionCode: string;
+  createdTime: string;
+  user: UserConfig;
+};
 export type TagConfig = {
   tag: string;
   totalAssets: number;
@@ -96,6 +123,26 @@ export type GameConfig = {
   appName: string;
 };
 
+export type QueueGroupConfig = {
+  idQueueGroup: number;
+  groupCode: string;
+  typeQueue: string;
+  adAccountId: string;
+  createdTime: string;
+  updatedTime: string;
+  totalQueue: number;
+  totalCampaign: number;
+  totalBudget: number;
+  totalAdset: number;
+  totalAd: number;
+  status: string;
+  statusApprovalWorkflow: string;
+  workflowUpdatedAt: string;
+  rejectedReason: string;
+  creatorUser: UserConfig;
+  workflowUser: UserConfig;
+  queues: QueueConfig[];
+};
 export type QueueConfig = {
   idQueue: number;
   groupCode: string;
@@ -111,6 +158,9 @@ export type QueueConfig = {
   fbCampaignId: string;
   fbAdsetId: string;
   fbAdId: string;
+  originalAdAccountId: string;
+  originCampaignId: string;
+  originAdsetId: string;
 };
 
 export type FileAssetConfig = {

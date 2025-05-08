@@ -11,95 +11,7 @@ import { NavMain } from "@/components/nav-main";
 import { NavUser } from "@/components/nav-user";
 
 const data = {
-  user: {
-    name: "quangdn3",
-    email: "m@example.com",
-    avatar: "/assets/images/quangdn3.jpg",
-  },
-  workspaces: [
-    {
-      workspace_code: "workspace_xd6ydywv6xk6wgyth9r5wson7",
-      name: "Business Development",
-      logo: GalleryVerticalEnd,
-    },
-  ],
-  navMain: [
-    /* {
-      title: "Tags",
-      url: "#",
-      icon: TagsIcon,
-      isDisabled: true,
-      items:[]
-    }, */
-    /* {
-      title: "Facebook Ad",
-      url: "/fb/campaigns",
-      icon: SquareTerminal,
-      isActive: true,
 
-      items: [
-        {
-          title: "Campaigns",
-          url: "/fb/campaigns",
-        },
-        {
-          title: "Queue",
-          url: "/fb/queue",
-          isDisabled: false,
-        },
-        {
-          title: "Configurations",
-          url: "#",
-          isDisabled: true,
-        },
-      ],
-    }, */
-    /* {
-      title: "Google Ad",
-      url: "#",
-      icon: Bot,
-      isDisabled: true,
-
-      items: [
-        {
-          title: "Campaigns",
-          url: "#",
-        },
-        {
-          title: "Queue",
-          url: "#",
-        },
-        {
-          title: "Configurations",
-          url: "#",
-        },
-      ],
-    }, */
-    /* {
-      title: "Settings",
-      url: "#",
-      icon: Settings2,
-      isDisabled: true,
-      items: [
-        {
-          title: "General",
-          url: "#",
-        },
-        {
-          title: "Team",
-          url: "#",
-        },
-        {
-          title: "Billing",
-          url: "#",
-        },
-        {
-          title: "Limits",
-          url: "#",
-        },
-      ],
-    }, */
-  ],
   navSecondary: [
     {
       title: "Support",
@@ -114,20 +26,14 @@ const data = {
       isDisabled: true,
     },
   ],
-  projects: [
-    {
-      name: "FB - Truco",
-      url: "#",
-      icon: Frame,
-      isDisabled: true,
-    },
-    {
-      name: "GG - Tongits",
-      url: "#",
-      icon: Frame,
-      isDisabled: true,
-    },
-  ],
+  // projects: [
+  //   {
+  //     name: "FB - Truco",
+  //     url: "#",
+  //     icon: Frame,
+  //     isDisabled: true,
+  //   },
+  // ],
 };
 
 const AppSidebar = ({ ...props }: React.ComponentProps<typeof Sidebar>) => {
