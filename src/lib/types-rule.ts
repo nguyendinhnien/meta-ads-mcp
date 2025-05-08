@@ -161,6 +161,7 @@ export interface AdSet extends Target {
 }
 
 export interface Campaign extends Target {
+  campaign_name: string;
   product_name: string;
   product_code: string;
   plan_code: string;

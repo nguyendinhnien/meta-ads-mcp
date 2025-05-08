@@ -6,7 +6,7 @@ import { SkeletonLoading } from "./SkeletonLoading";
 // import { BoardCampaigns } from "./board";
 
 import { useSearchParams } from "next/navigation";
-import { ListPages } from "./list";
+import { ListActivities } from "./list";
 import { Header } from "./header";
 
 export const ActivitiesSection = () => {
@@ -77,7 +77,7 @@ function MainComponent() {
         <>
           <Header triggerRefresh={triggerRefresh} />
 
-          <ListPages rand={rand} triggerRefresh={triggerRefresh} />
+          <ListActivities rand={rand} triggerRefresh={triggerRefresh} />
         </>
       )}
     </>

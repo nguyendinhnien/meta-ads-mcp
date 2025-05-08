@@ -123,14 +123,12 @@ export default function FakeMetricsSection() {
 
     // Helper function to get the display name based on item type
     const getDisplayName = (item: Campaign | AdSet): string => {
-        return isCampaign(item) ? item.note : item.name;
+        return isCampaign(item) ? item.campaign_name : item.name;
     };
 
     // Helper function to get the status based on item type
     const getStatus = (item: Campaign | AdSet): string => {
-        return isCampaign(item)
-            ? (item.is_active ? 'Active' : 'Inactive')
-            : item.effective_status;
+        return item.status;
     };
 
     const renderPagination = () => {
