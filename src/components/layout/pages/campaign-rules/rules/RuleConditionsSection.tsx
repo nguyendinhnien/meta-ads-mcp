@@ -266,16 +266,25 @@ export default function RuleConditionsSection({
                         <SelectValue placeholder="Select operator" />
                       </SelectTrigger>
                       <SelectContent>
-                        {CreateRuleConst.operators.map((group, groupIndex) => (
-                          <SelectGroup key={groupIndex}>
-                            <SelectLabel>{group.label}</SelectLabel>
-                            {group.options.map(op => (
-                              <SelectItem key={op.value} value={op.value} disabled={op.disabled}>
-                                {op.label}
-                              </SelectItem>
-                            ))}
-                          </SelectGroup>
-                        ))}
+                        {CreateRuleConst.operators.map((group, groupIndex) => {
+                          // Only enable Basic Comparison group for product metrics
+                          const isBasicComparison = group.label === "Basic Comparison";
+                          const shouldShowGroup = isProductMetric(condition.metric) ? isBasicComparison : true;
+                          return (
+                            <SelectGroup key={groupIndex}>
+                              <SelectLabel>{group.label}</SelectLabel>
+                              {group.options.map(op => (
+                                <SelectItem
+                                  key={op.value}
+                                  value={op.value}
+                                  disabled={!shouldShowGroup || op.disabled}
+                                >
+                                  {op.label}
+                                </SelectItem>
+                              ))}
+                            </SelectGroup>
+                          );
+                        })}
                       </SelectContent>
                     </Select>
                   </div>
@@ -320,7 +329,12 @@ export default function RuleConditionsSection({
                       </SelectTrigger>
                       <SelectContent>
                         {CreateRuleConst.aggregation.map(option => (
-                          <SelectItem key={option.value} value={option.value}>
+                          <SelectItem
+                            key={option.value}
+                            value={option.value}
+                            //tam thoi hard ko select sum. cho backend update sau
+                            disabled={isProductMetric(condition.metric) && option.value !== "avg"}
+                          >
                             {option.label}
                           </SelectItem>
                         ))}
