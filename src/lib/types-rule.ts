@@ -234,9 +234,9 @@ export interface TargetHasActionPendingData {
 export interface TargetPending {
   target_id: string;
   target_name: string;
-  status: string;
-  date: string;
   target_type: string;
+  date: string;
+  rules: RulePending[]
 }
 
 export interface RuleHasActionPendingData {
