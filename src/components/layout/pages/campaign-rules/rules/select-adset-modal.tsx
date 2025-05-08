@@ -24,6 +24,7 @@ import {
     PaginationPrevious,
 } from "@/components/ui/pagination";
 import { AdSet, PaginatedResponse, RuleTarget } from "@/lib/types-rule";
+import { CreateRuleConst } from "@/constants/rules-constants";
 
 interface SelectAdsetModalProps {
     isOpen: boolean;
@@ -67,14 +68,16 @@ export default function SelectAdsetModal({
 
     const initialFilters = {
         search_name: "",
-        platform: "",
-        status: null as boolean | null,
+        campaign_id: "",
+        platform: null as string | null,
+        status: null as string | null,
     };
 
     const [filters, setFilters] = useState<{
         search_name: string;
-        platform: string;
-        status: boolean | null;
+        campaign_id: string,
+        platform: string | null;
+        status: string | null;
     }>(initialFilters);
 
     const fetchAdsets = useCallback(async () => {
@@ -215,52 +218,44 @@ export default function SelectAdsetModal({
                     <div className="flex flex-1 overflow-hidden">
                         <div className="w-[300px] border-r px-8 py-6 space-y-6 overflow-y-auto bg-card">
                             <div className="space-y-2">
-                                <div className="flex items-center gap-2">
-                                    <div className="space-y-2 flex-1">
-                                        <label className="text-sm font-medium">Search</label>
-                                        <Input
-                                            placeholder="Search adsets..."
-                                            value={filters.search_name}
-                                            onChange={(e) => setFilters(prev => ({ ...prev, search_name: e.target.value }))}
-                                        />
-                                    </div>
-                                </div>
+                                <label className="text-sm font-medium">Search</label>
+                                <Input
+                                    placeholder="Search adsets..."
+                                    value={filters.search_name}
+                                    onChange={(e) => setFilters(prev => ({ ...prev, search_name: e.target.value }))}
+                                />
                             </div>
 
                             <div className="space-y-2">
+                                <label className="text-sm font-medium">Campaign ID</label>
+                                <Input
+                                    placeholder="Campaign ID..."
+                                    value={filters.campaign_id}
+                                    onChange={(e) => setFilters(prev => ({ ...prev, campaign_id: e.target.value }))}
+                                />
+                            </div>
+
+
+                            <div className="space-y-2">
                                 <label className="text-sm font-medium">Platform</label>
-                                <Combobox
-                                    value={filters.platform}
-                                    onChange={(value) => setFilters(prev => ({ ...prev, platform: value ? value : "" }))}
+                                <Select
+                                    value={filters.platform === null ? "*" : filters.platform}
+                                    onValueChange={(value) => setFilters(prev => ({ ...prev, platform: value === "*" ? null : value }))}
                                 >
-                                    <div className="relative">
-                                        <ComboboxInput
-                                            as={Input}
-                                            className="w-full"
-                                            placeholder="Select or type a platform"
-                                            value={filters.platform}
-                                            onChange={(e) => {
-                                                // Allow custom input
-                                                const value = e.target.value;
-                                                setFilters(prev => ({ ...prev, platform: value }));
-                                            }}
-                                        />
-                                        <ComboboxButton className="absolute inset-0 w-full h-full" />
-                                        {SelectCampaignConst.platforms.length > 0 && (
-                                            <ComboboxOptions className="absolute w-full bg-white border rounded-md mt-1 shadow-md z-10">
-                                                {SelectCampaignConst.platforms.map((platform) => (
-                                                    <ComboboxOption
-                                                        key={platform}
-                                                        value={platform}
-                                                        className="px-4 py-2 cursor-pointer hover:bg-gray-100"
-                                                    >
-                                                        {platform}
-                                                    </ComboboxOption>
-                                                ))}
-                                            </ComboboxOptions>
-                                        )}
-                                    </div>
-                                </Combobox>
+                                    <SelectTrigger>
+                                        <SelectValue placeholder="Platform" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {CreateRuleConst.platformsDevice.map((platform) => (
+                                            <SelectItem
+                                                key={platform.value}
+                                                value={platform.value}
+                                            >
+                                                {platform.label}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
                             </div>
 
                             <div className="space-y-4">
@@ -268,15 +263,20 @@ export default function SelectAdsetModal({
                                 <div className="flex items-center space-x-2">
                                     <Select
                                         value={filters.status === null ? "*" : filters.status.toString()}
-                                        onValueChange={(value) => setFilters(prev => ({ ...prev, status: value === "*" ? null : value === "true" }))}
+                                        onValueChange={(value) => setFilters(prev => ({ ...prev, status: value === "*" ? null : value }))}
                                     >
-                                        <SelectTrigger className="w-[180px]">
+                                        <SelectTrigger>
                                             <SelectValue placeholder="Status" />
                                         </SelectTrigger>
                                         <SelectContent>
-                                            <SelectItem value="*">All</SelectItem>
-                                            <SelectItem value="true">True</SelectItem>
-                                            <SelectItem value="false">False</SelectItem>
+                                            {SelectCampaignConst.statusAds.map((status) => (
+                                                <SelectItem
+                                                    key={status.value}
+                                                    value={status.value}
+                                                >
+                                                    {status.label}
+                                                </SelectItem>
+                                            ))}
                                         </SelectContent>
                                     </Select>
                                 </div>

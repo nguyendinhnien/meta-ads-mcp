@@ -6,7 +6,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { Combobox, ComboboxOptions, ComboboxInput, ComboboxOption, ComboboxButton } from "@headlessui/react";
 import { useApiRule } from "@/lib/hooks/use-api-rule";
-import { SelectCampaignConst } from "@/constants/rules-constants";
+import { CreateRuleConst, SelectCampaignConst } from "@/constants/rules-constants";
 import {
   Table,
   TableBody,
@@ -67,7 +67,7 @@ export default function SelectCampaignModal({
 
   const initialFilters = {
     search_name: "",
-    platform: "",
+    platform: null as string | null,
     country: "",
     is_active: null as boolean | null,
     has_cbo: null as boolean | null,
@@ -75,7 +75,7 @@ export default function SelectCampaignModal({
 
   const [filters, setFilters] = useState<{
     search_name: string;
-    platform: string;
+    platform: string | null;
     country: string;
     is_active: boolean | null;
     has_cbo: boolean | null;
@@ -233,38 +233,24 @@ export default function SelectCampaignModal({
 
               <div className="space-y-2">
                 <label className="text-sm font-medium">Platform</label>
-                <Combobox
-                  value={filters.platform}
-                  onChange={(value) => setFilters(prev => ({ ...prev, platform: value ? value : "" }))}
+                <Select
+                  value={filters.platform === null ? "*" : filters.platform}
+                  onValueChange={(value) => setFilters(prev => ({ ...prev, platform: value === "*" ? null : value }))}
                 >
-                  <div className="relative">
-                    <ComboboxInput
-                      as={Input}
-                      className="w-full"
-                      placeholder="Select or type a platform"
-                      value={filters.platform}
-                      onChange={(e) => {
-                        // Allow custom input
-                        const value = e.target.value;
-                        setFilters(prev => ({ ...prev, platform: value }));
-                      }}
-                    />
-                    <ComboboxButton className="absolute inset-0 w-full h-full" />
-                    {SelectCampaignConst.platforms.length > 0 && (
-                      <ComboboxOptions className="absolute w-full bg-white border rounded-md mt-1 shadow-md z-10">
-                        {SelectCampaignConst.platforms.map((platform) => (
-                          <ComboboxOption
-                            key={platform}
-                            value={platform}
-                            className="px-4 py-2 cursor-pointer hover:bg-gray-100"
-                          >
-                            {platform}
-                          </ComboboxOption>
-                        ))}
-                      </ComboboxOptions>
-                    )}
-                  </div>
-                </Combobox>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Platform" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {CreateRuleConst.platformsDevice.map((platform) => (
+                      <SelectItem
+                        key={platform.value}
+                        value={platform.value}
+                      >
+                        {platform.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
 
               {/* <div className="space-y-2">
@@ -346,7 +332,7 @@ export default function SelectCampaignModal({
                     value={filters.is_active === null ? "*" : filters.is_active.toString()}
                     onValueChange={(value) => setFilters(prev => ({ ...prev, is_active: value === "*" ? null : value === "true" }))}
                   >
-                    <SelectTrigger className="w-[180px]">
+                    <SelectTrigger>
                       <SelectValue placeholder="Is Active" />
                     </SelectTrigger>
                     <SelectContent>
@@ -362,7 +348,7 @@ export default function SelectCampaignModal({
                     value={filters.has_cbo === null ? "*" : filters.has_cbo.toString()}
                     onValueChange={(value) => setFilters(prev => ({ ...prev, has_cbo: value === "*" ? null : value === "true" }))}
                   >
-                    <SelectTrigger className="w-[180px]">
+                    <SelectTrigger >
                       <SelectValue placeholder="Has Campaign Budget" />
                     </SelectTrigger>
                     <SelectContent>
