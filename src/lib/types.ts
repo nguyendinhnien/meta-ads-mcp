@@ -105,6 +105,7 @@ export type ActivityConfig = {
   workspaceCode: string;
   appId: string;
   actionCode: string;
+  createdTime: string;
   user: UserConfig;
 };
 export type TagConfig = {

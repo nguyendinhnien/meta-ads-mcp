@@ -108,7 +108,8 @@ export const formatActivity = (data: any) => {
     actCode: data.act_code,
     workspaceCode: data.workspace_code,
     appId: data.app_id,
-    actionCode: data.actionCode,
+    actionCode: data.action_code,
+    createdTime: data.created_time,
     user: formatUser(data.user),
   };
 

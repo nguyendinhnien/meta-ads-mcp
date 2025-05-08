@@ -5,6 +5,7 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { useApiRule } from "@/lib/hooks/use-api-rule";
 import { toast } from "sonner";
+import { useState } from "react";
 
 interface GameMetricsFormProps {
     value: GameMetrics;
@@ -14,14 +15,25 @@ interface GameMetricsFormProps {
 
 export const GameMetricsForm = ({ value, onChange, onClose }: GameMetricsFormProps) => {
     const { fakeGameMetrics } = useApiRule();
+    const [isSaving, setIsSaving] = useState(false);
 
-    const formatNumber = (num: number | null): string => {
-        if (num === null) return "Null";
-        if (num === 0) return "0";
-        if (num < 0.01) return num.toExponential(2);
-        return num.toLocaleString('en-US', {
-            minimumFractionDigits: 2,
-            maximumFractionDigits: 2
+    const handleChangeNumber = (field: keyof GameMetrics, newValue: string) => {
+        // Allow empty string, numbers, single decimal point, and minus sign at start
+        if (newValue === '' || newValue === '-' || newValue === '.') {
+            onChange({
+                ...value,
+                [field]: newValue
+            });
+            return;
+        }
+
+        // Check if the input is a valid number format
+        const isValidNumber = /^-?\d*\.?\d*$/.test(newValue);
+        if (!isValidNumber) return;
+
+        onChange({
+            ...value,
+            [field]: newValue
         });
     };
 
@@ -37,17 +49,16 @@ export const GameMetricsForm = ({ value, onChange, onClose }: GameMetricsFormPro
                 });
             }
         } else {
-            // Remove any non-numeric characters except decimal point
-            const cleanValue = newValue.replace(/[^0-9.-]/g, '');
-            const numericValue = cleanValue === '' ? 0 : parseFloat(cleanValue) || 0;
             onChange({
                 ...value,
-                [field]: numericValue
+                [field]: newValue
             });
         }
     };
 
     const handleSave = async () => {
+        if (isSaving) return; // Prevent multiple saves
+        setIsSaving(true);
         let isReload = false;
         try {
             await fakeGameMetrics(value);
@@ -57,6 +68,7 @@ export const GameMetricsForm = ({ value, onChange, onClose }: GameMetricsFormPro
             console.error('Failed to save game metrics:', error);
             toast.error("Failed to save game metrics");
         } finally {
+            setIsSaving(false);
             onClose(isReload);
         }
     };
@@ -121,9 +133,8 @@ export const GameMetricsForm = ({ value, onChange, onClose }: GameMetricsFormPro
                             <Input
                                 id={`rev${days}`}
                                 type="text"
-                                inputMode="decimal"
-                                value={formatNumber(Number(value[`Rev${days}` as keyof GameMetrics] || 0))}
-                                onChange={(e) => handleChange(`Rev${days}` as keyof GameMetrics, e.target.value)}
+                                value={value[`Rev${days}` as keyof GameMetrics]?.toString() || ''}
+                                onChange={(e) => handleChangeNumber(`Rev${days}` as keyof GameMetrics, e.target.value)}
                                 className="w-full text-right"
                             />
                         </div>
@@ -139,9 +150,8 @@ export const GameMetricsForm = ({ value, onChange, onClose }: GameMetricsFormPro
                             <Input
                                 id={`roas${days}`}
                                 type="text"
-                                inputMode="decimal"
-                                value={formatNumber(Number(value[`ROAS${days}` as keyof GameMetrics] || 0))}
-                                onChange={(e) => handleChange(`ROAS${days}` as keyof GameMetrics, e.target.value)}
+                                value={value[`ROAS${days}` as keyof GameMetrics]?.toString() || ''}
+                                onChange={(e) => handleChangeNumber(`ROAS${days}` as keyof GameMetrics, e.target.value)}
                                 className="w-full text-right"
                             />
                         </div>
@@ -157,9 +167,8 @@ export const GameMetricsForm = ({ value, onChange, onClose }: GameMetricsFormPro
                             <Input
                                 id={`cv${days}`}
                                 type="text"
-                                inputMode="decimal"
-                                value={formatNumber(Number(value[`CV${days}` as keyof GameMetrics] || 0))}
-                                onChange={(e) => handleChange(`CV${days}` as keyof GameMetrics, e.target.value)}
+                                value={value[`CV${days}` as keyof GameMetrics]?.toString() || ''}
+                                onChange={(e) => handleChangeNumber(`CV${days}` as keyof GameMetrics, e.target.value)}
                                 className="w-full text-right"
                             />
                         </div>
@@ -175,9 +184,8 @@ export const GameMetricsForm = ({ value, onChange, onClose }: GameMetricsFormPro
                             <Input
                                 id={`rr${days}`}
                                 type="text"
-                                inputMode="decimal"
-                                value={formatNumber(Number(value[`RR${days}` as keyof GameMetrics] || 0))}
-                                onChange={(e) => handleChange(`RR${days}` as keyof GameMetrics, e.target.value)}
+                                value={value[`RR${days}` as keyof GameMetrics]?.toString() || ''}
+                                onChange={(e) => handleChangeNumber(`RR${days}` as keyof GameMetrics, e.target.value)}
                                 className="w-full text-right"
                             />
                         </div>
@@ -185,8 +193,19 @@ export const GameMetricsForm = ({ value, onChange, onClose }: GameMetricsFormPro
                 </div>
             </div>
             <div className="flex justify-between items-center">
-                <Button onClick={handleSave}>
-                    Save Changes
+                <Button
+                    onClick={handleSave}
+                    disabled={isSaving}
+                    className="min-w-[120px]"
+                >
+                    {isSaving ? (
+                        <div className="flex items-center gap-2">
+                            <div className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                            <span>Saving...</span>
+                        </div>
+                    ) : (
+                        "Save Changes"
+                    )}
                 </Button>
             </div>
         </div>
