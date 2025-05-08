@@ -11,7 +11,7 @@ variables:
 
 stages:
   - build
-  - deploy
+  # - deploy
 
 build:
   stage: build
@@ -31,6 +31,9 @@ build:
       --dockerfile "${CI_PROJECT_DIR}/Dockerfile"
       --destination "${CI_REGISTRY_IMAGE}:${BRANCH}-${CI_COMMIT_SHORT_SHA}"
       --destination "${CI_REGISTRY_IMAGE}:${BRANCH}"
+      --cache=true
+      --cache-copy-layers=false
+      --cache-run-layers=true
   rules:
     - exists:
       - Dockerfile
@@ -38,23 +41,51 @@ build:
   tags:
     - the-creator
 
-deploy:
-  stage: deploy
+build2:
+  stage: build
   image:
-    name: alpine/git:latest
+    name: gcr.io/kaniko-project/executor:debug
+    entrypoint: [""]
+  cache:
+    key: $CI_COMMIT_REF_SLUG
+    paths:
+      - ${BRANCH}
   before_script:
-    - git config --global user.email "sangvhh@vng.com.vn"
-    - git config --global user.name "sangvhh"
-  script:
-    - git clone ${CI_ARGOCD_REPO_URL} deploy
-    - cd deploy
     - >-
-      sed -i "s|image:.*|image: ${CI_REGISTRY_IMAGE}:${BRANCH}-${CI_COMMIT_SHORT_SHA}|" the-creator.yaml
-    - git add the-creator.yaml
-    - git commit -m "Update deployment image to version ${CI_COMMIT_SHORT_SHA}"
-    - git push --force ${CI_ARGOCD_REPO_URL} HEAD:main
-  needs:
-    - job: build
+      echo {\"auths\":{\"${CI_REGISTRY}\":{\"auth\":\"$(printf "%s:%s" "${CI_REGISTRY_USER2}" "${CI_REGISTRY_PASSWORD2}" | base64 | tr -d '\n')\"}}} > /kaniko/.docker/config.json
+  script:
+    - /kaniko/executor
+      --context "${CI_PROJECT_DIR}"
+      --dockerfile "${CI_PROJECT_DIR}/Dockerfile"
+      --destination "zcr.zingplay.com/ua-booster/the-creator:${CI_COMMIT_TAG:-${CI_COMMIT_SHORT_SHA}}"
+      --destination "zcr.zingplay.com/ua-booster/the-creator:latest"
+      --cache=true
+      --cache-copy-layers=false
+      --cache-run-layers=true
+  rules:
+    - exists:
+      - Dockerfile
+  needs: []
   tags:
     - the-creator
+
+# deploy:
+#   stage: deploy
+#   image:
+#     name: alpine/git:latest
+#   before_script:
+#     - git config --global user.email "sangvhh@vng.com.vn"
+#     - git config --global user.name "sangvhh"
+#   script:
+#     - git clone ${CI_ARGOCD_REPO_URL} deploy
+#     - cd deploy
+#     - >-
+#       sed -i "s|image:.*|image: ${CI_REGISTRY_IMAGE}:${BRANCH}-${CI_COMMIT_SHORT_SHA}|" the-creator.yaml
+#     - git add the-creator.yaml
+#     - git commit -m "Update deployment image to version ${CI_COMMIT_SHORT_SHA}"
+#     - git push --force ${CI_ARGOCD_REPO_URL} HEAD:main
+#   needs:
+#     - job: build
+#   tags:
+#     - the-creator
 
