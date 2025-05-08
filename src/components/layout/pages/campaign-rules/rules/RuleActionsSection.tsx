@@ -20,7 +20,7 @@ interface RuleActionsSectionProps {
 }
 
 const advancedParamKeys: string[] = [
-  'cap', 'max_change_percent', 'max_change_value', 'floor', 'min_change_percent', 'min_change_value'
+  'cap', 'floor', 'limit_change_percentage', 'limit_change_value'
 ];
 
 export default function RuleActionsSection({
@@ -173,7 +173,7 @@ export default function RuleActionsSection({
 
                 {showAdvancedParams(action.type) && (
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-4 border-t mt-4">
-                    {isIncrease && (
+                    {(
                       <>
                         <div>
                           <Label htmlFor={`action-params-cap-${index}`}>Cap (Max Budget)</Label>
@@ -187,61 +187,24 @@ export default function RuleActionsSection({
                           />
                         </div>
                         <div>
-                          <Label htmlFor={`action-params-max-change-percent-${index}`}>Max Change (%)</Label>
+                          <Label htmlFor={`action-params-limit-change-percent-${index}`}>Limit Change - Max allowed change %</Label>
                           <Input
-                            id={`action-params-max-change-percent-${index}`}
+                            id={`action-params-limit-change-percent-${index}`}
                             type="number"
-                            value={getParamValue(action, 'max_change_percent')}
-                            onChange={e => updateAction(index, 'param', e.target.value, 'max_change_percent')}
-                            placeholder="Optional max change %"
+                            value={getParamValue(action, 'limit_change_percentage')}
+                            onChange={e => updateAction(index, 'param', e.target.value, 'limit_change_percentage')}
+                            placeholder="Optional limit change %"
                             className="mt-1"
                           />
                         </div>
                         <div>
-                          <Label htmlFor={`action-params-max-change-value-${index}`}>Max Change (Value)</Label>
+                          <Label htmlFor={`action-params-limit-change-value-${index}`}>Limit Change - Max allowed change value</Label>
                           <Input
-                            id={`action-params-max-change-value-${index}`}
+                            id={`action-params-limit-change-value-${index}`}
                             type="number"
-                            value={getParamValue(action, 'max_change_value')}
-                            onChange={e => updateAction(index, 'param', e.target.value, 'max_change_value')}
-                            placeholder="Optional max change value"
-                            className="mt-1"
-                          />
-                        </div>
-                      </>
-                    )}
-                    {isDecrease && (
-                      <>
-                        <div>
-                          <Label htmlFor={`action-params-floor-${index}`}>Floor (Min Budget)</Label>
-                          <Input
-                            id={`action-params-floor-${index}`}
-                            type="number"
-                            value={getParamValue(action, 'floor')}
-                            onChange={e => updateAction(index, 'param', e.target.value, 'floor')}
-                            placeholder="Optional min budget"
-                            className="mt-1"
-                          />
-                        </div>
-                        <div>
-                          <Label htmlFor={`action-params-min-change-percent-${index}`}>Min Change (%)</Label>
-                          <Input
-                            id={`action-params-min-change-percent-${index}`}
-                            type="number"
-                            value={getParamValue(action, 'min_change_percent')}
-                            onChange={e => updateAction(index, 'param', e.target.value, 'min_change_percent')}
-                            placeholder="Optional min change %"
-                            className="mt-1"
-                          />
-                        </div>
-                        <div>
-                          <Label htmlFor={`action-params-min-change-value-${index}`}>Min Change (Value)</Label>
-                          <Input
-                            id={`action-params-min-change-value-${index}`}
-                            type="number"
-                            value={getParamValue(action, 'min_change_value')}
-                            onChange={e => updateAction(index, 'param', e.target.value, 'min_change_value')}
-                            placeholder="Optional min change value"
+                            value={getParamValue(action, 'limit_change_value')}
+                            onChange={e => updateAction(index, 'param', e.target.value, 'limit_change_value')}
+                            placeholder="Optional limit change value"
                             className="mt-1"
                           />
                         </div>

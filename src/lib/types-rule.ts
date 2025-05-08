@@ -234,9 +234,9 @@ export interface TargetHasActionPendingData {
 export interface TargetPending {
   target_id: string;
   target_name: string;
-  status: string;
-  date: string;
   target_type: string;
+  date: string;
+  rules: RulePending[]
 }
 
 export interface RuleHasActionPendingData {
@@ -477,14 +477,14 @@ export interface IncreaseBudgetParams {
   value: number | string | null;
   method: "percentage" | "value";
   cap?: number | string; // Use string temporarily if input type="number" causes issues with empty state
-  max_change_percent?: number | string;
-  max_change_value?: number | string;
+  limit_change_percent?: number | string;
+  limit_change_value?: number | string;
 }
 
 export interface DecreaseBudgetParams {
   value: number | string | null;
   method: "percentage" | "value";
   floor?: number | string; // Use string temporarily if input type="number" causes issues with empty state
-  min_change_percent?: number | string;
-  min_change_value?: number | string;
+  limit_change_percent?: number | string;
+  limit_change_value?: number | string;
 }

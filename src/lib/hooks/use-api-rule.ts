@@ -184,6 +184,12 @@ export const useApiRule = () => {
 
   const getTargetHasActionPending = async (params: {
     target_type: string;
+    requested_after?: string;
+    requested_before?: string;
+    app_code?: string;
+    platform?: string;
+    country_code?: string;
+    name_contains?: string;
     page?: number;
     size?: number;
   }): Promise<PaginatedResponse<TargetHasActionPendingData>> => {
