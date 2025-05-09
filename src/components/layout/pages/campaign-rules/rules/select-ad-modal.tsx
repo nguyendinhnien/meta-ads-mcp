@@ -79,12 +79,20 @@ export default function SelectAdModal({
         if (!isOpen) return;
         setIsLoading(true);
         try {
+            let apiStatus: string | null = null;
+            if (filters.status === true) {
+                apiStatus = "ACTIVE";
+            } else if (filters.status === false) {
+                apiStatus = "INACTIVE";
+            }
+
             const response = await getTargets(targetType, {
                 page: currentPage,
                 page_size: 20,
                 sort_by: "created_at",
                 sort_order: "desc",
-                ...filters
+                search_name: filters.search_name,
+                status: apiStatus
             });
             setData(response as PaginatedResponse<Ad>);
         } catch (error) {

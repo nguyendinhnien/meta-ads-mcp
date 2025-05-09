@@ -1,5 +1,5 @@
 "use client";
-import { Suspense } from "react";
+import { Suspense, useEffect } from "react";
 
 import { Card, CardContent } from "@/components/ui/card";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -43,7 +43,14 @@ export function LoginFormComponent({ className, ...props }: React.ComponentProps
   const router = useRouter();
   // const { executeRecaptcha } = useReCaptcha();
 
-  const { isLoading, signIn, signInWithSocial } = useApiAuthentication();
+
+  const { isLoading, signIn, signInWithSocial, signOut } = useApiAuthentication();
+
+
+  useEffect(() => {
+    signOut();
+  }, []);
+
   // const params = useSearchParams();
   // const token = params.get("code") ?? "";
   const form = useForm<z.infer<typeof formSchema>>({
