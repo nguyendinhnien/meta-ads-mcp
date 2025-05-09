@@ -20,8 +20,9 @@ import { Card, CardContent } from "@/components/ui/card";
 import DatePickerWithRange from "@/components/custom/date-picker-with-range";
 import { useApiRule } from "@/lib/hooks/use-api-rule";
 import { RuleExecuteHistory } from "@/lib/types-rule";
-import { addDays } from "date-fns";
+import { addDays, format } from "date-fns";
 import { DateRange } from "react-day-picker";
+import { convertTimeToGMT7 } from "@/lib/rule-util";
 
 interface ViewHistoriesModalProps {
   isOpen: boolean;
@@ -301,7 +302,7 @@ export function ViewHistoriesModal({
                     ) : (
                       histories.map((history, index) => (
                         <TableRow key={index}>
-                          <TableCell>{new Date(history.triggered_at).toLocaleString()}</TableCell>
+                          <TableCell>{format(convertTimeToGMT7(history.triggered_at), 'yyyy-MM-dd HH:mm:ss')}</TableCell>
                           <TableCell>{history.target_id}</TableCell>
                           <TableCell>{formatExecutionStatus(history.status)}</TableCell>
                           <TableCell>{history.execution_type}</TableCell>
