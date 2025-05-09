@@ -40,6 +40,7 @@ import { QueueConfig, QueueGroupConfig } from "@/lib/types";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { SkeletonLoading } from "./SkeletonLoading";
 export const ListQueue = () => {
   const { keys } = useKeys();
 
@@ -234,7 +235,17 @@ export const ListQueue = () => {
         {/* <Separator orientation="vertical" /> */}
         <div className="w-[110px]"></div>
       </div>
-
+      {!isLoading && listQueueGroup.length == 0 && <div className="p-10">No data found</div>}
+      {isError && (
+        <div className="p-10 text-center">
+          Error fetching data
+        </div>
+      )}
+      {isLoading && (
+        <div className="text-center">
+          <SkeletonLoading />
+        </div>
+      )}
       {listQueueGroup.map((g,) => (
         <div key={g.groupCode} className="bg-muted/50 flex flex-col gap-2 rounded-xl p-2 shadow-sm">
           <Collapsible className="">
