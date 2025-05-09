@@ -191,8 +191,8 @@ export default function QueueActions() {
                 platform: platform === "all" ? undefined : platform,
                 country_code: country === "all" ? undefined : country,
                 name_contains: nameContains === "" ? undefined : nameContains,
-                requested_after: formatDate(requestedDateRange.from),
-                requested_before: formatDate(requestedDateRange.to),
+                request_date_from: formatDate(requestedDateRange.from),
+                request_date_to: formatDate(requestedDateRange.to),
                 page,
                 size,
             });

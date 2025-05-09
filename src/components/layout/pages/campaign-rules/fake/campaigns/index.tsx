@@ -385,7 +385,7 @@ export default function FakeCampaignsSection() {
                   <TableCell>{campaign.campaign_type}</TableCell>
                   <TableCell>{campaign.country_code}</TableCell>
                   <TableCell>{campaign.objective}</TableCell>
-                  <TableCell>${campaign.daily_budget.toFixed(2)}</TableCell>
+                  <TableCell>${campaign.daily_budget ? campaign.daily_budget.toFixed(2) : '0.00'}</TableCell>
                   <TableCell>
                     <span className={`px-2 py-1 rounded-full text-xs ${campaign.status === 'ACTIVE' ? 'bg-green-100 text-green-800' :
                       campaign.status === 'PAUSED' ? 'bg-yellow-100 text-yellow-800' :

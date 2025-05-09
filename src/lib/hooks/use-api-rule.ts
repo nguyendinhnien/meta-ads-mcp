@@ -184,8 +184,8 @@ export const useApiRule = () => {
 
   const getTargetHasActionPending = async (params: {
     target_type: string;
-    requested_after?: string;
-    requested_before?: string;
+    request_date_from?: string;
+    request_date_to?: string;
     app_code?: string;
     platform?: string;
     country_code?: string;
