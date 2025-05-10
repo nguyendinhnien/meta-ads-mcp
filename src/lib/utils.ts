@@ -273,6 +273,8 @@ export const formatAsset = (data: any) => {
     assetType: data.asset_type,
     filePath: data.file_path,
     filePathFull: data.file_path_full,
+    thumbPath: data.thumb_path,
+    thumbPathFull: data.thumb_path_full,
     fbImageHash: data.fb_image_hash,
     fbVideoId: data.fb_video_id,
     videoThumbnailPath: data.video_thumbnail_path,

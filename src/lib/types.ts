@@ -190,6 +190,8 @@ export type AssetConfig = {
   assetType: string;
   filePath: string;
   filePathFull: string;
+  thumbPath: string;
+  thumbPathFull: string;
   fbImageHash: string;
   fbVideoId: string;
   videoThumbnailPath: string;
