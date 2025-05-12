@@ -88,8 +88,6 @@ const TeamSwitcher = () => {
             ...prevKeys,
             workspace,
           }));
-
-
         }
       }
     };
