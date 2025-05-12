@@ -83,7 +83,7 @@ export const ButtonUpdateCampaignModal = forwardRef<ButtonUpdateCampaignModalRef
   const [gamesSelected, setGamesSelected] = useState<GameConfig[]>(dataConfig?.games ?? []);
   const [gameSelected, setGameSelected] = useState<GameConfig | null>(dataConfig?.game ?? null);
 
-  const [budgetsSelected, setBudgetsSelected] = useState<number[]>(dataConfig?.budgets.map((budget: number) => budget / 100) ?? []);
+  const [budgetsSelected, setBudgetsSelected] = useState<number[]>(dataConfig?.budgets?.map((budget: number) => budget / 100) ?? []);
   const [dailyBudget, setDailyBudget] = useState<number>(0);
   const listBudgets = [5_00, 10_00, 25_00, 50_00, 100_00, 200_00, 300_00, 400_00, 500_00];
 
