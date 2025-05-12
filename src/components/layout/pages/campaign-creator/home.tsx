@@ -60,6 +60,11 @@ function MainComponent() {
   // const router = useRouter();
   const { keys, setKeys } = useKeys();
 
+  const limits = keys?.limits ?? [];
+  const limitBudgetCampaignInput = (Number(limits?.find(l => l.code === 'campaign_budget')?.maxValue) ?? 20000) / 100;
+  const limitBudgetAdsetInput = (Number(limits?.find(l => l.code === 'adset_budget')?.maxValue) ?? 20000) / 100;
+
+
   // Refs for the modals
   const buttonUpdateCampaignModalRef = useRef<ButtonUpdateCampaignModalRef>(null);
   const buttonUpdateAdsetModalRef = useRef<ButtonUpdateAdsetModalRef>(null);
@@ -1278,6 +1283,7 @@ function MainComponent() {
                           pages={pages}
                           dataConfig={dataConfig}
                           handleUpdateConfig={handleUpdateConfig}
+                          limitBudgetCampaignInput={limitBudgetCampaignInput}
                         />}
 
 
@@ -1517,6 +1523,7 @@ function MainComponent() {
                                             pages={pages}
                                             dataConfig={dataConfig}
                                             handleUpdateConfig={handleUpdateConfig}
+                                            limitBudgetAdsetInput={limitBudgetAdsetInput}
                                           />}
                                         </div>
 

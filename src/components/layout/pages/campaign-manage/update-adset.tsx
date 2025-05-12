@@ -19,6 +19,7 @@ export const ButtonUpdateAdset = ({
   openDialogEdit,
   setOpenDialogEdit,
   budgetType,
+  limitBudgetAdsetInput,
 }: {
   adset: any;
   handleData: (adset: any) => void;
@@ -26,6 +27,7 @@ export const ButtonUpdateAdset = ({
   openDialogEdit: boolean;
   setOpenDialogEdit: (open: boolean) => void;
   budgetType: "campaign" | "adset";
+  limitBudgetAdsetInput: number;
 }) => {
   const [open, setOpen] = useState(false);
   const [name, setName] = useState(adset.name);
@@ -112,10 +114,9 @@ export const ButtonUpdateAdset = ({
                   // Remove all non-digit characters except commas
                   const raw = e.target.value.replace(/,/g, "");
                   let num = parseFloat(raw);
-                  if (num > 300) {
-                    num = 300;
+                  if (num > limitBudgetAdsetInput) {
+                    num = limitBudgetAdsetInput;
                   }
-                  console.log(num);
 
                   setViewAdset({
                     ...viewAdset,

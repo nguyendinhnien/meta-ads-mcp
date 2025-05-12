@@ -90,6 +90,10 @@ export const Clone = ({
   const apps = keys?.apps ?? [];
   const pages = keys?.pages ?? [];
   const countries = keys?.countries ?? [];
+  const limits = keys?.limits ?? [];
+  const limitBudgetCampaignInput = (Number(limits?.find(l => l.code === 'campaign_budget')?.maxValue) ?? 20000) / 100;
+  const limitBudgetAdsetInput = (Number(limits?.find(l => l.code === 'adset_budget')?.maxValue) ?? 20000) / 100;
+
 
   const [adAccountIdClone, setAdAccountIdClone] = useState(campaign.adAccountId);
   const handleAccountChange = (accountId: string) => {
@@ -854,6 +858,8 @@ export const Clone = ({
                       </Button>
                       {openEditCampaign == indx && (
                         <ButtonUpdateCampaign
+                          limitBudgetCampaignInput={limitBudgetCampaignInput}
+                          limitBudgetAdsetInput={limitBudgetAdsetInput}
                           open={openEditCampaign > -1}
                           setOpen={(open) => setOpenEditCampaign(open ? indx : -1)}
                           indx={indx}
@@ -914,6 +920,7 @@ export const Clone = ({
                     handleUpdateAdMain={handleUpdateAdMain}
                     action={action}
                     budgetType={camp.daily_budget > 0 ? "campaign" : "adset"}
+                    limitBudgetAdsetInput={limitBudgetAdsetInput}
                   />
                 ))}
               </CardContent>

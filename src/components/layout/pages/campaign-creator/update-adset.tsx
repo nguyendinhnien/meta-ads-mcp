@@ -52,6 +52,7 @@ interface ButtonUpdateAdsetModalProps {
   dataConfig: any;
   handleUpdateConfig: (dataConfig: any) => void;
   savedAudiences: any[];
+  limitBudgetAdsetInput: number;
 }
 
 export const ButtonUpdateAdsetModal = forwardRef<ButtonUpdateAdsetModalRef, ButtonUpdateAdsetModalProps>(({
@@ -64,6 +65,7 @@ export const ButtonUpdateAdsetModal = forwardRef<ButtonUpdateAdsetModalRef, Butt
   dataConfig,
   handleUpdateConfig,
   savedAudiences,
+  limitBudgetAdsetInput,
 }, ref) => {
 
   // Expose the openModal method to parent components
@@ -218,8 +220,8 @@ export const ButtonUpdateAdsetModal = forwardRef<ButtonUpdateAdsetModalRef, Butt
                     // Remove all non-digit characters except commas
                     const raw: string = e.target.value.replace(/,/g, "");
                     let num: number = parseFloat(raw);
-                    if (num > 300) {
-                      num = 300;
+                    if (num > limitBudgetAdsetInput) {
+                      num = limitBudgetAdsetInput;
                     }
                     setDailyBudget(isNaN(num) ? 0 : num);
                   }}
