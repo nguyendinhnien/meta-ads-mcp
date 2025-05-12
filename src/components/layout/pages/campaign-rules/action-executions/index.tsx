@@ -67,7 +67,7 @@ interface PaginatedResponse<T> {
     };
 }
 
-// Component hiển thị chi tiết kết quả thực thi
+// Component show details of execution result
 const ExecutionResultViewer = ({ result }: { result: ExecutionResult | null }) => {
     if (!result) {
         return <span className="text-xs text-muted-foreground">No details available</span>;
@@ -119,7 +119,6 @@ export function ActionExecutionsSection() {
 
     useEffect(() => {
         const fetchActionExecutions = async () => {
-            if (!isSearchTriggered && hasFetchedInitially.current) return;
             hasFetchedInitially.current = true;
 
             try {
@@ -269,7 +268,7 @@ export function ActionExecutionsSection() {
                                         <SelectContent>
                                             <SelectItem value="all">All target types</SelectItem>
                                             <SelectItem value="campaign">Campaign</SelectItem>
-                                            <SelectItem value="adset">Ad Set</SelectItem>
+                                            <SelectItem value="adset">Adset</SelectItem>
                                             <SelectItem value="ad">Ad</SelectItem>
                                         </SelectContent>
                                     </Select>
@@ -444,7 +443,7 @@ export function ActionExecutionsSection() {
                                     onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
                                     disabled={currentPage === 1}
                                 >
-                                    Trang trước
+                                    Previous
                                 </Button>
 
                                 <span className="mx-2">{currentPage} / {Math.ceil(totalItems / itemsPerPage)}</span>
@@ -454,12 +453,12 @@ export function ActionExecutionsSection() {
                                     onClick={() => setCurrentPage(prev => prev + 1)}
                                     disabled={currentPage >= Math.ceil(totalItems / itemsPerPage)}
                                 >
-                                    Trang sau
+                                    Next
                                 </Button>
                             </div>
 
                             <div className="mt-2 text-center text-sm text-muted-foreground">
-                                Hiển thị {(currentPage - 1) * itemsPerPage + 1} đến {Math.min(currentPage * itemsPerPage, totalItems)} của {totalItems} mục
+                                Display {(currentPage - 1) * itemsPerPage + 1} to {Math.min(currentPage * itemsPerPage, totalItems)} of {totalItems} items
                             </div>
                         </PaginationContent>
                     </Pagination>
