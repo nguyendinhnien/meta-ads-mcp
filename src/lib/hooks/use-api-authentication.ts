@@ -98,7 +98,16 @@ export const useApiAuthentication = () => {
           })); */
 
           // Get Data
-          setTimeout(async () => {
+          setKeys((prevKeys) => ({
+            ...prevKeys,
+            userInfo: formatUser(u) || undefined,
+            apps: res.apps.map(formatApp) || undefined,
+            pages: res.pages.map(formatPage) || undefined,
+            countries: res.countries.map(formatCountry) || undefined,
+            games: res.games.map(formatGame) || undefined,
+            limits: res.limits.map(formatLimit) || undefined,
+          }));
+          /* setTimeout(async () => {
             setKeys((prevKeys) => ({
               ...prevKeys,
               userInfo: formatUser(u) || undefined,
@@ -108,7 +117,7 @@ export const useApiAuthentication = () => {
               games: res.games.map(formatGame) || undefined,
               limits: res.limits.map(formatLimit) || undefined,
             }));
-          }, 2000);
+          }, 5000); */
 
           return formatUser(u);
         } else {
