@@ -45,6 +45,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 export const ButtonUpdateCampaign = ({
+  limitBudgetCampaignInput,
+  limitBudgetAdsetInput,
   indx,
   campaign,
   handleUpdateCampaign,
@@ -55,6 +57,8 @@ export const ButtonUpdateCampaign = ({
   open,
   setOpen,
 }: {
+  limitBudgetCampaignInput: number;
+  limitBudgetAdsetInput: number;
   indx: number;
   campaign: any;
   handleUpdateCampaign: (indx: number, campaign: any) => void;
@@ -239,8 +243,8 @@ export const ButtonUpdateCampaign = ({
     if (adset) {
       const zps_action = adset.zps_action === "create_adset" ? "create_adset" : "update_adset";
 
-      if (value > 300) {
-        value = 300;
+      if (value > limitBudgetAdsetInput) {
+        value = limitBudgetAdsetInput;
       }
 
       const updatedAdset = {
@@ -259,8 +263,8 @@ export const ButtonUpdateCampaign = ({
     if (isNaN(value)) {
       return;
     }
-    if (value > 300) {
-      value = 300;
+    if (value > limitBudgetCampaignInput) {
+      value = limitBudgetCampaignInput;
     }
 
     value = value * 100;  // USD to Cents

@@ -45,8 +45,15 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { CreateRuleConst } from "@/constants/rules-constants";
+import { useKeys } from "@/providers/keys-provider";
+import { GameSelector } from "@/components/custom/game-selector";
+import { CountrySelector } from "../../campaigns/country-selector";
 
 export default function QueueActions() {
+    const { keys } = useKeys();
+    const games = keys.games;
+    const countries = keys.countries;
+
     const { getActionPending, getTargetHasActionPending, getRuleHasActionPending, postActionPending } = useApiRule();
     const [selected, setSelected] = useState<TargetPending | null>(null);
     const [rulesOfTarget, setRulesOfTarget] = useState<RuleHasActionPendingData[]>([]);
@@ -54,21 +61,16 @@ export default function QueueActions() {
     const [isLoading, setIsLoading] = useState(true);
 
     // Filter states
+    const [gameIdSelected, setGameIdSelected] = useState<string>("");
+    const [platform, setPlatform] = useState<string>("all");
+    const [country, setCountry] = useState<string>("all");
+    const [nameContains, setNameContains] = useState<string>("");
+
     const [page, setPage] = useState(1);
-    const [size, setSize] = useState(50);
-    const [sortBy, setSortBy] = useState("requested_at");
-    const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc");
-    const [actionType, setActionType] = useState("");
-    const [targetId, setTargetId] = useState("");
-    const [ruleId, setRuleId] = useState("");
+    const [size, setSize] = useState(100);
     const [targetType, setTargetType] = useState("campaign");
 
     const [requestedDateRange, setRequestedDateRange] = useState<DateRange>({
-        from: addDays(new Date(), -7),
-        to: new Date(),
-    });
-
-    const [updatedDateRange, setUpdatedDateRange] = useState<DateRange>({
         from: addDays(new Date(), -7),
         to: new Date(),
     });
@@ -105,6 +107,7 @@ export default function QueueActions() {
     }, [searchParams]);
     const workspaceCode = params.get("workspaceCode") ?? "";
     const adAccountId = params.get("adAccountId") ?? "";
+    const gameId = params.get("gameId") ?? "";
 
     // Track if a fetch is in progress to prevent duplicate calls
     const isFetchingRef = useRef(false);
@@ -129,9 +132,9 @@ export default function QueueActions() {
                     targetsData[key] = {
                         target_id: target.target_id,
                         target_name: target.target_name,
-                        status: target.status,
                         date: formatDate,
                         target_type: target.target_type,
+                        rules: target.rules,
                     };
                 }
             }
@@ -141,9 +144,9 @@ export default function QueueActions() {
         const finalData: TargetPending[] = Object.values(targetsData).map(target => ({
             target_name: target.target_name,
             target_id: target.target_id,
-            status: target.status,
             date: target.date,
             target_type: target.target_type ? target.target_type : "campaign",
+            rules: target.rules
         }));
 
         return {
@@ -170,6 +173,11 @@ export default function QueueActions() {
     }, [selected, postActionPending]);
 
     const fetchActionPending = useCallback(async () => {
+        const formatDate = (date: Date | undefined) => {
+            if (!date) return "undefined";
+            return date.toISOString().split('T')[0]; // Returns YYYY-MM-DD format
+        };
+
         // Prevent duplicate calls
         if (isFetchingRef.current) return;
 
@@ -179,6 +187,12 @@ export default function QueueActions() {
         try {
             const response = await getTargetHasActionPending({
                 target_type: targetType,
+                app_code: gameIdSelected,
+                platform: platform === "all" ? undefined : platform,
+                country_code: country === "all" ? undefined : country,
+                name_contains: nameContains === "" ? undefined : nameContains,
+                request_date_from: formatDate(requestedDateRange.from),
+                request_date_to: formatDate(requestedDateRange.to),
                 page,
                 size,
             });
@@ -192,7 +206,7 @@ export default function QueueActions() {
             isFetchingRef.current = false;
             initialFetchDoneRef.current = true;
         }
-    }, [page, size, sortBy, sortOrder, actionType, targetId, ruleId, requestedDateRange, updatedDateRange, targetType]);
+    }, [page, size, requestedDateRange, targetType, gameIdSelected, platform, country, nameContains]);
 
     // Only fetch data on initial mount
     useEffect(() => {
@@ -200,11 +214,6 @@ export default function QueueActions() {
             fetchActionPending();
         }
     }, [fetchActionPending]);
-
-    // Add effect to watch targetType changes
-    useEffect(() => {
-        fetchActionPending();
-    }, [targetType, fetchActionPending]);
 
     const handleSearch = () => {
         // Only reset page if we're not already on page 1
@@ -217,21 +226,13 @@ export default function QueueActions() {
     };
 
     const handleClearFilters = () => {
-        // Reset all filters
-        setActionType("");
-        setTargetId("");
-        setRuleId("");
+        setGameIdSelected("");
+        setPlatform("all");
         setTargetType("campaign");
         setRequestedDateRange({
             from: addDays(new Date(), -7),
             to: new Date(),
         });
-        setUpdatedDateRange({
-            from: addDays(new Date(), -7),
-            to: new Date(),
-        });
-        setSortBy("requested_at");
-        setSortOrder("desc");
 
         // Reset page last to trigger a fetch with the new filters
         setPage(1);
@@ -274,6 +275,42 @@ export default function QueueActions() {
         }
     };
 
+    const handleChangeGame = (gameId: string) => {
+        const url = new URL(window.location.href);
+        url.searchParams.set("gameId", gameId);
+        window.history.pushState({}, "", url.toString());
+        setGameIdSelected(gameId)
+    }
+
+    const handleChangeCountry = (country: string) => {
+        console.log("handleChangeCountry", country);
+        const url = new URL(window.location.href);
+        url.searchParams.set("country", country);
+        window.history.pushState({}, "", url.toString());
+        setCountry(country)
+    };
+
+    const handleChangeTarget = (val: string) => {
+        console.log("handleChangeTarget", val);
+        setTargetType(val);
+        console.log("targetType", targetType);
+    };
+
+    const formatTimeRemaining = (seconds: number | null): string => {
+        if (seconds === null) return "--";
+
+        const days = Math.floor(seconds / 86400);
+        const hours = Math.floor((seconds % 86400) / 3600);
+        const minutes = Math.floor((seconds % 3600) / 60);
+
+        const parts = [];
+        if (days > 0) parts.push(`${days}d`);
+        if (hours > 0) parts.push(`${hours}h`);
+        if (minutes > 0) parts.push(`${minutes}m`);
+
+        return parts.length > 0 ? parts.join(' ') : '0m';
+    };
+
     if (isLoading) {
         return <div className="flex justify-center items-center h-64">Loading...</div>;
     }
@@ -287,7 +324,7 @@ export default function QueueActions() {
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                             <div className="space-y-2">
                                 <Label className="text-sm font-medium">Target Type</Label>
-                                <Select value={targetType} onValueChange={setTargetType}>
+                                <Select value={targetType} onValueChange={handleChangeTarget}>
                                     <SelectTrigger className="w-full">
                                         <SelectValue placeholder="Select target type" />
                                     </SelectTrigger>
@@ -301,6 +338,49 @@ export default function QueueActions() {
                                 </Select>
                             </div>
                             <div className="space-y-2">
+                                <Label className="text-sm font-medium">Requested Date Range</Label>
+                                <DatePickerWithRange
+                                    dateDefault={requestedDateRange}
+                                    handleDate={(date) => setRequestedDateRange(date || { from: undefined, to: undefined })}
+                                />
+                            </div>
+                            <div className="space-y-2">
+                                <Label className="text-sm font-medium block w-full mb-0 mt-1">App</Label>
+                                <GameSelector games={games} handleChangeGame={handleChangeGame} defaultGameId={gameId} />
+                            </div>
+                            <div className="space-y-2">
+                                <Label className="text-sm font-medium block w-full mb-0 mt-1">Platform</Label>
+                                <Select value={platform} onValueChange={setPlatform}>
+                                    <SelectTrigger className="dark:bg-input/40 dark:border-input">
+                                        <SelectValue placeholder="Select platform" />
+                                    </SelectTrigger>
+                                    <SelectContent className="dark:bg-background dark:border-input">
+                                        <SelectItem value="ios" className="dark:text-foreground dark:focus:bg-accent/50">IOS</SelectItem>
+                                        <SelectItem value="and" className="dark:text-foreground dark:focus:bg-accent/50">AND</SelectItem>
+                                        <SelectItem value="all" className="dark:text-foreground dark:focus:bg-accent/50">All</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                            <div className="space-y-2">
+                                <Label className="text-sm font-medium block w-full mb-0 mt-1">Country</Label>
+                                <CountrySelector
+                                    countries={countries}
+                                    handleChangeCountry={handleChangeCountry}
+                                    defaultCountry={country}
+                                />
+                            </div>
+                            <div className="space-y-2">
+                                <Label className="text-sm font-medium">Search name target</Label>
+                                <Input
+                                    placeholder="Search campaigns..."
+                                    className="w-full"
+                                    onChange={(e) => {
+                                        setNameContains(e.target.value);
+                                    }}
+                                />
+                            </div>
+
+                            {/* <div className="space-y-2">
                                 <Label className="text-sm font-medium">Action Type</Label>
                                 <Input
                                     placeholder="Filter by action type..."
@@ -326,53 +406,8 @@ export default function QueueActions() {
                                     onChange={(e) => setRuleId(e.target.value)}
                                     className="w-full"
                                 />
-                            </div>
+                            </div> */}
                         </div>
-
-                        {/* Controls Row */}
-                        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                            <div className="space-y-2">
-                                <Label className="text-sm font-medium">Sort By</Label>
-                                <Select value={sortBy} onValueChange={setSortBy}>
-                                    <SelectTrigger className="w-full">
-                                        <SelectValue placeholder="Select field to sort" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="requested_at">Requested At</SelectItem>
-                                        <SelectItem value="updated_at">Updated At</SelectItem>
-                                        <SelectItem value="action_type">Action Type</SelectItem>
-                                        <SelectItem value="status">Status</SelectItem>
-                                    </SelectContent>
-                                </Select>
-                            </div>
-                            <div className="space-y-2">
-                                <Label className="text-sm font-medium">Sort Order</Label>
-                                <Select value={sortOrder} onValueChange={(value: "asc" | "desc") => setSortOrder(value)}>
-                                    <SelectTrigger className="w-full">
-                                        <SelectValue placeholder="Select sort order" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="asc">Ascending</SelectItem>
-                                        <SelectItem value="desc">Descending</SelectItem>
-                                    </SelectContent>
-                                </Select>
-                            </div>
-                            <div className="space-y-2">
-                                <Label className="text-sm font-medium">Requested Date Range</Label>
-                                <DatePickerWithRange
-                                    dateDefault={requestedDateRange}
-                                    handleDate={(date) => setRequestedDateRange(date || { from: undefined, to: undefined })}
-                                />
-                            </div>
-                            <div className="space-y-2">
-                                <Label className="text-sm font-medium">Updated Date Range</Label>
-                                <DatePickerWithRange
-                                    dateDefault={updatedDateRange}
-                                    handleDate={(date) => setUpdatedDateRange(date || { from: undefined, to: undefined })}
-                                />
-                            </div>
-                        </div>
-
                         {/* Action Buttons */}
                         <div className="flex justify-start gap-3 pt-2">
                             <Button
@@ -398,7 +433,6 @@ export default function QueueActions() {
                     <TableHeader>
                         <TableRow>
                             <TableHead>Campaign</TableHead>
-                            <TableHead>Campaign Type</TableHead>
                             <TableHead>Requested At</TableHead>
                             <TableHead>Remain time</TableHead>
                             <TableHead></TableHead>
@@ -408,11 +442,13 @@ export default function QueueActions() {
                         {dataConvert.items.map((row) => (
                             <TableRow key={row.target_id}>
                                 <TableCell>{row.target_name}</TableCell>
-                                <TableCell>{row.status}</TableCell>
+                                <TableCell>{row.date}</TableCell>
                                 <TableCell>
-                                    {row.date}
+                                    {row.rules.length > 0 && row.rules[0].pending_actions.length > 0
+                                        ? formatTimeRemaining(row.rules[0].pending_actions[0].remaining_time)
+                                        : "No pending actions"
+                                    }
                                 </TableCell>
-                                <TableCell></TableCell>
                                 <TableCell className="space-x-2">
                                     <Button
                                         variant="outline"

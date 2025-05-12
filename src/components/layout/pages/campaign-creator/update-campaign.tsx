@@ -51,6 +51,7 @@ interface ButtonUpdateCampaignModalProps {
   games: GameConfig[];
   dataConfig: any;
   handleUpdateConfig: (dataConfig: any) => void;
+  limitBudgetCampaignInput: number;
 }
 
 export const ButtonUpdateCampaignModal = forwardRef<ButtonUpdateCampaignModalRef, ButtonUpdateCampaignModalProps>(({
@@ -62,6 +63,7 @@ export const ButtonUpdateCampaignModal = forwardRef<ButtonUpdateCampaignModalRef
   games,
   dataConfig,
   handleUpdateConfig,
+  limitBudgetCampaignInput,
 }, ref) => {
 
   // const [open, setOpen] = useState(false);
@@ -81,7 +83,7 @@ export const ButtonUpdateCampaignModal = forwardRef<ButtonUpdateCampaignModalRef
   const [gamesSelected, setGamesSelected] = useState<GameConfig[]>(dataConfig?.games ?? []);
   const [gameSelected, setGameSelected] = useState<GameConfig | null>(dataConfig?.game ?? null);
 
-  const [budgetsSelected, setBudgetsSelected] = useState<number[]>(dataConfig?.budgets.map((budget: number) => budget / 100) ?? []);
+  const [budgetsSelected, setBudgetsSelected] = useState<number[]>(dataConfig?.budgets?.map((budget: number) => budget / 100) ?? []);
   const [dailyBudget, setDailyBudget] = useState<number>(0);
   const listBudgets = [5_00, 10_00, 25_00, 50_00, 100_00, 200_00, 300_00, 400_00, 500_00];
 
@@ -463,8 +465,8 @@ export const ButtonUpdateCampaignModal = forwardRef<ButtonUpdateCampaignModalRef
                     // Remove all non-digit characters except commas
                     const raw = e.target.value.replace(/,/g, "");
                     let num = parseFloat(raw);
-                    if (num > 300) {
-                      num = 300;
+                    if (num > limitBudgetCampaignInput) {
+                      num = limitBudgetCampaignInput;
                     }
                     setDailyBudget(isNaN(num) ? 0 : num);
                   }}

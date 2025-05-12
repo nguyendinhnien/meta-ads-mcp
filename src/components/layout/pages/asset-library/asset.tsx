@@ -93,7 +93,7 @@ export function AssetComponent({
     }
   };
 
-  const thumbImage = asset.assetType == "image" ? asset.filePathFull : asset.videoThumbnailPathFull;
+  const thumbImage = (asset.assetType == "image" && asset.thumbPathFull) ? asset.thumbPathFull : asset.videoThumbnailPathFull;
 
   return (
     <div className={cn("h-full space-y-3", className)} {...props}>

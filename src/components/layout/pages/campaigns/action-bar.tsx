@@ -59,6 +59,10 @@ export const ActionBar = ({
   selectedCampaignIds: string[];
 }) => {
   const { keys } = useKeys();
+
+  const limits = keys?.limits;
+  const limitBudgetCampaignInput = (Number(limits?.find(l => l.code === 'campaign_budget')?.maxValue) ?? 20000) / 100;
+
   const router = useRouter();
   const searchParams = useSearchParams();
   const [params, setParams] = useState(new URLSearchParams(searchParams));
@@ -211,6 +215,7 @@ export const ActionBar = ({
           setOpenBulkSection={setOpenBulkSection}
           selectedCampaignIds={selectedCampaignIds}
           isLoadingQueue={isLoadingQueue}
+          limitBudgetCampaignInput={limitBudgetCampaignInput}
         />}
 
         <AlertDialog open={showConfirmTurn != ""} /* onOpenChange={(open) => { setShowConfirmTurn(open ? showConfirmTurn : ""); }} */>

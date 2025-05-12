@@ -40,6 +40,7 @@ interface BulkEditProps {
   setOpenBulkSection: (section: string) => void;
   selectedCampaignIds: string[];
   isLoadingQueue: boolean;
+  limitBudgetCampaignInput: number;
 }
 /* interface Campaign {
   id: string;
@@ -56,7 +57,8 @@ export const BulkEdit = ({
   openBulkSection,
   setOpenBulkSection,
   selectedCampaignIds,
-  isLoadingQueue
+  isLoadingQueue,
+  limitBudgetCampaignInput,
 }: BulkEditProps) => {
 
   const {
@@ -151,10 +153,11 @@ export const BulkEdit = ({
         newDailyBudget = adjustmentUnit === "%" ? dailyBudget * (1 - adjustmentValue / 100) : dailyBudget - (adjustmentValue * 100);
       } else if (adjustmentType === "set") {
         // Set budget to adjustmentValue
-        /* if (adjustmentValue > 300) {
-          adjustmentValue = 300;
-        } */
+
         newDailyBudget = (adjustmentValue * 100);
+      }
+      if (newDailyBudget > (limitBudgetCampaignInput * 100)) {
+        newDailyBudget = limitBudgetCampaignInput * 100;
       }
 
       return {
@@ -181,8 +184,8 @@ export const BulkEdit = ({
     if (isNaN(val) || val < 0) {
       val = 0;
     }
-    if (val > 300) {
-      val = 300;
+    if (val > limitBudgetCampaignInput) {
+      val = limitBudgetCampaignInput;
     }
 
     const dailyBudget = val * 100;
@@ -358,11 +361,11 @@ export const BulkEdit = ({
                                 onChange={(e) => {
                                   // Only allow numbers and decimals
                                   let val = parseFloat(e.target.value.replace(/[^0-9.]/g, ""));
-                                  if (adjustmentType == 'set' && val > 300) {
-                                    val = 300;
+                                  if (adjustmentType == 'set' && val > limitBudgetCampaignInput) {
+                                    val = limitBudgetCampaignInput;
                                   } else if ((adjustmentType == 'increase' || adjustmentType == 'decrease') && val > 100) {
                                     if (adjustmentUnit == '$') {
-                                      val = 300;
+                                      val = limitBudgetCampaignInput;
                                     } else {
                                       val = 100;
                                     }

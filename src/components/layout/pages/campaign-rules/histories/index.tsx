@@ -8,6 +8,7 @@ import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import DatePickerWithRange from "@/components/custom/date-picker-with-range";
 import { RuleHistory } from "@/lib/types-rule";
 import { useApiRule } from "@/lib/hooks/use-api-rule";
+import { convertTimeToGMT7 } from "@/lib/rule-util";
 
 import {
   Table,
@@ -293,8 +294,15 @@ export function HistoriesSection() {
                 <TableRow key={index}>
                   <TableCell className="text-xs">
                     <div className="flex flex-col">
-                      <span>{format(new Date(item.time), 'yyyy-MM-dd')}</span>
-                      <span className="text-muted-foreground">{format(new Date(item.time), 'HH:mm:ss')}</span>
+                      {(() => {
+                        const timeInBangkok = convertTimeToGMT7(item.time)
+                        return (
+                          <>
+                            <span>{format(timeInBangkok, 'yyyy-MM-dd')}</span>
+                            <span className="text-muted-foreground">{format(timeInBangkok, 'HH:mm:ss')}</span>
+                          </>
+                        );
+                      })()}
                     </div>
                   </TableCell>
                   <TableCell>{item.user}</TableCell>

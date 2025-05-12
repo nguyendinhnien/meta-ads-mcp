@@ -1,7 +1,13 @@
 export const SelectCampaignConst = {
     platforms: ["android", "ios"],
     campaignType: ["campaign", "adset", "ad"],
-    countries: ["us", "vn", "mm", "th", "ph", "id"]
+    countries: ["us", "vn", "mm", "th", "ph", "id"],
+    statusAds: [
+        {value: "*", label: "All"},
+        {value: "PAUSE", label: "PAUSE"},
+        {value: "ACTIVE", label: "ACTIVE"},
+        {value: "CAMPAIGN_ACTIVE", label: "CAMPAIGN ACTIVE"}
+    ]
 }
 
 export const CreateRuleConst = {
@@ -137,6 +143,7 @@ export const CreateRuleConst = {
         { value: "FILTER", label: "Filter" },
     ],
     platformsDevice: [
+        { value: "*", label: "All" },
         { value: "IOS", label: "iOS" },
         { value: "AND", label: "Android" }
     ],

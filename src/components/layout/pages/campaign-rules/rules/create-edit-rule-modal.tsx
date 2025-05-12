@@ -269,7 +269,7 @@ export default function CreateEditRuleModal({
         let parsedParamValue: any = value; // Start with original value
 
         // Specific parsing logic for known param keys
-        if (paramKey === 'value' || paramKey === 'cap' || paramKey === 'floor' || paramKey === 'max_change_value' || paramKey === 'min_change_value' || paramKey === 'max_change_percent' || paramKey === 'min_change_percent') {
+        if (paramKey === 'value' || paramKey === 'cap' || paramKey === 'floor' || paramKey === 'limit_change_value' || paramKey === 'limit_change_percentage') {
           if (currentAction.type === 'status_budget' && paramKey === 'value') {
             parsedParamValue = value ? 1 : 0;
           } else {
@@ -381,7 +381,7 @@ export default function CreateEditRuleModal({
               const numValue = Number(originalValue);
               cleanedParams[key] = (originalValue !== null && !isNaN(numValue)) ? numValue : null;
             }
-          } else if (['cap', 'floor', 'max_change_value', 'min_change_value', 'max_change_percent', 'min_change_percent'].includes(key)) {
+          } else if (['cap', 'floor', 'limit_change_value', 'limit_change_percentage'].includes(key)) {
             const numValue = Number(originalValue);
             cleanedParams[key] = (originalValue !== null && !isNaN(numValue)) ? numValue : null;
           } else {
