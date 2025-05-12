@@ -87,10 +87,10 @@ export function LoginFormComponent({ className, ...props }: React.ComponentProps
       <div className="relative w-full">
         {/* Glow effect */}
         <div className="absolute -inset-0.5 rounded-xl bg-gradient-to-r from-orange-400 via-red-500 to-pink-500 opacity-75 blur-xl"></div>
-        <Card className="relative overflow-hidden rounded-lg bg-white p-6 shadow-lg">
-          <CardContent className="grid p-0 md:grid-cols-2">
+        <Card className="relative  rounded-lg bg-white p-6 shadow-lg">
+          <CardContent className="flex p-0  gap-6">
             <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="p-6 md:p-8">
+              <form onSubmit={form.handleSubmit(onSubmit)} className="p-6 md:p-8  w-full">
                 <div className="flex flex-col gap-6">
                   <div className="flex flex-col items-center text-center">
                     <h1 className="text-2xl font-bold">Welcome back</h1>
@@ -98,38 +98,40 @@ export function LoginFormComponent({ className, ...props }: React.ComponentProps
                       Login to your UA-Booster account
                     </p>
                   </div>
-                  <div className="grid gap-2">
-                    <FormField
-                      control={form.control}
-                      name="username"
-                      render={({ field }) => (
-                        <FormItem className="w-full space-y-1">
-                          <FormLabel>Your VNG Domain (*)</FormLabel>
-                          <FormControl>
-                            <Input placeholder="" {...field} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    {/* <Label htmlFor="email">Your VNG Domain</Label>
+                  {process.env.NEXT_PUBLIC_ENVIRONMENT !== "production" && (
+                    <>
+                      <div className="grid gap-2">
+                        <FormField
+                          control={form.control}
+                          name="username"
+                          render={({ field }) => (
+                            <FormItem className="w-full space-y-1">
+                              <FormLabel>Your VNG Domain (*)</FormLabel>
+                              <FormControl>
+                                <Input placeholder="" {...field} />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                        {/* <Label htmlFor="email">Your VNG Domain</Label>
                   <Input name="domain" type="text" placeholder="" required /> */}
-                  </div>
-                  <div className="grid gap-2">
-                    <FormField
-                      control={form.control}
-                      name="password"
-                      render={({ field }) => (
-                        <FormItem className="w-full space-y-1">
-                          <FormLabel>Password (*)</FormLabel>
-                          <FormControl>
-                            <Input type="password" placeholder="" {...field} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    {/* <div className="flex items-center">
+                      </div>
+                      <div className="grid gap-2">
+                        <FormField
+                          control={form.control}
+                          name="password"
+                          render={({ field }) => (
+                            <FormItem className="w-full space-y-1">
+                              <FormLabel>Password (*)</FormLabel>
+                              <FormControl>
+                                <Input type="password" placeholder="" {...field} />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                        {/* <div className="flex items-center">
                     <Label htmlFor="password">Password</Label>
                     <a
                       href="#"
@@ -139,20 +141,21 @@ export function LoginFormComponent({ className, ...props }: React.ComponentProps
                     </a>
                   </div>
                   <Input name="password" type="password" required /> */}
-                  </div>
-                  <Button disabled={isLoading} className="w-full">
-                    {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : "Login"}
-                  </Button>
+                      </div>
+                      <Button disabled={isLoading} className="w-full">
+                        {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : "Login"}
+                      </Button>
 
-                  {/* <Button type="submit" className="w-full">
+                      {/* <Button type="submit" className="w-full">
                   Login
                 </Button> */}
-                  <div className="after:border-border relative text-center text-sm after:absolute after:inset-0 after:top-1/2 after:z-0 after:flex after:items-center after:border-t">
-                    <span className="bg-background text-muted-foreground relative z-10 px-2">
-                      Or continue with
-                    </span>
-                  </div>
-                  <div className="grid gap-4">
+                      <div className="after:border-border relative text-center text-sm after:absolute after:inset-0 after:top-1/2 after:z-0 after:flex after:items-center after:border-t">
+                        <span className="bg-background text-muted-foreground relative z-10 px-2">
+                          Or continue with
+                        </span>
+                      </div>
+                    </>)}
+                  <div className="flex justify-center gap-4">
                     {/* <Button variant="outline" className="w-full">
                   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
                     <path
@@ -178,7 +181,7 @@ export function LoginFormComponent({ className, ...props }: React.ComponentProps
                       authCallback={authHandler}
                       tenantUrl={process.env.NEXT_PUBLIC_MICROSOFT_OAUTH_TENANT_URL}
                     >
-                      <Button type="button" variant="outline" className="w-full">
+                      <Button type="button" variant="outline" className="w-80">
                         <Image
                           alt=""
                           src="/assets/images/microsoft_logo.svg"
@@ -210,7 +213,7 @@ export function LoginFormComponent({ className, ...props }: React.ComponentProps
                   </div>
                   <div className="text-center text-sm">
                     Don&apos;t have an account? <br />
-                    Please contact Data Team.
+                    Please contact Marketing Team.
                     {/* <a href="#" className="underline underline-offset-4">
                   Sign up
                 </a> */}
@@ -218,13 +221,18 @@ export function LoginFormComponent({ className, ...props }: React.ComponentProps
                 </div>
               </form>
             </Form>
-            <div className="bg-muted relative hidden md:block">
-              <Image
+            <div className="bg-muted/50  w-full hidden md:flex items-center justify-center rounded-lg">
+              <img
+                src="/assets/images/zps_icon_square_bg_white.jpg"
+                alt="Image"
+                className="h-50 rounded-xl shadow-md object-cover dark:brightness-[0.2] dark:grayscale"
+              />
+              {/* <Image
                 alt=""
                 fill={true}
                 src="/assets/images/login_header.jpg"
                 className="absolute inset-0 h-full w-full rounded-lg object-cover dark:brightness-[0.2] dark:grayscale"
-              ></Image>
+              ></Image> */}
               {/* <img
               src="/assets/images/login_header.jpg"
               alt="Image"

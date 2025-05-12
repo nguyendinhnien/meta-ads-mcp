@@ -102,6 +102,7 @@ export const BulkEdit = ({
       campaigns: updateNameCampaigns.map((campaign) => ({
         id: campaign.campaignPlatformId,
         name: campaign.campaignName,
+        old_name: campaign.oldCampaignName,
       }))
     };
     handleUpdateBulkEdit("campaign", "change_name", payload)
@@ -127,6 +128,7 @@ export const BulkEdit = ({
         return {
           ...campaign,
           campaignName: joinNameCampaign(nameObj, 0),
+          oldCampaignName: joinNameCampaign(nameObjOrigin, 0),
         };
       }
       return campaign;
@@ -163,9 +165,9 @@ export const BulkEdit = ({
       return {
         ...campaign,
         dailyBudget: newDailyBudget < 0 ? 0 : newDailyBudget,
+        oldDailyBudget: dailyBudget,
       };
     });
-
     setUpdateBudgetCampaigns(newCampaigns);
   };
 
@@ -178,11 +180,15 @@ export const BulkEdit = ({
     updateBudgetCampaigns.reduce((sum, updated) => sum + (updated.dailyBudget > 0 ? updated.dailyBudget : 0), 0)) / 100;
   const previousBudget = (campaigns.reduce((sum, campaign) => sum + (campaign.dailyBudget > 0 ? campaign.dailyBudget : 0), 0)) / 100;
 
-  const handleUpdateBudget = (value: string, id: string) => {
+  const handleUpdateBudget = (value: string, id: string, oldValue: string) => {
 
     let val = parseFloat(value);
+    let oldVal = parseFloat(oldValue);
     if (isNaN(val) || val < 0) {
       val = 0;
+    }
+    if (isNaN(oldVal) || oldVal < 0) {
+      oldVal = 0;
     }
     if (val > limitBudgetCampaignInput) {
       val = limitBudgetCampaignInput;
@@ -194,7 +200,7 @@ export const BulkEdit = ({
     const found = updateBudgetCampaigns.find((campaign) => campaign.campaignPlatformId === id);
     if (!found) {
       // if not found, add to updateBudgetCampaigns
-      setUpdateBudgetCampaigns((prev) => [...prev, { campaignPlatformId: id, dailyBudget: dailyBudget }]);
+      setUpdateBudgetCampaigns((prev) => [...prev, { campaignPlatformId: id, dailyBudget: dailyBudget, oldDailyBudget: oldVal }]);
       return;
     }
 
@@ -203,10 +209,12 @@ export const BulkEdit = ({
         return {
           ...campaign,
           dailyBudget: dailyBudget,
+          ...(campaign.oldDailyBudget && { oldDailyBudget: campaign.oldDailyBudget }),
         };
       }
       return campaign;
     });
+
     setUpdateBudgetCampaigns(newCampaigns);
   };
 
@@ -215,6 +223,7 @@ export const BulkEdit = ({
       campaigns: updateBudgetCampaigns.map((campaign) => ({
         id: campaign.campaignPlatformId,
         daily_budget: campaign.dailyBudget,
+        ...(campaign.oldDailyBudget && { old_daily_budget: campaign.oldDailyBudget }),
       }))
     };
     handleUpdateBulkEdit("campaign", "change_budget", payload)
@@ -425,7 +434,7 @@ export const BulkEdit = ({
                                       <div className="w-[180px] flex items-center border rounded-md">
                                         <span className="px-3 text-sm text-gray-500">$</span>
                                         <Input min={1} className="border-0" placeholder="0.00" value={formatNumber(dailyBudget, false)}
-                                          onChange={(e) => handleUpdateBudget(e.target.value, campaign.campaignPlatformId)} />
+                                          onChange={(e) => handleUpdateBudget(e.target.value, campaign.campaignPlatformId, campaign.dailyBudget)} />
                                         <span className="px-3 text-sm text-gray-500">USD</span>
                                       </div>
                                     </div>
