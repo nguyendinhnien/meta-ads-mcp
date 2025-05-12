@@ -341,6 +341,17 @@ export const useApiRule = () => {
     return response.data;
   }
 
+  const triggerOptimizerSync = async (): Promise<void> => {
+    try {
+      const response = await axiosInstance.post(`${generateBaseOptimizerUrl()}/campaigns/sync`);
+      console.log('Response from triggerOptimizerSync:', response.data);
+      return response.data;
+    } catch (error) {
+      console.error('Error triggering optimizer sync:', error);
+      throw error;
+    }
+  }
+
   return {
     getRules,
     createRule,
@@ -372,6 +383,7 @@ export const useApiRule = () => {
     deleteFakeAdset,
     fakeGameMetrics,
     getGameMetricsByGameId,
-    getListAppName
+    getListAppName,
+    triggerOptimizerSync
   };
 };
