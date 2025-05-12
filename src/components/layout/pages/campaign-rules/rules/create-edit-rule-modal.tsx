@@ -317,7 +317,7 @@ export default function CreateEditRuleModal({
     });
   }, []);
 
-  const validateForm = (): boolean => {
+  const validateForm = (): { valid: boolean; errors: Record<string, string> } => {
     const errors: Record<string, string> = {};
     if (!formData.name.trim()) {
       errors.name = "Rule name is required.";
@@ -351,12 +351,55 @@ export default function CreateEditRuleModal({
       errors.frequency = "Frequency must be a number greater than or equal to 1.";
     }
 
+    // Safety Limits Check
+    formData.actions.forEach((action, index) => {
+      if (action.type === 'increase_budget' && action.params) {
+        const params = action.params as Record<string, any>;
+
+        // Check percentage limit
+        if (params.method === 'percentage' && params.value > 30) {
+          errors[`action_${index}_value`] = "Increase budget cannot exceed 30%";
+        }
+
+        // Check absolute dollar limit
+        if (params.method === 'value' && params.value > 100) {
+          errors[`action_${index}_value`] = "Increase budget cannot exceed $100";
+        }
+      }
+
+      if (action.type === 'set_budget' && action.params) {
+        const params = action.params as Record<string, any>;
+
+        // Check set budget limit
+        if (params.value > 200) {
+          errors[`action_${index}_value`] = "Set budget cannot exceed $200";
+        }
+      }
+    });
+
+    // Update validationErrors state
     setValidationErrors(errors);
-    return Object.keys(errors).length === 0;
+
+    return {
+      valid: Object.keys(errors).length === 0,
+      errors
+    };
   };
 
   const handleSubmit = async () => {
-    if (!validateForm()) return;
+    const validation = validateForm();
+    if (!validation.valid) {
+      // Check if there are safety limit errors
+      const safetyLimitErrors = Object.entries(validation.errors)
+        .filter(([key, _]) => key.startsWith('action_') && key.endsWith('_value'))
+        .map(([_, value]) => value);
+
+      if (safetyLimitErrors.length > 0) {
+        // Show safety limit warning toast
+        toast.error(`Safety Limit Exceeded: ${safetyLimitErrors.join(', ')}`);
+      }
+      return;
+    }
 
     // Clean up actions before sending to API
     const cleanedActions = formData.actions.map((action): RuleAction => {

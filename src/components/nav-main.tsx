@@ -235,6 +235,17 @@ export function NavMain() {
                     </div>
                   </SidebarMenuSubButton>
                 </SidebarMenuSubItem>
+                <SidebarMenuSubItem>
+                  <SidebarMenuSubButton asChild>
+                    <div className="flex items-center justify-between gap-2">
+                      <Link
+                        href={`/campaign-rules/action-executions?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
+                      >
+                        <span>Action Executions</span>
+                      </Link>
+                    </div>
+                  </SidebarMenuSubButton>
+                </SidebarMenuSubItem>
                 {process.env.NEXT_PUBLIC_ENVIRONMENT !== "production" && (
                   <SidebarMenuSubItem>
                     <SidebarMenuSubButton asChild>
