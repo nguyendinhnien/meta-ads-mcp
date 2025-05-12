@@ -87,10 +87,10 @@ export function LoginFormComponent({ className, ...props }: React.ComponentProps
       <div className="relative w-full">
         {/* Glow effect */}
         <div className="absolute -inset-0.5 rounded-xl bg-gradient-to-r from-orange-400 via-red-500 to-pink-500 opacity-75 blur-xl"></div>
-        <Card className="relative overflow-hidden rounded-lg bg-white p-6 shadow-lg">
-          <CardContent className="grid p-0 md:grid-cols-4">
+        <Card className="relative  rounded-lg bg-white p-6 shadow-lg">
+          <CardContent className="flex p-0  gap-6">
             <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="p-6 md:p-8 col-span-2">
+              <form onSubmit={form.handleSubmit(onSubmit)} className="p-6 md:p-8  w-full">
                 <div className="flex flex-col gap-6">
                   <div className="flex flex-col items-center text-center">
                     <h1 className="text-2xl font-bold">Welcome back</h1>
@@ -175,7 +175,7 @@ export function LoginFormComponent({ className, ...props }: React.ComponentProps
                   <span className="sr-only">Login with Google</span>
                 </Button> */}
                     <MicrosoftLogin
-                      // forceRedirectStrategy={true}
+                      forceRedirectStrategy={true}
                       graphScopes={["openid", "profile", "User.Read", "email"]}
                       clientId={process.env.NEXT_PUBLIC_MICROSOFT_OAUTH_APP_ID}
                       authCallback={authHandler}
@@ -221,7 +221,7 @@ export function LoginFormComponent({ className, ...props }: React.ComponentProps
                 </div>
               </form>
             </Form>
-            <div className="bg-muted/50 hidden md:flex col-span-2 flex items-center justify-center rounded-lg">
+            <div className="bg-muted/50  w-full hidden md:flex items-center justify-center rounded-lg">
               <img
                 src="/assets/images/zps_icon_square_bg_white.jpg"
                 alt="Image"
