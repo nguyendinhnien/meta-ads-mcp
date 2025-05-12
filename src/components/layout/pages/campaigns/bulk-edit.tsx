@@ -102,6 +102,7 @@ export const BulkEdit = ({
       campaigns: updateNameCampaigns.map((campaign) => ({
         id: campaign.campaignPlatformId,
         name: campaign.campaignName,
+        old_name: campaign.oldCampaignName,
       }))
     };
     handleUpdateBulkEdit("campaign", "change_name", payload)
@@ -127,6 +128,7 @@ export const BulkEdit = ({
         return {
           ...campaign,
           campaignName: joinNameCampaign(nameObj, 0),
+          oldCampaignName: joinNameCampaign(nameObjOrigin, 0),
         };
       }
       return campaign;
@@ -163,6 +165,7 @@ export const BulkEdit = ({
       return {
         ...campaign,
         dailyBudget: newDailyBudget < 0 ? 0 : newDailyBudget,
+        oldDailyBudget: dailyBudget,
       };
     });
 
@@ -215,6 +218,7 @@ export const BulkEdit = ({
       campaigns: updateBudgetCampaigns.map((campaign) => ({
         id: campaign.campaignPlatformId,
         daily_budget: campaign.dailyBudget,
+        old_daily_budget: campaign.oldDailyBudget,
       }))
     };
     handleUpdateBulkEdit("campaign", "change_budget", payload)
