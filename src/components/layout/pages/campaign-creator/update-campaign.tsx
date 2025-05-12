@@ -51,6 +51,7 @@ interface ButtonUpdateCampaignModalProps {
   games: GameConfig[];
   dataConfig: any;
   handleUpdateConfig: (dataConfig: any) => void;
+  limitBudgetCampaignInput: number;
 }
 
 export const ButtonUpdateCampaignModal = forwardRef<ButtonUpdateCampaignModalRef, ButtonUpdateCampaignModalProps>(({
@@ -62,6 +63,7 @@ export const ButtonUpdateCampaignModal = forwardRef<ButtonUpdateCampaignModalRef
   games,
   dataConfig,
   handleUpdateConfig,
+  limitBudgetCampaignInput,
 }, ref) => {
 
   // const [open, setOpen] = useState(false);
@@ -463,8 +465,8 @@ export const ButtonUpdateCampaignModal = forwardRef<ButtonUpdateCampaignModalRef
                     // Remove all non-digit characters except commas
                     const raw = e.target.value.replace(/,/g, "");
                     let num = parseFloat(raw);
-                    if (num > 300) {
-                      num = 300;
+                    if (num > limitBudgetCampaignInput) {
+                      num = limitBudgetCampaignInput;
                     }
                     setDailyBudget(isNaN(num) ? 0 : num);
                   }}

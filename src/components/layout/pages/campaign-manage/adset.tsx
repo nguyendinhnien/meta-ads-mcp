@@ -48,6 +48,8 @@ export const Adset = ({
   workspaceCode,
   adAccountId,
   budgetType,
+  limitBudgetAdsetInput,
+
 }: {
   indx: number;
   indx2: number;
@@ -71,6 +73,8 @@ export const Adset = ({
   workspaceCode: string;
   adAccountId: string;
   budgetType: "campaign" | "adset";
+  limitBudgetAdsetInput: number,
+
 }) => {
   const [openSavedAudienceSelect, setOpenSavedAudienceSelect] = useState(false);
   const [openDialogSaveAs, setOpenDialogSaveAs] = useState(false);
@@ -154,6 +158,7 @@ export const Adset = ({
           </span>
           {openDialogEdit && (
             <ButtonUpdateAdset
+              limitBudgetAdsetInput={limitBudgetAdsetInput}
               openDialogEdit={openDialogEdit}
               setOpenDialogEdit={setOpenDialogEdit}
               adset={adsetSelect}

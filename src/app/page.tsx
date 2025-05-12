@@ -7,6 +7,10 @@ import { useRouter } from "next/navigation"; // For Client
 import version from "../../version.json";
 import Image from "next/image";
 import Link from "next/link";
+import { toast } from "sonner";
+import { WorkspaceConfig } from "@/lib/types";
+import { useApiWorkspace } from "@/lib/hooks/use-api-workspace";
+
 
 export default function Home() {
   return (
@@ -17,7 +21,7 @@ export default function Home() {
 }
 
 function MainComponent() {
-  const { keys } = useKeys();
+  const { keys, setKeys } = useKeys();
   const router = useRouter();
   const searchParams = useSearchParams();
   const [params, setParams] = useState(new URLSearchParams(searchParams));
@@ -36,11 +40,55 @@ function MainComponent() {
     }
   }, [router, keys]);
 
+
+
   const [inited, setInited] = useState(false);
   useEffect(() => {
     if (inited) return;
     setInited(true);
   }, [inited]);
+
+  const { getListWorkspaces } = useApiWorkspace();
+
+  useEffect(() => {
+    const fetchList = async () => {
+      const responseData = await getListWorkspaces({});
+      const listWorkspace = responseData?.workspaces
+        ? responseData?.workspaces.filter((workspace: WorkspaceConfig) => workspace.isActive)
+        : [];
+
+      // sort workspace with name
+      listWorkspace.sort((a: WorkspaceConfig, b: WorkspaceConfig) =>
+        a.name === b.name ? 0 : a.name < b.name ? -1 : 1,
+      );
+
+      let workspace: WorkspaceConfig;
+      if (workspaceCode === "") {
+        workspace = listWorkspace[0];
+      } else {
+        workspace = listWorkspace.find(
+          (workspace: WorkspaceConfig) => workspace.workspaceCode === workspaceCode,
+        );
+      }
+      if (workspace) {
+        setKeys((prevKeys) => ({
+          ...prevKeys,
+          workspace,
+        }));
+        const url = new URL(window.location.href);
+        url.searchParams.set("workspaceCode", workspace.workspaceCode);
+        window.history.pushState({}, "", url.toString());
+      } else {
+        toast.error("No workspace found");
+        const url = `/login`;
+        router.push(url);
+      }
+    };
+    if (inited) {
+      fetchList();
+    }
+  }, [inited, workspaceCode]);
+
 
   if (!inited) return;
 
