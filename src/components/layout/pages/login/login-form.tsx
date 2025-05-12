@@ -175,7 +175,7 @@ export function LoginFormComponent({ className, ...props }: React.ComponentProps
                   <span className="sr-only">Login with Google</span>
                 </Button> */}
                     <MicrosoftLogin
-                      forceRedirectStrategy={true}
+                      // forceRedirectStrategy={true}
                       graphScopes={["openid", "profile", "User.Read", "email"]}
                       clientId={process.env.NEXT_PUBLIC_MICROSOFT_OAUTH_APP_ID}
                       authCallback={authHandler}
