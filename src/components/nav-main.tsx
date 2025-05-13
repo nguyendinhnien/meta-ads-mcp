@@ -203,14 +203,21 @@ export function NavMain() {
             <CollapsibleContent>
               <SidebarMenuSub>
                 <SidebarMenuSubItem>
-                  <SidebarMenuSubButton asChild>
-                    <div className="flex items-center justify-between gap-2">
-                      <Link
-                        href={`/campaign-rules/queue-actions?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
-                      >
-                        <span>Queue Actions</span>
-                      </Link>
-                    </div>
+                  <SidebarMenuSubButton asChild isActive={pathname.startsWith("/campaign-rules/campaigns")}>
+                    <Link
+                      href={`/campaign-rules/campaigns?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
+                    >
+                      <span>Campaigns</span>
+                    </Link>
+                  </SidebarMenuSubButton>
+                </SidebarMenuSubItem>
+                <SidebarMenuSubItem>
+                  <SidebarMenuSubButton asChild isActive={pathname.startsWith("/campaign-rules/queue-actions")}>
+                    <Link
+                      href={`/campaign-rules/queue-actions?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
+                    >
+                      <span>Queue Actions</span>
+                    </Link>
                   </SidebarMenuSubButton>
                 </SidebarMenuSubItem>
                 <SidebarMenuSubItem>
@@ -236,7 +243,7 @@ export function NavMain() {
                   </SidebarMenuSubButton>
                 </SidebarMenuSubItem>
                 <SidebarMenuSubItem>
-                  <SidebarMenuSubButton asChild>
+                  <SidebarMenuSubButton asChild isActive={pathname.startsWith("/campaign-rules/action-executions")}>
                     <div className="flex items-center justify-between gap-2">
                       <Link
                         href={`/campaign-rules/action-executions?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
