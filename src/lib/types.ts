@@ -161,6 +161,7 @@ export type QueueConfig = {
   originalAdAccountId: string;
   originCampaignId: string;
   originAdsetId: string;
+  extraData: any;
 };
 
 export type FileAssetConfig = {

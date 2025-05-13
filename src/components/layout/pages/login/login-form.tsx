@@ -181,13 +181,13 @@ export function LoginFormComponent({ className, ...props }: React.ComponentProps
                       authCallback={authHandler}
                       tenantUrl={process.env.NEXT_PUBLIC_MICROSOFT_OAUTH_TENANT_URL}
                     >
-                      <Button type="button" variant="outline" className="w-80">
-                        <Image
+                      <Button disabled={isLoading} type="button" variant="outline" className="w-80">
+                        {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Image
                           alt=""
                           src="/assets/images/microsoft_logo.svg"
                           width={24}
                           height={24}
-                        ></Image>
+                        ></Image>}
                         {/* <img src="/assets/images/microsoft_logo.svg" width={24}></img> */}
                         <span>Login with Microsoft</span>
                       </Button>
