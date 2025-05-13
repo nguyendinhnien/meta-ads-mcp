@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { DateRange } from "react-day-picker";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -28,7 +28,7 @@ import {
   PaginationPrevious,
 } from "@/components/ui/pagination";
 import { SlidersHorizontal } from "lucide-react";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible";
 import {
   Select,
   SelectContent,
@@ -78,7 +78,7 @@ const processHistoryItemDetails = (actionContentString: string, action: string):
 
   const changeDetailsData = parsedContent.change_details as Record<string, any> | undefined;
   const ruleSnapshotData = parsedContent.rule_snapshot as Record<string, any> | undefined;
-  let derivedSummary = parsedContent.summary || parsedContent.rule_name || (changeDetailsData ? changeDetailsData.name : null) || parsedContent.rules;
+  const derivedSummary = parsedContent.summary || parsedContent.rule_name || (changeDetailsData ? changeDetailsData.name : null) || parsedContent.rules;
 
   const finalChanges: ChangeDetail[] = [];
 
@@ -185,20 +185,18 @@ export function HistoriesSection() {
 
   // Pagination and Data State
   const [currentPage, setCurrentPage] = useState(1);
-  const [itemsPerPage, setItemsPerPage] = useState(ITEMS_PER_PAGE);
   const [ruleHistories, setRuleHistories] = useState<RuleHistory[]>([]);
   const [totalItems, setTotalItems] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   const [isFiltersOpen, setIsFiltersOpen] = useState(true);
 
-  const fetchHistories = async (pageToFetch: number) => {
+  const fetchHistories = useCallback(async (pageToFetch: number) => {
     setIsLoading(true);
     try {
       const response = await getAllHistories({
         page: pageToFetch,
-        page_size: itemsPerPage,
-        user: user || undefined, // Send undefined if empty string
-        // rule_id: selectedRule || undefined,
+        page_size: ITEMS_PER_PAGE,
+        user: user || undefined,
         action: action === "all" ? undefined : action,
         rule_name: ruleName || undefined,
         start_date: dateRange.from ? format(dateRange.from, 'yyyy-MM-dd') : undefined,
@@ -212,15 +210,15 @@ export function HistoriesSection() {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [getAllHistories, user, action, ruleName, dateRange]);
 
   useEffect(() => {
     fetchHistories(currentPage);
-  }, [currentPage, itemsPerPage, user, action, ruleName, dateRange]);
+  }, [currentPage, fetchHistories]);
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [user, action, ruleName, dateRange, itemsPerPage]);
+  }, [user, action, ruleName, dateRange]);
 
 
   const handleClearFilters = () => {
@@ -358,7 +356,7 @@ export function HistoriesSection() {
         </Table>
       </div>
 
-      {totalItems > 0 && Math.ceil(totalItems / itemsPerPage) > 1 && (
+      {totalItems > 0 && Math.ceil(totalItems / ITEMS_PER_PAGE) > 1 && (
         <div className="mt-4 flex justify-center">
           <Pagination>
             <PaginationContent>
@@ -367,7 +365,7 @@ export function HistoriesSection() {
                   <PaginationPrevious onClick={() => setCurrentPage(prev => prev - 1)} />
                 </PaginationItem>
               )}
-              {Array.from({ length: Math.ceil(totalItems / itemsPerPage) }, (_, i) => i + 1).map(pageNum => (
+              {Array.from({ length: Math.ceil(totalItems / ITEMS_PER_PAGE) }, (_, i) => i + 1).map(pageNum => (
                 <PaginationItem key={pageNum}>
                   <PaginationLink
                     onClick={() => setCurrentPage(pageNum)}
@@ -377,7 +375,7 @@ export function HistoriesSection() {
                   </PaginationLink>
                 </PaginationItem>
               ))}
-              {currentPage < Math.ceil(totalItems / itemsPerPage) && (
+              {currentPage < Math.ceil(totalItems / ITEMS_PER_PAGE) && (
                 <PaginationItem>
                   <PaginationNext onClick={() => setCurrentPage(prev => prev + 1)} />
                 </PaginationItem>
@@ -388,7 +386,7 @@ export function HistoriesSection() {
       )}
       {totalItems > 0 && (
         <div className="mt-1 text-center text-xs text-muted-foreground">
-          Page {currentPage} of {Math.ceil(totalItems / itemsPerPage)} ({totalItems} items)
+          Page {currentPage} of {Math.ceil(totalItems / ITEMS_PER_PAGE)} ({totalItems} items)
         </div>
       )}
     </div>

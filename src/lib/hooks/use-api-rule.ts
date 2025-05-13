@@ -292,12 +292,6 @@ export const useApiRule = () => {
     return response.data;
   };
 
-  const getFakeAdsetById = async (id: string): Promise<FakeAdset> => {
-    const response = await axiosInstance.get(`${generateBaseOptimizerUrl()}/fake-adsets/${id}`);
-    console.log('Response from getFakeAdsetById:', response.data);
-    return response.data;
-  };
-
   const createFakeAdsets = async (data: object): Promise<FakeAdset> => {
     const response = await axiosInstance.post(`${generateBaseOptimizerUrl()}/fake-adsets`,  data);
     console.log('Response from createFakeAdset:', data, response.data);
@@ -343,9 +337,7 @@ export const useApiRule = () => {
 
   const triggerOptimizerSync = async (): Promise<void> => {
     try {
-      const response = await axiosInstance.post(`${generateBaseOptimizerUrl()}/campaigns/sync`);
-      console.log('Response from triggerOptimizerSync:', response.data);
-      return response.data;
+      await axiosInstance.post(`${generateBaseOptimizerUrl()}/campaigns/sync`);
     } catch (error) {
       console.error('Error triggering optimizer sync:', error);
       throw error;
