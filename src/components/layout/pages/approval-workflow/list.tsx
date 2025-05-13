@@ -76,8 +76,6 @@ export const ListQueue = () => {
 
   // Get permission user for this workspace
   const role = userInfo?.workspaces?.find((w) => w.workspaceCode == workspaceCode)?.role;
-  console.log(userInfo?.workspaces);
-  console.log("role", role);
 
   const fetchList = useCallback(async () => {
     const responseData = await getListQueueGroupRef.current({
@@ -183,28 +181,33 @@ export const ListQueue = () => {
     const payload = queue.facebookPayload;
     const extraData = queue.extraData;
     const actions = [];
-    if (action.includes("campaign")) {
-      if (payload.name) {
-        actions.push("Name: " + payload.name);
+
+    if (extraData?.old_data) {
+      if (extraData?.old_data?.name) {
+        actions.push("Name from: " + extraData?.old_data?.name);
       }
-      if (payload.status) {
-        actions.push("Status: " + payload.status);
+      if (extraData?.old_data?.daily_budget) {
+        actions.push("Daily budget from: " + formatCurrency(extraData?.old_data?.daily_budget));
       }
-      if (payload.daily_budget) {
-        actions.push("D.Budget: " + formatCurrency(payload.daily_budget));
+      if (extraData?.old_data?.status) {
+        actions.push("Status from: " + extraData?.old_data?.status);
       }
-    } else if (action.includes("adset")) {
-      if (payload.name) {
-        actions.push("Name: " + payload.name);
-      }
-      if (payload.status) {
-        actions.push("Status: " + payload.status);
-      }
-      if (payload.daily_budget) {
-        actions.push("D.Budget: " + formatCurrency(payload.daily_budget));
-      }
-      console.log("extraData", extraData);
     }
+
+    if (payload.name) {
+      actions.push("To: " + payload.name);
+    }
+    if (payload.status) {
+      actions.push("To: " + payload.status);
+    }
+    if (payload.daily_budget) {
+      actions.push("To: " + formatCurrency(payload.daily_budget));
+    }
+
+    if (action.includes("campaign")) {
+    } else if (action.includes("adset")) {
+    }
+
     return actions;
   }
 
@@ -344,7 +347,6 @@ export const ListQueue = () => {
                                 <ExternalLinkIcon />
                               </Button>}
                             {queue.action.includes("update_campaign") && <div>#{queue.originCampaignId}</div>}
-
                           </div>
                         </TableCell>
 
