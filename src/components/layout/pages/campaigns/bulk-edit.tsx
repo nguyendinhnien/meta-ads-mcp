@@ -434,7 +434,7 @@ export const BulkEdit = ({
                                       <div className="w-[180px] flex items-center border rounded-md">
                                         <span className="px-3 text-sm text-gray-500">$</span>
                                         <Input min={1} className="border-0" placeholder="0.00" value={formatNumber(dailyBudget, false)}
-                                          onChange={(e) => handleUpdateBudget(e.target.value, campaign.campaignPlatformId, campaign.dailyBudget)} />
+                                          onChange={(e) => handleUpdateBudget(e.target.value, campaign.campaignPlatformId, campaign.dailyBudget.toString())} />
                                         <span className="px-3 text-sm text-gray-500">USD</span>
                                       </div>
                                     </div>
