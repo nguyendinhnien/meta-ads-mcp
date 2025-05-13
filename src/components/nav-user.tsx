@@ -58,7 +58,6 @@ const NavUser = memo(() => {
   const handleGoToWorkspaces = () => {
     router.push("/admin/workspaces");
   };
-
   return (
     <SidebarMenu className="animate-inX fade-inX duration-500">
       <SidebarMenuItem>
