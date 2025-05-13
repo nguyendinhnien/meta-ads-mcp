@@ -197,7 +197,7 @@ const TeamSwitcher = () => {
                   ></Image>
                 </div>
                 {workspace.name}
-                <DropdownMenuShortcut>⌘{index + 1}</DropdownMenuShortcut>
+                {/* <DropdownMenuShortcut>⌘{index + 1}</DropdownMenuShortcut> */}
               </DropdownMenuItem>
             ))}
             {/* <DropdownMenuSeparator />
