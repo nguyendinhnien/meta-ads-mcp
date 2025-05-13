@@ -45,9 +45,6 @@ export default function ManageRules() {
   const { getRules, updateRuleStatus, deleteRule, updateRuleMappings, triggerOptimizerSync } = useApiRule();
   const [data, setData] = useState<PaginatedResponse<Rule>>({ items: [], metadata: { page: 1, page_size: 20, total: 0, pages: 0, has_next: false, has_prev: false } });
   const [isLoading, setIsLoading] = useState(true);
-  const [isSyncing, setIsSyncing] = useState(false);
-  const [syncStatus, setSyncStatus] = useState<'idle' | 'syncing' | 'synced'>('idle');
-  const syncTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -259,83 +256,12 @@ export default function ManageRules() {
     }
   };
 
-  const handleSyncRules = async () => {
-    try {
-      // Clear current timeout if it exists
-      if (syncTimeoutRef.current) {
-        clearTimeout(syncTimeoutRef.current);
-        syncTimeoutRef.current = null;
-      }
-
-      // Update status
-      setSyncStatus('syncing');
-      setIsSyncing(true);
-
-      // Call the API to sync
-      await triggerOptimizerSync();
-
-      // Use a single timeout and save reference
-      syncTimeoutRef.current = setTimeout(() => {
-        // Sync completed, update status
-        setIsSyncing(false);
-        setSyncStatus('synced');
-
-        // Reset timeout to go back to 'idle'
-        syncTimeoutRef.current = setTimeout(() => {
-          setSyncStatus('idle');
-          syncTimeoutRef.current = null;
-        }, 2000);
-      }, 5000);
-
-      toast.success("Sync request sent to optimizer service");
-    } catch (error) {
-      console.error('Error syncing rules:', error);
-      toast.error('Failed to sync rules. Please try again.');
-      setIsSyncing(false);
-      setSyncStatus('idle');
-
-      if (syncTimeoutRef.current) {
-        clearTimeout(syncTimeoutRef.current);
-        syncTimeoutRef.current = null;
-      }
-    }
-  };
-
-  // Clean up timeout on unmount
-  useEffect(() => {
-    return () => {
-      if (syncTimeoutRef.current) {
-        clearTimeout(syncTimeoutRef.current);
-      }
-    };
-  }, []);
-
   return (
     <div className="container mx-auto py-6 pl-6 pr-6">
       <div className="mb-6 space-y-4">
         <div className="flex justify-between items-center">
           <h1 className="text-2xl font-bold">Campaign Rules</h1>
           <div className="flex items-center gap-2">
-            <Button
-              variant="outline"
-              onClick={handleSyncRules}
-              disabled={isSyncing}
-              className="min-w-[180px]"
-            >
-              {syncStatus === 'syncing' && (
-                <>
-                  <RefreshCw className="mr-2 h-4 w-4 animate-spin" />
-                  Syncing...
-                </>
-              )}
-              {syncStatus === 'synced' && (
-                <>
-                  <Check className="mr-2 h-4 w-4 text-green-500" />
-                  Synced
-                </>
-              )}
-              {syncStatus === 'idle' && 'Sync Campaigns/Adsets'}
-            </Button>
             <Button onClick={handleCreate}>+ Create Rule</Button>
           </div>
         </div>
