@@ -203,7 +203,7 @@ export function LoginFormComponent({ className, ...props }: React.ComponentProps
                       Login to your UA-Booster account
                     </p>
                   </div>
-                  {process.env.NEXT_PUBLIC_ENVIRONMENT !== "production" && (
+                  {process.env.NEXT_PUBLIC_ENVIRONMENT !== "productionX" && (
                     <>
                       <div className="grid gap-2">
                         <FormField
