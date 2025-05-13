@@ -114,10 +114,16 @@ export const ListActivities = ({
           Campaign
         </div>
       );
-    } else if (['update_adset', 'create_adset'].includes(activity.actionCode)) {
+    } else if (['update_adset', 'create_adset', 'delete_adset'].includes(activity.actionCode)) {
       return (
         <div className="text-sm">
           Ad set
+        </div>
+      );
+    } else if (['update_ad', 'create_ad', 'delete_ad'].includes(activity.actionCode)) {
+      return (
+        <div className="text-sm">
+          Ad
         </div>
       );
     } else {
@@ -247,6 +253,15 @@ export const ListActivities = ({
           <>
             Ad Set ID:{" "}
             <span className="font-bold">{itemChanged.adset_id}</span>
+          </>
+        );
+      }
+    } else if (activity.actionCode && activity.actionCode.toLowerCase().includes("ad")) {
+      if (itemChanged?.ad_id) {
+        txt.push(
+          <>
+            Ad ID:{" "}
+            <span className="font-bold">{itemChanged.ad_id}</span>
           </>
         );
       }
