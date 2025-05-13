@@ -261,23 +261,29 @@ export default function ManageRules() {
 
   const handleSyncRules = async () => {
     try {
-      // Set sync status to syncing
+      // Clear current timeout if it exists
+      if (syncTimeoutRef.current) {
+        clearTimeout(syncTimeoutRef.current);
+        syncTimeoutRef.current = null;
+      }
+
+      // Update status
       setSyncStatus('syncing');
       setIsSyncing(true);
 
       // Call the API to sync
       await triggerOptimizerSync();
 
-      if (syncTimeoutRef.current) {
-        clearTimeout(syncTimeoutRef.current);
-      }
-
+      // Use a single timeout and save reference
       syncTimeoutRef.current = setTimeout(() => {
+        // Sync completed, update status
         setIsSyncing(false);
         setSyncStatus('synced');
 
+        // Reset timeout to go back to 'idle'
         syncTimeoutRef.current = setTimeout(() => {
           setSyncStatus('idle');
+          syncTimeoutRef.current = null;
         }, 2000);
       }, 5000);
 
@@ -287,6 +293,11 @@ export default function ManageRules() {
       toast.error('Failed to sync rules. Please try again.');
       setIsSyncing(false);
       setSyncStatus('idle');
+
+      if (syncTimeoutRef.current) {
+        clearTimeout(syncTimeoutRef.current);
+        syncTimeoutRef.current = null;
+      }
     }
   };
 
