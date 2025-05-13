@@ -9,9 +9,10 @@ import { Rule, RuleToggle, RuleTarget, RuleHistory, RuleCreateInput,
   GameMetrics,
   GameMetricsConverted}
   from "@/lib/types-rule";
+import { useCallback, useMemo } from 'react';
 
 export const useApiRule = () => {
-  const getRules = async (params: {
+  const getRules = useCallback(async (params: {
     enabled_only?: boolean;
     page?: number;
     page_size?: number;
@@ -22,29 +23,29 @@ export const useApiRule = () => {
     const response = await axiosInstance.get(`${generateBaseOptimizerUrl()}/rules`, { params });
     console.log('Response from getRules:', response.data);
     return response.data;
-  };
+  }, []);
 
-  const createRule = async (data: RuleCreateInput): Promise<Rule> => {
+  const createRule = useCallback(async (data: RuleCreateInput): Promise<Rule> => {
     const response = await axiosInstance.post(`${generateBaseOptimizerUrl()}/rules`, data);
     return response.data;
-  };
+  }, []);
 
-  const updateRule = async (ruleId: string, data: RuleCreateInput): Promise<Rule> => {
+  const updateRule = useCallback(async (ruleId: string, data: RuleCreateInput): Promise<Rule> => {
     const response = await axiosInstance.put(`${generateBaseOptimizerUrl()}/rules/${ruleId}`, data);
     return response.data;
-  };
+  }, []);
 
-  const updateRuleStatus = async (ruleId: string, enabled: boolean): Promise<RuleToggle> => {
+  const updateRuleStatus = useCallback(async (ruleId: string, enabled: boolean): Promise<RuleToggle> => {
     const response = await axiosInstance.post(`${generateBaseOptimizerUrl()}/rules/${ruleId}/toggle`, { enabled });
     return response.data;
-  };
+  }, []);
 
-  const deleteRule = async (ruleId: string): Promise<string> => {
+  const deleteRule = useCallback(async (ruleId: string): Promise<string> => {
     await axiosInstance.delete(`${generateBaseOptimizerUrl()}/rules/${ruleId}`);
     return ruleId;
-  };
+  }, []);
 
-  const getRuleStats = async (): Promise<RuleStats> => {
+  const getRuleStats = useCallback(async (): Promise<RuleStats> => {
     try {
       // TODO: Replace with actual API call
       // const response = await axiosInstance.get(`${generateBaseOptimizerUrl()}/rules/stats`);
@@ -62,21 +63,21 @@ export const useApiRule = () => {
       console.error('Failed to fetch rule stats:', error);
       throw error;
     }
-  };
+  }, []);
 
-  const getRuleMappings = async (ruleId: string, target_type: string): Promise<RuleTarget[]> => {
+  const getRuleMappings = useCallback(async (ruleId: string, target_type: string): Promise<RuleTarget[]> => {
     const response = await axiosInstance.get(`${generateBaseOptimizerUrl()}/rules/${ruleId}/mappings?target_type=${target_type}`);
     console.log('Response from getRuleMappings:', response.data);
     return response.data;
-  };
+  }, []);
 
-  const getUriMapping = {
+  const getUriMapping = useMemo(() => ({
     campaign: `${generateBaseOptimizerUrl()}/campaigns`,
     adset: `${generateBaseOptimizerUrl()}/adsets`,
     ad: `${generateBaseOptimizerUrl()}/ads`
-  }
+  }), []);
 
-  const getTargets = async (type_target: string, params: {
+  const getTargets = useCallback(async (type_target: string, params: {
     page?: number;
     page_size?: number;
     sort_by?: string;
@@ -96,24 +97,24 @@ export const useApiRule = () => {
     const response = await axiosInstance.get(`${getUriMapping[type_target as keyof typeof getUriMapping]}`, { params });
     console.log('Response from getTargets:', response.data);
     return response.data;
-  };
+  }, [getUriMapping]);
 
-  const getTargetById = async (type_target: string, campaign_id: string): Promise<Campaign | AdSet | Ad> => {
+  const getTargetById = useCallback(async (type_target: string, campaign_id: string): Promise<Campaign | AdSet | Ad> => {
     if (!(type_target in getUriMapping)) {
       throw new Error('Invalid target type');
     }
     const response = await axiosInstance.get(`${getUriMapping[type_target as keyof typeof getUriMapping]}/${campaign_id}`);
     console.log('Response from getTargetById:', response.data);
     return response.data;
-  };
+  }, [getUriMapping]);
 
-  const getTargetMetricsById = async (type_target: string, campaign_id: string): Promise<CampaignMetrics[] | AdsetMetrics[]> => {
+  const getTargetMetricsById = useCallback(async (type_target: string, campaign_id: string): Promise<CampaignMetrics[] | AdsetMetrics[]> => {
     const response = await axiosInstance.get(`${getUriMapping[type_target as keyof typeof getUriMapping]}/${campaign_id}/metrics`);
     console.log('Response from getCampaignMetricsById:', response.data);
     return response.data;
-  };
+  }, [getUriMapping]);
 
-  const updateRuleMappings = async (
+  const updateRuleMappings = useCallback(async (
     ruleId: string,
     add_campaigns: string[],
     remove_campaigns: string[]
@@ -124,9 +125,9 @@ export const useApiRule = () => {
     });
     console.log('updateRuleMappings input: add_targets = ', add_campaigns, ' remove_targets=', remove_campaigns, ' response=', response.data);
     return response.data;
-  };
+  }, []);
 
-  const getHistoriesByRule = async (
+  const getHistoriesByRule = useCallback(async (
     params: {
       rule_id?: string,
       target_id?: string,
@@ -145,9 +146,9 @@ export const useApiRule = () => {
     const response = await axiosInstance.get(`${generateBaseOptimizerUrl()}/rules/executions`, { params });
     console.log('Response from getHistoriesByRule:', response.data);
     return response.data;
-  };
+  }, []);
 
-  const getAllHistories = async (params: {
+  const getAllHistories = useCallback(async (params: {
     rule_id?: string;
     page?: number;
     page_size?: number;
@@ -162,9 +163,9 @@ export const useApiRule = () => {
     const response = await axiosInstance.get(`${generateBaseOptimizerUrl()}/rules/audit-logs`, { params });
     console.log('Response from getAllHistories:', response.data);
     return response.data;
-  };
+  }, []);
 
-  const getActionPending = async (params: {
+  const getActionPending = useCallback(async (params: {
     page?: number;
     size?: number;
     sort_by?: string;
@@ -180,9 +181,9 @@ export const useApiRule = () => {
     const response = await axiosInstance.get(`${generateBaseOptimizerUrl()}/actions/pending`, { params });
     console.log('Response from getActionPending:', response.data);
     return response.data;
-  }
+  }, []);
 
-  const getTargetHasActionPending = async (params: {
+  const getTargetHasActionPending = useCallback(async (params: {
     target_type: string;
     request_date_from?: string;
     request_date_to?: string;
@@ -195,41 +196,41 @@ export const useApiRule = () => {
   }): Promise<PaginatedResponse<TargetHasActionPendingData>> => {
     const response = await axiosInstance.get(`${generateBaseOptimizerUrl()}/actions/pending/by-target`, { params });
     return response.data;
-  }
+  }, []);
 
-  const getRuleHasActionPending = async (
+  const getRuleHasActionPending = useCallback(async (
     target_id: string,
     params: {
     target_type: string;
   }): Promise<PaginatedResponse<RuleHasActionPendingData>> => {
     const response = await axiosInstance.get(`${generateBaseOptimizerUrl()}/actions/pending/by-target/${target_id}`, { params });
     return response.data;
-  };
+  }, []);
 
-  const postActionPending = async (params: {
+  const postActionPending = useCallback(async (params: {
     action_request_ids: string[];
     approved: boolean
   }): Promise<void> => {
     const response = await axiosInstance.post(`${generateBaseOptimizerUrl()}/actions/batch-respond`,  params);
     return response.data;
-  }
+  }, []);
 
-  const getActionPendingById = async (id: string): Promise<ActionPendingData> => {
+  const getActionPendingById = useCallback(async (id: string): Promise<ActionPendingData> => {
     const response = await axiosInstance.get(`${generateBaseOptimizerUrl()}/actions/pending/${id}`);
     console.log('Response from getActionPendingById:', response.data);
     return response.data;
-  };
+  }, []);
 
-  const actionResponsePending = async (id: string, params: {
+  const actionResponsePending = useCallback(async (id: string, params: {
     approved: boolean;
     approver_info: string | ''
   }) => {
     const response = await axiosInstance.post(`${generateBaseOptimizerUrl()}/actions/${id}/respond`, params);
     console.log('Response from actionResponsePending:', response.data);
     return response.data;
-  };
+  }, []);
 
-  const getFakeCampaigns = async (params: {
+  const getFakeCampaigns = useCallback(async (params: {
     page?: number;
     page_size?: number | 50;
     sort_by?: string;
@@ -243,33 +244,33 @@ export const useApiRule = () => {
     const response = await axiosInstance.get(`${generateBaseOptimizerUrl()}/fake-campaigns`, { params });
     console.log('Response from getFakeCampaigns:', response.data);
     return response.data;
-  };
+  }, []);
 
-  const createFakeCampaigns = async (data: object): Promise<FakeCampaign> => {
+  const createFakeCampaigns = useCallback(async (data: object): Promise<FakeCampaign> => {
     const response = await axiosInstance.post(`${generateBaseOptimizerUrl()}/fake-campaigns`,  data);
     console.log('Response from createFakeCampaigns:', data, response.data);
     return response.data;
-  };
+  }, []);
 
-  const updateFakeCampaign = async (id: string, data: object): Promise<FakeCampaign> => {
+  const updateFakeCampaign = useCallback(async (id: string, data: object): Promise<FakeCampaign> => {
     const response = await axiosInstance.put(`${generateBaseOptimizerUrl()}/fake-campaigns/${id}`,  data);
     console.log('Response from updateFakeCampaign:', data, response.data);
     return response.data;
-  };
+  }, []);
 
-  const deleteFakeCampaign = async (id: string): Promise<void> => {
+  const deleteFakeCampaign = useCallback(async (id: string): Promise<void> => {
     const response = await axiosInstance.delete(`${generateBaseOptimizerUrl()}/fake-campaigns/${id}`);
     console.log('Response from deleteFakeCampaign:', response.data);
     return response.data;
-  };
+  }, []);
 
-  const getUriFakeMapping = {
+  const getUriFakeMapping = useMemo(() => ({
     campaign: `${generateBaseOptimizerUrl()}/fake-campaigns`,
     adset: `${generateBaseOptimizerUrl()}/fake-adsets`,
     ad: `${generateBaseOptimizerUrl()}/fake-ads`
-  }
+  }), []);
 
-  const updateManualMetrics = async (targetType: string, params: {
+  const updateManualMetrics = useCallback(async (targetType: string, params: {
     campaign_id?: string;
     adset_id?: string;
     report_date: string;
@@ -278,9 +279,9 @@ export const useApiRule = () => {
     const response = await axiosInstance.post(`${getUriFakeMapping[targetType as keyof typeof getUriFakeMapping]}/manual-metrics`,  params);
     console.log('Response from updateManualMetrics:', response.data);
     return response.data;
-  }
+  }, [getUriFakeMapping]);
 
-  const getFakeAdsets = async (params: {
+  const getFakeAdsets = useCallback(async (params: {
     page?: number;
     page_size?: number | 50;
     sort_by?: string;
@@ -290,33 +291,33 @@ export const useApiRule = () => {
     const response = await axiosInstance.get(`${generateBaseOptimizerUrl()}/fake-adsets`, { params });
     console.log('Response from getFakeAdsets:', response.data);
     return response.data;
-  };
+  }, []);
 
-  const createFakeAdsets = async (data: object): Promise<FakeAdset> => {
+  const createFakeAdsets = useCallback(async (data: object): Promise<FakeAdset> => {
     const response = await axiosInstance.post(`${generateBaseOptimizerUrl()}/fake-adsets`,  data);
     console.log('Response from createFakeAdset:', data, response.data);
     return response.data;
-  };
+  }, []);
 
-  const updateFakeAdset = async (id: string, data: object): Promise<FakeAdset> => {
+  const updateFakeAdset = useCallback(async (id: string, data: object): Promise<FakeAdset> => {
     const response = await axiosInstance.put(`${generateBaseOptimizerUrl()}/fake-adsets/${id}`,  data);
     console.log('Response from updateFakeAdset:', data, response.data);
     return response.data;
-  };
+  }, []);
 
-  const deleteFakeAdset = async (id: string): Promise<void> => {
+  const deleteFakeAdset = useCallback(async (id: string): Promise<void> => {
     const response = await axiosInstance.delete(`${generateBaseOptimizerUrl()}/fake-adsets/${id}`);
     console.log('Response from deleteFakeAdset:', response.data);
     return response.data;
-  };
+  }, []);
 
-  const getGameMetricsByGameId = async (gameId: string): Promise<GameMetricsConverted[]> => {
+  const getGameMetricsByGameId = useCallback(async (gameId: string): Promise<GameMetricsConverted[]> => {
     const response = await axiosInstance.get(`${generateBaseOptimizerUrl()}/games/${gameId}/metrics`);
     console.log('Response from getGameMetricsByGameId:', gameId, response.data);
     return response.data;
-  }
+  }, []);
   
-  const getListAppName = async (): Promise<{app_name_id: string, app_name: string}[]> => {
+  const getListAppName = useCallback(async (): Promise<{app_name_id: string, app_name: string}[]> => {
     try {
       const response = await axiosInstance.get(`${generateBaseOptimizerUrl()}/games`);
       console.log('Response from getListAppName:', response.data);
@@ -327,24 +328,24 @@ export const useApiRule = () => {
     } catch (error) {
       return [];
     }
-  }
+  }, []);
 
-  const fakeGameMetrics = async (gameMetrics: GameMetrics):Promise<void> => {
+  const fakeGameMetrics = useCallback(async (gameMetrics: GameMetrics):Promise<void> => {
     const response = await axiosInstance.post(`${generateBaseOptimizerUrl()}/fake/game-metrics/manual-metrics`, gameMetrics);
     console.log('Response from fakeGameMetrics:', response.data);
     return response.data;
-  }
+  }, []);
 
-  const triggerOptimizerSync = async (): Promise<void> => {
+  const triggerOptimizerSync = useCallback(async (): Promise<void> => {
     try {
       await axiosInstance.post(`${generateBaseOptimizerUrl()}/campaigns/sync`);
     } catch (error) {
       console.error('Error triggering optimizer sync:', error);
       throw error;
     }
-  }
+  }, []);
 
-  const getActionExecutions = async (params: {
+  const getActionExecutions = useCallback(async (params: {
     page?: number;
     size?: number;
     sort_by?: string;
@@ -363,7 +364,7 @@ export const useApiRule = () => {
     const response = await axiosInstance.get(`${generateBaseOptimizerUrl()}/actions/executions`, { params });
     console.log('Response from getActionExecutions:', response.data);
     return response.data;
-  };
+  }, []);
 
   return {
     getRules,
