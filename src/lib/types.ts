@@ -107,6 +107,8 @@ export type ActivityConfig = {
   actionCode: string;
   createdTime: string;
   user: UserConfig;
+  activityDetails: any;
+  itemChanged: any;
 };
 export type TagConfig = {
   tag: string;

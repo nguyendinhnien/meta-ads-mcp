@@ -14,7 +14,6 @@ import { Input } from "@/components/ui/input";
 import { PageConfig } from "@/lib/types";
 import { useState, useEffect } from "react";
 import { GameSelector } from "@/components/custom/game-selector";
-import { CreateUpdatePage } from "./create-update";
 import { Button } from "@/components/ui/button";
 import { FilterXIcon, SearchIcon } from "lucide-react";
 import { DateRange } from "react-day-picker";
@@ -135,12 +134,7 @@ export const Header = ({ triggerRefresh }: { triggerRefresh: () => void }) => {
               </BreadcrumbList>
             </Breadcrumb>
           </div>
-          <CreateUpdatePage
-            workspaceCode={workspaceCode}
-            openCreatePage={openCreatePage}
-            setOpenCreatePage={setOpenCreatePage}
-            triggerRefresh={triggerRefresh}
-          />
+
         </div>
       </div>
       <div className="mb-2 flex justify-between gap-2 px-4">
@@ -154,7 +148,7 @@ export const Header = ({ triggerRefresh }: { triggerRefresh: () => void }) => {
           />
           <SearchIcon className="text-muted-foreground absolute left-3" size={20} />
         </div>
-        <GameSelector games={games} handleChangeGame={handleChangeGame} defaultGameId={gameId} />
+        {/* <GameSelector games={games} handleChangeGame={handleChangeGame} defaultGameId={gameId} /> */}
         <DatePickerWithRange dateDefault={date} handleDate={handleDate} />
         {haveFilter && <Button variant="ghost" onClick={handleClearFilter} >
           <FilterXIcon /> Clear
