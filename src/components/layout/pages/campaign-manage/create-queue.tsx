@@ -109,8 +109,9 @@ export const CreateQueue = ({
       {errorMessage && <small className="text-red-500">{errorMessage}</small>}
       <Dialog open={openCopyDialog} onOpenChange={setOpenCopyDialog}>
         <DialogTrigger asChild>
-          <Button disabled={disableAction} className="light:bg-blue-700">
+          <Button disabled={disableAction} className="light:bg-blue-700 relative group overflow-hidden">
             {nameAction}
+            <span className="absolute bottom-0 left-0 h-0.5 w-0 bg-secondary transition-all duration-300 ease-in-out group-hover:w-full"></span>
           </Button>
         </DialogTrigger>
         <DialogContent className="mx-auto max-h-[100vh] w-[95vw] sm:max-w-[95vw] xl:w-[75vw]">
