@@ -60,6 +60,8 @@ export function LoginFormComponent({ className, ...props }: React.ComponentProps
     loginPopup
   } = useMsalAuth();
 
+  const { msalInstance } = useMsalAuth();
+
   // Handle Microsoft login through redirect flow
   const handleLoginRedirect = async () => {
     try {
@@ -113,7 +115,6 @@ export function LoginFormComponent({ className, ...props }: React.ComponentProps
       setIsMicrosoftAuthenticating(true);
 
       // Get fresh access token
-      const { msalInstance } = useMsalAuth();
       if (!msalInstance) {
         toast.error("Authentication service not available");
         return;
@@ -282,7 +283,7 @@ export function LoginFormComponent({ className, ...props }: React.ComponentProps
                           <span>Login with Microsoft</span>
                         </div>
                       )}
-                      <span className="absolute bottom-0 left-0 h-0.5 w-0 bg-blue-500 transition-all duration-300 ease-in-out group-hover:w-full"></span>
+                      <span className="absolute bottom-0 left-0 h-0.5 w-0 bg-primary transition-all duration-300 ease-in-out group-hover:w-full"></span>
                     </Button>
 
                     {/* Fallback using MicrosoftLogin component for compatibility */}
