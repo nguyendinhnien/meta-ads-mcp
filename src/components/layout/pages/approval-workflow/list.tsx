@@ -192,16 +192,25 @@ export const ListQueue = () => {
       if (extraData?.old_data?.status) {
         actions.push("Status from: " + extraData?.old_data?.status);
       }
-    }
-
-    if (payload.name) {
-      actions.push("To: " + payload.name);
-    }
-    if (payload.status) {
-      actions.push("To: " + payload.status);
-    }
-    if (payload.daily_budget) {
-      actions.push("To: " + formatCurrency(payload.daily_budget));
+      if (payload.name) {
+        actions.push("To: " + payload.name);
+      }
+      if (payload.status) {
+        actions.push("To: " + payload.status);
+      }
+      if (payload.daily_budget) {
+        actions.push("To: " + formatCurrency(payload.daily_budget));
+      }
+    } else {
+      if (payload.name) {
+        actions.push("Name: " + payload.name);
+      }
+      if (payload.status) {
+        actions.push("Status: " + payload.status);
+      }
+      if (payload.daily_budget) {
+        actions.push("Daily budget: " + formatCurrency(payload.daily_budget));
+      }
     }
 
     if (action.includes("campaign")) {
