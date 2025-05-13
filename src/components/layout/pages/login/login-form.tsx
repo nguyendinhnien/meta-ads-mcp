@@ -73,9 +73,15 @@ export function LoginFormComponent({ className, ...props }: React.ComponentProps
   };
 
   // get code in hash # in url
-  const hash = window.location.hash;
-  const params = new URLSearchParams(hash.replace("#", "?"));
-  const code = params.get("code");
+  const [code, setCode] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const hash = window.location.hash;
+      const params = new URLSearchParams(hash.replace("#", "?"));
+      setCode(params.get("code"));
+    }
+  }, []);
 
   useEffect(() => {
     if (!code) {
