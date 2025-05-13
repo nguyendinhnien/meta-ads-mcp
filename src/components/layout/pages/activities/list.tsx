@@ -105,7 +105,7 @@ export const ListActivities = ({
     if (['group_queue_approved', 'group_queue_rejected'].includes(activity.actionCode)) {
       return (
         <div className="text-sm">
-          {activity.actionCode == 'group_queue_approved' ? 'Group queue approved' : 'Group queue rejected'}
+          Group queue
         </div>
       );
     } else if (['update_campaign', 'create_campaign'].includes(activity.actionCode)) {
@@ -132,6 +132,14 @@ export const ListActivities = ({
     const txt = [];
     const details = activity.activityDetails;
     if (details?.old_data) {
+      if (details.old_data?.name) {
+        txt.push(
+          <>
+            Changed name from:{" "}
+            <span className="font-bold">{details.old_data.name}</span>
+          </>
+        );
+      }
       if (details.old_data?.status) {
         txt.push(
           <>
@@ -150,25 +158,61 @@ export const ListActivities = ({
           </>
         );
       }
+      if (details?.name) {
+        txt.push(
+          <>
+            To:{" "}
+            <span className="font-bold">{details.name}</span>
+          </>
+        );
+      }
+      if (details?.status) {
+        txt.push(
+          <>
+            To:{" "}
+            <span className="font-bold">{details.status}</span>
+          </>
+        );
+      }
+      if (details?.daily_budget) {
+        txt.push(
+          <>
+            To:{" "}
+            <span className="font-bold">
+              {formatCurrency(details.daily_budget)}
+            </span>
+          </>
+        );
+      }
+    } else {
+      if (details?.name) {
+        txt.push(
+          <>
+            Name:{" "}
+            <span className="font-bold">{details.name}</span>
+          </>
+        );
+      }
+      if (details?.status) {
+        txt.push(
+          <>
+            Status:{" "}
+            <span className="font-bold">{details.status}</span>
+          </>
+        );
+      }
+      if (details?.daily_budget) {
+        txt.push(
+          <>
+            Daily budget:{" "}
+            <span className="font-bold">
+              {formatCurrency(details.daily_budget)}
+            </span>
+          </>
+        );
+      }
     }
-    if (details?.status) {
-      txt.push(
-        <>
-          To:{" "}
-          <span className="font-bold">{details.status}</span>
-        </>
-      );
-    }
-    if (details?.daily_budget) {
-      txt.push(
-        <>
-          To:{" "}
-          <span className="font-bold">
-            {formatCurrency(details.daily_budget)}
-          </span>
-        </>
-      );
-    }
+
     if (details?.action == "approved") {
       txt.push(`Group queue approved`);
     }
@@ -197,6 +241,15 @@ export const ListActivities = ({
           </>
         );
       }
+    } else if (activity.actionCode && activity.actionCode.toLowerCase().includes("adset")) {
+      if (itemChanged?.adset_id) {
+        txt.push(
+          <>
+            Ad Set ID:{" "}
+            <span className="font-bold">{itemChanged.adset_id}</span>
+          </>
+        );
+      }
     }
     return (
       <div className="text-sm">
@@ -222,9 +275,9 @@ export const ListActivities = ({
           <TableHeader>
             <TableRow>
               <TableHead className="w-[200px]">Activity</TableHead>
-              <TableHead className="w-[200px]">Activity details</TableHead>
+              <TableHead className="w-[300px]">Activity details</TableHead>
               <TableHead>Items changed</TableHead>
-              <TableHead className="w-[200px]">Changed by</TableHead>
+              <TableHead className="w-[140px]">Changed by</TableHead>
               <TableHead className="w-[160px]">Created at</TableHead>
             </TableRow>
           </TableHeader>
@@ -256,12 +309,13 @@ export const ListActivities = ({
               <TableRow key={index}>
 
                 <TableCell className="">{viewActivity(activity)}</TableCell>
-                <TableCell className="text-base">{JSON.stringify(activity.activityDetails)}
+                <TableCell className="text-base">
+                  {/* {JSON.stringify(activity.activityDetails)} */}
                   {viewDetails(activity)}
 
                 </TableCell>
                 <TableCell>
-                  {JSON.stringify(activity.itemChanged)}
+                  {/* {JSON.stringify(activity.itemChanged)} */}
                   {viewItemChanged(activity)}
                 </TableCell>
                 <TableCell>
