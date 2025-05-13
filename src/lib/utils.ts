@@ -205,6 +205,7 @@ export const formatQueue = (data: any) => {
     originalAdAccountId: data.original_ad_account_id,
     originCampaignId: data.origin_campaign_id,
     originAdsetId: data.origin_adset_id,
+    extraData: data.extra_data,
   };
 
   return obj as QueueConfig;

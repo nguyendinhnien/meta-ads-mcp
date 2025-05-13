@@ -178,7 +178,10 @@ export const ListQueue = () => {
     }
   }
 
-  const reviewAction = (action: string, payload: any) => {
+  const reviewAction = (queue: QueueConfig) => {
+    const action = queue.action;
+    const payload = queue.facebookPayload;
+    const extraData = queue.extraData;
     const actions = [];
     if (action.includes("campaign")) {
       if (payload.name) {
@@ -200,6 +203,7 @@ export const ListQueue = () => {
       if (payload.daily_budget) {
         actions.push("D.Budget: " + formatCurrency(payload.daily_budget));
       }
+      console.log("extraData", extraData);
     }
     return actions;
   }
@@ -296,7 +300,7 @@ export const ListQueue = () => {
                       <TableHead></TableHead>
                       <TableHead>Action</TableHead>
                       <TableHead></TableHead>
-                      <TableHead>Updated</TableHead>
+                      <TableHead>Executed At</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -346,7 +350,7 @@ export const ListQueue = () => {
 
                         <TableCell>
                           <div className="flex flex-col">
-                            {reviewAction(queue.action, queue.facebookPayload).map((action, idx) => (
+                            {reviewAction(queue).map((action, idx) => (
                               <div key={idx}>{action}</div>
                             ))}
                           </div>

@@ -1772,18 +1772,8 @@ function MainComponent() {
                       </div>
                     </BreadcrumbItem>
 
-                    {<BreadcrumbItem>
+                    {validDataConfig() && <BreadcrumbItem>
                       <ButtonClearDrafts isLoadingCampaign={isLoadingCampaign} handleClearDrafts={handleClearDrafts} />
-                      {/* <Button
-                        disabled={isLoadingCampaign}
-                        variant="ghost"
-                        size="sm"
-                        className={cn("flex items-center gap-2")}
-                        // onClick={() => buttonUpdateCampaignModalRef.current?.openModal(true)}
-                        onClick={handleClearDrafts}
-                      >
-                        <XIcon className="w-4 h-4" /> Discard drafts
-                      </Button> */}
                     </BreadcrumbItem>}
                   </BreadcrumbList>
                 </Breadcrumb>
