@@ -111,6 +111,9 @@ export const formatActivity = (data: any) => {
     actionCode: data.action_code,
     createdTime: data.created_time,
     user: formatUser(data.user),
+
+    activityDetails: data.activity_details,
+    itemChanged: data.item_changed,
   };
 
   return obj as ActivityConfig;
@@ -439,8 +442,8 @@ export const formatDateTime = (dateTime: string) => {
   const date = new Date(dateTime);
 
   // Giờ server là +7 nên cần trừ đi offset để lấy giờ đúng
-  // const offset = new Date().getTimezoneOffset(); // Default giờ server là giờ VN
-  const offset = 0; // Giờ server đã set về UTC
+  const offset = new Date().getTimezoneOffset(); // Default giờ server là giờ VN
+  // const offset = 0; // Giờ server đã set về UTC
   date.setHours(date.getHours() - offset / 60);
 
   // Options for date formatting
