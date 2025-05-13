@@ -29,7 +29,13 @@ import { format } from 'date-fns';
 import {
     Pagination,
     PaginationContent,
+    PaginationItem,
+    PaginationLink,
+    PaginationNext,
+    PaginationPrevious,
 } from "@/components/ui/pagination";
+import { SlidersHorizontal } from "lucide-react";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 
 const ITEMS_PER_PAGE = 20;
 
@@ -114,47 +120,64 @@ export function ActionExecutionsSection() {
     });
     const [actionExecutions, setActionExecutions] = useState<ActionExecution[]>([]);
     const [totalItems, setTotalItems] = useState(0);
-    const [isSearchTriggered, setIsSearchTriggered] = useState(false);
-    const hasFetchedInitially = useRef(false);
+    const [isLoading, setIsLoading] = useState(true);
+    const [isFiltersOpen, setIsFiltersOpen] = useState(true);
+
+    const fetchActionExecutions = async (pageToFetch: number) => {
+        setIsLoading(true);
+        try {
+            const requestedAfter = dateRange.from ? format(dateRange.from, 'yyyy-MM-dd') : undefined;
+            const requestedBefore = dateRange.to ? format(dateRange.to, 'yyyy-MM-dd') : undefined;
+
+            const response = await getActionExecutions({
+                page: pageToFetch,
+                size: itemsPerPage,
+                sort_by: sortBy,
+                sort_order: sortOrder,
+                action_type: actionType === "all" ? undefined : actionType,
+                status: status === "all" ? undefined : status,
+                target_id: targetId || undefined,
+                target_type: targetType === "all" ? undefined : targetType,
+                rule_id: ruleId || undefined,
+                requested_after: requestedAfter,
+                requested_before: requestedBefore,
+                requested_by: requestedBy || undefined,
+            });
+            setActionExecutions(response.items);
+            setTotalItems(response.metadata.total);
+        } catch (error) {
+            console.error("Failed to fetch action executions:", error);
+        } finally {
+            setIsLoading(false);
+        }
+    };
 
     useEffect(() => {
-        const fetchActionExecutions = async () => {
-            hasFetchedInitially.current = true;
-
-            try {
-                const requestedAfter = dateRange.from ? format(dateRange.from, 'yyyy-MM-dd') : undefined;
-                const requestedBefore = dateRange.to ? format(dateRange.to, 'yyyy-MM-dd') : undefined;
-
-                const response = await getActionExecutions({
-                    page: currentPage,
-                    size: itemsPerPage,
-                    sort_by: sortBy,
-                    sort_order: sortOrder,
-                    action_type: actionType === "all" ? undefined : actionType,
-                    status: status === "all" ? undefined : status,
-                    target_id: targetId || undefined,
-                    target_type: targetType === "all" ? undefined : targetType,
-                    rule_id: ruleId || undefined,
-                    requested_after: requestedAfter,
-                    requested_before: requestedBefore,
-                    requested_by: requestedBy || undefined,
-                });
-                setActionExecutions(response.items);
-                setTotalItems(response.metadata.total);
-            } catch (error) {
-                console.error("Failed to fetch action executions:", error);
-            }
-        };
-        fetchActionExecutions();
-    }, [currentPage, itemsPerPage, isSearchTriggered, sortBy, sortOrder]);
-
-    useEffect(() => {
-        setIsSearchTriggered(false);
-    }, [actionType, status, targetId, targetType, ruleId, requestedBy, dateRange]);
+        fetchActionExecutions(currentPage);
+    }, [currentPage, itemsPerPage, sortBy, sortOrder, actionType, status, targetId, targetType, ruleId, requestedBy, dateRange]);
 
     useEffect(() => {
         setCurrentPage(1);
-    }, [actionType, status, targetType, dateRange]);
+    }, [actionType, status, targetType, ruleId, requestedBy, dateRange, sortBy, sortOrder, itemsPerPage]);
+
+    const handleClearFilters = () => {
+        setActionType("all");
+        setStatus("all");
+        setTargetId("");
+        setTargetType("all");
+        setRuleId("");
+        setRequestedBy("");
+        setSortBy("requested_at");
+        setSortOrder("desc");
+        setDateRange({
+            from: addDays(new Date(), -7),
+            to: new Date(),
+        });
+    };
+
+    const handleApplyFilters = () => {
+        setCurrentPage(1);
+    };
 
     const getStatusBadgeClass = (status: string) => {
         switch (status) {
@@ -208,19 +231,26 @@ export function ActionExecutionsSection() {
 
     return (
         <div className="container mx-auto py-6 pl-6 pr-6">
-            <div className="mb-6 space-y-4">
+            <div className="mb-6 flex justify-between items-center">
                 <h1 className="text-2xl font-bold">Action Executions</h1>
-                <div>
+                <Button variant="outline" onClick={() => setIsFiltersOpen(!isFiltersOpen)}>
+                    <SlidersHorizontal className="mr-2 h-4 w-4" />
+                    Filters
+                </Button>
+            </div>
+
+            <Collapsible open={isFiltersOpen} onOpenChange={setIsFiltersOpen} className="mb-6">
+                <CollapsibleContent>
                     <Card>
                         <CardHeader>
-                            <CardTitle>Filter</CardTitle>
+                            <CardTitle>Filter Action Executions</CardTitle>
                         </CardHeader>
-                        <CardContent>
-                            <div className="flex flex-wrap gap-4">
+                        <CardContent className="space-y-4">
+                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                                 <div>
-                                    <Label className="text-sm font-semibold">Action Type</Label>
-                                    <Select value={actionType} onValueChange={setActionType}>
-                                        <SelectTrigger className="w-full">
+                                    <Label htmlFor="actionType">Action Type</Label>
+                                    <Select value={actionType} onValueChange={setActionType} name="actionType">
+                                        <SelectTrigger id="actionType">
                                             <SelectValue placeholder="All action types" />
                                         </SelectTrigger>
                                         <SelectContent>
@@ -235,9 +265,9 @@ export function ActionExecutionsSection() {
                                 </div>
 
                                 <div>
-                                    <Label className="text-sm font-semibold">Status</Label>
-                                    <Select value={status} onValueChange={setStatus}>
-                                        <SelectTrigger className="w-full">
+                                    <Label htmlFor="status">Status</Label>
+                                    <Select value={status} onValueChange={setStatus} name="status">
+                                        <SelectTrigger id="status">
                                             <SelectValue placeholder="All statuses" />
                                         </SelectTrigger>
                                         <SelectContent>
@@ -260,9 +290,9 @@ export function ActionExecutionsSection() {
                                 </div>
 
                                 <div>
-                                    <Label className="text-sm font-semibold">Target Type</Label>
-                                    <Select value={targetType} onValueChange={setTargetType}>
-                                        <SelectTrigger className="w-full">
+                                    <Label htmlFor="targetType">Target Type</Label>
+                                    <Select value={targetType} onValueChange={setTargetType} name="targetType">
+                                        <SelectTrigger id="targetType">
                                             <SelectValue placeholder="All target types" />
                                         </SelectTrigger>
                                         <SelectContent>
@@ -275,37 +305,37 @@ export function ActionExecutionsSection() {
                                 </div>
 
                                 <div>
-                                    <Label className="text-sm font-semibold">Target ID</Label>
+                                    <Label htmlFor="targetId">Target ID</Label>
                                     <Input
+                                        id="targetId"
                                         placeholder="Target ID..."
                                         value={targetId}
                                         onChange={(e) => setTargetId(e.target.value)}
-                                        className="w-full"
                                     />
                                 </div>
 
                                 <div>
-                                    <Label className="text-sm font-semibold">Rule ID</Label>
+                                    <Label htmlFor="ruleId">Rule ID</Label>
                                     <Input
+                                        id="ruleId"
                                         placeholder="Rule ID..."
                                         value={ruleId}
                                         onChange={(e) => setRuleId(e.target.value)}
-                                        className="w-full"
                                     />
                                 </div>
 
                                 <div>
-                                    <Label className="text-sm font-semibold">Requested By</Label>
+                                    <Label htmlFor="requestedBy">Requested By</Label>
                                     <Input
+                                        id="requestedBy"
                                         placeholder="Requested by..."
                                         value={requestedBy}
                                         onChange={(e) => setRequestedBy(e.target.value)}
-                                        className="w-full"
                                     />
                                 </div>
 
                                 <div>
-                                    <Label className="text-sm font-semibold">Date Range</Label>
+                                    <Label htmlFor="dateRange">Date Range</Label>
                                     <DatePickerWithRange
                                         dateDefault={dateRange}
                                         handleDate={(date) => setDateRange(date || { from: undefined, to: undefined })}
@@ -313,9 +343,9 @@ export function ActionExecutionsSection() {
                                 </div>
 
                                 <div>
-                                    <Label className="text-sm font-semibold">Sort By</Label>
-                                    <Select value={sortBy} onValueChange={setSortBy}>
-                                        <SelectTrigger className="w-full">
+                                    <Label htmlFor="sortBy">Sort By</Label>
+                                    <Select value={sortBy} onValueChange={setSortBy} name="sortBy">
+                                        <SelectTrigger id="sortBy">
                                             <SelectValue placeholder="Sort by" />
                                         </SelectTrigger>
                                         <SelectContent>
@@ -328,9 +358,9 @@ export function ActionExecutionsSection() {
                                 </div>
 
                                 <div>
-                                    <Label className="text-sm font-semibold">Sort Order</Label>
-                                    <Select value={sortOrder} onValueChange={setSortOrder}>
-                                        <SelectTrigger className="w-full">
+                                    <Label htmlFor="sortOrder">Sort Order</Label>
+                                    <Select value={sortOrder} onValueChange={setSortOrder} name="sortOrder">
+                                        <SelectTrigger id="sortOrder">
                                             <SelectValue placeholder="Sort order" />
                                         </SelectTrigger>
                                         <SelectContent>
@@ -340,33 +370,16 @@ export function ActionExecutionsSection() {
                                     </Select>
                                 </div>
                             </div>
+                            <div className="flex justify-end gap-2">
+                                <Button variant="outline" onClick={handleClearFilters}>
+                                    Clear Filters
+                                </Button>
+                                <Button onClick={handleApplyFilters}>Apply Filters</Button>
+                            </div>
                         </CardContent>
                     </Card>
-                </div>
-                <div className="flex justify-start gap-4">
-                    <Button variant="outline" onClick={() => {
-                        setActionType("all");
-                        setStatus("all");
-                        setTargetId("");
-                        setTargetType("all");
-                        setRuleId("");
-                        setRequestedBy("");
-                        setSortBy("requested_at");
-                        setSortOrder("desc");
-                        setDateRange({
-                            from: addDays(new Date(), -7),
-                            to: new Date(),
-                        });
-                        setIsSearchTriggered(false);
-                    }}>
-                        Clear Filter
-                    </Button>
-
-                    <Button variant="default" onClick={() => setIsSearchTriggered(true)}>
-                        Search
-                    </Button>
-                </div>
-            </div>
+                </CollapsibleContent>
+            </Collapsible>
 
             <div className="rounded-md border">
                 <Table>
@@ -383,26 +396,19 @@ export function ActionExecutionsSection() {
                         </TableRow>
                     </TableHeader>
                     <TableBody>
-                        {actionExecutions.map((item) => (
-                            <TableRow key={item.id}>
-                                <TableCell className="text-xs">
-                                    <div className="flex flex-col">
-                                        {(() => {
-                                            const timeInBangkok = convertTimeToGMT7(new Date(item.requested_at))
-                                            return (
-                                                <>
-                                                    <span>{format(timeInBangkok, 'yyyy-MM-dd')}</span>
-                                                    <span className="text-muted-foreground">{format(timeInBangkok, 'HH:mm:ss')}</span>
-                                                </>
-                                            );
-                                        })()}
-                                    </div>
+                        {isLoading ? (
+                            <TableRow>
+                                <TableCell colSpan={8} className="text-center py-8">
+                                    Loading action executions...
                                 </TableCell>
-                                <TableCell className="text-xs">
-                                    {item.executed_at ? (
+                            </TableRow>
+                        ) : actionExecutions.length > 0 ? (
+                            actionExecutions.map((item) => (
+                                <TableRow key={item.id}>
+                                    <TableCell className="text-xs">
                                         <div className="flex flex-col">
                                             {(() => {
-                                                const timeInBangkok = convertTimeToGMT7(new Date(item.executed_at))
+                                                const timeInBangkok = convertTimeToGMT7(new Date(item.requested_at))
                                                 return (
                                                     <>
                                                         <span>{format(timeInBangkok, 'yyyy-MM-dd')}</span>
@@ -411,57 +417,80 @@ export function ActionExecutionsSection() {
                                                 );
                                             })()}
                                         </div>
-                                    ) : (
-                                        <span className="text-muted-foreground">-</span>
-                                    )}
-                                </TableCell>
-                                <TableCell>
-                                    <span className={`px-2 py-1 rounded-full text-xs ${getStatusBadgeClass(item.status)}`}>
-                                        {item.status.replace(/_/g, ' ')}
-                                    </span>
-                                </TableCell>
-                                <TableCell>{renderActionType(item.action_type)}</TableCell>
-                                <TableCell>{item.target_type}</TableCell>
-                                <TableCell className="text-xs font-mono">{item.target_id}</TableCell>
-                                <TableCell className="text-xs">{item.requested_by}</TableCell>
-                                <TableCell>
-                                    <ExecutionResultViewer result={item.execution_result} />
+                                    </TableCell>
+                                    <TableCell className="text-xs">
+                                        {item.executed_at ? (
+                                            <div className="flex flex-col">
+                                                {(() => {
+                                                    const timeInBangkok = convertTimeToGMT7(new Date(item.executed_at))
+                                                    return (
+                                                        <>
+                                                            <span>{format(timeInBangkok, 'yyyy-MM-dd')}</span>
+                                                            <span className="text-muted-foreground">{format(timeInBangkok, 'HH:mm:ss')}</span>
+                                                        </>
+                                                    );
+                                                })()}
+                                            </div>
+                                        ) : (
+                                            <span className="text-muted-foreground">-</span>
+                                        )}
+                                    </TableCell>
+                                    <TableCell>
+                                        <span className={`px-2 py-1 rounded-full text-xs ${getStatusBadgeClass(item.status)}`}>
+                                            {item.status.replace(/_/g, ' ')}
+                                        </span>
+                                    </TableCell>
+                                    <TableCell>{renderActionType(item.action_type)}</TableCell>
+                                    <TableCell>{item.target_type}</TableCell>
+                                    <TableCell className="text-xs font-mono">{item.target_id}</TableCell>
+                                    <TableCell className="text-xs">{item.requested_by}</TableCell>
+                                    <TableCell>
+                                        <ExecutionResultViewer result={item.execution_result} />
+                                    </TableCell>
+                                </TableRow>
+                            ))
+                        ) : (
+                            <TableRow>
+                                <TableCell colSpan={8} className="text-center py-8">
+                                    No action executions found.
                                 </TableCell>
                             </TableRow>
-                        ))}
+                        )}
                     </TableBody>
                 </Table>
             </div>
 
-            {totalItems > ITEMS_PER_PAGE && (
+            {totalItems > 0 && Math.ceil(totalItems / itemsPerPage) > 1 && (
                 <div className="mt-4 flex justify-center">
                     <Pagination>
                         <PaginationContent>
-                            <div className="mt-4 flex justify-center">
-                                <Button
-                                    variant="outline"
-                                    onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
-                                    disabled={currentPage === 1}
-                                >
-                                    Previous
-                                </Button>
-
-                                <span className="mx-2">{currentPage} / {Math.ceil(totalItems / itemsPerPage)}</span>
-
-                                <Button
-                                    variant="outline"
-                                    onClick={() => setCurrentPage(prev => prev + 1)}
-                                    disabled={currentPage >= Math.ceil(totalItems / itemsPerPage)}
-                                >
-                                    Next
-                                </Button>
-                            </div>
-
-                            <div className="mt-2 text-center text-sm text-muted-foreground">
-                                Display {(currentPage - 1) * itemsPerPage + 1} to {Math.min(currentPage * itemsPerPage, totalItems)} of {totalItems} items
-                            </div>
+                            {currentPage > 1 && (
+                                <PaginationItem>
+                                    <PaginationPrevious onClick={() => setCurrentPage(prev => prev - 1)} />
+                                </PaginationItem>
+                            )}
+                            {Array.from({ length: Math.ceil(totalItems / itemsPerPage) }, (_, i) => i + 1).map(pageNum => (
+                                <PaginationItem key={pageNum}>
+                                    <PaginationLink
+                                        onClick={() => setCurrentPage(pageNum)}
+                                        isActive={currentPage === pageNum}
+                                    >
+                                        {pageNum}
+                                    </PaginationLink>
+                                </PaginationItem>
+                            ))}
+                            {currentPage < Math.ceil(totalItems / itemsPerPage) && (
+                                <PaginationItem>
+                                    <PaginationNext onClick={() => setCurrentPage(prev => prev + 1)} />
+                                </PaginationItem>
+                            )}
                         </PaginationContent>
                     </Pagination>
+                </div>
+            )}
+            {totalItems > 0 && (
+                <div className="mt-1 text-center text-xs text-muted-foreground">
+                    Page {currentPage} of {Math.ceil(totalItems / itemsPerPage)} ({totalItems} items)
                 </div>
             )}
         </div>
