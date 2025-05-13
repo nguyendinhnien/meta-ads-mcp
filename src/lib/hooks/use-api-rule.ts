@@ -341,6 +341,38 @@ export const useApiRule = () => {
     return response.data;
   }
 
+  const triggerOptimizerSync = async (): Promise<void> => {
+    try {
+      const response = await axiosInstance.post(`${generateBaseOptimizerUrl()}/campaigns/sync`);
+      console.log('Response from triggerOptimizerSync:', response.data);
+      return response.data;
+    } catch (error) {
+      console.error('Error triggering optimizer sync:', error);
+      throw error;
+    }
+  }
+
+  const getActionExecutions = async (params: {
+    page?: number;
+    size?: number;
+    sort_by?: string;
+    sort_order?: string;
+    action_type?: string;
+    status?: string;
+    target_id?: string;
+    target_type?: string;
+    rule_id?: string;
+    requested_after?: string;
+    requested_before?: string;
+    executed_after?: string;
+    executed_before?: string;
+    requested_by?: string;
+  }) => {
+    const response = await axiosInstance.get(`${generateBaseOptimizerUrl()}/actions/executions`, { params });
+    console.log('Response from getActionExecutions:', response.data);
+    return response.data;
+  };
+
   return {
     getRules,
     createRule,
@@ -372,6 +404,8 @@ export const useApiRule = () => {
     deleteFakeAdset,
     fakeGameMetrics,
     getGameMetricsByGameId,
-    getListAppName
+    getListAppName,
+    triggerOptimizerSync,
+    getActionExecutions
   };
 };

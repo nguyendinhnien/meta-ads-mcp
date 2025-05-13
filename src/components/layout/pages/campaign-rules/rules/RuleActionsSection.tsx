@@ -135,7 +135,7 @@ export default function RuleActionsSection({
                           value={getParamValue(action, 'value')}
                           onChange={e => updateAction(index, "param", e.target.value, 'value')}
                           placeholder={isSet ? "Enter budget" : "Enter value"}
-                          className="flex-grow"
+                          className={`flex-grow ${validationErrors?.[`action_${index}_value`] ? 'border-red-500 focus:border-red-500' : ''}`}
                         />
                         {showUnitSelector(action.type) && (
                           <Select
@@ -152,6 +152,9 @@ export default function RuleActionsSection({
                           </Select>
                         )}
                       </div>
+                      {validationErrors?.[`action_${index}_value`] && (
+                        <p className="text-red-500 text-sm mt-1">{validationErrors[`action_${index}_value`]}</p>
+                      )}
                     </div>
                   )}
 

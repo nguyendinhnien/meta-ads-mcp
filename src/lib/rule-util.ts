@@ -122,8 +122,8 @@ export function randomGameMetrics(): GameMetrics {
     };
 }
 
-export const convertTimeToGMT7 = (date: string) => {
-    const time = new Date(date);
+export const convertTimeToGMT7 = (date: string | Date) => {
+    const time = typeof date === 'string' ? new Date(date) : date;
     const timeInBangkok = new Date(time.getTime() + 7 * 60 * 60 * 1000); // Add 7 hours
     return timeInBangkok;
 }
