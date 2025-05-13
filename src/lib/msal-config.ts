@@ -8,7 +8,7 @@ export const msalConfig: Configuration = {
   auth: {
     clientId: process.env.NEXT_PUBLIC_MICROSOFT_OAUTH_APP_ID || "",
     authority: process.env.NEXT_PUBLIC_MICROSOFT_OAUTH_TENANT_URL,
-    redirectUri: typeof window !== "undefined" ? `${window.location.origin}/login` : "./login/", // Use dynamic origin in browser context
+    redirectUri: typeof window !== "undefined" ? `${window.location.origin}/login/` : "./login/", // Use dynamic origin in browser context
     postLogoutRedirectUri: "/",
     navigateToLoginRequestUrl: false,
   },

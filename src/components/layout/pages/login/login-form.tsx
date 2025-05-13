@@ -72,6 +72,25 @@ export function LoginFormComponent({ className, ...props }: React.ComponentProps
     }
   };
 
+  // get code in hash # in url
+  const hash = window.location.hash;
+  const params = new URLSearchParams(hash.replace("#", "?"));
+  const code = params.get("code");
+
+  useEffect(() => {
+    if (!code) {
+      return;
+    }
+    const tokenSignIn = async () => {
+      const resultSignIn = await signInWithSocial(code, "", "microsoft");
+      if (resultSignIn && resultSignIn.result === "success") {
+        router.push(`/`);
+      }
+    }
+    tokenSignIn();
+
+  }, [code]);
+
   // Handle Microsoft login through popup flow (alternative method)
   const handleLoginPopup = async () => {
     try {
@@ -267,7 +286,7 @@ export function LoginFormComponent({ className, ...props }: React.ComponentProps
                       disabled={isLoading || isMicrosoftAuthenticating}
                       type="button"
                       variant="outline"
-                      className="w-80 relative overflow-hidden group"
+                      className="w-80 relative overflow-hidden group hidden"
                     >
                       {isLoading || isMicrosoftAuthenticating ? (
                         <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -287,7 +306,7 @@ export function LoginFormComponent({ className, ...props }: React.ComponentProps
                     </Button>
 
                     {/* Fallback using MicrosoftLogin component for compatibility */}
-                    <div className="hidden">
+                    <div>
                       <MicrosoftLogin
                         prompt="login"
                         graphScopes={["openid", "profile", "User.Read", "email"]}
@@ -295,14 +314,15 @@ export function LoginFormComponent({ className, ...props }: React.ComponentProps
                         authCallback={authHandler}
                         tenantUrl={process.env.NEXT_PUBLIC_MICROSOFT_OAUTH_TENANT_URL}
                       >
-                        <Button disabled={isLoading || isMicrosoftAuthenticating} type="button" variant="outline" className="w-80">
+                        <Button disabled={isLoading || isMicrosoftAuthenticating} type="button" variant="outline" className="w-80 relative overflow-hidden group">
                           {isLoading || isMicrosoftAuthenticating ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Image
                             alt=""
                             src="/assets/images/microsoft_logo.svg"
                             width={24}
                             height={24}
                           />}
-                          <span>Login with Microsoft (Legacy)</span>
+                          <span>Login with Microsoft</span>
+                          <span className="absolute bottom-0 left-0 h-0.5 w-0 bg-primary transition-all duration-300 ease-in-out group-hover:w-full"></span>
                         </Button>
                       </MicrosoftLogin>
                     </div>
