@@ -75,7 +75,7 @@ export function LoginFormComponent({ className, ...props }: React.ComponentProps
   // get code in hash # in url
   const [code, setCode] = useState<string | null>(null);
 
-  useEffect(() => {
+  /* useEffect(() => {
     if (typeof window !== "undefined") {
       const hash = window.location.hash;
       const params = new URLSearchParams(hash.replace("#", "?"));
@@ -95,7 +95,7 @@ export function LoginFormComponent({ className, ...props }: React.ComponentProps
     }
     tokenSignIn();
 
-  }, [code]);
+  }, [code]); */
 
   // Handle Microsoft login through popup flow (alternative method)
   const handleLoginPopup = async () => {
@@ -197,6 +197,8 @@ export function LoginFormComponent({ className, ...props }: React.ComponentProps
 
   // Legacy auth handler for the MicrosoftLogin component
   const authHandler = async (err: any, data: any) => {
+    console.log(data);
+
     if (err) {
       console.error("Microsoft authentication error:", err);
       toast.error("Sign in failed: " + (err.message || "Unknown error"));
@@ -314,6 +316,8 @@ export function LoginFormComponent({ className, ...props }: React.ComponentProps
                     {/* Fallback using MicrosoftLogin component for compatibility */}
                     <div>
                       <MicrosoftLogin
+                        // debug
+                        // forceRedirectStrategy
                         prompt="login"
                         graphScopes={["openid", "profile", "User.Read", "email"]}
                         clientId={process.env.NEXT_PUBLIC_MICROSOFT_OAUTH_APP_ID}

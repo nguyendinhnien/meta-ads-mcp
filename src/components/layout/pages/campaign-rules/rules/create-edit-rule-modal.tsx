@@ -81,8 +81,27 @@ export default function CreateEditRuleModal({
   const [formData, setFormData] = useState<RuleCreateInput>(defaultValues);
   const [typeScheduleGrid, setTypeScheduleGrid] = useState(typeSchedule[0].value);;
   const [validationErrors, setValidationErrors] = useState<Record<string, string>>({});
-  const [error, setError] = useState<string | null>(null);
   const [appList, setAppList] = useState<string[]>([]);
+  const { createRule, updateRule, getListAppName } = useApiRule();
+
+  const fetchAppList = useCallback(async () => {
+    try {
+      const apps = await getListAppName();
+      if (apps && apps.length > 0) {
+        const appNames = apps.map((app) => app.app_name);
+        setAppList(appNames);
+      } else {
+        //fake data if API returns nothing or empty array
+        setAppList(["App 1", "App 2", "App 3"]);
+      }
+    } catch (fetchError) {
+      console.error("Failed to fetch app list:", fetchError);
+      toast.error("Failed to fetch app list");
+      // Optionally, set a user-facing error state here if needed
+      // For now, just using a toast as before
+      setAppList(["App 1 (fallback)", "App 2 (fallback)", "App 3 (fallback)"]); // Provide fallback data
+    }
+  }, [getListAppName]);
 
   useEffect(() => {
     if (isOpen) {
@@ -150,31 +169,13 @@ export default function CreateEditRuleModal({
         setTypeScheduleGrid('DEFAULT');
       }
       setValidationErrors({});
-      setError(null);
     }
-  }, [isOpen, initialData, mode, defaultValues]);
-
-  const fetchAppList = async () => {
-    try {
-      const apps = await getListAppName();
-      if (apps.length > 0) {
-        const appList = apps.map((app) => app.app_name);
-        setAppList(appList);
-      }
-      else {
-        //fake
-        setAppList(["App 1", "App 2", "App 3"]);
-      }
-    } catch (error) {
-      toast.error("Failed to fetch app list");
-    }
-  };
+  }, [isOpen, initialData, mode, defaultValues, fetchAppList]);
 
   const handleClose = () => {
     setFormData(defaultValues);
     setTypeScheduleGrid('DEFAULT');
     setValidationErrors({});
-    setError(null);
     onClose();
   };
 
@@ -292,9 +293,6 @@ export default function CreateEditRuleModal({
     });
   }, []);
 
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const { createRule, updateRule, getListAppName } = useApiRule();
-
   const handleCheckedChange = useCallback((day: string, hour: number, checked: boolean) => {
     setFormData(prev => {
       const newScheduleConfig = { ...(prev.schedule_config || {}) };
@@ -387,17 +385,9 @@ export default function CreateEditRuleModal({
   };
 
   const handleSubmit = async () => {
-    const validation = validateForm();
-    if (!validation.valid) {
-      // Check if there are safety limit errors
-      const safetyLimitErrors = Object.entries(validation.errors)
-        .filter(([key, _]) => key.startsWith('action_') && key.endsWith('_value'))
-        .map(([_, value]) => value);
-
-      if (safetyLimitErrors.length > 0) {
-        // Show safety limit warning toast
-        toast.error(`Safety Limit Exceeded: ${safetyLimitErrors.join(', ')}`);
-      }
+    const { valid, errors: validationCheckErrors } = validateForm();
+    if (!valid) {
+      setValidationErrors(validationCheckErrors);
       return;
     }
 
@@ -475,35 +465,21 @@ export default function CreateEditRuleModal({
     }
 
     try {
-      let result: Rule;
+      let response: Rule;
       if (mode === 'edit' && initialData) {
-        result = await updateRule(initialData.id, payload);
+        response = await updateRule(initialData.id, payload);
         toast.success("Rule updated successfully!");
       } else {
-        result = await createRule(payload);
-        toast.success("Rule created successfully!");
+        response = await createRule(payload);
+        toast.success(mode === 'clone' ? "Rule cloned successfully!" : "Rule created successfully!");
       }
-      onSuccess(result);
-      onClose();
-    } catch (error: any) {
-      console.error(`Failed to ${mode} rule:`, error);
-      // Attempt to parse backend validation errors
-      let errorMessage = `Failed to ${mode} rule. Please try again.`;
-      if (error.response?.data?.detail) {
-        try {
-          const details = error.response.data.detail;
-          if (Array.isArray(details)) {
-            errorMessage = details.map((d: any) => `${d.loc.join('.')} - ${d.msg}`).join("; ");
-          } else if (typeof details === 'string') {
-            errorMessage = details;
-          }
-        } catch (parseError) {
-          console.error("Could not parse error details:", parseError);
-        }
-      }
-      toast.error(errorMessage);
-      // Optionally set validation errors based on parsed details
-      // setValidationErrors(parsedValidationErrors);
+      onSuccess(response);
+      handleClose();
+    } catch (submitError: any) {
+      console.error("Failed to save rule:", submitError);
+      toast.error(submitError.message || "Failed to save rule.");
+      // Consider setting a user-facing error state here if desired
+      // setError(submitError.message || "Failed to save rule."); // Example if setError was kept
     }
   };
 
@@ -862,23 +838,15 @@ export default function CreateEditRuleModal({
           </Card>
         </div>
 
-        {error && (
-          <div className="px-4 py-3 mb-4 text-red-500 bg-red-50 rounded-md border border-red-200">
-            {error}
-          </div>
-        )}
-
         <div className="flex justify-end gap-2 mt-8 pt-4 border-t">
           <Button variant="outline" onClick={handleClose}>Cancel</Button>
           <Button
             onClick={handleSubmit}
             className="bg-blue-600 hover:bg-blue-700 text-white"
-            disabled={isSubmitting}
           >
-            {isSubmitting ? "Saving..." :
-              mode === 'edit' ? "Update Rule" :
-                mode === 'clone' ? "Clone Rule" :
-                  "Create Rule"}
+            {mode === 'edit' ? "Update Rule" :
+              mode === 'clone' ? "Clone Rule" :
+                "Create Rule"}
           </Button>
         </div>
       </DialogContent>

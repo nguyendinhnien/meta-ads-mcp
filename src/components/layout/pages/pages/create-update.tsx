@@ -37,9 +37,10 @@ interface CreatePageProps {
 const formSchema = z.object({
   name: z.string({ required_error: "Name is required" }).min(1, "Name cannot be empty"),
   pageId: z.string({ required_error: "Page Id is required" }).min(1, "Page Id cannot be empty"),
-  instagramUserId: z
-    .string({ required_error: "Instagram User Id is required" })
-    .min(1, "Instagram User Id cannot be empty"),
+  instagramUserId: z.string(),
+  // instagramUserId: z
+  //   .string({ required_error: "Instagram User Id is required" })
+  //   .min(1, "Instagram User Id cannot be empty"),
   url: z.string({ required_error: "Url is required" }).url("Url must be a valid URL"),
 });
 
@@ -181,7 +182,7 @@ export const CreateUpdatePage = ({
                 name="instagramUserId"
                 render={({ field }) => (
                   <FormItem className="grid grid-cols-4 items-center">
-                    <FormLabel className="text-right">Instagram User Id *</FormLabel>
+                    <FormLabel className="text-right">Instagram User Id</FormLabel>
                     <FormControl>
                       <Input {...field} className="col-span-2" />
                     </FormControl>
