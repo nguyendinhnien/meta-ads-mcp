@@ -151,10 +151,11 @@ function MainComponent() {
 
 
   const workspace = keys.workspace;
-  const userInfo = keys.userInfo;
+  // const userInfo = keys.userInfo;
   const games = keys?.games ?? [];
-  const apps = keys?.apps ?? [];
-  const pages = keys?.pages ?? [];
+  const apps = keys?.apps ? keys.apps.filter((app) => app.workspaceCode === workspaceCode) : [];
+  const pages = keys?.pages ? keys.pages.filter((page) => page.workspaceCode === workspaceCode) : [];
+
   const countries = keys?.countries ?? [];
 
   // const adAccounts = userInfo?.manageAdAccounts;

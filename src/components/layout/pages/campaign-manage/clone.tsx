@@ -87,8 +87,10 @@ export const Clone = ({
   const [openEditCampaign, setOpenEditCampaign] = useState(-1);
 
   const games = keys?.games ?? [];
-  const apps = keys?.apps ?? [];
-  const pages = keys?.pages ?? [];
+
+  const apps = keys?.apps ? keys.apps.filter((app) => app.workspaceCode === workspaceCode) : [];
+  const pages = keys?.pages ? keys.pages.filter((page) => page.workspaceCode === workspaceCode) : [];
+
   const countries = keys?.countries ?? [];
   const limits = keys?.limits ?? [];
   const limitBudgetCampaignInput = (Number(limits?.find(l => l.code === 'campaign_budget')?.maxValue) ?? 20000) / 100;
