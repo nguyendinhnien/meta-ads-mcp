@@ -194,6 +194,7 @@ function BoardComponent() {
         ...prev,
         stats: { ...prev.stats, total_daily_budget },
       }));
+
     };
     fetchCampaignAndGatherData();
 

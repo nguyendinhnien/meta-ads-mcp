@@ -84,6 +84,7 @@ export type NameCampaignConfig = {
 
 export type AppConfig = {
   appCode: string;
+  workspaceCode: string;
   platform: string;
   name: string;
   applicationId: string;
@@ -93,6 +94,7 @@ export type AppConfig = {
 };
 export type PageConfig = {
   pageCode: string;
+  workspaceCode: string;
   pageId: string;
   instagramUserId: string;
   name: string;
