@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { DateRange } from "react-day-picker";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -9,7 +9,6 @@ import DatePickerWithRange from "@/components/custom/date-picker-with-range";
 import { RuleHistory } from "@/lib/types-rule";
 import { useApiRule } from "@/lib/hooks/use-api-rule";
 import { convertTimeToGMT7 } from "@/lib/rule-util";
-
 import {
   Table,
   TableBody,
@@ -23,106 +22,146 @@ import { format } from 'date-fns';
 import {
   Pagination,
   PaginationContent,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
 } from "@/components/ui/pagination";
+import { SlidersHorizontal } from "lucide-react";
+import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
-const ITEMS_PER_PAGE = 50;
+const ITEMS_PER_PAGE = 20; // Adjusted for consistency, was 50
 
 // --- Helper Functions and Components for Action Content ---
 
 interface ChangeDetail {
   key: string;
   oldVal?: any;
-  newVal: any;
+  newVal?: any;
+  isAdded?: boolean;    // Added for clarity
+  isRemoved?: boolean;  // Added for clarity
+  isModified?: boolean; // Added for clarity
 }
 
 const formatDisplayValue = (val: any): string => {
-  const maxLength = 50; // Max length before truncating
-
-  if (val === null || val === undefined) return "null";
-
-  // Handle primitive types first
-  if (typeof val === 'string') {
-    return val.length > maxLength ? val.substring(0, maxLength) + '...' : val;
-  }
-  if (typeof val === 'number' || typeof val === 'boolean') {
-    return String(val);
-  }
-
-  // Handle arrays
+  const maxLength = 50;
+  if (val === null || val === undefined) return "<span class=\"text-gray-400\">(empty)</span>";
+  if (typeof val === 'string') return val.length > maxLength ? `\"${val.substring(0, maxLength)}...\"` : `\"${val}\"`;
+  if (typeof val === 'number' || typeof val === 'boolean') return String(val);
   if (Array.isArray(val)) {
-    const str = `[${val.join(', ')}]`; // Simple representation
+    const str = JSON.stringify(val);
     return str.length > maxLength ? str.substring(0, maxLength) + '...' : str;
   }
-
-  // Handle objects
   if (typeof val === 'object') {
     const str = JSON.stringify(val);
     return str.length > maxLength ? str.substring(0, maxLength) + '...' : str;
   }
-
-  // Fallback for any other types
   return String(val);
 };
 
-const parseActionContent = (content: string): { summary: string | null; changes: ChangeDetail[] } => {
-  let parsedContent: any = null;
+// UPDATED: processHistoryItemDetails will replace parseActionContent for generating ChangeDetail[]
+const processHistoryItemDetails = (actionContentString: string, action: string): { summary: string | null; changes: ChangeDetail[] } => {
+  let parsedContent;
   try {
-    parsedContent = JSON.parse(content);
+    parsedContent = JSON.parse(actionContentString);
   } catch (error) {
     console.error("Failed to parse action_content JSON:", error);
-    return { summary: "Error parsing content", changes: [] };
+    return { summary: "Error parsing content", changes: [{ key: "Error", newVal: "Invalid action_content (JSON parse failed)", isModified: true }] };
   }
 
-  if (!parsedContent || typeof parsedContent !== 'object') {
-    return { summary: "Invalid content format", changes: [] };
-  }
+  const changeDetailsData = parsedContent.change_details as Record<string, any> | undefined;
+  const ruleSnapshotData = parsedContent.rule_snapshot as Record<string, any> | undefined;
+  const derivedSummary = parsedContent.summary || parsedContent.rule_name || (changeDetailsData ? changeDetailsData.name : null) || parsedContent.rules;
 
-  const summary = parsedContent.summary || null;
-  delete parsedContent.summary; // Remove summary for easier iteration
+  const finalChanges: ChangeDetail[] = [];
 
-  const changes: ChangeDetail[] = [];
-
-  // Determine if it's likely a create or update based on content structure
-  let isLikelyUpdate = false;
-  Object.values(parsedContent).forEach(value => {
-    if (typeof value === 'object' && value !== null && 'old' in value && 'new' in value) {
-      isLikelyUpdate = true;
-    }
-  });
-
-  // Populate changes based on the determined type
-  Object.entries(parsedContent).forEach(([key, value]) => {
-    if (isLikelyUpdate && typeof value === 'object' && value !== null && 'old' in value && 'new' in value) {
-      // It's an update field with old/new structure
-      changes.push({ key, oldVal: value.old, newVal: value.new });
+  if (action === "Create") {
+    if (changeDetailsData) {
+      for (const key in changeDetailsData) {
+        if (Object.prototype.hasOwnProperty.call(changeDetailsData, key)) {
+          finalChanges.push({ key, newVal: changeDetailsData[key], isAdded: true });
+        }
+      }
     } else {
-      // It's either a create action, or a field added/present during an update without the old/new structure
-      // Treat its value as the 'new' value
-      changes.push({ key, newVal: value });
+      finalChanges.push({ key: "Info", newVal: "No change_details found for Create action.", isAdded: true });
     }
-  });
-
-  return { summary, changes };
+  } else if (action === "Update") {
+    if (changeDetailsData) {
+      for (const key in changeDetailsData) {
+        if (Object.prototype.hasOwnProperty.call(changeDetailsData, key)) {
+          const detail = changeDetailsData[key];
+          if (typeof detail === 'object' && detail !== null && 'old' in detail && 'new' in detail) {
+            finalChanges.push({
+              key,
+              oldVal: detail.old,
+              newVal: detail.new,
+              isModified: true
+            });
+          } else {
+            finalChanges.push({ key, newVal: detail, isModified: true, isAdded: false });
+          }
+        }
+      }
+      if (Object.keys(changeDetailsData).length === 0) {
+        finalChanges.push({ key: "Info", newVal: "Update action with no specific field changes listed in change_details.", isAdded: true });
+      }
+    } else {
+      finalChanges.push({ key: "Warning", newVal: "Missing change_details for Update action.", isModified: true });
+    }
+  } else if (action === "Delete") {
+    if (ruleSnapshotData) {
+      for (const key in ruleSnapshotData) {
+        if (Object.prototype.hasOwnProperty.call(ruleSnapshotData, key)) {
+          finalChanges.push({ key, oldVal: ruleSnapshotData[key], isRemoved: true });
+        }
+      }
+    } else {
+      finalChanges.push({ key: "Info", newVal: "No rule_snapshot found for Delete action.", isAdded: true });
+    }
+  } else { // Fallback for other/unknown actions
+    if (changeDetailsData) {
+      for (const key in changeDetailsData) {
+        if (Object.prototype.hasOwnProperty.call(changeDetailsData, key)) {
+          finalChanges.push({ key, newVal: changeDetailsData[key], isAdded: true });
+        }
+      }
+    } else {
+      finalChanges.push({ key: "Info", newVal: `No change_details for action: ${action}.`, isAdded: true });
+    }
+  }
+  return { summary: derivedSummary, changes: finalChanges };
 };
 
+
 const ChangeDetailViewer = ({ changes }: { changes: ChangeDetail[] }) => {
-  if (changes.length === 0) {
-    return <span className="text-xs text-muted-foreground">No details available.</span>;
+  if (!changes || changes.length === 0) {
+    return <span className="text-xs text-muted-foreground">No specific details available.</span>;
   }
 
   return (
     <ul className="list-none space-y-1 text-xs">
       {changes.map((change, index) => (
         <li key={index}>
-          <span className="font-medium">{change.key}:</span>{' '}
-          {change.oldVal !== undefined ? (
+          <span className="font-semibold text-gray-700 dark:text-gray-300">{change.key}:</span>{' '}
+          {change.isModified && (
             <>
-              <span className="text-red-600">{formatDisplayValue(change.oldVal)}</span>
+              <span className="text-red-500 line-through" dangerouslySetInnerHTML={{ __html: formatDisplayValue(change.oldVal) }} />
               <span className="mx-1">→</span>
-              <span className="text-green-600 font-medium">{formatDisplayValue(change.newVal)}</span>
+              <span className="text-green-500 font-medium" dangerouslySetInnerHTML={{ __html: formatDisplayValue(change.newVal) }} />
             </>
-          ) : (
-            <span className="text-green-600 font-medium">{formatDisplayValue(change.newVal)}</span>
+          )}
+          {change.isAdded && (
+            <span className="text-green-500 font-medium" dangerouslySetInnerHTML={{ __html: formatDisplayValue(change.newVal) }} />
+          )}
+          {change.isRemoved && (
+            <span className="text-red-500 line-through" dangerouslySetInnerHTML={{ __html: formatDisplayValue(change.oldVal) }} />
           )}
         </li>
       ))}
@@ -134,146 +173,138 @@ const ChangeDetailViewer = ({ changes }: { changes: ChangeDetail[] }) => {
 
 export function HistoriesSection() {
   const { getAllHistories } = useApiRule();
-  const [selectedUser, setSelectedUser] = useState("");
-  const [selectedRule, setSelectedRule] = useState("");
-  const [action, setAction] = useState("");
+  // Filters State
+  const [user, setUser] = useState(""); // Renamed from selectedUser
+  // const [selectedRule, setSelectedRule] = useState(""); // Rule ID filter seems to be missing from UI, keeping if needed for API
+  const [action, setAction] = useState("all"); // Default to 'all'
   const [ruleName, setRuleName] = useState("");
-  const [startDate, setStartDate] = useState<Date | undefined>(undefined);
-  const [endDate, setEndDate] = useState<Date | undefined>(undefined);
-  const [currentPage, setCurrentPage] = useState(1);
-  const [itemsPerPage, setItemsPerPage] = useState(ITEMS_PER_PAGE);
   const [dateRange, setDateRange] = useState<DateRange>({
     from: addDays(new Date(), -7),
     to: new Date(),
   });
+
+  // Pagination and Data State
+  const [currentPage, setCurrentPage] = useState(1);
   const [ruleHistories, setRuleHistories] = useState<RuleHistory[]>([]);
   const [totalItems, setTotalItems] = useState(0);
-  const [isSearchTriggered, setIsSearchTriggered] = useState(false);
-  const hasFetchedInitially = useRef(false);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isFiltersOpen, setIsFiltersOpen] = useState(true);
+
+  const fetchHistories = useCallback(async (pageToFetch: number) => {
+    setIsLoading(true);
+    try {
+      const response = await getAllHistories({
+        page: pageToFetch,
+        page_size: ITEMS_PER_PAGE,
+        user: user || undefined,
+        action: action === "all" ? undefined : action,
+        rule_name: ruleName || undefined,
+        start_date: dateRange.from ? format(dateRange.from, 'yyyy-MM-dd') : undefined,
+        end_date: dateRange.to ? format(dateRange.to, 'yyyy-MM-dd') : undefined,
+      });
+      setRuleHistories(response.items);
+      setTotalItems(response.metadata.total);
+    } catch (error) {
+      console.error("Failed to fetch rule histories:", error);
+      // todo: toast.error("Failed to load rule histories.");
+    } finally {
+      setIsLoading(false);
+    }
+  }, [getAllHistories, user, action, ruleName, dateRange]);
 
   useEffect(() => {
-    const fetchHistories = async () => {
-      if (!isSearchTriggered && hasFetchedInitially.current) return;
-      hasFetchedInitially.current = true;
-
-      try {
-        const response = await getAllHistories({
-          page: currentPage,
-          page_size: itemsPerPage,
-          user: selectedUser,
-          rule_id: selectedRule,
-          action: action,
-          rule_name: ruleName,
-          start_date: startDate?.toISOString(),
-          end_date: endDate?.toISOString(),
-        });
-        setRuleHistories(response.items);
-        setTotalItems(response.metadata.total);
-      } catch (error) {
-        console.error("Failed to fetch rule histories:", error);
-      }
-    };
-    fetchHistories();
-  }, [currentPage, itemsPerPage, isSearchTriggered]);
-
-  useEffect(() => {
-    setIsSearchTriggered(false);
-  }, [selectedUser, selectedRule, action, ruleName, startDate, endDate]);
+    fetchHistories(currentPage);
+  }, [currentPage, fetchHistories]);
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [selectedUser, selectedRule, dateRange]);
+  }, [user, action, ruleName, dateRange]);
+
+
+  const handleClearFilters = () => {
+    setUser("");
+    setAction("all");
+    setRuleName("");
+    setDateRange({
+      from: addDays(new Date(), -7),
+      to: new Date(),
+    });
+    // setCurrentPage(1); // Handled by useEffect
+  };
+
+  const handleApplyFilters = () => {
+    // fetchHistories(1); // Or rely on useEffect that resets page and fetches
+    setCurrentPage(1); // Ensure page reset triggers fetch
+  };
 
   return (
     <div className="container mx-auto py-6 pl-6 pr-6">
-      <div className="mb-6 space-y-4">
+      <div className="mb-6 flex justify-between items-center">
         <h1 className="text-2xl font-bold">Rule Update History</h1>
-        <div>
+        <Button variant="outline" onClick={() => setIsFiltersOpen(!isFiltersOpen)}>
+          <SlidersHorizontal className="mr-2 h-4 w-4" />
+          Filters
+        </Button>
+      </div>
+
+      <Collapsible open={isFiltersOpen} onOpenChange={setIsFiltersOpen} className="mb-6">
+        <CollapsibleContent>
           <Card>
             <CardHeader>
-              <CardTitle>Filter</CardTitle>
+              <CardTitle>Filter History</CardTitle>
             </CardHeader>
-            <CardContent>
-              <div className="flex flex-wrap gap-4">
-                {/* <Select value={selectedUser} onValueChange={setSelectedUser}>
-              <SelectTrigger className="w-[200px]">
-                <SelectValue placeholder="Filter by user" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Users</SelectItem>
-                {users.map(user => (
-                  <SelectItem key={user} value={user}>{user}</SelectItem>
-                ))}
-              </SelectContent>
-              </Select> */}
+            <CardContent className="space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                 <div>
-                  <Label className="text-sm font-semibold">User</Label>
+                  <Label htmlFor="user">User</Label>
                   <Input
-                    placeholder="User..."
-                    value={selectedUser}
-                    onChange={(e) => setSelectedUser(e.target.value)}
-                    className="w-full"
-                  />
-                </div>
-
-                {/* <Select value={action} onValueChange={setAction}>
-              <SelectTrigger className="w-[200px]">
-                <SelectValue placeholder="Filter by action" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Actions</SelectItem>
-                <SelectItem value="create">Create</SelectItem>
-                <SelectItem value="update">Update</SelectItem>
-                <SelectItem value="delete">Delete</SelectItem>
-              </SelectContent>
-            </Select> */}
-                <div>
-                  <Label className="text-sm font-semibold">Action</Label>
-                  <Input
-                    placeholder="Action..."
-                    value={action}
-                    onChange={(e) => setAction(e.target.value)}
-                    className="w-full"
+                    id="user"
+                    placeholder="Enter user..."
+                    value={user}
+                    onChange={(e) => setUser(e.target.value)}
                   />
                 </div>
                 <div>
-                  <Label className="text-sm font-semibold">Rule Name</Label>
+                  <Label htmlFor="action">Action</Label>
+                  {/* Changed to Select for consistency */}
+                  <Select value={action} onValueChange={setAction} name="action">
+                    <SelectTrigger id="action">
+                      <SelectValue placeholder="All Actions" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All Actions</SelectItem>
+                      <SelectItem value="Create">Create</SelectItem>
+                      <SelectItem value="Update">Update</SelectItem>
+                      <SelectItem value="Delete">Delete</SelectItem>
+                      {/* Add other specific actions if API supports them as distinct filters */}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <Label htmlFor="ruleName">Rule Name</Label>
                   <Input
-                    placeholder="Rule Name..."
+                    id="ruleName"
+                    placeholder="Enter rule name..."
                     value={ruleName}
                     onChange={(e) => setRuleName(e.target.value)}
-                    className="w-full"
                   />
                 </div>
-
                 <div>
-                  <Label className="text-sm font-semibold">Pick range date</Label>
+                  <Label htmlFor="dateRange">Date Range</Label>
                   <DatePickerWithRange
                     dateDefault={dateRange}
                     handleDate={(date) => setDateRange(date || { from: undefined, to: undefined })}
                   />
                 </div>
               </div>
+              <div className="flex justify-end gap-2">
+                <Button variant="outline" onClick={handleClearFilters}>Clear Filters</Button>
+                <Button onClick={handleApplyFilters}>Apply Filters</Button>
+              </div>
             </CardContent>
           </Card>
-        </div>
-        <div className="flex justify-start gap-4">
-          <Button variant="outline" onClick={() => {
-            setSelectedUser("all");
-            setAction("all");
-            setRuleName("");
-            setStartDate(undefined);
-            setEndDate(undefined);
-            setIsSearchTriggered(false);
-          }}>
-            Clean All Filters
-          </Button>
-
-          <Button variant="default" onClick={() => setIsSearchTriggered(true)}>
-            Search
-          </Button>
-        </div>
-      </div>
+        </CollapsibleContent>
+      </Collapsible>
 
       <div className="rounded-md border">
         <Table>
@@ -282,73 +313,80 @@ export function HistoriesSection() {
               <TableHead className="w-[120px]">Time</TableHead>
               <TableHead className="w-[10%]">User</TableHead>
               <TableHead className="w-[10%]">Action</TableHead>
-              {/* <TableHead>Rules</TableHead> */}
-              <TableHead className="w-[25%]">Summary</TableHead>
+              <TableHead className="w-[20%]">Summary</TableHead>
               <TableHead>Details</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
-            {ruleHistories.map((item, index) => {
-              const { summary, changes } = parseActionContent(item.action_content);
-              return (
-                <TableRow key={index}>
-                  <TableCell className="text-xs">
-                    <div className="flex flex-col">
-                      {(() => {
-                        const timeInBangkok = convertTimeToGMT7(item.time)
-                        return (
-                          <>
-                            <span>{format(timeInBangkok, 'yyyy-MM-dd')}</span>
-                            <span className="text-muted-foreground">{format(timeInBangkok, 'HH:mm:ss')}</span>
-                          </>
-                        );
-                      })()}
-                    </div>
-                  </TableCell>
-                  <TableCell>{item.user}</TableCell>
-                  <TableCell>{item.action}</TableCell>
-                  {/* <TableCell>{item.rules}</TableCell> */}
-                  <TableCell className="text-sm">{summary || '-'}</TableCell>
-                  <TableCell>
-                    <ChangeDetailViewer changes={changes} />
-                  </TableCell>
-                </TableRow>
-              );
-            })}
+            {isLoading ? (
+              <TableRow>
+                <TableCell colSpan={5} className="text-center py-8">Loading history...</TableCell>
+              </TableRow>
+            ) : ruleHistories.length > 0 ? (
+              ruleHistories.map((item) => {
+                const { summary, changes } = processHistoryItemDetails(item.action_content, item.action);
+                return (
+                  <TableRow key={item.id}>
+                    <TableCell className="text-xs">
+                      <div className="flex flex-col">
+                        {(() => {
+                          const timeInBangkok = convertTimeToGMT7(item.time);
+                          return (
+                            <>
+                              <span>{format(timeInBangkok, 'yyyy-MM-dd')}</span>
+                              <span className="text-muted-foreground">{format(timeInBangkok, 'HH:mm:ss')}</span>
+                            </>
+                          );
+                        })()}
+                      </div>
+                    </TableCell><TableCell>{item.user}</TableCell><TableCell>{item.action}</TableCell><TableCell className="text-sm">
+                      {summary || <span className="text-muted-foreground italic">No summary</span>}
+                    </TableCell><TableCell>
+                      <ChangeDetailViewer changes={changes} />
+                    </TableCell>
+                  </TableRow>
+                );
+              })
+            ) : (
+              <TableRow>
+                <TableCell colSpan={5} className="text-center py-8">No rule history found.</TableCell>
+              </TableRow>
+            )}
           </TableBody>
         </Table>
       </div>
 
-      {totalItems > ITEMS_PER_PAGE && (
+      {totalItems > 0 && Math.ceil(totalItems / ITEMS_PER_PAGE) > 1 && (
         <div className="mt-4 flex justify-center">
           <Pagination>
             <PaginationContent>
-              <div className="mt-4 flex justify-center">
-                <Button
-                  variant="outline"
-                  onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
-                  disabled={currentPage === 1}
-                >
-                  Previous
-                </Button>
-
-                <span className="mx-2">{currentPage} of {Math.ceil(totalItems / itemsPerPage)}</span>
-
-                <Button
-                  variant="outline"
-                  onClick={() => setCurrentPage(prev => prev + 1)}
-                  disabled={currentPage >= Math.ceil(totalItems / itemsPerPage)}
-                >
-                  Next
-                </Button>
-              </div>
-
-              <div className="mt-2 text-center text-sm text-muted-foreground">
-                Showing {(currentPage - 1) * itemsPerPage + 1} to
-                {Math.min(currentPage * itemsPerPage, totalItems)} of {totalItems} entries
-              </div>
+              {currentPage > 1 && (
+                <PaginationItem>
+                  <PaginationPrevious onClick={() => setCurrentPage(prev => prev - 1)} />
+                </PaginationItem>
+              )}
+              {Array.from({ length: Math.ceil(totalItems / ITEMS_PER_PAGE) }, (_, i) => i + 1).map(pageNum => (
+                <PaginationItem key={pageNum}>
+                  <PaginationLink
+                    onClick={() => setCurrentPage(pageNum)}
+                    isActive={currentPage === pageNum}
+                  >
+                    {pageNum}
+                  </PaginationLink>
+                </PaginationItem>
+              ))}
+              {currentPage < Math.ceil(totalItems / ITEMS_PER_PAGE) && (
+                <PaginationItem>
+                  <PaginationNext onClick={() => setCurrentPage(prev => prev + 1)} />
+                </PaginationItem>
+              )}
             </PaginationContent>
           </Pagination>
+        </div>
+      )}
+      {totalItems > 0 && (
+        <div className="mt-1 text-center text-xs text-muted-foreground">
+          Page {currentPage} of {Math.ceil(totalItems / ITEMS_PER_PAGE)} ({totalItems} items)
         </div>
       )}
     </div>

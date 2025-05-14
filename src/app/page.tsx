@@ -32,6 +32,7 @@ function MainComponent() {
 
   const workspaceCode = params.get("workspaceCode") ?? "";
   const userInfo = keys?.userInfo;
+  const currentWorkspace = keys?.workspace;
 
   useEffect(() => {
     // Redirect if not authenticated
@@ -64,7 +65,14 @@ function MainComponent() {
 
       let workspace: WorkspaceConfig;
       if (workspaceCode === "") {
-        workspace = listWorkspace[0];
+
+        if (currentWorkspace?.workspaceCode) {
+          workspace = listWorkspace.find(
+            (workspace: WorkspaceConfig) => workspace.workspaceCode === currentWorkspace?.workspaceCode,
+          );
+        } else {
+          workspace = listWorkspace[0];
+        }
       } else {
         workspace = listWorkspace.find(
           (workspace: WorkspaceConfig) => workspace.workspaceCode === workspaceCode,
