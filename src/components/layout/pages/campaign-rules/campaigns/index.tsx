@@ -172,7 +172,7 @@ export default function ManageCampaigns() {
         } catch (error) {
             console.error('Failed to fetch campaigns:', error);
             setCampaignsError('Failed to load campaigns. Please try again.');
-            toast.error('Failed to load campaigns.');
+            // toast.error('Failed to load campaigns.'); // Commented out for testing removeChild error
         } finally {
             setIsLoadingCampaigns(false);
         }
@@ -180,6 +180,7 @@ export default function ManageCampaigns() {
 
     useEffect(() => {
         fetchCampaigns(currentCampaignsPage, filters);
+        // }, [currentCampaignsPage, filters]); // Keeping filters for now, as user reverted this change. Consider memoizing filters or fetchCampaigns if issues arise.
     }, [currentCampaignsPage, filters]);
 
     const handleFilterChange = (filterName: keyof CampaignFiltersState, value: string) => {
@@ -210,7 +211,7 @@ export default function ManageCampaigns() {
             await triggerOptimizerSync();
         } catch (error) {
             console.error('triggerOptimizerSync API call failed:', error);
-            toast.error('Failed to sync campaigns/adsets. Please try again.');
+            // toast.error('Failed to sync campaigns/adsets. Please try again.'); // Commented out for testing removeChild error
         }
 
         const elapsedTime = Date.now() - syncStartTime;
@@ -221,9 +222,9 @@ export default function ManageCampaigns() {
         }
 
         setSyncStatus('synced');
-        toast.success('Campaigns/Adsets sync process updated.');
+        // toast.success('Campaigns/Adsets sync process updated.'); // Commented out for testing removeChild error
 
-        fetchCampaigns(1, initialFilters);
+        // fetchCampaigns(1, initialFilters); // Commented out for testing removeChild error
 
         if (syncTimeoutRef.current) {
             clearTimeout(syncTimeoutRef.current);
@@ -580,7 +581,7 @@ export default function ManageCampaigns() {
                                                                             )}
                                                                         </PaginationContent>
                                                                     </Pagination>
-                                                                    <div className="mt-1 text-center text-xs text-muted-foreground">
+                                                                    <div className="ml-4 text-center text-xs text-muted-foreground self-center">
                                                                         Page {expandedCampaigns[campaign.id]!.currentPage} of {expandedCampaigns[campaign.id]!.totalPages} ({expandedCampaigns[campaign.id]!.totalItems} adsets)
                                                                     </div>
                                                                 </div>
@@ -633,7 +634,7 @@ export default function ManageCampaigns() {
                                 )}
                             </PaginationContent>
                         </Pagination>
-                        <div className="mt-1 text-center text-xs text-muted-foreground">
+                        <div className="ml-4 text-center text-xs text-muted-foreground self-center">
                             Page {currentCampaignsPage} of {campaignsData.metadata.pages} ({campaignsData.metadata.total} campaigns)
                         </div>
                     </div>
