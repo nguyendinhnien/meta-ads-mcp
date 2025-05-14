@@ -1,6 +1,6 @@
 "use client";
 
-import { AudioWaveform, File, FileImage, FolderArchive, UploadCloud, Video, X } from "lucide-react";
+import { AudioWaveform, File, FileImage, FolderArchive, Loader2Icon, UploadCloud, Video, X } from "lucide-react";
 import axios, { AxiosProgressEvent, CancelTokenSource } from "axios";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Progress } from "@/components/ui/progress";
@@ -63,6 +63,8 @@ interface ImageUploadProps {
 export default function ImageUpload({ filesExist, onSave, multiple = true }: ImageUploadProps) {
   const [uploadedFiles, setUploadedFiles] = useState<FileAssetConfig[]>(filesExist);
   const [filesToUpload, setFilesToUpload] = useState<FileUploadProgress[]>([]);
+  const [saving, setSaving] = useState<boolean>(false);
+  const [error, setError] = useState<boolean>(false);
 
   const getFileIconAndColor = (file: FileAssetConfig | File) => {
     const fileType = "fileType" in file ? file.fileType : file.type;
@@ -191,7 +193,10 @@ export default function ImageUpload({ filesExist, onSave, multiple = true }: Ima
       });
 
       try {
+        setError(false);
+        setSaving(true);
         const results = await Promise.all(fileUploadBatch);
+        setSaving(false);
         const data: any[] = results
           .map((result) => {
             const da = result.data;
@@ -212,6 +217,9 @@ export default function ImageUpload({ filesExist, onSave, multiple = true }: Ima
         onSave([...data]);
       } catch (error) {
         console.error("Error uploading files: ", error);
+        toast.error("Error uploading files");
+        setSaving(false);
+        setError(true);
       }
     },
     [onSave],
@@ -241,7 +249,7 @@ export default function ImageUpload({ filesExist, onSave, multiple = true }: Ima
               <span className="font-semibold">Drag files</span>
             </p>
             <p className="text-xs text-gray-500">
-              Click to upload images or videos &#40;files should be under 10 MB &#41;
+              Click to upload images or videos &#40;files should be under 200 MB &#41;
             </p>
           </div>
         </label>
@@ -301,6 +309,18 @@ export default function ImageUpload({ filesExist, onSave, multiple = true }: Ima
           </ScrollArea>
         </div>
       )}
+
+      {saving && <div className="flex items-center justify-center pt-5 gap-3">
+        <Loader2Icon className="h-10 w-10 animate-spin" />
+        Processing please wait...
+      </div>}
+      {error && (
+        <div className="flex items-center justify-center pt-5 gap-3">
+          <p className="text-red-500">Error uploading files</p>
+        </div>
+      )}
+
+      {/* Show uploaded files */}
 
       {false && uploadedFiles.length > 0 && (
         <div>
