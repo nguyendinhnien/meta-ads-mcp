@@ -72,6 +72,8 @@ export function LoginFormComponent({ className, ...props }: React.ComponentProps
     }
   };
 
+  console.log(isAuthenticated, account, isInitialized);
+
   // get code in hash # in url
   const [code, setCode] = useState<string | null>(null);
 
@@ -197,7 +199,6 @@ export function LoginFormComponent({ className, ...props }: React.ComponentProps
 
   // Legacy auth handler for the MicrosoftLogin component
   const authHandler = async (err: any, data: any) => {
-    console.log(data);
 
     if (err) {
       console.error("Microsoft authentication error:", err);
@@ -318,10 +319,11 @@ export function LoginFormComponent({ className, ...props }: React.ComponentProps
                     {/* Fallback using MicrosoftLogin component for compatibility */}
                     <div>
                       <MicrosoftLogin
-                        // debug
-                        forceRedirectStrategy
-                        prompt="login"
-                        graphScopes={["openid", "profile", "User.Read", "email"]}
+                        // debug={true}
+                        // forceRedirectStrategy={true}
+                        // prompt="login"
+                        useLocalStorageCache
+                        graphScopes={["user.read", "email"]}
                         clientId={process.env.NEXT_PUBLIC_MICROSOFT_OAUTH_APP_ID}
                         authCallback={authHandler}
                         tenantUrl={process.env.NEXT_PUBLIC_MICROSOFT_OAUTH_TENANT_URL}
