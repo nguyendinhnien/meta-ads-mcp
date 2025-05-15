@@ -104,7 +104,7 @@ export const Header = ({ tags, isBrowser }: { tags: TagConfig[]; isBrowser?: boo
                 </BreadcrumbItem>
                 <BreadcrumbSeparator className="hiddenX md:blockX" />
                 <BreadcrumbItem>
-                  <BreadcrumbPage>Asset Library</BreadcrumbPage>
+                  <BreadcrumbPage>Media Library</BreadcrumbPage>
                 </BreadcrumbItem>
               </BreadcrumbList>
             </Breadcrumb>

@@ -196,7 +196,7 @@ export const CreateUpdateApp = ({
                     <FormLabel className="text-right">Store URL *</FormLabel>
                     <div className="relative col-span-3 w-full">
                       <FormControl>
-                        <Input {...field} />
+                        <Input {...field} className="pr-10" />
                       </FormControl>
                       <div className="absolute top-0 right-2 flex h-full items-center">
                         <div className="bg-white pl-2">

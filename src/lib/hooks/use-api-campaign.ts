@@ -11,13 +11,23 @@ import {
   getFbAudiencesApi,
   getFbSavedAudiencesApi,
   doSyncCampaignApi,
+  getGeneralDataApi,
 } from "@/lib/api";
-import { formatCampaign } from "@/lib/utils";
+import {
+  formatApp,
+  formatCampaign,
+  formatCountry,
+  formatGame,
+  formatLimit,
+  formatPage,
+} from "@/lib/utils";
+import { useKeys } from "@/providers/keys-provider";
 import { toast } from "sonner";
 
 export const useApiCampaign = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [isError, setIsError] = useState(false);
+  const { keys, setKeys } = useKeys();
 
   const getListCampaigns = async ({
     workspaceCode,
@@ -285,6 +295,16 @@ export const useApiCampaign = () => {
   }) => {
     setIsLoading(true);
     try {
+      const res = await getGeneralDataApi();
+      setKeys((prevKeys) => ({
+        ...prevKeys,
+        apps: res.apps.map(formatApp) || undefined,
+        pages: res.pages.map(formatPage) || undefined,
+        countries: res.countries.map(formatCountry) || undefined,
+        games: res.games.map(formatGame) || undefined,
+        limits: res.limits.map(formatLimit) || undefined,
+      }));
+
       const response = await getFbSavedAudiencesApi({ workspaceCode, adAccountId });
       if (response.result != "success") {
         toast.error(response.error.description);
