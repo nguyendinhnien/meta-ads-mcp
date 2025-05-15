@@ -209,6 +209,8 @@ export function LoginFormComponent({ className, ...props }: React.ComponentProps
       const resultSignIn = await signInWithSocial(data.accessToken, data.state ?? "", "microsoft");
       if (resultSignIn && resultSignIn.result === "success") {
         router.push(`/`);
+      } else {
+        toast.error("Sign in failed: Something wrong, please try again");
       }
     } else {
       toast.error("Sign in failed: No access token received");
@@ -317,7 +319,7 @@ export function LoginFormComponent({ className, ...props }: React.ComponentProps
                     <div>
                       <MicrosoftLogin
                         // debug
-                        // forceRedirectStrategy
+                        forceRedirectStrategy
                         prompt="login"
                         graphScopes={["openid", "profile", "User.Read", "email"]}
                         clientId={process.env.NEXT_PUBLIC_MICROSOFT_OAUTH_APP_ID}
