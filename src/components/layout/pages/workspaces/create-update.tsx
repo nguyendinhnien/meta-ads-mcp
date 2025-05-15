@@ -35,6 +35,7 @@ interface CreateWorkspaceProps {
 
 const formSchema = z.object({
   name: z.string({ required_error: "Name is required" }).min(1, "Name cannot be empty"),
+  accessToken: z.string(),
 });
 
 export const CreateUpdateWorkspace = ({
@@ -50,12 +51,14 @@ export const CreateUpdateWorkspace = ({
     resolver: zodResolver(formSchema),
     defaultValues: {
       name: "",
+      accessToken: "",
     },
   });
   useEffect(() => {
     if (workspaceSelect) {
       form.reset({
         name: workspaceSelect.name,
+        accessToken: "",
       });
     }
   }, [workspaceSelect, form]);
@@ -63,6 +66,7 @@ export const CreateUpdateWorkspace = ({
   async function onSubmit(values: z.infer<typeof formSchema>) {
     const payload = {
       name: values.name,
+      accessToken: values.accessToken,
     };
 
     let response;

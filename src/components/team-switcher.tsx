@@ -50,7 +50,7 @@ const TeamSwitcher = () => {
 
   useEffect(() => {
     const fetchList = async () => {
-      const responseData = await getListWorkspaces({});
+      const responseData = await getListWorkspaces({ position: "team", limit: 9999 });
       const listWorkspace = responseData?.workspaces
         ? responseData?.workspaces.filter((workspace: WorkspaceConfig) => workspace.isActive)
         : [];
@@ -88,6 +88,10 @@ const TeamSwitcher = () => {
             ...prevKeys,
             workspace,
           }));
+        } else {
+          toast.error("No workspace found");
+          const url = `/`;
+          router.push(url);
         }
       }
     };

@@ -80,7 +80,6 @@ export const formatApp = (data: any) => {
   }
   const obj = {
     appCode: data.app_code,
-    workspaceCode: data.workspace_code,
     platform: data.platform,
     name: data.name,
     applicationId: data.application_id,
@@ -94,7 +93,6 @@ export const formatApp = (data: any) => {
 export const formatPage = (data: any) => {
   const obj = {
     pageCode: data.page_code,
-    workspaceCode: data.workspace_code,
     pageId: data.page_id,
     instagramUserId: data.instagram_user_id,
     name: data.name,

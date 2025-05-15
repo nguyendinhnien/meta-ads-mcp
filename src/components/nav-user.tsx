@@ -1,6 +1,6 @@
 "use client";
 
-import { BadgeCheck, ChevronsUpDown, LogOut } from "lucide-react";
+import { BadgeCheck, ChevronsUpDown, LogOut, SettingsIcon } from "lucide-react";
 
 import {
   DropdownMenu,
@@ -22,7 +22,8 @@ import { useEffect, useState, memo } from "react";
 
 import { useApiAuthentication } from "@/lib/hooks/use-api-authentication";
 import { useKeys } from "@/providers/keys-provider";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
+import Link from "next/link";
 /* interface UserProps {
   user: {
     name: string;
@@ -37,6 +38,19 @@ const NavUser = memo(() => {
   const { isMobile } = useSidebar();
   const { keys } = useKeys();
   const router = useRouter();
+
+  const searchParams = useSearchParams();
+
+  /* const [params, setParams] = useState(new URLSearchParams(searchParams));
+  // Sync state with URL on external changes (e.g., browser back button)
+  useEffect(() => {
+    setParams(new URLSearchParams(searchParams));
+  }, [searchParams]);
+
+  const workspaceCode = params.get("workspaceCode") ?? "";
+  const adAccountId = params.get("adAccountId") ?? ""; */
+  const workspaceCode = '';
+  const adAccountId = '';
 
   // Set initial state
   const [inited, setInited] = useState(false);
@@ -110,6 +124,14 @@ const NavUser = memo(() => {
               <DropdownMenuItem disabled>
                 <BadgeCheck />
                 Account
+              </DropdownMenuItem>
+              <DropdownMenuItem>
+                <Link
+                  href={`/profile/configuration`}
+                  className="flex flex-nowrap items-center gap-2"
+                >
+                  <SettingsIcon /> <span>Configuration</span>
+                </Link>
               </DropdownMenuItem>
               {userInfo.permission?.admin == 1 && (
                 <DropdownMenuItem onClick={() => handleGoToWorkspaces()}>

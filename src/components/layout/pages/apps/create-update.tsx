@@ -29,7 +29,6 @@ import { z } from "zod";
 interface CreateAppProps {
   openCreateApp: boolean;
   setOpenCreateApp: (open: boolean) => void;
-  workspaceCode: string;
   triggerRefresh: () => void;
   appSelect?: AppConfig;
   setAppSelect?: (app: AppConfig | undefined) => void;
@@ -50,7 +49,6 @@ export const CreateUpdateApp = ({
   setOpenCreateApp,
   appSelect,
   setAppSelect,
-  workspaceCode,
   triggerRefresh,
 }: CreateAppProps) => {
   const [iconApp, setIconApp] = useState<string>("");
@@ -89,7 +87,6 @@ export const CreateUpdateApp = ({
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     const payload = {
-      workspaceCode,
       name: values.name,
       applicationId: values.applicationId,
       storeUrl: values.storeUrl,

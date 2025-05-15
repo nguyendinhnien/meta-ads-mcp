@@ -46,7 +46,7 @@ export const ListApps = ({
     setParams(new URLSearchParams(searchParams));
   }, [searchParams]);
 
-  const workspaceCode = params.get("workspaceCode") ?? "";
+  // const workspaceCode = params.get("workspaceCode") ?? "";
   const page = parseInt(params.get("page") ?? "1");
   const search = params.get("search") ?? "";
   const from = params.get("from") ?? "";
@@ -75,7 +75,7 @@ export const ListApps = ({
     // delete app via api
     setOpenDeleteApp(false);
     const payload = {
-      workspaceCode,
+      // workspaceCode,
       appCode: app.appCode,
     };
 
@@ -93,11 +93,11 @@ export const ListApps = ({
   };
 
   useEffect(() => {
-    if (!userInfo || !workspaceCode) return;
+    if (!userInfo) return;
 
     const fetchList = async () => {
       const responseData = await getListApps({
-        workspaceCode,
+        // workspaceCode,
         page,
         search,
         from,
@@ -120,7 +120,7 @@ export const ListApps = ({
       userCode: userInfo.userCode,
       log_action: "LIST_APP",
     });
-  }, [rand, page, search, from, to, workspaceCode]);
+  }, [rand, page, search, from, to]);
 
   const handlePage = (e: any, type: string) => {
     e.preventDefault();
@@ -228,7 +228,6 @@ export const ListApps = ({
       </div>
       <CreateUpdateApp
         triggerRefresh={triggerRefresh}
-        workspaceCode={workspaceCode}
         appSelect={appSelect}
         setAppSelect={setAppSelect}
         openCreateApp={openCreateApp}

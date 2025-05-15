@@ -28,7 +28,6 @@ import { z } from "zod";
 interface CreatePageProps {
   openCreatePage: boolean;
   setOpenCreatePage: (open: boolean) => void;
-  workspaceCode: string;
   triggerRefresh: () => void;
   pageSelect?: PageConfig;
   setPageSelect?: (page: PageConfig | undefined) => void;
@@ -49,7 +48,6 @@ export const CreateUpdatePage = ({
   setOpenCreatePage,
   pageSelect,
   setPageSelect,
-  workspaceCode,
   triggerRefresh,
 }: CreatePageProps) => {
   const [iconPage, setIconPage] = useState<string>("");
@@ -77,7 +75,6 @@ export const CreateUpdatePage = ({
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     const payload = {
-      workspaceCode,
       name: values.name,
       pageId: values.pageId,
       instagramUserId: values.instagramUserId,

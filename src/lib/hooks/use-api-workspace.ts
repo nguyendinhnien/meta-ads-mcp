@@ -184,15 +184,29 @@ export const useApiWorkspace = () => {
     search,
     from,
     to,
+    position,
+    limit = 20,
+    isActive,
   }: {
     page?: number;
     search?: string;
     from?: string;
     to?: string;
+    position?: string;
+    limit?: number;
+    isActive?: number;
   }) => {
     setIsLoading(true);
     try {
-      const response = await getListWorkspacesApi({ page, search, from, to });
+      const response = await getListWorkspacesApi({
+        page,
+        search,
+        from,
+        to,
+        position,
+        limit,
+        isActive,
+      });
       if (response.result != "success") {
         throw new Error(response.errorMessage);
       }

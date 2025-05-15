@@ -458,23 +458,32 @@ export async function getListAssetsApi({
   }
 }
 export async function getListWorkspacesApi({
+  limit,
   page,
   search,
   from,
   to,
+  position,
+  isActive,
 }: {
+  limit: number;
   page?: number;
   search?: string;
   from?: string;
   to?: string;
+  position?: string;
+  isActive?: number;
 }) {
   const url = generateBaseApiUrl() + `/v1/workspaces/`;
 
   const fields = {
+    limit,
     page,
     search,
     from,
     to,
+    position,
+    is_active: isActive,
   };
   const query = qs.stringify(fields);
 
@@ -1074,24 +1083,24 @@ export async function deleteAppApi({ app }: { app: any }) {
   }
 }
 export async function getListAppsByIdApi({
-  workspaceCode,
+  // workspaceCode,
   page,
   search,
   from,
   to,
   limit,
 }: {
-  workspaceCode: string;
+  // workspaceCode: string;
   page?: number;
   search?: string;
   from?: string;
   to?: string;
   limit?: number;
 }) {
-  const url = generateBaseApiUrl() + `/v1/apps/${workspaceCode}`;
+  const url = generateBaseApiUrl() + `/v1/apps/`;
 
   const fields = {
-    workspace_code: workspaceCode,
+    // workspace_code: workspaceCode,
     page,
     search,
     from,
@@ -1178,24 +1187,21 @@ export async function deletePageApi({ page }: { page: any }) {
   }
 }
 export async function getListPagesByIdApi({
-  workspaceCode,
   page,
   search,
   from,
   to,
   limit,
 }: {
-  workspaceCode: string;
   page?: number;
   search?: string;
   from?: string;
   to?: string;
   limit?: number;
 }) {
-  const url = generateBaseApiUrl() + `/v1/pages/${workspaceCode}`;
+  const url = generateBaseApiUrl() + `/v1/pages/`;
 
   const fields = {
-    workspace_code: workspaceCode,
     page,
     search,
     from,
