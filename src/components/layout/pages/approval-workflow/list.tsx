@@ -148,20 +148,21 @@ export const ListQueue = () => {
   }
   const handleConfirmAction = async (action: string) => {
     const result = await doActionQueueGroup({ action, groupCode: selectedGroupCode, workspaceCode, reason });
-    const queueGroup = result.queueGroup as QueueGroupConfig;
+    if (result.result == "success") {
+      const queueGroup = result.queueGroup as QueueGroupConfig;
 
-    // Find queueGroup with idQueueGroup in listQueueGroup and update it with the new data
-    setListQueueGroup(prev =>
-      prev.map(g =>
-        g.idQueueGroup === queueGroup.idQueueGroup ? { ...g, ...queueGroup } : g
-      )
-    );
+      // Find queueGroup with idQueueGroup in listQueueGroup and update it with the new data
+      setListQueueGroup(prev =>
+        prev.map(g =>
+          g.idQueueGroup === queueGroup.idQueueGroup ? { ...g, ...queueGroup } : g
+        )
+      );
+      // fetchList();
 
-    // fetchList();
-
-    setAction("");
-    setReason("");
-    handleShowConfirmAction(false);
+      setAction("");
+      setReason("");
+      handleShowConfirmAction(false);
+    }
   }
 
 

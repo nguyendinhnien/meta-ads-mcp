@@ -45,7 +45,8 @@ export const msalConfig: Configuration = {
 
 // Authentication request configuration
 export const loginRequest = {
-  scopes: ["openid", "profile", "email", "User.Read"],
+  // scopes: ["openid", "profile", "email", "User.Read"],
+  scopes: [],
 };
 
 // Optional: Add here scopes for access token to be used at Microsoft Graph API endpoints
