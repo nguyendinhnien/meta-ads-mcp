@@ -1023,7 +1023,7 @@ export async function uploadFileApi({
     throw error;
   }
 }
-
+// Apps
 export async function createAppApi({ app }: { app: any }) {
   const url = generateBaseApiUrl() + "/v1/apps/";
   const fields = {
@@ -1128,6 +1128,7 @@ export async function getListAppsByIdApi({
   }
 }
 
+// Pages
 export async function createPageApi({ page }: { page: any }) {
   const url = generateBaseApiUrl() + "/v1/pages/";
   const fields = {
@@ -1228,6 +1229,109 @@ export async function getListPagesByIdApi({
     throw error;
   }
 }
+
+// AdAccount
+export async function createAdAccountApi({ page }: { page: any }) {
+  const url = generateBaseApiUrl() + "/v1/ad-accounts/";
+  const fields = {
+    ...page,
+  };
+
+  try {
+    const response = await axiosInstance.post(url, fields, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("createAdAccountApi Error:", error);
+    throw error;
+  }
+}
+export async function updateAdAccountApi({ page }: { page: any }) {
+  const url = generateBaseApiUrl() + `/v1/ad-accounts/${page.page_code}`;
+  const fields = {
+    ...page,
+  };
+
+  try {
+    const response = await axiosInstance.put(url, fields, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("updateAdAccountApi Error:", error);
+    throw error;
+  }
+}
+export async function deleteAdAccountApi({ page }: { page: any }) {
+  const url = generateBaseApiUrl() + `/v1/ad-accounts/`;
+
+  try {
+    const response = await axiosInstance.delete(url, {
+      data: { ...page },
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("deletePageApi Error:", error);
+    throw error;
+  }
+}
+export async function getListAdAccountsByIdApi({
+  page,
+  search,
+  from,
+  to,
+  limit,
+}: {
+  page?: number;
+  search?: string;
+  from?: string;
+  to?: string;
+  limit?: number;
+}) {
+  const url = generateBaseApiUrl() + `/v1/ad-accounts/`;
+
+  const fields = {
+    page,
+    search,
+    from,
+    to,
+    limit,
+    order_by: "name",
+    order_type: "asc",
+  };
+
+  const query = qs.stringify(fields);
+
+  try {
+    const response = await axiosInstance.get(`${url}?${query}`, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("getListAdAccountsByIdApi Error:", error);
+    throw error;
+  }
+}
+
 export async function getListActivitiesByIdApi({
   workspaceCode,
   page,
