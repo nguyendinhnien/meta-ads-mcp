@@ -86,6 +86,7 @@ export const formatApp = (data: any) => {
     storeUrl: data.store_url,
     deepLink: data.deep_link,
     logoUrl: data.logo_url,
+    manageWorkspaces: data.manage_workspaces ?? [],
   };
 
   return obj as AppConfig;
@@ -98,6 +99,7 @@ export const formatPage = (data: any) => {
     name: data.name,
     url: data.url,
     logoUrl: data.logo_url,
+    manageWorkspaces: data.manage_workspaces ?? [],
   };
 
   return obj as PageConfig;
@@ -325,6 +327,8 @@ export const formatWorkspace = (data: any) => {
     createdAt: data.created_at,
     updatedAt: data.updated_at,
     manageAdAccounts: data.manage_ad_accounts,
+    managePages: data.manage_pages,
+    manageApps: data.manage_apps,
     isActive: data.is_active == 1,
   };
 

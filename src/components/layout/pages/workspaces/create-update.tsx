@@ -16,14 +16,28 @@ import {
 } from "@/components/ui/form";
 import { useApiWorkspace } from "@/lib/hooks/use-api-workspace";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { SaveIcon, Loader2Icon } from "lucide-react";
+import { SaveIcon, Loader2Icon, SearchIcon, ChevronsUpDown, ChevronsUpDownIcon, XIcon, CheckIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { WorkspaceConfig } from "@/lib/types";
+import { AppConfig, PageConfig, WorkspaceConfig } from "@/lib/types";
 import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
+import { Label } from "@/components/ui/label";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { AppleIcon, GoogleIcon } from "@/components/custom/icons";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
+import { Separator } from "@/components/ui/separator";
+import { cn } from "@/lib/utils";
+import { Badge } from "@/components/ui/badge";
 
 interface CreateWorkspaceProps {
   openCreateWorkspace: boolean;
@@ -31,6 +45,8 @@ interface CreateWorkspaceProps {
   triggerRefresh: () => void;
   workspaceSelect?: WorkspaceConfig;
   setWorkspaceSelect?: (workspace: WorkspaceConfig | undefined) => void;
+  pages: PageConfig[];
+  apps: AppConfig[];
 }
 
 const formSchema = z.object({
@@ -44,8 +60,14 @@ export const CreateUpdateWorkspace = ({
   workspaceSelect,
   setWorkspaceSelect,
   triggerRefresh,
+  pages,
+  apps,
 }: CreateWorkspaceProps) => {
   const { isLoading, isError, createWorkspace, updateWorkspace } = useApiWorkspace();
+  const [openPagesSelect, setOpenPagesSelect] = useState(false);
+  const [openAppsSelect, setOpenAppsSelect] = useState(false);
+  const [pagesSelected, setPagesSelected] = useState<string[]>(workspaceSelect?.managePages ?? []);
+  const [appsSelected, setAppsSelected] = useState<string[]>(workspaceSelect?.manageApps ?? []);
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -66,6 +88,8 @@ export const CreateUpdateWorkspace = ({
   async function onSubmit(values: z.infer<typeof formSchema>) {
     const payload = {
       name: values.name,
+      pagesSelected,
+      appsSelected,
       accessToken: values.accessToken,
     };
 
@@ -86,6 +110,8 @@ export const CreateUpdateWorkspace = ({
         toast.success("Updated workspace successfully");
         setOpenCreateWorkspace(false);
         triggerRefresh();
+        setPagesSelected([]);
+        setAppsSelected([]);
       }
     } else {
       // Update workspace name
@@ -102,6 +128,9 @@ export const CreateUpdateWorkspace = ({
         toast.success("Created workspace successfully");
         setOpenCreateWorkspace(false);
         triggerRefresh();
+        setPagesSelected([]);
+        setAppsSelected([]);
+
       }
     }
   }
@@ -112,11 +141,107 @@ export const CreateUpdateWorkspace = ({
       form.reset();
       if (setWorkspaceSelect) {
         setWorkspaceSelect(undefined);
+        setPagesSelected([]);
+        setAppsSelected([]);
       }
     }
   };
 
-  // if (!openCreateWorkspace) return null;
+  const handlePagesSelect = (currentValue: string) => {
+    const page = pages.find(
+      (page) =>
+        `${page.name}-${page.pageId}` === currentValue,
+    );
+    if (page) {
+      const exists = pagesSelected.some(
+        (selected) => selected === page.pageId
+      );
+      let updatedPages;
+      if (exists) {
+        updatedPages = pagesSelected.filter(
+          (selected) => selected !== page.pageId
+        );
+      } else {
+        updatedPages = [...pagesSelected, page.pageId];
+      }
+      setPagesSelected(updatedPages);
+    }
+  };
+
+  const handleRemovePage = (indx: number) => {
+    const updatedPages = pagesSelected.filter(
+      (item, index) => index !== indx,
+    );
+    setPagesSelected(updatedPages);
+  };
+
+  // Sort pages so that selected pages appear at the top, preserving their selection order,
+  // followed by unselected pages sorted alphabetically by name.
+  const sortPages = [
+    // Selected pages in the order of pagesSelected
+    ...pagesSelected
+      .map((selectedId) => pages.find((page) => page.pageId === selectedId))
+      .filter((page): page is PageConfig => !!page),
+    // Unselected pages sorted alphabetically
+    ...pages
+      .filter((page) => !pagesSelected.includes(page.pageId))
+      .sort((a, b) => a.name.localeCompare(b.name)),
+  ];
+
+
+
+  const handleAppsSelect = (currentValue: string) => {
+    const app = apps.find(
+      (app) =>
+        `${app.name}-${app.applicationId}` === currentValue,
+    );
+    if (app) {
+      const exists = appsSelected.some(
+        (selected) => selected === app.applicationId
+      );
+      let updatedApps;
+      if (exists) {
+        updatedApps = appsSelected.filter(
+          (selected) => selected !== app.applicationId
+        );
+      } else {
+        updatedApps = [...appsSelected, app.applicationId];
+      }
+      setAppsSelected(updatedApps);
+    }
+  };
+
+  const handleRemoveApp = (indx: number) => {
+    const updatedApps = appsSelected.filter(
+      (item, index) => index !== indx,
+    );
+    setAppsSelected(updatedApps);
+  };
+  // Sort apps so that selected apps appear at the top, preserving their selection order,
+  // followed by unselected apps sorted alphabetically by name.
+  // Sort apps so that:
+  // 1. Selected apps appear at the top, preserving their selection order.
+  // 2. Unselected apps are sorted first by platform (iOS, Android, then others), then alphabetically by name.
+  const platformOrder = (platform?: string) => {
+    if (platform === "iOS") return 0;
+    if (platform === "Android") return 1;
+    return 2;
+  };
+
+  const sortApps = [
+    // Selected apps in the order of appsSelected
+    ...appsSelected
+      .map((selectedId) => apps.find((app) => app.applicationId === selectedId))
+      .filter((app): app is AppConfig => !!app),
+    // Unselected apps sorted by platform, then alphabetically
+    ...apps
+      .filter((app) => !appsSelected.includes(app.applicationId))
+      .sort((a, b) => {
+        const platformDiff = platformOrder(a.platform) - platformOrder(b.platform);
+        if (platformDiff !== 0) return platformDiff;
+        return a.name.localeCompare(b.name);
+      }),
+  ];
 
   return (
     <Dialog open={openCreateWorkspace} onOpenChange={(v) => handleClose(v)}>
@@ -148,6 +273,166 @@ export const CreateUpdateWorkspace = ({
                   </FormItem>
                 )}
               />
+
+              <div className="grid grid-cols-4 items-center gap-4">
+                <Label
+                  className="text-right"
+                >
+                  Manage Pages
+                </Label>
+
+                <Popover open={openPagesSelect} onOpenChange={setOpenPagesSelect}>
+                  <PopoverTrigger asChild>
+                    <Button variant="outline" role="combobox" className="col-span-3 w-full text-left">
+                      <div className="flex w-full items-center gap-2 truncate">
+                        <SearchIcon className="h-4 w-4 text-gray-500" />
+                        {pagesSelected.length > 0
+                          ? `${pagesSelected.length} selected`
+                          : "Select pages..."}
+                      </div>
+                      <ChevronsUpDownIcon className="opacity-50" />
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent
+                    onOpenAutoFocus={(e) => e.preventDefault()}
+                    className="w-[400px] p-0"
+                  >
+                    <Command>
+                      <CommandInput placeholder="Filter pages..." autoFocus={true} />
+                      <CommandList>
+                        <CommandEmpty>No pages found.</CommandEmpty>
+
+                        <CommandGroup>
+                          {sortPages.map((page) => (
+                            <CommandItem
+                              key={`pages-${page.pageId}`}
+                              value={`${page.name}-${page.pageId}`}
+                              onSelect={handlePagesSelect}
+                              className="flex items-center justify-between"
+                            >
+                              <span>{page.name}</span>
+                              {pagesSelected.some(
+                                (selected) => selected === page.pageId
+                              ) && (
+                                  <CheckIcon className="h-4 w-4 text-primary" />
+                                )}
+                            </CommandItem>
+                          ))}
+                        </CommandGroup>
+                      </CommandList>
+                    </Command>
+                  </PopoverContent>
+                </Popover>
+                <div className={cn("w-full col-span-4 flex max-h-[90px] min-h-[30px] flex-wrap gap-2 overflow-y-auto", pagesSelected.length == 0 && "hidden")}>
+                  {pagesSelected.length > 0 && (
+                    <>
+                      {pagesSelected.map((pageId, indx) => {
+                        const page = pages.find((p) => p.pageId === pageId);
+                        if (!page) return null;
+                        return (
+                          <Badge key={`${page.pageId}-${indx}`} variant="secondary">
+                            {page.name}
+                            <button
+                              className="ring-offset-background focus:ring-ring ml-1 rounded-full outline-none focus:ring-2 focus:ring-offset-2"
+                              onClick={() => handleRemovePage(indx)}
+                              type="button"
+                            >
+                              <XIcon className="h-3 w-3" />
+                            </button>
+                          </Badge>
+                        );
+                      })}
+                    </>
+                  )}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-4 items-center gap-4">
+                <Label
+                  className="text-right"
+                >
+                  Manage Apps
+                </Label>
+
+                <Popover open={openAppsSelect} onOpenChange={setOpenAppsSelect}>
+                  <PopoverTrigger asChild>
+                    <Button variant="outline" role="combobox" className="col-span-3 w-full text-left">
+                      <div className="flex w-full items-center gap-2 truncate">
+                        <SearchIcon className="h-4 w-4 text-gray-500" />
+                        {appsSelected.length > 0
+                          ? `${appsSelected.length} selected`
+                          : "Select apps..."}
+                      </div>
+                      <ChevronsUpDownIcon className="opacity-50" />
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent
+                    onOpenAutoFocus={(e) => e.preventDefault()}
+                    className="w-[400px] p-0"
+                  >
+                    <Command>
+                      <CommandInput placeholder="Filter apps..." autoFocus={true} />
+                      <CommandList>
+                        <CommandEmpty>No apps found.</CommandEmpty>
+
+                        <CommandGroup>
+                          {sortApps.map((app) => (
+                            <CommandItem
+                              key={`apps-${app.applicationId}`}
+                              value={`${app.name}-${app.applicationId}`}
+                              onSelect={handleAppsSelect}
+                              className="flex items-center justify-between"
+                            >
+                              <div className="flex items-center gap-2">
+                                {app.platform === "iOS" ? (
+                                  <AppleIcon size={18} />
+                                ) : app.platform === "Android" ? (
+                                  <GoogleIcon size={18} />
+                                ) : null}
+                                <span>{app.name}</span>
+                              </div>
+                              {appsSelected.some(
+                                (selected) => selected === app.applicationId
+                              ) && (
+                                  <CheckIcon className="h-4 w-4 text-primary" />
+                                )}
+                            </CommandItem>
+                          ))}
+                        </CommandGroup>
+                      </CommandList>
+                    </Command>
+                  </PopoverContent>
+                </Popover>
+                <div className={cn("w-full col-span-4 flex max-h-[90px] min-h-[30px] flex-wrap gap-2 overflow-y-auto", appsSelected.length == 0 && "hidden")}>
+                  {appsSelected.length > 0 && (
+                    <>
+                      {appsSelected.map((appId, indx) => {
+                        const app = apps.find((a) => a.applicationId === appId);
+                        if (!app) return null;
+                        return (
+                          <Badge key={`${app.applicationId}-${indx}`} variant="secondary" className="flex items-center gap-1">
+                            {app.platform === "iOS" ? (
+                              <AppleIcon size={14} />
+                            ) : app.platform === "Android" ? (
+                              <GoogleIcon size={14} />
+                            ) : null}
+                            {app.name}
+                            <button
+                              className="ring-offset-background focus:ring-ring ml-1 rounded-full outline-none focus:ring-2 focus:ring-offset-2"
+                              onClick={() => handleRemoveApp(indx)}
+                              type="button"
+                            >
+                              <XIcon className="h-3 w-3" />
+                            </button>
+                          </Badge>
+                        );
+                      })}
+                    </>
+                  )}
+                </div>
+              </div>
+
+
               <div className="grid grid-cols-4 items-center gap-4">
                 <div></div>
                 <div className="col-span-3">

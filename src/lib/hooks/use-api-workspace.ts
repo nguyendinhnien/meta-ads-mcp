@@ -52,6 +52,8 @@ export const useApiWorkspace = () => {
       workspace_code: payload.workspaceCode,
       ...(payload.name ? { name: payload.name } : {}),
       ...(payload.isActive != undefined ? { is_active: payload.isActive } : {}),
+      ...(payload.pagesSelected ? { pages: payload.pagesSelected } : {}),
+      ...(payload.appsSelected ? { apps: payload.appsSelected } : {}),
     };
     try {
       const response = await updateWorkspaceApi({ payload: formatted });

@@ -91,6 +91,7 @@ export type AppConfig = {
   storeUrl: string;
   deepLink: string;
   logoUrl: string;
+  manageWorkspaces: string[];
 };
 export type PageConfig = {
   pageCode: string;
@@ -100,6 +101,7 @@ export type PageConfig = {
   name: string;
   url: string;
   logoUrl: string;
+  manageWorkspaces: string[];
 };
 export type ActivityConfig = {
   platform: string;
@@ -234,4 +236,6 @@ export type WorkspaceConfig = {
   isActive: boolean;
   manageAdAccounts: Array<{ name: string; id: string }>;
   members: Array<{ userCode: string; role: string }>;
+  managePages: string[];
+  manageApps: string[];
 };

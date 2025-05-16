@@ -181,7 +181,7 @@ export const ListPages = ({
             <TableRow>
               <TableHead className="w-[60px]"></TableHead>
               <TableHead>Page</TableHead>
-              <TableHead className="w-[200px]">Workspaces</TableHead>
+              {/* <TableHead className="w-[200px]">Workspaces</TableHead> */}
               <TableHead className="w-[200px]">Page Id</TableHead>
               <TableHead className="w-[60px]"></TableHead>
             </TableRow>
@@ -216,13 +216,13 @@ export const ListPages = ({
                   {page.logoUrl != "" && <img src={page.logoUrl} className="w-10 rounded"></img>}
                 </TableCell>
                 <TableCell className="text-base font-bold">{page.name}</TableCell>
-                <TableCell className="text-center text-base">
+                {/* <TableCell className="text-center text-base">
                   <ManageWorkspaces
                     handleAssignWorkspace={handleAssignWorkspace}
                     workspaces={workspaces}
                     page={page}
                   />
-                </TableCell>
+                </TableCell> */}
                 <TableCell className="text-base">{page.pageId}</TableCell>
                 <TableCell>
                   <div className="flex space-x-2">

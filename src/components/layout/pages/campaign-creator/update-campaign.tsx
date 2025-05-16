@@ -19,6 +19,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
+import { AppleIcon, GoogleIcon } from "@/components/custom/icons";
 import {
   Command,
   CommandEmpty,
@@ -52,6 +53,7 @@ interface ButtonUpdateCampaignModalProps {
   dataConfig: any;
   handleUpdateConfig: (dataConfig: any) => void;
   limitBudgetCampaignInput: number;
+  workspaceCode: string;
 }
 
 export const ButtonUpdateCampaignModal = forwardRef<ButtonUpdateCampaignModalRef, ButtonUpdateCampaignModalProps>(({
@@ -64,6 +66,7 @@ export const ButtonUpdateCampaignModal = forwardRef<ButtonUpdateCampaignModalRef
   dataConfig,
   handleUpdateConfig,
   limitBudgetCampaignInput,
+  workspaceCode,
 }, ref) => {
 
   // const [open, setOpen] = useState(false);
@@ -291,6 +294,20 @@ export const ButtonUpdateCampaignModal = forwardRef<ButtonUpdateCampaignModalRef
     }
     return 0;
   });
+
+  const filterApps = apps.filter((app: AppConfig) => {
+    const isManageWorkspace = app?.manageWorkspaces?.some((code: string) => {
+      return code === workspaceCode;
+    });
+    return isManageWorkspace;
+  });
+  const filterPages = pages.filter((page: PageConfig) => {
+    const isManageWorkspace = page?.manageWorkspaces?.some((code: string) => {
+      return code === workspaceCode;
+    });
+    return isManageWorkspace;
+  });
+
 
 
   const handleUpdate = () => {
@@ -702,7 +719,16 @@ export const ButtonUpdateCampaignModal = forwardRef<ButtonUpdateCampaignModalRef
                   role="combobox"
                   className="col-span-3 w-full justify-between"
                 >
-                  {appSelected ? `${appSelected.platform} - ${appSelected.name}` : "Select app..."}
+                  {appSelected ? (
+                    <span className="flex items-center gap-2">
+                      {appSelected.platform === "iOS" ? (
+                        <AppleIcon size={18} />
+                      ) : appSelected.platform === "Android" ? (
+                        <GoogleIcon size={18} />
+                      ) : null}
+                      <span>{appSelected.name}</span>
+                    </span>
+                  ) : "Select app..."}
                   <ChevronsUpDown className="opacity-50" />
                 </Button>
               </PopoverTrigger>
@@ -716,13 +742,26 @@ export const ButtonUpdateCampaignModal = forwardRef<ButtonUpdateCampaignModalRef
                   <CommandList>
                     <CommandEmpty>No app found.</CommandEmpty>
                     <CommandGroup>
-                      {apps.map((app) => (
+                      {filterApps.map((app) => (
                         <CommandItem
                           key={app.applicationId}
                           value={app.name}
                           onSelect={handleAppSelect}
                         >
-                          {app.platform} - {app.name}
+
+
+                          <div className="flex items-center gap-2">
+                            {app.platform === "iOS" ? (
+                              <AppleIcon size={18} />
+                            ) : app.platform === "Android" ? (
+                              <GoogleIcon size={18} />
+                            ) : null}
+                            <span>{app.name}</span>
+                          </div>
+
+
+
+                          {/* {app.platform} - {app.name} */}
                           <Check
                             className={cn(
                               "ml-auto",
@@ -768,7 +807,7 @@ export const ButtonUpdateCampaignModal = forwardRef<ButtonUpdateCampaignModalRef
                   <CommandList>
                     <CommandEmpty>No page found.</CommandEmpty>
                     <CommandGroup>
-                      {pages.map((page) => (
+                      {filterPages.map((page) => (
                         <CommandItem
                           key={page.pageId}
                           value={page.name}
