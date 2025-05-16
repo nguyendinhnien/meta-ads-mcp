@@ -360,7 +360,7 @@ export function NavMain() {
             </CollapsibleContent>
           </SidebarMenuItem>
         </Collapsible>
-        <Collapsible asChild
+        {/* <Collapsible asChild
           open={openTabs.includes(TABS.SETTINGS)}
           onOpenChange={open => handleOpenTab(TABS.SETTINGS)}
           className="group/collapsible">
@@ -405,7 +405,7 @@ export function NavMain() {
               </SidebarMenuSub>
             </CollapsibleContent>
           </SidebarMenuItem>
-        </Collapsible>
+        </Collapsible> */}
         {/* <div>
           <div className="text-gray-500 text-xs">
             <span>Version 1.0.0</span>

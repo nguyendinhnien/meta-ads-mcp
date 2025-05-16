@@ -10,7 +10,14 @@ import Link from "next/link";
 import { toast } from "sonner";
 import { WorkspaceConfig } from "@/lib/types";
 import { useApiWorkspace } from "@/lib/hooks/use-api-workspace";
-
+import { cn } from "@/lib/utils";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
+import { Button } from "@/components/ui/button";
 
 export default function Home() {
   return (
@@ -53,7 +60,7 @@ function MainComponent() {
 
   useEffect(() => {
     const fetchList = async () => {
-      const responseData = await getListWorkspaces({});
+      const responseData = await getListWorkspaces({ position: "team" });
       const listWorkspace = responseData?.workspaces
         ? responseData?.workspaces.filter((workspace: WorkspaceConfig) => workspace.isActive)
         : [];
@@ -87,9 +94,9 @@ function MainComponent() {
         url.searchParams.set("workspaceCode", workspace.workspaceCode);
         window.history.pushState({}, "", url.toString());
       } else {
-        toast.error("No workspace found");
-        const url = `/login`;
-        router.push(url);
+        toast.error("No workspace found, please contact Admin to assign you a workspace");
+        // const url = `/login`;
+        // router.push(url);
       }
     };
     if (inited) {
@@ -106,33 +113,54 @@ function MainComponent() {
 
   return (
     <div className="grid min-h-screen grid-rows-[20px_1fr_20px] items-center justify-items-center gap-16 p-8 pb-20 font-[family-name:var(--font-geist-sans)] sm:p-20">
-      <main className="row-start-2 flex flex-col items-center gap-8 sm:items-start">
-        <Image
-          className="rounded-full dark:invert"
-          src="/assets/images/zps_icon_square_bg_white2.jpg"
-          alt="ZPS logo"
-          width={180}
-          height={180}
-          priority
-        />
-        <ol className="list-inside list-decimal text-center font-[family-name:var(--font-geist-mono)] text-sm sm:text-left">
+      <main className="row-start-2 flex flex-col justify-center items-center gap-8 sm:items-start text-center sm:text-left">
+        <div className="w-full flex justify-center">
+          <Image
+            className="rounded-full dark:invert"
+            src="/assets/images/zps_icon_square_bg_white2.jpg"
+            alt="ZPS logo"
+            width={180}
+            height={180}
+            priority
+          />
+        </div>
+        {/* <ol className="list-inside list-decimal text-center font-[family-name:var(--font-geist-mono)] text-sm sm:text-left">
           <li className="mb-2">Welcome to UA-Booster</li>
           <li>Choose your App</li>
-        </ol>
+        </ol> */}
+        <div className="text-xl font-bold text-center w-full">
+          Welcome to UA-Booster
+        </div>
 
-        <div className="flex flex-col items-center gap-4 sm:flex-row">
-          <Link
+        <div className="w-full flex flex-row justify-center items-center gap-4">
+
+          {workspaceCode ? <Button asChild className={cn("bg-foreground text-background flex h-10 items-center justify-center gap-2 rounded-full border border-solid border-transparent px-4 text-sm transition-colors hover:bg-[#383838] sm:h-12 sm:px-5 sm:text-base dark:hover:bg-[#ccc]")}>
+            <Link
+              href={`/fb/campaigns/?workspaceCode=${workspaceCode}`}
+            >
+              Goto Workspace
+            </Link>
+          </Button> :
+
+            <TooltipProvider>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button className={cn(!workspaceCode && "opacity-20", "bg-foreground text-background flex h-10 items-center justify-center gap-2 rounded-full border border-solid border-transparent px-4 text-sm transition-colors hover:bg-[#383838] sm:h-12 sm:px-5 sm:text-base dark:hover:bg-[#ccc]")}>
+                    Goto Workspace
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>
+                  <p>You don&apos;t have any workspaces assigned</p>
+                </TooltipContent>
+              </Tooltip>
+            </TooltipProvider>}
+
+          {userInfo.permission.admin && (<Link
             className="bg-foreground text-background flex h-10 items-center justify-center gap-2 rounded-full border border-solid border-transparent px-4 text-sm transition-colors hover:bg-[#383838] sm:h-12 sm:px-5 sm:text-base dark:hover:bg-[#ccc]"
-            href={`/fb/campaigns/?workspaceCode=${workspaceCode}`}
+            href="/admin/workspaces/"
           >
-            Facebook Campaigns
-          </Link>
-          {/* <Link
-            className="bg-foreground text-background flex h-10 items-center justify-center gap-2 rounded-full border border-solid border-transparent px-4 text-sm transition-colors hover:bg-[#383838] sm:h-12 sm:px-5 sm:text-base dark:hover:bg-[#ccc]"
-            href="/dashboard"
-          >
-            Dashboard - Example
-          </Link> */}
+            Admin Panel
+          </Link>)}
         </div>
       </main>
       <footer className="row-start-3 flex flex-col flex-wrap items-center justify-center gap-2">

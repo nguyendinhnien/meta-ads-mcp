@@ -56,6 +56,7 @@ export const ButtonUpdateCampaign = ({
   action,
   open,
   setOpen,
+  workspaceCode,
 }: {
   limitBudgetCampaignInput: number;
   limitBudgetAdsetInput: number;
@@ -68,6 +69,7 @@ export const ButtonUpdateCampaign = ({
   action: "copy" | "create" | "edit";
   open: boolean;
   setOpen: (open: boolean) => void;
+  workspaceCode: string;
 }) => {
   const [viewCampaign, setViewCampaign] = useState(campaign);
 
@@ -328,6 +330,19 @@ export const ButtonUpdateCampaign = ({
     }
   }, [dailyBudget, campaignStrategy, viewCampaign.adsets]);
 
+  const filterApps = apps.filter((app: AppConfig) => {
+    const isManageWorkspace = app?.manageWorkspaces?.some((code: string) => {
+      return code === workspaceCode;
+    });
+    return isManageWorkspace;
+  });
+  const filterPages = pages.filter((page: PageConfig) => {
+    const isManageWorkspace = page?.manageWorkspaces?.some((code: string) => {
+      return code === workspaceCode;
+    });
+    return isManageWorkspace;
+  });
+
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       {/* <DialogTrigger asChild>
@@ -458,7 +473,7 @@ export const ButtonUpdateCampaign = ({
                   <CommandList>
                     <CommandEmpty>No app found.</CommandEmpty>
                     <CommandGroup>
-                      {apps.map((app) => (
+                      {filterApps.map((app) => (
                         <CommandItem
                           key={app.applicationId}
                           value={app.name}
@@ -506,11 +521,11 @@ export const ButtonUpdateCampaign = ({
                 style={{ pointerEvents: "auto" }}
               >
                 <Command>
-                  <CommandInput style={{ pointerEvents: "auto" }} placeholder="Search app..." />
+                  <CommandInput style={{ pointerEvents: "auto" }} placeholder="Search page..." />
                   <CommandList>
                     <CommandEmpty>No page found.</CommandEmpty>
                     <CommandGroup>
-                      {pages.map((page) => (
+                      {filterPages.map((page) => (
                         <CommandItem
                           key={page.pageId}
                           value={page.name}

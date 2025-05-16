@@ -21,7 +21,7 @@ export const Header = () => {
             <Breadcrumb>
               <BreadcrumbList>
                 <BreadcrumbItem className="hiddenX md:blockX">
-                  <BreadcrumbLink href="#">Facebook Ad</BreadcrumbLink>
+                  <BreadcrumbLink href="#">Profile</BreadcrumbLink>
                 </BreadcrumbItem>
                 <BreadcrumbSeparator className="hiddenX md:blockX" />
                 <BreadcrumbItem>

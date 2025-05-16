@@ -52,6 +52,8 @@ export const useApiWorkspace = () => {
       workspace_code: payload.workspaceCode,
       ...(payload.name ? { name: payload.name } : {}),
       ...(payload.isActive != undefined ? { is_active: payload.isActive } : {}),
+      ...(payload.pagesSelected ? { pages: payload.pagesSelected } : {}),
+      ...(payload.appsSelected ? { apps: payload.appsSelected } : {}),
     };
     try {
       const response = await updateWorkspaceApi({ payload: formatted });
@@ -184,15 +186,29 @@ export const useApiWorkspace = () => {
     search,
     from,
     to,
+    position,
+    limit = 20,
+    isActive,
   }: {
     page?: number;
     search?: string;
     from?: string;
     to?: string;
+    position?: string;
+    limit?: number;
+    isActive?: number;
   }) => {
     setIsLoading(true);
     try {
-      const response = await getListWorkspacesApi({ page, search, from, to });
+      const response = await getListWorkspacesApi({
+        page,
+        search,
+        from,
+        to,
+        position,
+        limit,
+        isActive,
+      });
       if (response.result != "success") {
         throw new Error(response.errorMessage);
       }

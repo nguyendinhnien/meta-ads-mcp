@@ -80,13 +80,13 @@ export const formatApp = (data: any) => {
   }
   const obj = {
     appCode: data.app_code,
-    workspaceCode: data.workspace_code,
     platform: data.platform,
     name: data.name,
     applicationId: data.application_id,
     storeUrl: data.store_url,
     deepLink: data.deep_link,
     logoUrl: data.logo_url,
+    manageWorkspaces: data.manage_workspaces ?? [],
   };
 
   return obj as AppConfig;
@@ -94,12 +94,12 @@ export const formatApp = (data: any) => {
 export const formatPage = (data: any) => {
   const obj = {
     pageCode: data.page_code,
-    workspaceCode: data.workspace_code,
     pageId: data.page_id,
     instagramUserId: data.instagram_user_id,
     name: data.name,
     url: data.url,
     logoUrl: data.logo_url,
+    manageWorkspaces: data.manage_workspaces ?? [],
   };
 
   return obj as PageConfig;
@@ -327,6 +327,8 @@ export const formatWorkspace = (data: any) => {
     createdAt: data.created_at,
     updatedAt: data.updated_at,
     manageAdAccounts: data.manage_ad_accounts,
+    managePages: data.manage_pages,
+    manageApps: data.manage_apps,
     isActive: data.is_active == 1,
   };
 

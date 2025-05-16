@@ -88,8 +88,10 @@ export const Clone = ({
 
   const games = keys?.games ?? [];
 
-  const apps = keys?.apps ? keys.apps.filter((app) => app.workspaceCode === workspaceCode) : [];
-  const pages = keys?.pages ? keys.pages.filter((page) => page.workspaceCode === workspaceCode) : [];
+  // const apps = keys?.apps ? keys.apps.filter((app) => app.workspaceCode === workspaceCode) : [];
+  const apps = keys?.apps ?? [];
+  // const pages = keys?.pages ? keys.pages.filter((page) => page.workspaceCode === workspaceCode) : [];
+  const pages = keys?.pages ?? [];
 
   const countries = keys?.countries ?? [];
   const limits = keys?.limits ?? [];
@@ -871,6 +873,7 @@ export const Clone = ({
                           campaign={camp}
                           action={action}
                           handleUpdateCampaign={handleUpdateCampaign}
+                          workspaceCode={workspaceCode}
                         />
                       )}
 
