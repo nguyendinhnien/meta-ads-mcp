@@ -1,13 +1,13 @@
 "use client";
-import React, { useCallback } from "react";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { Plus, X } from "lucide-react";
-import { RuleAction, RuleCreateInput } from "@/lib/types-rule";
 import { CreateRuleConst } from "@/constants/rules-constants";
+import { RuleAction, RuleCreateInput } from "@/lib/types-rule";
+import { Plus, X } from "lucide-react";
+import { useCallback } from "react";
 
 type UpdateActionParam = <K extends keyof Omit<RuleAction, 'value'> | 'param' | 'params'>(index: number, field: K, value: any, paramKey?: string) => void;
 
@@ -31,11 +31,12 @@ export default function RuleActionsSection({
   validationErrors,
 }: RuleActionsSectionProps) {
 
-  const budgetActionTypes = ["increase_budget", "decrease_budget", "set_budget"];
+  const budgetActionTypes = ["increase_budget", "decrease_budget", "set_budget", "rebalance_budget"];
   const showValueInput = (type: string) => budgetActionTypes.includes(type);
   const showFrequency = (type: string) => budgetActionTypes.includes(type);
-  const showUnitSelector = (type: string) => ["increase_budget", "decrease_budget"].includes(type);
-  const showAdvancedParams = (type: string) => ["increase_budget", "decrease_budget"].includes(type);
+  const showUnitSelector = (type: string) => ["increase_budget", "decrease_budget", "rebalance_budget"].includes(type);
+  const showAdvancedParams = (type: string) => ["increase_budget", "decrease_budget", "rebalance_budget"].includes(type);
+  const showGroupCondition = (type: string) => ["rebalance_budget"].includes(type);
 
   const getParams = useCallback((action: RuleAction): Record<string, any> | null => {
     return (typeof action.params === 'object' && action.params !== null) ? action.params : null;
@@ -43,7 +44,9 @@ export default function RuleActionsSection({
 
   const getParamValue = useCallback((action: RuleAction, key: string, defaultValue: any = '') => {
     const params = getParams(action);
-    if (key === 'value' && params && (params[key] === null || params[key] === undefined)) {
+    if (key === 'value' && params && params['method'] === 'shift') {
+      return 100;
+    } else if (key === 'value' && params && (params[key] === null || params[key] === undefined)) {
       return 10;
     } else if (key === 'value' && !params) {
       return 10;
@@ -73,6 +76,7 @@ export default function RuleActionsSection({
         {formData.actions.map((action, index) => {
           const isIncrease = action.type === 'increase_budget';
           const isDecrease = action.type === 'decrease_budget';
+          const isRebalance = action.type === 'rebalance_budget';
           const isSet = action.type === 'set_budget';
 
           const currentParams = getParams(action);
@@ -135,6 +139,7 @@ export default function RuleActionsSection({
                           value={getParamValue(action, 'value')}
                           onChange={e => updateAction(index, "param", e.target.value, 'value')}
                           placeholder={isSet ? "Enter budget" : "Enter value"}
+                          disabled={getParamValue(action, 'method') === 'shift'}
                           className={`flex-grow ${validationErrors?.[`action_${index}_value`] ? 'border-red-500 focus:border-red-500' : ''}`}
                         />
                         {showUnitSelector(action.type) && (
@@ -148,6 +153,7 @@ export default function RuleActionsSection({
                             <SelectContent>
                               <SelectItem value="percentage">%</SelectItem>
                               <SelectItem value="value">Value</SelectItem>
+                              {isRebalance && <SelectItem value="shift">Shift</SelectItem>}
                             </SelectContent>
                           </Select>
                         )}
@@ -173,6 +179,106 @@ export default function RuleActionsSection({
                     </div>
                   )}
                 </div>
+
+                {showGroupCondition(action.type) && (
+                  <div className="pt-4 border-t mt-4 mb-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      {/* Source Conditions */}
+                      <div>
+                        <Label className="mb-2 block">Source Conditions</Label>
+                        <div className="border rounded-md p-3 max-h-[200px] overflow-y-auto">
+                          {formData.conditions.map((condition, conditionIndex) => {
+                            // Get the current selected source condition indices
+                            const sourceIndices = getParamValue(action, 'src_conditions_index', []);
+                            const isSelected = Array.isArray(sourceIndices) &&
+                              sourceIndices.includes(conditionIndex.toString());
+
+                            return (
+                              <div key={conditionIndex} className="flex items-center space-x-2 py-1">
+                                <input
+                                  type="checkbox"
+                                  id={`source-condition-checkbox-${index}-${conditionIndex}`}
+                                  checked={isSelected}
+                                  onChange={(e) => {
+                                    const currentIndices = Array.isArray(sourceIndices) ? [...sourceIndices] : [];
+                                    if (e.target.checked) {
+                                      if (!currentIndices.includes(conditionIndex.toString())) {
+                                        currentIndices.push(conditionIndex.toString());
+                                      }
+                                    } else {
+                                      const indexPos = currentIndices.indexOf(conditionIndex.toString());
+                                      if (indexPos !== -1) {
+                                        currentIndices.splice(indexPos, 1);
+                                      }
+                                    }
+                                    updateAction(index, 'param', currentIndices, 'src_conditions_index');
+                                  }}
+                                  className="rounded border-gray-300"
+                                />
+                                <Label
+                                  htmlFor={`source-condition-checkbox-${index}-${conditionIndex}`}
+                                  className="text-sm font-normal cursor-pointer"
+                                >
+                                  Condition #{conditionIndex + 1}: {condition.metric} {condition.operator} {condition.value}
+                                </Label>
+                              </div>
+                            );
+                          })}
+                        </div>
+                        <p className="text-xs text-muted-foreground mt-1">
+                          Select source conditions (budget will be taken from these)
+                        </p>
+                      </div>
+
+                      {/* Destination Conditions */}
+                      <div>
+                        <Label className="mb-2 block">Destination Conditions</Label>
+                        <div className="border rounded-md p-3 max-h-[200px] overflow-y-auto">
+                          {formData.conditions.map((condition, conditionIndex) => {
+                            // Get the current selected destination condition indices
+                            const destIndices = getParamValue(action, 'dst_conditions_index', []);
+                            const isSelected = Array.isArray(destIndices) &&
+                              destIndices.includes(conditionIndex.toString());
+
+                            return (
+                              <div key={conditionIndex} className="flex items-center space-x-2 py-1">
+                                <input
+                                  type="checkbox"
+                                  id={`destination-condition-checkbox-${index}-${conditionIndex}`}
+                                  checked={isSelected}
+                                  onChange={(e) => {
+                                    const currentIndices = Array.isArray(destIndices) ? [...destIndices] : [];
+                                    if (e.target.checked) {
+                                      if (!currentIndices.includes(conditionIndex.toString())) {
+                                        currentIndices.push(conditionIndex.toString());
+                                      }
+                                    } else {
+                                      const indexPos = currentIndices.indexOf(conditionIndex.toString());
+                                      if (indexPos !== -1) {
+                                        currentIndices.splice(indexPos, 1);
+                                      }
+                                    }
+                                    updateAction(index, 'param', currentIndices, 'dst_conditions_index');
+                                  }}
+                                  className="rounded border-gray-300"
+                                />
+                                <Label
+                                  htmlFor={`destination-condition-checkbox-${index}-${conditionIndex}`}
+                                  className="text-sm font-normal cursor-pointer"
+                                >
+                                  Condition #{conditionIndex + 1}: {condition.metric} {condition.operator} {condition.value}
+                                </Label>
+                              </div>
+                            );
+                          })}
+                        </div>
+                        <p className="text-xs text-muted-foreground mt-1">
+                          Select destination conditions (budget will be added to these)
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                )}
 
                 {showAdvancedParams(action.type) && (
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-4 border-t mt-4">

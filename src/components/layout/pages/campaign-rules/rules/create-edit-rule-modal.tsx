@@ -245,6 +245,7 @@ export default function CreateEditRuleModal({
         switch (value) {
           case 'increase_budget':
           case 'decrease_budget':
+          case 'rebalance_budget':
           case 'set_budget':
             currentAction.params = { method: 'percentage', value: 10 };
             break;
@@ -373,6 +374,24 @@ export default function CreateEditRuleModal({
           errors[`action_${index}_value`] = "Set budget cannot exceed $200";
         }
       }
+
+      // Validate rebalance_budget requires source and destination condition indices
+      if (action.type === 'rebalance_budget' && action.params) {
+        const params = action.params as Record<string, any>;
+        console.log("Validating rebalance_budget action:", params);
+
+        // Check source conditions
+        const sourceIndices = params.src_conditions_index || [];
+        if (!Array.isArray(sourceIndices) || sourceIndices.length === 0) {
+          errors[`action_${index}_source_conditions`] = "Source conditions are required for budget rebalancing";
+        }
+
+        // Check destination conditions
+        const destIndices = params.dst_conditions_index || [];
+        if (!Array.isArray(destIndices) || destIndices.length === 0) {
+          errors[`action_${index}_destination_conditions`] = "Destination conditions are required for budget rebalancing";
+        }
+      }
     });
 
     // Update validationErrors state
@@ -387,6 +406,7 @@ export default function CreateEditRuleModal({
   const handleSubmit = async () => {
     const { valid, errors: validationCheckErrors } = validateForm();
     if (!valid) {
+      console.error("Validation errors:", validationCheckErrors);
       setValidationErrors(validationCheckErrors);
       return;
     }

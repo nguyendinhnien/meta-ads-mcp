@@ -9,7 +9,12 @@ export interface RuleCondition {
 
 export interface RuleAction {
   type: string;
-  params: IncreaseBudgetParams | DecreaseBudgetParams | Record<string, any> | null;
+  params:
+    | IncreaseBudgetParams
+    | DecreaseBudgetParams
+    | RebalanceBudgetParams
+    | Record<string, any>
+    | null;
   action_frequency: number | null;
 }
 
@@ -485,6 +490,17 @@ export interface DecreaseBudgetParams {
   value: number | string | null;
   method: "percentage" | "value";
   floor?: number | string; // Use string temporarily if input type="number" causes issues with empty state
+  limit_change_percent?: number | string;
+  limit_change_value?: number | string;
+}
+
+// Rebalance budget action params
+export interface RebalanceBudgetParams {
+  value: number | string | null;
+  method: "percentage" | "value" | "shift";
+  src_conditions_index: number[];
+  dst_conditions_index: number[]; 
+  cap?: number | string; // Use string temporarily if input type="number" causes issues with empty state
   limit_change_percent?: number | string;
   limit_change_value?: number | string;
 }

@@ -35,7 +35,7 @@ import {
   PaginationPrevious,
 } from "@/components/ui/pagination";
 import CreateEditRuleModal from "./create-edit-rule-modal";
-import { Rule, PaginatedResponse, RuleAction, IncreaseBudgetParams, DecreaseBudgetParams } from "@/lib/types-rule";
+import { Rule, PaginatedResponse, RuleAction, IncreaseBudgetParams, DecreaseBudgetParams, RebalanceBudgetParams } from "@/lib/types-rule";
 import { ViewHistoriesModal } from "./view-histories-modal";
 import { toast } from "sonner";
 
@@ -200,7 +200,7 @@ export default function ManageRules() {
       let valueText = "";
       const value = action.params?.value;
       console.log("action =", action);
-      const params = action.params as (IncreaseBudgetParams | DecreaseBudgetParams | null);
+      const params = action.params as (IncreaseBudgetParams | DecreaseBudgetParams | RebalanceBudgetParams | null);
 
       switch (action.type) {
         case 'increase_budget':
@@ -213,6 +213,16 @@ export default function ManageRules() {
             valueText = '[Invalid Value]';
           }
           return `${action.type === 'increase_budget' ? 'Increase Budget by' : 'Decrease Budget by'} ${valueText}`;
+
+        case 'rebalance_budget':
+          if (typeof value === 'number') {
+            const sign = '+';
+            const unit = params?.method === 'percentage' ? '%' : '';
+            valueText = `${sign}${value}${unit}`;
+          } else {
+            valueText = '[Invalid Value]';
+          }
+          return  `Balance Budget by ${valueText}`;
 
         case 'set_budget':
           if (typeof value === 'number') {
