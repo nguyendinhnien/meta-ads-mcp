@@ -282,8 +282,8 @@ export function ViewHistoriesModal({
                       <TableHead>Trigger Time</TableHead>
                       <TableHead>Target Id</TableHead>
                       <TableHead>Status</TableHead>
-                      <TableHead>Execution Type</TableHead>
-                      <TableHead>Details</TableHead>
+                      <TableHead>Changes</TableHead>
+                      <TableHead>Trigger Context</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -305,10 +305,14 @@ export function ViewHistoriesModal({
                           <TableCell>{format(convertTimeToGMT7(history.triggered_at), 'yyyy-MM-dd HH:mm:ss')}</TableCell>
                           <TableCell>{history.target_id}</TableCell>
                           <TableCell>{formatExecutionStatus(history.status)}</TableCell>
-                          <TableCell>{history.execution_type}</TableCell>
                           <TableCell>
                             <pre className="whitespace-pre-wrap text-sm max-h-32 overflow-auto">
                               {JSON.stringify(history.changes, null, 2)}
+                            </pre>
+                          </TableCell>
+                          <TableCell>
+                            <pre className="whitespace-pre-wrap text-sm max-h-32 overflow-auto">
+                              {JSON.stringify(history.trigger_context, null, 2)}
                             </pre>
                           </TableCell>
                         </TableRow>
