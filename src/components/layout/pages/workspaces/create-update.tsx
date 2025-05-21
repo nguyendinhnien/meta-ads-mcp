@@ -19,7 +19,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { SaveIcon, Loader2Icon, SearchIcon, ChevronsUpDown, ChevronsUpDownIcon, XIcon, CheckIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { AppConfig, PageConfig, WorkspaceConfig } from "@/lib/types";
+import { AppConfig, GameConfig, PageConfig, WorkspaceConfig } from "@/lib/types";
 import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -47,6 +47,7 @@ interface CreateWorkspaceProps {
   setWorkspaceSelect?: (workspace: WorkspaceConfig | undefined) => void;
   pages: PageConfig[];
   apps: AppConfig[];
+  games: GameConfig[];
 }
 
 const formSchema = z.object({
@@ -62,12 +63,15 @@ export const CreateUpdateWorkspace = ({
   triggerRefresh,
   pages,
   apps,
+  games,
 }: CreateWorkspaceProps) => {
   const { isLoading, isError, createWorkspace, updateWorkspace } = useApiWorkspace();
   const [openPagesSelect, setOpenPagesSelect] = useState(false);
   const [openAppsSelect, setOpenAppsSelect] = useState(false);
+  const [openGamesSelect, setOpenGamesSelect] = useState(false);
   const [pagesSelected, setPagesSelected] = useState<string[]>(workspaceSelect?.managePages ?? []);
   const [appsSelected, setAppsSelected] = useState<string[]>(workspaceSelect?.manageApps ?? []);
+  const [gamesSelected, setGamesSelected] = useState<string[]>(workspaceSelect?.manageGames ?? []);
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -90,6 +94,7 @@ export const CreateUpdateWorkspace = ({
       name: values.name,
       pagesSelected,
       appsSelected,
+      gamesSelected,
       accessToken: values.accessToken,
     };
 
@@ -228,6 +233,58 @@ export const CreateUpdateWorkspace = ({
     return 2;
   };
 
+  /* const sortGames = [
+    ...gamesSelected
+      .map((selectedId) => games.find((game) => game.appNameID === selectedId))
+      .filter((game): game is GameConfig => !!game),
+    ...games.filter((game) => !gamesSelected.includes(game.appNameID))
+      .sort((a, b) => {
+
+        return a.appName.localeCompare(b.appName);
+      }),
+  ]; */
+
+  // Games
+  const handleGamesSelect = (currentValue: string) => {
+    const game = games.find(
+      (game) =>
+        `${game.appName}-${game.appNameID}` === currentValue,
+    );
+    if (game) {
+      const exists = gamesSelected.some(
+        (selected) => selected === game.appNameID
+      );
+      let updatedGames;
+      if (exists) {
+        updatedGames = gamesSelected.filter(
+          (selected) => selected !== game.appNameID
+        );
+      } else {
+        updatedGames = [...gamesSelected, game.appNameID];
+      }
+      setGamesSelected(updatedGames);
+    }
+  };
+
+  /* const handleRemoveGame = (indx: number) => {
+    const updatedGames = gamesSelected.filter(
+      (item, index) => index !== indx,
+    );
+    setGamesSelected(updatedGames);
+  }; */
+
+  const sortGames = [
+    // Selected games in the order of gamesSelected
+    ...gamesSelected
+      .map((selectedId) => games.find((game) => game.appNameID === selectedId))
+      .filter((game): game is GameConfig => !!game),
+    // Unselected games sorted by platform, then alphabetically
+    ...games
+      .filter((game) => !gamesSelected.includes(game.appNameID))
+      .sort((a, b) => {
+        return a.appName.localeCompare(b.appName);
+      }),
+  ];
   const sortApps = [
     // Selected apps in the order of appsSelected
     ...appsSelected
@@ -237,11 +294,39 @@ export const CreateUpdateWorkspace = ({
     ...apps
       .filter((app) => !appsSelected.includes(app.applicationId))
       .sort((a, b) => {
-        const platformDiff = platformOrder(a.platform) - platformOrder(b.platform);
-        if (platformDiff !== 0) return platformDiff;
         return a.name.localeCompare(b.name);
       }),
   ];
+
+
+
+  /* const handleGamesSelect = (currentValue: string) => {
+    const game = games.find(
+      (game) =>
+        `${game.appName}-${game.appNameID}` === currentValue,
+    );
+    if (game) {
+      const exists = gamesSelected.some(
+        (selected) => selected === game.appNameID
+      );
+      let updatedGames;
+      if (exists) {
+        updatedGames = gamesSelected.filter(
+          (selected) => selected !== game.appNameID
+        );
+      } else {
+        updatedGames = [...gamesSelected, game.appNameID];
+      }
+      setGamesSelected(updatedGames);
+    }
+  }; */
+
+  const handleRemoveGame = (indx: number) => {
+    const updatedGames = gamesSelected.filter(
+      (item, index) => index !== indx,
+    );
+    setGamesSelected(updatedGames);
+  };
 
   return (
     <Dialog open={openCreateWorkspace} onOpenChange={(v) => handleClose(v)}>
@@ -420,6 +505,80 @@ export const CreateUpdateWorkspace = ({
                             <button
                               className="ring-offset-background focus:ring-ring ml-1 rounded-full outline-none focus:ring-2 focus:ring-offset-2"
                               onClick={() => handleRemoveApp(indx)}
+                              type="button"
+                            >
+                              <XIcon className="h-3 w-3" />
+                            </button>
+                          </Badge>
+                        );
+                      })}
+                    </>
+                  )}
+                </div>
+              </div>
+              <div className="grid grid-cols-4 items-center gap-4">
+                <Label
+                  className="text-right"
+                >
+                  Manage Games
+                </Label>
+
+                <Popover open={openGamesSelect} onOpenChange={setOpenGamesSelect}>
+                  <PopoverTrigger asChild>
+                    <Button variant="outline" role="combobox" className="col-span-3 w-full text-left">
+                      <div className="flex w-full items-center gap-2 truncate">
+                        <SearchIcon className="h-4 w-4 text-gray-500" />
+                        {gamesSelected.length > 0
+                          ? `${gamesSelected.length} selected`
+                          : "Select games..."}
+                      </div>
+                      <ChevronsUpDownIcon className="opacity-50" />
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent
+                    onOpenAutoFocus={(e) => e.preventDefault()}
+                    className="w-[400px] p-0"
+                  >
+                    <Command>
+                      <CommandInput placeholder="Filter games..." autoFocus={true} />
+                      <CommandList>
+                        <CommandEmpty>No games found.</CommandEmpty>
+
+                        <CommandGroup>
+                          {sortGames.map((game) => (
+                            <CommandItem
+                              key={`games-${game.appNameID}`}
+                              value={`${game.appName}-${game.appNameID}`}
+                              onSelect={handleGamesSelect}
+                              className="flex items-center justify-between"
+                            >
+                              <div className="flex items-center gap-2">
+                                <span>{game.appName} #{game.appNameID}</span>
+                              </div>
+                              {gamesSelected.some(
+                                (selected) => selected === game.appNameID
+                              ) && (
+                                  <CheckIcon className="h-4 w-4 text-primary" />
+                                )}
+                            </CommandItem>
+                          ))}
+                        </CommandGroup>
+                      </CommandList>
+                    </Command>
+                  </PopoverContent>
+                </Popover>
+                <div className={cn("w-full col-span-4 flex max-h-[90px] min-h-[30px] flex-wrap gap-2 overflow-y-auto", gamesSelected.length == 0 && "hidden")}>
+                  {gamesSelected.length > 0 && (
+                    <>
+                      {gamesSelected.map((gameId, indx) => {
+                        const game = games.find((g) => g.appNameID === gameId);
+                        if (!game) return null;
+                        return (
+                          <Badge key={`${game.appNameID}-${indx}`} variant="secondary" className="flex items-center gap-1">
+                            {game.appName} #{game.appNameID}
+                            <button
+                              className="ring-offset-background focus:ring-ring ml-1 rounded-full outline-none focus:ring-2 focus:ring-offset-2"
+                              onClick={() => handleRemoveGame(indx)}
                               type="button"
                             >
                               <XIcon className="h-3 w-3" />

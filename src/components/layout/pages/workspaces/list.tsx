@@ -67,6 +67,7 @@ export const ListWorkspaces = ({
   const userInfo = keys.userInfo;
   const pages = keys?.pages ?? [];
   const apps = keys?.apps ?? [];
+  const games = keys?.games ?? [];
 
   const [workspaceSelect, setWorkspaceSelect] = useState<WorkspaceConfig | undefined>();
   const [workspaces, setWorkspaces] = useState<WorkspaceConfig[]>([]);
@@ -300,6 +301,7 @@ export const ListWorkspaces = ({
         setOpenCreateWorkspace={setOpenCreateWorkspace}
         pages={pages}
         apps={apps}
+        games={games}
       />}
       <ConfirmAlert
         title="Delete Workspace"

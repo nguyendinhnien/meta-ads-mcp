@@ -184,6 +184,7 @@ export default function ImageUpload({ filesExist, onSave, multiple = true }: Ima
         const formData = new FormData();
         formData.append("file", file);
 
+
         const cancelSource = axios.CancelToken.source();
         return uploadFile(
           formData,

@@ -166,6 +166,13 @@ export const Header = () => {
 
   const defaultAdAccountId = adAccounts?.[0].id ?? "";
 
+  // Filter games to only those included in workspace.manageGames (by id)
+  const filteredGames = Array.isArray(games) && Array.isArray(workspace?.manageGames)
+    ? games.filter((game: any) =>
+      workspace.manageGames.some((mg: any) => mg === game.appNameID)
+    )
+    : [];
+
   if (!userInfo || !adAccounts || !adAccountId) {
     return null;
   }
@@ -221,7 +228,7 @@ export const Header = () => {
           handleChangeCountry={handleChangeCountry}
           defaultCountry={country}
         />
-        <GameSelector games={games} handleChangeGame={handleChangeGame} defaultGameId={gameId} />
+        <GameSelector games={filteredGames} handleChangeGame={handleChangeGame} defaultGameId={gameId} />
 
         {/* <Select defaultValue={adAccountId ?? defaultAdAccountId} onValueChange={handleChangeAdAccount}>
           <SelectTrigger className="w-[250px] [&>span]:truncate">

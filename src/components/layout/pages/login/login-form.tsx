@@ -327,7 +327,7 @@ export function LoginFormComponent({ className, ...props }: React.ComponentProps
                         // forceRedirectStrategy={true}
                         // prompt="login"
                         // useLocalStorageCache
-                        redirectUri="http://localhost:3000/login/"
+                        // redirectUri="http://localhost:3000/login/"
                         graphScopes={["user.read", "email"]}
                         clientId={process.env.NEXT_PUBLIC_MICROSOFT_OAUTH_APP_ID}
                         authCallback={authHandler}

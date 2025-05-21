@@ -329,6 +329,7 @@ export const formatWorkspace = (data: any) => {
     manageAdAccounts: data.manage_ad_accounts,
     managePages: data.manage_pages,
     manageApps: data.manage_apps,
+    manageGames: data.manage_games,
     isActive: data.is_active == 1,
   };
 
