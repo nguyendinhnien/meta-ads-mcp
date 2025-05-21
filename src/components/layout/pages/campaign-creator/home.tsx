@@ -160,6 +160,22 @@ function MainComponent() {
 
   const countries = keys?.countries ?? [];
 
+  const filteredGames = Array.isArray(games) && Array.isArray(workspace?.manageGames)
+    ? games.filter((game: any) =>
+      workspace.manageGames.some((mg: any) => mg === game.appNameID)
+    )
+    : [];
+  const filteredApps = Array.isArray(apps) && Array.isArray(workspace?.manageApps)
+    ? apps.filter((app: any) =>
+      workspace.manageApps.some((ma: any) => ma === app.applicationId)
+    )
+    : [];
+  const filteredPages = Array.isArray(pages) && Array.isArray(workspace?.managePages)
+    ? pages.filter((page: any) =>
+      workspace.managePages.some((mp: any) => mp === page.pageId)
+    )
+    : [];
+
   // const adAccounts = userInfo?.manageAdAccounts;
 
   // const defaultId = adAccounts?.[0] ? adAccounts?.[0].id : "";
@@ -1244,9 +1260,31 @@ function MainComponent() {
               <Header />
 
               <div className="p-3 light:bg-gray-50">
+
+                {!validDataConfig() && <div className="w-full flex items-center justify-center mb-4 mt-10">
+                  <div className="min-w-[340px] max-w-[70%] rounded-lg shadow p-4 bg-secondary/30 text-center">
+                    <h1 className="text-2xl font-bold mb-4">Campaign Creator</h1>
+                    <p className="text-sm text-gray-500 mb-4">
+                      Create and manage your campaigns with ease. Use our intuitive interface to set up your campaigns quickly and efficiently.
+                    </p>
+                    <div className="flex items-center justify-center gap-2 m-2 p-4 rounded-lg mb-2">
+                      <Button
+                        disabled={isLoadingCampaign}
+                        variant="outline"
+                        size="sm"
+                        className={cn("flex items-center gap-2")}
+                        // onClick={() => buttonUpdateCampaignModalRef.current?.openModal(true)}
+                        onClick={() => setOpenEditDefineCampaigns(true)}
+                      >
+                        <Lightbulb className="w-4 h-4" /> Start by defining your campaigns
+                      </Button>
+                    </div>
+                  </div>
+                </div>}
+
                 <div className="grid grid-cols-1 lg:grid-cols-4 gap-3">
                   {/* Left sidebar */}
-                  <div className="light:bg-white rounded-lg shadow">
+                  <div className={cn("light:bg-white rounded-lg shadow ", !validDataConfig() && "hidden")}>
                     <h2 className="text-lg font-medium mb-4 px-4 pt-4">New Campaign{totalCampaigns > 1 ? "s" : ""} ({totalCampaigns})</h2>
                     <div className="">
                       {
@@ -1281,9 +1319,9 @@ function MainComponent() {
                           open={openEditDefineCampaigns}
                           setOpen={setOpenEditDefineCampaigns}
                           countries={countries}
-                          games={games}
-                          apps={apps}
-                          pages={pages}
+                          games={filteredGames}
+                          apps={filteredApps}
+                          pages={filteredPages}
                           dataConfig={dataConfig}
                           handleUpdateConfig={handleUpdateConfig}
                           limitBudgetCampaignInput={limitBudgetCampaignInput}

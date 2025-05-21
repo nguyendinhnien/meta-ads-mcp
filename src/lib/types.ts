@@ -238,4 +238,5 @@ export type WorkspaceConfig = {
   members: Array<{ userCode: string; role: string }>;
   managePages: string[];
   manageApps: string[];
+  manageGames: string[];
 };

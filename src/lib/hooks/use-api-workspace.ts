@@ -54,6 +54,7 @@ export const useApiWorkspace = () => {
       ...(payload.isActive != undefined ? { is_active: payload.isActive } : {}),
       ...(payload.pagesSelected ? { pages: payload.pagesSelected } : {}),
       ...(payload.appsSelected ? { apps: payload.appsSelected } : {}),
+      ...(payload.gamesSelected ? { games: payload.gamesSelected } : {}),
     };
     try {
       const response = await updateWorkspaceApi({ payload: formatted });

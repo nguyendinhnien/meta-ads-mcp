@@ -96,7 +96,7 @@ export const Header = ({ triggerRefresh }: { triggerRefresh: () => void }) => {
             <Button onClick={handleCreatePage}>Create New Page</Button>
           </div>
           <CreateUpdatePage
-            workspaceCode={workspaceCode}
+            // workspaceCode={workspaceCode}
             openCreatePage={openCreatePage}
             setOpenCreatePage={setOpenCreatePage}
             triggerRefresh={triggerRefresh}
