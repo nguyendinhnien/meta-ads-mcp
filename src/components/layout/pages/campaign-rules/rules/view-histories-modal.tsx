@@ -32,7 +32,7 @@ interface ViewHistoriesModalProps {
 }
 
 const SORT_OPTIONS = [
-  { value: "execution_time", label: "Execution Time" },
+  { value: "triggered_at", label: "Trigger Time" },
   { value: "campaign_name", label: "Campaign Name" },
   { value: "status", label: "Status" },
   { value: "execution_type", label: "Execution Type" },
@@ -44,7 +44,7 @@ const defaultFilters = {
   // execution_type: "",
   page: 1,
   page_size: 50,
-  sort_by: "execution_time",
+  sort_by: "triggered_at",
   sort_direction: "desc" as "asc" | "desc",
 };
 
