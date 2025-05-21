@@ -13,7 +13,7 @@ import { Input } from "@/components/ui/input";
 import { PageConfig } from "@/lib/types";
 import { useState, useEffect } from "react";
 
-import { CreateUpdatePage } from "./create-update";
+import { CreateUpdateAdAccount } from "./create-update";
 import { Button } from "@/components/ui/button";
 import { SearchIcon } from "lucide-react";
 
@@ -29,11 +29,10 @@ export const Header = ({ triggerRefresh }: { triggerRefresh: () => void }) => {
     setParams(new URLSearchParams(searchParams));
   }, [searchParams]);
 
-  const workspaceCode = params.get("workspaceCode") ?? "";
   const search = params.get("search") ?? "";
 
   const [searchVal, setSearchVal] = useState<string>(search);
-  const [openCreatePage, setOpenCreatePage] = useState<boolean>(false);
+  const [openCreateAdAccount, setOpenCreateAdAccount] = useState<boolean>(false);
 
   const [searchTimeout, setSearchTimeout] = useState<NodeJS.Timeout>();
 
@@ -55,11 +54,11 @@ export const Header = ({ triggerRefresh }: { triggerRefresh: () => void }) => {
     setSearchTimeout(timeout);
   };
 
-  const handleCreatePage = () => {
+  const handleCreateAdAccount = () => {
     /* router.push(
       `/fb/campaign-manage/?workspaceCode=${workspaceCode}&action=create&adAccountId=${adAccountId}`,
     ); */
-    setOpenCreatePage(true);
+    setOpenCreateAdAccount(true);
   };
   const handleSavePage = async (page: PageConfig) => {
     console.log(page);
@@ -81,24 +80,23 @@ export const Header = ({ triggerRefresh }: { triggerRefresh: () => void }) => {
             <Breadcrumb>
               <BreadcrumbList>
                 <BreadcrumbItem className="hiddenX md:blockX">
-                  <BreadcrumbLink href={`/fb/campaigns/?workspaceCode=${workspaceCode}`}>
+                  <BreadcrumbPage>
                     Facebook Ad
-                  </BreadcrumbLink>
+                  </BreadcrumbPage>
                 </BreadcrumbItem>
                 <BreadcrumbSeparator className="hiddenX md:blockX" />
                 <BreadcrumbItem>
-                  <BreadcrumbPage>Pages</BreadcrumbPage>
+                  <BreadcrumbPage>Ad Account</BreadcrumbPage>
                 </BreadcrumbItem>
               </BreadcrumbList>
             </Breadcrumb>
           </div>
           <div className="flex items-center gap-2">
-            <Button onClick={handleCreatePage}>Create New Page</Button>
+            <Button onClick={handleCreateAdAccount}>Create New Ad Account</Button>
           </div>
-          <CreateUpdatePage
-            // workspaceCode={workspaceCode}
-            openCreatePage={openCreatePage}
-            setOpenCreatePage={setOpenCreatePage}
+          <CreateUpdateAdAccount
+            openCreateAdAccount={openCreateAdAccount}
+            setOpenCreateAdAccount={setOpenCreateAdAccount}
             triggerRefresh={triggerRefresh}
           />
         </div>

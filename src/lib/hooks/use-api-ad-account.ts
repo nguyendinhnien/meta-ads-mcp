@@ -1,23 +1,25 @@
-import { formatPage } from "@/lib/utils";
+import { formatAdAccount } from "@/lib/utils";
 import { useState } from "react";
 
-import { getListPagesByIdApi, createPageApi, updatePageApi, deletePageApi } from "@/lib/api";
+import {
+  getListAdAccountsByIdApi,
+  createAdAccountApi,
+  updateAdAccountApi,
+  deleteAdAccountApi,
+} from "@/lib/api";
 
-export const useApiPage = () => {
+export const useApiAdAccount = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [isError, setIsError] = useState(false);
 
-  const createPage = async (page: any) => {
+  const createAdAccount = async (adAccount: any) => {
     setIsLoading(true);
     const formatted = {
-      name: page.name,
-      page_id: page.pageId,
-      instagram_user_id: page.instagramUserId,
-      url: page.url,
-      workspace_code: page.workspaceCode,
+      ad_account_name: adAccount.adAccountName,
+      ad_account_id: adAccount.adAccountId,
     };
     try {
-      const response = await createPageApi({ page: formatted });
+      const response = await createAdAccountApi({ adAccount: formatted });
       if (response.result != "success") {
         if (response.error) {
           return {
@@ -32,7 +34,7 @@ export const useApiPage = () => {
     } catch (error) {
       setIsError(true);
       console.error("Error fetch:", error);
-      // toast.error("Failed to create page");
+      // toast.error("Failed to create adAccount");
       return {
         result: "error",
         message: error,
@@ -41,18 +43,15 @@ export const useApiPage = () => {
       setIsLoading(false);
     }
   };
-  const updatePage = async (page: any) => {
+  const updateAdAccount = async (adAccount: any) => {
     setIsLoading(true);
     const formatted = {
-      page_code: page.pageCode,
-      name: page.name,
-      page_id: page.pageId,
-      instagram_user_id: page.instagramUserId,
-      url: page.url,
-      workspace_code: page.workspaceCode,
+      ad_account_code: adAccount.adAccountCode,
+      ad_account_name: adAccount.adAccountName,
+      ad_account_id: adAccount.adAccountId,
     };
     try {
-      const response = await updatePageApi({ page: formatted });
+      const response = await updateAdAccountApi({ adAccount: formatted });
       if (response.result != "success") {
         if (response.error) {
           return {
@@ -67,7 +66,7 @@ export const useApiPage = () => {
     } catch (error) {
       setIsError(true);
       console.error("Error fetch:", error);
-      // toast.error("Failed to create page");
+      // toast.error("Failed to create adAccount");
       return {
         result: "error",
         message: error,
@@ -76,14 +75,13 @@ export const useApiPage = () => {
       setIsLoading(false);
     }
   };
-  const deletePage = async (page: any) => {
+  const deleteAdAccount = async (adAccount: any) => {
     setIsLoading(true);
     const formatted = {
-      workspace_code: page.workspaceCode,
-      page_code: page.pageCode,
+      ad_account_code: adAccount.adAccountCode,
     };
     try {
-      const response = await deletePageApi({ page: formatted });
+      const response = await deleteAdAccountApi({ adAccount: formatted });
       if (response.result != "success") {
         if (response.error) {
           return {
@@ -98,7 +96,7 @@ export const useApiPage = () => {
     } catch (error) {
       setIsError(true);
       console.error("Error fetch:", error);
-      // toast.error("Failed to create page");
+      // toast.error("Failed to create adAccount");
       return {
         result: "error",
         message: error,
@@ -108,7 +106,7 @@ export const useApiPage = () => {
     }
   };
 
-  const getListPages = async ({
+  const getListAdAccounts = async ({
     page,
     search,
     from,
@@ -123,7 +121,7 @@ export const useApiPage = () => {
   }) => {
     setIsLoading(true);
     try {
-      const response = await getListPagesByIdApi({
+      const response = await getListAdAccountsByIdApi({
         page,
         search,
         from,
@@ -137,7 +135,7 @@ export const useApiPage = () => {
         currentPage: response.data.current_page,
         totalPages: response.data.total_pages,
         pageLimit: response.data.page_limit,
-        pages: response.data.records.map(formatPage),
+        adAccounts: response.data.records.map(formatAdAccount),
       };
     } catch (error) {
       setIsError(true);
@@ -152,9 +150,9 @@ export const useApiPage = () => {
   return {
     isLoading,
     isError,
-    getListPages,
-    createPage,
-    updatePage,
-    deletePage,
+    getListAdAccounts,
+    createAdAccount,
+    updateAdAccount,
+    deleteAdAccount,
   };
 };
