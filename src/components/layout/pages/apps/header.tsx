@@ -94,7 +94,6 @@ export const Header = ({ triggerRefresh }: { triggerRefresh: () => void }) => {
             <Button onClick={handleCreateApp}>Create New App</Button>
           </div>
           <CreateUpdateApp
-            // workspaceCode={workspaceCode}
             openCreateApp={openCreateApp}
             setOpenCreateApp={setOpenCreateApp}
             triggerRefresh={triggerRefresh}

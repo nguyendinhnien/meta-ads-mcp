@@ -259,6 +259,7 @@ export const formatAdAccount = (data: any) => {
 export const formatFileAsset = (data: any) => {
   const obj = {
     fileCode: data.file_code,
+    originalName: data.origin_name,
     fileName: data.file_name,
     filePath: data.file_path,
     filePathFull: data.file_path_full,

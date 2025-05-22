@@ -68,6 +68,7 @@ export const ListWorkspaces = ({
   const pages = keys?.pages ?? [];
   const apps = keys?.apps ?? [];
   const games = keys?.games ?? [];
+  const adAccounts = keys?.adAccounts ?? [];
 
   const [workspaceSelect, setWorkspaceSelect] = useState<WorkspaceConfig | undefined>();
   const [workspaces, setWorkspaces] = useState<WorkspaceConfig[]>([]);
@@ -198,7 +199,7 @@ export const ListWorkspaces = ({
               <TableHead className="w-[70px]"></TableHead>
               <TableHead>Workspace</TableHead>
               <TableHead className="w-[150px] text-center">Member</TableHead>
-              <TableHead className="w-[150px] text-center">Leader</TableHead>
+              <TableHead className="w-[150px] text-center">Approver L1</TableHead>
               <TableHead className="w-[60px]"></TableHead>
             </TableRow>
           </TableHeader>
@@ -302,6 +303,7 @@ export const ListWorkspaces = ({
         pages={pages}
         apps={apps}
         games={games}
+        adAccounts={adAccounts}
       />}
       <ConfirmAlert
         title="Delete Workspace"

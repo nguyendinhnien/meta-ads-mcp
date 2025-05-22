@@ -20,6 +20,7 @@ import { useState, useRef } from "react";
 import { Replace } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { callToActionTypes } from "@/lib/data";
+import { Textarea } from "@/components/ui/textarea";
 
 interface EditCreativeProps {
   openEditCreative: boolean;
@@ -116,14 +117,16 @@ export const EditCreative = ({
   }
 
   const updateName = (value: string): void => {
-    setAssetName(value);
+    const assetName = value;
+    setAssetName(assetName);
     const newAssets = assets.map((asset) => {
       return {
         ...asset,
-        assetName: value,
+        assetName,
       };
     });
     setAssets(newAssets);
+
     saveAssets({
       creativeTitles: headlines,
       creativeBodies: primaryTexts,
@@ -316,12 +319,15 @@ export const EditCreative = ({
 
                       {primaryTexts.map((text, index) => (
                         <div key={`primary-${index}`} className="mb-2 flex items-center">
-                          <Input
+                          <Textarea rows={1} value={text} onChange={(e) => updatePrimaryText({ index, value: e.target.value })}
+                            placeholder={"Enter another option for primary text"}
+                            className="flex-1" />
+                          {/* <Input
                             value={text}
                             onChange={(e) => updatePrimaryText({ index, value: e.target.value })}
                             placeholder={"Enter another option for primary text"}
                             className="flex-1"
-                          />
+                          /> */}
                           {index >= 1 && (
                             <Button
                               variant="ghost"

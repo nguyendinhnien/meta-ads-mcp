@@ -172,6 +172,7 @@ export type QueueConfig = {
 
 export type FileAssetConfig = {
   fileCode: string;
+  originalName: string;
   fileName: string;
   filePath: string;
   filePathFull: string;

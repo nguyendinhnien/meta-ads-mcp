@@ -8,6 +8,7 @@ import {
   formatCountry,
   formatGame,
   formatLimit,
+  formatAdAccount,
 } from "@/lib/utils";
 import { useKeys } from "@/providers/keys-provider";
 import { useCookies } from "react-cookie";
@@ -49,6 +50,7 @@ export const useApiAuthentication = () => {
             avatar: user.avatar,
             manageAdAccounts: user.manage_ad_accounts,
             workspaces: user.workspaces,
+            permission: user.permission,
           };
           setKeys((prevKeys) => ({ ...prevKeys, userInfo: formatUser(u) || undefined }));
         }
@@ -107,6 +109,7 @@ export const useApiAuthentication = () => {
               countries: res.countries.map(formatCountry) || undefined,
               games: res.games.map(formatGame) || undefined,
               limits: res.limits.map(formatLimit) || undefined,
+              adAccounts: res.adAccounts.map(formatAdAccount) || undefined,
             }));
           }, 2000);
 

@@ -1065,11 +1065,10 @@ export async function updateAppApi({ app }: { app: any }) {
   }
 }
 export async function deleteAppApi({ app }: { app: any }) {
-  const url = generateBaseApiUrl() + `/v1/apps/`;
+  const url = generateBaseApiUrl() + `/v1/apps/${app.app_code}`;
 
   try {
     const response = await axiosInstance.delete(url, {
-      data: { ...app },
       headers: {
         "Content-Type": "application/json",
       },
@@ -1170,11 +1169,10 @@ export async function updatePageApi({ page }: { page: any }) {
   }
 }
 export async function deletePageApi({ page }: { page: any }) {
-  const url = generateBaseApiUrl() + `/v1/pages/`;
+  const url = generateBaseApiUrl() + `/v1/pages/${page.page_code}`;
 
   try {
     const response = await axiosInstance.delete(url, {
-      data: { ...page },
       headers: {
         "Content-Type": "application/json",
       },
@@ -1231,10 +1229,10 @@ export async function getListPagesByIdApi({
 }
 
 // AdAccount
-export async function createAdAccountApi({ page }: { page: any }) {
+export async function createAdAccountApi({ adAccount }: { adAccount: any }) {
   const url = generateBaseApiUrl() + "/v1/ad-accounts/";
   const fields = {
-    ...page,
+    ...adAccount,
   };
 
   try {
@@ -1251,10 +1249,10 @@ export async function createAdAccountApi({ page }: { page: any }) {
     throw error;
   }
 }
-export async function updateAdAccountApi({ page }: { page: any }) {
-  const url = generateBaseApiUrl() + `/v1/ad-accounts/${page.page_code}`;
+export async function updateAdAccountApi({ adAccount }: { adAccount: any }) {
+  const url = generateBaseApiUrl() + `/v1/ad-accounts/${adAccount.ad_account_code}`;
   const fields = {
-    ...page,
+    ...adAccount,
   };
 
   try {
@@ -1271,12 +1269,11 @@ export async function updateAdAccountApi({ page }: { page: any }) {
     throw error;
   }
 }
-export async function deleteAdAccountApi({ page }: { page: any }) {
-  const url = generateBaseApiUrl() + `/v1/ad-accounts/`;
+export async function deleteAdAccountApi({ adAccount }: { adAccount: any }) {
+  const url = generateBaseApiUrl() + `/v1/ad-accounts/${adAccount.ad_account_code}`;
 
   try {
     const response = await axiosInstance.delete(url, {
-      data: { ...page },
       headers: {
         "Content-Type": "application/json",
       },
@@ -1285,7 +1282,7 @@ export async function deleteAdAccountApi({ page }: { page: any }) {
 
     return data;
   } catch (error) {
-    console.error("deletePageApi Error:", error);
+    console.error("deleteAdAccountApi Error:", error);
     throw error;
   }
 }

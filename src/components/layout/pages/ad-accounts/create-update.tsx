@@ -14,125 +14,114 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
-import { useApiPage } from "@/lib/hooks/use-api-page";
+import { useApiAdAccount } from "@/lib/hooks/use-api-ad-account";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { SaveIcon, Loader2Icon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
-import { PageConfig } from "@/lib/types";
+import { AdAccountConfig } from "@/lib/types";
 import { toast } from "sonner";
 import { z } from "zod";
 
-interface CreatePageProps {
-  openCreatePage: boolean;
-  setOpenCreatePage: (open: boolean) => void;
+interface CreateAdAccountProps {
+  openCreateAdAccount: boolean;
+  setOpenCreateAdAccount: (open: boolean) => void;
   triggerRefresh: () => void;
-  pageSelect?: PageConfig;
-  setPageSelect?: (page: PageConfig | undefined) => void;
+  adAccountSelect?: AdAccountConfig;
+  setAdAccountSelect?: (adAccount: AdAccountConfig | undefined) => void;
 }
 
 const formSchema = z.object({
-  name: z.string({ required_error: "Name is required" }).min(1, "Name cannot be empty"),
-  pageId: z.string({ required_error: "Page Id is required" }).min(1, "Page Id cannot be empty"),
-  instagramUserId: z.string(),
-  // instagramUserId: z
-  //   .string({ required_error: "Instagram User Id is required" })
-  //   .min(1, "Instagram User Id cannot be empty"),
-  url: z.string({ required_error: "Url is required" }).url("Url must be a valid URL"),
+  adAccountName: z.string({ required_error: "Name is required" }).min(1, "Name cannot be empty"),
+  adAccountId: z.string({ required_error: "AdAccount Id is required" }).min(1, "AdAccount Id cannot be empty"),
 });
 
-export const CreateUpdatePage = ({
-  openCreatePage,
-  setOpenCreatePage,
-  pageSelect,
-  setPageSelect,
+export const CreateUpdateAdAccount = ({
+  openCreateAdAccount,
+  setOpenCreateAdAccount,
+  adAccountSelect,
+  setAdAccountSelect,
   triggerRefresh,
-}: CreatePageProps) => {
-  const [iconPage, setIconPage] = useState<string>("");
-  const { isLoading, isError, createPage, updatePage } = useApiPage();
+}: CreateAdAccountProps) => {
+  const [iconAdAccount, setIconAdAccount] = useState<string>("");
+  const { isLoading, isError, createAdAccount, updateAdAccount } = useApiAdAccount();
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      name: "",
-      pageId: "",
-      instagramUserId: "",
-      url: "",
+      adAccountName: "",
+      adAccountId: "",
     },
   });
   useEffect(() => {
-    if (pageSelect) {
+    if (adAccountSelect) {
       form.reset({
-        name: pageSelect.name,
-        pageId: pageSelect.pageId,
-        instagramUserId: pageSelect.instagramUserId,
-        url: pageSelect.url,
+        adAccountName: adAccountSelect.adAccountName,
+        adAccountId: adAccountSelect.adAccountId,
       });
     }
-  }, [pageSelect, form]);
+  }, [adAccountSelect, form]);
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     const payload = {
-      name: values.name,
-      pageId: values.pageId,
-      instagramUserId: values.instagramUserId,
-      url: values.url,
+      adAccountName: values.adAccountName,
+      adAccountId: values.adAccountId,
     };
 
     let response;
-    if (pageSelect) {
+    if (adAccountSelect) {
       // Update workspace name
-      response = await updatePage({
+      response = await updateAdAccount({
         ...payload,
-        pageCode: pageSelect.pageCode,
+        adAccountCode: adAccountSelect.adAccountCode,
       });
       if (response.result !== "success") {
         if (response.error) {
           toast.error(response.error);
         } else {
-          toast.error("Failed to update page");
+          toast.error("Failed to update adAccount");
         }
       } else {
-        toast.success("Updated page successfully");
-        setOpenCreatePage(false);
+        toast.success("Updated adAccount successfully");
+        setOpenCreateAdAccount(false);
         triggerRefresh();
       }
     } else {
       // Update workspace name
-      response = await createPage({
+      response = await createAdAccount({
         ...payload,
       });
       if (response.result !== "success") {
         if (response.error) {
           toast.error(response.error);
         } else {
-          toast.error("Failed to create page");
+          toast.error("Failed to create adAccount");
         }
       } else {
-        toast.success("Created page successfully");
-        setOpenCreatePage(false);
+        toast.success("Created adAccount successfully");
+        setOpenCreateAdAccount(false);
         triggerRefresh();
       }
     }
   }
 
   const handleClose = (v: boolean) => {
-    setOpenCreatePage(v);
+    setOpenCreateAdAccount(v);
     if (v === false) {
       form.reset();
-      setIconPage("");
-      if (setPageSelect) {
-        setPageSelect(undefined);
+      setIconAdAccount("");
+      if (setAdAccountSelect) {
+        setAdAccountSelect(undefined);
       }
     }
   };
 
-  // if (!openCreatePage) return null;
+  // if (!openCreateAdAccount) return null;
 
   return (
-    <Dialog open={openCreatePage} onOpenChange={(v) => handleClose(v)}>
+    <Dialog open={openCreateAdAccount} onOpenChange={(v) => handleClose(v)}>
       <DialogContent
         className="max-w-[425px] sm:max-w-[625px]"
         onInteractOutside={() => {
@@ -140,7 +129,7 @@ export const CreateUpdatePage = ({
         }}
       >
         <DialogHeader>
-          <DialogTitle>{`${pageSelect ? "Update" : "Create"} `}Page</DialogTitle>
+          <DialogTitle>{`${adAccountSelect ? "Update" : "Create"} `}AdAccount</DialogTitle>
           <DialogDescription>
             {/* Make changes to your campaign here. Click save when you're done. */}
           </DialogDescription>
@@ -150,7 +139,7 @@ export const CreateUpdatePage = ({
             <div className="grid gap-4 py-4">
               <FormField
                 control={form.control}
-                name="name"
+                name="adAccountName"
                 render={({ field }) => (
                   <FormItem className="grid grid-cols-4 items-center">
                     <FormLabel className="text-right">Name *</FormLabel>
@@ -163,45 +152,29 @@ export const CreateUpdatePage = ({
               />
               <FormField
                 control={form.control}
-                name="pageId"
+                name="adAccountId"
                 render={({ field }) => (
                   <FormItem className="grid grid-cols-4 items-center">
-                    <FormLabel className="text-right">Page Id *</FormLabel>
+                    <FormLabel className="text-right">AdAccount Id *</FormLabel>
                     <FormControl>
-                      <Input {...field} className="col-span-2" />
+                      <Input
+                        {...field}
+                        className="col-span-2"
+                        inputMode="numeric"
+                        pattern="[0-9]*"
+                        onChange={(e) => {
+                          // Only allow digits 0-9
+                          const value = e.target.value.replace(/[^0-9]/g, "");
+                          field.onChange(value);
+                        }}
+                        value={field.value}
+                      />
                     </FormControl>
                     <FormMessage className="col-span-2 col-start-2" />
                   </FormItem>
                 )}
               />
-              <FormField
-                control={form.control}
-                name="instagramUserId"
-                render={({ field }) => (
-                  <FormItem className="grid grid-cols-4 items-center">
-                    <FormLabel className="text-right">Instagram User Id</FormLabel>
-                    <FormControl>
-                      <Input {...field} className="col-span-2" />
-                    </FormControl>
-                    <FormMessage className="col-span-2 col-start-2" />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="url"
-                render={({ field }) => (
-                  <FormItem className="grid grid-cols-4 items-center">
-                    <FormLabel className="text-right">Page URL *</FormLabel>
-                    <div className="relative col-span-3 w-full">
-                      <FormControl>
-                        <Input {...field} />
-                      </FormControl>
-                    </div>
-                    <FormMessage className="col-span-2 col-start-2" />
-                  </FormItem>
-                )}
-              />
+
               <div className="grid grid-cols-4 items-center gap-4">
                 <div></div>
                 <div className="col-span-3">

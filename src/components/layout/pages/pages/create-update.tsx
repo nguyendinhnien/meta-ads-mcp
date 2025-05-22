@@ -168,7 +168,18 @@ export const CreateUpdatePage = ({
                   <FormItem className="grid grid-cols-4 items-center">
                     <FormLabel className="text-right">Page Id *</FormLabel>
                     <FormControl>
-                      <Input {...field} className="col-span-2" />
+                      <Input
+                        {...field}
+                        className="col-span-2"
+                        inputMode="numeric"
+                        pattern="[0-9]*"
+                        onChange={(e) => {
+                          // Only allow digits
+                          const value = e.target.value.replace(/\D/g, "");
+                          field.onChange(value);
+                        }}
+                        value={field.value}
+                      />
                     </FormControl>
                     <FormMessage className="col-span-2 col-start-2" />
                   </FormItem>
