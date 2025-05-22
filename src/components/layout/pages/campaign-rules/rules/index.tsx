@@ -326,10 +326,19 @@ export default function ManageRules() {
                   <TableCell>{formatFrequency(rule.frequency)}</TableCell>
                   <TableCell className="w-[150px] whitespace-nowrap">
                     <div>
-                      <Button className="w-full center"
+                      <Button
+                        className="w-full center"
                         variant="outline"
                         size="sm"
                         onClick={() => handleUpdateTarget(rule)}
+                        disabled={rule.filter_mode === "FILTER"}
+                        aria-disabled={rule.filter_mode === "FILTER"}
+                        tabIndex={rule.filter_mode === "FILTER" ? -1 : 0}
+                        title={
+                          rule.filter_mode === "FILTER"
+                            ? "Update target is disabled when filter mode is FILTER"
+                            : undefined
+                        }
                       >
                         Update target {rule.target}
                       </Button>
