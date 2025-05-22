@@ -19,7 +19,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { SaveIcon, Loader2Icon, SearchIcon, ChevronsUpDown, ChevronsUpDownIcon, XIcon, CheckIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { AppConfig, GameConfig, PageConfig, WorkspaceConfig } from "@/lib/types";
+import { AdAccountConfig, AppConfig, GameConfig, PageConfig, WorkspaceConfig } from "@/lib/types";
 import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -48,6 +48,7 @@ interface CreateWorkspaceProps {
   pages: PageConfig[];
   apps: AppConfig[];
   games: GameConfig[];
+  adAccounts: AdAccountConfig[];
 }
 
 const formSchema = z.object({
@@ -64,14 +65,21 @@ export const CreateUpdateWorkspace = ({
   pages,
   apps,
   games,
+  adAccounts
 }: CreateWorkspaceProps) => {
   const { isLoading, isError, createWorkspace, updateWorkspace } = useApiWorkspace();
   const [openPagesSelect, setOpenPagesSelect] = useState(false);
   const [openAppsSelect, setOpenAppsSelect] = useState(false);
   const [openGamesSelect, setOpenGamesSelect] = useState(false);
+  const [openAdAccountsSelect, setOpenAdAccountsSelect] = useState(false);
   const [pagesSelected, setPagesSelected] = useState<string[]>(workspaceSelect?.managePages ?? []);
   const [appsSelected, setAppsSelected] = useState<string[]>(workspaceSelect?.manageApps ?? []);
   const [gamesSelected, setGamesSelected] = useState<string[]>(workspaceSelect?.manageGames ?? []);
+  const [adAccountsSelected, setAdAccountsSelected] = useState<string[]>(
+    Array.isArray(workspaceSelect?.manageAdAccounts)
+      ? workspaceSelect.manageAdAccounts.map((acc: { id: string }) => acc.id)
+      : []
+  );
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -90,11 +98,24 @@ export const CreateUpdateWorkspace = ({
   }, [workspaceSelect, form]);
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
+
+
+    const adAccountsSubmit = adAccountsSelected.map((adAccountId) => {
+      const adAccount = adAccounts.find((adAccount) => adAccount.adAccountId === adAccountId);
+      if (adAccount) {
+        return {
+          id: adAccount.adAccountId,
+          name: adAccount.adAccountName,
+        };
+      }
+    });
+
     const payload = {
       name: values.name,
       pagesSelected,
       appsSelected,
       gamesSelected,
+      adAccountsSubmit,
       accessToken: values.accessToken,
     };
 
@@ -266,6 +287,40 @@ export const CreateUpdateWorkspace = ({
     }
   };
 
+  const handleRemoveGame = (indx: number) => {
+    const updatedGames = gamesSelected.filter(
+      (item, index) => index !== indx,
+    );
+    setGamesSelected(updatedGames);
+  };
+  // adAccounts
+  const handleAdAccountsSelect = (currentValue: string) => {
+    const adAccount = adAccounts.find(
+      (adAccount) =>
+        `${adAccount.adAccountName}-${adAccount.adAccountId}` === currentValue,
+    );
+    if (adAccount) {
+      const exists = adAccountsSelected.some(
+        (selected) => selected === adAccount.adAccountId
+      );
+      let updatedAdAccounts;
+      if (exists) {
+        updatedAdAccounts = adAccountsSelected.filter(
+          (selected) => selected !== adAccount.adAccountId
+        );
+      } else {
+        updatedAdAccounts = [...adAccountsSelected, adAccount.adAccountId];
+      }
+      setAdAccountsSelected(updatedAdAccounts);
+    }
+  };
+
+  const handleRemoveAdAccount = (indx: number) => {
+    const updatedAdAccounts = adAccountsSelected.filter(
+      (item, index) => index !== indx,
+    );
+    setAdAccountsSelected(updatedAdAccounts);
+  };
   /* const handleRemoveGame = (indx: number) => {
     const updatedGames = gamesSelected.filter(
       (item, index) => index !== indx,
@@ -285,6 +340,20 @@ export const CreateUpdateWorkspace = ({
         return a.appName.localeCompare(b.appName);
       }),
   ];
+
+  const sortAdAccounts = [
+    // Selected ad accounts in the order of adAccountsSelected
+    ...adAccountsSelected
+      .map((selectedId) => adAccounts.find((adAccount) => adAccount.adAccountId === selectedId))
+      .filter((adAccount): adAccount is AdAccountConfig => !!adAccount),
+    // Unselected ad accounts sorted by platform, then alphabetically
+    ...adAccounts
+      .filter((adAccount) => !adAccountsSelected.includes(adAccount.adAccountId))
+      .sort((a, b) => {
+        return a.adAccountName.localeCompare(b.adAccountName);
+      }),
+  ];
+
   const sortApps = [
     // Selected apps in the order of appsSelected
     ...appsSelected
@@ -321,12 +390,6 @@ export const CreateUpdateWorkspace = ({
     }
   }; */
 
-  const handleRemoveGame = (indx: number) => {
-    const updatedGames = gamesSelected.filter(
-      (item, index) => index !== indx,
-    );
-    setGamesSelected(updatedGames);
-  };
 
   return (
     <Dialog open={openCreateWorkspace} onOpenChange={(v) => handleClose(v)}>
@@ -579,6 +642,81 @@ export const CreateUpdateWorkspace = ({
                             <button
                               className="ring-offset-background focus:ring-ring ml-1 rounded-full outline-none focus:ring-2 focus:ring-offset-2"
                               onClick={() => handleRemoveGame(indx)}
+                              type="button"
+                            >
+                              <XIcon className="h-3 w-3" />
+                            </button>
+                          </Badge>
+                        );
+                      })}
+                    </>
+                  )}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-4 items-center gap-4">
+                <Label
+                  className="text-right"
+                >
+                  Manage Ad Accounts
+                </Label>
+
+                <Popover open={openAdAccountsSelect} onOpenChange={setOpenAdAccountsSelect}>
+                  <PopoverTrigger asChild>
+                    <Button variant="outline" role="combobox" className="col-span-3 w-full text-left">
+                      <div className="flex w-full items-center gap-2 truncate">
+                        <SearchIcon className="h-4 w-4 text-gray-500" />
+                        {adAccountsSelected.length > 0
+                          ? `${adAccountsSelected.length} selected`
+                          : "Select ad accounts..."}
+                      </div>
+                      <ChevronsUpDownIcon className="opacity-50" />
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent
+                    onOpenAutoFocus={(e) => e.preventDefault()}
+                    className="w-[400px] p-0"
+                  >
+                    <Command>
+                      <CommandInput placeholder="Filter ad accounts..." autoFocus={true} />
+                      <CommandList>
+                        <CommandEmpty>No ad accounts found.</CommandEmpty>
+
+                        <CommandGroup>
+                          {sortAdAccounts.map((adAccount) => (
+                            <CommandItem
+                              key={`adAccounts-${adAccount.adAccountId}`}
+                              value={`${adAccount.adAccountName}-${adAccount.adAccountId}`}
+                              onSelect={handleAdAccountsSelect}
+                              className="flex items-center justify-between"
+                            >
+                              <div className="flex items-center gap-2">
+                                <span>{adAccount.adAccountName} #{adAccount.adAccountId}</span>
+                              </div>
+                              {adAccountsSelected.some(
+                                (selected) => selected === adAccount.adAccountId
+                              ) && (
+                                  <CheckIcon className="h-4 w-4 text-primary" />
+                                )}
+                            </CommandItem>
+                          ))}
+                        </CommandGroup>
+                      </CommandList>
+                    </Command>
+                  </PopoverContent>
+                </Popover>
+                <div className={cn("w-full col-span-4 flex max-h-[90px] min-h-[30px] flex-wrap gap-2 overflow-y-auto", adAccountsSelected.length == 0 && "hidden")}>
+                  {adAccountsSelected.length > 0 && (
+                    <>
+                      {adAccountsSelected.map((adAccountId, indx) => {
+                        const adAccount = adAccounts.find((a) => a.adAccountId === adAccountId);
+                        if (!adAccount) return null;
+                        return (
+                          <Badge key={`${adAccount.adAccountId}-${indx}`} variant="secondary" className="flex items-center gap-1">
+                            {adAccount.adAccountName} #{adAccount.adAccountId}
+                            <button
+                              className="ring-offset-background focus:ring-ring ml-1 rounded-full outline-none focus:ring-2 focus:ring-offset-2"
+                              onClick={() => handleRemoveAdAccount(indx)}
                               type="button"
                             >
                               <XIcon className="h-3 w-3" />

@@ -47,12 +47,18 @@ export const Header = ({ tags, isBrowser }: { tags: TagConfig[]; isBrowser?: boo
   const workspaceCode = params.get("workspaceCode") ?? "";
   const adAccountId = params.get("adAccountId") ?? "";
   const selectedTag = params.get("tag") ?? "";
+  const selectedTags = selectedTag.split(",");
 
   const handleChangeTag = (tag: string) => {
     // change state address bar
     const url = new URL(window.location.href);
+
+    selectedTags.push(tag);
+    const uniqueTags = Array.from(new Set(selectedTags));
+    const tagUrl = uniqueTags.join(",");
+
     url.searchParams.set("page", "1");
-    url.searchParams.set("tag", tag);
+    url.searchParams.set("tag", tagUrl);
     window.history.pushState({}, "", url.toString());
     setOpen(false);
   };
@@ -125,11 +131,11 @@ export const Header = ({ tags, isBrowser }: { tags: TagConfig[]; isBrowser?: boo
           <p className="text-muted-foreground text-sm">Tag</p>
           <Popover open={open} onOpenChange={setOpen}>
             <PopoverTrigger asChild>
-              <Button variant="outline" size="sm" className="w-[150px] justify-start">
-                {selectedTag ? (
+              <Button variant="outline" size="sm" className="min-w-[150px] justify-start">
+                {selectedTags.length > 0 ? (
                   <>
                     <CheckCircle2 className="mr-2 h-4 w-4 shrink-0" />
-                    {selectedTag}
+                    {selectedTags.join(", ")}
                   </>
                 ) : (
                   <>+ Filter by tag</>
@@ -157,7 +163,7 @@ export const Header = ({ tags, isBrowser }: { tags: TagConfig[]; isBrowser?: boo
                         value={tag.tag}
                         onSelect={(value) => handleChangeTag(value)}
                       >
-                        {tag.tag === selectedTag ? (
+                        {selectedTags.includes(tag.tag) ? (
                           <CheckCircle2 className={cn("mr-2 h-4 w-4", "opacity-100")} />
                         ) : (
                           <Circle className={cn("mr-2 h-4 w-4", "opacity-40")} />
