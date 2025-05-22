@@ -128,6 +128,8 @@ export interface RuleTargetFilterConfig {
   name_contains?: string[];
   platform_in?: string[];
   status_in?: string[];
+  app_code?: string[];
+  country_code?: string[];
   budget_min?: number | null;
   budget_max?: number | null;
 }
