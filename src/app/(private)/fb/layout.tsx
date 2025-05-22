@@ -24,15 +24,7 @@ export default function RootLayout({
     }
   }, [router, keys]);
 
-  /* useEffect(() => {
-    const fetchInfo = async () => {
-      const userInfo = await getUserInfo();
-      if (!userInfo) {
-        router.push("/login");
-      }
-    };
-    fetchInfo();
-  }, []); */
+
 
   useEffectOnce({
     callback: () => {

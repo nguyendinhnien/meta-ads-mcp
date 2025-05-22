@@ -86,6 +86,7 @@ export const CreateUpdateUser = ({
   });
   useEffect(() => {
     if (userSelect) {
+      console.log(userSelect);
       form.reset({
         firstName: userSelect.firstName,
         lastName: userSelect.lastName,
@@ -242,8 +243,8 @@ export const CreateUpdateUser = ({
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                          <SelectItem value="user">Member</SelectItem>
-                          <SelectItem value="leader">Admin</SelectItem>
+                          <SelectItem value="member">Member</SelectItem>
+                          <SelectItem value="admin">Admin</SelectItem>
                         </SelectContent>
                       </Select>
                       <FormMessage />

@@ -84,20 +84,24 @@ export type NameCampaignConfig = {
 
 export type AppConfig = {
   appCode: string;
+  workspaceCode: string;
   platform: string;
   name: string;
   applicationId: string;
   storeUrl: string;
   deepLink: string;
   logoUrl: string;
+  manageWorkspaces: string[];
 };
 export type PageConfig = {
   pageCode: string;
+  workspaceCode: string;
   pageId: string;
   instagramUserId: string;
   name: string;
   url: string;
   logoUrl: string;
+  manageWorkspaces: string[];
 };
 export type ActivityConfig = {
   platform: string;
@@ -107,6 +111,8 @@ export type ActivityConfig = {
   actionCode: string;
   createdTime: string;
   user: UserConfig;
+  activityDetails: any;
+  itemChanged: any;
 };
 export type TagConfig = {
   tag: string;
@@ -161,6 +167,7 @@ export type QueueConfig = {
   originalAdAccountId: string;
   originCampaignId: string;
   originAdsetId: string;
+  extraData: any;
 };
 
 export type FileAssetConfig = {
@@ -229,4 +236,7 @@ export type WorkspaceConfig = {
   isActive: boolean;
   manageAdAccounts: Array<{ name: string; id: string }>;
   members: Array<{ userCode: string; role: string }>;
+  managePages: string[];
+  manageApps: string[];
+  manageGames: string[];
 };

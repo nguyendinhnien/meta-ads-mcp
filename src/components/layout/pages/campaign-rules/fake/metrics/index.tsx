@@ -40,6 +40,7 @@ export default function FakeMetricsSection() {
     const fetchItems = useCallback(async (page: number = 1) => {
         setIsLoading(true);
         try {
+            console.log('[FakeMetricsSection] Fetching items with targetType:', targetType, 'Page:', page);
             const response = await getTargets(targetType, {
                 page,
                 page_size: ITEMS_PER_PAGE
@@ -54,7 +55,7 @@ export default function FakeMetricsSection() {
         } finally {
             setIsLoading(false);
         }
-    }, [getTargets]);
+    }, [getTargets, targetType]);
 
     // Use useCallback for handleSearch to prevent unnecessary re-renders
     const handleSearch = useCallback(async () => {
@@ -76,7 +77,7 @@ export default function FakeMetricsSection() {
         } finally {
             setIsLoading(false);
         }
-    }, [fetchItems, getTargetById]);
+    }, [fetchItems, getTargetById, searchId, targetType]);
 
     // Use a separate effect for initial load
     useEffect(() => {
@@ -94,16 +95,18 @@ export default function FakeMetricsSection() {
             prevPageRef.current = currentPage;
             fetchItems(currentPage);
         }
-    }, [currentPage]);
+    }, [currentPage, fetchItems]);
 
     // Add effect to handle targetType changes
     useEffect(() => {
+        console.log('[FakeMetricsSection] targetType useEffect triggered. Current targetType:', targetType, 'Previous targetType:', prevTargetTypeRef.current, 'isFirstRender:', isFirstRender.current);
         if (!isFirstRender.current && prevTargetTypeRef.current !== targetType) {
+            console.log('[FakeMetricsSection] targetType changed. Resetting page and fetching items for new targetType:', targetType);
             prevTargetTypeRef.current = targetType;
             setCurrentPage(1); // Reset to first page when target type changes
             fetchItems(1);
         }
-    }, [targetType]);
+    }, [targetType, fetchItems]);
 
     const handleFakeMetric = (item: Campaign | AdSet) => {
         console.log("item", item, targetType);

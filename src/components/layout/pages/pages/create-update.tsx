@@ -28,7 +28,6 @@ import { z } from "zod";
 interface CreatePageProps {
   openCreatePage: boolean;
   setOpenCreatePage: (open: boolean) => void;
-  workspaceCode: string;
   triggerRefresh: () => void;
   pageSelect?: PageConfig;
   setPageSelect?: (page: PageConfig | undefined) => void;
@@ -37,9 +36,10 @@ interface CreatePageProps {
 const formSchema = z.object({
   name: z.string({ required_error: "Name is required" }).min(1, "Name cannot be empty"),
   pageId: z.string({ required_error: "Page Id is required" }).min(1, "Page Id cannot be empty"),
-  instagramUserId: z
-    .string({ required_error: "Instagram User Id is required" })
-    .min(1, "Instagram User Id cannot be empty"),
+  instagramUserId: z.string(),
+  // instagramUserId: z
+  //   .string({ required_error: "Instagram User Id is required" })
+  //   .min(1, "Instagram User Id cannot be empty"),
   url: z.string({ required_error: "Url is required" }).url("Url must be a valid URL"),
 });
 
@@ -48,7 +48,6 @@ export const CreateUpdatePage = ({
   setOpenCreatePage,
   pageSelect,
   setPageSelect,
-  workspaceCode,
   triggerRefresh,
 }: CreatePageProps) => {
   const [iconPage, setIconPage] = useState<string>("");
@@ -76,7 +75,6 @@ export const CreateUpdatePage = ({
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     const payload = {
-      workspaceCode,
       name: values.name,
       pageId: values.pageId,
       instagramUserId: values.instagramUserId,
@@ -170,7 +168,18 @@ export const CreateUpdatePage = ({
                   <FormItem className="grid grid-cols-4 items-center">
                     <FormLabel className="text-right">Page Id *</FormLabel>
                     <FormControl>
-                      <Input {...field} className="col-span-2" />
+                      <Input
+                        {...field}
+                        className="col-span-2"
+                        inputMode="numeric"
+                        pattern="[0-9]*"
+                        onChange={(e) => {
+                          // Only allow digits
+                          const value = e.target.value.replace(/\D/g, "");
+                          field.onChange(value);
+                        }}
+                        value={field.value}
+                      />
                     </FormControl>
                     <FormMessage className="col-span-2 col-start-2" />
                   </FormItem>
@@ -181,7 +190,7 @@ export const CreateUpdatePage = ({
                 name="instagramUserId"
                 render={({ field }) => (
                   <FormItem className="grid grid-cols-4 items-center">
-                    <FormLabel className="text-right">Instagram User Id *</FormLabel>
+                    <FormLabel className="text-right">Instagram User Id</FormLabel>
                     <FormControl>
                       <Input {...field} className="col-span-2" />
                     </FormControl>

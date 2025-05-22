@@ -65,6 +65,9 @@ export const ListWorkspaces = ({
   const from = params.get("from") ?? "";
   const to = params.get("to") ?? "";
   const userInfo = keys.userInfo;
+  const pages = keys?.pages ?? [];
+  const apps = keys?.apps ?? [];
+  const games = keys?.games ?? [];
 
   const [workspaceSelect, setWorkspaceSelect] = useState<WorkspaceConfig | undefined>();
   const [workspaces, setWorkspaces] = useState<WorkspaceConfig[]>([]);
@@ -290,13 +293,16 @@ export const ListWorkspaces = ({
           </TableBody>
         </Table>
       </div>
-      <CreateUpdateWorkspace
+      {openCreateWorkspace && <CreateUpdateWorkspace
         triggerRefresh={triggerRefresh}
         workspaceSelect={workspaceSelect}
         setWorkspaceSelect={setWorkspaceSelect}
         openCreateWorkspace={openCreateWorkspace}
         setOpenCreateWorkspace={setOpenCreateWorkspace}
-      />
+        pages={pages}
+        apps={apps}
+        games={games}
+      />}
       <ConfirmAlert
         title="Delete Workspace"
         description={`Are you sure you want to delete this workspace "${workspaceSelect?.name}"?`}

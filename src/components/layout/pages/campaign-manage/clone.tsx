@@ -18,7 +18,7 @@ import {
 // import { convertCampaignToFacebookPayload } from "@/lib/utils";
 import { TrashIcon, Loader2Icon, PlusIcon, EditIcon } from "lucide-react";
 import { Adset } from "@/components/layout/pages/campaign-manage/adset";
-import { CampaignConfig, UserConfig, AssetConfig } from "@/lib/types";
+import { CampaignConfig, UserConfig, AssetConfig, AppConfig } from "@/lib/types";
 import { Card, CardHeader, CardContent } from "@/components/ui/card";
 import { ButtonUpdateCampaign } from "./update-campaign";
 import { useApiQueue } from "@/lib/hooks/use-api-queue";
@@ -89,6 +89,26 @@ export const Clone = ({
   const games = keys?.games ?? [];
   const apps = keys?.apps ?? [];
   const pages = keys?.pages ?? [];
+  const workspace = keys.workspace;
+
+
+  const filteredGames = Array.isArray(games) && Array.isArray(workspace?.manageGames)
+    ? games.filter((game: any) =>
+      workspace.manageGames.some((mg: any) => mg === game.appNameID)
+    )
+    : [];
+  const filteredApps = Array.isArray(apps) && Array.isArray(workspace?.manageApps)
+    ? apps.filter((app: any) =>
+      workspace.manageApps.some((ma: any) => ma === app.applicationId)
+    )
+    : [];
+  const filteredPages = Array.isArray(pages) && Array.isArray(workspace?.managePages)
+    ? pages.filter((page: any) =>
+      workspace.managePages.some((mp: any) => mp === page.pageId)
+    )
+    : [];
+
+
   const countries = keys?.countries ?? [];
   const limits = keys?.limits ?? [];
   const limitBudgetCampaignInput = (Number(limits?.find(l => l.code === 'campaign_budget')?.maxValue) ?? 20000) / 100;
@@ -546,6 +566,13 @@ export const Clone = ({
         }
       });
       if (campaign.zps_action != "no_change_anyway") {
+
+        const checkGame = filteredGames.find((game: any) => game.appNameID === campaign.nameObj.appCode);
+        if (!checkGame) {
+          valid = false;
+          errorMessage = "Permission denied for game " + campaign.nameObj.appCode;
+        }
+
         if (campaign.adsets.length == 0) {
           valid = false;
           errorMessage = "Campaign has no adsets";
@@ -864,11 +891,13 @@ export const Clone = ({
                           setOpen={(open) => setOpenEditCampaign(open ? indx : -1)}
                           indx={indx}
                           countries={countries}
-                          apps={apps}
-                          pages={pages}
+                          apps={filteredApps}
+                          pages={filteredPages}
+                          games={filteredGames}
                           campaign={camp}
                           action={action}
                           handleUpdateCampaign={handleUpdateCampaign}
+                          workspaceCode={workspaceCode}
                         />
                       )}
 

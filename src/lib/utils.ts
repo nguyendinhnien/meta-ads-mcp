@@ -86,6 +86,7 @@ export const formatApp = (data: any) => {
     storeUrl: data.store_url,
     deepLink: data.deep_link,
     logoUrl: data.logo_url,
+    manageWorkspaces: data.manage_workspaces ?? [],
   };
 
   return obj as AppConfig;
@@ -98,6 +99,7 @@ export const formatPage = (data: any) => {
     name: data.name,
     url: data.url,
     logoUrl: data.logo_url,
+    manageWorkspaces: data.manage_workspaces ?? [],
   };
 
   return obj as PageConfig;
@@ -111,6 +113,9 @@ export const formatActivity = (data: any) => {
     actionCode: data.action_code,
     createdTime: data.created_time,
     user: formatUser(data.user),
+
+    activityDetails: data.activity_details,
+    itemChanged: data.item_changed,
   };
 
   return obj as ActivityConfig;
@@ -205,6 +210,7 @@ export const formatQueue = (data: any) => {
     originalAdAccountId: data.original_ad_account_id,
     originCampaignId: data.origin_campaign_id,
     originAdsetId: data.origin_adset_id,
+    extraData: data.extra_data,
   };
 
   return obj as QueueConfig;
@@ -321,6 +327,9 @@ export const formatWorkspace = (data: any) => {
     createdAt: data.created_at,
     updatedAt: data.updated_at,
     manageAdAccounts: data.manage_ad_accounts,
+    managePages: data.manage_pages,
+    manageApps: data.manage_apps,
+    manageGames: data.manage_games,
     isActive: data.is_active == 1,
   };
 
@@ -438,8 +447,8 @@ export const formatDateTime = (dateTime: string) => {
   const date = new Date(dateTime);
 
   // Giờ server là +7 nên cần trừ đi offset để lấy giờ đúng
-  // const offset = new Date().getTimezoneOffset(); // Default giờ server là giờ VN
-  const offset = 0; // Giờ server đã set về UTC
+  const offset = new Date().getTimezoneOffset(); // Default giờ server là giờ VN
+  // const offset = 0; // Giờ server đã set về UTC
   date.setHours(date.getHours() - offset / 60);
 
   // Options for date formatting

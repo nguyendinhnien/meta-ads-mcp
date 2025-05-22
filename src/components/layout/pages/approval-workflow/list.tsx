@@ -76,8 +76,6 @@ export const ListQueue = () => {
 
   // Get permission user for this workspace
   const role = userInfo?.workspaces?.find((w) => w.workspaceCode == workspaceCode)?.role;
-  console.log(userInfo?.workspaces);
-  console.log("role", role);
 
   const fetchList = useCallback(async () => {
     const responseData = await getListQueueGroupRef.current({
@@ -150,20 +148,21 @@ export const ListQueue = () => {
   }
   const handleConfirmAction = async (action: string) => {
     const result = await doActionQueueGroup({ action, groupCode: selectedGroupCode, workspaceCode, reason });
-    const queueGroup = result.queueGroup as QueueGroupConfig;
+    if (result.result == "success") {
+      const queueGroup = result.queueGroup as QueueGroupConfig;
 
-    // Find queueGroup with idQueueGroup in listQueueGroup and update it with the new data
-    setListQueueGroup(prev =>
-      prev.map(g =>
-        g.idQueueGroup === queueGroup.idQueueGroup ? { ...g, ...queueGroup } : g
-      )
-    );
+      // Find queueGroup with idQueueGroup in listQueueGroup and update it with the new data
+      setListQueueGroup(prev =>
+        prev.map(g =>
+          g.idQueueGroup === queueGroup.idQueueGroup ? { ...g, ...queueGroup } : g
+        )
+      );
+      // fetchList();
 
-    // fetchList();
-
-    setAction("");
-    setReason("");
-    handleShowConfirmAction(false);
+      setAction("");
+      setReason("");
+      handleShowConfirmAction(false);
+    }
   }
 
 
@@ -178,9 +177,32 @@ export const ListQueue = () => {
     }
   }
 
-  const reviewAction = (action: string, payload: any) => {
+  const reviewAction = (queue: QueueConfig) => {
+    const action = queue.action;
+    const payload = queue.facebookPayload;
+    const extraData = queue.extraData;
     const actions = [];
-    if (action.includes("campaign")) {
+
+    if (extraData?.old_data) {
+      if (extraData?.old_data?.name) {
+        actions.push("Name from: " + extraData?.old_data?.name);
+      }
+      if (extraData?.old_data?.daily_budget) {
+        actions.push("Daily budget from: " + formatCurrency(extraData?.old_data?.daily_budget));
+      }
+      if (extraData?.old_data?.status) {
+        actions.push("Status from: " + extraData?.old_data?.status);
+      }
+      if (payload.name) {
+        actions.push("To: " + payload.name);
+      }
+      if (payload.status) {
+        actions.push("To: " + payload.status);
+      }
+      if (payload.daily_budget) {
+        actions.push("To: " + formatCurrency(payload.daily_budget));
+      }
+    } else {
       if (payload.name) {
         actions.push("Name: " + payload.name);
       }
@@ -188,19 +210,14 @@ export const ListQueue = () => {
         actions.push("Status: " + payload.status);
       }
       if (payload.daily_budget) {
-        actions.push("D.Budget: " + formatCurrency(payload.daily_budget));
-      }
-    } else if (action.includes("adset")) {
-      if (payload.name) {
-        actions.push("Name: " + payload.name);
-      }
-      if (payload.status) {
-        actions.push("Status: " + payload.status);
-      }
-      if (payload.daily_budget) {
-        actions.push("D.Budget: " + formatCurrency(payload.daily_budget));
+        actions.push("Daily budget: " + formatCurrency(payload.daily_budget));
       }
     }
+
+    if (action.includes("campaign")) {
+    } else if (action.includes("adset")) {
+    }
+
     return actions;
   }
 
@@ -296,7 +313,7 @@ export const ListQueue = () => {
                       <TableHead></TableHead>
                       <TableHead>Action</TableHead>
                       <TableHead></TableHead>
-                      <TableHead>Updated</TableHead>
+                      <TableHead>Executed At</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -340,13 +357,12 @@ export const ListQueue = () => {
                                 <ExternalLinkIcon />
                               </Button>}
                             {queue.action.includes("update_campaign") && <div>#{queue.originCampaignId}</div>}
-
                           </div>
                         </TableCell>
 
                         <TableCell>
                           <div className="flex flex-col">
-                            {reviewAction(queue.action, queue.facebookPayload).map((action, idx) => (
+                            {reviewAction(queue).map((action, idx) => (
                               <div key={idx}>{action}</div>
                             ))}
                           </div>

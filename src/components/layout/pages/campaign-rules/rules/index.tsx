@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { useApiRule } from "@/lib/hooks/use-api-rule";
 import SelectCampaignModal from "./select-campaign-modal";
 import SelectAdsetModal from "./select-adset-modal";
@@ -7,7 +7,7 @@ import SelectAdModal from "./select-ad-modal";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { MoreVertical } from "lucide-react";
+import { MoreVertical, RefreshCw, Check } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -42,7 +42,7 @@ import { toast } from "sonner";
 const ITEMS_PER_PAGE = 50;
 
 export default function ManageRules() {
-  const { getRules, updateRuleStatus, deleteRule, updateRuleMappings } = useApiRule();
+  const { getRules, updateRuleStatus, deleteRule, updateRuleMappings, triggerOptimizerSync } = useApiRule();
   const [data, setData] = useState<PaginatedResponse<Rule>>({ items: [], metadata: { page: 1, page_size: 20, total: 0, pages: 0, has_next: false, has_prev: false } });
   const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
@@ -261,7 +261,9 @@ export default function ManageRules() {
       <div className="mb-6 space-y-4">
         <div className="flex justify-between items-center">
           <h1 className="text-2xl font-bold">Campaign Rules</h1>
-          <Button onClick={handleCreate}>+ Create Rule</Button>
+          <div className="flex items-center gap-2">
+            <Button onClick={handleCreate}>+ Create Rule</Button>
+          </div>
         </div>
 
         {/* <div className="flex flex-wrap gap-4">

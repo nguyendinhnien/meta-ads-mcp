@@ -6,6 +6,9 @@ import { useEffectOnce } from "@/lib/hooks/use-general";
 import { useKeys } from "@/providers/keys-provider";
 import { useRouter } from "next/navigation"; // For Client
 import { useEffect } from "react";
+import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 export default function RootLayout({
   children,
@@ -24,15 +27,7 @@ export default function RootLayout({
     }
   }, [router, keys]);
 
-  /* useEffect(() => {
-    const fetchInfo = async () => {
-      const userInfo = await getUserInfo();
-      if (!userInfo) {
-        router.push("/login");
-      }
-    };
-    fetchInfo();
-  }, []); */
+
 
   useEffectOnce({
     callback: () => {
@@ -45,6 +40,27 @@ export default function RootLayout({
       fetchInfo();
     },
   });
+
+  const userInfo = keys?.userInfo;
+
+  if (!userInfo?.permission.admin) {
+    return (
+      <div className="p-10 flex h-full w-full flex-col items-center justify-center">
+        <div className="text-center flex flex-col items-center justify-center">
+          <h1 className="text-2xl font-bold">403</h1>
+          <p className="text-lg">You do not have permission to access this page.</p>
+          <p className="text-lg">Please contact your administrator.</p>
+          <p className="text-lg">If you are the administrator, please contact support.</p>
+          <Link href="/" passHref>
+            <Button variant="outline" className="mt-6 flex items-center gap-2">
+              <ArrowLeft className="h-4 w-4" />
+              Go to Home
+            </Button>
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <>

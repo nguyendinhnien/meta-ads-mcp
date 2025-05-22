@@ -194,6 +194,7 @@ function BoardComponent() {
         ...prev,
         stats: { ...prev.stats, total_daily_budget },
       }));
+
     };
     fetchCampaignAndGatherData();
 
@@ -213,7 +214,7 @@ function BoardComponent() {
       // create currentDate with format yyyy-mm-dd
       const formattedDate = currentDate.toISOString().split("T")[0];
 
-      setFbCampaign({ name: `A|116||AND|IN|479|xxx|${formattedDate}||BR||Default Name` });
+      setFbCampaign({ name: `A|116||AND|IN|0|xxx|${formattedDate}||BR||Default Name` });
 
       const fetchCampaignAndGatherData = async () => {
         // Get saved audiences

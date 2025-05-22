@@ -30,6 +30,7 @@ function MainComponent() {
   const { keys } = useKeys();
 
   const workspace = keys.workspace;
+  const userInfo = keys.userInfo;
 
   // const adAccounts = userInfo?.manageAdAccounts;
 
@@ -71,7 +72,7 @@ function MainComponent() {
       ) : (
         <>
           <Header />
-          <ConfigurationForm workspace={workspace} />
+          <ConfigurationForm userInfo={userInfo} />
         </>
       )}
     </>

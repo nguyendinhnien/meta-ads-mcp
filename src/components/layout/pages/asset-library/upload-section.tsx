@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { FileAssetConfig } from "@/lib/types";
 import { ImageUpIcon } from "lucide-react";
 import ImageUpload from "./image-upload";
+// import ImageUpload2 from "./image-upload";
 import { Fancybox } from "@fancyapps/ui";
 import { cn } from "@/lib/utils";
 
@@ -72,6 +73,7 @@ export default function UploadSection({
               onSave={handleSave}
               multiple={multiple}
             />
+
           </div>
         </DialogContent>
       </Dialog>
