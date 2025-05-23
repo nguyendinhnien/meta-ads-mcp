@@ -208,7 +208,7 @@ export const ChartFilter = () => {
                 const sortedDates = Array.from(allDates).sort();
 
                 // Process the response to create chart data with proper object references
-                const newChartData = sortedDates.map((date) => {
+                var newChartData = sortedDates.map((date) => {
                     // Create a new object for each data point
                     const result: Record<string, any> = {
                         date: date,
@@ -245,7 +245,67 @@ export const ChartFilter = () => {
                     return result;
                 });
 
-                console.log("Processed chart data:", newChartData.slice(0, 2));
+                // FAKE DATA: ...inside fetchChartData, replace the FAKE DATA section with this robust version:
+                if (newChartData.length === 0) {
+                    const fakeLength = Math.floor(Math.random() * 6) + 5; // 5 to 10
+                    const today = new Date();
+
+                    // Use selectedCampaigns for fake campaign IDs, fallback to at least one fake if none selected
+                    const fakeCampaignIds = selectedCampaigns.length > 0
+                        ? selectedCampaigns
+                        : ["demo-campaign-1"];
+
+                    // Prepare metric key for the selected metric
+                    const metricKey = selectedMetric;
+
+                    newChartData = Array.from({ length: fakeLength }).map((_, i) => {
+                        const fakeDate = new Date(today);
+                        fakeDate.setDate(today.getDate() - (fakeLength - 1 - i));
+                        const formattedDate = format(fakeDate, "yyyy-MM-dd");
+                        const obj: Record<string, any> = {
+                            date: formattedDate,
+                            formattedDate: format(fakeDate, "MMM dd"),
+                        };
+                        fakeCampaignIds.forEach((cid, idx) => {
+                            // Generate a random value for the selected metric
+                            let value = 0;
+                            switch (metricKey) {
+                                case "impressions":
+                                case "clicks":
+                                case "installs":
+                                    value = Math.floor(Math.random() * 1000 + 100 * idx);
+                                    break;
+                                case "spend":
+                                case "cpm":
+                                case "cpc":
+                                case "cpi":
+                                    value = Number((Math.random() * 10 + 1 + idx).toFixed(2));
+                                    break;
+                                case "ctr":
+                                    value = Number((Math.random() * 10 + 1).toFixed(2));
+                                    break;
+                                default:
+                                    value = Math.floor(Math.random() * 100 + 10 * idx);
+                            }
+                            obj[cid] = value;
+                        });
+                        return obj;
+                    });
+
+                    // Optionally, also fake seriesData so annotation and legend work
+                    setSeriesData(
+                        fakeCampaignIds.map((cid, idx) => ({
+                            campaign_id: cid,
+                            campaign_name: `Fake Campaign ${idx + 1}`,
+                            data: newChartData.map(d => ({
+                                date: d.date,
+                                [metricKey]: d[cid],
+                            })),
+                        }))
+                    );
+                }
+
+                console.log("Processed chart data:", newChartData);
                 // Force a new array reference to trigger re-render
                 setChartData([...newChartData]);
             } catch (error) {
