@@ -78,6 +78,7 @@ export const useApiUser = () => {
       ...(payload.lastName ? { last_name: payload.lastName } : {}),
       ...(payload.isActive != undefined ? { active: payload.isActive } : {}),
       ...(payload.password != "" ? { password: payload.password } : {}),
+      ...(payload.manageGames != "" ? { manage_games: payload.manageGames } : { manage_games: [] }),
       permission: { admin: payload.role == "admin" ? 1 : 0 },
     };
     try {

@@ -84,6 +84,8 @@ export const ListCampaigns = () => {
 
   const limit = parseInt(params.get("limit") ?? "10");
   const userInfo = keys.userInfo;
+  // const countries = keys.countries;
+  // const workspace = keys.workspace;
 
   const [tags, setTags] = useState<TagConfig[]>([]);
   const [campaigns, setCampaigns] = useState<CampaignConfig[]>([]);

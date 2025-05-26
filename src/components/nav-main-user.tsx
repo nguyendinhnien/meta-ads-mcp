@@ -1,38 +1,25 @@
 "use client";
 
 import {
-  Building2Icon,
   Settings2Icon,
-  UsersIcon,
-  ChevronRightIcon,
-  type LucideIcon,
 } from "lucide-react";
-import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 
 import {
   SidebarGroup,
   SidebarGroupLabel,
   SidebarMenu,
-  SidebarMenuAction,
   SidebarMenuButton,
   SidebarMenuItem,
-  SidebarMenuSub,
-  SidebarMenuSubButton,
-  SidebarMenuSubItem,
 } from "@/components/ui/sidebar";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { GoogleAdsIcon, FacebookIcon } from "@/components/custom/icons";
-import { RunQueue } from "@/components/layout/pages/queue/run-queue";
-import { cn } from "@/lib/utils";
 
 export function NavMainUser() {
   // const searchParams = useSearchParams();
   // const params = new URLSearchParams(searchParams.toString());
 
   // get current url path, if contains /fb/apps or /fb/pages then show the sidebar
-  const isShowUser = window.location.pathname.includes("/admin/users");
-  const isShowWorkspace = window.location.pathname.includes("/admin/workspaces");
+  // const isShowUser = window.location.pathname.includes("/admin/users");
+  // const isShowWorkspace = window.location.pathname.includes("/admin/workspaces");
 
   return (
     <SidebarGroup>

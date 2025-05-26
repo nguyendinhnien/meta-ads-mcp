@@ -298,8 +298,12 @@ export const ListQueue = () => {
                 </div>
                 <Separator orientation="vertical" />
                 <div className="w-[180px] flex justify-end items-center gap-2">
-                  {role == "leader" && g.statusApprovalWorkflow == 'new' && <>
-                    <Button variant={"default"} onClick={(e) => handleAction(e, g, 'approve')}>Approve</Button>
+                  {role == "approverL1" && g.statusApprovalWorkflow == 'new' && <>
+                    <Button variant={"default"} onClick={(e) => handleAction(e, g, 'approve-l1')}>Approve L1</Button>
+                    <Button variant={"destructive"} onClick={(e) => handleAction(e, g, 'reject')}><ThumbsDownIcon /></Button>
+                  </>}
+                  {role == "approverL2" && g.statusApprovalWorkflow == 'approved-l1' && <>
+                    <Button variant={"default"} onClick={(e) => handleAction(e, g, 'approve-l2')}>Approve L2</Button>
                     <Button variant={"destructive"} onClick={(e) => handleAction(e, g, 'reject')}><ThumbsDownIcon /></Button>
                   </>}
                 </div>

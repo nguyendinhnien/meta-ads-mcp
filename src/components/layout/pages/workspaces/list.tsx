@@ -9,13 +9,20 @@ import {
 } from "@/components/ui/table";
 import ConfirmAlert from "@/components/custom/confirm-alert";
 import { CreateUpdateWorkspace } from "./create-update";
+import { UpdateAccessToken } from "./update-access-token";
 import { useKeys } from "@/providers/keys-provider";
 import { useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { cn, collectLog } from "@/lib/utils";
 import { useState, useEffect } from "react";
 import { toast } from "sonner";
-
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuTrigger
+} from "@/components/ui/dropdown-menu"
 import {
   Pagination,
   PaginationContent,
@@ -23,7 +30,7 @@ import {
   PaginationNext,
   PaginationPrevious,
 } from "@/components/ui/pagination";
-import { EditIcon, TrashIcon, Users2Icon } from "lucide-react";
+import { EditIcon, EllipsisVerticalIcon, FileKey2Icon, TrashIcon, Users2Icon } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { useRouter } from "next/navigation"; // For Client
 
@@ -68,6 +75,7 @@ export const ListWorkspaces = ({
   const pages = keys?.pages ?? [];
   const apps = keys?.apps ?? [];
   const games = keys?.games ?? [];
+  const countries = keys?.countries ?? [];
   const adAccounts = keys?.adAccounts ?? [];
 
   const [workspaceSelect, setWorkspaceSelect] = useState<WorkspaceConfig | undefined>();
@@ -75,6 +83,7 @@ export const ListWorkspaces = ({
   const [totalPages, setTotalPages] = useState<number>(0);
 
   const [openCreateWorkspace, setOpenCreateWorkspace] = useState<boolean>(false);
+  const [openUpdateAccessToken, setOpenUpdateAccessToken] = useState<boolean>(false);
   const [openDeleteWorkspace, setOpenDeleteWorkspace] = useState<boolean>(false);
 
   // const [items, setItems] = useState([1, 2, 3]);
@@ -83,6 +92,10 @@ export const ListWorkspaces = ({
   const handleEdit = (workspace: WorkspaceConfig) => {
     setWorkspaceSelect(workspace);
     setOpenCreateWorkspace(true);
+  };
+  const handleEditAccessToken = (workspace: WorkspaceConfig) => {
+    setWorkspaceSelect(workspace);
+    setOpenUpdateAccessToken(true);
   };
   const handleConfirmDelete = (workspace: WorkspaceConfig) => {
     setWorkspaceSelect(workspace);
@@ -198,8 +211,9 @@ export const ListWorkspaces = ({
             <TableRow>
               <TableHead className="w-[70px]"></TableHead>
               <TableHead>Workspace</TableHead>
-              <TableHead className="w-[150px] text-center">Member</TableHead>
-              <TableHead className="w-[150px] text-center">Approver L1</TableHead>
+              <TableHead className="w-[150px] text-center">Operator</TableHead>
+              <TableHead className="w-[170px] text-center">Approver L1</TableHead>
+              <TableHead className="w-[150px] text-center">Approver L2</TableHead>
               <TableHead className="w-[60px]"></TableHead>
             </TableRow>
           </TableHeader>
@@ -238,7 +252,7 @@ export const ListWorkspaces = ({
                 <TableCell className="text-base font-bold">{workspace.name}</TableCell>
                 <TableCell className="text-center text-base">
                   <ManageMembers
-                    role="user"
+                    role="operator"
                     handleAssignUser={handleAssignUser}
                     users={users}
                     workspace={workspace}
@@ -246,14 +260,50 @@ export const ListWorkspaces = ({
                 </TableCell>
                 <TableCell className="text-center text-base">
                   <ManageMembers
-                    role="leader"
+                    role="approverL1"
+                    handleAssignUser={handleAssignUser}
+                    users={users}
+                    workspace={workspace}
+                  />
+                </TableCell>
+                <TableCell className="text-center text-base">
+                  <ManageMembers
+                    role="approverL2"
                     handleAssignUser={handleAssignUser}
                     users={users}
                     workspace={workspace}
                   />
                 </TableCell>
                 <TableCell>
-                  <div className="flex space-x-2">
+
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant={"outline"}>
+                        <EllipsisVerticalIcon />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent className="w-56">
+                      <DropdownMenuGroup>
+                        <DropdownMenuItem onClick={() => handleEditAccessToken(workspace)}>
+                          <FileKey2Icon />
+                          <span>Change Access Token</span>
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => handleEdit(workspace)}>
+                          <EditIcon />
+                          <span>Edit</span>
+                        </DropdownMenuItem>
+                        <DropdownMenuItem disabled
+                          onClick={() => handleConfirmDelete(workspace)}>
+                          <TrashIcon />
+                          <span>Delete</span>
+                        </DropdownMenuItem>
+
+                      </DropdownMenuGroup>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+
+
+                  {/* <div className="flex space-x-2">
                     <Button onClick={() => handleEdit(workspace)} variant="outline" size="sm">
                       <EditIcon />
                     </Button>
@@ -265,7 +315,7 @@ export const ListWorkspaces = ({
                     >
                       <TrashIcon />
                     </Button>
-                  </div>
+                  </div> */}
                 </TableCell>
               </TableRow>
             ))}
@@ -294,7 +344,7 @@ export const ListWorkspaces = ({
           </TableBody>
         </Table>
       </div>
-      {openCreateWorkspace && <CreateUpdateWorkspace
+      {<CreateUpdateWorkspace
         triggerRefresh={triggerRefresh}
         workspaceSelect={workspaceSelect}
         setWorkspaceSelect={setWorkspaceSelect}
@@ -304,6 +354,14 @@ export const ListWorkspaces = ({
         apps={apps}
         games={games}
         adAccounts={adAccounts}
+        countries={countries}
+      />}
+      {<UpdateAccessToken
+        triggerRefresh={triggerRefresh}
+        workspaceSelect={workspaceSelect}
+        setWorkspaceSelect={setWorkspaceSelect}
+        openUpdateAccessToken={openUpdateAccessToken}
+        setOpenUpdateAccessToken={setOpenUpdateAccessToken}
       />}
       <ConfirmAlert
         title="Delete Workspace"
