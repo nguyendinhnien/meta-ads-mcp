@@ -68,6 +68,7 @@ export const ListWorkspaces = ({
   const pages = keys?.pages ?? [];
   const apps = keys?.apps ?? [];
   const games = keys?.games ?? [];
+  const countries = keys?.countries ?? [];
   const adAccounts = keys?.adAccounts ?? [];
 
   const [workspaceSelect, setWorkspaceSelect] = useState<WorkspaceConfig | undefined>();
@@ -198,8 +199,9 @@ export const ListWorkspaces = ({
             <TableRow>
               <TableHead className="w-[70px]"></TableHead>
               <TableHead>Workspace</TableHead>
-              <TableHead className="w-[150px] text-center">Member</TableHead>
+              <TableHead className="w-[150px] text-center">Operator</TableHead>
               <TableHead className="w-[150px] text-center">Approver L1</TableHead>
+              <TableHead className="w-[150px] text-center">Approver L2</TableHead>
               <TableHead className="w-[60px]"></TableHead>
             </TableRow>
           </TableHeader>
@@ -238,7 +240,7 @@ export const ListWorkspaces = ({
                 <TableCell className="text-base font-bold">{workspace.name}</TableCell>
                 <TableCell className="text-center text-base">
                   <ManageMembers
-                    role="user"
+                    role="operator"
                     handleAssignUser={handleAssignUser}
                     users={users}
                     workspace={workspace}
@@ -246,7 +248,15 @@ export const ListWorkspaces = ({
                 </TableCell>
                 <TableCell className="text-center text-base">
                   <ManageMembers
-                    role="leader"
+                    role="approverL1"
+                    handleAssignUser={handleAssignUser}
+                    users={users}
+                    workspace={workspace}
+                  />
+                </TableCell>
+                <TableCell className="text-center text-base">
+                  <ManageMembers
+                    role="approverL2"
                     handleAssignUser={handleAssignUser}
                     users={users}
                     workspace={workspace}
@@ -304,6 +314,8 @@ export const ListWorkspaces = ({
         apps={apps}
         games={games}
         adAccounts={adAccounts}
+        countries={countries}
+
       />}
       <ConfirmAlert
         title="Delete Workspace"

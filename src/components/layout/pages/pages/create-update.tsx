@@ -98,6 +98,7 @@ export const CreateUpdatePage = ({
         toast.success("Updated page successfully");
         setOpenCreatePage(false);
         triggerRefresh();
+        form.reset();
       }
     } else {
       // Update workspace name
@@ -114,6 +115,7 @@ export const CreateUpdatePage = ({
         toast.success("Created page successfully");
         setOpenCreatePage(false);
         triggerRefresh();
+        form.reset();
       }
     }
   }

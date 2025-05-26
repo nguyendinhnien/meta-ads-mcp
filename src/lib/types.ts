@@ -24,6 +24,9 @@ export type UserConfig = {
     admin: number;
   };
   manageAdAccounts: Array<{ name: string; id: string }>;
+  manageGames: string[];
+  managePages: string[];
+  manageApps: string[];
   workspaces: Array<{ workspaceCode: string; role: string }>;
 };
 
@@ -240,4 +243,5 @@ export type WorkspaceConfig = {
   managePages: string[];
   manageApps: string[];
   manageGames: string[];
+  manageCountries: string[];
 };

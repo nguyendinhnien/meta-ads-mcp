@@ -55,6 +55,7 @@ export const useApiWorkspace = () => {
       ...(payload.pagesSelected ? { pages: payload.pagesSelected } : {}),
       ...(payload.appsSelected ? { apps: payload.appsSelected } : {}),
       ...(payload.gamesSelected ? { games: payload.gamesSelected } : {}),
+      ...(payload.countriesSelected ? { countries: payload.countriesSelected } : {}),
       ...(payload.adAccountsSubmit ? { ad_accounts: payload.adAccountsSubmit } : {}),
     };
     try {

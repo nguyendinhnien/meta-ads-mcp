@@ -166,12 +166,26 @@ export const Header = () => {
 
   const defaultAdAccountId = adAccounts?.[0].id ?? "";
 
-  // Filter games to only those included in workspace.manageGames (by id)
-  const filteredGames = Array.isArray(games) && Array.isArray(workspace?.manageGames)
-    ? games.filter((game: any) =>
-      workspace.manageGames.some((mg: any) => mg === game.appNameID)
-    )
-    : [];
+  const userManageGames = userInfo?.permission.admin ? workspace?.manageGames : userInfo?.manageGames ?? [];
+  const filteredGames =
+    Array.isArray(games) &&
+      Array.isArray(workspace?.manageGames) &&
+      Array.isArray(userManageGames)
+      ? games.filter(
+        (game: any) =>
+          workspace.manageGames.includes(game.appNameID) &&
+          userManageGames.includes(game.appNameID)
+      )
+      : [];
+
+  const filteredCountries =
+    Array.isArray(countries) &&
+      Array.isArray(workspace?.manageCountries)
+      ? countries.filter(
+        (country: any) =>
+          workspace.manageCountries.includes(country.code)
+      )
+      : [];
 
   if (!userInfo || !adAccounts || !adAccountId) {
     return null;
@@ -224,7 +238,7 @@ export const Header = () => {
         </Tabs> */}
 
         <CountrySelector
-          countries={countries}
+          countries={filteredCountries}
           handleChangeCountry={handleChangeCountry}
           defaultCountry={country}
         />

@@ -91,23 +91,37 @@ export const Clone = ({
   const pages = keys?.pages ?? [];
   const workspace = keys.workspace;
 
+  const userManageGames = userInfo.permission.admin ? workspace?.manageGames : userInfo?.manageGames ?? [];
 
-  const filteredGames = Array.isArray(games) && Array.isArray(workspace?.manageGames)
-    ? games.filter((game: any) =>
-      workspace.manageGames.some((mg: any) => mg === game.appNameID)
-    )
-    : [];
-  const filteredApps = Array.isArray(apps) && Array.isArray(workspace?.manageApps)
+  const filteredGames =
+    Array.isArray(games) &&
+      Array.isArray(workspace?.manageGames) &&
+      Array.isArray(userManageGames)
+      ? games.filter(
+        (game: any) =>
+          workspace.manageGames.includes(game.appNameID) &&
+          userManageGames.includes(game.appNameID)
+      )
+      : [];
+
+
+  const userManageApps = userInfo.permission.admin ? workspace?.manageApps : userInfo?.manageApps ?? [];
+
+  const filteredApps = Array.isArray(apps) && Array.isArray(workspace?.manageApps) && Array.isArray(userManageApps)
     ? apps.filter((app: any) =>
-      workspace.manageApps.some((ma: any) => ma === app.applicationId)
-    )
-    : [];
-  const filteredPages = Array.isArray(pages) && Array.isArray(workspace?.managePages)
-    ? pages.filter((page: any) =>
-      workspace.managePages.some((mp: any) => mp === page.pageId)
+      workspace.manageApps.includes(app.applicationId) &&
+      userManageApps.includes(app.applicationId)
     )
     : [];
 
+  const userManagePages = userInfo.permission.admin ? workspace?.managePages : userInfo?.managePages ?? [];
+
+  const filteredPages = Array.isArray(pages) && Array.isArray(workspace?.managePages) && Array.isArray(userManagePages)
+    ? pages.filter((page: any) =>
+      workspace.managePages.includes(page.pageId) &&
+      userManagePages.includes(page.pageId)
+    )
+    : [];
 
   const countries = keys?.countries ?? [];
   const limits = keys?.limits ?? [];

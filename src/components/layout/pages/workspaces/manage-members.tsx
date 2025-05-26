@@ -11,7 +11,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { UserConfig, WorkspaceConfig } from "@/lib/types";
 import { Check, ChevronsUpDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+import { cn, getRoleDisplayName } from "@/lib/utils";
 
 interface ManageMembersProps {
   role: string;
@@ -24,6 +24,11 @@ export const ManageMembers = ({ role, workspace, users, handleAssignUser }: Mana
 
   const totalMembers = workspace.members.filter((m) => m.role === role).length;
 
+  // Utility function to get display name for a role
+
+
+  const nameRole = getRoleDisplayName(role);
+
   return (
     <Popover>
       <PopoverTrigger asChild>
@@ -32,7 +37,7 @@ export const ManageMembers = ({ role, workspace, users, handleAssignUser }: Mana
           role="combobox"
           className={cn("w-[120px] justify-between", false && "text-muted-foreground")}
         >
-          {totalMembers} {role == "leader" ? "leader" : "member"}{totalMembers > 1 ? "s" : ""}
+          {totalMembers} {nameRole}{totalMembers > 1 ? "s" : ""}
           <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
         </Button>
       </PopoverTrigger>
