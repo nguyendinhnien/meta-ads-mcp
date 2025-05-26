@@ -61,6 +61,15 @@ export const formatUser = (data: any) => {
     ...(data.workspaces && {
       workspaces: data.workspaces ? data.workspaces.map(formatRoleWorkspace) : [],
     }),
+    ...(data.manage_games && {
+      manageGames: data.manage_games ?? [],
+    }),
+    ...(data.manage_pages && {
+      managePages: data.manage_pages ?? [],
+    }),
+    ...(data.manage_apps && {
+      manageApps: data.manage_apps ?? [],
+    }),
   };
 
   return obj as UserConfig;
@@ -259,6 +268,7 @@ export const formatAdAccount = (data: any) => {
 export const formatFileAsset = (data: any) => {
   const obj = {
     fileCode: data.file_code,
+    originalName: data.origin_name,
     fileName: data.file_name,
     filePath: data.file_path,
     filePathFull: data.file_path_full,
@@ -330,6 +340,7 @@ export const formatWorkspace = (data: any) => {
     managePages: data.manage_pages,
     manageApps: data.manage_apps,
     manageGames: data.manage_games,
+    manageCountries: data.manage_countries,
     isActive: data.is_active == 1,
   };
 
@@ -832,3 +843,12 @@ export function randomString(length: number): string {
   }
   return result;
 }
+
+export const getRoleDisplayName = (role: string): string => {
+  const roleDisplayNames: Record<string, string> = {
+    operator: "Operator",
+    approverL1: "Approver L1",
+    approverL2: "Approver L2",
+  };
+  return roleDisplayNames[role] || role.charAt(0).toUpperCase() + role.slice(1);
+};

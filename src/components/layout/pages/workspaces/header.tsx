@@ -30,6 +30,8 @@ export const Header = ({ triggerRefresh }: { triggerRefresh: () => void }) => {
   const pages = keys?.pages ?? [];
   const apps = keys?.apps ?? [];
   const games = keys?.games ?? [];
+  const countries = keys?.countries ?? [];
+  const adAccounts = keys?.adAccounts ?? [];
 
   const [searchVal, setSearchVal] = useState<string>(search);
   const [openCreateWorkspace, setOpenCreateWorkspace] = useState<boolean>(false);
@@ -99,6 +101,8 @@ export const Header = ({ triggerRefresh }: { triggerRefresh: () => void }) => {
             pages={pages}
             apps={apps}
             games={games}
+            adAccounts={adAccounts}
+            countries={countries}
           />
         </div>
       </div>

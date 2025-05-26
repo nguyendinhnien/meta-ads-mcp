@@ -109,6 +109,7 @@ export const CreateUpdateApp = ({
         toast.success("Updated app successfully");
         setOpenCreateApp(false);
         triggerRefresh();
+        form.reset();
       }
     } else {
       // Update workspace name
@@ -125,6 +126,7 @@ export const CreateUpdateApp = ({
         toast.success("Created app successfully");
         setOpenCreateApp(false);
         triggerRefresh();
+        form.reset();
       }
     }
   }

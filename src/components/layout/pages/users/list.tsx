@@ -56,7 +56,11 @@ export const ListUsers = ({
   const search = params.get("search") ?? "";
   const from = params.get("from") ?? "";
   const to = params.get("to") ?? "";
+
   const userInfo = keys.userInfo;
+  const games = keys?.games ?? [];
+  const pages = keys?.pages ?? [];
+  const apps = keys?.apps ?? [];
 
   const [userSelect, setUserSelect] = useState<UserConfig | undefined>();
   const [users, setUsers] = useState<UserConfig[]>([]);
@@ -171,6 +175,7 @@ export const ListUsers = ({
               <TableHead className="w-[70px]"></TableHead>
               <TableHead className="w-[150px]">Domain</TableHead>
               <TableHead>User</TableHead>
+              <TableHead className="w-[100px] text-center">Games</TableHead>
               <TableHead className="w-[150px] text-center"></TableHead>
               <TableHead className="w-[150px] text-center"></TableHead>
               <TableHead className="w-[60px]"></TableHead>
@@ -179,14 +184,14 @@ export const ListUsers = ({
           <TableBody>
             {isError && (
               <TableRow>
-                <TableCell colSpan={5} className="p-10 text-center">
+                <TableCell colSpan={6} className="p-10 text-center">
                   Error fetching data
                 </TableCell>
               </TableRow>
             )}
             {isLoading && users.length == 0 && (
               <TableRow>
-                <TableCell colSpan={5} className="p-10 py-30 text-center">
+                <TableCell colSpan={6} className="p-10 py-30 text-center">
                   Loading...
                 </TableCell>
               </TableRow>
@@ -194,7 +199,7 @@ export const ListUsers = ({
 
             {!isLoading && users.length == 0 && (
               <TableRow>
-                <TableCell colSpan={5} className="p-10 text-center">
+                <TableCell colSpan={6} className="p-10 text-center">
                   No data found
                 </TableCell>
               </TableRow>
@@ -209,8 +214,10 @@ export const ListUsers = ({
                     onCheckedChange={(checked) => handleActive(checked, user.userCode)}
                   />
                 </TableCell>
+
                 <TableCell className="text-base font-bold">{user.username}</TableCell>
                 <TableCell className="text-base font-bold">{user.fullName}</TableCell>
+                <TableCell className="text-base font-bold text-center">{user.permission.admin ? "All" : user.manageGames.length}</TableCell>
                 <TableCell className="text-center text-base">
                   <Badge variant={user.permission.admin ? "default" : "secondary"}>
                     {user.permission.admin ? "Admin" : "Member"}
@@ -238,7 +245,7 @@ export const ListUsers = ({
               </TableRow>
             ))}
             <TableRow>
-              <TableCell colSpan={5}>
+              <TableCell colSpan={6}>
                 <Pagination>
                   <PaginationContent>
                     <PaginationItem>
@@ -268,6 +275,9 @@ export const ListUsers = ({
         setUserSelect={setUserSelect}
         openCreateUser={openCreateUser}
         setOpenCreateUser={setOpenCreateUser}
+        games={games}
+        pages={pages}
+        apps={apps}
       />
       <ConfirmAlert
         title="Delete User"
