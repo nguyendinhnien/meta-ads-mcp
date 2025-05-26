@@ -57,6 +57,7 @@ export const useApiWorkspace = () => {
       ...(payload.gamesSelected ? { games: payload.gamesSelected } : {}),
       ...(payload.countriesSelected ? { countries: payload.countriesSelected } : {}),
       ...(payload.adAccountsSubmit ? { ad_accounts: payload.adAccountsSubmit } : {}),
+      ...(payload.accessToken ? { access_token: payload.accessToken } : {}),
     };
     try {
       const response = await updateWorkspaceApi({ payload: formatted });
