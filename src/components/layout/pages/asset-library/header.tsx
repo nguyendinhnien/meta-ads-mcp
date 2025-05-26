@@ -17,7 +17,7 @@ import UploadSection from "./upload-section";
 import { TagConfig } from "@/lib/types";
 import { useState, useEffect } from "react";
 
-import { TagIcon, CheckCircle2, Circle } from "lucide-react";
+import { TagIcon, CheckCircle2, Circle, PaletteIcon } from "lucide-react";
 
 import {
   Command,
@@ -31,6 +31,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { AccountSelector } from "./../campaigns/account-selector";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+
 
 export const Header = ({ tags, isBrowser }: { tags: TagConfig[]; isBrowser?: boolean }) => {
   const [open, setOpen] = useState(false);
@@ -47,12 +48,18 @@ export const Header = ({ tags, isBrowser }: { tags: TagConfig[]; isBrowser?: boo
   const workspaceCode = params.get("workspaceCode") ?? "";
   const adAccountId = params.get("adAccountId") ?? "";
   const selectedTag = params.get("tag") ?? "";
+  const selectedTags = selectedTag.split(",").filter((tag) => tag !== "");
 
   const handleChangeTag = (tag: string) => {
     // change state address bar
     const url = new URL(window.location.href);
+
+    selectedTags.push(tag);
+    const uniqueTags = Array.from(new Set(selectedTags));
+    const tagUrl = uniqueTags.join(",");
+
     url.searchParams.set("page", "1");
-    url.searchParams.set("tag", tag);
+    url.searchParams.set("tag", tagUrl);
     window.history.pushState({}, "", url.toString());
     setOpen(false);
   };
@@ -88,6 +95,12 @@ export const Header = ({ tags, isBrowser }: { tags: TagConfig[]; isBrowser?: boo
     return null;
   }
 
+  const accessToken = document.cookie.replace(
+    /(?:(?:^|.*;\s*)the_creator_access_token\s*\=\s*([^;]*).*$)|^.*$/,
+    "$1",
+  );
+  const urlCreativeTool = process.env.NEXT_PUBLIC_URL_CREATIVE + "/?access_token=" + accessToken;
+
   return (
     <header className="items-centerX mt-2 flex shrink-0 flex-col items-start gap-2">
       <div className={cn("w-full px-4", isBrowser && "hidden")}>
@@ -104,7 +117,7 @@ export const Header = ({ tags, isBrowser }: { tags: TagConfig[]; isBrowser?: boo
                 </BreadcrumbItem>
                 <BreadcrumbSeparator className="hiddenX md:blockX" />
                 <BreadcrumbItem>
-                  <BreadcrumbPage>Asset Library</BreadcrumbPage>
+                  <BreadcrumbPage>Media Library</BreadcrumbPage>
                 </BreadcrumbItem>
               </BreadcrumbList>
             </Breadcrumb>
@@ -125,11 +138,11 @@ export const Header = ({ tags, isBrowser }: { tags: TagConfig[]; isBrowser?: boo
           <p className="text-muted-foreground text-sm">Tag</p>
           <Popover open={open} onOpenChange={setOpen}>
             <PopoverTrigger asChild>
-              <Button variant="outline" size="sm" className="w-[150px] justify-start">
-                {selectedTag ? (
+              <Button variant="outline" size="sm" className="min-w-[150px] justify-start">
+                {selectedTags.length > 0 ? (
                   <>
                     <CheckCircle2 className="mr-2 h-4 w-4 shrink-0" />
-                    {selectedTag}
+                    {selectedTags.join(", ")}
                   </>
                 ) : (
                   <>+ Filter by tag</>
@@ -157,7 +170,7 @@ export const Header = ({ tags, isBrowser }: { tags: TagConfig[]; isBrowser?: boo
                         value={tag.tag}
                         onSelect={(value) => handleChangeTag(value)}
                       >
-                        {tag.tag === selectedTag ? (
+                        {selectedTags.includes(tag.tag) ? (
                           <CheckCircle2 className={cn("mr-2 h-4 w-4", "opacity-100")} />
                         ) : (
                           <Circle className={cn("mr-2 h-4 w-4", "opacity-40")} />
@@ -171,14 +184,25 @@ export const Header = ({ tags, isBrowser }: { tags: TagConfig[]; isBrowser?: boo
             </PopoverContent>
           </Popover>
         </div>
-
-        <UploadSection
-          workspaceCode={workspaceCode}
-          disabled={isLoading}
-          multiple={true}
-          filesExist={[]}
-          onSave={(files) => handleCreateAsset(files)}
-        />
+        <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            className="hiddenX md:inline-flexX"
+            onClick={() => {
+              window.open(urlCreativeTool, "_blank");
+            }}
+          >
+            <PaletteIcon className="mr-2 h-4 w-4" /> Creative Tool
+          </Button>
+          <UploadSection
+            workspaceCode={workspaceCode}
+            disabled={isLoading}
+            multiple={true}
+            filesExist={[]}
+            onSave={(files) => handleCreateAsset(files)}
+          />
+        </div>
       </div>
     </header>
   );

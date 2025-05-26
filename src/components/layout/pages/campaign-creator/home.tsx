@@ -151,12 +151,47 @@ function MainComponent() {
 
 
   const workspace = keys.workspace;
-  // const userInfo = keys.userInfo;
+  const userInfo = keys.userInfo;
   const games = keys?.games ?? [];
-  const apps = keys?.apps ? keys.apps.filter((app) => app.workspaceCode === workspaceCode) : [];
-  const pages = keys?.pages ? keys.pages.filter((page) => page.workspaceCode === workspaceCode) : [];
+  // const apps = keys?.apps ? keys.apps.filter((app) => app.workspaceCode === workspaceCode) : [];
+  // const pages = keys?.pages ? keys.pages.filter((page) => page.workspaceCode === workspaceCode) : [];
+  const apps = keys?.apps ?? [];
+  const pages = keys?.pages ?? [];
 
   const countries = keys?.countries ?? [];
+
+
+  const userManageGames = userInfo?.permission.admin ? workspace?.manageGames : userInfo?.manageGames ?? [];
+
+  const filteredGames =
+    Array.isArray(games) &&
+      Array.isArray(workspace?.manageGames) &&
+      Array.isArray(userManageGames)
+      ? games.filter(
+        (game: any) =>
+          workspace.manageGames.includes(game.appNameID) &&
+          userManageGames.includes(game.appNameID)
+      )
+      : [];
+
+
+  const userManageApps = userInfo?.permission.admin ? workspace?.manageApps : userInfo?.manageApps ?? [];
+
+  const filteredApps = Array.isArray(apps) && Array.isArray(workspace?.manageApps) && Array.isArray(userManageApps)
+    ? apps.filter((app: any) =>
+      workspace.manageApps.includes(app.applicationId) &&
+      userManageApps.includes(app.applicationId)
+    )
+    : [];
+
+  const userManagePages = userInfo?.permission.admin ? workspace?.managePages : userInfo?.managePages ?? [];
+
+  const filteredPages = Array.isArray(pages) && Array.isArray(workspace?.managePages) && Array.isArray(userManagePages)
+    ? pages.filter((page: any) =>
+      workspace.managePages.includes(page.pageId) &&
+      userManagePages.includes(page.pageId)
+    )
+    : [];
 
   // const adAccounts = userInfo?.manageAdAccounts;
 
@@ -1242,9 +1277,31 @@ function MainComponent() {
               <Header />
 
               <div className="p-3 light:bg-gray-50">
+
+                {!validDataConfig() && <div className="w-full flex items-center justify-center mb-4 mt-10">
+                  <div className="min-w-[340px] max-w-[70%] rounded-lg shadow p-4 bg-secondary/30 text-center">
+                    <h1 className="text-2xl font-bold mb-4">Campaign Creator</h1>
+                    <p className="text-sm text-gray-500 mb-4">
+                      Create and manage your campaigns with ease. Use our intuitive interface to set up your campaigns quickly and efficiently.
+                    </p>
+                    <div className="flex items-center justify-center gap-2 m-2 p-4 rounded-lg mb-2">
+                      <Button
+                        disabled={isLoadingCampaign}
+                        variant="outline"
+                        size="sm"
+                        className={cn("flex items-center gap-2")}
+                        // onClick={() => buttonUpdateCampaignModalRef.current?.openModal(true)}
+                        onClick={() => setOpenEditDefineCampaigns(true)}
+                      >
+                        <Lightbulb className="w-4 h-4" /> Start by defining your campaigns
+                      </Button>
+                    </div>
+                  </div>
+                </div>}
+
                 <div className="grid grid-cols-1 lg:grid-cols-4 gap-3">
                   {/* Left sidebar */}
-                  <div className="light:bg-white rounded-lg shadow">
+                  <div className={cn("light:bg-white rounded-lg shadow ", !validDataConfig() && "hidden")}>
                     <h2 className="text-lg font-medium mb-4 px-4 pt-4">New Campaign{totalCampaigns > 1 ? "s" : ""} ({totalCampaigns})</h2>
                     <div className="">
                       {
@@ -1279,12 +1336,13 @@ function MainComponent() {
                           open={openEditDefineCampaigns}
                           setOpen={setOpenEditDefineCampaigns}
                           countries={countries}
-                          games={games}
-                          apps={apps}
-                          pages={pages}
+                          games={filteredGames}
+                          apps={filteredApps}
+                          pages={filteredPages}
                           dataConfig={dataConfig}
                           handleUpdateConfig={handleUpdateConfig}
                           limitBudgetCampaignInput={limitBudgetCampaignInput}
+                          workspaceCode={workspaceCode}
                         />}
 
 
@@ -1519,9 +1577,9 @@ function MainComponent() {
                                             setOpen={setOpenEditDefineAdsets}
                                             savedAudiences={fbSavedAudiences}
                                             countries={countries}
-                                            games={games}
-                                            apps={apps}
-                                            pages={pages}
+                                            games={filteredGames}
+                                            apps={filteredApps}
+                                            pages={filteredPages}
                                             dataConfig={dataConfig}
                                             handleUpdateConfig={handleUpdateConfig}
                                             limitBudgetAdsetInput={limitBudgetAdsetInput}

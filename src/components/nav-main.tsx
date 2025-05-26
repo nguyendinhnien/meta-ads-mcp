@@ -50,11 +50,10 @@ function getActiveTab(path: string) {
     path.includes("/fb/queue") ||
     path.includes("/fb/approval-workflow") ||
     path.includes("/fb/asset-library") ||
-    path.includes("/fb/configuration") ||
     path.includes("/fb/campaign-creator")
   ) return TABS.FACEBOOK;
   if (path.includes("/campaign-rules")) return TABS.RULES;
-  if (path.includes("/fb/apps") || path.includes("/fb/pages")) return TABS.SETTINGS;
+  if (path.includes("/fb/configuration") || path.includes("/fb/apps") || path.includes("/fb/pages")) return TABS.SETTINGS;
   if (path.includes("/tracking")) return TABS.TRACKING;
   return "";
 }
@@ -139,6 +138,30 @@ export function NavMain() {
                   </SidebarMenuSubButton>
                 </SidebarMenuSubItem>
 
+
+                <SidebarMenuSubItem>
+                  <SidebarMenuSubButton asChild isActive={pathname.startsWith("/fb/asset-library")}>
+                    <div className="flex items-center justify-between gap-2">
+                      <Link
+                        href={`/fb/asset-library?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
+                        className="flex flex-nowrap gap-2"
+                      >
+                        <span>Media Library</span> <LoadingIndicator />
+                      </Link>
+                    </div>
+                  </SidebarMenuSubButton>
+                </SidebarMenuSubItem>
+
+                <SidebarMenuSubItem>
+                  <SidebarMenuSubButton asChild isActive={pathname.startsWith("/fb/activities")}>
+                    <Link
+                      href={`/fb/activities?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
+                      className="flex flex-nowrap gap-2"
+                    >
+                      <span>Activities</span> <LoadingIndicator />
+                    </Link>
+                  </SidebarMenuSubButton>
+                </SidebarMenuSubItem>
                 <SidebarMenuSubItem>
                   <SidebarMenuSubButton asChild isActive={pathname.startsWith("/fb/queue")}>
                     <div className="flex items-center justify-between gap-2">
@@ -150,38 +173,6 @@ export function NavMain() {
                       </Link>
                       <RunQueue workspaceCode={workspaceCode} />
                     </div>
-                  </SidebarMenuSubButton>
-                </SidebarMenuSubItem>
-                <SidebarMenuSubItem>
-                  <SidebarMenuSubButton asChild isActive={pathname.startsWith("/fb/asset-library")}>
-                    <div className="flex items-center justify-between gap-2">
-                      <Link
-                        href={`/fb/asset-library?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
-                        className="flex flex-nowrap gap-2"
-                      >
-                        <span>Asset Library</span> <LoadingIndicator />
-                      </Link>
-                    </div>
-                  </SidebarMenuSubButton>
-                </SidebarMenuSubItem>
-                <SidebarMenuSubItem>
-                  <SidebarMenuSubButton asChild isActive={pathname.startsWith("/fb/configuration")}>
-                    <Link
-                      href={`/fb/configuration?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
-                      className="flex flex-nowrap gap-2"
-                    >
-                      <span>Configurations</span> <LoadingIndicator />
-                    </Link>
-                  </SidebarMenuSubButton>
-                </SidebarMenuSubItem>
-                <SidebarMenuSubItem>
-                  <SidebarMenuSubButton asChild isActive={pathname.startsWith("/fb/activities")}>
-                    <Link
-                      href={`/fb/activities?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
-                      className="flex flex-nowrap gap-2"
-                    >
-                      <span>Activities</span> <LoadingIndicator />
-                    </Link>
                   </SidebarMenuSubButton>
                 </SidebarMenuSubItem>
               </SidebarMenuSub>
@@ -196,7 +187,7 @@ export function NavMain() {
             <CollapsibleTrigger asChild>
               <SidebarMenuButton tooltip="Campaign Rules">
                 <Settings2Icon />
-                <span>Campaign Rules</span>
+                <span>FB Campaign Rules</span>
                 <ChevronRightIcon className="ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" />
               </SidebarMenuButton>
             </CollapsibleTrigger>
@@ -316,7 +307,7 @@ export function NavMain() {
                 <Link
                   href={`/tracking?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}>
                   <TrackingIcon />
-                  <span>Tracking</span>
+                  <span>FB Tracking</span>
                 </Link>
               </SidebarMenuButton>
             </CollapsibleContent>
@@ -369,7 +360,7 @@ export function NavMain() {
             </CollapsibleContent>
           </SidebarMenuItem>
         </Collapsible>
-        <Collapsible asChild
+        {/* <Collapsible asChild
           open={openTabs.includes(TABS.SETTINGS)}
           onOpenChange={open => handleOpenTab(TABS.SETTINGS)}
           className="group/collapsible">
@@ -383,6 +374,16 @@ export function NavMain() {
             </CollapsibleTrigger>
             <CollapsibleContent>
               <SidebarMenuSub>
+                <SidebarMenuSubItem>
+                  <SidebarMenuSubButton asChild isActive={pathname.startsWith("/fb/configuration")}>
+                    <Link
+                      href={`/fb/configuration?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
+                      className="flex flex-nowrap gap-2"
+                    >
+                      <span>Configurations</span> <LoadingIndicator />
+                    </Link>
+                  </SidebarMenuSubButton>
+                </SidebarMenuSubItem>
                 <SidebarMenuSubItem>
                   <SidebarMenuSubButton asChild>
                     <Link
@@ -404,7 +405,7 @@ export function NavMain() {
               </SidebarMenuSub>
             </CollapsibleContent>
           </SidebarMenuItem>
-        </Collapsible>
+        </Collapsible> */}
         {/* <div>
           <div className="text-gray-500 text-xs">
             <span>Version 1.0.0</span>

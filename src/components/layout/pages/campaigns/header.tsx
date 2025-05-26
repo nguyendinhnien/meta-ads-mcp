@@ -166,6 +166,27 @@ export const Header = () => {
 
   const defaultAdAccountId = adAccounts?.[0].id ?? "";
 
+  const userManageGames = userInfo?.permission.admin ? workspace?.manageGames : userInfo?.manageGames ?? [];
+  const filteredGames =
+    Array.isArray(games) &&
+      Array.isArray(workspace?.manageGames) &&
+      Array.isArray(userManageGames)
+      ? games.filter(
+        (game: any) =>
+          workspace.manageGames.includes(game.appNameID) &&
+          userManageGames.includes(game.appNameID)
+      )
+      : [];
+
+  const filteredCountries =
+    Array.isArray(countries) &&
+      Array.isArray(workspace?.manageCountries)
+      ? countries.filter(
+        (country: any) =>
+          workspace.manageCountries.includes(country.code)
+      )
+      : [];
+
   if (!userInfo || !adAccounts || !adAccountId) {
     return null;
   }
@@ -217,11 +238,11 @@ export const Header = () => {
         </Tabs> */}
 
         <CountrySelector
-          countries={countries}
+          countries={filteredCountries}
           handleChangeCountry={handleChangeCountry}
           defaultCountry={country}
         />
-        <GameSelector games={games} handleChangeGame={handleChangeGame} defaultGameId={gameId} />
+        <GameSelector games={filteredGames} handleChangeGame={handleChangeGame} defaultGameId={gameId} />
 
         {/* <Select defaultValue={adAccountId ?? defaultAdAccountId} onValueChange={handleChangeAdAccount}>
           <SelectTrigger className="w-[250px] [&>span]:truncate">

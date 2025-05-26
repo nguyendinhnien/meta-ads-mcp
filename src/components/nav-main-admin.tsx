@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
+import LoadingIndicator from "@/components/custom/loading-indicator";
 
 import {
   SidebarGroup,
@@ -57,7 +58,7 @@ export function NavMainAdmin() {
                 <SidebarMenuSubItem>
                   <SidebarMenuSubButton asChild>
                     <Link href={`/admin/workspaces`}>
-                      <span>List workspaces</span>
+                      <span>List workspaces</span> <LoadingIndicator />
                     </Link>
                   </SidebarMenuSubButton>
                 </SidebarMenuSubItem>
@@ -79,7 +80,63 @@ export function NavMainAdmin() {
                 <SidebarMenuSubItem>
                   <SidebarMenuSubButton asChild>
                     <Link href={`/admin/users`}>
-                      <span>List users</span>
+                      <span>List users</span> <LoadingIndicator />
+                    </Link>
+                  </SidebarMenuSubButton>
+                </SidebarMenuSubItem>
+              </SidebarMenuSub>
+            </CollapsibleContent>
+          </SidebarMenuItem>
+        </Collapsible>
+
+        <Collapsible asChild
+          // open={openTabs.includes(TABS.SETTINGS)}
+          // onOpenChange={open => handleOpenTab(TABS.SETTINGS)}
+          className="group/collapsible">
+          <SidebarMenuItem>
+            <CollapsibleTrigger asChild>
+              <SidebarMenuButton tooltip="Settings">
+                <Settings2Icon />
+                <span>Data</span>
+                <ChevronRightIcon className="ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" />
+              </SidebarMenuButton>
+            </CollapsibleTrigger>
+            <CollapsibleContent>
+              <SidebarMenuSub>
+                {/* <SidebarMenuSubItem>
+                  <SidebarMenuSubButton asChild isActive={pathname.startsWith("/fb/configuration")}>
+                    <Link
+                      href={`/fb/configuration?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
+                      className="flex flex-nowrap gap-2"
+                    >
+                      <span>Configurations</span> <LoadingIndicator />
+                    </Link>
+                  </SidebarMenuSubButton>
+                </SidebarMenuSubItem> */}
+                <SidebarMenuSubItem>
+                  <SidebarMenuSubButton asChild>
+                    <Link
+                      href={`/admin/apps`}
+                    >
+                      <span>Apps</span> <LoadingIndicator />
+                    </Link>
+                  </SidebarMenuSubButton>
+                </SidebarMenuSubItem>
+                <SidebarMenuSubItem>
+                  <SidebarMenuSubButton asChild>
+                    <Link
+                      href={`/admin/pages`}
+                    >
+                      <span>Pages</span> <LoadingIndicator />
+                    </Link>
+                  </SidebarMenuSubButton>
+                </SidebarMenuSubItem>
+                <SidebarMenuSubItem>
+                  <SidebarMenuSubButton asChild>
+                    <Link
+                      href={`/admin/ad-accounts`}
+                    >
+                      <span>Ad Accounts</span> <LoadingIndicator />
                     </Link>
                   </SidebarMenuSubButton>
                 </SidebarMenuSubItem>

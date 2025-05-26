@@ -1,0 +1,185 @@
+"use client";
+import React, { useState, useRef, useEffect, useMemo } from "react";
+import { cn } from "@/lib/utils";
+import { Check } from "lucide-react";
+import { FiSearch } from "react-icons/fi";
+
+export type MultiSelectOption = { label: string; value: string };
+
+export interface MultiSelectProps {
+    options: MultiSelectOption[];
+    values: string[];
+    onChange: (selected: string[]) => void;
+    placeholder?: string;
+    className?: string;
+    renderValue?: (selected: string[]) => React.ReactNode;
+    dropdownClassName?: string;
+    optionRender?: (props: { option: MultiSelectOption; checked: boolean }) => React.ReactNode;
+    searchPlaceholder?: string;
+}
+
+export const MultiSelect: React.FC<MultiSelectProps> = ({
+    options,
+    values,
+    onChange,
+    placeholder = "Select...",
+    className = "",
+    renderValue,
+    dropdownClassName = "",
+    optionRender,
+    searchPlaceholder = "Search...",
+}) => {
+    const [open, setOpen] = useState(false);
+    const [search, setSearch] = useState("");
+    const containerRef = useRef<HTMLDivElement>(null);
+
+    useEffect(() => {
+        if (!open) return;
+        const handleClick = (e: MouseEvent) => {
+            if (!containerRef.current?.contains(e.target as Node)) setOpen(false);
+        };
+        document.addEventListener("mousedown", handleClick);
+        return () => document.removeEventListener("mousedown", handleClick);
+    }, [open]);
+
+    useEffect(() => {
+        if (!open) return;
+        const handleKey = (e: KeyboardEvent) => {
+            if (e.key === "Escape") setOpen(false);
+        };
+        window.addEventListener("keydown", handleKey);
+        return () => window.removeEventListener("keydown", handleKey);
+    }, [open]);
+
+    const handleToggle = () => setOpen((prev) => !prev);
+
+    const handleSelect = (value: string) => {
+        if (values.includes(value)) {
+            onChange(values.filter((v) => v !== value));
+        } else {
+            onChange([...values, value]);
+        }
+    };
+
+    const handleClear = (e: React.MouseEvent) => {
+        e.stopPropagation();
+        onChange([]);
+    };
+
+    const filteredOptions = useMemo(() => {
+        if (!search.trim()) return options;
+        return options.filter((option) =>
+            option.label.toLowerCase().includes(search.trim().toLowerCase())
+        );
+    }, [options, search]);
+
+    return (
+        <div className={cn("relative", className)} ref={containerRef}>
+            <div
+                tabIndex={0}
+                role="button"
+                aria-haspopup="listbox"
+                aria-expanded={open}
+                className={cn(
+                    "flex w-full items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 cursor-pointer",
+                    open && "ring-2 ring-primary"
+                )}
+                onClick={handleToggle}
+                onKeyDown={e => {
+                    if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        handleToggle();
+                    }
+                }}
+            >
+                <span className={cn("truncate", !values.length && "text-muted-foreground")}>
+                    {renderValue
+                        ? renderValue(values)
+                        : values.length
+                            ? options.filter((o) => values.includes(o.value)).map((o) => o.label).join(", ")
+                            : placeholder}
+                </span>
+                <span className="ml-2 flex items-center gap-1">
+                    {values.length > 0 && (
+                        <span
+                            className="text-muted-foreground hover:text-destructive focus:outline-none cursor-pointer"
+                            onClick={e => {
+                                e.stopPropagation();
+                                handleClear(e as any);
+                            }}
+                            tabIndex={0}
+                            aria-label="Clear selection"
+                            onKeyDown={e => {
+                                if (e.key === "Enter" || e.key === " ") {
+                                    e.stopPropagation();
+                                    handleClear(e as any);
+                                }
+                            }}
+                            role="button"
+                        >
+                            ×
+                        </span>
+                    )}
+                    <svg
+                        className={cn("w-4 h-4 transition-transform", open && "rotate-180")}
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth={2}
+                        viewBox="0 0 24 24"
+                    >
+                        <path d="M19 9l-7 7-7-7" />
+                    </svg>
+                </span>
+            </div>
+            {open && (
+                <div
+                    className={cn(
+                        "absolute z-50 mt-1 w-full rounded-md border bg-popover shadow-lg max-h-72 overflow-y-auto p-1",
+                        dropdownClassName
+                    )}
+                >
+                    <div className="flex items-center gap-2 px-2 py-2 sticky top-0 bg-popover z-10">
+                        <FiSearch className="w-4 h-4 text-muted-foreground" />
+                        <input
+                            type="text"
+                            value={search}
+                            onChange={e => setSearch(e.target.value)}
+                            placeholder={searchPlaceholder}
+                            className="w-full bg-transparent outline-none text-sm py-1"
+                            autoFocus
+                        />
+                    </div>
+                    <ul tabIndex={-1} role="listbox">
+                        {filteredOptions.length === 0 && (
+                            <li className="px-3 py-2 text-sm text-muted-foreground">No options</li>
+                        )}
+                        {filteredOptions.map((option) => {
+                            const checked = values.includes(option.value);
+                            return (
+                                <li
+                                    key={option.value}
+                                    className={cn(
+                                        "flex cursor-pointer select-none items-center gap-2 rounded px-3 py-2 text-sm hover:bg-accent",
+                                        checked && "bg-accent"
+                                    )}
+                                    onClick={() => handleSelect(option.value)}
+                                    role="option"
+                                    aria-selected={checked}
+                                >
+                                    {optionRender ? (
+                                        optionRender({ option, checked })
+                                    ) : (
+                                        <>
+                                            <span className="flex-1">{option.label}</span>
+                                            {checked && <Check className="w-4 h-4 text-primary shrink-0" />}
+                                        </>
+                                    )}
+                                </li>
+                            );
+                        })}
+                    </ul>
+                </div>
+            )}
+        </div>
+    );
+};

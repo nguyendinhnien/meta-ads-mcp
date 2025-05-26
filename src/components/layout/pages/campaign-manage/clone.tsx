@@ -18,7 +18,7 @@ import {
 // import { convertCampaignToFacebookPayload } from "@/lib/utils";
 import { TrashIcon, Loader2Icon, PlusIcon, EditIcon } from "lucide-react";
 import { Adset } from "@/components/layout/pages/campaign-manage/adset";
-import { CampaignConfig, UserConfig, AssetConfig } from "@/lib/types";
+import { CampaignConfig, UserConfig, AssetConfig, AppConfig } from "@/lib/types";
 import { Card, CardHeader, CardContent } from "@/components/ui/card";
 import { ButtonUpdateCampaign } from "./update-campaign";
 import { useApiQueue } from "@/lib/hooks/use-api-queue";
@@ -87,9 +87,41 @@ export const Clone = ({
   const [openEditCampaign, setOpenEditCampaign] = useState(-1);
 
   const games = keys?.games ?? [];
+  const apps = keys?.apps ?? [];
+  const pages = keys?.pages ?? [];
+  const workspace = keys.workspace;
 
-  const apps = keys?.apps ? keys.apps.filter((app) => app.workspaceCode === workspaceCode) : [];
-  const pages = keys?.pages ? keys.pages.filter((page) => page.workspaceCode === workspaceCode) : [];
+  const userManageGames = userInfo.permission.admin ? workspace?.manageGames : userInfo?.manageGames ?? [];
+
+  const filteredGames =
+    Array.isArray(games) &&
+      Array.isArray(workspace?.manageGames) &&
+      Array.isArray(userManageGames)
+      ? games.filter(
+        (game: any) =>
+          workspace.manageGames.includes(game.appNameID) &&
+          userManageGames.includes(game.appNameID)
+      )
+      : [];
+
+
+  const userManageApps = userInfo.permission.admin ? workspace?.manageApps : userInfo?.manageApps ?? [];
+
+  const filteredApps = Array.isArray(apps) && Array.isArray(workspace?.manageApps) && Array.isArray(userManageApps)
+    ? apps.filter((app: any) =>
+      workspace.manageApps.includes(app.applicationId) &&
+      userManageApps.includes(app.applicationId)
+    )
+    : [];
+
+  const userManagePages = userInfo.permission.admin ? workspace?.managePages : userInfo?.managePages ?? [];
+
+  const filteredPages = Array.isArray(pages) && Array.isArray(workspace?.managePages) && Array.isArray(userManagePages)
+    ? pages.filter((page: any) =>
+      workspace.managePages.includes(page.pageId) &&
+      userManagePages.includes(page.pageId)
+    )
+    : [];
 
   const countries = keys?.countries ?? [];
   const limits = keys?.limits ?? [];
@@ -548,6 +580,13 @@ export const Clone = ({
         }
       });
       if (campaign.zps_action != "no_change_anyway") {
+
+        const checkGame = filteredGames.find((game: any) => game.appNameID === campaign.nameObj.appCode);
+        if (!checkGame) {
+          valid = false;
+          errorMessage = "Permission denied for game " + campaign.nameObj.appCode;
+        }
+
         if (campaign.adsets.length == 0) {
           valid = false;
           errorMessage = "Campaign has no adsets";
@@ -866,11 +905,13 @@ export const Clone = ({
                           setOpen={(open) => setOpenEditCampaign(open ? indx : -1)}
                           indx={indx}
                           countries={countries}
-                          apps={apps}
-                          pages={pages}
+                          apps={filteredApps}
+                          pages={filteredPages}
+                          games={filteredGames}
                           campaign={camp}
                           action={action}
                           handleUpdateCampaign={handleUpdateCampaign}
+                          workspaceCode={workspaceCode}
                         />
                       )}
 

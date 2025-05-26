@@ -14,6 +14,9 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
 // Import the extracted components
+import { MultiSelect } from "@/components/ui/multi-select";
+import { useKeys } from "@/providers/keys-provider";
+import { Check } from "lucide-react";
 import RuleActionsSection from "./RuleActionsSection";
 import { RuleConditionsSection, RuleConditionsSectionSwitchBudget } from "./RuleConditionsSection";
 import ScheduleGridSection from "./ScheduleGridSection";
@@ -23,7 +26,7 @@ interface CreateEditRuleModalProps {
   onClose: () => void;
   onSuccess: (rule: Rule) => void;
   initialData?: Rule;
-  mode: 'create' | 'edit' | 'clone';
+  mode: "create" | "edit" | "clone";
 }
 
 export default function CreateEditRuleModal({
@@ -33,6 +36,13 @@ export default function CreateEditRuleModal({
   initialData,
   mode,
 }: CreateEditRuleModalProps) {
+  const { keys } = useKeys();
+  const countries = keys.countries || [];
+
+  const { createRule, updateRule, getListAppName } = useApiRule();
+  const [apps, setApps] = useState<any[]>([]);
+  const [validationErrors, setValidationErrors] = useState<Record<string, string>>({});
+
   const defaultValues: RuleCreateInput = useMemo(() => ({
     format: "standard",
     name: "",
@@ -69,21 +79,21 @@ export default function CreateEditRuleModal({
     name_contains: [],
     platform_in: [],
     status_in: [],
-    budget_min: 0,
-    budget_max: 0,
+    app_code: [],
+    country_code: [],
+    budget_min: null,
+    budget_max: null,
+    active_day_from: null,
+    active_day_to: null,
   }), []);
 
-  // These constants are now moved to the ScheduleGridSection component
   const typeSchedule = [
     { value: "DEFAULT", label: "Default" },
     { value: "CUSTOM", label: "Custom" },
-  ]
+  ];
 
   const [formData, setFormData] = useState<RuleCreateInput>(defaultValues);
-  const [typeScheduleGrid, setTypeScheduleGrid] = useState(typeSchedule[0].value);;
-  const [validationErrors, setValidationErrors] = useState<Record<string, string>>({});
-  const [appList, setAppList] = useState<string[]>([]);
-  const { createRule, updateRule, getListAppName } = useApiRule();
+  const [typeScheduleGrid, setTypeScheduleGrid] = useState(typeSchedule[0].value);
   const [ruleFormat, setRuleFormat] = useState<string>("standard");
   const renderSections = useMemo(() => ({
     showBasicInfo: true,
@@ -95,34 +105,32 @@ export default function CreateEditRuleModal({
     showFilterSettings: true,
   }), [ruleFormat]);
 
-  const fetchAppList = useCallback(async () => {
-    try {
-      const apps = await getListAppName();
-      if (apps && apps.length > 0) {
-        const appNames = apps.map((app) => app.app_name);
-        setAppList(appNames);
-      } else {
-        //fake data if API returns nothing or empty array
-        setAppList(["App 1", "App 2", "App 3"]);
+  // Fetch apps on mount
+  useEffect(() => {
+    let isMounted = true;
+    const fetchApps = async () => {
+      try {
+        const appList = await getListAppName();
+        if (isMounted) setApps(appList);
+      } catch (err) {
+        setApps([]);
       }
-    } catch (fetchError) {
-      console.error("Failed to fetch app list:", fetchError);
-      toast.error("Failed to fetch app list");
-      // Optionally, set a user-facing error state here if needed
-      // For now, just using a toast as before
-      setAppList(["App 1 (fallback)", "App 2 (fallback)", "App 3 (fallback)"]); // Provide fallback data
-    }
+    };
+    fetchApps();
+    return () => {
+      isMounted = false;
+    };
   }, [getListAppName]);
 
+  // Reset form on open/close or mode/initialData change
   useEffect(() => {
     if (isOpen) {
-      fetchAppList();
-      if (initialData && (mode === 'edit' || mode === 'clone')) {
+      if (initialData && (mode === "edit" || mode === "clone")) {
         const initialFormData: RuleCreateInput = {
           format: initialData.format ?? "standard",
           name: mode === 'clone' ? `${initialData.name} (Clone)` : initialData.name,
           description: initialData.description ?? "",
-          conditions: initialData.conditions.map(c => ({
+          conditions: initialData.conditions.map((c) => ({
             metric: c.metric,
             operator: c.operator,
             value: c.value,
@@ -134,29 +142,18 @@ export default function CreateEditRuleModal({
           actions: initialData.actions.map((a: any): RuleAction => {
             let newParams: Record<string, any> | null = null;
             const existingParams = a.params;
-            const actionValue = a.value; // Access value via 'any' type
-
-            if (a.type === 'pause' || a.type === 'start') {
+            const actionValue = a.value;
+            if (a.type === "pause" || a.type === "start") {
               newParams = null;
             } else {
-              newParams = existingParams ?? {}; // Start with existing or empty
-              // Add value if it exists and is relevant
+              newParams = existingParams ?? {};
               if (actionValue !== undefined && actionValue !== null) {
-                if (newParams === null || typeof newParams !== 'object') {
+                if (newParams === null || typeof newParams !== "object") {
                   newParams = {};
                 }
                 newParams.value = actionValue;
               }
-              // Ensure object isn't empty if it shouldn't be (optional)
-              if (newParams !== null && Object.keys(newParams).length === 0 && a.type !== 'pause' && a.type !== 'start') {
-                // Decide if an empty params object {} is valid or should be null
-                // Keeping it as {} for now, adjust if backend expects null
-                // Example: If backend expects null instead of {}, uncomment below
-                // newParams = null;
-              }
             }
-
-            // Explicitly return type RuleAction
             return {
               type: a.type,
               params: newParams,
@@ -164,7 +161,7 @@ export default function CreateEditRuleModal({
             };
           }),
           target: initialData.target,
-          enabled: mode === 'clone' ? false : initialData.enabled,
+          enabled: mode === "clone" ? false : initialData.enabled,
           frequency: initialData.frequency,
           execution_type: initialData.execution_type,
           schedule_config: initialData.schedule_config,
@@ -185,7 +182,7 @@ export default function CreateEditRuleModal({
       }
       setValidationErrors({});
     }
-  }, [isOpen, initialData, mode, defaultValues, fetchAppList]);
+  }, [isOpen, initialData, mode, defaultValues]);
 
   const handleFormatChange = useCallback((format: string) => {
     const updateConditions = (format === "switch_budget" ? [{
@@ -232,7 +229,7 @@ export default function CreateEditRuleModal({
 
   const handleClose = () => {
     setFormData(defaultValues);
-    setTypeScheduleGrid('DEFAULT');
+    setTypeScheduleGrid("DEFAULT");
     setValidationErrors({});
     onClose();
   };
@@ -253,145 +250,142 @@ export default function CreateEditRuleModal({
   }, []);
 
   const handleRemoveCondition = useCallback((index: number) => {
-    setFormData(prev => ({
+    setFormData((prev) => ({
       ...prev,
-      conditions: prev.conditions.filter((_, i) => i !== index)
+      conditions: prev.conditions.filter((_, i) => i !== index),
     }));
   }, []);
 
-  const updateCondition = useCallback((index: number, field: keyof RuleCondition, value: string | number) => {
-    setFormData(prev => ({
-      ...prev,
-      conditions: prev.conditions.map((condition, i) =>
-        i === index ? { ...condition, [field]: value } : condition
-      )
-    }));
-  }, []);
+  const updateCondition = useCallback(
+    (index: number, field: keyof RuleCondition, value: string | number) => {
+      setFormData((prev) => ({
+        ...prev,
+        conditions: prev.conditions.map((condition, i) =>
+          i === index ? { ...condition, [field]: value } : condition
+        ),
+      }));
+    },
+    []
+  );
 
   const handleAddAction = useCallback(() => {
-    setFormData(prev => ({
+    setFormData((prev) => ({
       ...prev,
-      actions: [...prev.actions, {
-        type: "increase_budget",
-        params: { method: 'percentage', value: 10 },
-        action_frequency: 60
-      }]
+      actions: [
+        ...prev.actions,
+        {
+          type: "increase_budget",
+          params: { method: "percentage", value: 10 },
+          action_frequency: 60,
+        },
+      ],
     }));
   }, []);
 
   const handleRemoveAction = useCallback((index: number) => {
-    setFormData(prev => ({
+    setFormData((prev) => ({
       ...prev,
-      actions: prev.actions.filter((_, i) => i !== index)
+      actions: prev.actions.filter((_, i) => i !== index),
     }));
   }, []);
 
-  const updateAction = useCallback((index: number, field: keyof Omit<RuleAction, 'value'> | 'param' | 'value', value: any, paramKey?: string) => {
-    // Temporary check to ignore calls with field === 'value' until RuleActionsSection is updated
-    if (field === 'value') {
-      console.warn("updateAction called with deprecated field 'value'. Ignoring.");
-      return;
-    }
-
-    setFormData(prev => {
-      const actions = [...prev.actions];
-      // Ensure we have a deep copy to avoid mutation issues
-      const currentAction = JSON.parse(JSON.stringify(actions[index]));
-
-      if (field === 'type') {
-        currentAction.type = value;
-        // Reset params based on new type
-        switch (value) {
-          case 'increase_budget':
-          case 'decrease_budget':
-          case 'rebalance_budget':
-          case 'set_budget':
-            currentAction.params = { method: 'percentage', value: 10 };
-            break;
-          case 'pause':
-          case 'start':
-            currentAction.params = null;
-            break;
-          case 'status_budget':
-            currentAction.params = { value: 1 };
-            break;
-          default:
+  const updateAction = useCallback(
+    (
+      index: number,
+      field: keyof Omit<RuleAction, "value"> | "param" | "value",
+      value: any,
+      paramKey?: string
+    ) => {
+      if (field === "value") return;
+      setFormData((prev) => {
+        const actions = [...prev.actions];
+        const currentAction = JSON.parse(JSON.stringify(actions[index]));
+        if (field === "type") {
+          currentAction.type = value;
+          switch (value) {
+            case "increase_budget":
+            case "decrease_budget":
+            case "set_budget":
+              currentAction.params = { method: "percentage", value: 10 };
+              break;
+            case "pause":
+            case "start":
+              currentAction.params = null;
+              break;
+            case "status_budget":
+              currentAction.params = { value: 1 };
+              break;
+            default:
+              currentAction.params = {};
+          }
+        } else if (field === "action_frequency") {
+          const freqValue = value === "" ? null : Number(value);
+          currentAction.action_frequency = isNaN(freqValue as number) ? null : freqValue;
+        } else if (field === "param" && paramKey) {
+          if (currentAction.params === null || typeof currentAction.params !== "object") {
             currentAction.params = {};
-        }
-      } else if (field === 'action_frequency') {
-        const freqValue = value === '' ? null : Number(value);
-        currentAction.action_frequency = isNaN(freqValue as number) ? null : freqValue;
-      } else if (field === 'param' && paramKey) {
-        // Ensure params is initialized as an object if it was null
-        if (currentAction.params === null || typeof currentAction.params !== 'object') {
-          currentAction.params = {};
-        }
-
-        let parsedParamValue: any = value; // Start with original value
-
-        // Specific parsing logic for known param keys
-        if (paramKey === 'value' || paramKey === 'cap' || paramKey === 'floor' || paramKey === 'limit_change_value' || paramKey === 'limit_change_percentage') {
-          if (currentAction.type === 'status_budget' && paramKey === 'value') {
-            parsedParamValue = value ? 1 : 0;
-          } else {
-            const num = Number(value);
-            parsedParamValue = (value === '' || value === null || isNaN(num)) ? null : num;
           }
-        }
-        // Note: 'method' is expected to be a string, no parsing needed here.
-
-        // Handle nested parameter paths (e.g., 'dst_split_sort.aggregation')
-        if (paramKey.includes('.')) {
-          const parts = paramKey.split('.');
-          let current = currentAction.params;
-
-          // Create nested objects as needed for all parts except the last one
-          for (let i = 0; i < parts.length - 1; i++) {
-            if (!current[parts[i]] || typeof current[parts[i]] !== 'object') {
-              current[parts[i]] = {};
+          let parsedParamValue: any = value;
+          if (
+            paramKey === "value" ||
+            paramKey === "cap" ||
+            paramKey === "floor" ||
+            paramKey === "limit_change_value" ||
+            paramKey === "limit_change_percentage"
+          ) {
+            if (currentAction.type === "status_budget" && paramKey === "value") {
+              parsedParamValue = value ? 1 : 0;
+            } else {
+              const num = Number(value);
+              parsedParamValue = value === "" || value === null || isNaN(num) ? null : num;
             }
-            current = current[parts[i]];
           }
 
-          // Set the value at the final nested level
-          current[parts[parts.length - 1]] = parsedParamValue;
-        } else {
-          // Original behavior for non-nested params
-          (currentAction.params as Record<string, any>)[paramKey] = parsedParamValue;
+          // Handle nested parameter paths (e.g., 'dst_split_sort.aggregation')
+          if (paramKey.includes('.')) {
+            const parts = paramKey.split('.');
+            let current = currentAction.params;
+
+            // Create nested objects as needed for all parts except the last one
+            for (let i = 0; i < parts.length - 1; i++) {
+              if (!current[parts[i]] || typeof current[parts[i]] !== 'object') {
+                current[parts[i]] = {};
+              }
+              current = current[parts[i]];
+            }
+
+            (currentAction.params as Record<string, any>)[paramKey] = parsedParamValue;
+          }
+        } else if (field === "params") {
+          currentAction.params = value;
         }
 
-      } else if (field === 'params') {
-        // Replace the entire params object
-        currentAction.params = value;
-      }
-
-      actions[index] = currentAction;
-      return { ...prev, actions };
-    });
-  }, []);
+        actions[index] = currentAction;
+        return { ...prev, actions };
+      });
+    }, []);
 
   const handleCheckedChange = useCallback((day: string, hour: number, checked: boolean) => {
-    setFormData(prev => {
+    setFormData((prev) => {
       const newScheduleConfig = { ...(prev.schedule_config || {}) };
       if (!newScheduleConfig[day]) {
         newScheduleConfig[day] = [];
       }
-
       if (checked) {
         if (!newScheduleConfig[day].includes(hour)) {
           newScheduleConfig[day] = [...newScheduleConfig[day], hour];
         }
       } else {
-        newScheduleConfig[day] = newScheduleConfig[day].filter(h => h !== hour);
+        newScheduleConfig[day] = newScheduleConfig[day].filter((h) => h !== hour);
       }
-
       return {
         ...prev,
-        schedule_config: newScheduleConfig
+        schedule_config: newScheduleConfig,
       };
     });
   }, []);
 
+  // --- Validation ---
   const validateForm = (): { valid: boolean; errors: Record<string, string> } => {
     const errors: Record<string, string> = {};
     if (!formData.name.trim()) {
@@ -430,31 +424,22 @@ export default function CreateEditRuleModal({
     formData.actions.forEach((action, index) => {
       if (action.type === 'increase_budget' && action.params) {
         const params = action.params as Record<string, any>;
-
-        // Check percentage limit
         if (params.method === 'percentage' && params.value > 30) {
           errors[`action_${index}_value`] = "Increase budget cannot exceed 30%";
         }
-
-        // Check absolute dollar limit
         if (params.method === 'value' && params.value > 100) {
           errors[`action_${index}_value`] = "Increase budget cannot exceed $100";
         }
       }
-
       if (action.type === 'set_budget' && action.params) {
         const params = action.params as Record<string, any>;
-
-        // Check set budget limit
         if (params.value > 200) {
           errors[`action_${index}_value`] = "Set budget cannot exceed $200";
         }
       }
     });
 
-    // Update validationErrors state
     setValidationErrors(errors);
-
     return {
       valid: Object.keys(errors).length === 0,
       errors
@@ -473,38 +458,37 @@ export default function CreateEditRuleModal({
     const cleanedActions = formData.actions.map((action): RuleAction => {
       let cleanedParams: Record<string, any> | null = null;
       const originalParams = action.params as Record<string, any> | null;
-
-      if (action.type === 'pause' || action.type === 'start') {
+      if (action.type === "pause" || action.type === "start") {
         cleanedParams = {};
       } else if (originalParams) {
         cleanedParams = {};
-
-        // Iterate over keys in the original params
         for (const key in originalParams) {
           const originalValue = originalParams[key];
-
-          if (key === 'method' && typeof originalValue === 'string') {
+          if (key === "method" && typeof originalValue === "string") {
             cleanedParams[key] = originalValue;
-          } else if (key === 'value') {
-            if (action.type === 'status_budget') {
+          } else if (key === "value") {
+            if (action.type === "status_budget") {
               cleanedParams[key] = originalValue ? 1 : 0;
             } else {
               const numValue = Number(originalValue);
-              cleanedParams[key] = (originalValue !== null && !isNaN(numValue)) ? numValue : null;
+              cleanedParams[key] = originalValue !== null && !isNaN(numValue) ? numValue : null;
             }
-          } else if (['cap', 'floor', 'limit_change_value', 'limit_change_percentage'].includes(key)) {
+          } else if (
+            ["cap", "floor", "limit_change_value", "limit_change_percentage"].includes(key)
+          ) {
             const numValue = Number(originalValue);
-            cleanedParams[key] = (originalValue !== null && !isNaN(numValue)) ? numValue : null;
+            cleanedParams[key] = originalValue !== null && !isNaN(numValue) ? numValue : null;
           } else {
             cleanedParams[key] = originalValue;
           }
         }
       }
-
-      // Clean frequency
-      const cleanedFrequency = action.action_frequency === null ? null : Number(action.action_frequency);
-      const finalFrequency = (typeof cleanedFrequency === 'number' && !isNaN(cleanedFrequency)) ? cleanedFrequency : null;
-
+      const cleanedFrequency =
+        action.action_frequency === null ? null : Number(action.action_frequency);
+      const finalFrequency =
+        typeof cleanedFrequency === "number" && !isNaN(cleanedFrequency)
+          ? cleanedFrequency
+          : null;
       return {
         type: action.type,
         params: cleanedParams,
@@ -515,21 +499,24 @@ export default function CreateEditRuleModal({
     const payload: RuleCreateInput = {
       ...formData,
       actions: cleanedActions,
-      schedule_config: typeScheduleGrid === 'DEFAULT' ? null : formData.schedule_config,
-      filter_config: formData.filter_mode === 'MANUAL' ? null : formData.filter_config,
+      schedule_config: typeScheduleGrid === "DEFAULT" ? null : formData.schedule_config,
+      filter_config: formData.filter_mode === "MANUAL" ? null : formData.filter_config,
     };
 
-    // Ensure cap/floor are numbers or null (already handled by onChange, but extra safe)
-    payload.global_total_budget_cap = formData.global_total_budget_cap === null || isNaN(Number(formData.global_total_budget_cap)) ? null : Number(formData.global_total_budget_cap);
-    payload.global_total_budget_floor = formData.global_total_budget_floor === null || isNaN(Number(formData.global_total_budget_floor)) ? null : Number(formData.global_total_budget_floor);
+    payload.global_total_budget_cap =
+      formData.global_total_budget_cap === null || isNaN(Number(formData.global_total_budget_cap))
+        ? null
+        : Number(formData.global_total_budget_cap);
+    payload.global_total_budget_floor =
+      formData.global_total_budget_floor === null || isNaN(Number(formData.global_total_budget_floor))
+        ? null
+        : Number(formData.global_total_budget_floor);
 
-    // Remove null or empty campaign filter arrays if mode is MANUAL
-    if (payload.filter_mode === 'MANUAL') {
+    if (payload.filter_mode === "MANUAL") {
       payload.filter_include = null;
       payload.filter_exclude = null;
     }
 
-    // Clean campaign filter config: ensure budget min/max are numbers or null
     if (payload.filter_config) {
       const budget_min_num = Number(payload.filter_config.budget_min);
       const budget_max_num = Number(payload.filter_config.budget_max);
@@ -537,7 +524,6 @@ export default function CreateEditRuleModal({
       payload.filter_config.budget_max = isNaN(budget_max_num) ? null : budget_max_num;
     }
 
-    // Remove description if it's empty string
     if (payload.description === "") {
       payload.description = null;
     }
@@ -556,13 +542,8 @@ export default function CreateEditRuleModal({
     } catch (submitError: any) {
       console.error("Failed to save rule:", submitError);
       toast.error(submitError.message || "Failed to save rule.");
-      // Consider setting a user-facing error state here if desired
-      // setError(submitError.message || "Failed to save rule."); // Example if setError was kept
     }
   };
-
-  // The ScheduleGridMemo has been moved to the ScheduleGridSection component
-
 
   return (
     <Dialog open={isOpen} onOpenChange={handleClose}>
@@ -679,29 +660,33 @@ export default function CreateEditRuleModal({
             </CardContent>
           </Card>
 
-          {renderSections.showStandardConditions && (
-            <RuleConditionsSection
-              appList={appList}
-              formData={formData}
-              handleAddCondition={handleAddCondition}
-              handleRemoveCondition={handleRemoveCondition}
-              updateCondition={updateCondition}
-              validationErrors={validationErrors}
-            />
-          )}
+          {
+            renderSections.showStandardConditions && (
+              <RuleConditionsSection
+                appList={apps.map((app: any) => app.app_name)}
+                formData={formData}
+                handleAddCondition={handleAddCondition}
+                handleRemoveCondition={handleRemoveCondition}
+                updateCondition={updateCondition}
+                validationErrors={validationErrors}
+              />
+            )
+          }
 
-          {renderSections.showSwitchBudgetConditions && (
-            <RuleConditionsSectionSwitchBudget
-              appList={appList}
-              formData={formData}
-              handleAddCondition={handleAddCondition}
-              handleRemoveCondition={handleRemoveCondition}
-              updateCondition={updateCondition}
-              validationErrors={validationErrors} />
-          )}
+          {
+            renderSections.showSwitchBudgetConditions && (
+              <RuleConditionsSectionSwitchBudget
+                appList={apps.map((app: any) => app.app_name)}
+                formData={formData}
+                handleAddCondition={handleAddCondition}
+                handleRemoveCondition={handleRemoveCondition}
+                updateCondition={updateCondition}
+                validationErrors={validationErrors} />
+            )
+          }
 
           <RuleActionsSection
-            appList={appList}
+            appList={apps.map((app: any) => app.app_name)}
             formData={formData}
             handleAddAction={handleAddAction}
             handleRemoveAction={handleRemoveAction}
@@ -709,47 +694,49 @@ export default function CreateEditRuleModal({
             validationErrors={validationErrors}
           />
 
-          {renderSections.showGlobalBudgetLimits && (
-            <Card>
-              <CardHeader>
-                <CardTitle>Global Budget Limits (Optional)</CardTitle>
-              </CardHeader>
-              <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <Label htmlFor="global-budget-cap" className="text-sm font-semibold">Global Budget Cap</Label>
-                  <Input
-                    id="global-budget-cap"
-                    type="number"
-                    value={formData.global_total_budget_cap ?? ''}
-                    onChange={e => {
-                      const value = e.target.value === '' ? null : Number(e.target.value);
-                      setFormData(prev => ({ ...prev, global_total_budget_cap: (value === null || isNaN(value)) ? null : value }));
-                    }}
-                    placeholder="e.g., 1000"
-                    className="mt-1"
-                    min="0"
-                  />
-                  <p className="text-xs text-muted-foreground mt-1">Maximum total budget allowed across all targeted campaigns.</p>
-                </div>
-                <div>
-                  <Label htmlFor="global-budget-floor" className="text-sm font-semibold">Global Budget Floor</Label>
-                  <Input
-                    id="global-budget-floor"
-                    type="number"
-                    value={formData.global_total_budget_floor ?? ''}
-                    onChange={e => {
-                      const value = e.target.value === '' ? null : Number(e.target.value);
-                      setFormData(prev => ({ ...prev, global_total_budget_floor: (value === null || isNaN(value)) ? null : value }));
-                    }}
-                    placeholder="e.g., 100"
-                    className="mt-1"
-                    min="0"
-                  />
-                  <p className="text-xs text-muted-foreground mt-1">Minimum total budget required across all targeted campaigns.</p>
-                </div>
-              </CardContent>
-            </Card>
-          )}
+          {
+            renderSections.showGlobalBudgetLimits && (
+              <Card>
+                <CardHeader>
+                  <CardTitle>Global Budget Limits (Optional)</CardTitle>
+                </CardHeader>
+                <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <Label htmlFor="global-budget-cap" className="text-sm font-semibold">Global Budget Cap</Label>
+                    <Input
+                      id="global-budget-cap"
+                      type="number"
+                      value={formData.global_total_budget_cap ?? ''}
+                      onChange={e => {
+                        const value = e.target.value === '' ? null : Number(e.target.value);
+                        setFormData(prev => ({ ...prev, global_total_budget_cap: (value === null || isNaN(value)) ? null : value }));
+                      }}
+                      placeholder="e.g., 1000"
+                      className="mt-1"
+                      min="0"
+                    />
+                    <p className="text-xs text-muted-foreground mt-1">Maximum total budget allowed across all targeted campaigns.</p>
+                  </div>
+                  <div>
+                    <Label htmlFor="global-budget-floor" className="text-sm font-semibold">Global Budget Floor</Label>
+                    <Input
+                      id="global-budget-floor"
+                      type="number"
+                      value={formData.global_total_budget_floor ?? ''}
+                      onChange={e => {
+                        const value = e.target.value === '' ? null : Number(e.target.value);
+                        setFormData(prev => ({ ...prev, global_total_budget_floor: (value === null || isNaN(value)) ? null : value }));
+                      }}
+                      placeholder="e.g., 100"
+                      className="mt-1"
+                      min="0"
+                    />
+                    <p className="text-xs text-muted-foreground mt-1">Minimum total budget required across all targeted campaigns.</p>
+                  </div>
+                </CardContent>
+              </Card>
+            )
+          }
 
           <Card>
             <CardHeader>
@@ -814,123 +801,279 @@ export default function CreateEditRuleModal({
                 <div className="mt-4">
                   <Label>Target campaign selection mode</Label>
                   <Select
-                    disabled={true}
                     value={formData.filter_mode}
                     onValueChange={value => setFormData(prev => ({
                       ...prev,
-                      filter_mode: value
+                      filter_mode: value,
+                      filter_config: value === "MANUAL" ? null : prev.filter_config,
                     }))}
                   >
                     <SelectTrigger>
                       <SelectValue placeholder="Select campaign filter mode" />
                     </SelectTrigger>
                     <SelectContent>
-                      {CreateRuleConst.campaignFilterMode.map(mode => (
-                        <SelectItem key={mode.value} value={mode.value}>
-                          {mode.label}
-                        </SelectItem>
-                      ))}
+                      {CreateRuleConst.campaignFilterMode
+                        .filter(mode => mode.value === "MANUAL" || mode.value === "FILTER")
+                        .map(mode => (
+                          <SelectItem key={mode.value} value={mode.value}>
+                            {mode.label}
+                          </SelectItem>
+                        ))}
                     </SelectContent>
                   </Select>
                 </div>
               </div>
               {formData.filter_mode === 'FILTER' && (
                 <div className="mt-4">
-                  <Label>Filters used when mode is FILTER</Label>
+                  <Label>Campaign Filters</Label>
                   <Card>
                     <CardContent className="space-y-4">
-                      <div className="space-y-2">
-                        <div>
-                          <Label>Name contains</Label>
-                          <Input
-                            value={formData.filter_config?.name_contains?.join(', ') || ''}
-                            onChange={e => setFormData(prev => ({
-                              ...prev,
-                              filter_config: {
-                                ...(prev.filter_config || defaultCampaignFilterConfig),
-                                name_contains: e.target.value.split(',').map(s => s.trim()),
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4 items-start">
+                        <div className="flex flex-col gap-4">
+                          <div>
+                            <Label>Name contains</Label>
+                            <Input
+                              value={formData.filter_config?.name_contains?.join(", ") || ""}
+                              onChange={e =>
+                                setFormData(prev => ({
+                                  ...prev,
+                                  filter_config: {
+                                    ...(prev.filter_config || defaultCampaignFilterConfig),
+                                    name_contains: e.target.value
+                                      .split(",")
+                                      .map(s => s.trim())
+                                      .filter(Boolean),
+                                  },
+                                }))
                               }
-                            }))}
-                            placeholder="name1, name2, ..."
-                            className="mt-1"
-                          />
+                              placeholder="e.g., summer, promo"
+                              className="mt-1"
+                            />
+                          </div>
+                          <div>
+                            <Label>Platform in</Label>
+                            <MultiSelect
+                              options={CreateRuleConst.platformsDevice.map(platform => ({
+                                label: platform.label,
+                                value: platform.value,
+                              }))}
+                              values={formData.filter_config?.platform_in || []}
+                              onChange={selected =>
+                                setFormData(prev => ({
+                                  ...prev,
+                                  filter_config: {
+                                    ...(prev.filter_config || defaultCampaignFilterConfig),
+                                    platform_in: selected,
+                                  },
+                                }))
+                              }
+                              placeholder="Select platforms"
+                              className="w-full"
+                              renderValue={selected =>
+                                selected.length
+                                  ? CreateRuleConst.platformsDevice
+                                    .filter(platform => selected.includes(platform.value))
+                                    .map(platform => platform.label)
+                                    .join(", ")
+                                  : "Select platforms"
+                              }
+                              dropdownClassName="max-h-60 overflow-y-auto"
+                              optionRender={({ option, checked }) => (
+                                <div className="flex items-center gap-2">
+                                  <span className="flex-1">{option.label}</span>
+                                  {checked && <Check className="w-4 h-4 text-primary shrink-0" />}
+                                </div>
+                              )}
+                              searchPlaceholder="Search platforms..."
+                            />
+                          </div>
+                          <div>
+                            <Label>Status in</Label>
+                            <MultiSelect
+                              options={[
+                                { label: "Active", value: "active" },
+                                { label: "Inactive", value: "inactive" },
+                              ]}
+                              values={formData.filter_config?.status_in || []}
+                              onChange={selected =>
+                                setFormData(prev => ({
+                                  ...prev,
+                                  filter_config: {
+                                    ...(prev.filter_config || defaultCampaignFilterConfig),
+                                    status_in: selected,
+                                  },
+                                }))
+                              }
+                              placeholder="Select statuses"
+                              className="w-full"
+                              renderValue={selected =>
+                                selected.length
+                                  ? [
+                                    { label: "Active", value: "active" },
+                                    { label: "Inactive", value: "inactive" },
+                                  ]
+                                    .filter(status => selected.includes(status.value))
+                                    .map(status => status.label)
+                                    .join(", ")
+                                  : "Select statuses"
+                              }
+                              dropdownClassName="max-h-60 overflow-y-auto"
+                              optionRender={({ option, checked }) => (
+                                <div className="flex items-center gap-2">
+                                  <span className="flex-1">{option.label}</span>
+                                  {checked && <Check className="w-4 h-4 text-primary shrink-0" />}
+                                </div>
+                              )}
+                              searchPlaceholder="Search statuses..."
+                            />
+                          </div>
+                          <div>
+                            <Label className="block mb-2 text-sm font-medium text-gray-700 dark:text-gray-300">
+                              Games
+                            </Label>
+                            <MultiSelect
+                              options={apps.map(
+                                (app: { app_name: string; app_name_id: string }) => ({
+                                  label: `${app.app_name}`,
+                                  value: app.app_name_id,
+                                })
+                              )}
+                              values={formData.filter_config?.app_code || []}
+                              onChange={(selected: string[]) =>
+                                setFormData((prev) => ({
+                                  ...prev,
+                                  filter_config: {
+                                    ...(prev.filter_config || defaultCampaignFilterConfig),
+                                    app_code: selected,
+                                  },
+                                }))
+                              }
+                              placeholder="Select games"
+                              className="w-full"
+                              renderValue={(selected: string[]) =>
+                                selected.length
+                                  ? apps
+                                    .filter((app: { app_name_id: string }) =>
+                                      selected.includes(app.app_name_id)
+                                    )
+                                    .map(
+                                      (app: { app_name: string; app_name_id: string }) =>
+                                        `${app.app_name}`
+                                    )
+                                    .join(", ")
+                                  : "Select games"
+                              }
+                              dropdownClassName="max-h-60 overflow-y-auto"
+                              optionRender={({
+                                option,
+                                checked,
+                              }: {
+                                option: { label: string; value: string };
+                                checked: boolean;
+                              }) => (
+                                <div className="flex items-center gap-2">
+                                  <span className="flex-1">{option.label}</span>
+                                  {checked && <Check className="w-4 h-4 text-primary shrink-0" />}
+                                </div>
+                              )}
+                              searchPlaceholder="Search games..."
+                            />
+                          </div>
                         </div>
-                        <div>
-                          <Label>Platform in</Label>
-                          <Select
-                            value={formData.filter_config?.platform_in?.join(', ') || ''}
-                            onValueChange={value => setFormData(prev => ({
-                              ...prev,
-                              filter_config: {
-                                ...(prev.filter_config || defaultCampaignFilterConfig),
-                                platform_in: value.split(',').map(s => s.trim())
+                        <div className="flex flex-col gap-4">
+                          <div>
+                            <Label className="block mb-2 text-sm font-medium text-gray-700 dark:text-gray-300">
+                              Countries
+                            </Label>
+                            <MultiSelect
+                              options={countries.map(
+                                (country: { name: string; code: string }) => ({
+                                  label: country.name,
+                                  value: country.code,
+                                })
+                              )}
+                              values={formData.filter_config?.country_code || []}
+                              onChange={(selected: string[]) =>
+                                setFormData((prev) => ({
+                                  ...prev,
+                                  filter_config: {
+                                    ...(prev.filter_config || defaultCampaignFilterConfig),
+                                    country_code: selected,
+                                  },
+                                }))
                               }
-                            }))}
-                          >
-                            <SelectTrigger>
-                              <SelectValue placeholder="Select platforms" />
-                            </SelectTrigger>
-                            <SelectContent>
-                              {CreateRuleConst.platformsDevice.map(platform => (
-                                <SelectItem key={platform.value} value={platform.label}>
-                                  {platform.value}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                        </div>
-                        <div>
-                          <Label>Status in</Label>
-                          <Select
-                            value={formData.filter_config?.status_in?.join(', ') || ''}
-                            onValueChange={value => setFormData(prev => ({
-                              ...prev,
-                              filter_config: {
-                                ...(prev.filter_config || defaultCampaignFilterConfig),
-                                status_in: value.split(',').map(s => s.trim())
+                              placeholder="Select countries"
+                              className="w-full"
+                              renderValue={(selected: string[]) =>
+                                selected.length
+                                  ? countries
+                                    .filter((country: { code: string }) =>
+                                      selected.includes(country.code)
+                                    )
+                                    .map((country: { name: string }) => country.name)
+                                    .join(", ")
+                                  : "Select countries"
                               }
-                            }))}
-                          >
-                            <SelectTrigger>
-                              <SelectValue placeholder="Select statuses" />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="active">Active</SelectItem>
-                              <SelectItem value="inactive">Inactive</SelectItem>
-                            </SelectContent>
-                          </Select>
-                        </div>
-                        <div>
-                          <Label>Budget min</Label>
-                          <Input
-                            type="number"
-                            value={formData.filter_config?.budget_min || ''}
-                            onChange={e => setFormData(prev => ({
-                              ...prev,
-                              filter_config: {
-                                ...(prev.filter_config || defaultCampaignFilterConfig),
-                                budget_min: Number(e.target.value)
+                              dropdownClassName="max-h-60 overflow-y-auto"
+                              optionRender={({
+                                option,
+                                checked,
+                              }: {
+                                option: { label: string; value: string };
+                                checked: boolean;
+                              }) => (
+                                <div className="flex items-center gap-2">
+                                  <span className="flex-1">{option.label}</span>
+                                  {checked && <Check className="w-4 h-4 text-primary shrink-0" />}
+                                </div>
+                              )}
+                              searchPlaceholder="Search countries..."
+                            />
+                          </div>
+                          <div>
+                            <Label htmlFor="budget-min" className="block mb-1 text-sm font-medium text-gray-700 dark:text-gray-300">
+                              Budget min
+                            </Label>
+                            <Input
+                              id="budget-min"
+                              type="number"
+                              value={formData.filter_config?.budget_min ?? ""}
+                              onChange={(e) =>
+                                setFormData((prev) => ({
+                                  ...prev,
+                                  filter_config: {
+                                    ...(prev.filter_config || defaultCampaignFilterConfig),
+                                    budget_min: e.target.value === "" ? null : Number(e.target.value),
+                                  },
+                                }))
                               }
-                            }))}
-                            placeholder="e.g., 50"
-                            className="mt-1"
-                          />
-                        </div>
-                        <div>
-                          <Label>Budget max</Label>
-                          <Input
-                            type="number"
-                            value={formData.filter_config?.budget_max || ''}
-                            onChange={e => setFormData(prev => ({
-                              ...prev,
-                              filter_config: {
-                                ...(prev.filter_config || defaultCampaignFilterConfig),
-                                budget_max: Number(e.target.value)
+                              placeholder="e.g., 50"
+                              className="mt-0"
+                              min="0"
+                            />
+                          </div>
+                          <div>
+                            <Label htmlFor="budget-max" className="block mb-1 text-sm font-medium text-gray-700 dark:text-gray-300">
+                              Budget max
+                            </Label>
+                            <Input
+                              id="budget-max"
+                              type="number"
+                              value={formData.filter_config?.budget_max ?? ""}
+                              onChange={(e) =>
+                                setFormData((prev) => ({
+                                  ...prev,
+                                  filter_config: {
+                                    ...(prev.filter_config || defaultCampaignFilterConfig),
+                                    budget_max: e.target.value === "" ? null : Number(e.target.value),
+                                  },
+                                }))
                               }
-                            }))}
-                            placeholder="e.g., 500"
-                            className="mt-1"
-                          />
+                              placeholder="e.g., 500"
+                              className="mt-0"
+                              min="0"
+                            />
+                          </div>
                         </div>
                       </div>
                     </CardContent>
@@ -953,7 +1096,7 @@ export default function CreateEditRuleModal({
               </div>
             </CardContent>
           </Card>
-        </div>
+        </div >
 
         <div className="flex justify-end gap-2 mt-8 pt-4 border-t">
           <Button variant="outline" onClick={handleClose}>Cancel</Button>
@@ -966,7 +1109,7 @@ export default function CreateEditRuleModal({
                 "Create Rule"}
           </Button>
         </div>
-      </DialogContent>
-    </Dialog>
+      </DialogContent >
+    </Dialog >
   );
 }

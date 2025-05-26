@@ -13,7 +13,7 @@ export const useApiAsset = () => {
   const createAsset = async (workspaceCode: string, file: FileAssetConfig, adAccountId: string) => {
     setIsLoading(true);
     const formattedAsset = {
-      asset_name: file.fileName,
+      asset_name: file.originalName,
       file_code: file.fileCode,
       asset_type: file.fileType,
       ad_account_id: adAccountId,

@@ -109,14 +109,14 @@ export const useApiApp = () => {
   };
 
   const getListApps = async ({
-    workspaceCode,
+    // workspaceCode,
     page,
     search,
     from,
     to,
     limit,
   }: {
-    workspaceCode: string;
+    // workspaceCode: string;
     page?: number;
     search?: string;
     from?: string;
@@ -126,7 +126,7 @@ export const useApiApp = () => {
     setIsLoading(true);
     try {
       const response = await getListAppsByIdApi({
-        workspaceCode,
+        // workspaceCode,
         page,
         search,
         from,
