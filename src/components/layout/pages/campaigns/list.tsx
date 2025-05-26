@@ -329,10 +329,13 @@ export const ListCampaigns = () => {
                           }
                         /></div>
                     </TableCell>
-                    <TableCell className="text-primaryX text-base cursor-pointer" onClick={() => handleEdit(campaign.campaignCode)}>
+                    <TableCell className="text-primaryX text-base cursor-pointer truncate" onClick={() => handleEdit(campaign.campaignCode)}>
 
                       {getUnicodeFlagIcon(campaign.campaignNameObj.country.toUpperCase())}
                       {campaign.campaignName}
+                      <div className="text-xs text-muted-foreground">
+                        Start date: {formatDateTime(campaign.startTime, true)} - End date: {formatDateTime(campaign.endTime, true)}
+                      </div>
                     </TableCell>
                     <TableCell>
 

@@ -182,6 +182,8 @@ export const formatCampaign = (data: any) => {
     bidStrategy: data.bid_strategy,
     dailyBudget: parseFloat(data.daily_budget),
     totalAdsets: data.total_adsets,
+    startTime: data.start_time,
+    endTime: data.end_time,
   };
 
   return obj as CampaignConfig;
@@ -450,9 +452,12 @@ export const formatNumber = (number: number, showDecimal: boolean = true) => {
 };
 
 // create function to show date time in format from 2025-02-05T13:49:34+0700
-export const formatDateTime = (dateTime: string) => {
+export const formatDateTime = (dateTime: string, onlyDate?: boolean) => {
   // if dateTime is not a string, return empty string
   if (typeof dateTime !== "string") return "";
+
+  // if dateTime is empty, return empty string
+  if (dateTime.trim() === "") return "N/A";
 
   // create new Date object from dateTime string
   const date = new Date(dateTime);
@@ -474,8 +479,14 @@ export const formatDateTime = (dateTime: string) => {
     hour12: false,
   };
 
+  const dateTxt = date.toLocaleDateString("vi-VN", options);
+  if (onlyDate) {
+    // If onlyDate is true, return only date part
+    return dateTxt.split(" ")[1].trim();
+  }
+
   // return formatted date time
-  return date.toLocaleString("vi-VN", options);
+  return dateTxt;
 };
 
 export const parseCampaignFacebook = (
