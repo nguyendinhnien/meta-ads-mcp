@@ -1,17 +1,22 @@
 "use client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { CreateRuleConst } from "@/constants/rules-constants";
 import { RuleAction, RuleCreateInput } from "@/lib/types-rule";
-import { Plus, X } from "lucide-react";
-import { useCallback } from "react";
+import { cn } from "@/lib/utils";
+import { Check, ChevronsUpDown, Plus, Trash2, X } from "lucide-react";
+import { useCallback, useState } from "react";
+import { FixedSizeList as List } from "react-window";
 
 type UpdateActionParam = <K extends keyof Omit<RuleAction, 'value'> | 'param' | 'params'>(index: number, field: K, value: any, paramKey?: string) => void;
 
 interface RuleActionsSectionProps {
+  appList: string[];
   formData: RuleCreateInput;
   handleAddAction: () => void;
   handleRemoveAction: (index: number) => void;
@@ -23,20 +28,31 @@ const advancedParamKeys: string[] = [
   'cap', 'floor', 'limit_change_percentage', 'limit_change_value'
 ];
 
+const VISIBLE_COUNT = 30;
+const ITEM_HEIGHT = 35;
+
+const PLATFORMS = [
+  { value: "ios", label: "iOS" },
+  { value: "android", label: "Android" },
+];
+
 export default function RuleActionsSection({
+  appList,
   formData,
   handleAddAction,
   handleRemoveAction,
   updateAction,
   validationErrors,
 }: RuleActionsSectionProps) {
+  const [openAppSelect, setOpenAppSelect] = useState<number | null>(null);
+  const [searchValue, setSearchValue] = useState("");
 
+  const isSwitchBudgetFormat = formData.format === "switch_budget";
   const budgetActionTypes = ["increase_budget", "decrease_budget", "set_budget", "rebalance_budget"];
   const showValueInput = (type: string) => budgetActionTypes.includes(type);
   const showFrequency = (type: string) => budgetActionTypes.includes(type);
   const showUnitSelector = (type: string) => ["increase_budget", "decrease_budget", "rebalance_budget"].includes(type);
   const showAdvancedParams = (type: string) => ["increase_budget", "decrease_budget", "rebalance_budget"].includes(type);
-  const showGroupCondition = (type: string) => ["rebalance_budget"].includes(type);
 
   const getParams = useCallback((action: RuleAction): Record<string, any> | null => {
     return (typeof action.params === 'object' && action.params !== null) ? action.params : null;
@@ -54,6 +70,38 @@ export default function RuleActionsSection({
     return params?.[key] ?? defaultValue;
   }, [getParams]);
 
+  const isProductMetric = (metric: string) => {
+    return CreateRuleConst.metrics.some(group =>
+      group.label === "Product" &&
+      group.options.some(option => option.value === metric)
+    );
+  };
+
+  const splitGameValue = (game: string | null) => {
+    if (!game) return { gameId: "", platform: "", country: "" };
+    const [gameId, platform, country] = game.split("|");
+    return {
+      gameId: gameId || "",
+      platform: platform || "",
+      country: country || ""
+    };
+  };
+
+  const updateGameValue = (action: RuleAction, index: number, field: "gameId" | "platform" | "country", value: string) => {
+    const currentGame = getParamValue(action, 'dst_split_sort', {}).game || null;
+    const { gameId, platform, country } = splitGameValue(currentGame);
+
+    const newGameValue = {
+      gameId: field === "gameId" ? value : gameId,
+      platform: field === "platform" ? value : platform,
+      country: field === "country" ? value : country
+    };
+
+    const concatenatedValue = `${newGameValue.gameId}|${newGameValue.platform}|${newGameValue.country}`;
+    updateAction(index, 'param', concatenatedValue, 'dst_split_sort.game');
+    console.log("Updated game value:", concatenatedValue);
+  };
+
   return (
     <Card>
       <CardHeader>
@@ -66,6 +114,7 @@ export default function RuleActionsSection({
             onClick={handleAddAction}
             className="flex items-center gap-1"
             aria-label="Add new action"
+            disabled={isSwitchBudgetFormat}
           >
             <Plus className="h-4 w-4" />
             Add Action
@@ -79,17 +128,42 @@ export default function RuleActionsSection({
           const isRebalance = action.type === 'rebalance_budget';
           const isSet = action.type === 'set_budget';
 
-          const currentParams = getParams(action);
-          const isAdvancedToggled = !!currentParams && advancedParamKeys.some((key: string) =>
-            Object.prototype.hasOwnProperty.call(currentParams, key) &&
-            currentParams[key as keyof typeof currentParams] !== null &&
-            currentParams[key as keyof typeof currentParams] !== undefined &&
-            currentParams[key as keyof typeof currentParams] !== ''
-          );
+          const { gameId, platform, country } = splitGameValue(getParamValue(action, 'dst_split_sort', {}).game || null);
+          const filteredApps = searchValue
+            ? appList.filter(app =>
+              app.toLowerCase().includes(searchValue.toLowerCase())
+            )
+            : appList;
+
+          const Row = ({ index: rowIndex, style }: { index: number; style: React.CSSProperties }) => {
+            const app = filteredApps[rowIndex];
+            const { gameId } = splitGameValue(formData.conditions[index].game || null);
+
+            return (
+              <div style={style}>
+                <CommandItem
+                  key={app}
+                  value={app}
+                  onSelect={(currentValue) => {
+                    updateGameValue(action, index, "gameId", currentValue);
+                    setOpenAppSelect(null);
+                  }}
+                >
+                  <Check
+                    className={cn(
+                      "mr-2 h-4 w-4",
+                      gameId === app ? "opacity-100" : "opacity-0"
+                    )}
+                  />
+                  {app}
+                </CommandItem>
+              </div>
+            );
+          };
 
           return (
             <div key={index} className="border p-4 rounded-md relative space-y-4">
-              {formData.actions.length > 1 && (
+              {formData.actions.length > 1 && !isSwitchBudgetFormat && (
                 <Button
                   variant="ghost"
                   size="icon"
@@ -109,6 +183,7 @@ export default function RuleActionsSection({
                     <Select
                       value={action.type}
                       onValueChange={(value) => updateAction(index, "type", value)}
+                      disabled={isSwitchBudgetFormat}
                     >
                       <SelectTrigger id={`action-type-${index}`} className="mt-1">
                         <SelectValue placeholder="Select type" />
@@ -118,7 +193,9 @@ export default function RuleActionsSection({
                           <SelectGroup key={groupIndex}>
                             <SelectLabel>{group.label}</SelectLabel>
                             {group.options.map(option => (
-                              <SelectItem key={option.value} value={option.value} disabled={option.disabled}>
+                              <SelectItem key={option.value} value={option.value}
+                                disabled={option.disabled || (isSwitchBudgetFormat !== (option.value === 'rebalance_budget'))
+                                }>
                                 {option.label}
                               </SelectItem>
                             ))}
@@ -180,103 +257,340 @@ export default function RuleActionsSection({
                   )}
                 </div>
 
-                {showGroupCondition(action.type) && (
-                  <div className="pt-4 border-t mt-4 mb-4">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      {/* Source Conditions */}
-                      <div>
-                        <Label className="mb-2 block">Source Conditions</Label>
-                        <div className="border rounded-md p-3 max-h-[200px] overflow-y-auto">
-                          {formData.conditions.map((condition, conditionIndex) => {
-                            // Get the current selected source condition indices
-                            const sourceIndices = getParamValue(action, 'src_conditions_index', []);
-                            const isSelected = Array.isArray(sourceIndices) &&
-                              sourceIndices.includes(conditionIndex.toString());
+                {isSwitchBudgetFormat && (
+                  <div className="border-t pt-4 mt-4 space-y-6">
+                    <Label className="text-md font-semibold text-gray-700">Budget Split Config (Destination)</Label>
 
-                            return (
-                              <div key={conditionIndex} className="flex items-center space-x-2 py-1">
-                                <input
-                                  type="checkbox"
-                                  id={`source-condition-checkbox-${index}-${conditionIndex}`}
-                                  checked={isSelected}
-                                  onChange={(e) => {
-                                    const currentIndices = Array.isArray(sourceIndices) ? [...sourceIndices] : [];
-                                    if (e.target.checked) {
-                                      if (!currentIndices.includes(conditionIndex.toString())) {
-                                        currentIndices.push(conditionIndex.toString());
-                                      }
-                                    } else {
-                                      const indexPos = currentIndices.indexOf(conditionIndex.toString());
-                                      if (indexPos !== -1) {
-                                        currentIndices.splice(indexPos, 1);
-                                      }
-                                    }
-                                    updateAction(index, 'param', currentIndices, 'src_conditions_index');
-                                  }}
-                                  className="rounded border-gray-300"
-                                />
-                                <Label
-                                  htmlFor={`source-condition-checkbox-${index}-${conditionIndex}`}
-                                  className="text-sm font-normal cursor-pointer"
-                                >
-                                  Condition #{conditionIndex + 1}: {condition.metric} {condition.operator} {condition.value}
-                                </Label>
-                              </div>
-                            );
-                          })}
-                        </div>
-                        <p className="text-xs text-muted-foreground mt-1">
-                          Select source conditions (budget will be taken from these)
-                        </p>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
+                      {/* First row: Mode and Max Campaigns */}
+                      <div>
+                        <Label htmlFor={`dst-split-mode-${index}`} className="block text-sm font-medium text-gray-700 mb-1">Mode</Label>
+                        <Select
+                          value={getParamValue(action, 'dst_split_mode', 'equal')}
+                          onValueChange={(value) => updateAction(index, 'param', value, 'dst_split_mode')}
+                        >
+                          <SelectTrigger id={`dst-split-mode-${index}`}>
+                            <SelectValue placeholder="Select mode" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="equal">Equal</SelectItem>
+                            <SelectItem value="weight">Weight</SelectItem>
+                          </SelectContent>
+                        </Select>
                       </div>
 
-                      {/* Destination Conditions */}
                       <div>
-                        <Label className="mb-2 block">Destination Conditions</Label>
-                        <div className="border rounded-md p-3 max-h-[200px] overflow-y-auto">
-                          {formData.conditions.map((condition, conditionIndex) => {
-                            // Get the current selected destination condition indices
-                            const destIndices = getParamValue(action, 'dst_conditions_index', []);
-                            const isSelected = Array.isArray(destIndices) &&
-                              destIndices.includes(conditionIndex.toString());
-
-                            return (
-                              <div key={conditionIndex} className="flex items-center space-x-2 py-1">
-                                <input
-                                  type="checkbox"
-                                  id={`destination-condition-checkbox-${index}-${conditionIndex}`}
-                                  checked={isSelected}
-                                  onChange={(e) => {
-                                    const currentIndices = Array.isArray(destIndices) ? [...destIndices] : [];
-                                    if (e.target.checked) {
-                                      if (!currentIndices.includes(conditionIndex.toString())) {
-                                        currentIndices.push(conditionIndex.toString());
-                                      }
-                                    } else {
-                                      const indexPos = currentIndices.indexOf(conditionIndex.toString());
-                                      if (indexPos !== -1) {
-                                        currentIndices.splice(indexPos, 1);
-                                      }
-                                    }
-                                    updateAction(index, 'param', currentIndices, 'dst_conditions_index');
-                                  }}
-                                  className="rounded border-gray-300"
-                                />
-                                <Label
-                                  htmlFor={`destination-condition-checkbox-${index}-${conditionIndex}`}
-                                  className="text-sm font-normal cursor-pointer"
-                                >
-                                  Condition #{conditionIndex + 1}: {condition.metric} {condition.operator} {condition.value}
-                                </Label>
-                              </div>
-                            );
-                          })}
-                        </div>
-                        <p className="text-xs text-muted-foreground mt-1">
-                          Select destination conditions (budget will be added to these)
-                        </p>
+                        <Label htmlFor={`dst-split-max-campaigns-${index}`} className="block text-sm font-medium text-gray-700 mb-1">Max Campaigns</Label>
+                        <Input
+                          id={`dst-split-max-campaigns-${index}`}
+                          type="number"
+                          min="1"
+                          value={getParamValue(action, 'dst_split_sort', 'cpi').limit || null}
+                          onChange={(e) => updateAction(index, 'param', e.target.value ? parseInt(e.target.value) : null, 'dst_split_sort.limit')}
+                          placeholder="e.g., 5"
+                          className="mt-1"
+                        />
                       </div>
                     </div>
+
+                    {/* Second row: Metrics, Window Days, Aggregation, Sort Order */}
+                    <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                      {/* Sort Metrics */}
+                      <div>
+                        <Label className="block text-sm font-medium text-gray-700 mb-1">Sort Metrics</Label>
+                        <Select
+                          value={getParamValue(action, 'dst_split_sort', 'cpi').metric}
+                          onValueChange={value => updateAction(index, 'param', value, 'dst_split_sort.metric')}
+                        >
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select metric" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {CreateRuleConst.metrics
+                              .filter(group => group.label !== "Product")
+                              .map((group, groupIndex) => (
+                                <SelectGroup key={groupIndex}>
+                                  <SelectLabel>{group.label}</SelectLabel>
+                                  {group.options.map(metric => (
+                                    <SelectItem key={metric.value} value={metric.value} disabled={metric.disabled}>
+                                      {metric.label}
+                                    </SelectItem>
+                                  ))}
+                                </SelectGroup>
+                              ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+
+                      {/* Window Days */}
+                      <div>
+                        <Label>Window Days</Label>
+                        <Select
+                          value={getParamValue(action, 'dst_split_sort', 'cpi').window_days?.toString() || "7"}
+                          onValueChange={value => updateAction(index, 'param', Number(value), 'dst_split_sort.window_days')}
+                        >
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select window days" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {CreateRuleConst.windowDays.map(option => (
+                              <SelectItem key={option.value} value={option.value.toString()}>
+                                {option.label}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+
+                      {/* Aggregation */}
+                      <div>
+                        <Label>Aggregation</Label>
+                        <Select
+                          value={getParamValue(action, 'dst_split_sort', 'cpi').aggregation || "avg"}
+                          onValueChange={value => updateAction(index, 'param', value, 'dst_split_sort.aggregation')}
+                        >
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select aggregation" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {CreateRuleConst.aggregation.map(option => (
+                              <SelectItem
+                                key={option.value}
+                                value={option.value}
+                                disabled={isProductMetric(getParamValue(action, 'dst_split_sort', 'cpi').metric) && option.value !== "avg"}
+                              >
+                                {option.label}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+
+                      {/* Sort Order */}
+                      <div>
+                        <Label htmlFor={`dst-split-sort-order-${index}`} className="block text-sm font-medium text-gray-700 mb-1">Sort Order</Label>
+                        <Select
+                          value={getParamValue(action, 'dst_split_sort', 'cpi').order || "desc"}
+                          onValueChange={value => updateAction(index, 'param', value, 'dst_split_sort.order')}
+                        >
+                          <SelectTrigger id={`dst-split-sort-order-${index}`}>
+                            <SelectValue placeholder="Select sort order" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="asc">Ascending</SelectItem>
+                            <SelectItem value="desc">Descending</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    </div>
+
+                    {/* Third row: Game ID, Platform, and Country (only shown for product metrics) */}
+                    {isProductMetric(getParamValue(action, 'dst_split_sort', 'cpi').metric) && (
+                      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div>
+                          <Label>Game ID</Label>
+                          <Popover open={openAppSelect === index} onOpenChange={(open) => setOpenAppSelect(open ? index : null)}>
+                            <PopoverTrigger asChild>
+                              <Button
+                                variant="outline"
+                                role="combobox"
+                                aria-expanded={openAppSelect === index}
+                                className="w-full justify-between"
+                              >
+                                {gameId || "Select an app..."}
+                                <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                              </Button>
+                            </PopoverTrigger>
+                            <PopoverContent
+                              className="w-[200px] p-0"
+                              align="start"
+                              onPointerDownOutside={(e) => e.preventDefault()}
+                            >
+                              <Command>
+                                <CommandInput
+                                  placeholder="Search app..."
+                                  value={searchValue}
+                                  onValueChange={setSearchValue}
+                                />
+                                <CommandList>
+                                  <CommandEmpty>No app found.</CommandEmpty>
+                                  <CommandGroup>
+                                    <div onWheel={(e) => e.stopPropagation()}>
+                                      <List
+                                        height={Math.min(filteredApps.length * ITEM_HEIGHT, VISIBLE_COUNT * ITEM_HEIGHT)}
+                                        itemCount={filteredApps.length}
+                                        itemSize={ITEM_HEIGHT}
+                                        width={200}
+                                      >
+                                        {Row}
+                                      </List>
+                                    </div>
+                                  </CommandGroup>
+                                </CommandList>
+                              </Command>
+                            </PopoverContent>
+                          </Popover>
+                          {validationErrors?.[`game_id_${index}`] && (
+                            <p className="text-red-500 text-sm mt-1">{validationErrors[`game_id_${index}`]}</p>
+                          )}
+                        </div>
+
+                        <div>
+                          <Label>Platform</Label>
+                          <Select
+                            value={platform}
+                            onValueChange={value => updateGameValue(action, index, "platform", value)}
+                          >
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select platform" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {PLATFORMS.map(platform => (
+                                <SelectItem key={platform.value} value={platform.value}>
+                                  {platform.label}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          {validationErrors?.[`platform_${index}`] && (
+                            <p className="text-red-500 text-sm mt-1">{validationErrors[`platform_${index}`]}</p>
+                          )}
+                        </div>
+
+                        <div>
+                          <Label>Country</Label>
+                          <Input
+                            value={country}
+                            onChange={e => updateGameValue(action, index, "country", e.target.value)}
+                            placeholder="Enter country code"
+                            required
+                          />
+                          {validationErrors?.[`country_${index}`] && (
+                            <p className="text-red-500 text-sm mt-1">{validationErrors[`country_${index}`]}</p>
+                          )}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Weight Map section*/}
+                    {getParamValue(action, 'dst_split_mode') === 'weight' && (
+                      <div className="pt-4 space-y-3">
+                        <div className="flex justify-between items-center">
+                          <Label className="text-sm font-medium text-gray-700">Weight Map (Rank to Weight)</Label>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => {
+                              const currentWeightMap = getParamValue(action, 'dst_split_weight_map', {});
+                              const nextKey = Object.keys(currentWeightMap).length > 0
+                                ? Math.max(...Object.keys(currentWeightMap).map(Number)) + 1
+                                : 1;
+                              // Add a new entry to the weight map
+                              updateAction(
+                                index,
+                                'param',
+                                { ...currentWeightMap, [nextKey]: 0 },
+                                'dst_split_weight_map'
+                              );
+                            }}
+                            className="flex items-center gap-1"
+                          >
+                            <Plus className="h-4 w-4" /> Add Row
+                          </Button>
+                        </div>
+
+                        <div className="overflow-hidden border rounded-lg">
+                          <table className="w-full text-sm">
+                            <thead className="bg-muted">
+                              <tr>
+                                <th className="px-4 py-2 text-left font-medium">Order</th>
+                                <th className="px-4 py-2 text-left font-medium">Weight</th>
+                                <th className="px-4 py-2 w-12"></th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {Object.entries(getParamValue(action, 'dst_split_weight_map', {})).length > 0 ? (
+                                Object.entries(getParamValue(action, 'dst_split_weight_map', {})).map(([weight_rank, weight_value]) => (
+                                  <tr key={weight_rank} className="border-t">
+                                    {/* Editable Rank */}
+                                    <td className="px-4 py-2 align-middle">
+                                      <Input
+                                        type="number"
+                                        min="0"
+                                        step="1"
+                                        value={weight_rank}
+                                        onChange={(e) => {
+                                          const newRank = e.target.value;
+                                          const currentMap = { ...getParamValue(action, 'dst_split_weight_map', {}) };
+
+                                          if (newRank === weight_rank || newRank in currentMap) return; // Prevent duplicate or no change
+
+                                          currentMap[newRank] = currentMap[weight_rank];
+                                          delete currentMap[weight_rank];
+                                          updateAction(index, 'param', currentMap, 'dst_split_weight_map');
+                                        }}
+                                        className="w-full"
+                                      />
+                                    </td>
+
+                                    {/* Editable Weight */}
+                                    <td className="px-4 py-2">
+                                      <Input
+                                        type="number"
+                                        min="0"
+                                        max="100"
+                                        step="any"
+                                        placeholder="Weight (e.g., 60)"
+                                        value={weight_value as string}
+                                        onChange={(e) => {
+                                          const updatedMap = {
+                                            ...getParamValue(action, 'dst_split_weight_map', {})
+                                          };
+                                          updatedMap[weight_rank] = e.target.value;
+                                          updateAction(index, 'param', updatedMap, 'dst_split_weight_map');
+                                        }}
+                                        className="w-full"
+                                      />
+                                    </td>
+
+                                    {/* Delete Row */}
+                                    <td className="px-4 py-2">
+                                      <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="icon"
+                                        onClick={() => {
+                                          const currentMap = getParamValue(action, 'dst_split_weight_map', {});
+                                          const entriesCount = Object.keys(currentMap).length;
+
+                                          if (entriesCount > 1) {
+                                            const updatedMap = { ...currentMap };
+                                            delete updatedMap[weight_rank];
+                                            updateAction(index, 'param', updatedMap, 'dst_split_weight_map');
+                                          }
+                                        }}
+                                        disabled={Object.keys(getParamValue(action, 'dst_split_weight_map', {})).length <= 1}
+                                        className="text-muted-foreground hover:text-destructive"
+                                        aria-label="Remove weight map row"
+                                      >
+                                        <Trash2 className="h-4 w-4" />
+                                      </Button>
+                                    </td>
+                                  </tr>
+                                ))
+                              ) : (
+                                <tr>
+                                  <td colSpan={3} className="px-4 py-3 text-center text-muted-foreground">
+                                    Click Add Row to define weights.
+                                  </td>
+                                </tr>
+                              )}
+                            </tbody>
+                          </table>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 )}
 

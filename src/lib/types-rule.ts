@@ -5,6 +5,7 @@ export interface RuleCondition {
   window_days?: number;
   aggregation?: string;
   game?: string | null;
+  group?: string | null;
 }
 
 export interface RuleAction {
@@ -21,6 +22,7 @@ export interface RuleAction {
 export interface Rule {
   id: string;
   name: string;
+  format: string;
   description: string | null;
   conditions: RuleCondition[];
   actions: RuleAction[];
@@ -109,6 +111,7 @@ export interface RuleStats {
 }
 
 export interface RuleCreateInput {
+  format: string;
   name: string;
   description: string | null;
   conditions: RuleCondition[];
@@ -241,7 +244,7 @@ export interface TargetPending {
   target_name: string;
   target_type: string;
   date: string;
-  rules: RulePending[]
+  rules: RulePending[];
 }
 
 export interface RuleHasActionPendingData {
@@ -253,7 +256,7 @@ export interface RulePending {
   rule_id: string;
   rule_name: string;
   actions: ActionPending[];
-  pending_actions: PendingActionDetail[]
+  pending_actions: PendingActionDetail[];
   //pending_action_ids: string[];
 }
 
@@ -498,9 +501,11 @@ export interface DecreaseBudgetParams {
 export interface RebalanceBudgetParams {
   value: number | string | null;
   method: "percentage" | "value" | "shift";
-  src_conditions_index: number[];
-  dst_conditions_index: number[]; 
   cap?: number | string; // Use string temporarily if input type="number" causes issues with empty state
   limit_change_percent?: number | string;
   limit_change_value?: number | string;
+  dst_split_mode: "equal" | "weight";
+  dst_split_max_campaigns?: number;
+  dst_split_sort?: Record<string, string>; // map similiar RuleCondition, with additional field "order" and "limit"
+  dst_split_weight_map?: Record<number, number>; // Maps sort order index to percentage
 }

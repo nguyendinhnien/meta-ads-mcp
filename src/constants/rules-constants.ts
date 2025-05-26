@@ -160,5 +160,10 @@ export const CreateRuleConst = {
     typeSchedule: [
         { value: "DEFAULT", label: "Default" },
         { value: "CUSTOM", label: "Custom" },
-    ]
+    ],
+    ruleFormat: [
+        { value: "standard", label: "Standard" },
+        { value: "switch_budget", label: "Switch Budget" },
+    ],
+
 }

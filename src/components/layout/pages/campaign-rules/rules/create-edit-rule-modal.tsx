@@ -1,21 +1,21 @@
 "use client";
-import React, { useState, useEffect, useMemo, useCallback } from "react";
-import { useApiRule } from "@/lib/hooks/use-api-rule";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Rule, RuleCreateInput, RuleCondition, RuleAction } from "@/lib/types-rule";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { CreateRuleConst } from "@/constants/rules-constants";
+import { useApiRule } from "@/lib/hooks/use-api-rule";
+import { Rule, RuleAction, RuleCondition, RuleCreateInput } from "@/lib/types-rule";
 import { cn } from "@/lib/utils";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
 // Import the extracted components
-import RuleConditionsSection from "./RuleConditionsSection";
 import RuleActionsSection from "./RuleActionsSection";
+import { RuleConditionsSection, RuleConditionsSectionSwitchBudget } from "./RuleConditionsSection";
 import ScheduleGridSection from "./ScheduleGridSection";
 
 interface CreateEditRuleModalProps {
@@ -34,6 +34,7 @@ export default function CreateEditRuleModal({
   mode,
 }: CreateEditRuleModalProps) {
   const defaultValues: RuleCreateInput = useMemo(() => ({
+    format: "standard",
     name: "",
     description: "",
     conditions: [{
@@ -83,6 +84,16 @@ export default function CreateEditRuleModal({
   const [validationErrors, setValidationErrors] = useState<Record<string, string>>({});
   const [appList, setAppList] = useState<string[]>([]);
   const { createRule, updateRule, getListAppName } = useApiRule();
+  const [ruleFormat, setRuleFormat] = useState<string>("standard");
+  const renderSections = useMemo(() => ({
+    showBasicInfo: true,
+    showStandardConditions: ruleFormat === "standard",
+    showSwitchBudgetConditions: ruleFormat === "switch_budget",
+    showSingleAction: ruleFormat === "switch_budget",
+    showGlobalBudgetLimits: ruleFormat !== "switch_budget",
+    showRuleSettings: true,
+    showFilterSettings: true,
+  }), [ruleFormat]);
 
   const fetchAppList = useCallback(async () => {
     try {
@@ -108,6 +119,7 @@ export default function CreateEditRuleModal({
       fetchAppList();
       if (initialData && (mode === 'edit' || mode === 'clone')) {
         const initialFormData: RuleCreateInput = {
+          format: initialData.format ?? "standard",
           name: mode === 'clone' ? `${initialData.name} (Clone)` : initialData.name,
           description: initialData.description ?? "",
           conditions: initialData.conditions.map(c => ({
@@ -117,6 +129,7 @@ export default function CreateEditRuleModal({
             window_days: c.window_days,
             aggregation: c.aggregation,
             game: c.game,
+            group: c.group,
           })),
           actions: initialData.actions.map((a: any): RuleAction => {
             let newParams: Record<string, any> | null = null;
@@ -164,13 +177,58 @@ export default function CreateEditRuleModal({
         };
         setFormData(initialFormData);
         setTypeScheduleGrid(initialData.schedule_config ? 'CUSTOM' : 'DEFAULT');
+        setRuleFormat(initialFormData.format);
       } else {
         setFormData(defaultValues);
         setTypeScheduleGrid('DEFAULT');
+        setRuleFormat("standard");
       }
       setValidationErrors({});
     }
   }, [isOpen, initialData, mode, defaultValues, fetchAppList]);
+
+  const handleFormatChange = useCallback((format: string) => {
+    const updateConditions = (format === "switch_budget" ? [{
+      metric: "cpi",
+      operator: ">",
+      value: 0,
+      window_days: 7,
+      aggregation: "avg",
+      group: "src",
+    }, {
+      metric: "cpi",
+      operator: ">",
+      value: 0,
+      window_days: 7,
+      aggregation: "avg",
+      group: "dst",
+    }] : defaultValues.conditions);
+
+    const updateActions = format === "switch_budget" ? [{
+      type: "rebalance_budget",
+      params: {
+        method: "percentage",
+        value: 10,
+        dst_split_mode: "equal",
+        dst_split_sort: {
+          metric: "cpi",
+          limit: null,
+          window_days: 7,
+          aggregation: "avg",
+          order: "desc",
+        }
+      },
+      action_frequency: 60
+    }] : defaultValues.actions;
+
+    setFormData(prev => ({
+      ...prev,
+      format,
+      conditions: updateConditions,
+      actions: updateActions,
+    }));
+    setRuleFormat(format);
+  }, []);
 
   const handleClose = () => {
     setFormData(defaultValues);
@@ -179,7 +237,7 @@ export default function CreateEditRuleModal({
     onClose();
   };
 
-  const handleAddCondition = useCallback(() => {
+  const handleAddCondition = useCallback((group: string = "") => {
     setFormData(prev => ({
       ...prev,
       conditions: [...prev.conditions, {
@@ -188,7 +246,8 @@ export default function CreateEditRuleModal({
         value: 0,
         window_days: 7,
         aggregation: "avg",
-        game: null
+        game: null,
+        group: group,
       }]
     }));
   }, []);
@@ -281,8 +340,25 @@ export default function CreateEditRuleModal({
         }
         // Note: 'method' is expected to be a string, no parsing needed here.
 
-        // Assign the parsed value using paramKey as string index
-        (currentAction.params as Record<string, any>)[paramKey] = parsedParamValue;
+        // Handle nested parameter paths (e.g., 'dst_split_sort.aggregation')
+        if (paramKey.includes('.')) {
+          const parts = paramKey.split('.');
+          let current = currentAction.params;
+
+          // Create nested objects as needed for all parts except the last one
+          for (let i = 0; i < parts.length - 1; i++) {
+            if (!current[parts[i]] || typeof current[parts[i]] !== 'object') {
+              current[parts[i]] = {};
+            }
+            current = current[parts[i]];
+          }
+
+          // Set the value at the final nested level
+          current[parts[parts.length - 1]] = parsedParamValue;
+        } else {
+          // Original behavior for non-nested params
+          (currentAction.params as Record<string, any>)[paramKey] = parsedParamValue;
+        }
 
       } else if (field === 'params') {
         // Replace the entire params object
@@ -372,24 +448,6 @@ export default function CreateEditRuleModal({
         // Check set budget limit
         if (params.value > 200) {
           errors[`action_${index}_value`] = "Set budget cannot exceed $200";
-        }
-      }
-
-      // Validate rebalance_budget requires source and destination condition indices
-      if (action.type === 'rebalance_budget' && action.params) {
-        const params = action.params as Record<string, any>;
-        console.log("Validating rebalance_budget action:", params);
-
-        // Check source conditions
-        const sourceIndices = params.src_conditions_index || [];
-        if (!Array.isArray(sourceIndices) || sourceIndices.length === 0) {
-          errors[`action_${index}_source_conditions`] = "Source conditions are required for budget rebalancing";
-        }
-
-        // Check destination conditions
-        const destIndices = params.dst_conditions_index || [];
-        if (!Array.isArray(destIndices) || destIndices.length === 0) {
-          errors[`action_${index}_destination_conditions`] = "Destination conditions are required for budget rebalancing";
         }
       }
     });
@@ -505,6 +563,7 @@ export default function CreateEditRuleModal({
 
   // The ScheduleGridMemo has been moved to the ScheduleGridSection component
 
+
   return (
     <Dialog open={isOpen} onOpenChange={handleClose}>
       <DialogContent
@@ -512,11 +571,34 @@ export default function CreateEditRuleModal({
         style={{ margin: 'auto' }}
       >
         <DialogHeader>
-          <DialogTitle className="text-2xl font-semibold text-gray-900 dark:text-white">
-            {mode === 'edit' ? `Edit Rule: ${initialData?.name}` :
-              mode === 'clone' ? `Clone Rule: ${initialData?.name}` :
-                "Create Rule"}
-          </DialogTitle>
+          <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
+
+            <DialogTitle className="text-2xl font-semibold text-gray-900 dark:text-white">
+              {mode === 'edit' ? `Edit Rule: ${initialData?.name}` :
+                mode === 'clone' ? `Clone Rule: ${initialData?.name}` :
+                  "Create Rule"}
+            </DialogTitle>
+
+            <div className="w-full sm:w-64">
+              <Label htmlFor="rule-format" className="text-sm font-medium mb-1 block">Rule Format</Label>
+              <Select
+                value={ruleFormat}
+                onValueChange={handleFormatChange}
+                disabled={mode === 'edit'}
+              >
+                <SelectTrigger id="rule-format" className="h-9">
+                  <SelectValue placeholder="Select rule format" />
+                </SelectTrigger>
+                <SelectContent>
+                  {CreateRuleConst.ruleFormat.map(format => (
+                    <SelectItem key={format.value} value={format.value}>
+                      {format.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
         </DialogHeader>
 
         <div className="space-y-4 py-4">
@@ -597,16 +679,29 @@ export default function CreateEditRuleModal({
             </CardContent>
           </Card>
 
-          <RuleConditionsSection
-            appList={appList}
-            formData={formData}
-            handleAddCondition={handleAddCondition}
-            handleRemoveCondition={handleRemoveCondition}
-            updateCondition={updateCondition}
-            validationErrors={validationErrors}
-          />
+          {renderSections.showStandardConditions && (
+            <RuleConditionsSection
+              appList={appList}
+              formData={formData}
+              handleAddCondition={handleAddCondition}
+              handleRemoveCondition={handleRemoveCondition}
+              updateCondition={updateCondition}
+              validationErrors={validationErrors}
+            />
+          )}
+
+          {renderSections.showSwitchBudgetConditions && (
+            <RuleConditionsSectionSwitchBudget
+              appList={appList}
+              formData={formData}
+              handleAddCondition={handleAddCondition}
+              handleRemoveCondition={handleRemoveCondition}
+              updateCondition={updateCondition}
+              validationErrors={validationErrors} />
+          )}
 
           <RuleActionsSection
+            appList={appList}
             formData={formData}
             handleAddAction={handleAddAction}
             handleRemoveAction={handleRemoveAction}
@@ -614,45 +709,47 @@ export default function CreateEditRuleModal({
             validationErrors={validationErrors}
           />
 
-          <Card>
-            <CardHeader>
-              <CardTitle>Global Budget Limits (Optional)</CardTitle>
-            </CardHeader>
-            <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <Label htmlFor="global-budget-cap" className="text-sm font-semibold">Global Budget Cap</Label>
-                <Input
-                  id="global-budget-cap"
-                  type="number"
-                  value={formData.global_total_budget_cap ?? ''}
-                  onChange={e => {
-                    const value = e.target.value === '' ? null : Number(e.target.value);
-                    setFormData(prev => ({ ...prev, global_total_budget_cap: (value === null || isNaN(value)) ? null : value }));
-                  }}
-                  placeholder="e.g., 1000"
-                  className="mt-1"
-                  min="0"
-                />
-                <p className="text-xs text-muted-foreground mt-1">Maximum total budget allowed across all targeted campaigns.</p>
-              </div>
-              <div>
-                <Label htmlFor="global-budget-floor" className="text-sm font-semibold">Global Budget Floor</Label>
-                <Input
-                  id="global-budget-floor"
-                  type="number"
-                  value={formData.global_total_budget_floor ?? ''}
-                  onChange={e => {
-                    const value = e.target.value === '' ? null : Number(e.target.value);
-                    setFormData(prev => ({ ...prev, global_total_budget_floor: (value === null || isNaN(value)) ? null : value }));
-                  }}
-                  placeholder="e.g., 100"
-                  className="mt-1"
-                  min="0"
-                />
-                <p className="text-xs text-muted-foreground mt-1">Minimum total budget required across all targeted campaigns.</p>
-              </div>
-            </CardContent>
-          </Card>
+          {renderSections.showGlobalBudgetLimits && (
+            <Card>
+              <CardHeader>
+                <CardTitle>Global Budget Limits (Optional)</CardTitle>
+              </CardHeader>
+              <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <Label htmlFor="global-budget-cap" className="text-sm font-semibold">Global Budget Cap</Label>
+                  <Input
+                    id="global-budget-cap"
+                    type="number"
+                    value={formData.global_total_budget_cap ?? ''}
+                    onChange={e => {
+                      const value = e.target.value === '' ? null : Number(e.target.value);
+                      setFormData(prev => ({ ...prev, global_total_budget_cap: (value === null || isNaN(value)) ? null : value }));
+                    }}
+                    placeholder="e.g., 1000"
+                    className="mt-1"
+                    min="0"
+                  />
+                  <p className="text-xs text-muted-foreground mt-1">Maximum total budget allowed across all targeted campaigns.</p>
+                </div>
+                <div>
+                  <Label htmlFor="global-budget-floor" className="text-sm font-semibold">Global Budget Floor</Label>
+                  <Input
+                    id="global-budget-floor"
+                    type="number"
+                    value={formData.global_total_budget_floor ?? ''}
+                    onChange={e => {
+                      const value = e.target.value === '' ? null : Number(e.target.value);
+                      setFormData(prev => ({ ...prev, global_total_budget_floor: (value === null || isNaN(value)) ? null : value }));
+                    }}
+                    placeholder="e.g., 100"
+                    className="mt-1"
+                    min="0"
+                  />
+                  <p className="text-xs text-muted-foreground mt-1">Minimum total budget required across all targeted campaigns.</p>
+                </div>
+              </CardContent>
+            </Card>
+          )}
 
           <Card>
             <CardHeader>

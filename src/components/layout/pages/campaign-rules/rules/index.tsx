@@ -1,13 +1,4 @@
 "use client";
-import { useEffect, useState, useRef } from "react";
-import { useApiRule } from "@/lib/hooks/use-api-rule";
-import SelectCampaignModal from "./select-campaign-modal";
-import SelectAdsetModal from "./select-adset-modal";
-import SelectAdModal from "./select-ad-modal";
-import { Button } from "@/components/ui/button";
-import { Switch } from "@/components/ui/switch";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { MoreVertical, RefreshCw, Check } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -18,14 +9,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { Button } from "@/components/ui/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import {
   Pagination,
   PaginationContent,
@@ -34,10 +19,25 @@ import {
   PaginationNext,
   PaginationPrevious,
 } from "@/components/ui/pagination";
-import CreateEditRuleModal from "./create-edit-rule-modal";
-import { Rule, PaginatedResponse, RuleAction, IncreaseBudgetParams, DecreaseBudgetParams, RebalanceBudgetParams } from "@/lib/types-rule";
-import { ViewHistoriesModal } from "./view-histories-modal";
+import { Switch } from "@/components/ui/switch";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { useApiRule } from "@/lib/hooks/use-api-rule";
+import { DecreaseBudgetParams, IncreaseBudgetParams, PaginatedResponse, RebalanceBudgetParams, Rule, RuleAction } from "@/lib/types-rule";
+import { MoreVertical } from "lucide-react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import CreateEditRuleModal from "./create-edit-rule-modal";
+import SelectAdModal from "./select-ad-modal";
+import SelectAdsetModal from "./select-adset-modal";
+import SelectCampaignModal from "./select-campaign-modal";
+import { ViewHistoriesModal } from "./view-histories-modal";
 
 const ITEMS_PER_PAGE = 50;
 
@@ -215,14 +215,16 @@ export default function ManageRules() {
           return `${action.type === 'increase_budget' ? 'Increase Budget by' : 'Decrease Budget by'} ${valueText}`;
 
         case 'rebalance_budget':
-          if (typeof value === 'number') {
+          if (params?.method === 'shift') {
+            valueText = 'Shift';
+          } else if (typeof value === 'number') {
             const sign = '+';
             const unit = params?.method === 'percentage' ? '%' : '';
             valueText = `${sign}${value}${unit}`;
           } else {
             valueText = '[Invalid Value]';
           }
-          return  `Balance Budget by ${valueText}`;
+          return `Switch Budget: ${valueText}`;
 
         case 'set_budget':
           if (typeof value === 'number') {
