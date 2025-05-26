@@ -66,7 +66,23 @@ export const Header = () => {
       url.searchParams.set("to", format(date.to, "yyyy-MM-dd"));
     }
     window.history.pushState({}, "", url.toString());
-  }, [date]);
+
+
+    // Check valid adAccountId
+    if (adAccountId) {
+      // check if adAccountId is in the workspace's adAccounts
+      const adAccounts = keys.workspace?.manageAdAccounts || [];
+      if (!adAccounts.some((account: any) => account.id === adAccountId)) {
+        // If not, set the first adAccountId as default
+        const defaultAdAccountId = adAccounts?.[0]?.id ?? "";
+        if (defaultAdAccountId) {
+          handleChangeAdAccount(defaultAdAccountId);
+        }
+      }
+    }
+
+
+  }, [date, adAccountId]);
 
   /* const handleLayoutChange = (layout: string) => {
     const options = keys?.options ?? {};

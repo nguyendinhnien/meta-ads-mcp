@@ -35,7 +35,7 @@ export const ManageMembers = ({ role, workspace, users, handleAssignUser }: Mana
         <Button
           variant="outline"
           role="combobox"
-          className={cn("w-[120px] justify-between", false && "text-muted-foreground")}
+          className={cn("w-[140px] justify-between", false && "text-muted-foreground")}
         >
           {totalMembers} {nameRole}{totalMembers > 1 ? "s" : ""}
           <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
