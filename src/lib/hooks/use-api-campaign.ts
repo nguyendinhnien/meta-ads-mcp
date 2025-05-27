@@ -333,12 +333,16 @@ export const useApiCampaign = () => {
   }) => {
     setIsLoading(true);
     try {
+      toast.info("Please wait while syncing campaigns and adsets...");
+
       await getFbSavedAudiencesApi({ workspaceCode, adAccountId, force: 1 });
 
       const response = await doSyncCampaignApi({ workspaceCode, adAccountId });
       if (response.result != "success") {
         toast.error(response.error.description);
         return {};
+      } else {
+        toast.success("Sync campaign and adset successfully");
       }
 
       return {

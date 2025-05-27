@@ -17,7 +17,7 @@ import UploadSection from "./upload-section";
 import { TagConfig } from "@/lib/types";
 import { useState, useEffect } from "react";
 
-import { TagIcon, CheckCircle2Icon, CircleIcon, PaletteIcon } from "lucide-react";
+import { TagIcon, CheckCircle2Icon, CircleIcon, PaletteIcon, SparklesIcon } from "lucide-react";
 
 import {
   Command,
@@ -197,15 +197,56 @@ export const Header = ({ tags, isBrowser }: { tags: TagConfig[]; isBrowser?: boo
           </Popover>
         </div>
         <div className="flex items-center gap-2">
+          {/* Add this style tag at the top of the component, right after the opening div */}
+          <style jsx>{`
+        @keyframes sparkle {
+          0%, 100% { opacity: 0; transform: scale(0); }
+          50% { opacity: 1; transform: scale(1); }
+        }
+
+        .sparkle-1 { animation: sparkle 2s infinite; }
+        .sparkle-2 { animation: sparkle 2s infinite 0.5s; }
+        .sparkle-3 { animation: sparkle 2s infinite 1s; }
+        .sparkle-4 { animation: sparkle 2s infinite 1.5s; }
+      `}</style>
           <Button
             variant="outline"
             size="sm"
-            className="hiddenX md:inline-flexX"
+            className="relative overflow-hidden group"
             onClick={() => {
               window.open(urlCreativeTool, "_blank");
             }}
           >
-            <PaletteIcon className="mr-2 h-4 w-4" /> Creative Tool
+
+            <SparklesIcon className="w-4 h-4 mr-2 relative z-10" />
+            <span className="relative z-10">Creative Tool</span>
+
+            {/* Sparkle effects */}
+            <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+              <div className="absolute top-1 left-2 w-1 h-1 bg-yellow-400 rounded-full animate-ping"></div>
+              <div
+                className="absolute top-3 right-3 w-1 h-1 bg-blue-400 rounded-full animate-ping"
+                style={{ animationDelay: "0.5s" }}
+              ></div>
+              <div
+                className="absolute bottom-2 left-4 w-1 h-1 bg-purple-400 rounded-full animate-ping"
+                style={{ animationDelay: "1s" }}
+              ></div>
+              <div
+                className="absolute bottom-1 right-2 w-1 h-1 bg-pink-400 rounded-full animate-ping"
+                style={{ animationDelay: "1.5s" }}
+              ></div>
+              <div
+                className="absolute top-2 left-1/2 w-1 h-1 bg-green-400 rounded-full animate-ping"
+                style={{ animationDelay: "0.3s" }}
+              ></div>
+            </div>
+
+            {/* Shimmer effect */}
+            <div className="absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-1000 bg-gradient-to-r from-transparent via-white/20 to-transparent"></div>
+
+
+            {/* <PaletteIcon className="mr-2 h-4 w-4" /> Creative Tool */}
           </Button>
           <UploadSection
             workspaceCode={workspaceCode}
