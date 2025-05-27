@@ -131,6 +131,7 @@ function MainComponent() {
                 </TabsTrigger>
                 <TabsTrigger value="list">List Campaigns</TabsTrigger>
               </TabsList>
+              <div className="text-sm text-muted-foreground">*Statistics based on date range</div>
             </div>
             <TabsContent value="overview" className="relative">
               <OverviewCampaigns handleChangeView={handleChangeView} />
@@ -140,6 +141,7 @@ function MainComponent() {
             </TabsContent>
 
           </Tabs>
+
           {/* {keys.options?.campaigns?.layout=="board" && <BoardCampaigns />} */}
         </>
       )}

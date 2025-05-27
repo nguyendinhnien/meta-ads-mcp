@@ -1315,7 +1315,7 @@ function MainComponent() {
                           </div>
                         )
                       }
-                      <div onClick={() => setViewCampaignId(-1)} className={cn("px-4 py-1 mb-2 flex items-center justify-between cursor-pointer ", !selectedCampaign && "bg-secondary dark:bg-secondary/10 dark:rounded")}>
+                      <div onClick={() => setViewCampaignId(-1)} className={cn("px-4 py-1 mb-2 flex items-center justify-between cursor-pointer ", !selectedCampaign && "bg-card dark:bg-secondary/10 dark:rounded")}>
 
                         <div className="flex items-center gap-2">
                           {/* <Database className="h-4 w-4 text-gray-500" /> */}
@@ -1350,7 +1350,7 @@ function MainComponent() {
                       <div className="text-xs color-grey-100 px-2 italic mb-2">{dataConfig?.temporaryName}</div>
 
                       {dataConfig?.campaigns?.map((camp, i) => (
-                        <div onClick={() => setViewCampaignId(i)} key={`campaign-bid-${i}`} className={cn("group cursor-pointer px-2 py-1 mb-2 flex items-center justify-between", i == viewCampaignId ? "bg-secondary dark:bg-secondary/10 dark:rounded" : "light:bg-white")}>
+                        <div onClick={() => setViewCampaignId(i)} key={`campaign-bid-${i}`} className={cn("group cursor-pointer px-2 py-1 mb-2 flex items-center justify-between", i == viewCampaignId ? "bg-card dark:bg-secondary/10 dark:rounded" : "light:bg-white")}>
                           <div className="flex items-center gap-2 truncate mr-2">
                             {/* <span className="text-sm" dangerouslySetInnerHTML={{ __html: styleName(camp.name) }}></span> */}
                             <Badge variant="secondary">{camp.nameObj.country}</Badge>
@@ -1536,7 +1536,7 @@ function MainComponent() {
                         <CardContent className="p-4 pt-0">
                           <div className="space-y-4">
                             {selectedCampaign && <>
-                              <div className="flex items-start gap-2 bg-secondary/50 dark:bg-secondary/10 p-4 rounded-lg">
+                              <div className="flex items-start gap-2 bg-secondary/10 dark:bg-secondary/10 p-4 rounded-lg">
                                 <Lightbulb className="h-5 w-5 text-primary mt-1 flex-shrink-0" />
                                 <p className="text-sm">
                                   Here, you can toggle through different combinations of Ad Sets and Ads to customize your campaign. Turn off combinations you don&apos;t like and tailor your advertising strategy to perfection.

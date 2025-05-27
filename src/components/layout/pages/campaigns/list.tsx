@@ -7,7 +7,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { collectLog, formatNumberWithThousandSeparator, formatCurrency, formatDateTime } from "@/lib/utils";
+import { collectLog, formatNumberWithThousandSeparator, formatCurrency, formatDateTime, formatPercent } from "@/lib/utils";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { useKeys } from "@/providers/keys-provider";
 import { useSearchParams } from "next/navigation";
@@ -34,6 +34,7 @@ import {
   ChevronsRightIcon,
   ChevronRightIcon,
   ChevronDownIcon,
+  EllipsisVerticalIcon,
 } from "lucide-react";
 import {
   Select,
@@ -262,13 +263,14 @@ export const ListCampaigns = () => {
           {/* <div className="absolute top-0 left-0 z-50 w-full h-full bg-white bg-opacity-90">
           <div className="p-10 text-center ">Loading...</div>
         </div> */}
-          <ScrollArea className="w-full rounded-md border pb-2">
+          <ScrollArea className="w-full rounded-md border pb-2 h-[550px]">
             <Table className="table-fixedx">
               <TableHeader>
                 <TableRow>
                   <TableHead>
                     <div className="w-[40px] text-center">
                       <Checkbox
+                        className="bg-secondary/10"
                         aria-label="Select All"
                         checked={selectedCampaignIds.length == totalRecords && totalRecords > 0}
                         onCheckedChange={(checked) => handleCheckboxChange("all", Boolean(checked))}
@@ -323,6 +325,7 @@ export const ListCampaigns = () => {
                     <TableCell>
                       <div className="w-[40px] text-center">
                         <Checkbox
+                          className="bg-secondary/10"
                           checked={selectedCampaignIds.includes(campaign.campaignPlatformId)}
                           onCheckedChange={(checked) =>
                             handleCheckboxChange(campaign.campaignPlatformId, Boolean(checked))
@@ -342,7 +345,7 @@ export const ListCampaigns = () => {
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
                           <Button variant={"outline"}>
-                            Action <ChevronDownIcon />
+                            <EllipsisVerticalIcon />
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent className="w-56">
@@ -398,21 +401,21 @@ export const ListCampaigns = () => {
                     {selectedColumns.includes("status") && <TableCell><Status status={campaign.status}></Status></TableCell>}
                     {selectedColumns.includes("dailyBudget") && <TableCell>{campaign.dailyBudget > 0 ? "Campaign" : "Adset"} {campaign.dailyBudget > 0 && <Budget budget={formatCurrency(campaign.dailyBudget)} />}</TableCell>}
                     {selectedColumns.includes("install") && <TableCell>{campaign.insights.installs ?? 0}</TableCell>}
-                    <TableCell>{campaign.insights.cpc ?? 0}</TableCell>
+                    <TableCell>{formatCurrency(campaign.insights.cpi)}</TableCell>
                     <TableCell>{campaign.insights.spend > 0 && formatCurrency(campaign.insights.spend)}</TableCell>
                     <TableCell>{formatNumberWithThousandSeparator(campaign.insights.reach)}</TableCell>
                     <TableCell>{formatNumberWithThousandSeparator(campaign.insights.impressions)}</TableCell>
                     <TableCell>{formatNumberWithThousandSeparator(campaign.insights.clicks)}</TableCell>
-                    <TableCell>{formatNumberWithThousandSeparator(campaign.insights.cpm)}</TableCell>
-                    <TableCell>{formatNumberWithThousandSeparator(campaign.insights.ctr)}</TableCell>
-                    <TableCell>?</TableCell>
+                    <TableCell>{formatCurrency(campaign.insights.cpm)}</TableCell>
+                    <TableCell>{formatPercent(campaign.insights.ctr)}</TableCell>
+                    <TableCell>{formatPercent(campaign.insights.cti)}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
             <ScrollBar orientation="horizontal" />
           </ScrollArea>
-          <div className="flex justify-end mt-2">
+          {false && <div className="flex justify-end mt-2">
             <div className="items-between flex w-full gap-8 lg:w-fit">
               <div className="hidden items-center gap-2 lg:flex">
                 <Label htmlFor="rows-per-page" className="text-sm font-medium">
@@ -479,7 +482,7 @@ export const ListCampaigns = () => {
                 </Button>
               </div>
             </div>
-          </div>
+          </div>}
         </div>
       </div>
     </>

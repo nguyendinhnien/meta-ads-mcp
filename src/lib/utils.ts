@@ -432,10 +432,30 @@ export function formatCurrency(
     maximumFractionDigits: maxFrac,
   }).format(amount);
 }
-export const formatNumberWithThousandSeparator = (number: number) => {
+// create function show percent with 2 decimal
+export const formatPercent = (percent: number) => {
+  // if percent is not a number, return empty string
+  if (isNaN(percent)) return "";
+  // if percent is 0, return 0%
+  if (percent === 0) return "0%";
+  // format percent with 2 decimal
+  return new Intl.NumberFormat("en-US", {
+    style: "percent",
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(percent / 100);
+};
+
+export const formatNumberWithThousandSeparator = (number: number, showDecimal: boolean = false) => {
   // if number is not a number, return empty string
-  if (isNaN(number) || number == 0) return "";
-  return new Intl.NumberFormat("en-US").format(number);
+  if (isNaN(number) || number === 0) return "";
+  const isWhole = Number.isInteger(number) || (number * 100) % 100 === 0;
+  const minFrac = showDecimal && !isWhole ? 2 : 0;
+  const maxFrac = showDecimal && !isWhole ? 2 : 0;
+  return new Intl.NumberFormat("en-US", {
+    minimumFractionDigits: minFrac,
+    maximumFractionDigits: maxFrac,
+  }).format(number);
 };
 // format number with no decimal if decimal is 0
 // if decimal is not 0, show 2 decimal
@@ -513,10 +533,10 @@ export const parseCampaignFacebook = (
 
   if (overwriteCampaign.zps_action == "create") {
   }
-  adsets = fbAdsets.map((adset: any) => {
+  adsets = (Array.isArray(fbAdsets) ? fbAdsets : []).map((adset: any) => {
     const zps_action = overwriteCampaign.zps_action == "create" ? "create" : "no_change";
 
-    const newAds = fbAds
+    const newAds = (Array.isArray(fbAds) ? fbAds : [])
       .filter((ad: any) => ad.adset_id === adset.id)
       .map((ad: any) => {
         return {

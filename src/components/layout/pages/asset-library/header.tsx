@@ -51,17 +51,29 @@ export const Header = ({ tags, isBrowser }: { tags: TagConfig[]; isBrowser?: boo
   const selectedTags = selectedTag.split(",").filter((tag) => tag !== "");
 
   const handleChangeTag = (tag: string) => {
-    // change state address bar
     const url = new URL(window.location.href);
 
-    selectedTags.push(tag);
-    const uniqueTags = Array.from(new Set(selectedTags));
-    const tagUrl = uniqueTags.join(",");
+    let updatedTags: string[];
+    if (tag === "") {
+      // Remove all tags
+      updatedTags = [];
+      setOpen(false);
+    } else if (selectedTags.includes(tag)) {
+      // Remove tag if it exists
+      updatedTags = selectedTags.filter((t) => t !== tag);
+    } else {
+      // Add tag if it doesn't exist
+      updatedTags = [...selectedTags, tag].filter(Boolean);
+    }
 
+    if (updatedTags.length === 0) {
+      url.searchParams.delete("tag");
+    } else {
+      url.searchParams.set("tag", updatedTags.join(","));
+    }
     url.searchParams.set("page", "1");
-    url.searchParams.set("tag", tagUrl);
     window.history.pushState({}, "", url.toString());
-    setOpen(false);
+
   };
 
   const handleCreateAsset = async (files: FileAssetConfig[]) => {
