@@ -17,7 +17,7 @@ import UploadSection from "./upload-section";
 import { TagConfig } from "@/lib/types";
 import { useState, useEffect } from "react";
 
-import { TagIcon, CheckCircle2, Circle, PaletteIcon } from "lucide-react";
+import { TagIcon, CheckCircle2Icon, CircleIcon, PaletteIcon } from "lucide-react";
 
 import {
   Command,
@@ -51,17 +51,29 @@ export const Header = ({ tags, isBrowser }: { tags: TagConfig[]; isBrowser?: boo
   const selectedTags = selectedTag.split(",").filter((tag) => tag !== "");
 
   const handleChangeTag = (tag: string) => {
-    // change state address bar
     const url = new URL(window.location.href);
 
-    selectedTags.push(tag);
-    const uniqueTags = Array.from(new Set(selectedTags));
-    const tagUrl = uniqueTags.join(",");
+    let updatedTags: string[];
+    if (tag === "") {
+      // Remove all tags
+      updatedTags = [];
+      setOpen(false);
+    } else if (selectedTags.includes(tag)) {
+      // Remove tag if it exists
+      updatedTags = selectedTags.filter((t) => t !== tag);
+    } else {
+      // Add tag if it doesn't exist
+      updatedTags = [...selectedTags, tag].filter(Boolean);
+    }
 
+    if (updatedTags.length === 0) {
+      url.searchParams.delete("tag");
+    } else {
+      url.searchParams.set("tag", updatedTags.join(","));
+    }
     url.searchParams.set("page", "1");
-    url.searchParams.set("tag", tagUrl);
     window.history.pushState({}, "", url.toString());
-    setOpen(false);
+
   };
 
   const handleCreateAsset = async (files: FileAssetConfig[]) => {
@@ -141,7 +153,7 @@ export const Header = ({ tags, isBrowser }: { tags: TagConfig[]; isBrowser?: boo
               <Button variant="outline" size="sm" className="min-w-[150px] justify-start">
                 {selectedTags.length > 0 ? (
                   <>
-                    <CheckCircle2 className="mr-2 h-4 w-4 shrink-0" />
+                    <CheckCircle2Icon className="mr-2 h-4 w-4 shrink-0" />
                     {selectedTags.join(", ")}
                   </>
                 ) : (
@@ -171,9 +183,9 @@ export const Header = ({ tags, isBrowser }: { tags: TagConfig[]; isBrowser?: boo
                         onSelect={(value) => handleChangeTag(value)}
                       >
                         {selectedTags.includes(tag.tag) ? (
-                          <CheckCircle2 className={cn("mr-2 h-4 w-4", "opacity-100")} />
+                          <CheckCircle2Icon className={cn("mr-2 h-4 w-4", "opacity-100")} />
                         ) : (
-                          <Circle className={cn("mr-2 h-4 w-4", "opacity-40")} />
+                          <CircleIcon className={cn("mr-2 h-4 w-4", "opacity-40")} />
                         )}
                         <span>{tag.tag}</span>
                       </CommandItem>

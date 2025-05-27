@@ -184,7 +184,8 @@ function BoardComponent() {
         daily_budget: string;
       }
 
-      const total_daily_budget: number = (fbAdsetsData as AdSet[]).reduce(
+      const adsetsArray: AdSet[] = Array.isArray(fbAdsetsData) ? fbAdsetsData : [];
+      const total_daily_budget: number = adsetsArray.reduce(
         (acc: number, adset: AdSet): number => {
           return acc + parseInt(adset.daily_budget) / 100;
         },
