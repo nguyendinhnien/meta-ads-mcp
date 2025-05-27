@@ -22,6 +22,8 @@ import {
   DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
   DropdownMenuTrigger
 } from "@/components/ui/dropdown-menu"
 
@@ -245,6 +247,76 @@ export const ListCampaigns = () => {
     }
   }; */
 
+  const [sortConfig, setSortConfig] = useState<{ field: string; direction: "asc" | "desc" } | null>(null);
+
+  const handleSort = (e: React.MouseEvent, field: string) => {
+    e.preventDefault();
+
+    let direction: "asc" | "desc" = "desc";
+    if (sortConfig && sortConfig.field === field) {
+      direction = sortConfig.direction === "desc" ? "asc" : "desc";
+    }
+
+    setSortConfig({ field, direction });
+
+    const sortedCampaigns = [...campaigns].sort((a, b) => {
+      let aValue: number = 0;
+      let bValue: number = 0;
+
+      if (field === "installs") {
+        aValue = a.insights.installs ?? 0;
+        bValue = b.insights.installs ?? 0;
+      } else if (field === "cpi") {
+        aValue = a.insights.cpi ?? 0;
+        bValue = b.insights.cpi ?? 0;
+      } else if (field === "spend") {
+        aValue = a.insights.spend ?? 0;
+        bValue = b.insights.spend ?? 0;
+      }
+      else if (field === "reach") {
+        aValue = a.insights.reach ?? 0;
+        bValue = b.insights.reach ?? 0;
+      }
+      else if (field === "impressions") {
+        aValue = a.insights.impressions ?? 0;
+        bValue = b.insights.impressions ?? 0;
+      } else if (field === "clicks") {
+        aValue = a.insights.clicks ?? 0;
+        bValue = b.insights.clicks ?? 0;
+      } else if (field === "cpm") {
+        aValue = a.insights.cpm ?? 0;
+        bValue = b.insights.cpm ?? 0;
+      } else if (field === "ctr") {
+        aValue = a.insights.ctr ?? 0;
+        bValue = b.insights.ctr ?? 0;
+      } else if (field === "cti") {
+        aValue = a.insights.cti ?? 0;
+        bValue = b.insights.cti ?? 0;
+      } else if (field === "dailyBudget") {
+        aValue = a.dailyBudget ?? 0;
+        bValue = b.dailyBudget ?? 0;
+      } else if (field === "status") {
+        // For status, we can use a custom logic to sort based on the status string
+        const statusOrder = {
+          "ACTIVE": 1,
+          "PAUSED": 2,
+          "ARCHIVED": 3,
+        };
+        aValue = statusOrder[a.status as keyof typeof statusOrder] ?? 999; // Default to a high number if status not found
+        bValue = statusOrder[b.status as keyof typeof statusOrder] ?? 999; // Default to a high number if status not found
+      }
+      // Add more sorting logic for other fields if needed
+
+      if (direction === "asc") {
+        return aValue - bValue;
+      } else {
+        return bValue - aValue;
+      }
+    });
+
+    setCampaigns(sortedCampaigns);
+  };
+
   return (
     <>
       <ActionBar
@@ -257,162 +329,351 @@ export const ListCampaigns = () => {
         // setShowConfirmTurn={setShowConfirmTurn}
         selectedCampaignIds={selectedCampaignIds}
       />
-      <div className="bg-muted/30 mx-4 mb-4 flex min-h-[100vh] flex-1 flex-row gap-4 rounded-xl md:min-h-min">
-        <div className="light:bg-white relative w-full rounded-xl p-3 shadow-md">
+      <div className="bg-muted/20 mx-4 mb-4 flex h-fullX flex-1 flex-row gap-4 rounded-xl md:min-h-min">
+        <div className="w-full rounded-xl p-3 shadow-md">
           {/* Make overlay loading */}
           {/* <div className="absolute top-0 left-0 z-50 w-full h-full bg-white bg-opacity-90">
           <div className="p-10 text-center ">Loading...</div>
         </div> */}
-          <ScrollArea className="w-full rounded-md border pb-2 h-[550px]">
-            <Table className="table-fixedx">
-              <TableHeader>
-                <TableRow>
-                  <TableHead>
-                    <div className="w-[40px] text-center">
-                      <Checkbox
-                        className="bg-secondary/10"
-                        aria-label="Select All"
-                        checked={selectedCampaignIds.length == totalRecords && totalRecords > 0}
-                        onCheckedChange={(checked) => handleCheckboxChange("all", Boolean(checked))}
-                      /></div>
-                  </TableHead>
-                  <TableHead>
-                    <div className="w-[400px]">
-                      {totalRecords > 1 ? `Campaigns (${totalRecords})` : "Campaign"}</div>
-                  </TableHead>
-                  <TableHead></TableHead>
-                  <TableHead><div className="flex flex-nowrap"><a href="#">Updated</a> <ChevronDownIcon /></div></TableHead>
-                  {selectedColumns.includes("status") && <TableHead>Status</TableHead>}
-                  {selectedColumns.includes("dailyBudget") && <TableHead className="py-1">Daily Budget</TableHead>}
-                  {/* <TableHead>Daily Budget</TableHead> */}
-                  {selectedColumns.includes("install") && <TableHead><div className="flex flex-nowrap"><a href="#">Installs</a> {/* <ChevronDownIcon /> */}</div></TableHead>}
-                  <TableHead>CPI</TableHead>
-                  <TableHead>Spend</TableHead>
-                  <TableHead>Reach</TableHead>
-                  <TableHead>Impression</TableHead>
-                  <TableHead>Click</TableHead>
-                  <TableHead>CPM</TableHead>
-                  <TableHead>CTR</TableHead>
-                  <TableHead>CTI</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {isErrorCampaign && (
-                  <TableRow>
-                    <TableCell colSpan={15} className="p-10 text-center">
-                      Error fetching data
-                    </TableCell>
-                  </TableRow>
-                )}
-                {(isLoadingCampaign && campaigns.length == 0) && (
-                  <TableRow>
-                    <TableCell colSpan={15} className="">
-                      <SkeletonOverviewLoading />
-                    </TableCell>
-                  </TableRow>
-                )}
+          <ScrollArea className="relative w-full rounded-sm border pb-2 h-[630px] overflow-hidden">
+            <div className=" gap-2 text-sm bg-white dark:bg-white/10 table-header-wrapper sticky top-0 z-10 bg-card flex items-center border-b ">
+              <div className="w-[50px] flex justify-center items-center">
+                <Checkbox
+                  className="bg-secondary/10"
+                  aria-label="Select All"
+                  checked={selectedCampaignIds.length == totalRecords && totalRecords > 0}
+                  onCheckedChange={(checked) => handleCheckboxChange("all", Boolean(checked))}
+                />
+              </div>
+              <div className="w-[450px] py-2">
+                {totalRecords > 1 ? `Campaigns (${totalRecords})` : "Campaign"}
+              </div>
+              <div className="w-[60px]" />
+              {/* <div className="w-[120px] ">
+                <a href="#" className="mr-1">Updated</a>
+                <ChevronDownIcon className="size-4" />
+              </div> */}
+              {selectedColumns.includes("status") && (
+                <div className="w-[80px] items-center gap-1"><a
+                  href="#"
+                  className="flex items-center gap-1"
+                  onClick={(e) => handleSort(e, "status")}
+                >
+                  {sortConfig?.field === "status" && (
+                    sortConfig.direction === "asc" ? (
+                      <ChevronDownIcon className="size-4 rotate-180 transition-transform" />
+                    ) : (
+                      <ChevronDownIcon className="size-4 transition-transform" />
+                    )
+                  )} Status
+                </a></div>
+              )}
+              {selectedColumns.includes("dailyBudget") && (
+                <div className="w-[120px] flex flex-nowrap items-center justify-end">
 
-                {!isLoadingCampaign && campaigns.length == 0 && (
-                  <TableRow>
-                    <TableCell colSpan={15} className="p-10">
-                      No data found
-                    </TableCell>
-                  </TableRow>
-                )}
+                  <a
+                    href="#"
+                    className="flex items-center gap-1"
+                    onClick={(e) => handleSort(e, "dailyBudget")}
+                  >
+                    {sortConfig?.field === "dailyBudget" && (
+                      sortConfig.direction === "asc" ? (
+                        <ChevronDownIcon className="size-4 rotate-180 transition-transform" />
+                      ) : (
+                        <ChevronDownIcon className="size-4 transition-transform" />
+                      )
+                    )} Daily Budget
 
-                {campaigns.map((campaign, index) => (
-                  <TableRow key={index}>
-                    <TableCell>
-                      <div className="w-[40px] text-center">
-                        <Checkbox
-                          className="bg-secondary/10"
-                          checked={selectedCampaignIds.includes(campaign.campaignPlatformId)}
-                          onCheckedChange={(checked) =>
-                            handleCheckboxChange(campaign.campaignPlatformId, Boolean(checked))
-                          }
-                        /></div>
-                    </TableCell>
-                    <TableCell className="text-primaryX text-base cursor-pointer truncate" onClick={() => handleEdit(campaign.campaignCode)}>
+                  </a>
+                </div>
+              )}
+              {selectedColumns.includes("install") && (
+                <div className="w-[80px] flex flex-nowrap items-center justify-end">
+                  <a
+                    href="#"
+                    className="flex items-center gap-1"
+                    onClick={(e) => handleSort(e, "installs")}
+                  >
+                    {sortConfig?.field === "installs" && (
+                      sortConfig.direction === "asc" ? (
+                        <ChevronDownIcon className="size-4 rotate-180 transition-transform" />
+                      ) : (
+                        <ChevronDownIcon className="size-4 transition-transform" />
+                      )
+                    )} Installs
 
-                      {getUnicodeFlagIcon(campaign.campaignNameObj.country.toUpperCase())}
-                      {campaign.campaignName}
-                      <div className="text-xs text-muted-foreground">
-                        Start date: {formatDateTime(campaign.startTime, true)} - End date: {formatDateTime(campaign.endTime, true)}
-                      </div>
-                    </TableCell>
-                    <TableCell>
+                  </a>
+                </div>
+              )}
+              <div className="w-[80px] flex flex-nowrap items-center justify-end">
+                <a
+                  href="#"
+                  className="flex items-center gap-1"
+                  onClick={(e) => handleSort(e, "cpi")}
+                >
+                  {sortConfig?.field === "cpi" && (
+                    sortConfig.direction === "asc" ? (
+                      <ChevronDownIcon className="size-4 rotate-180 transition-transform" />
+                    ) : (
+                      <ChevronDownIcon className="size-4 transition-transform" />
+                    )
+                  )} CPI
 
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button variant={"outline"}>
-                            <EllipsisVerticalIcon />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent className="w-56">
-                          <DropdownMenuGroup>
-                            <DropdownMenuItem onClick={() => handleEdit(campaign.campaignCode)}>
-                              <EditIcon />
-                              <span>Edit</span>
-                            </DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => handleClone(campaign.campaignCode)}>
-                              <CopyIcon />
-                              <span>Duplicate</span>
-                            </DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => handleViewFacebook(campaign.campaignPlatformId)} >
-                              <ExternalLinkIcon />
-                              <span>View on FB</span>
-                            </DropdownMenuItem>
-                          </DropdownMenuGroup>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
+                </a>
+              </div>
+              <div className="w-[90px] flex flex-nowrap items-center justify-end">
+                <a
+                  href="#"
+                  className="flex items-center gap-1"
+                  onClick={(e) => handleSort(e, "spend")}
+                >
+                  {sortConfig?.field === "spend" && (
+                    sortConfig.direction === "asc" ? (
+                      <ChevronDownIcon className="size-4 rotate-180 transition-transform" />
+                    ) : (
+                      <ChevronDownIcon className="size-4 transition-transform" />
+                    )
+                  )} Spend
 
-                      {false && <div className="flex space-x-2">
-                        {campaign.campaignPlatformId && (
-                          <Button
-                            onClick={() => handleEdit(campaign.campaignCode)}
-                            variant="outline"
-                            size="sm"
-                          >
-                            <EditIcon />
-                          </Button>
-                        )}
-                        {campaign.campaignPlatformId && (
-                          <Button
-                            onClick={() => handleClone(campaign.campaignCode)}
-                            variant="outline"
-                            size="sm"
-                          >
-                            <CopyIcon />
-                          </Button>
-                        )}
+                </a>
 
-                        {campaign.campaignPlatformId && (
-                          <Button
-                            onClick={() => handleViewFacebook(campaign.campaignPlatformId)}
-                            variant="outline"
-                            size="sm"
-                          >
-                            <ExternalLinkIcon />
-                          </Button>
-                        )}
-                      </div>}
-                    </TableCell>
-                    <TableCell>{formatDateTime(campaign.updatedTime)}</TableCell>
-                    {selectedColumns.includes("status") && <TableCell><Status status={campaign.status}></Status></TableCell>}
-                    {selectedColumns.includes("dailyBudget") && <TableCell>{campaign.dailyBudget > 0 ? "Campaign" : "Adset"} {campaign.dailyBudget > 0 && <Budget budget={formatCurrency(campaign.dailyBudget)} />}</TableCell>}
-                    {selectedColumns.includes("install") && <TableCell>{campaign.insights.installs ?? 0}</TableCell>}
-                    <TableCell>{formatCurrency(campaign.insights.cpi)}</TableCell>
-                    <TableCell>{campaign.insights.spend > 0 && formatCurrency(campaign.insights.spend)}</TableCell>
-                    <TableCell>{formatNumberWithThousandSeparator(campaign.insights.reach)}</TableCell>
-                    <TableCell>{formatNumberWithThousandSeparator(campaign.insights.impressions)}</TableCell>
-                    <TableCell>{formatNumberWithThousandSeparator(campaign.insights.clicks)}</TableCell>
-                    <TableCell>{formatCurrency(campaign.insights.cpm)}</TableCell>
-                    <TableCell>{formatPercent(campaign.insights.ctr)}</TableCell>
-                    <TableCell>{formatPercent(campaign.insights.cti)}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+              </div>
+              <div className="w-[80px] flex flex-nowrap items-center justify-end">
+                <a
+                  href="#"
+                  className="flex items-center gap-1"
+                  onClick={(e) => handleSort(e, "reach")}
+                >
+                  {sortConfig?.field === "reach" && (
+                    sortConfig.direction === "asc" ? (
+                      <ChevronDownIcon className="size-4 rotate-180 transition-transform" />
+                    ) : (
+                      <ChevronDownIcon className="size-4 transition-transform" />
+                    )
+                  )} Reach
+
+                </a>
+              </div>
+              <div className="w-[100px] flex flex-nowrap items-center justify-end">
+                <a
+                  href="#"
+                  className="flex items-center gap-1"
+                  onClick={(e) => handleSort(e, "impressions")}
+                >
+                  {sortConfig?.field === "impressions" && (
+                    sortConfig.direction === "asc" ? (
+                      <ChevronDownIcon className="size-4 rotate-180 transition-transform" />
+                    ) : (
+                      <ChevronDownIcon className="size-4 transition-transform" />
+                    )
+                  )} Impressions
+
+                </a>
+
+              </div>
+              <div className="w-[70px] flex flex-nowrap items-center justify-end">
+                <a
+                  href="#"
+                  className="flex items-center gap-1"
+                  onClick={(e) => handleSort(e, "clicks")}
+                >
+                  {sortConfig?.field === "clicks" && (
+                    sortConfig.direction === "asc" ? (
+                      <ChevronDownIcon className="size-4 rotate-180 transition-transform" />
+                    ) : (
+                      <ChevronDownIcon className="size-4 transition-transform" />
+                    )
+                  )} Clicks
+                </a>
+              </div>
+              <div className="w-[70px] flex flex-nowrap items-center justify-end">
+                <a
+                  href="#"
+                  className="flex items-center gap-1"
+                  onClick={(e) => handleSort(e, "cpm")}
+                >
+                  {sortConfig?.field === "cpm" && (
+                    sortConfig.direction === "asc" ? (
+                      <ChevronDownIcon className="size-4 rotate-180 transition-transform" />
+                    ) : (
+                      <ChevronDownIcon className="size-4 transition-transform" />
+                    )
+                  )} CPM
+                </a>
+
+              </div>
+              <div className="w-[70px] flex flex-nowrap items-center justify-end">
+                <a
+                  href="#"
+                  className="flex items-center gap-1"
+                  onClick={(e) => handleSort(e, "ctr")}
+                >
+                  {sortConfig?.field === "ctr" && (
+                    sortConfig.direction === "asc" ? (
+                      <ChevronDownIcon className="size-4 rotate-180 transition-transform" />
+                    ) : (
+                      <ChevronDownIcon className="size-4 transition-transform" />
+                    )
+                  )} CTR
+                </a>
+
+              </div>
+              <div className="w-[70px] flex flex-nowrap items-center justify-end">
+                <a
+                  href="#"
+                  className="flex items-center gap-1"
+                  onClick={(e) => handleSort(e, "cti")}
+                >
+                  {sortConfig?.field === "cti" && (
+                    sortConfig.direction === "asc" ? (
+                      <ChevronDownIcon className="size-4 rotate-180 transition-transform" />
+                    ) : (
+                      <ChevronDownIcon className="size-4 transition-transform" />
+                    )
+                  )} CTI
+                </a>
+              </div>
+              <div className="w-[30px]"></div>
+            </div>
+            {false && <TableHeader>
+              <TableRow>
+                <TableHead>
+                  <div className="w-[40px] text-center">
+                    <Checkbox
+                      className="bg-secondary/10"
+                      aria-label="Select All"
+                      checked={selectedCampaignIds.length == totalRecords && totalRecords > 0}
+                      onCheckedChange={(checked) => handleCheckboxChange("all", Boolean(checked))}
+                    /></div>
+                </TableHead>
+                <TableHead>
+                  <div className="w-[400px]">
+                    {totalRecords > 1 ? `Campaigns (${totalRecords})` : "Campaign"}</div>
+                </TableHead>
+                <TableHead></TableHead>
+                <TableHead><div className="flex flex-nowrap"><a href="#">Updated</a> <ChevronDownIcon /></div></TableHead>
+                {selectedColumns.includes("status") && <TableHead>Status</TableHead>}
+                {selectedColumns.includes("dailyBudget") && <TableHead className="py-1">Daily Budget</TableHead>}
+                {/* <TableHead>Daily Budget</TableHead> */}
+                {selectedColumns.includes("install") && <TableHead><div className="flex flex-nowrap"><a href="#">Installs</a> {/* <ChevronDownIcon /> */}</div></TableHead>}
+                <TableHead>CPI</TableHead>
+                <TableHead>Spend</TableHead>
+                <TableHead>Reach</TableHead>
+                <TableHead>Impression</TableHead>
+                <TableHead>Click</TableHead>
+                <TableHead>CPM</TableHead>
+                <TableHead>CTR</TableHead>
+                <TableHead>CTI</TableHead>
+              </TableRow>
+            </TableHeader>}
+            <div className="mt-[5px] flex flex-col">
+              {isErrorCampaign && (
+                <div className="flex w-full justify-center items-center py-10">
+                  <span className="text-center w-full">Error fetching data</span>
+                </div>
+              )}
+              {(isLoadingCampaign && campaigns.length == 0) && (
+                <div className="flex w-full">
+                  <div className="w-full">
+                    <SkeletonOverviewLoading />
+                  </div>
+                </div>
+              )}
+              {!isLoadingCampaign && campaigns.length == 0 && (
+                <div className="flex w-full justify-center items-center py-10">
+                  <span className="w-full">No data found</span>
+                </div>
+              )}
+              {campaigns.map((campaign, index) => (
+                <div
+                  key={index}
+                  className="gap-2 flex items-center border-b last:border-b-0 hover:bg-muted/40 transition-colors group"
+                >
+                  <div className="w-[50px] flex justify-center items-center">
+                    <Checkbox
+                      className="bg-secondary/10"
+                      checked={selectedCampaignIds.includes(campaign.campaignPlatformId)}
+                      onCheckedChange={(checked) =>
+                        handleCheckboxChange(campaign.campaignPlatformId, Boolean(checked))
+                      }
+                    />
+                  </div>
+                  <div
+                    className="w-[450px] py-2 cursor-pointer truncate text-base text-primaryX"
+                    onClick={() => handleEdit(campaign.campaignCode)}
+                  >
+                    {getUnicodeFlagIcon(campaign.campaignNameObj.country.toUpperCase())}
+                    {campaign.campaignName}
+                    <div className="text-xs text-muted-foreground">
+                      Start date: {formatDateTime(campaign.startTime, true)} - End date: {formatDateTime(campaign.endTime, true)}
+                    </div>
+                  </div>
+                  <div className="w-[60px] flex justify-center">
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant={"outline"} size="icon" className="size-8">
+                          <EllipsisVerticalIcon />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent className="w-56">
+                        <DropdownMenuGroup>
+                          <DropdownMenuLabel>At: {formatDateTime(campaign.updatedTime)}</DropdownMenuLabel>
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem onClick={() => handleEdit(campaign.campaignCode)}>
+                            <EditIcon className="mr-2 size-4" />
+                            <span>Edit</span>
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => handleClone(campaign.campaignCode)}>
+                            <CopyIcon className="mr-2 size-4" />
+                            <span>Duplicate</span>
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => handleViewFacebook(campaign.campaignPlatformId)}>
+                            <ExternalLinkIcon className="mr-2 size-4" />
+                            <span>View on FB</span>
+                          </DropdownMenuItem>
+                        </DropdownMenuGroup>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </div>
+                  {/* <div className="w-[120px]">
+                    {formatDateTime(campaign.updatedTime)}
+                  </div> */}
+                  {selectedColumns.includes("status") && (
+                    <div className="w-[80px]">
+                      <Status status={campaign.status} />
+                    </div>
+                  )}
+                  {selectedColumns.includes("dailyBudget") && (
+                    <div className="w-[120px] text-right">
+                      {campaign.dailyBudget > 0 ? "" : "Adset"}{" "}
+                      {campaign.dailyBudget > 0 && <Budget budget={formatCurrency(campaign.dailyBudget)} />}
+                    </div>
+                  )}
+                  {selectedColumns.includes("install") && (
+                    <div className="w-[80px] text-right">
+                      {campaign.insights.installs ?? 0}
+                    </div>
+                  )}
+                  <div className="w-[80px] text-right">{formatCurrency(campaign.insights.cpi)}</div>
+                  <div className="w-[90px] text-right">
+                    {campaign.insights.spend > 0 && formatCurrency(campaign.insights.spend)}
+                  </div>
+                  <div className="w-[80px] text-right">
+                    {formatNumberWithThousandSeparator(campaign.insights.reach)}
+                  </div>
+                  <div className="w-[100px] text-right">
+                    {formatNumberWithThousandSeparator(campaign.insights.impressions)}
+                  </div>
+                  <div className="w-[70px] text-right">
+                    {formatNumberWithThousandSeparator(campaign.insights.clicks)}
+                  </div>
+                  <div className="w-[70px] text-right">{formatCurrency(campaign.insights.cpm)}</div>
+                  <div className="w-[70px] text-right">{formatPercent(campaign.insights.ctr)}</div>
+                  <div className="w-[70px] text-right">{formatPercent(campaign.insights.cti)}</div>
+                  <div className="w-[30px]"></div>
+                </div>
+              ))}
+            </div>
             <ScrollBar orientation="horizontal" />
           </ScrollArea>
           {false && <div className="flex justify-end mt-2">
@@ -483,8 +744,8 @@ export const ListCampaigns = () => {
               </div>
             </div>
           </div>}
-        </div>
-      </div>
+        </div >
+      </div >
     </>
   );
 };

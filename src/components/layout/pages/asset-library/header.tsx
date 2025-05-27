@@ -17,7 +17,7 @@ import UploadSection from "./upload-section";
 import { TagConfig } from "@/lib/types";
 import { useState, useEffect } from "react";
 
-import { TagIcon, CheckCircle2, Circle, PaletteIcon } from "lucide-react";
+import { TagIcon, CheckCircle2Icon, CircleIcon, PaletteIcon } from "lucide-react";
 
 import {
   Command,
@@ -153,7 +153,7 @@ export const Header = ({ tags, isBrowser }: { tags: TagConfig[]; isBrowser?: boo
               <Button variant="outline" size="sm" className="min-w-[150px] justify-start">
                 {selectedTags.length > 0 ? (
                   <>
-                    <CheckCircle2 className="mr-2 h-4 w-4 shrink-0" />
+                    <CheckCircle2Icon className="mr-2 h-4 w-4 shrink-0" />
                     {selectedTags.join(", ")}
                   </>
                 ) : (
@@ -183,9 +183,9 @@ export const Header = ({ tags, isBrowser }: { tags: TagConfig[]; isBrowser?: boo
                         onSelect={(value) => handleChangeTag(value)}
                       >
                         {selectedTags.includes(tag.tag) ? (
-                          <CheckCircle2 className={cn("mr-2 h-4 w-4", "opacity-100")} />
+                          <CheckCircle2Icon className={cn("mr-2 h-4 w-4", "opacity-100")} />
                         ) : (
-                          <Circle className={cn("mr-2 h-4 w-4", "opacity-40")} />
+                          <CircleIcon className={cn("mr-2 h-4 w-4", "opacity-40")} />
                         )}
                         <span>{tag.tag}</span>
                       </CommandItem>
