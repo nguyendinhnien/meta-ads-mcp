@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { Plus, X, Check, ChevronsUpDown } from "lucide-react";
+import { PlusIcon, XIcon, CheckIcon, ChevronsUpDownIcon } from "lucide-react";
 import { RuleCondition, RuleCreateInput } from "@/lib/types-rule";
 import { CreateRuleConst } from "@/constants/rules-constants";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
@@ -84,7 +84,7 @@ export default function RuleConditionsSection({
             onClick={handleAddCondition}
             className="flex items-center gap-1"
           >
-            <Plus className="h-4 w-4" />
+            <PlusIcon className="h-4 w-4" />
             Add Condition
           </Button>
         </div>
@@ -112,7 +112,7 @@ export default function RuleConditionsSection({
                     setOpenAppSelect(null);
                   }}
                 >
-                  <Check
+                  <CheckIcon
                     className={cn(
                       "mr-2 h-4 w-4",
                       gameId === app ? "opacity-100" : "opacity-0"
@@ -134,7 +134,7 @@ export default function RuleConditionsSection({
                   className="absolute top-2 right-2 text-muted-foreground hover:text-destructive"
                   aria-label="Remove condition"
                 >
-                  <X className="h-4 w-4" />
+                  <XIcon className="h-4 w-4" />
                 </Button>
               )}
               <div className="flex-1 space-y-4 grid grid-cols-1 gap-4">
@@ -179,7 +179,7 @@ export default function RuleConditionsSection({
                               className="w-full justify-between"
                             >
                               {gameId || "Select an app..."}
-                              <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                              <ChevronsUpDownIcon className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                             </Button>
                           </PopoverTrigger>
                           <PopoverContent

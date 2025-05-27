@@ -2,7 +2,7 @@
 import { useEffect, useState, useCallback, useRef } from "react";
 import { useApiRule } from "@/lib/hooks/use-api-rule";
 import CreateFakeCampaignModal, { CreateFakeCampaignModalRef } from "./create-fake-campaign-modal";
-import { MoreHorizontal, Pencil, Copy, Trash2 } from "lucide-react";
+import { MoreHorizontalIcon, PencilIcon, CopyIcon, Trash2Icon } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -400,22 +400,22 @@ export default function FakeCampaignsSection() {
                       <DropdownMenuTrigger asChild>
                         <Button variant="ghost" className="h-8 w-8 p-0">
                           <span className="sr-only">Open menu</span>
-                          <MoreHorizontal className="h-4 w-4" />
+                          <MoreHorizontalIcon className="h-4 w-4" />
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
                         <DropdownMenuLabel>Actions</DropdownMenuLabel>
                         <DropdownMenuSeparator />
                         <DropdownMenuItem onClick={() => handleEdit(campaign)}>
-                          <Pencil className="mr-2 h-4 w-4" />
+                          <PencilIcon className="mr-2 h-4 w-4" />
                           Edit
                         </DropdownMenuItem>
                         <DropdownMenuItem onClick={() => handleClone(campaign)}>
-                          <Copy className="mr-2 h-4 w-4" />
+                          <CopyIcon className="mr-2 h-4 w-4" />
                           Clone
                         </DropdownMenuItem>
                         <DropdownMenuItem onClick={() => handleDelete(campaign.id)}>
-                          <Trash2 className="mr-2 h-4 w-4" />
+                          <Trash2Icon className="mr-2 h-4 w-4" />
                           Delete
                         </DropdownMenuItem>
                       </DropdownMenuContent>

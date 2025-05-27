@@ -40,7 +40,7 @@ import {
   PaginationPrevious,
 } from "@/components/ui/pagination";
 import { Separator } from "@/components/ui/separator";
-import { InfoIcon, ExternalLink, ChevronDownIcon, EditIcon, Edit2Icon, PowerIcon, PowerOffIcon, Loader2Icon, Trash2Icon } from "lucide-react";
+import { InfoIcon, ExternalLinkIcon, ChevronDownIcon, EditIcon, Edit2Icon, PowerIcon, PowerOffIcon, Loader2Icon, Trash2Icon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -377,7 +377,7 @@ export const ListQueue = () => {
                           </Button>
                           {queue.status == "done" && (
                             <Button variant={"ghost"} onClick={handleOpenLink(queue)}>
-                              <ExternalLink />
+                              <ExternalLinkIcon />
                             </Button>
                           )}
                         </TableCell>
@@ -449,7 +449,7 @@ export const ListQueue = () => {
                   </Button>
                   {queue.status == "done" && (
                     <Button variant={"ghost"} onClick={handleOpenLink(queue)}>
-                      <ExternalLink />
+                      <ExternalLinkIcon />
                     </Button>
                   )}
                 </TableCell>

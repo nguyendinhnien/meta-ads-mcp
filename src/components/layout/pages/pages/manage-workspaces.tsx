@@ -9,7 +9,7 @@ import {
 } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { PageConfig, UserConfig, WorkspaceConfig } from "@/lib/types";
-import { Check, ChevronsUpDown } from "lucide-react";
+import { ChevronsUpDownIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -33,7 +33,7 @@ export const ManageWorkspaces = ({ page, workspaces, handleAssignWorkspace }: Ma
           className={cn("w-[120px] justify-between", false && "text-muted-foreground")}
         >
           {totalWorkspaces} workspace{totalWorkspaces > 1 ? "s" : ""}
-          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+          <ChevronsUpDownIcon className="ml-2 h-4 w-4 shrink-0 opacity-50" />
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-[200px] p-0">

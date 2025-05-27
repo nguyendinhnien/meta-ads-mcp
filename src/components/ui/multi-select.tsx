@@ -1,8 +1,7 @@
 "use client";
 import React, { useState, useRef, useEffect, useMemo } from "react";
 import { cn } from "@/lib/utils";
-import { Check } from "lucide-react";
-import { FiSearch } from "react-icons/fi";
+import { CheckIcon, SearchIcon } from "lucide-react";
 
 export type MultiSelectOption = { label: string; value: string };
 
@@ -139,7 +138,7 @@ export const MultiSelect: React.FC<MultiSelectProps> = ({
                     )}
                 >
                     <div className="flex items-center gap-2 px-2 py-2 sticky top-0 bg-popover z-10">
-                        <FiSearch className="w-4 h-4 text-muted-foreground" />
+                        <SearchIcon className="w-4 h-4 text-muted-foreground" />
                         <input
                             type="text"
                             value={search}
@@ -171,7 +170,7 @@ export const MultiSelect: React.FC<MultiSelectProps> = ({
                                     ) : (
                                         <>
                                             <span className="flex-1">{option.label}</span>
-                                            {checked && <Check className="w-4 h-4 text-primary shrink-0" />}
+                                            {checked && <CheckIcon className="w-4 h-4 text-primary shrink-0" />}
                                         </>
                                     )}
                                 </li>
