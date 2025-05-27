@@ -284,8 +284,7 @@ export default function RuleActionsSection({
                         <Input
                           id={`dst-split-max-campaigns-${index}`}
                           type="number"
-                          min="1"
-                          value={getParamValue(action, 'dst_split_sort', 'cpi').limit || null}
+                          value={getParamValue(action, 'dst_split_sort', 'cpi').limit || ''}
                           onChange={(e) => updateAction(index, 'param', e.target.value ? parseInt(e.target.value) : null, 'dst_split_sort.limit')}
                           placeholder="e.g., 5"
                           className="mt-1"

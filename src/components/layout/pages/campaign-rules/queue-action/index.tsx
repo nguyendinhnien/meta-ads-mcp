@@ -1,38 +1,19 @@
 "use client";
-import { useEffect, useState, useRef, useCallback } from "react";
+import DatePickerWithRange from "@/components/custom/date-picker-with-range";
+import { GameSelector } from "@/components/custom/game-selector";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import {
     Dialog,
+    DialogClose,
     DialogContent,
-    DialogHeader,
-    DialogTitle,
     DialogDescription,
     DialogFooter,
-    DialogClose,
+    DialogHeader,
+    DialogTitle,
 } from "@/components/ui/dialog";
-import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from "@/components/ui/select";
-import DatePickerWithRange from "@/components/custom/date-picker-with-range";
-import { useApiRule } from "@/lib/hooks/use-api-rule";
-import type { PaginatedResponse, TargetHasActionPendingData, TargetPending, RuleHasActionPendingData, PendingActionDetail } from "@/lib/types-rule";
-import type { DateRange } from "react-day-picker";
-import { addDays } from "date-fns";
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from "@/components/ui/table";
 import {
     Pagination,
     PaginationContent,
@@ -41,13 +22,64 @@ import {
     PaginationNext,
     PaginationPrevious,
 } from "@/components/ui/pagination";
-import Link from "next/link";
-import { useSearchParams } from "next/navigation";
-import { toast } from "sonner";
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from "@/components/ui/select";
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from "@/components/ui/table";
 import { CreateRuleConst } from "@/constants/rules-constants";
+import { useApiRule } from "@/lib/hooks/use-api-rule";
+import type { PaginatedResponse, PendingActionDetail, RuleHasActionPendingData, TargetHasActionPendingData, TargetPending } from "@/lib/types-rule";
 import { useKeys } from "@/providers/keys-provider";
-import { GameSelector } from "@/components/custom/game-selector";
+import { addDays } from "date-fns";
+import { useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { DateRange } from "react-day-picker";
+import { toast } from "sonner";
 import { CountrySelector } from "../../campaigns/country-selector";
+
+interface ConfirmationDialogProps {
+    open: boolean;
+    onClose: () => void;
+    onConfirm: () => void;
+    totalIncrease: number;
+    totalDecrease: number;
+}
+
+const ConfirmationDialog: React.FC<ConfirmationDialogProps> = ({ open, onClose, onConfirm, totalIncrease, totalDecrease }) => {
+    return (
+        <Dialog open={open} onOpenChange={onClose}>
+            <DialogContent className="sm:max-w-[425px]">
+                <DialogHeader>
+                    <DialogTitle>Confirm Budget Change</DialogTitle>
+                </DialogHeader>
+                Are you sure you want to proceed with this action?
+                <div className="mt-4">
+                    <div className="text-red-500">
+                        Total Increase: {totalIncrease}
+                    </div>
+                    <div className="text-red-500">
+                        Total Decrease: {totalDecrease}
+                    </div>
+                </div>
+                <DialogFooter>
+                    <Button type="submit" className="bg-emerald-300 hover:bg-emerald-400" variant="outline" size="sm" onClick={onConfirm}>Confirm</Button>
+                    <Button type="button" className="bg-red-300 hover:bg-red-400" variant="outline" size="sm" onClick={onClose}>Cancel</Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+    );
+};
 
 export default function QueueActions() {
     const { keys } = useKeys();
@@ -311,6 +343,35 @@ export default function QueueActions() {
         return parts.length > 0 ? parts.join(' ') : '0m';
     };
 
+    const [confirmationOpen, setConfirmationOpen] = useState(false);
+    const [pendingActionsForConfirmation, setPendingActionsForConfirmation] = useState<PendingActionDetail[]>([]);
+    const [totalIncrease, setTotalIncrease] = useState(0);
+    const [totalDecrease, setTotalDecrease] = useState(0);
+    const handleOpenConfirmation = (pendingActions: PendingActionDetail[],
+        relativeActions: PendingActionDetail[]) => {
+        // Calculate total increase and decrease
+        const increase = relativeActions
+            .filter(ra => ra.value_change && ra.value_change > 0)
+            .reduce((sum, ra) => sum + (ra.value_change || 0), 0);
+
+        const decrease = relativeActions
+            .filter(ra => ra.value_change && ra.value_change < 0)
+            .reduce((sum, ra) => sum + (ra.value_change || 0), 0);
+        setTotalIncrease(increase);
+        setTotalDecrease(decrease);
+        setPendingActionsForConfirmation(pendingActions);
+        setConfirmationOpen(true);
+    };
+
+    const handleCloseConfirmation = () => {
+        setConfirmationOpen(false);
+    };
+
+    const handleConfirmAction = async () => {
+        handlePendingAction(pendingActionsForConfirmation, true);
+        handleCloseConfirmation();
+    };
+
     if (isLoading) {
         return <div className="flex justify-center items-center h-64">Loading...</div>;
     }
@@ -537,16 +598,16 @@ export default function QueueActions() {
                                                                         <Table>
                                                                             <TableHeader>
                                                                                 <TableRow>
-                                                                                    <TableHead>Target Name</TableHead>
                                                                                     <TableHead>Target Type</TableHead>
+                                                                                    <TableHead>Target Name</TableHead>
                                                                                     <TableHead>Value Change</TableHead>
                                                                                 </TableRow>
                                                                             </TableHeader>
                                                                             <TableBody>
                                                                                 {rule.relative_actions.map((relativeAction, relativeIndex) => (
                                                                                     <TableRow key={relativeIndex}>
-                                                                                        <TableCell>{relativeAction.target_name}</TableCell>
                                                                                         <TableCell>{relativeAction.target_type}</TableCell>
+                                                                                        <TableCell>{relativeAction.target_name}</TableCell>
                                                                                         <TableCell>{relativeAction.value_change}</TableCell>
                                                                                     </TableRow>
                                                                                 ))}
@@ -596,7 +657,12 @@ export default function QueueActions() {
                                                             variant="outline"
                                                             size="sm"
                                                             onClick={() => {
-                                                                handlePendingAction(rule.pending_actions, true)
+                                                                const needShowConfirmation = rule.relative_actions && rule.relative_actions.length > 0;
+                                                                if (needShowConfirmation) {
+                                                                    handleOpenConfirmation(rule.pending_actions, rule.relative_actions);
+                                                                } else {
+                                                                    handlePendingAction(rule.pending_actions, true);
+                                                                }
                                                             }}
                                                         >
                                                             Approve
@@ -628,6 +694,14 @@ export default function QueueActions() {
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
+
+            <ConfirmationDialog
+                open={confirmationOpen}
+                onClose={handleCloseConfirmation}
+                onConfirm={handleConfirmAction}
+                totalIncrease={totalIncrease}
+                totalDecrease={totalDecrease}
+            />
 
             {/* Add pagination controls */}
             {data.metadata.pages > 1 && (

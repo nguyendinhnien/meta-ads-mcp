@@ -190,6 +190,13 @@ export default function ManageRules() {
   };
 
   const formatCondition = (rule: Rule): string => {
+    if (rule.format === 'switch_budget') {
+      const srcConditions = rule.conditions.filter(c => c.group === 'src')
+        .map(c => `${c.metric} ${c.operator} ${c.value}`)
+      const destConditions = rule.conditions.filter(c => c.group === 'dst')
+        .map(c => `${c.metric} ${c.operator} ${c.value}`)
+      return `Src: ${srcConditions.join(" AND ")}\nDst: ${destConditions.join(" AND ")}`;
+    }
     return rule.conditions.map(condition =>
       `${condition.metric} ${condition.operator} ${condition.value}`
     ).join(" AND ");
@@ -218,9 +225,8 @@ export default function ManageRules() {
           if (params?.method === 'shift') {
             valueText = 'Shift';
           } else if (typeof value === 'number') {
-            const sign = '+';
             const unit = params?.method === 'percentage' ? '%' : '';
-            valueText = `${sign}${value}${unit}`;
+            valueText = `${value}${unit}`;
           } else {
             valueText = '[Invalid Value]';
           }
@@ -335,7 +341,7 @@ export default function ManageRules() {
                     />
                   </TableCell>
                   <TableCell>{rule.target}</TableCell>
-                  <TableCell>{formatCondition(rule)}</TableCell>
+                  <TableCell className="whitespace-pre-line">{formatCondition(rule)}</TableCell>
                   <TableCell>{formatAction(rule)}</TableCell>
                   <TableCell>{formatFrequency(rule.frequency)}</TableCell>
                   <TableCell className="w-[150px] whitespace-nowrap">

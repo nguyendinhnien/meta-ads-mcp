@@ -209,7 +209,6 @@ export default function CreateEditRuleModal({
         dst_split_mode: "equal",
         dst_split_sort: {
           metric: "cpi",
-          limit: null,
           window_days: 7,
           aggregation: "avg",
           order: "desc",
@@ -296,6 +295,7 @@ export default function CreateEditRuleModal({
       value: any,
       paramKey?: string
     ) => {
+      console.log("Updating action", index, field, value, paramKey);
       if (field === "value") return;
       setFormData((prev) => {
         const actions = [...prev.actions];
@@ -353,8 +353,13 @@ export default function CreateEditRuleModal({
               }
               current = current[parts[i]];
             }
-
+            current[parts[parts.length - 1]] = parsedParamValue;
+          } else {
             (currentAction.params as Record<string, any>)[paramKey] = parsedParamValue;
+
+            if (paramKey === "method" && value === "shift") {
+              (currentAction.params as Record<string, any>)["value"] = 100;
+            }
           }
         } else if (field === "params") {
           currentAction.params = value;
@@ -449,7 +454,6 @@ export default function CreateEditRuleModal({
   const handleSubmit = async () => {
     const { valid, errors: validationCheckErrors } = validateForm();
     if (!valid) {
-      console.error("Validation errors:", validationCheckErrors);
       setValidationErrors(validationCheckErrors);
       return;
     }
