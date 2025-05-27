@@ -259,6 +259,7 @@ export interface RulePending {
   rule_name: string;
   actions: ActionPending[];
   pending_actions: PendingActionDetail[];
+  relative_actions: PendingActionDetail[];
   //pending_action_ids: string[];
 }
 
@@ -266,6 +267,10 @@ export interface PendingActionDetail {
   action_request_id: string;
   action_type: string;
   remaining_time: number | null;
+  target_id: string | null;
+  target_name: string | null;
+  target_type: string | null;
+  value_change: number | null;
 }
 
 export interface ActionPending {

@@ -501,6 +501,7 @@ export default function QueueActions() {
                                             <TableRow>
                                                 <TableHead>Rule Name</TableHead>
                                                 <TableHead>Actions</TableHead>
+                                                <TableHead>Details</TableHead>
                                                 <TableHead className="text-right">Frequency</TableHead>
                                                 <TableHead></TableHead>
                                             </TableRow>
@@ -523,6 +524,64 @@ export default function QueueActions() {
                                                                     <span className="font-medium">
                                                                         {''}{action.params.method === "percentage" ? `%` : ``}
                                                                     </span>
+                                                                )}
+                                                            </div>
+                                                        ))}
+                                                    </TableCell>
+                                                    <TableCell>
+                                                        {rule.actions.map((action, actionIndex) => (
+                                                            <div key={actionIndex} className="mb-1">
+                                                                {/* Display relative actions if the action type is rebalance_budget */}
+                                                                {action.type === 'rebalance_budget' && rule.relative_actions && (
+                                                                    <div className="w-full">
+                                                                        <Table>
+                                                                            <TableHeader>
+                                                                                <TableRow>
+                                                                                    <TableHead>Target Name</TableHead>
+                                                                                    <TableHead>Target Type</TableHead>
+                                                                                    <TableHead>Value Change</TableHead>
+                                                                                </TableRow>
+                                                                            </TableHeader>
+                                                                            <TableBody>
+                                                                                {rule.relative_actions.map((relativeAction, relativeIndex) => (
+                                                                                    <TableRow key={relativeIndex}>
+                                                                                        <TableCell>{relativeAction.target_name}</TableCell>
+                                                                                        <TableCell>{relativeAction.target_type}</TableCell>
+                                                                                        <TableCell>{relativeAction.value_change}</TableCell>
+                                                                                    </TableRow>
+                                                                                ))}
+                                                                                <TableRow>
+                                                                                    <TableCell colSpan={2} className="font-medium text-right">
+                                                                                        Total Increase:
+                                                                                    </TableCell>
+                                                                                    <TableCell className="font-medium">
+                                                                                        {rule.relative_actions
+                                                                                            .filter(ra => ra.value_change && ra.value_change > 0)
+                                                                                            .reduce((sum, ra) => sum + (ra.value_change || 0), 0)}
+                                                                                    </TableCell>
+                                                                                </TableRow>
+                                                                                <TableRow>
+                                                                                    <TableCell colSpan={2} className="font-medium text-right">
+                                                                                        Total Decrease:
+                                                                                    </TableCell>
+                                                                                    <TableCell className="font-medium">
+                                                                                        {rule.relative_actions
+                                                                                            .filter(ra => ra.value_change && ra.value_change < 0)
+                                                                                            .reduce((sum, ra) => sum + (ra.value_change || 0), 0)}
+                                                                                    </TableCell>
+                                                                                </TableRow>
+                                                                                {Math.abs(rule.relative_actions.filter(ra => ra.value_change != null).reduce((sum, ra) => sum + (ra.value_change || 0), 0)) > 0.001 && (
+                                                                                    <TableRow>
+                                                                                        <TableCell colSpan={3} className="text-red-500 text-center">
+                                                                                            <div>
+                                                                                                Alert: Applying this action will change the total budget: {rule.relative_actions.filter(ra => ra.value_change != null).reduce((sum, ra) => sum + (ra.value_change || 0), 0)}
+                                                                                            </div>
+                                                                                        </TableCell>
+                                                                                    </TableRow>
+                                                                                )}
+                                                                            </TableBody>
+                                                                        </Table>
+                                                                    </div>
                                                                 )}
                                                             </div>
                                                         ))}
