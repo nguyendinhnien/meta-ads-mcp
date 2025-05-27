@@ -114,8 +114,10 @@ export const Header = () => {
 
   const handleSyncCampaign = async () => {
     await doSyncCampaign({ workspaceCode, adAccountId });
-    // Reload page
-    location.reload();
+    // Reload page after 2 seconds
+    setTimeout(() => {
+      location.reload();
+    }, 2000);
   };
 
   const handleClearFilter = () => {
