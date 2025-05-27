@@ -1,12 +1,5 @@
 "use client";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import {
   Form,
   FormControl,
   FormField,
@@ -97,6 +90,28 @@ export const CreateUpdateWorkspace = ({
       : []
   );
 
+  // use useeffect to reset form when workspaceSelect changes
+  // and set default values for pagesSelected, appsSelected, gamesSelected, countriesSelected
+  useEffect(() => {
+    if (workspaceSelect) {
+      setPagesSelected(workspaceSelect.managePages || []);
+      setAppsSelected(workspaceSelect.manageApps || []);
+      setGamesSelected(workspaceSelect.manageGames || []);
+      setCountriesSelected(workspaceSelect.manageCountries || []);
+      setAdAccountsSelected(
+        Array.isArray(workspaceSelect.manageAdAccounts)
+          ? workspaceSelect.manageAdAccounts.map((acc: { id: string }) => acc.id)
+          : []
+      );
+    } else {
+      setPagesSelected([]);
+      setAppsSelected([]);
+      setGamesSelected([]);
+      setCountriesSelected([]);
+      setAdAccountsSelected([]);
+    }
+  }, [workspaceSelect]);
+
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -151,10 +166,11 @@ export const CreateUpdateWorkspace = ({
         }
       } else {
         toast.success("Updated workspace successfully");
+
         setOpenCreateWorkspace(false);
-        triggerRefresh();
-        setPagesSelected([]);
-        setAppsSelected([]);
+
+        resetForm();
+
       }
     } else {
       // Update workspace name
@@ -170,22 +186,34 @@ export const CreateUpdateWorkspace = ({
       } else {
         toast.success("Created workspace successfully");
         setOpenCreateWorkspace(false);
-        triggerRefresh();
-        setPagesSelected([]);
-        setAppsSelected([]);
+
+        resetForm();
 
       }
     }
   }
+
+  const resetForm = () => {
+    triggerRefresh();
+    form.reset();
+    if (setWorkspaceSelect) {
+      setTimeout(() => setWorkspaceSelect(undefined), 1000);
+    }
+    setPagesSelected([]);
+    setAppsSelected([]);
+    setCountriesSelected([]);
+    setAdAccountsSelected([]);
+    setGamesSelected([]);
+  }
+
 
   const handleClose = (v: boolean) => {
     setOpenCreateWorkspace(v);
     if (v === false) {
       form.reset();
       if (setWorkspaceSelect) {
-        setWorkspaceSelect(undefined);
-        setPagesSelected([]);
-        setAppsSelected([]);
+        resetForm();
+
       }
     }
   };
@@ -452,148 +480,150 @@ export const CreateUpdateWorkspace = ({
 
 
   return (
-    <Dialog open={openCreateWorkspace} onOpenChange={(v) => handleClose(v)}>
-      <DialogContent
-        className="max-w-[425px] sm:max-w-[625px]"
+    <Sheet open={openCreateWorkspace} onOpenChange={(v) => handleClose(v)}>
+      <SheetContent
+        className="w-full sm:max-w-[625px] flex flex-col"
         onInteractOutside={() => {
           // e.preventDefault();
         }}
       >
-        <DialogHeader>
-          <DialogTitle>{`${workspaceSelect ? "Update" : "Create"} `}Workspace</DialogTitle>
-          <DialogDescription>
-            {/* Make changes to your campaign here. Click save when you're done. */}
-          </DialogDescription>
-        </DialogHeader>
-        <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-            <div className="grid gap-4 py-4">
-              <FormField
-                control={form.control}
-                name="name"
-                render={({ field }) => (
-                  <FormItem className="grid grid-cols-4 items-center">
-                    <FormLabel className="text-right">Name *</FormLabel>
-                    <FormControl>
-                      <Input {...field} className="col-span-3" />
-                    </FormControl>
-                    <FormMessage className="col-span-2 col-start-2" />
-                  </FormItem>
-                )}
-              />
-
-              <div className="grid grid-cols-4 items-center gap-4">
-                <Label
-                  className="text-right"
-                >
-                  Manage Countries
-                </Label>
-
-                <Button variant="outline" type="button" onClick={() => setOpenCountriesSelect(true)} className="col-span-3 w-full text-left">
-                  <div className="flex w-full items-center gap-2 truncate">
-                    <SearchIcon className="h-4 w-4 text-gray-500" />
-                    {countriesSelected.length > 0
-                      ? `${countriesSelected.length} selected`
-                      : "Select countries..."}
-                  </div>
-                  <ChevronsUpDownIcon className="opacity-50" />
-                </Button>
-
-                <CommandDialog open={openCountriesSelect} onOpenChange={setOpenCountriesSelect}>
-                  <CommandInput placeholder="Filter countries..." autoFocus={true} />
-                  <CommandList>
-                    <CommandEmpty>No countries found.</CommandEmpty>
-                    <CommandGroup>
-                      {sortCountries.map((country) => (
-                        <CommandItem
-                          key={`countries-${country.code}`}
-                          value={`${country.name}-${country.code}`}
-                          onSelect={handleCountriesSelect}
-                          className="flex items-center justify-between"
-                        >
-                          <div className="flex items-center gap-2">
-                            <span>{country.name}</span>
-                          </div>
-                          {countriesSelected.some(
-                            (selected) => selected === country.code
-                          ) && (
-                              <CheckIcon className="h-4 w-4 text-primary" />
-                            )}
-                        </CommandItem>
-                      ))}
-                    </CommandGroup>
-                  </CommandList>
-                </CommandDialog>
-
-                <div className={cn("w-full col-span-4 flex max-h-[90px] min-h-[30px] flex-wrap gap-2 overflow-y-auto", countriesSelected.length == 0 && "hidden")}>
-                  {countriesSelected.length > 0 && (
-                    <>
-                      {countriesSelected.map((countryCode, indx) => {
-                        const country = countries.find((c) => c.code === countryCode);
-                        if (!country) return null;
-                        return (
-                          <Badge key={`${country.code}-${indx}`} variant="secondary">
-                            {country.name}
-                            <button
-                              className="ring-offset-background focus:ring-ring ml-1 rounded-full outline-none focus:ring-2 focus:ring-offset-2"
-                              onClick={() => handleRemoveCountry(indx)}
-                              type="button"
-                            >
-                              <XIcon className="h-3 w-3" />
-                            </button>
-                          </Badge>
-                        );
-                      })}
-                    </>
+        <SheetHeader>
+          <SheetTitle>{`${workspaceSelect ? "Update" : "Create"} `}Workspace</SheetTitle>
+          <SheetDescription>
+            {workspaceSelect ? "Update your workspace settings" : "Create a new workspace to manage your campaigns"}
+          </SheetDescription>
+        </SheetHeader>
+        <div className="flex-1 overflow-y-auto px-4">
+          <Form {...form}>
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+              <div className="grid gap-4 py-4">
+                <FormField
+                  control={form.control}
+                  name="name"
+                  render={({ field }) => (
+                    <FormItem className="grid grid-cols-4 items-center">
+                      <FormLabel className="text-right">Name *</FormLabel>
+                      <FormControl>
+                        <Input {...field} className="col-span-3" />
+                      </FormControl>
+                      <FormMessage className="col-span-2 col-start-2" />
+                    </FormItem>
                   )}
-                </div>
-              </div>
+                />
 
-              <div className="grid grid-cols-4 items-center gap-4">
-                <Label
-                  className="text-right"
-                >
-                  Manage Pages
-                </Label>
+                <div className="grid grid-cols-4 items-center gap-4">
+                  <Label
+                    className="text-right"
+                  >
+                    Manage Countries
+                  </Label>
 
-                <Button variant="outline" type="button" onClick={() => setOpenPagesSelect(true)} className="col-span-3 w-full text-left">
-                  <div className="flex w-full items-center gap-2 truncate">
-                    <SearchIcon className="h-4 w-4 text-gray-500" />
-                    {pagesSelected.length > 0
-                      ? `${pagesSelected.length} selected`
-                      : "Select pages..."}
+                  <Button variant="outline" type="button" onClick={() => setOpenCountriesSelect(true)} className="col-span-3 w-full text-left">
+                    <div className="flex w-full items-center gap-2 truncate">
+                      <SearchIcon className="h-4 w-4 text-gray-500" />
+                      {countriesSelected.length > 0
+                        ? `${countriesSelected.length} selected`
+                        : "Select countries..."}
+                    </div>
+                    <ChevronsUpDownIcon className="opacity-50" />
+                  </Button>
+
+                  <CommandDialog open={openCountriesSelect} onOpenChange={setOpenCountriesSelect}>
+                    <CommandInput placeholder="Filter countries..." autoFocus={true} />
+                    <CommandList>
+                      <CommandEmpty>No countries found.</CommandEmpty>
+                      <CommandGroup>
+                        {sortCountries.map((country) => (
+                          <CommandItem
+                            key={`countries-${country.code}`}
+                            value={`${country.name}-${country.code}`}
+                            onSelect={handleCountriesSelect}
+                            className="flex items-center justify-between"
+                          >
+                            <div className="flex items-center gap-2">
+                              <span>{country.name}</span>
+                            </div>
+                            {countriesSelected.some(
+                              (selected) => selected === country.code
+                            ) && (
+                                <CheckIcon className="h-4 w-4 text-primary" />
+                              )}
+                          </CommandItem>
+                        ))}
+                      </CommandGroup>
+                    </CommandList>
+                  </CommandDialog>
+                  <div></div>
+
+                  <div className={cn("w-full col-span-3 flex max-h-[90px] min-h-[30px] flex-wrap gap-2 overflow-y-auto", countriesSelected.length == 0 && "hidden")}>
+                    {countriesSelected.length > 0 && (
+                      <>
+                        {countriesSelected.map((countryCode, indx) => {
+                          const country = countries.find((c) => c.code === countryCode);
+                          if (!country) return null;
+                          return (
+                            <Badge key={`${country.code}-${indx}`} variant="secondary">
+                              {country.name}
+                              <button
+                                className="ring-offset-background focus:ring-ring ml-1 rounded-full outline-none focus:ring-2 focus:ring-offset-2"
+                                onClick={() => handleRemoveCountry(indx)}
+                                type="button"
+                              >
+                                <XIcon className="h-3 w-3" />
+                              </button>
+                            </Badge>
+                          );
+                        })}
+                      </>
+                    )}
                   </div>
-                  <ChevronsUpDownIcon className="opacity-50" />
-                </Button>
+                </div>
 
-                <CommandDialog open={openPagesSelect} onOpenChange={setOpenPagesSelect}>
-                  <CommandInput placeholder="Filter pages..." autoFocus={true} />
-                  <CommandList>
-                    <CommandEmpty>No pages found.</CommandEmpty>
-                    <CommandGroup>
-                      {sortPages.map((page) => (
-                        <CommandItem
-                          key={`pages-${page.pageId}`}
-                          value={`${page.name}-${page.pageId}`}
-                          onSelect={handlePagesSelect}
-                          className="flex items-center justify-between"
-                        >
-                          <div className="flex items-center gap-2">
-                            <span>{page.name} #{page.pageId}</span>
-                          </div>
-                          {pagesSelected.some(
-                            (selected) => selected === page.pageId
-                          ) && (
-                              <CheckIcon className="h-4 w-4 text-primary" />
-                            )}
-                        </CommandItem>
-                      ))}
-                    </CommandGroup>
-                  </CommandList>
-                </CommandDialog>
+                <div className="grid grid-cols-4 items-center gap-4">
+                  <Label
+                    className="text-right"
+                  >
+                    Manage Pages
+                  </Label>
+
+                  <Button variant="outline" type="button" onClick={() => setOpenPagesSelect(true)} className="col-span-3 w-full text-left">
+                    <div className="flex w-full items-center gap-2 truncate">
+                      <SearchIcon className="h-4 w-4 text-gray-500" />
+                      {pagesSelected.length > 0
+                        ? `${pagesSelected.length} selected`
+                        : "Select pages..."}
+                    </div>
+                    <ChevronsUpDownIcon className="opacity-50" />
+                  </Button>
+
+                  <CommandDialog open={openPagesSelect} onOpenChange={setOpenPagesSelect}>
+                    <CommandInput placeholder="Filter pages..." autoFocus={true} />
+                    <CommandList>
+                      <CommandEmpty>No pages found.</CommandEmpty>
+                      <CommandGroup>
+                        {sortPages.map((page) => (
+                          <CommandItem
+                            key={`pages-${page.pageId}`}
+                            value={`${page.name}-${page.pageId}`}
+                            onSelect={handlePagesSelect}
+                            className="flex items-center justify-between"
+                          >
+                            <div className="flex items-center gap-2">
+                              <span>{page.name} #{page.pageId}</span>
+                            </div>
+                            {pagesSelected.some(
+                              (selected) => selected === page.pageId
+                            ) && (
+                                <CheckIcon className="h-4 w-4 text-primary" />
+                              )}
+                          </CommandItem>
+                        ))}
+                      </CommandGroup>
+                    </CommandList>
+                  </CommandDialog>
 
 
-                {/* <Popover open={openPagesSelect} onOpenChange={setOpenPagesSelect}>
+                  {/* <Popover open={openPagesSelect} onOpenChange={setOpenPagesSelect}>
                   <PopoverTrigger asChild>
                     <Button variant="outline" role="combobox" className="col-span-3 w-full text-left">
                       <div className="flex w-full items-center gap-2 truncate">
@@ -635,38 +665,39 @@ export const CreateUpdateWorkspace = ({
                     </Command>
                   </PopoverContent>
                 </Popover> */}
-                <div className={cn("w-full col-span-4 flex max-h-[90px] min-h-[30px] flex-wrap gap-2 overflow-y-auto", pagesSelected.length == 0 && "hidden")}>
-                  {pagesSelected.length > 0 && (
-                    <>
-                      {pagesSelected.map((pageId, indx) => {
-                        const page = pages.find((p) => p.pageId === pageId);
-                        if (!page) return null;
-                        return (
-                          <Badge key={`${page.pageId}-${indx}`} variant="secondary">
-                            {page.name}
-                            <button
-                              className="ring-offset-background focus:ring-ring ml-1 rounded-full outline-none focus:ring-2 focus:ring-offset-2"
-                              onClick={() => handleRemovePage(indx)}
-                              type="button"
-                            >
-                              <XIcon className="h-3 w-3" />
-                            </button>
-                          </Badge>
-                        );
-                      })}
-                    </>
-                  )}
+                  <div></div>
+                  <div className={cn("w-full col-span-3 flex max-h-[90px] min-h-[30px] flex-wrap gap-2 overflow-y-auto", pagesSelected.length == 0 && "hidden")}>
+                    {pagesSelected.length > 0 && (
+                      <>
+                        {pagesSelected.map((pageId, indx) => {
+                          const page = pages.find((p) => p.pageId === pageId);
+                          if (!page) return null;
+                          return (
+                            <Badge key={`${page.pageId}-${indx}`} variant="secondary">
+                              {page.name}
+                              <button
+                                className="ring-offset-background focus:ring-ring ml-1 rounded-full outline-none focus:ring-2 focus:ring-offset-2"
+                                onClick={() => handleRemovePage(indx)}
+                                type="button"
+                              >
+                                <XIcon className="h-3 w-3" />
+                              </button>
+                            </Badge>
+                          );
+                        })}
+                      </>
+                    )}
+                  </div>
                 </div>
-              </div>
 
-              <div className="grid grid-cols-4 items-center gap-4">
-                <Label
-                  className="text-right"
-                >
-                  Manage Apps
-                </Label>
+                <div className="grid grid-cols-4 items-center gap-4">
+                  <Label
+                    className="text-right"
+                  >
+                    Manage Apps
+                  </Label>
 
-                {/* <Popover open={openAppsSelect} onOpenChange={setOpenAppsSelect}>
+                  {/* <Popover open={openAppsSelect} onOpenChange={setOpenAppsSelect}>
                   <PopoverTrigger asChild>
                     <Button variant="outline" role="combobox" className="col-span-3 w-full text-left">
                       <div className="flex w-full items-center gap-2 truncate">
@@ -716,81 +747,81 @@ export const CreateUpdateWorkspace = ({
                   </PopoverContent>
                 </Popover> */}
 
-                <Button variant="outline" type="button" onClick={() => setOpenAppsSelect(true)} className="col-span-3 w-full text-left">
-                  <div className="flex w-full items-center gap-2 truncate">
-                    <SearchIcon className="h-4 w-4 text-gray-500" />
-                    {appsSelected.length > 0
-                      ? `${appsSelected.length} selected`
-                      : "Select apps..."}
+                  <Button variant="outline" type="button" onClick={() => setOpenAppsSelect(true)} className="col-span-3 w-full text-left">
+                    <div className="flex w-full items-center gap-2 truncate">
+                      <SearchIcon className="h-4 w-4 text-gray-500" />
+                      {appsSelected.length > 0
+                        ? `${appsSelected.length} selected`
+                        : "Select apps..."}
+                    </div>
+                    <ChevronsUpDownIcon className="opacity-50" />
+                  </Button>
+
+                  <CommandDialog open={openAppsSelect} onOpenChange={setOpenAppsSelect}>
+                    <CommandInput placeholder="Filter apps..." autoFocus={true} />
+                    <CommandList>
+                      <CommandEmpty>No apps found.</CommandEmpty>
+                      <CommandGroup>
+                        {sortApps.map((app) => (
+                          <CommandItem
+                            key={`apps-${app.applicationId}`}
+                            value={`${app.name}-${app.applicationId}`}
+                            onSelect={handleAppsSelect}
+                            className="flex items-center justify-between"
+                          >
+                            <div className="flex items-center gap-2">
+                              <span>{app.name} #{app.applicationId}</span>
+                            </div>
+                            {appsSelected.some(
+                              (selected) => selected === app.applicationId
+                            ) && (
+                                <CheckIcon className="h-4 w-4 text-primary" />
+                              )}
+                          </CommandItem>
+                        ))}
+                      </CommandGroup>
+                    </CommandList>
+                  </CommandDialog>
+
+
+                  <div></div>
+                  <div className={cn("w-full col-span-3 flex max-h-[90px] min-h-[30px] flex-wrap gap-2 overflow-y-auto", appsSelected.length == 0 && "hidden")}>
+                    {appsSelected.length > 0 && (
+                      <>
+                        {appsSelected.map((appId, indx) => {
+                          const app = apps.find((a) => a.applicationId === appId);
+                          if (!app) return null;
+                          return (
+                            <Badge key={`${app.applicationId}-${indx}`} variant="secondary" className="flex items-center gap-1">
+                              {app.platform === "iOS" ? (
+                                <AppleIcon size={14} />
+                              ) : app.platform === "Android" ? (
+                                <GoogleIcon size={14} />
+                              ) : null}
+                              {app.name}
+                              <button
+                                className="ring-offset-background focus:ring-ring ml-1 rounded-full outline-none focus:ring-2 focus:ring-offset-2"
+                                onClick={() => handleRemoveApp(indx)}
+                                type="button"
+                              >
+                                <XIcon className="h-3 w-3" />
+                              </button>
+                            </Badge>
+                          );
+                        })}
+                      </>
+                    )}
                   </div>
-                  <ChevronsUpDownIcon className="opacity-50" />
-                </Button>
-
-                <CommandDialog open={openAppsSelect} onOpenChange={setOpenAppsSelect}>
-                  <CommandInput placeholder="Filter apps..." autoFocus={true} />
-                  <CommandList>
-                    <CommandEmpty>No apps found.</CommandEmpty>
-                    <CommandGroup>
-                      {sortApps.map((app) => (
-                        <CommandItem
-                          key={`apps-${app.applicationId}`}
-                          value={`${app.name}-${app.applicationId}`}
-                          onSelect={handleAppsSelect}
-                          className="flex items-center justify-between"
-                        >
-                          <div className="flex items-center gap-2">
-                            <span>{app.name} #{app.applicationId}</span>
-                          </div>
-                          {appsSelected.some(
-                            (selected) => selected === app.applicationId
-                          ) && (
-                              <CheckIcon className="h-4 w-4 text-primary" />
-                            )}
-                        </CommandItem>
-                      ))}
-                    </CommandGroup>
-                  </CommandList>
-                </CommandDialog>
-
-
-
-                <div className={cn("w-full col-span-4 flex max-h-[90px] min-h-[30px] flex-wrap gap-2 overflow-y-auto", appsSelected.length == 0 && "hidden")}>
-                  {appsSelected.length > 0 && (
-                    <>
-                      {appsSelected.map((appId, indx) => {
-                        const app = apps.find((a) => a.applicationId === appId);
-                        if (!app) return null;
-                        return (
-                          <Badge key={`${app.applicationId}-${indx}`} variant="secondary" className="flex items-center gap-1">
-                            {app.platform === "iOS" ? (
-                              <AppleIcon size={14} />
-                            ) : app.platform === "Android" ? (
-                              <GoogleIcon size={14} />
-                            ) : null}
-                            {app.name}
-                            <button
-                              className="ring-offset-background focus:ring-ring ml-1 rounded-full outline-none focus:ring-2 focus:ring-offset-2"
-                              onClick={() => handleRemoveApp(indx)}
-                              type="button"
-                            >
-                              <XIcon className="h-3 w-3" />
-                            </button>
-                          </Badge>
-                        );
-                      })}
-                    </>
-                  )}
                 </div>
-              </div>
 
-              <div className="grid grid-cols-4 items-center gap-4">
-                <Label
-                  className="text-right"
-                >
-                  Manage Games
-                </Label>
+                <div className="grid grid-cols-4 items-center gap-4">
+                  <Label
+                    className="text-right"
+                  >
+                    Manage Games
+                  </Label>
 
-                {/* <Popover open={openGamesSelect} onOpenChange={setOpenGamesSelect}>
+                  {/* <Popover open={openGamesSelect} onOpenChange={setOpenGamesSelect}>
                   <PopoverTrigger asChild>
                     <Button variant="outline" role="combobox" className="col-span-3 w-full text-left">
                       <div className="flex w-full items-center gap-2 truncate">
@@ -835,73 +866,74 @@ export const CreateUpdateWorkspace = ({
                   </PopoverContent>
                 </Popover> */}
 
-                <Button variant="outline" type="button" onClick={() => setOpenGamesSelect(true)} className="col-span-3 w-full text-left">
-                  <div className="flex w-full items-center gap-2 truncate">
-                    <SearchIcon className="h-4 w-4 text-gray-500" />
-                    {gamesSelected.length > 0
-                      ? `${gamesSelected.length} selected`
-                      : "Select games..."}
+                  <Button variant="outline" type="button" onClick={() => setOpenGamesSelect(true)} className="col-span-3 w-full text-left">
+                    <div className="flex w-full items-center gap-2 truncate">
+                      <SearchIcon className="h-4 w-4 text-gray-500" />
+                      {gamesSelected.length > 0
+                        ? `${gamesSelected.length} selected`
+                        : "Select games..."}
+                    </div>
+                    <ChevronsUpDownIcon className="opacity-50" />
+                  </Button>
+
+                  <CommandDialog open={openGamesSelect} onOpenChange={setOpenGamesSelect}>
+                    <CommandInput placeholder="Filter games..." autoFocus={true} />
+                    <CommandList>
+                      <CommandEmpty>No games found.</CommandEmpty>
+                      <CommandGroup>
+                        {sortGames.map((game) => (
+                          <CommandItem
+                            key={`games-${game.appNameID}`}
+                            value={`${game.appName}-${game.appNameID}`}
+                            onSelect={handleGamesSelect}
+                            className="flex items-center justify-between"
+                          >
+                            <div className="flex items-center gap-2">
+                              <span>{game.appName} #{game.appNameID}</span>
+                            </div>
+                            {gamesSelected.some(
+                              (selected) => selected === game.appNameID
+                            ) && (
+                                <CheckIcon className="h-4 w-4 text-primary" />
+                              )}
+                          </CommandItem>
+                        ))}
+                      </CommandGroup>
+                    </CommandList>
+                  </CommandDialog>
+                  <div></div>
+                  <div className={cn("w-full col-span-3 flex max-h-[90px] min-h-[30px] flex-wrap gap-2 overflow-y-auto", gamesSelected.length == 0 && "hidden")}>
+                    {gamesSelected.length > 0 && (
+                      <>
+                        {gamesSelected.map((gameId, indx) => {
+                          const game = games.find((g) => g.appNameID === gameId);
+                          if (!game) return null;
+                          return (
+                            <Badge key={`${game.appNameID}-${indx}`} variant="secondary" className="flex items-center gap-1">
+                              {game.appName} #{game.appNameID}
+                              <button
+                                className="ring-offset-background focus:ring-ring ml-1 rounded-full outline-none focus:ring-2 focus:ring-offset-2"
+                                onClick={() => handleRemoveGame(indx)}
+                                type="button"
+                              >
+                                <XIcon className="h-3 w-3" />
+                              </button>
+                            </Badge>
+                          );
+                        })}
+                      </>
+                    )}
                   </div>
-                  <ChevronsUpDownIcon className="opacity-50" />
-                </Button>
-
-                <CommandDialog open={openGamesSelect} onOpenChange={setOpenGamesSelect}>
-                  <CommandInput placeholder="Filter games..." autoFocus={true} />
-                  <CommandList>
-                    <CommandEmpty>No games found.</CommandEmpty>
-                    <CommandGroup>
-                      {sortGames.map((game) => (
-                        <CommandItem
-                          key={`games-${game.appNameID}`}
-                          value={`${game.appName}-${game.appNameID}`}
-                          onSelect={handleGamesSelect}
-                          className="flex items-center justify-between"
-                        >
-                          <div className="flex items-center gap-2">
-                            <span>{game.appName} #{game.appNameID}</span>
-                          </div>
-                          {gamesSelected.some(
-                            (selected) => selected === game.appNameID
-                          ) && (
-                              <CheckIcon className="h-4 w-4 text-primary" />
-                            )}
-                        </CommandItem>
-                      ))}
-                    </CommandGroup>
-                  </CommandList>
-                </CommandDialog>
-                <div className={cn("w-full col-span-4 flex max-h-[90px] min-h-[30px] flex-wrap gap-2 overflow-y-auto", gamesSelected.length == 0 && "hidden")}>
-                  {gamesSelected.length > 0 && (
-                    <>
-                      {gamesSelected.map((gameId, indx) => {
-                        const game = games.find((g) => g.appNameID === gameId);
-                        if (!game) return null;
-                        return (
-                          <Badge key={`${game.appNameID}-${indx}`} variant="secondary" className="flex items-center gap-1">
-                            {game.appName} #{game.appNameID}
-                            <button
-                              className="ring-offset-background focus:ring-ring ml-1 rounded-full outline-none focus:ring-2 focus:ring-offset-2"
-                              onClick={() => handleRemoveGame(indx)}
-                              type="button"
-                            >
-                              <XIcon className="h-3 w-3" />
-                            </button>
-                          </Badge>
-                        );
-                      })}
-                    </>
-                  )}
                 </div>
-              </div>
 
-              <div className="grid grid-cols-4 items-center gap-4">
-                <Label
-                  className="text-right"
-                >
-                  Manage Ad Accounts
-                </Label>
+                <div className="grid grid-cols-4 items-center gap-4">
+                  <Label
+                    className="text-right"
+                  >
+                    Manage Ad Accounts
+                  </Label>
 
-                {/* <Popover open={openAdAccountsSelect} onOpenChange={setOpenAdAccountsSelect}>
+                  {/* <Popover open={openAdAccountsSelect} onOpenChange={setOpenAdAccountsSelect}>
                   <PopoverTrigger asChild>
                     <Button variant="outline" role="combobox" className="col-span-3 w-full text-left">
                       <div className="flex w-full items-center gap-2 truncate">
@@ -945,83 +977,83 @@ export const CreateUpdateWorkspace = ({
                     </Command>
                   </PopoverContent>
                 </Popover> */}
-                <Button variant="outline" type="button" onClick={() => setOpenAdAccountsSelect(true)} className="col-span-3 w-full text-left">
-                  <div className="flex w-full items-center gap-2 truncate">
-                    <SearchIcon className="h-4 w-4 text-gray-500" />
-                    {adAccountsSelected.length > 0
-                      ? `${adAccountsSelected.length} selected`
-                      : "Select ad accounts..."}
-                  </div>
-                  <ChevronsUpDownIcon className="opacity-50" />
-                </Button>
-
-                <CommandDialog open={openAdAccountsSelect} onOpenChange={setOpenAdAccountsSelect}>
-                  <CommandInput placeholder="Filter ad accounts..." autoFocus={true} />
-                  <CommandList>
-                    <CommandEmpty>No ad accounts found.</CommandEmpty>
-                    <CommandGroup>
-                      {sortAdAccounts.map((adAccount) => (
-                        <CommandItem
-                          key={`adAccounts-${adAccount.adAccountId}`}
-                          value={`${adAccount.adAccountName}-${adAccount.adAccountId}`}
-                          onSelect={handleAdAccountsSelect}
-                          className="flex items-center justify-between"
-                        >
-                          <div className="flex items-center gap-2">
-                            <span>{adAccount.adAccountName} #{adAccount.adAccountId}</span>
-                          </div>
-                          {adAccountsSelected.some(
-                            (selected) => selected === adAccount.adAccountId
-                          ) && (
-                              <CheckIcon className="h-4 w-4 text-primary" />
-                            )}
-                        </CommandItem>
-                      ))}
-                    </CommandGroup>
-                  </CommandList>
-                </CommandDialog>
-                <div className={cn("w-full col-span-4 flex max-h-[90px] min-h-[30px] flex-wrap gap-2 overflow-y-auto", adAccountsSelected.length == 0 && "hidden")}>
-                  {adAccountsSelected.length > 0 && (
-                    <>
-                      {adAccountsSelected.map((adAccountId, indx) => {
-                        const adAccount = adAccounts.find((a) => a.adAccountId === adAccountId);
-                        if (!adAccount) return null;
-                        return (
-                          <Badge key={`${adAccount.adAccountId}-${indx}`} variant="secondary" className="flex items-center gap-1">
-                            {adAccount.adAccountName} #{adAccount.adAccountId}
-                            <button
-                              className="ring-offset-background focus:ring-ring ml-1 rounded-full outline-none focus:ring-2 focus:ring-offset-2"
-                              onClick={() => handleRemoveAdAccount(indx)}
-                              type="button"
-                            >
-                              <XIcon className="h-3 w-3" />
-                            </button>
-                          </Badge>
-                        );
-                      })}
-                    </>
-                  )}
-                </div>
-              </div>
-
-
-              <div className="grid grid-cols-4 items-center gap-4">
-                <div></div>
-                <div className="col-span-3">
-                  <Button type="submit" disabled={isLoading}>
-                    <SaveIcon className="mr-2 h-4 w-4" />{" "}
-                    {isLoading ? (
-                      <Loader2Icon className="h-5 w-5 animate-spin" />
-                    ) : (
-                      <span>Save</span>
-                    )}
+                  <Button variant="outline" type="button" onClick={() => setOpenAdAccountsSelect(true)} className="col-span-3 w-full text-left">
+                    <div className="flex w-full items-center gap-2 truncate">
+                      <SearchIcon className="h-4 w-4 text-gray-500" />
+                      {adAccountsSelected.length > 0
+                        ? `${adAccountsSelected.length} selected`
+                        : "Select ad accounts..."}
+                    </div>
+                    <ChevronsUpDownIcon className="opacity-50" />
                   </Button>
+
+                  <CommandDialog open={openAdAccountsSelect} onOpenChange={setOpenAdAccountsSelect}>
+                    <CommandInput placeholder="Filter ad accounts..." autoFocus={true} />
+                    <CommandList>
+                      <CommandEmpty>No ad accounts found.</CommandEmpty>
+                      <CommandGroup>
+                        {sortAdAccounts.map((adAccount) => (
+                          <CommandItem
+                            key={`adAccounts-${adAccount.adAccountId}`}
+                            value={`${adAccount.adAccountName}-${adAccount.adAccountId}`}
+                            onSelect={handleAdAccountsSelect}
+                            className="flex items-center justify-between"
+                          >
+                            <div className="flex items-center gap-2">
+                              <span>{adAccount.adAccountName} #{adAccount.adAccountId}</span>
+                            </div>
+                            {adAccountsSelected.some(
+                              (selected) => selected === adAccount.adAccountId
+                            ) && (
+                                <CheckIcon className="h-4 w-4 text-primary" />
+                              )}
+                          </CommandItem>
+                        ))}
+                      </CommandGroup>
+                    </CommandList>
+                  </CommandDialog>
+                  <div></div>
+                  <div className={cn("w-full col-span-3 flex max-h-[90px] min-h-[30px] flex-wrap gap-2 overflow-y-auto", adAccountsSelected.length == 0 && "hidden")}>
+                    {adAccountsSelected.length > 0 && (
+                      <>
+                        {adAccountsSelected.map((adAccountId, indx) => {
+                          const adAccount = adAccounts.find((a) => a.adAccountId === adAccountId);
+                          if (!adAccount) return null;
+                          return (
+                            <Badge key={`${adAccount.adAccountId}-${indx}`} variant="secondary" className="flex items-center gap-1">
+                              {adAccount.adAccountName} #{adAccount.adAccountId}
+                              <button
+                                className="ring-offset-background focus:ring-ring ml-1 rounded-full outline-none focus:ring-2 focus:ring-offset-2"
+                                onClick={() => handleRemoveAdAccount(indx)}
+                                type="button"
+                              >
+                                <XIcon className="h-3 w-3" />
+                              </button>
+                            </Badge>
+                          );
+                        })}
+                      </>
+                    )}                </div>
                 </div>
               </div>
-            </div>
-          </form>
-        </Form>
-      </DialogContent>
-    </Dialog>
+            </form>
+          </Form>
+        </div>
+        <SheetFooter>
+          <Button
+            type="submit"
+            disabled={isLoading}
+            onClick={form.handleSubmit(onSubmit)}
+            className="w-full"
+          >
+            {isLoading ? (
+              <Loader2Icon className="mr-2 h-4 w-4 animate-spin" />
+            ) : (
+              <SaveIcon className="mr-2 h-4 w-4" />
+            )}
+            {isLoading ? "Saving..." : "Save"}
+          </Button>
+        </SheetFooter>
+      </SheetContent>    </Sheet>
   );
 };

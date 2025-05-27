@@ -62,6 +62,8 @@ export type CampaignConfig = {
   adAccount: AdAccountConfig;
   insights: any;
   totalAdsets: number;
+  startTime: string;
+  endTime: string;
 };
 export type AdAccountConfig = {
   adAccountCode: string;

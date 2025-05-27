@@ -4,7 +4,7 @@ import { useEffect, useState, Suspense, useRef } from "react";
 import { useSearchParams } from "next/navigation";
 import { Header } from "./header";
 import { AppleIcon, GoogleIcon } from "@/components/custom/icons";
-import { Eye, Settings, Database, Lightbulb, Edit, PlusIcon, XIcon, Loader2Icon, CheckCircle2Icon, SlashIcon, EditIcon } from "lucide-react"
+import { EyeIcon, PlusIcon, XIcon, Loader2Icon, CheckCircle2Icon, SlashIcon, EditIcon, LightbulbIcon, SettingsIcon, DatabaseIcon } from "lucide-react"
 import { Switch } from "@/components/ui/switch"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -1293,7 +1293,7 @@ function MainComponent() {
                         // onClick={() => buttonUpdateCampaignModalRef.current?.openModal(true)}
                         onClick={() => setOpenEditDefineCampaigns(true)}
                       >
-                        <Lightbulb className="w-4 h-4" /> Start by defining your campaigns
+                        <LightbulbIcon className="w-4 h-4" /> Start by defining your campaigns
                       </Button>
                     </div>
                   </div>
@@ -1307,15 +1307,15 @@ function MainComponent() {
                       {
                         !validDataConfig() && (
                           <div className="flex items-center gap-2 m-2 p-4 bg-red-50 text-red-800 rounded-lg mb-2">
-                            <Lightbulb className="h-5 w-5 text-red-600 mt-1 flex-shrink-0" />
+                            <LightbulbIcon className="h-5 w-5 text-red-600 mt-1 flex-shrink-0" />
                             <p className="text-sm ">
-                              Please click <Edit className="w-4 h-4 inline" /> to fill in all required fields before proceeding.
+                              Please click <EditIcon className="w-4 h-4 inline" /> to fill in all required fields before proceeding.
                             </p>
 
                           </div>
                         )
                       }
-                      <div onClick={() => setViewCampaignId(-1)} className={cn("px-4 py-1 mb-2 flex items-center justify-between cursor-pointer ", !selectedCampaign && "bg-secondary dark:bg-secondary/10 dark:rounded")}>
+                      <div onClick={() => setViewCampaignId(-1)} className={cn("px-4 py-1 mb-2 flex items-center justify-between cursor-pointer ", !selectedCampaign && "bg-card dark:bg-secondary/10 dark:rounded")}>
 
                         <div className="flex items-center gap-2">
                           {/* <Database className="h-4 w-4 text-gray-500" /> */}
@@ -1329,7 +1329,7 @@ function MainComponent() {
                           // onClick={() => buttonUpdateCampaignModalRef.current?.openModal(true)}
                           onClick={() => setOpenEditDefineCampaigns(true)}
                         >
-                          {isLoadingCampaign ? <Loader2Icon className="h-4 w-4 animate-spin" /> : <Edit className="w-4 h-4" />}
+                          {isLoadingCampaign ? <Loader2Icon className="h-4 w-4 animate-spin" /> : <EditIcon className="w-4 h-4" />}
                         </Button>
                         {openEditDefineCampaigns && <ButtonUpdateCampaignModal
                           ref={buttonUpdateCampaignModalRef}
@@ -1350,7 +1350,7 @@ function MainComponent() {
                       <div className="text-xs color-grey-100 px-2 italic mb-2">{dataConfig?.temporaryName}</div>
 
                       {dataConfig?.campaigns?.map((camp, i) => (
-                        <div onClick={() => setViewCampaignId(i)} key={`campaign-bid-${i}`} className={cn("group cursor-pointer px-2 py-1 mb-2 flex items-center justify-between", i == viewCampaignId ? "bg-secondary dark:bg-secondary/10 dark:rounded" : "light:bg-white")}>
+                        <div onClick={() => setViewCampaignId(i)} key={`campaign-bid-${i}`} className={cn("group cursor-pointer px-2 py-1 mb-2 flex items-center justify-between", i == viewCampaignId ? "bg-card dark:bg-secondary/10 dark:rounded" : "light:bg-white")}>
                           <div className="flex items-center gap-2 truncate mr-2">
                             {/* <span className="text-sm" dangerouslySetInnerHTML={{ __html: styleName(camp.name) }}></span> */}
                             <Badge variant="secondary">{camp.nameObj.country}</Badge>
@@ -1365,7 +1365,7 @@ function MainComponent() {
                               className="h-5 hidden group-hover:block"
                               onClick={(e) => handleOpenEditCampaign(e, i)}
                             >
-                              <Edit className="w-4 h-4" />
+                              <EditIcon className="w-4 h-4" />
                             </Button>
                             <Switch checked={camp.status == "ACTIVE"} onClick={(e) => handleUpdateStatus(e, camp, i)} />
                           </div>
@@ -1382,7 +1382,7 @@ function MainComponent() {
                         <CardHeader className="p-4 pb-2">
                           <div className="flex items-center justify-between gap-2">
                             <div className="flex items-center gap-2">
-                              <Eye className="h-8 w-8 bg-primary text-white p-1 rounded" />
+                              <EyeIcon className="h-8 w-8 bg-primary text-white p-1 rounded" />
                               <CardTitle>Campaign Variations</CardTitle>
                             </div>
                             <Select value={tempChangeAccountId} onValueChange={handleSelectAccount}>
@@ -1464,7 +1464,7 @@ function MainComponent() {
                         <CardHeader className="p-4 pb-2">
                           <div className="flex items-center justify-between gap-2">
                             <div className="w-full flex items-center gap-2">
-                              <Settings className="h-8 w-8 bg-primary text-white p-1 rounded" />
+                              <SettingsIcon className="h-8 w-8 bg-primary text-white p-1 rounded" />
                               <CardTitle >Configuration</CardTitle>
                             </div>
                             <Checkbox
@@ -1529,15 +1529,15 @@ function MainComponent() {
                       <Card>
                         <CardHeader className="p-4 pb-2">
                           <div className="flex items-center gap-2">
-                            <Database className="h-8 w-8 bg-primary text-white p-1 rounded" />
+                            <DatabaseIcon className="h-8 w-8 bg-primary text-white p-1 rounded" />
                             <CardTitle>Ad Sets And Ads - Variations</CardTitle>
                           </div>
                         </CardHeader>
                         <CardContent className="p-4 pt-0">
                           <div className="space-y-4">
                             {selectedCampaign && <>
-                              <div className="flex items-start gap-2 bg-secondary/50 dark:bg-secondary/10 p-4 rounded-lg">
-                                <Lightbulb className="h-5 w-5 text-primary mt-1 flex-shrink-0" />
+                              <div className="flex items-start gap-2 bg-secondary/10 dark:bg-secondary/10 p-4 rounded-lg">
+                                <LightbulbIcon className="h-5 w-5 text-primary mt-1 flex-shrink-0" />
                                 <p className="text-sm">
                                   Here, you can toggle through different combinations of Ad Sets and Ads to customize your campaign. Turn off combinations you don&apos;t like and tailor your advertising strategy to perfection.
                                 </p>
@@ -1547,7 +1547,7 @@ function MainComponent() {
                             <Collapsible open={true}>
                               <CollapsibleTrigger className="flex items-center justify-between w-full p-3 light:bg-gray-50 rounded-md">
                                 <div className="flex items-center gap-2">
-                                  <Database className="h-4 w-4 text-primary" />
+                                  <DatabaseIcon className="h-4 w-4 text-primary" />
                                   <span className="font-medium">New Adset</span>
                                   {/* <span className="text-gray-500 text-sm">(Ad Set Variations: 1)</span> */}
                                 </div>
@@ -1569,7 +1569,7 @@ function MainComponent() {
                                             className={cn((dataConfig?.budgets?.length == 0 && dataConfig?.adsetConfig?.budgets?.length == 0) || (totalAdsets == 0) && "text-red-500")}
                                             onClick={() => setOpenEditDefineAdsets(true)}
                                           >
-                                            <Edit className="w-4 h-4" />
+                                            <EditIcon className="w-4 h-4" />
                                           </Button>
                                           {openEditDefineAdsets && <ButtonUpdateAdsetModal
                                             ref={buttonUpdateAdsetModalRef}
@@ -1627,7 +1627,7 @@ function MainComponent() {
                                                 className="h-5 hidden group-hover:block"
                                                 onClick={(e) => handleOpenEditAdset(e, i)}
                                               >
-                                                <Edit className="w-4 h-4" />
+                                                <EditIcon className="w-4 h-4" />
                                               </Button>
                                             </div>
 
