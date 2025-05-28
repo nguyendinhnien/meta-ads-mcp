@@ -33,7 +33,7 @@ import { Separator } from "@/components/ui/separator";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn, formatCurrency, formatNameCampaign, joinNameCampaign } from "@/lib/utils";
 import { AppConfig, CountryConfig, GameConfig, PageConfig } from "@/lib/types";
-import { Check, ChevronsUpDown, PlusCircleIcon, PlusIcon, SearchIcon, XIcon } from "lucide-react";
+import { CheckIcon, ChevronsUpDownIcon, PlusCircleIcon, PlusIcon, SearchIcon, XIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -394,7 +394,7 @@ export const ButtonUpdateCampaignModal = forwardRef<ButtonUpdateCampaignModalRef
                       ? `${countriesSelected.length} selected`
                       : "Select countries..."}
                   </div>
-                  <ChevronsUpDown className="opacity-50" />
+                  <ChevronsUpDownIcon className="opacity-50" />
                 </Button>
               </PopoverTrigger>
               <PopoverContent
@@ -515,7 +515,7 @@ export const ButtonUpdateCampaignModal = forwardRef<ButtonUpdateCampaignModalRef
                       ? `${budgetsSelected.length} selected`
                       : "Select budgets..."}
                   </div>
-                  <ChevronsUpDown className="opacity-50" />
+                  <ChevronsUpDownIcon className="opacity-50" />
                 </Button>
               </PopoverTrigger>
               <PopoverContent
@@ -589,7 +589,7 @@ export const ButtonUpdateCampaignModal = forwardRef<ButtonUpdateCampaignModalRef
                       ? `${gamesSelected.length} selected`
                       : "Select games..."}
                   </div>
-                  <ChevronsUpDown className="opacity-50" />
+                  <ChevronsUpDownIcon className="opacity-50" />
                 </Button>
               </PopoverTrigger>
               <PopoverContent
@@ -620,7 +620,7 @@ export const ButtonUpdateCampaignModal = forwardRef<ButtonUpdateCampaignModalRef
                           >
                             {gamesSelected.some(
                               (item) => item.appNameID === game.appNameID,
-                            ) && <Check className="h-3 w-3" />}
+                            ) && <CheckIcon className="h-3 w-3" />}
                           </div>{" "}
 
                           {game.appNameID} - {game.appName}
@@ -669,7 +669,7 @@ export const ButtonUpdateCampaignModal = forwardRef<ButtonUpdateCampaignModalRef
                   className="col-span-3 w-full justify-between"
                 >
                   {gameSelected ? `${gameSelected.appName} (${gameSelected.appNameID})` : "Select game..."}
-                  <ChevronsUpDown className="opacity-50" />
+                  <ChevronsUpDownIcon className="opacity-50" />
                 </Button>
               </PopoverTrigger>
               <PopoverContent
@@ -689,7 +689,7 @@ export const ButtonUpdateCampaignModal = forwardRef<ButtonUpdateCampaignModalRef
                           onSelect={handleGameSelect}
                         >
                           {game.appNameID} - {game.appName}
-                          <Check
+                          <CheckIcon
                             className={cn(
                               "ml-auto",
                               gameSelected?.appNameID === game.appNameID
@@ -729,7 +729,7 @@ export const ButtonUpdateCampaignModal = forwardRef<ButtonUpdateCampaignModalRef
                       <span>{appSelected.name}</span>
                     </span>
                   ) : "Select app..."}
-                  <ChevronsUpDown className="opacity-50" />
+                  <ChevronsUpDownIcon className="opacity-50" />
                 </Button>
               </PopoverTrigger>
               <PopoverContent
@@ -762,7 +762,7 @@ export const ButtonUpdateCampaignModal = forwardRef<ButtonUpdateCampaignModalRef
 
 
                           {/* {app.platform} - {app.name} */}
-                          <Check
+                          <CheckIcon
                             className={cn(
                               "ml-auto",
                               appSelected?.applicationId === app.applicationId
@@ -794,7 +794,7 @@ export const ButtonUpdateCampaignModal = forwardRef<ButtonUpdateCampaignModalRef
                   className="col-span-3 w-full justify-between"
                 >
                   {pageSelected ? `${pageSelected.name}` : "Select page..."}
-                  <ChevronsUpDown className="opacity-50" />
+                  <ChevronsUpDownIcon className="opacity-50" />
                 </Button>
               </PopoverTrigger>
               <PopoverContent
@@ -814,7 +814,7 @@ export const ButtonUpdateCampaignModal = forwardRef<ButtonUpdateCampaignModalRef
                           onSelect={handlePageSelect}
                         >
                           {page.name}
-                          <Check
+                          <CheckIcon
                             className={cn(
                               "ml-auto",
                               pageSelected?.pageId === page.pageId ? "opacity-100" : "opacity-0",

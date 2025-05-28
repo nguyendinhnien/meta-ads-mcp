@@ -1,13 +1,11 @@
 "use client";
 
-import { Check } from "lucide-react";
-
 import { AssetConfig, TagConfig } from "@/lib/types";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { useState } from "react";
 
-import { MoreHorizontal, Tags, EditIcon, Trash, CircleCheckBig } from "lucide-react";
+import { CheckIcon, MoreHorizontalIcon, TagsIcon, EditIcon, TrashIcon, CircleCheckBigIcon } from "lucide-react";
 
 import {
   DropdownMenu,
@@ -151,7 +149,7 @@ export function AssetComponent({
         </a>
         {selected && (
           <div className="absolute top-2 right-2 rounded-full border bg-white p-1 text-blue-500">
-            <CircleCheckBig />
+            <CircleCheckBigIcon />
           </div>
         )}
         {false && creativePlacements.map((placement) => (
@@ -201,7 +199,7 @@ export function AssetComponent({
         <DropdownMenu open={open} onOpenChange={setOpen}>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" size="sm">
-              <MoreHorizontal />
+              <MoreHorizontalIcon />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-[200px]">
@@ -212,12 +210,12 @@ export function AssetComponent({
                 Edit Asset
               </DropdownMenuItem>
               <DropdownMenuItem onClick={() => handleOpenCreateTagModal(asset)}>
-                <Tags />
+                <TagsIcon />
                 Create+apply tag
               </DropdownMenuItem>
               <DropdownMenuSub>
                 <DropdownMenuSubTrigger>
-                  <Tags className="mr-1 w-5" />
+                  <TagsIcon className="mr-1 w-5" />
                   Apply tag
                 </DropdownMenuSubTrigger>
                 <DropdownMenuSubContent className="p-0">
@@ -233,7 +231,7 @@ export function AssetComponent({
                             onSelect={() => handleTag(asset, tag)}
                           >
                             {tag.tag}
-                            <Check
+                            <CheckIcon
                               className={cn(
                                 "ml-auto",
                                 asset.tags.includes(tag.tag) ? "opacity-100" : "opacity-0",
@@ -248,7 +246,7 @@ export function AssetComponent({
               </DropdownMenuSub>
               <DropdownMenuSeparator />
               <DropdownMenuItem className="text-red-600" onClick={() => handleRemove(asset)}>
-                <Trash />
+                <TrashIcon />
                 Delete
                 {/* <DropdownMenuShortcut>⌘⌫</DropdownMenuShortcut> */}
               </DropdownMenuItem>

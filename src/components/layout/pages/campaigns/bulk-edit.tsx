@@ -12,12 +12,10 @@ import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "@/components/ui
 import { CaseSensitiveIcon, ImageIcon, Loader2Icon } from "lucide-react";
 import { useApiUpload } from "@/lib/hooks/use-api-upload";
 import { Card, CardContent } from "@/components/ui/card";
-import { PlusCircle, X, Info } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { AssetConfig } from "@/lib/types";
 import { useState, useEffect, useRef } from "react";
-import { Replace } from "lucide-react";
 import { cn, formatCurrency, formatNameCampaign, formatNumber, joinNameCampaign } from "@/lib/utils";
 import { useApiCampaign } from "@/lib/hooks/use-api-campaign";
 import { CampaignConfig, NameCampaignConfig } from "@/lib/types";

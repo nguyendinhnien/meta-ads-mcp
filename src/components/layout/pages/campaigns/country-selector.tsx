@@ -1,7 +1,7 @@
 "use client";
 
 import { PopoverProps } from "@radix-ui/react-popover";
-import { Check, ChevronsUpDown } from "lucide-react";
+import { CheckIcon, ChevronsUpDownIcon } from "lucide-react";
 import * as React from "react";
 
 import {
@@ -75,7 +75,7 @@ export function CountrySelector({
               ? `${selectedCountry.code != "gl" ? getUnicodeFlagIcon(selectedCountry.code.toUpperCase()) : ""} ${selectedCountry.name}`
               : "All countries"}
           </span>
-          <ChevronsUpDown className="opacity-50" />
+          <ChevronsUpDownIcon className="opacity-50" />
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-[200px] p-0">
@@ -86,12 +86,12 @@ export function CountrySelector({
             <CommandGroup heading="Countries">
               <CommandItem onSelect={handleClear}>
                 All countries
-                <Check className={cn("ml-auto", !selectedCountry ? "opacity-100" : "opacity-0")} />
+                <CheckIcon className={cn("ml-auto", !selectedCountry ? "opacity-100" : "opacity-0")} />
               </CommandItem>
               {countries.map((country) => (
                 <CommandItem key={country.code} onSelect={handleChangeCountryLocal(country)}>
                   {country.code.toUpperCase()} - {country.name}
-                  <Check
+                  <CheckIcon
                     className={cn(
                       "ml-auto",
                       selectedCountry?.code === country.code ? "opacity-100" : "opacity-0",

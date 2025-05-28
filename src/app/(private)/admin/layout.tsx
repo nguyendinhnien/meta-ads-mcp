@@ -7,7 +7,7 @@ import { useKeys } from "@/providers/keys-provider";
 import { useRouter } from "next/navigation"; // For Client
 import { useEffect } from "react";
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeftIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export default function RootLayout({
@@ -53,7 +53,7 @@ export default function RootLayout({
           <p className="text-lg">If you are the administrator, please contact support.</p>
           <Link href="/" passHref>
             <Button variant="outline" className="mt-6 flex items-center gap-2">
-              <ArrowLeft className="h-4 w-4" />
+              <ArrowLeftIcon className="h-4 w-4" />
               Go to Home
             </Button>
           </Link>

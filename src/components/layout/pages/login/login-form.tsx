@@ -28,7 +28,7 @@ import {
 import { useApiAuthentication } from "@/lib/hooks/use-api-authentication";
 // import { useMsalAuth } from "@/lib/hooks/use-msal-auth";
 // import { loginRequest } from "@/lib/msal-config";
-import { Loader2 } from "lucide-react";
+import { Loader2Icon } from "lucide-react";
 
 const formSchema = z.object({
   username: z.string().min(2, "Username is required").max(255),
@@ -282,7 +282,7 @@ export function LoginFormComponent({ className, ...props }: React.ComponentProps
                   <Input name="password" type="password" required /> */}
                       </div>
                       <Button disabled={isLoading} className="w-full">
-                        {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : "Login"}
+                        {isLoading ? <Loader2Icon className="mr-2 h-4 w-4 animate-spin" /> : "Login"}
                       </Button>
 
                       {/* <Button type="submit" className="w-full">
@@ -304,7 +304,7 @@ export function LoginFormComponent({ className, ...props }: React.ComponentProps
                       className="w-80 relative overflow-hidden group hidden"
                     >
                       {isLoading || isMicrosoftAuthenticating ? (
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        <Loader2Icon className="mr-2 h-4 w-4 animate-spin" />
                       ) : (
                         <div className="flex items-center gap-2">
                           <Image
@@ -334,7 +334,7 @@ export function LoginFormComponent({ className, ...props }: React.ComponentProps
                         tenantUrl={process.env.NEXT_PUBLIC_MICROSOFT_OAUTH_TENANT_URL}
                       >
                         <Button disabled={isLoading || isMicrosoftAuthenticating} type="button" variant="outline" className="w-80 relative overflow-hidden group">
-                          {isLoading || isMicrosoftAuthenticating ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Image
+                          {isLoading || isMicrosoftAuthenticating ? <Loader2Icon className="mr-2 h-4 w-4 animate-spin" /> : <Image
                             alt=""
                             src="/assets/images/microsoft_logo.svg"
                             width={24}

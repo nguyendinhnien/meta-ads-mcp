@@ -14,15 +14,6 @@ import { ListCampaigns } from "./list";
 import { Header } from "./header";
 
 import {
-  ColumnsIcon,
-  PlusIcon,
-  ChevronDownIcon,
-  ChevronsLeftIcon,
-  ChevronLeftIcon,
-  ChevronRightIcon,
-  ChevronsRightIcon,
-} from "lucide-react";
-import {
   Select,
   SelectContent,
   SelectItem,

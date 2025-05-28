@@ -17,7 +17,7 @@ import {
 import { useApiWorkspace } from "@/lib/hooks/use-api-workspace";
 import { useKeys } from "@/providers/keys-provider";
 import { useSearchParams } from "next/navigation";
-import { ChevronsUpDown } from "lucide-react";
+import { ChevronsUpDownIcon } from "lucide-react";
 import { WorkspaceConfig } from "@/lib/types";
 import { useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
@@ -154,7 +154,7 @@ const TeamSwitcher = () => {
                 </span>
                 <span className="truncate text-xs">{activeWorkspace.plan}</span>
               </div> */}
-                <ChevronsUpDown className="ml-auto" />
+                <ChevronsUpDownIcon className="ml-auto" />
               </SidebarMenuButton>
             ) : (
               <SidebarMenuButton
@@ -173,7 +173,7 @@ const TeamSwitcher = () => {
                   <span className="truncate font-semibold">{`${process.env.NEXT_PUBLIC_ENVIRONMENT != "production" ? "QC-" : ""}UA-Booster`}</span>
                   <span className="truncate text-xs">Loading...</span>
                 </div>
-                <ChevronsUpDown className="ml-auto" />
+                <ChevronsUpDownIcon className="ml-auto" />
               </SidebarMenuButton>
             )}
           </DropdownMenuTrigger>

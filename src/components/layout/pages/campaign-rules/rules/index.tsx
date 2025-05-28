@@ -7,7 +7,7 @@ import SelectAdModal from "./select-ad-modal";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { MoreVertical, RefreshCw, Check } from "lucide-react";
+import { MoreVerticalIcon } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -364,7 +364,7 @@ export default function ManageRules() {
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
                         <Button variant="outline" className="h-8 w-8 p-0">
-                          <MoreVertical className="h-4 w-4" />
+                          <MoreVerticalIcon className="h-4 w-4" />
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="center">
