@@ -7,7 +7,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { EditIcon, Award, Trophy } from "lucide-react";
+import { EditIcon, AwardIcon, TrophyIcon } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
 import { useKeys } from "@/providers/keys-provider";
 import { Button } from "@/components/ui/button";
@@ -18,85 +18,85 @@ export const DialogListApps = () => {
 
   const items = [
     {
-      icon: <Trophy />,
+      icon: <TrophyIcon />,
       title: "Cacheta - Pife - Jogo online",
       category: "Android",
       link: "#",
     },
     {
-      icon: <Award />,
+      icon: <AwardIcon />,
       title: "La Viuda Poker Juegos ZingPlay",
       category: "iOS",
       link: "#",
     },
     {
-      icon: <Trophy />,
+      icon: <TrophyIcon />,
       title: "Cacheta - Pife - Jogo online",
       category: "Android",
       link: "#",
     },
     {
-      icon: <Award />,
+      icon: <AwardIcon />,
       title: "La Viuda Poker Juegos ZingPlay",
       category: "iOS",
       link: "#",
     },
     {
-      icon: <Trophy />,
+      icon: <TrophyIcon />,
       title: "Cacheta - Pife - Jogo online",
       category: "Android",
       link: "#",
     },
     {
-      icon: <Award />,
+      icon: <AwardIcon />,
       title: "La Viuda Poker Juegos ZingPlay",
       category: "iOS",
       link: "#",
     },
     {
-      icon: <Trophy />,
+      icon: <TrophyIcon />,
       title: "Cacheta - Pife - Jogo online",
       category: "Android",
       link: "#",
     },
     {
-      icon: <Award />,
+      icon: <AwardIcon />,
       title: "La Viuda Poker Juegos ZingPlay",
       category: "iOS",
       link: "#",
     },
     {
-      icon: <Trophy />,
+      icon: <TrophyIcon />,
       title: "Cacheta - Pife - Jogo online",
       category: "Android",
       link: "#",
     },
     {
-      icon: <Award />,
+      icon: <AwardIcon />,
       title: "La Viuda Poker Juegos ZingPlay",
       category: "iOS",
       link: "#",
     },
     {
-      icon: <Trophy />,
+      icon: <TrophyIcon />,
       title: "Cacheta - Pife - Jogo online",
       category: "Android",
       link: "#",
     },
     {
-      icon: <Award />,
+      icon: <AwardIcon />,
       title: "La Viuda Poker Juegos ZingPlay",
       category: "iOS",
       link: "#",
     },
     {
-      icon: <Trophy />,
+      icon: <TrophyIcon />,
       title: "Cacheta - Pife - Jogo online",
       category: "Android",
       link: "#",
     },
     {
-      icon: <Award />,
+      icon: <AwardIcon />,
       title: "La Viuda Poker Juegos ZingPlay",
       category: "iOS",
       link: "#",

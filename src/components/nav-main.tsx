@@ -1,6 +1,6 @@
 "use client";
 
-import { Settings2, ChevronRightIcon, type LucideIcon, Settings2Icon } from "lucide-react";
+import { ChevronRightIcon, type LucideIcon, Settings2Icon } from "lucide-react";
 import { useSearchParams, usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -367,7 +367,7 @@ export function NavMain() {
           <SidebarMenuItem>
             <CollapsibleTrigger asChild>
               <SidebarMenuButton tooltip="Settings">
-                <Settings2 />
+                <Settings2Icon />
                 <span>Settings</span>
                 <ChevronRightIcon className="ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" />
               </SidebarMenuButton>

@@ -1,6 +1,6 @@
 "use client";
 
-import { type LucideIcon, Moon, Sun } from "lucide-react";
+import { type LucideIcon, MoonIcon, SunIcon } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 // import { IconBrightness, type Icon } from "@tabler/icons-react"
 import { Switch } from "@/components/ui/switch";
@@ -63,7 +63,7 @@ export function NavSecondary({
           <SidebarMenu className="group-data-[collapsible=icon]:hidden">
             <SidebarMenuButton asChild>
               <label>
-                {resolvedTheme !== "light" ? <Moon /> : <Sun />}
+                {resolvedTheme !== "light" ? <MoonIcon /> : <SunIcon />}
                 <span>Dark Mode</span>
                 {mounted ? (
                   <Switch

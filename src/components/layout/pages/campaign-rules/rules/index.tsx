@@ -30,7 +30,7 @@ import {
 } from "@/components/ui/table";
 import { useApiRule } from "@/lib/hooks/use-api-rule";
 import { DecreaseBudgetParams, IncreaseBudgetParams, PaginatedResponse, RebalanceBudgetParams, Rule, RuleAction } from "@/lib/types-rule";
-import { MoreVertical } from "lucide-react";
+import { MoreVerticalIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import CreateEditRuleModal from "./create-edit-rule-modal";
@@ -382,7 +382,7 @@ export default function ManageRules() {
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
                         <Button variant="outline" className="h-8 w-8 p-0">
-                          <MoreVertical className="h-4 w-4" />
+                          <MoreVerticalIcon className="h-4 w-4" />
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="center">

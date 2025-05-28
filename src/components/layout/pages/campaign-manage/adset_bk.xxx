@@ -5,9 +5,8 @@ import { cn, formatCurrency } from "@/lib/utils";
 import { useState } from "react";
 
 import { Ad } from "@/components/layout/pages/campaign-manage/ad";
-import { Check, ChevronsUpDown } from "lucide-react";
+import { CheckIcon, ChevronsUpDownIcon, LayoutGridIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { LayoutGridIcon } from "lucide-react";
 
 import {
   Command,
@@ -199,7 +198,7 @@ export const Adset = ({
                     ? `${savedAudienceSelected.name}`
                     : "Choose saved audience"}
                 </div>
-                <ChevronsUpDown className="opacity-50" />
+                <ChevronsUpDownIcon className="opacity-50" />
               </Button>
             </PopoverTrigger>
             <PopoverContent
@@ -223,7 +222,7 @@ export const Adset = ({
                         onSelect={handleSavedAudienceSelect}
                       >
                         {audience.name}
-                        <Check
+                        <CheckIcon
                           className={cn(
                             "ml-auto",
                             savedAudienceSelected?.id === audience.id ? "opacity-100" : "opacity-0",
@@ -244,7 +243,7 @@ export const Adset = ({
                   <div className="w-[200px] truncate">
                     {audienceSelected ? `${audienceSelected.name}` : "Select audience..."}
                   </div>
-                  <ChevronsUpDown className="opacity-50" />
+                  <ChevronsUpDownIcon className="opacity-50" />
                 </Button>
               </PopoverTrigger>
               <PopoverContent
@@ -271,7 +270,7 @@ export const Adset = ({
                           onSelect={handleAudienceSelect}
                         >
                           {audience.name}
-                          <Check
+                          <CheckIcon
                             className={cn(
                               "ml-auto",
                               audienceSelected?.id === audience.id ? "opacity-100" : "opacity-0",
@@ -295,7 +294,7 @@ export const Adset = ({
                       ? `Excluded: ${audienceExcluded.name}`
                       : "Exclude audience..."}
                   </div>
-                  <ChevronsUpDown className="opacity-50" />
+                  <ChevronsUpDownIcon className="opacity-50" />
                 </Button>
               </PopoverTrigger>
               <PopoverContent
@@ -321,7 +320,7 @@ export const Adset = ({
                           onSelect={handleAudienceExclude}
                         >
                           {audience.name}
-                          <Check
+                          <CheckIcon
                             className={cn(
                               "ml-auto",
                               audienceExcluded?.id === audience.id ? "opacity-100" : "opacity-0",

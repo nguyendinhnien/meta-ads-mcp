@@ -1,6 +1,6 @@
 "use client";
 
-import { Frame, LifeBuoy, Send, GalleryVerticalEnd } from "lucide-react";
+import { LifeBuoyIcon, SendIcon, } from "lucide-react";
 import TeamSwitcher from "@/components/team-switcher";
 import * as React from "react";
 
@@ -16,13 +16,13 @@ const data = {
     {
       title: "Support",
       url: "#",
-      icon: LifeBuoy,
+      icon: LifeBuoyIcon,
       isDisabled: true,
     },
     {
       title: "Feedback",
       url: "#",
-      icon: Send,
+      icon: SendIcon,
       isDisabled: true,
     },
   ],

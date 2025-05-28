@@ -16,7 +16,7 @@ import { toast } from "sonner";
 // Import the extracted components
 import { MultiSelect } from "@/components/ui/multi-select";
 import { useKeys } from "@/providers/keys-provider";
-import { Check } from "lucide-react";
+import { CheckIcon } from "lucide-react";
 import RuleActionsSection from "./RuleActionsSection";
 import { RuleConditionsSection, RuleConditionsSectionSwitchBudget } from "./RuleConditionsSection";
 import ScheduleGridSection from "./ScheduleGridSection";
@@ -885,7 +885,7 @@ export default function CreateEditRuleModal({
                               optionRender={({ option, checked }) => (
                                 <div className="flex items-center gap-2">
                                   <span className="flex-1">{option.label}</span>
-                                  {checked && <Check className="w-4 h-4 text-primary shrink-0" />}
+                                  {checked && <CheckIcon className="w-4 h-4 text-primary shrink-0" />}
                                 </div>
                               )}
                               searchPlaceholder="Search platforms..."
@@ -925,7 +925,7 @@ export default function CreateEditRuleModal({
                               optionRender={({ option, checked }) => (
                                 <div className="flex items-center gap-2">
                                   <span className="flex-1">{option.label}</span>
-                                  {checked && <Check className="w-4 h-4 text-primary shrink-0" />}
+                                  {checked && <CheckIcon className="w-4 h-4 text-primary shrink-0" />}
                                 </div>
                               )}
                               searchPlaceholder="Search statuses..."
@@ -977,7 +977,7 @@ export default function CreateEditRuleModal({
                               }) => (
                                 <div className="flex items-center gap-2">
                                   <span className="flex-1">{option.label}</span>
-                                  {checked && <Check className="w-4 h-4 text-primary shrink-0" />}
+                                  {checked && <CheckIcon className="w-4 h-4 text-primary shrink-0" />}
                                 </div>
                               )}
                               searchPlaceholder="Search games..."
@@ -1028,7 +1028,7 @@ export default function CreateEditRuleModal({
                               }) => (
                                 <div className="flex items-center gap-2">
                                   <span className="flex-1">{option.label}</span>
-                                  {checked && <Check className="w-4 h-4 text-primary shrink-0" />}
+                                  {checked && <CheckIcon className="w-4 h-4 text-primary shrink-0" />}
                                 </div>
                               )}
                               searchPlaceholder="Search countries..."

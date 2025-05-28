@@ -19,7 +19,7 @@ import {
 } from "@/components/ui/sheet"
 import { useApiWorkspace } from "@/lib/hooks/use-api-workspace";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { SaveIcon, Loader2Icon, SearchIcon, ChevronsUpDown, ChevronsUpDownIcon, XIcon, CheckIcon } from "lucide-react";
+import { SaveIcon, Loader2Icon, SearchIcon, ChevronsUpDownIcon, XIcon, CheckIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { AdAccountConfig, AppConfig, CountryConfig, GameConfig, PageConfig, WorkspaceConfig } from "@/lib/types";

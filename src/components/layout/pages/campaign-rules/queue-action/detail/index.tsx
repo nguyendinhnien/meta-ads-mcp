@@ -11,7 +11,7 @@ import {
 import type { ActionPendingData } from "@/lib/types-rule";
 import { useApiRule } from "@/lib/hooks/use-api-rule";
 import { toast } from "sonner";
-import { AlertTriangle, ChevronDown, ChevronRight } from "lucide-react";
+import { ChevronDownIcon, ChevronRightIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 
 export default function QueueActionDetail() {
@@ -134,7 +134,7 @@ export default function QueueActionDetail() {
     // Lọc ra các trường cơ bản để hiển thị ở phần đầu
     const basicFields = ['action_type', 'target_type', 'status', 'requested_at'];
 
-    // Lọc ra các trường ID 
+    // Lọc ra các trường ID
     const idFields = ['id', 'target_id', 'rule_id'];
 
     // Lọc ra các trường kỹ thuật còn lại
@@ -227,8 +227,8 @@ export default function QueueActionDetail() {
                                     {isTechnicalExpanded ? 'Collapse' : 'Expand'}
                                 </span>
                                 {isTechnicalExpanded ?
-                                    <ChevronDown size={18} /> :
-                                    <ChevronRight size={18} />
+                                    <ChevronDownIcon size={18} /> :
+                                    <ChevronRightIcon size={18} />
                                 }
                             </div>
                         </div>

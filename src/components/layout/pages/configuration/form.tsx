@@ -23,7 +23,7 @@ import { Switch } from "@/components/ui/switch";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useForm } from "react-hook-form";
-import { Save } from "lucide-react";
+import { SaveIcon } from "lucide-react";
 import { toast } from "sonner";
 import { z } from "zod";
 
@@ -93,7 +93,7 @@ export const ConfigurationForm = ({ userInfo }: { userInfo?: UserConfig }) => {
                 />
 
                 <Button type="submit">
-                  <Save className="mr-2 h-4 w-4" />
+                  <SaveIcon className="mr-2 h-4 w-4" />
                   Save Changes
                 </Button>
               </form>

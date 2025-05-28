@@ -1,6 +1,6 @@
 "use client";
 
-import { BadgeCheck, ChevronsUpDown, LogOut, SettingsIcon } from "lucide-react";
+import { BadgeCheckIcon, ChevronsUpDownIcon, LogOutIcon, SettingsIcon } from "lucide-react";
 
 import {
   DropdownMenu,
@@ -89,7 +89,7 @@ const NavUser = memo(() => {
                 <span className="truncate font-semibold">{userInfo.username}</span>
                 <span className="truncate text-xs">{userInfo.email}</span>
               </div>
-              <ChevronsUpDown className="ml-auto size-4" />
+              <ChevronsUpDownIcon className="ml-auto size-4" />
             </SidebarMenuButton>
           </DropdownMenuTrigger>
           <DropdownMenuContent
@@ -120,7 +120,7 @@ const NavUser = memo(() => {
             <DropdownMenuSeparator /> */}
             <DropdownMenuGroup>
               <DropdownMenuItem disabled>
-                <BadgeCheck />
+                <BadgeCheckIcon />
                 Account
               </DropdownMenuItem>
               <DropdownMenuItem>
@@ -133,7 +133,7 @@ const NavUser = memo(() => {
               </DropdownMenuItem>
               {userInfo.permission?.admin == 1 && (
                 <DropdownMenuItem onClick={() => handleGoToWorkspaces()}>
-                  <BadgeCheck />
+                  <BadgeCheckIcon />
                   Admin Panel
                 </DropdownMenuItem>
               )}
@@ -148,7 +148,7 @@ const NavUser = memo(() => {
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={() => handleSignOut()}>
-              <LogOut />
+              <LogOutIcon />
               Log out
             </DropdownMenuItem>
           </DropdownMenuContent>

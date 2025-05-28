@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrig
 import { CreateRuleConst } from "@/constants/rules-constants";
 import { RuleAction, RuleCreateInput } from "@/lib/types-rule";
 import { cn } from "@/lib/utils";
-import { Check, ChevronsUpDown, Plus, Trash2, X } from "lucide-react";
+import { CheckIcon, ChevronsUpDownIcon, PlusIcon, Trash2Icon, XIcon } from "lucide-react";
 import { useCallback, useState } from "react";
 import { FixedSizeList as List } from "react-window";
 
@@ -116,7 +116,7 @@ export default function RuleActionsSection({
             aria-label="Add new action"
             disabled={isSwitchBudgetFormat}
           >
-            <Plus className="h-4 w-4" />
+            <PlusIcon className="h-4 w-4" />
             Add Action
           </Button>
         </div>
@@ -149,7 +149,7 @@ export default function RuleActionsSection({
                     setOpenAppSelect(null);
                   }}
                 >
-                  <Check
+                  <CheckIcon
                     className={cn(
                       "mr-2 h-4 w-4",
                       gameId === app ? "opacity-100" : "opacity-0"
@@ -171,7 +171,7 @@ export default function RuleActionsSection({
                   className="absolute top-2 right-2 text-muted-foreground hover:text-destructive"
                   aria-label={`Remove action ${index + 1}`}
                 >
-                  <X className="h-4 w-4" />
+                  <XIcon className="h-4 w-4" />
                 </Button>
               )}
               <div className="flex-1 space-y-3">
@@ -397,7 +397,7 @@ export default function RuleActionsSection({
                                 className="w-full justify-between"
                               >
                                 {gameId || "Select an app..."}
-                                <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                                <ChevronsUpDownIcon className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                               </Button>
                             </PopoverTrigger>
                             <PopoverContent
@@ -495,7 +495,7 @@ export default function RuleActionsSection({
                             }}
                             className="flex items-center gap-1"
                           >
-                            <Plus className="h-4 w-4" /> Add Row
+                            <PlusIcon className="h-4 w-4" /> Add Row
                           </Button>
                         </div>
 
@@ -573,7 +573,7 @@ export default function RuleActionsSection({
                                         className="text-muted-foreground hover:text-destructive"
                                         aria-label="Remove weight map row"
                                       >
-                                        <Trash2 className="h-4 w-4" />
+                                        <Trash2Icon className="h-4 w-4" />
                                       </Button>
                                     </td>
                                   </tr>

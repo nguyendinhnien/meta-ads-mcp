@@ -1,12 +1,7 @@
 "use client";
 
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader } from "@/components/ui/sidebar";
-import { Frame, LifeBuoy, Send, GalleryVerticalEnd } from "lucide-react";
 import { NavMainAdmin } from "@/components/nav-main-admin";
-import { NavSecondary } from "@/components/nav-secondary";
-import TeamSwitcher from "@/components/team-switcher";
-// import { NavProjects } from "@/components/nav-projects";
-import { NavMain } from "@/components/nav-main";
 import { NavUser } from "@/components/nav-user";
 import Image from "next/image";
 import * as React from "react";
