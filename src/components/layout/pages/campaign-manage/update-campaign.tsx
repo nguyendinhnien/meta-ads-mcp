@@ -39,7 +39,7 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn, formatCurrency, formatNameCampaign, joinNameCampaign } from "@/lib/utils";
 import { AppConfig, CountryConfig, GameConfig, PageConfig } from "@/lib/types";
-import { Check, ChevronsUpDown } from "lucide-react";
+import { CheckIcon, ChevronsUpDownIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -438,7 +438,7 @@ export const ButtonUpdateCampaign = ({
                   className="col-span-1 w-full justify-between"
                 >
                   {countrySelected ? `${countrySelected.name}` : "Select country..."}
-                  <ChevronsUpDown className="opacity-50" />
+                  <ChevronsUpDownIcon className="opacity-50" />
                 </Button>
               </PopoverTrigger>
               <PopoverContent
@@ -458,7 +458,7 @@ export const ButtonUpdateCampaign = ({
                           onSelect={handleCountrySelect}
                         >
                           {country.name}
-                          <Check
+                          <CheckIcon
                             className={cn(
                               "ml-auto",
                               countrySelected.code === country.code ? "opacity-100" : "opacity-0",
@@ -488,7 +488,7 @@ export const ButtonUpdateCampaign = ({
                   className="col-span-3 w-full justify-between"
                 >
                   {gameSelected ? `${gameSelected.appName} #${gameSelected.appNameID}` : "Select game..."}
-                  <ChevronsUpDown className="opacity-50" />
+                  <ChevronsUpDownIcon className="opacity-50" />
                 </Button>
               </PopoverTrigger>
               <PopoverContent
@@ -508,7 +508,7 @@ export const ButtonUpdateCampaign = ({
                           onSelect={handleGameSelect}
                         >
                           {game.appName} #{game.appNameID}
-                          <Check
+                          <CheckIcon
                             className={cn(
                               "ml-auto",
                               gameSelected?.appNameID === game.appNameID
@@ -540,7 +540,7 @@ export const ButtonUpdateCampaign = ({
                   className="col-span-3 w-full justify-between"
                 >
                   {appSelected ? `${appSelected.platform} - ${appSelected.name}` : "Select app..."}
-                  <ChevronsUpDown className="opacity-50" />
+                  <ChevronsUpDownIcon className="opacity-50" />
                 </Button>
               </PopoverTrigger>
               <PopoverContent
@@ -560,7 +560,7 @@ export const ButtonUpdateCampaign = ({
                           onSelect={handleAppSelect}
                         >
                           {app.platform} - {app.name}
-                          <Check
+                          <CheckIcon
                             className={cn(
                               "ml-auto",
                               appSelected?.applicationId === app.applicationId
@@ -592,7 +592,7 @@ export const ButtonUpdateCampaign = ({
                   className="col-span-3 w-full justify-between"
                 >
                   {pageSelected ? `${pageSelected.name}` : "Select page..."}
-                  <ChevronsUpDown className="opacity-50" />
+                  <ChevronsUpDownIcon className="opacity-50" />
                 </Button>
               </PopoverTrigger>
               <PopoverContent
@@ -612,7 +612,7 @@ export const ButtonUpdateCampaign = ({
                           onSelect={handlePageSelect}
                         >
                           {page.name}
-                          <Check
+                          <CheckIcon
                             className={cn(
                               "ml-auto",
                               pageSelected?.pageId === page.pageId ? "opacity-100" : "opacity-0",

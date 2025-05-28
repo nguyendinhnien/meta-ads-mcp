@@ -1,23 +1,25 @@
 "use client";
-import React, { useState, useEffect, useMemo, useCallback } from "react";
-import { useApiRule } from "@/lib/hooks/use-api-rule";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Rule, RuleCreateInput, RuleCondition, RuleAction } from "@/lib/types-rule";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { CreateRuleConst } from "@/constants/rules-constants";
+import { useApiRule } from "@/lib/hooks/use-api-rule";
+import { Rule, RuleAction, RuleCondition, RuleCreateInput } from "@/lib/types-rule";
 import { cn } from "@/lib/utils";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import RuleConditionsSection from "./RuleConditionsSection";
-import RuleActionsSection from "./RuleActionsSection";
-import ScheduleGridSection from "./ScheduleGridSection";
-import { useKeys } from "@/providers/keys-provider";
+
+// Import the extracted components
 import { MultiSelect } from "@/components/ui/multi-select";
-import { Check } from "lucide-react";
+import { useKeys } from "@/providers/keys-provider";
+import { CheckIcon } from "lucide-react";
+import RuleActionsSection from "./RuleActionsSection";
+import { RuleConditionsSection, RuleConditionsSectionSwitchBudget } from "./RuleConditionsSection";
+import ScheduleGridSection from "./ScheduleGridSection";
 
 interface CreateEditRuleModalProps {
   isOpen: boolean;
@@ -42,6 +44,7 @@ export default function CreateEditRuleModal({
   const [validationErrors, setValidationErrors] = useState<Record<string, string>>({});
 
   const defaultValues: RuleCreateInput = useMemo(() => ({
+    format: "standard",
     name: "",
     description: "",
     conditions: [{
@@ -91,6 +94,16 @@ export default function CreateEditRuleModal({
 
   const [formData, setFormData] = useState<RuleCreateInput>(defaultValues);
   const [typeScheduleGrid, setTypeScheduleGrid] = useState(typeSchedule[0].value);
+  const [ruleFormat, setRuleFormat] = useState<string>("standard");
+  const renderSections = useMemo(() => ({
+    showBasicInfo: true,
+    showStandardConditions: ruleFormat === "standard",
+    showSwitchBudgetConditions: ruleFormat === "switch_budget",
+    showSingleAction: ruleFormat === "switch_budget",
+    showGlobalBudgetLimits: ruleFormat !== "switch_budget",
+    showRuleSettings: true,
+    showFilterSettings: true,
+  }), [ruleFormat]);
 
   // Fetch apps on mount
   useEffect(() => {
@@ -114,7 +127,8 @@ export default function CreateEditRuleModal({
     if (isOpen) {
       if (initialData && (mode === "edit" || mode === "clone")) {
         const initialFormData: RuleCreateInput = {
-          name: mode === "clone" ? `${initialData.name} (Clone)` : initialData.name,
+          format: initialData.format ?? "standard",
+          name: mode === 'clone' ? `${initialData.name} (Clone)` : initialData.name,
           description: initialData.description ?? "",
           conditions: initialData.conditions.map((c) => ({
             metric: c.metric,
@@ -123,6 +137,7 @@ export default function CreateEditRuleModal({
             window_days: c.window_days,
             aggregation: c.aggregation,
             game: c.game,
+            group: c.group,
           })),
           actions: initialData.actions.map((a: any): RuleAction => {
             let newParams: Record<string, any> | null = null;
@@ -158,14 +173,58 @@ export default function CreateEditRuleModal({
           global_total_budget_floor: initialData.global_total_budget_floor ?? null,
         };
         setFormData(initialFormData);
-        setTypeScheduleGrid(initialData.schedule_config ? "CUSTOM" : "DEFAULT");
+        setTypeScheduleGrid(initialData.schedule_config ? 'CUSTOM' : 'DEFAULT');
+        setRuleFormat(initialFormData.format);
       } else {
         setFormData(defaultValues);
-        setTypeScheduleGrid("DEFAULT");
+        setTypeScheduleGrid('DEFAULT');
+        setRuleFormat("standard");
       }
       setValidationErrors({});
     }
   }, [isOpen, initialData, mode, defaultValues]);
+
+  const handleFormatChange = useCallback((format: string) => {
+    const updateConditions = (format === "switch_budget" ? [{
+      metric: "cpi",
+      operator: ">",
+      value: 0,
+      window_days: 7,
+      aggregation: "avg",
+      group: "src",
+    }, {
+      metric: "cpi",
+      operator: ">",
+      value: 0,
+      window_days: 7,
+      aggregation: "avg",
+      group: "dst",
+    }] : defaultValues.conditions);
+
+    const updateActions = format === "switch_budget" ? [{
+      type: "rebalance_budget",
+      params: {
+        method: "percentage",
+        value: 10,
+        dst_split_mode: "equal",
+        dst_split_sort: {
+          metric: "cpi",
+          window_days: 7,
+          aggregation: "avg",
+          order: "desc",
+        }
+      },
+      action_frequency: 60
+    }] : defaultValues.actions;
+
+    setFormData(prev => ({
+      ...prev,
+      format,
+      conditions: updateConditions,
+      actions: updateActions,
+    }));
+    setRuleFormat(format);
+  }, []);
 
   const handleClose = () => {
     setFormData(defaultValues);
@@ -174,21 +233,18 @@ export default function CreateEditRuleModal({
     onClose();
   };
 
-  // --- Condition and Action handlers ---
-  const handleAddCondition = useCallback(() => {
-    setFormData((prev) => ({
+  const handleAddCondition = useCallback((group: string = "") => {
+    setFormData(prev => ({
       ...prev,
-      conditions: [
-        ...prev.conditions,
-        {
-          metric: "cpi",
-          operator: ">",
-          value: 0,
-          window_days: 7,
-          aggregation: "avg",
-          game: null,
-        },
-      ],
+      conditions: [...prev.conditions, {
+        metric: "cpi",
+        operator: ">",
+        value: 0,
+        window_days: 7,
+        aggregation: "avg",
+        game: null,
+        group: group,
+      }]
     }));
   }, []);
 
@@ -239,6 +295,7 @@ export default function CreateEditRuleModal({
       value: any,
       paramKey?: string
     ) => {
+      console.log("Updating action", index, field, value, paramKey);
       if (field === "value") return;
       setFormData((prev) => {
         const actions = [...prev.actions];
@@ -283,16 +340,35 @@ export default function CreateEditRuleModal({
               parsedParamValue = value === "" || value === null || isNaN(num) ? null : num;
             }
           }
-          (currentAction.params as Record<string, any>)[paramKey] = parsedParamValue;
+
+          // Handle nested parameter paths (e.g., 'dst_split_sort.aggregation')
+          if (paramKey.includes('.')) {
+            const parts = paramKey.split('.');
+            let current = currentAction.params;
+
+            // Create nested objects as needed for all parts except the last one
+            for (let i = 0; i < parts.length - 1; i++) {
+              if (!current[parts[i]] || typeof current[parts[i]] !== 'object') {
+                current[parts[i]] = {};
+              }
+              current = current[parts[i]];
+            }
+            current[parts[parts.length - 1]] = parsedParamValue;
+          } else {
+            (currentAction.params as Record<string, any>)[paramKey] = parsedParamValue;
+
+            if (paramKey === "method" && value === "shift") {
+              (currentAction.params as Record<string, any>)["value"] = 100;
+            }
+          }
         } else if (field === "params") {
           currentAction.params = value;
         }
+
         actions[index] = currentAction;
         return { ...prev, actions };
       });
-    },
-    []
-  );
+    }, []);
 
   const handleCheckedChange = useCallback((day: string, hour: number, checked: boolean) => {
     setFormData((prev) => {
@@ -480,11 +556,34 @@ export default function CreateEditRuleModal({
         style={{ margin: 'auto' }}
       >
         <DialogHeader>
-          <DialogTitle className="text-2xl font-semibold text-gray-900 dark:text-white">
-            {mode === 'edit' ? `Edit Rule: ${initialData?.name}` :
-              mode === 'clone' ? `Clone Rule: ${initialData?.name}` :
-                "Create Rule"}
-          </DialogTitle>
+          <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
+
+            <DialogTitle className="text-2xl font-semibold text-gray-900 dark:text-white">
+              {mode === 'edit' ? `Edit Rule: ${initialData?.name}` :
+                mode === 'clone' ? `Clone Rule: ${initialData?.name}` :
+                  "Create Rule"}
+            </DialogTitle>
+
+            <div className="w-full sm:w-64">
+              <Label htmlFor="rule-format" className="text-sm font-medium mb-1 block">Rule Format</Label>
+              <Select
+                value={ruleFormat}
+                onValueChange={handleFormatChange}
+                disabled={mode === 'edit'}
+              >
+                <SelectTrigger id="rule-format" className="h-9">
+                  <SelectValue placeholder="Select rule format" />
+                </SelectTrigger>
+                <SelectContent>
+                  {CreateRuleConst.ruleFormat.map(format => (
+                    <SelectItem key={format.value} value={format.value}>
+                      {format.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
         </DialogHeader>
 
         <div className="space-y-4 py-4">
@@ -565,16 +664,33 @@ export default function CreateEditRuleModal({
             </CardContent>
           </Card>
 
-          <RuleConditionsSection
-            appList={apps.map((app: any) => app.app_name)}
-            formData={formData}
-            handleAddCondition={handleAddCondition}
-            handleRemoveCondition={handleRemoveCondition}
-            updateCondition={updateCondition}
-            validationErrors={validationErrors}
-          />
+          {
+            renderSections.showStandardConditions && (
+              <RuleConditionsSection
+                appList={apps.map((app: any) => app.app_name)}
+                formData={formData}
+                handleAddCondition={handleAddCondition}
+                handleRemoveCondition={handleRemoveCondition}
+                updateCondition={updateCondition}
+                validationErrors={validationErrors}
+              />
+            )
+          }
+
+          {
+            renderSections.showSwitchBudgetConditions && (
+              <RuleConditionsSectionSwitchBudget
+                appList={apps.map((app: any) => app.app_name)}
+                formData={formData}
+                handleAddCondition={handleAddCondition}
+                handleRemoveCondition={handleRemoveCondition}
+                updateCondition={updateCondition}
+                validationErrors={validationErrors} />
+            )
+          }
 
           <RuleActionsSection
+            appList={apps.map((app: any) => app.app_name)}
             formData={formData}
             handleAddAction={handleAddAction}
             handleRemoveAction={handleRemoveAction}
@@ -582,45 +698,49 @@ export default function CreateEditRuleModal({
             validationErrors={validationErrors}
           />
 
-          <Card>
-            <CardHeader>
-              <CardTitle>Global Budget Limits (Optional)</CardTitle>
-            </CardHeader>
-            <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <Label htmlFor="global-budget-cap" className="text-sm font-semibold">Global Budget Cap</Label>
-                <Input
-                  id="global-budget-cap"
-                  type="number"
-                  value={formData.global_total_budget_cap ?? ''}
-                  onChange={e => {
-                    const value = e.target.value === '' ? null : Number(e.target.value);
-                    setFormData(prev => ({ ...prev, global_total_budget_cap: (value === null || isNaN(value)) ? null : value }));
-                  }}
-                  placeholder="e.g., 1000"
-                  className="mt-1"
-                  min="0"
-                />
-                <p className="text-xs text-muted-foreground mt-1">Maximum total budget allowed across all targeted campaigns.</p>
-              </div>
-              <div>
-                <Label htmlFor="global-budget-floor" className="text-sm font-semibold">Global Budget Floor</Label>
-                <Input
-                  id="global-budget-floor"
-                  type="number"
-                  value={formData.global_total_budget_floor ?? ''}
-                  onChange={e => {
-                    const value = e.target.value === '' ? null : Number(e.target.value);
-                    setFormData(prev => ({ ...prev, global_total_budget_floor: (value === null || isNaN(value)) ? null : value }));
-                  }}
-                  placeholder="e.g., 100"
-                  className="mt-1"
-                  min="0"
-                />
-                <p className="text-xs text-muted-foreground mt-1">Minimum total budget required across all targeted campaigns.</p>
-              </div>
-            </CardContent>
-          </Card>
+          {
+            renderSections.showGlobalBudgetLimits && (
+              <Card>
+                <CardHeader>
+                  <CardTitle>Global Budget Limits (Optional)</CardTitle>
+                </CardHeader>
+                <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <Label htmlFor="global-budget-cap" className="text-sm font-semibold">Global Budget Cap</Label>
+                    <Input
+                      id="global-budget-cap"
+                      type="number"
+                      value={formData.global_total_budget_cap ?? ''}
+                      onChange={e => {
+                        const value = e.target.value === '' ? null : Number(e.target.value);
+                        setFormData(prev => ({ ...prev, global_total_budget_cap: (value === null || isNaN(value)) ? null : value }));
+                      }}
+                      placeholder="e.g., 1000"
+                      className="mt-1"
+                      min="0"
+                    />
+                    <p className="text-xs text-muted-foreground mt-1">Maximum total budget allowed across all targeted campaigns.</p>
+                  </div>
+                  <div>
+                    <Label htmlFor="global-budget-floor" className="text-sm font-semibold">Global Budget Floor</Label>
+                    <Input
+                      id="global-budget-floor"
+                      type="number"
+                      value={formData.global_total_budget_floor ?? ''}
+                      onChange={e => {
+                        const value = e.target.value === '' ? null : Number(e.target.value);
+                        setFormData(prev => ({ ...prev, global_total_budget_floor: (value === null || isNaN(value)) ? null : value }));
+                      }}
+                      placeholder="e.g., 100"
+                      className="mt-1"
+                      min="0"
+                    />
+                    <p className="text-xs text-muted-foreground mt-1">Minimum total budget required across all targeted campaigns.</p>
+                  </div>
+                </CardContent>
+              </Card>
+            )
+          }
 
           <Card>
             <CardHeader>
@@ -765,7 +885,7 @@ export default function CreateEditRuleModal({
                               optionRender={({ option, checked }) => (
                                 <div className="flex items-center gap-2">
                                   <span className="flex-1">{option.label}</span>
-                                  {checked && <Check className="w-4 h-4 text-primary shrink-0" />}
+                                  {checked && <CheckIcon className="w-4 h-4 text-primary shrink-0" />}
                                 </div>
                               )}
                               searchPlaceholder="Search platforms..."
@@ -805,7 +925,7 @@ export default function CreateEditRuleModal({
                               optionRender={({ option, checked }) => (
                                 <div className="flex items-center gap-2">
                                   <span className="flex-1">{option.label}</span>
-                                  {checked && <Check className="w-4 h-4 text-primary shrink-0" />}
+                                  {checked && <CheckIcon className="w-4 h-4 text-primary shrink-0" />}
                                 </div>
                               )}
                               searchPlaceholder="Search statuses..."
@@ -857,7 +977,7 @@ export default function CreateEditRuleModal({
                               }) => (
                                 <div className="flex items-center gap-2">
                                   <span className="flex-1">{option.label}</span>
-                                  {checked && <Check className="w-4 h-4 text-primary shrink-0" />}
+                                  {checked && <CheckIcon className="w-4 h-4 text-primary shrink-0" />}
                                 </div>
                               )}
                               searchPlaceholder="Search games..."
@@ -908,7 +1028,7 @@ export default function CreateEditRuleModal({
                               }) => (
                                 <div className="flex items-center gap-2">
                                   <span className="flex-1">{option.label}</span>
-                                  {checked && <Check className="w-4 h-4 text-primary shrink-0" />}
+                                  {checked && <CheckIcon className="w-4 h-4 text-primary shrink-0" />}
                                 </div>
                               )}
                               searchPlaceholder="Search countries..."
@@ -980,7 +1100,7 @@ export default function CreateEditRuleModal({
               </div>
             </CardContent>
           </Card>
-        </div>
+        </div >
 
         <div className="flex justify-end gap-2 mt-8 pt-4 border-t">
           <Button variant="outline" onClick={handleClose}>Cancel</Button>
@@ -993,7 +1113,7 @@ export default function CreateEditRuleModal({
                 "Create Rule"}
           </Button>
         </div>
-      </DialogContent>
-    </Dialog>
+      </DialogContent >
+    </Dialog >
   );
 }

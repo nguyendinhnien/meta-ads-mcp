@@ -13,10 +13,9 @@ import {
   CommandItem,
   CommandList,
 } from "@/components/ui/command";
-import { Check, ChevronsUpDown, CopyIcon, EditIcon, TrashIcon, PlusIcon } from "lucide-react";
+import { CheckIcon, ChevronsUpDownIcon, CopyIcon, EditIcon, TrashIcon, PlusIcon, LayoutGridIcon, MoreHorizontalIcon } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Ad } from "@/components/layout/pages/campaign-manage/ad";
-import { LayoutGridIcon, MoreHorizontal } from "lucide-react";
 import { ButtonTargetingAdset } from "./targeting-adset";
 import { Separator } from "@/components/ui/separator";
 import { DialogSaveAsAdset } from "./save-as-adset";
@@ -192,7 +191,7 @@ export const Adset = ({
                     ? `${savedAudienceSelected.name}`
                     : "Change saved audience"}
                 </div>
-                <ChevronsUpDown className="opacity-50" />
+                <ChevronsUpDownIcon className="opacity-50" />
               </Button>
             </PopoverTrigger>
             <PopoverContent
@@ -216,7 +215,7 @@ export const Adset = ({
                         onSelect={handleSavedAudienceSelect}
                       >
                         {audience.name}
-                        <Check
+                        <CheckIcon
                           className={cn(
                             "ml-auto",
                             savedAudienceSelected?.id === audience.id ? "opacity-100" : "opacity-0",
@@ -233,7 +232,7 @@ export const Adset = ({
           <DropdownMenu open={open} onOpenChange={setOpen}>
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" size="sm">
-                <MoreHorizontal />
+                <MoreHorizontalIcon />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-[150px]">

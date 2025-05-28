@@ -3,7 +3,7 @@
 import "recharts"
 import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts"
 import { useState, useEffect } from "react"
-import { AlertCircle, Info } from "lucide-react";
+import { AlertCircleIcon, InfoIcon } from "lucide-react";
 import React from "react";
 
 // Define a default date for fallback
@@ -375,7 +375,7 @@ export const ChartFilter = () => {
                                         {typeof entry.value === 'number' ? currentMetric.formatter(entry.value) : 'N/A'}
                                     </span>
                                     {hasAnnotation && (
-                                        <Info size={14} className="ml-1 text-blue-500" />
+                                        <InfoIcon size={14} className="ml-1 text-blue-500" />
                                     )}
                                 </div>
 
@@ -515,7 +515,7 @@ export const ChartFilter = () => {
         return (
             <div className="mt-4 border rounded-md p-4 bg-white dark:bg-input/30">
                 <h3 className="text-md font-medium mb-3 flex items-center">
-                    <AlertCircle size={16} className="mr-2 text-blue-500" />
+                    <AlertCircleIcon size={16} className="mr-2 text-blue-500" />
                     All Changes
                 </h3>
                 <div className="space-y-4 max-h-[300px] overflow-y-auto pr-2">

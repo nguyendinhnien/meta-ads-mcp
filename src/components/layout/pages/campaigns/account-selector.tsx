@@ -1,7 +1,7 @@
 "use client";
 
 import { PopoverProps } from "@radix-ui/react-popover";
-import { Check, ChevronsUpDown } from "lucide-react";
+import { CheckIcon, ChevronsUpDownIcon } from "lucide-react";
 import * as React from "react";
 
 import {
@@ -59,7 +59,7 @@ export function AccountSelector({
               ? `${selectedAdAccount.name} (${selectedAdAccount.id})`
               : "Load a account..."}
           </span>
-          <ChevronsUpDown className="opacity-50" />
+          <ChevronsUpDownIcon className="opacity-50" />
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-[300px] p-0">
@@ -71,7 +71,7 @@ export function AccountSelector({
               {adAccounts.map((adAccount) => (
                 <CommandItem key={adAccount.id} onSelect={handleChangeAdAccountLocal(adAccount)}>
                   {adAccount.name} ({adAccount.id})
-                  <Check
+                  <CheckIcon
                     className={cn(
                       "ml-auto",
                       selectedAdAccount?.id === adAccount.id ? "opacity-100" : "opacity-0",

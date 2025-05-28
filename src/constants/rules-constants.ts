@@ -129,6 +129,7 @@ export const CreateRuleConst = {
                 { value: "increase_budget", label: "Increase Budget" },
                 { value: "decrease_budget", label: "Decrease Budget" },
                 { value: "set_budget", label: "Set Budget" },
+                { value: "rebalance_budget", label: "Rebalance Budget" },
             ]
         }
     ],
@@ -159,5 +160,10 @@ export const CreateRuleConst = {
     typeSchedule: [
         { value: "DEFAULT", label: "Default" },
         { value: "CUSTOM", label: "Custom" },
-    ]
+    ],
+    ruleFormat: [
+        { value: "standard", label: "Standard" },
+        { value: "switch_budget", label: "Switch Budget" },
+    ],
+
 }

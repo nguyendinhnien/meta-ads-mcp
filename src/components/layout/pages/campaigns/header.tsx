@@ -12,7 +12,7 @@ import { Separator } from "@/components/ui/separator";
 import { Input } from "@/components/ui/input";
 import { useEffect, useState } from "react";
 
-import { FilterIcon, CheckIcon, RefreshCcwIcon, Loader2Icon, FilterXIcon } from "lucide-react";
+import { RefreshCcwIcon, Loader2Icon, FilterXIcon } from "lucide-react";
 import { useApiCampaign } from "@/lib/hooks/use-api-campaign";
 import { Button } from "@/components/ui/button";
 
@@ -45,7 +45,7 @@ export const Header = () => {
   const gameId = params.get("gameId") ?? "";
   const country = (params.get("country") ?? "").toUpperCase();
   const search = params.get("search") ?? "";
-  const defaultFromDate = addDays(new Date(), -90);
+  const defaultFromDate = addDays(new Date(), -30);
   const from_date = params.get("from") ? new Date(params.get("from")!) : defaultFromDate;
   const to_date = params.get("to") ? new Date(params.get("to")!) : new Date();
 
@@ -54,7 +54,7 @@ export const Header = () => {
   const [searchVal, setSearchVal] = useState<string>(search);
 
   const [date, setDate] = useState<DateRange | undefined>({
-    from: from_date, // 90 days ago
+    from: from_date, // 30 days ago
     to: to_date, // today
   });
 
@@ -114,8 +114,10 @@ export const Header = () => {
 
   const handleSyncCampaign = async () => {
     await doSyncCampaign({ workspaceCode, adAccountId });
-    // Reload page
-    location.reload();
+    // Reload page after 2 seconds
+    setTimeout(() => {
+      location.reload();
+    }, 2000);
   };
 
   const handleClearFilter = () => {
@@ -183,6 +185,7 @@ export const Header = () => {
   const defaultAdAccountId = adAccounts?.[0].id ?? "";
 
   const userManageGames = userInfo?.permission.admin ? workspace?.manageGames : userInfo?.manageGames ?? [];
+
   const filteredGames =
     Array.isArray(games) &&
       Array.isArray(workspace?.manageGames) &&
