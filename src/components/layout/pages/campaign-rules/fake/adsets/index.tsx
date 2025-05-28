@@ -297,12 +297,6 @@ export default function FakeAdsetsSection() {
                             </TableHead>
                             <TableHead
                                 className="cursor-pointer"
-                                onClick={() => handleSort("lifetime_budget")}
-                            >
-                                Lifetime Budget {sortConfig.sort_by === "lifetime_budget" && (sortConfig.sort_order === "asc" ? "↑" : "↓")}
-                            </TableHead>
-                            <TableHead
-                                className="cursor-pointer"
                                 onClick={() => handleSort("created_at")}
                             >
                                 Created At {sortConfig.sort_by === "created_at" && (sortConfig.sort_order === "asc" ? "↑" : "↓")}
