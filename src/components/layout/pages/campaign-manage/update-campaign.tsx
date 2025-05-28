@@ -90,15 +90,17 @@ export const ButtonUpdateCampaign = ({
     campaign?.daily_budget > 0 ? "on" : "off",
   );
 
+
   // delete nameObj.note;
   // delete nameObj.appCode;
   // console.log(nameObj)
   const foundGame = games.find((game) => game.appNameID === campaign?.nameObj?.appCode);
+  const foundCountry = countries.find((country) => country.code === campaign?.nameObj?.country);
 
   const [appSelected, setAppSelected] = useState(campaign?.storeAppInfo ?? null);
   const [pageSelected, setPageSelected] = useState(campaign?.pageInfo ?? null);
   const [gameSelected, setGameSelected] = useState(foundGame ?? null);
-  const [countrySelected, setCountrySelected] = useState(campaign?.country ?? {});
+  const [countrySelected, setCountrySelected] = useState<{ code: string, name: string } | null>(foundCountry ?? null);
   const handleUpdate = () => {
     const viewCampaign = updateViewCampaign(appSelected, countrySelected, pageSelected, gameSelected);
 
@@ -219,10 +221,12 @@ export const ButtonUpdateCampaign = ({
 
   const handleCountrySelect = (currentValue: string) => {
     const country = countries.find((country) => country.name === currentValue);
-    setCountrySelected(country);
-    setOpenCountrySelect(false);
+    if (country) {
+      setCountrySelected(country);
+      setOpenCountrySelect(false);
 
-    updateViewCampaign(appSelected, country, pageSelected, gameSelected);
+      updateViewCampaign(appSelected, country, pageSelected, gameSelected);
+    }
   };
 
   const handleChangeName = (e: any) => {
@@ -437,7 +441,7 @@ export const ButtonUpdateCampaign = ({
                   role="combobox"
                   className="col-span-1 w-full justify-between"
                 >
-                  {countrySelected ? `${countrySelected.name}` : "Select country..."}
+                  {countrySelected ? `${countrySelected?.name}` : "Select country..."}
                   <ChevronsUpDownIcon className="opacity-50" />
                 </Button>
               </PopoverTrigger>
@@ -461,7 +465,7 @@ export const ButtonUpdateCampaign = ({
                           <CheckIcon
                             className={cn(
                               "ml-auto",
-                              countrySelected.code === country.code ? "opacity-100" : "opacity-0",
+                              countrySelected?.code === country.code ? "opacity-100" : "opacity-0",
                             )}
                           />
                         </CommandItem>

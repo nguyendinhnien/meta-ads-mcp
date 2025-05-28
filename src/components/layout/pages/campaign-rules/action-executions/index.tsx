@@ -218,6 +218,8 @@ export function ActionExecutionsSection() {
                 return 'Increase Budget';
             case 'decrease_budget':
                 return 'Decrease Budget';
+            case 'rebalance_budget':
+                return 'Rebalance Budget';
             case 'set_budget':
                 return 'Set Budget';
             case 'pause':

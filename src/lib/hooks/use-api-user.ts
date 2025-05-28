@@ -2,12 +2,17 @@
 import { formatUser } from "@/lib/utils";
 import { useState } from "react";
 
-import { getUsersApi, createUserApi, updateUserApi } from "@/lib/api";
+import { getUsersApi, createUserApi, updateUserApi, updateProfileApi } from "@/lib/api";
+import { useKeys } from "@/providers/keys-provider";
+import { useCookies } from "react-cookie";
+import jwt from "jsonwebtoken";
 import { toast } from "sonner";
 
 export const useApiUser = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [isError, setIsError] = useState(false);
+  const [cookies, setCookie, removeCookie] = useCookies(["the_creator_access_token"]);
+  const { keys, setKeys } = useKeys();
 
   const getUsers = async (params: any) => {
     setIsLoading(true);
@@ -82,17 +87,77 @@ export const useApiUser = () => {
       permission: { admin: payload.role == "admin" ? 1 : 0 },
     };
     try {
-      const response = await updateUserApi({ payload: formatted });
-      if (response.result != "success") {
-        if (response.error) {
+      const res = await updateUserApi({ payload: formatted });
+      if (res.result != "success") {
+        if (res.error) {
           return {
-            error: response.error.description,
+            error: res.error.description,
           };
         }
-        throw new Error(response.errorMessage);
+        throw new Error(res.errorMessage);
       }
+
       return {
-        result: response.result,
+        result: res.result,
+      };
+    } catch (error) {
+      setIsError(true);
+      console.error("Error fetch:", error);
+      // toast.error("Failed to create user");
+      return {
+        result: "error",
+        message: error,
+      };
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const updateProfile = async (payload: any) => {
+    setIsLoading(true);
+    const formatted = {
+      user_code: payload.userCode,
+      ...(payload.firstName ? { first_name: payload.firstName } : {}),
+      ...(payload.lastName ? { last_name: payload.lastName } : {}),
+      ...(payload.oldPassword != "" ? { old_password: payload.oldPassword } : {}),
+      ...(payload.newPassword != "" ? { new_password: payload.newPassword } : {}),
+    };
+    try {
+      const res = await updateProfileApi({ payload: formatted });
+      if (res.result != "success") {
+        if (res.error) {
+          return {
+            result: "fail",
+            errorCode: res.error.code,
+            error: res.error.description,
+          };
+        }
+        throw new Error(res.errorMessage);
+      }
+
+      setCookie("the_creator_access_token", res.access_token, { path: "/" });
+      const decoded = jwt.decode(res.access_token);
+      const user = {
+        ...(typeof decoded === "object" && decoded !== null ? decoded : {}),
+      };
+      if (user) {
+        const u = {
+          userCode: user.user_code,
+          username: user.username,
+          email: user.email,
+          firstName: user.first_name,
+          lastName: user.last_name,
+          fullName: user.full_name,
+          avatar: user.avatar,
+          manageAdAccounts: user.manage_ad_accounts,
+          workspaces: user.workspaces,
+          permission: user.permission,
+        };
+        setKeys((prevKeys) => ({ ...prevKeys, userInfo: formatUser(u) || undefined }));
+      }
+
+      return {
+        result: res.result,
       };
     } catch (error) {
       setIsError(true);
@@ -113,5 +178,6 @@ export const useApiUser = () => {
     getUsers,
     createUser,
     updateUser,
+    updateProfile,
   };
 };
