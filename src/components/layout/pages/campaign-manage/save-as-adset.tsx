@@ -18,7 +18,7 @@ import { Badge } from "@/components/ui/badge";
 
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Search, Check, ChevronsUpDown, XIcon } from "lucide-react";
+import { SearchIcon, CheckIcon, ChevronsUpDownIcon, XIcon } from "lucide-react";
 import { useApiCampaign } from "@/lib/hooks/use-api-campaign";
 import { Separator } from "@/components/ui/separator";
 import { Button } from "@/components/ui/button";
@@ -177,7 +177,7 @@ export const DialogSaveAsAdset = ({
                   <PopoverTrigger asChild>
                     <Button variant="outline" role="combobox" className="text-left">
                       <div className="flex w-full items-center gap-2 truncate">
-                        <Search className="h-4 w-4 text-gray-500" />
+                        <SearchIcon className="h-4 w-4 text-gray-500" />
                         {/* {savedCampaignSelected
                           ? `${savedCampaignSelected.campaignName}`
                           : "Choose campaigns"} */}
@@ -185,7 +185,7 @@ export const DialogSaveAsAdset = ({
                           ? `${savedCampaignsSelected.length} selected`
                           : "Select campaigns..."}
                       </div>
-                      <ChevronsUpDown className="opacity-50" />
+                      <ChevronsUpDownIcon className="opacity-50" />
                     </Button>
                   </PopoverTrigger>
                   <PopoverContent
@@ -216,10 +216,10 @@ export const DialogSaveAsAdset = ({
                               >
                                 {savedCampaignsSelected.some(
                                   (item) => item.campaignCode === campaign.campaignCode,
-                                ) && <Check className="h-3 w-3" />}
+                                ) && <CheckIcon className="h-3 w-3" />}
                               </div>{" "}
                               {campaign.campaignName}
-                              {/* <Check
+                              {/* <CheckIcon
                                 className={cn(
                                   "ml-auto",
                                   savedCampaignsSelected?.campaignCode === campaign.campaignCode
@@ -254,7 +254,7 @@ export const DialogSaveAsAdset = ({
                   )}
                 </div>
                 {/* <div className="relative mt-2">
-                  <Search className="absolute top-2.5 left-2 h-4 w-4 text-gray-500" />
+                  <SearchIcon className="absolute top-2.5 left-2 h-4 w-4 text-gray-500" />
                   <Input
                     className="pl-8"
                     placeholder="A|116|AND|IN|479|xxx|2025-03-17|TH|New Campaign 1"

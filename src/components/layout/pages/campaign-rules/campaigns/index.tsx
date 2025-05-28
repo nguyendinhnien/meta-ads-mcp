@@ -20,7 +20,7 @@ import {
     PaginationNext,
     PaginationPrevious,
 } from '@/components/ui/pagination';
-import { ChevronDownIcon, ChevronRightIcon, RefreshCw, SlidersHorizontal, Check, XCircle } from 'lucide-react';
+import { ChevronDownIcon, ChevronRightIcon, RefreshCwIcon, SlidersHorizontalIcon, CheckIcon, XCircleIcon } from 'lucide-react';
 import { toast } from 'sonner';
 import { formatCurrency } from '@/lib/utils';
 import { Input } from "@/components/ui/input";
@@ -335,7 +335,7 @@ export default function ManageCampaigns() {
                 <h1 className="text-2xl font-bold">Campaigns</h1>
                 <div className="flex items-center gap-2">
                     <Button variant="outline" onClick={() => setIsFiltersOpen(!isFiltersOpen)}>
-                        <SlidersHorizontal className="mr-2 h-4 w-4" />
+                        <SlidersHorizontalIcon className="mr-2 h-4 w-4" />
                         Filters
                     </Button>
                     <Button
@@ -346,25 +346,25 @@ export default function ManageCampaigns() {
                     >
                         {syncStatus === 'syncing' && (
                             <>
-                                <RefreshCw className="mr-2 h-4 w-4 animate-spin" />
+                                <RefreshCwIcon className="mr-2 h-4 w-4 animate-spin" />
                                 Syncing...
                             </>
                         )}
                         {syncStatus === 'synced' && (
                             <>
-                                <Check className="mr-2 h-4 w-4 text-green-500" />
+                                <CheckIcon className="mr-2 h-4 w-4 text-green-500" />
                                 Synced
                             </>
                         )}
                         {syncStatus === 'error' && (
                             <>
-                                <XCircle className="mr-2 h-4 w-4 text-red-500" />
+                                <XCircleIcon className="mr-2 h-4 w-4 text-red-500" />
                                 Sync Failed
                             </>
                         )}
                         {syncStatus === 'idle' && (isLoadingCampaigns ? (
                             <>
-                                <RefreshCw className="mr-2 h-4 w-4 animate-spin" />
+                                <RefreshCwIcon className="mr-2 h-4 w-4 animate-spin" />
                                 Loading...
                             </>
                         ) : (
@@ -496,7 +496,7 @@ export default function ManageCampaigns() {
                                         <TableCell>
                                             <Button variant="ghost" size="icon" onClick={() => handleToggleAdsets(campaign.id)}>
                                                 {expandedCampaigns[campaign.id]?.isLoading ? (
-                                                    <RefreshCw className="h-4 w-4 animate-spin" />
+                                                    <RefreshCwIcon className="h-4 w-4 animate-spin" />
                                                 ) : expandedCampaigns[campaign.id] ? (
                                                     <ChevronDownIcon className="h-4 w-4" />
                                                 ) : (

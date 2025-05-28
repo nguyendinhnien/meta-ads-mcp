@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { Plus, X } from "lucide-react";
+import { PlusIcon, XIcon } from "lucide-react";
 import { RuleAction, RuleCreateInput } from "@/lib/types-rule";
 import { CreateRuleConst } from "@/constants/rules-constants";
 
@@ -64,7 +64,7 @@ export default function RuleActionsSection({
             className="flex items-center gap-1"
             aria-label="Add new action"
           >
-            <Plus className="h-4 w-4" />
+            <PlusIcon className="h-4 w-4" />
             Add Action
           </Button>
         </div>
@@ -93,7 +93,7 @@ export default function RuleActionsSection({
                   className="absolute top-2 right-2 text-muted-foreground hover:text-destructive"
                   aria-label={`Remove action ${index + 1}`}
                 >
-                  <X className="h-4 w-4" />
+                  <XIcon className="h-4 w-4" />
                 </Button>
               )}
               <div className="flex-1 space-y-3">

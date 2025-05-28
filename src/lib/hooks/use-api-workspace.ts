@@ -1,7 +1,4 @@
-// use-open-ai.ts
-import { WorkspaceConfig } from "@/lib/types";
 import { useState } from "react";
-import { toast } from "sonner";
 
 import {
   createWorkspaceApi,

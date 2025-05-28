@@ -27,7 +27,7 @@ import {
   PaginationNext,
   PaginationPrevious,
 } from "@/components/ui/pagination";
-import { SlidersHorizontal } from "lucide-react";
+import { SlidersHorizontalIcon } from "lucide-react";
 import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible";
 import {
   Select,
@@ -242,7 +242,7 @@ export function HistoriesSection() {
       <div className="mb-6 flex justify-between items-center">
         <h1 className="text-2xl font-bold">Rule Update History</h1>
         <Button variant="outline" onClick={() => setIsFiltersOpen(!isFiltersOpen)}>
-          <SlidersHorizontal className="mr-2 h-4 w-4" />
+          <SlidersHorizontalIcon className="mr-2 h-4 w-4" />
           Filters
         </Button>
       </div>
