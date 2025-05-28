@@ -1,13 +1,4 @@
 "use client";
-import { useEffect, useState, useRef } from "react";
-import { useApiRule } from "@/lib/hooks/use-api-rule";
-import SelectCampaignModal from "./select-campaign-modal";
-import SelectAdsetModal from "./select-adset-modal";
-import SelectAdModal from "./select-ad-modal";
-import { Button } from "@/components/ui/button";
-import { Switch } from "@/components/ui/switch";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { MoreVerticalIcon } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -18,14 +9,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { Button } from "@/components/ui/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import {
   Pagination,
   PaginationContent,
@@ -34,10 +19,25 @@ import {
   PaginationNext,
   PaginationPrevious,
 } from "@/components/ui/pagination";
-import CreateEditRuleModal from "./create-edit-rule-modal";
-import { Rule, PaginatedResponse, RuleAction, IncreaseBudgetParams, DecreaseBudgetParams } from "@/lib/types-rule";
-import { ViewHistoriesModal } from "./view-histories-modal";
+import { Switch } from "@/components/ui/switch";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { useApiRule } from "@/lib/hooks/use-api-rule";
+import { DecreaseBudgetParams, IncreaseBudgetParams, PaginatedResponse, RebalanceBudgetParams, Rule, RuleAction } from "@/lib/types-rule";
+import { MoreVerticalIcon } from "lucide-react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import CreateEditRuleModal from "./create-edit-rule-modal";
+import SelectAdModal from "./select-ad-modal";
+import SelectAdsetModal from "./select-adset-modal";
+import SelectCampaignModal from "./select-campaign-modal";
+import { ViewHistoriesModal } from "./view-histories-modal";
 
 const ITEMS_PER_PAGE = 50;
 
@@ -190,6 +190,13 @@ export default function ManageRules() {
   };
 
   const formatCondition = (rule: Rule): string => {
+    if (rule.format === 'switch_budget') {
+      const srcConditions = rule.conditions.filter(c => c.group === 'src')
+        .map(c => `${c.metric} ${c.operator} ${c.value}`)
+      const destConditions = rule.conditions.filter(c => c.group === 'dst')
+        .map(c => `${c.metric} ${c.operator} ${c.value}`)
+      return `Src: ${srcConditions.join(" AND ")}\nDst: ${destConditions.join(" AND ")}`;
+    }
     return rule.conditions.map(condition =>
       `${condition.metric} ${condition.operator} ${condition.value}`
     ).join(" AND ");
@@ -200,7 +207,7 @@ export default function ManageRules() {
       let valueText = "";
       const value = action.params?.value;
       console.log("action =", action);
-      const params = action.params as (IncreaseBudgetParams | DecreaseBudgetParams | null);
+      const params = action.params as (IncreaseBudgetParams | DecreaseBudgetParams | RebalanceBudgetParams | null);
 
       switch (action.type) {
         case 'increase_budget':
@@ -213,6 +220,17 @@ export default function ManageRules() {
             valueText = '[Invalid Value]';
           }
           return `${action.type === 'increase_budget' ? 'Increase Budget by' : 'Decrease Budget by'} ${valueText}`;
+
+        case 'rebalance_budget':
+          if (params?.method === 'shift') {
+            valueText = 'Shift';
+          } else if (typeof value === 'number') {
+            const unit = params?.method === 'percentage' ? '%' : '';
+            valueText = `${value}${unit}`;
+          } else {
+            valueText = '[Invalid Value]';
+          }
+          return `Switch Budget: ${valueText}`;
 
         case 'set_budget':
           if (typeof value === 'number') {
@@ -323,7 +341,7 @@ export default function ManageRules() {
                     />
                   </TableCell>
                   <TableCell>{rule.target}</TableCell>
-                  <TableCell>{formatCondition(rule)}</TableCell>
+                  <TableCell className="whitespace-pre-line">{formatCondition(rule)}</TableCell>
                   <TableCell>{formatAction(rule)}</TableCell>
                   <TableCell>{formatFrequency(rule.frequency)}</TableCell>
                   <TableCell className="w-[150px] whitespace-nowrap">
