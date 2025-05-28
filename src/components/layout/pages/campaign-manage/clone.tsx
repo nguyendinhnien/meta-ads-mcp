@@ -402,7 +402,7 @@ export const Clone = ({
 
       const nameFormatted = formatNameCampaign(campaign.name?.split("|") ?? []);
       const firstCountry =
-        filteredCountries?.find((country: any) => country.code === nameFormatted.country.toLocaleLowerCase()) ??
+        filteredCountries?.find((country: any) => country.code === nameFormatted.country.toLocaleUpperCase()) ??
         {};
 
       const newCampaign = {
