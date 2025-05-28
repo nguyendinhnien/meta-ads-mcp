@@ -45,7 +45,7 @@ export const CreateQueue = ({
     const appName = games.find((game) => game.appNameID === appCode)?.appName ?? 'Unknown Game';
     const platform = item.storeAppInfo?.platform ?? "Unknown";
     const firstCountry =
-      countries?.find((country: any) => country.code === nameFormatted.country.toLocaleLowerCase()) ??
+      countries?.find((country: any) => country.code === nameFormatted.country.toLocaleUpperCase()) ??
       { name: 'Unknown Country' };
     const country = firstCountry.name;
     const dailyBudget = item.daily_budget ? item.zps_action.includes('no_change') ? 0 : parseFloat(item.daily_budget) : item.adsets.reduce((acc: any, adset: any) => {
