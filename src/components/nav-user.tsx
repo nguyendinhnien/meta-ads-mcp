@@ -119,16 +119,16 @@ const NavUser = memo(() => {
             </DropdownMenuGroup>
             <DropdownMenuSeparator /> */}
             <DropdownMenuGroup>
-              <DropdownMenuItem disabled>
+              {/* <DropdownMenuItem disabled>
                 <BadgeCheckIcon />
                 Account
-              </DropdownMenuItem>
+              </DropdownMenuItem> */}
               <DropdownMenuItem>
                 <Link
                   href={`/profile/configuration`}
                   className="flex flex-nowrap items-center gap-2"
                 >
-                  <SettingsIcon /> <span>Configuration</span>
+                  <SettingsIcon /> <span>Profile & Configuration</span>
                 </Link>
               </DropdownMenuItem>
               {userInfo.permission?.admin == 1 && (
