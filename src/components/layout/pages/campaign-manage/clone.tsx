@@ -90,6 +90,15 @@ export const Clone = ({
   const apps = keys?.apps ?? [];
   const pages = keys?.pages ?? [];
   const workspace = keys.workspace;
+  const countries = keys?.countries ?? [];
+
+
+  const filteredCountries =
+    countries.filter(
+      (country: any) =>
+        workspace?.manageCountries.includes(country.code)
+    );
+
 
   const userManageGames = userInfo.permission.admin ? workspace?.manageGames : userInfo?.manageGames ?? [];
 
@@ -123,7 +132,7 @@ export const Clone = ({
     )
     : [];
 
-  const countries = keys?.countries ?? [];
+
   const limits = keys?.limits ?? [];
   const limitBudgetCampaignInput = (Number(limits?.find(l => l.code === 'campaign_budget')?.maxValue) ?? 20000) / 100;
   const limitBudgetAdsetInput = (Number(limits?.find(l => l.code === 'adset_budget')?.maxValue) ?? 20000) / 100;
@@ -393,7 +402,7 @@ export const Clone = ({
 
       const nameFormatted = formatNameCampaign(campaign.name?.split("|") ?? []);
       const firstCountry =
-        countries?.find((country: any) => country.code === nameFormatted.country.toLocaleLowerCase()) ??
+        filteredCountries?.find((country: any) => country.code === nameFormatted.country.toLocaleLowerCase()) ??
         {};
 
       const newCampaign = {
@@ -795,7 +804,7 @@ export const Clone = ({
                   <SelectValue placeholder="" />
                 </SelectTrigger>
                 <SelectContent>
-                  {userInfo.manageAdAccounts?.map((adAccount) => (
+                  {workspace?.manageAdAccounts?.map((adAccount) => (
                     <SelectItem key={adAccount.id} value={adAccount.id}>
                       {adAccount.name} ({adAccount.id})
                     </SelectItem>
@@ -904,7 +913,7 @@ export const Clone = ({
                           open={openEditCampaign > -1}
                           setOpen={(open) => setOpenEditCampaign(open ? indx : -1)}
                           indx={indx}
-                          countries={countries}
+                          countries={filteredCountries}
                           apps={filteredApps}
                           pages={filteredPages}
                           games={filteredGames}
