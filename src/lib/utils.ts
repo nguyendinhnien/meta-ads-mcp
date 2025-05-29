@@ -34,6 +34,10 @@ export const generateBaseOptimizerUrl = () => {
   return process.env.NEXT_PUBLIC_URL_OPTIMIZER_API + "/api/v1";
 };
 
+export const generateBaseApiTrackingUrl = () => {
+  return process.env.NEXT_PUBLIC_URL_OPTIMIZER_TRACKING_API + "/api/v1";
+};
+
 export const formatUser = (data: any) => {
   if (!data?.user_code && !data?.userCode) {
     return null;

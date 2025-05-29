@@ -305,6 +305,7 @@ export const FormFilter = () => {
                 sortBy: sortField,
                 sortOrder: sortDirection
             });
+            console.log("Campaigns Response:", response);
 
             return response;
         } catch (error) {
