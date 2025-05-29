@@ -426,17 +426,6 @@ const CreateFakeCampaignModal = forwardRef<CreateFakeCampaignModalRef, CreateFak
                 </SelectContent>
               </Select>
             </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="budget_remaining">Budget Remaining</Label>
-              <Input
-                id="budget_remaining"
-                type="number"
-                value={formData.budget_remaining || 0}
-                onChange={(e) => handleChange("budget_remaining", parseFloat(e.target.value))}
-                placeholder="Budget Remaining"
-              />
-            </div>
           </div>
 
           {/* Daily Budget - Placed outside the 2-column grid */}

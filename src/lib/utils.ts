@@ -572,7 +572,7 @@ export const parseCampaignFacebook = (
   // Find country in first adsets
   // const firstCountryInAdsets = adsets[0]?.targeting?.geo_locations?.countries[0] ?? "";
   const firstCountry =
-    countries?.find((country: any) => country.code === nameFormatted.country.toLocaleLowerCase()) ??
+    countries?.find((country: any) => country.code === nameFormatted.country.toLocaleUpperCase()) ??
     {};
 
   const firstPageInAd = fbAds[0]?.creative?.object_story_spec ?? {};

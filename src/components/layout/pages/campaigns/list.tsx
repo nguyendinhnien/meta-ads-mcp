@@ -335,7 +335,7 @@ export const ListCampaigns = () => {
           {/* <div className="absolute top-0 left-0 z-50 w-full h-full bg-white bg-opacity-90">
           <div className="p-10 text-center ">Loading...</div>
         </div> */}
-          <ScrollArea className="relative w-full rounded-sm border pb-2 h-[630px] overflow-hidden">
+          <ScrollArea className="relative w-full rounded-sm border pb-2 h-[550px] overflow-hidden">
             <div className=" gap-2 text-sm bg-white dark:bg-white/10 table-header-wrapper sticky top-0 z-10 bg-card flex items-center border-b ">
               <div className="w-[50px] flex justify-center items-center">
                 <Checkbox
@@ -471,7 +471,7 @@ export const ListCampaigns = () => {
                 </a>
 
               </div>
-              <div className="w-[70px] flex flex-nowrap items-center justify-end">
+              <div className="w-[100px] flex flex-nowrap items-center justify-end">
                 <a
                   href="#"
                   className="flex items-center gap-1"
@@ -483,7 +483,7 @@ export const ListCampaigns = () => {
                     ) : (
                       <ChevronDownIcon className="size-4 transition-transform" />
                     )
-                  )} Clicks
+                  )} Clicks (Out.)
                 </a>
               </div>
               <div className="w-[70px] flex flex-nowrap items-center justify-end">
@@ -664,7 +664,7 @@ export const ListCampaigns = () => {
                   <div className="w-[100px] text-right">
                     {formatNumberWithThousandSeparator(campaign.insights.impressions)}
                   </div>
-                  <div className="w-[70px] text-right">
+                  <div className="w-[100px] text-right">
                     {formatNumberWithThousandSeparator(campaign.insights.clicks)}
                   </div>
                   <div className="w-[70px] text-right">{formatCurrency(campaign.insights.cpm)}</div>

@@ -1,8 +1,7 @@
 "use client";
 import { useEffect, useState, Suspense } from "react";
 
-import { useSearchParams } from "next/navigation";
-import { ConfigurationForm } from "./form";
+import { ConfigurationForms } from "./forms";
 import { Header } from "./header";
 
 import { useKeys } from "@/providers/keys-provider";
@@ -72,7 +71,7 @@ function MainComponent() {
       ) : (
         <>
           <Header />
-          <ConfigurationForm userInfo={userInfo} />
+          <ConfigurationForms userInfo={userInfo} />
         </>
       )}
     </>

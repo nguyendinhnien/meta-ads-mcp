@@ -267,8 +267,10 @@ export const GalleryAsset = ({
                 <Loader2Icon className={cn("h-10 w-10", "animate-spin")} />
               </div>
             )}
+
             {/* <ScrollArea className="h-[600px] w-full"> */}
             <div className="grid grid-cols-3 gap-4 pb-4 lg:grid-cols-6 xl:grid-cols-8">
+
               {listAsset &&
                 listAsset.map((asset) => (
                   <AssetComponent
@@ -309,6 +311,7 @@ export const GalleryAsset = ({
                 </PaginationContent>
               </Pagination>
             )}
+
           </div>
         </div>
         <AlertDialog open={openInfo} onOpenChange={setOpenInfo}>
