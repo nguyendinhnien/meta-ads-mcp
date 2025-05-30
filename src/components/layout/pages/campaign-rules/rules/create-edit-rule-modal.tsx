@@ -256,13 +256,33 @@ export default function CreateEditRuleModal({
   }, []);
 
   const updateCondition = useCallback(
-    (index: number, field: keyof RuleCondition, value: string | number) => {
-      setFormData((prev) => ({
-        ...prev,
-        conditions: prev.conditions.map((condition, i) =>
-          i === index ? { ...condition, [field]: value } : condition
-        ),
-      }));
+    (index: number, field: keyof RuleCondition, value: string | number | null) => {
+      setFormData((prev) => {
+        const newConditions = prev.conditions.map((c, i) => {
+          if (i === index) {
+            const updatedCondition = { ...c, [field]: value };
+
+            // Logic to auto-adjust aggregation based on metric and operator
+            const currentMetric = field === "metric" ? value as string : updatedCondition.metric;
+            const currentOperator = field === "operator" ? value as string : updatedCondition.operator;
+
+            const GROUP_COMPARISON_OPERATORS = ["%_avg_above", "%_avg_below", "%_total_above", "%_total_below"];
+            const RATIO_METRICS = ["cpi", "cpm", "ctr", "cti", "cpc"];
+            const VALUE_METRICS = ["spend", "clicks", "installs", "impressions"];
+
+            if (GROUP_COMPARISON_OPERATORS.includes(currentOperator)) {
+              if (RATIO_METRICS.includes(currentMetric)) {
+                updatedCondition.aggregation = "total";
+              } else if (VALUE_METRICS.includes(currentMetric)) {
+                updatedCondition.aggregation = "avg";
+              }
+            }
+            return updatedCondition;
+          }
+          return c;
+        });
+        return { ...prev, conditions: newConditions };
+      });
     },
     []
   );
@@ -288,88 +308,6 @@ export default function CreateEditRuleModal({
     }));
   }, []);
 
-  const updateAction = useCallback(
-    (
-      index: number,
-      field: keyof Omit<RuleAction, "value"> | "param" | "value",
-      value: any,
-      paramKey?: string
-    ) => {
-      console.log("Updating action", index, field, value, paramKey);
-      if (field === "value") return;
-      setFormData((prev) => {
-        const actions = [...prev.actions];
-        const currentAction = JSON.parse(JSON.stringify(actions[index]));
-        if (field === "type") {
-          currentAction.type = value;
-          switch (value) {
-            case "increase_budget":
-            case "decrease_budget":
-            case "set_budget":
-              currentAction.params = { method: "percentage", value: 10 };
-              break;
-            case "pause":
-            case "start":
-              currentAction.params = null;
-              break;
-            case "status_budget":
-              currentAction.params = { value: 1 };
-              break;
-            default:
-              currentAction.params = {};
-          }
-        } else if (field === "action_frequency") {
-          const freqValue = value === "" ? null : Number(value);
-          currentAction.action_frequency = isNaN(freqValue as number) ? null : freqValue;
-        } else if (field === "param" && paramKey) {
-          if (currentAction.params === null || typeof currentAction.params !== "object") {
-            currentAction.params = {};
-          }
-          let parsedParamValue: any = value;
-          if (
-            paramKey === "value" ||
-            paramKey === "cap" ||
-            paramKey === "floor" ||
-            paramKey === "limit_change_value" ||
-            paramKey === "limit_change_percentage"
-          ) {
-            if (currentAction.type === "status_budget" && paramKey === "value") {
-              parsedParamValue = value ? 1 : 0;
-            } else {
-              const num = Number(value);
-              parsedParamValue = value === "" || value === null || isNaN(num) ? null : num;
-            }
-          }
-
-          // Handle nested parameter paths (e.g., 'dst_split_sort.aggregation')
-          if (paramKey.includes('.')) {
-            const parts = paramKey.split('.');
-            let current = currentAction.params;
-
-            // Create nested objects as needed for all parts except the last one
-            for (let i = 0; i < parts.length - 1; i++) {
-              if (!current[parts[i]] || typeof current[parts[i]] !== 'object') {
-                current[parts[i]] = {};
-              }
-              current = current[parts[i]];
-            }
-            current[parts[parts.length - 1]] = parsedParamValue;
-          } else {
-            (currentAction.params as Record<string, any>)[paramKey] = parsedParamValue;
-
-            if (paramKey === "method" && value === "shift") {
-              (currentAction.params as Record<string, any>)["value"] = 100;
-            }
-          }
-        } else if (field === "params") {
-          currentAction.params = value;
-        }
-
-        actions[index] = currentAction;
-        return { ...prev, actions };
-      });
-    }, []);
-
   const handleCheckedChange = useCallback((day: string, hour: number, checked: boolean) => {
     setFormData((prev) => {
       const newScheduleConfig = { ...(prev.schedule_config || {}) };
@@ -390,16 +328,128 @@ export default function CreateEditRuleModal({
     });
   }, []);
 
+  // RESTORED updateAction (or a compatible version)
+  const updateAction = useCallback(
+    (
+      index: number,
+      field: keyof Omit<RuleAction, "value"> | "param" | "value", // field can be 'type', 'action_frequency', or 'param' (for params object), or 'params' itself
+      value: any,
+      paramKey?: string // If field is 'param', paramKey is the key within the params object
+    ) => {
+      // Temporarily disable console.log for production if it was left for debugging
+      // console.log("Updating action", index, field, value, paramKey);
+      if (field === "value") {
+        // This case was meant to be ignored based on original code, ensure it does not proceed.
+        // It seems 'value' at the top level of RuleAction was not meant to be set directly this way.
+        // Action parameters (like params.value) are handled by field 'param' and paramKey 'value'.
+        return;
+      }
+
+      setFormData((prev) => {
+        const actions = [...prev.actions];
+        // Deep clone the specific action to avoid direct state mutation issues
+        const currentAction = JSON.parse(JSON.stringify(actions[index]));
+
+        if (field === "type") {
+          currentAction.type = value;
+          // Reset params based on new type, similar to original logic
+          switch (value) {
+            case "increase_budget":
+            case "decrease_budget":
+            case "set_budget":
+              currentAction.params = { method: "percentage", value: 10 };
+              break;
+            case "pause":
+            case "start":
+              currentAction.params = null; // Or {} as per cleanedActions in handleSubmit
+              break;
+            case "status_budget": // Assuming this was a valid type from original
+              currentAction.params = { value: 1 };
+              break;
+            case "rebalance_budget": // From handleFormatChange
+              currentAction.params = {
+                method: "percentage",
+                value: 10,
+                dst_split_mode: "equal",
+                dst_split_sort: {
+                  metric: "cpi", // Default, consider if this should be dynamic
+                  window_days: 7,
+                  aggregation: "avg",
+                  order: "desc",
+                }
+              };
+              break;
+            default:
+              currentAction.params = {}; // Default for unknown or new types
+          }
+        } else if (field === "action_frequency") {
+          const freqValue = value === "" || value === null ? null : Number(value);
+          currentAction.action_frequency = isNaN(freqValue as number) ? null : freqValue;
+        } else if (field === "param" && paramKey) {
+          if (currentAction.params === null || typeof currentAction.params !== "object") {
+            currentAction.params = {};
+          }
+          let parsedParamValue: any = value;
+          // Number conversion for specific paramKeys
+          if (
+            paramKey === "value" ||
+            paramKey === "cap" ||
+            paramKey === "floor" ||
+            paramKey === "limit_change_value" ||
+            paramKey === "limit_change_percentage"
+          ) {
+            if (currentAction.type === "status_budget" && paramKey === "value") {
+              parsedParamValue = value ? 1 : 0; // Boolean to 1/0 for status_budget
+            } else {
+              const num = Number(value);
+              parsedParamValue = (value === "" || value === null || isNaN(num)) ? null : num;
+            }
+          }
+
+          if (paramKey.includes('.')) {
+            const parts = paramKey.split('.');
+            let currentParamObject = currentAction.params;
+            for (let i = 0; i < parts.length - 1; i++) {
+              if (!currentParamObject[parts[i]] || typeof currentParamObject[parts[i]] !== 'object') {
+                currentParamObject[parts[i]] = {};
+              }
+              currentParamObject = currentParamObject[parts[i]];
+            }
+            currentParamObject[parts[parts.length - 1]] = parsedParamValue;
+          } else {
+            (currentAction.params as Record<string, any>)[paramKey] = parsedParamValue;
+            // Special case from original logic for 'shift' method
+            if (paramKey === "method" && value === "shift" && (currentAction.type === "increase_budget" || currentAction.type === "decrease_budget" || currentAction.type === "rebalance_budget")) {
+              (currentAction.params as Record<string, any>)["value"] = 100;
+            }
+          }
+        } else if (field === "params") { // To directly set the whole params object if needed
+          currentAction.params = value;
+        }
+
+        actions[index] = currentAction;
+        return { ...prev, actions };
+      });
+    },
+    []
+  );
+
   // --- Validation ---
   const validateForm = (): { valid: boolean; errors: Record<string, string> } => {
     const errors: Record<string, string> = {};
+    // Define these or import from a shared constants file if they grow more complex
+    const RATIO_METRICS = ["cpi", "cpm", "ctr", "cti", "cpc"];
+    const VALUE_METRICS = ["spend", "clicks", "installs", "impressions"];
+    const GROUP_COMPARISON_OPERATORS = ["%_avg_above", "%_avg_below", "%_total_above", "%_total_below"];
+
     if (!formData.name.trim()) {
       errors.name = "Rule name is required.";
     } else if (formData.name.length > 255) {
       errors.name = "Rule name cannot exceed 255 characters.";
     }
     if (!formData.description?.trim()) {
-      errors.description = "Description is required.";
+      // Allow empty description based on current logic in handleSubmit (sets to null)
+      // errors.description = "Description is required."; 
     }
     if (!formData.target?.trim()) {
       errors.target = "Target is required.";
@@ -411,9 +461,19 @@ export default function CreateEditRuleModal({
         const condition = formData.conditions[i];
         const metric = condition.metric;
         const aggregation = condition.aggregation;
-        if (["cpc", "cpi", "cpm", "ctr"].includes(metric)) {
-          if (aggregation === "sum") {
-            errors.aggregation = (errors.aggregation ? errors.aggregation + " " : "") + "Only use avg for " + metric;
+        const operator = condition.operator;
+
+        // Validation 1: Ratio metrics cannot use 'sum' aggregation.
+        if (RATIO_METRICS.includes(metric) && aggregation === "sum") {
+          errors[`condition_${i}_aggregation`] = `Metric ${metric} cannot use 'sum' aggregation. Use 'avg' or 'total'.`;
+        }
+
+        // Validation 2: Group comparison operators must use specific aggregations.
+        if (GROUP_COMPARISON_OPERATORS.includes(operator)) {
+          if (RATIO_METRICS.includes(metric) && aggregation !== "total") {
+            errors[`condition_${i}_aggregation`] = `For operator ${operator}, metric ${metric} must use 'total' aggregation.`;
+          } else if (VALUE_METRICS.includes(metric) && aggregation !== "avg") {
+            errors[`condition_${i}_aggregation`] = `For operator ${operator}, metric ${metric} must use 'avg' aggregation.`;
           }
         }
       }
