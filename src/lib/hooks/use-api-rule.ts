@@ -1,5 +1,3 @@
-import axiosInstance from '@/lib/axios-instance';
-import { generateBaseOptimizerUrl } from '@/lib/utils';
 import { Rule, RuleToggle, RuleTarget, RuleHistory, RuleCreateInput,
   PaginatedResponse, RuleStats, ActionPendingData, fakeDashboardData, RuleExecuteHistory,
   FakeCampaign, CampaignMetrics, AdsetMetrics, Campaign, AdSet, Ad, 
@@ -7,8 +5,11 @@ import { Rule, RuleToggle, RuleTarget, RuleHistory, RuleCreateInput,
   RuleHasActionPendingData, 
   FakeAdset, FakeMetrics,
   GameMetrics,
-  GameMetricsConverted}
+  GameMetricsConverted,
+  ConflictingPendingActionsResponse}
   from "@/lib/types-rule";
+import { generateBaseOptimizerUrl } from '@/lib/utils';
+import axiosInstance from '@/lib/axios-instance';
 import { useCallback, useMemo } from 'react';
 
 export const useApiRule = () => {
@@ -366,6 +367,16 @@ export const useApiRule = () => {
     return response.data;
   }, []);
 
+  const getConflictActionPending = useCallback(
+    async (target_id: string): Promise<ConflictingPendingActionsResponse> => {
+      const response = await axiosInstance.get(
+        `${generateBaseOptimizerUrl()}/actions/pending/conflict-with-target/${target_id}`,
+      );
+      return response.data;
+    },
+    [],
+  );
+
   return {
     getRules,
     createRule,
@@ -399,6 +410,7 @@ export const useApiRule = () => {
     getGameMetricsByGameId,
     getListAppName,
     triggerOptimizerSync,
-    getActionExecutions
+    getActionExecutions,
+    getConflictActionPending
   };
 };

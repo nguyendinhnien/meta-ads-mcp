@@ -39,7 +39,7 @@ import {
 } from "@/components/ui/table";
 import { CreateRuleConst } from "@/constants/rules-constants";
 import { useApiRule } from "@/lib/hooks/use-api-rule";
-import type { PaginatedResponse, PendingActionDetail, RuleHasActionPendingData, TargetHasActionPendingData, TargetPending } from "@/lib/types-rule";
+import type { PaginatedResponse, PendingActionDetail, RuleHasActionPendingData, RulePending, TargetHasActionPendingData, TargetPending } from "@/lib/types-rule";
 import { useKeys } from "@/providers/keys-provider";
 import { addDays } from "date-fns";
 import { useSearchParams } from "next/navigation";
@@ -75,6 +75,175 @@ const ConfirmationDialog: React.FC<ConfirmationDialogProps> = ({ open, onClose, 
                 <DialogFooter>
                     <Button type="submit" className="bg-emerald-300 hover:bg-emerald-400" variant="outline" size="sm" onClick={onConfirm}>Confirm</Button>
                     <Button type="button" className="bg-red-300 hover:bg-red-400" variant="outline" size="sm" onClick={onClose}>Cancel</Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+    );
+};
+
+interface ConflictDialogProps {
+    open: boolean;
+    onClose: () => void;
+    onConfirm: () => void;
+    targetId: string | null;
+    ruleId: string | null;
+    actionId: string | null;
+}
+
+const ConflictDialog: React.FC<ConflictDialogProps> = ({ open, onClose, onConfirm,
+    targetId, ruleId, actionId }) => {
+    const { getConflictActionPending } = useApiRule();
+    const [conflictData, setConflictData] = useState<RulePending[]>([]);
+    const [isLoading, setIsLoading] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+
+    // Fetch conflict data when dialog opens and targetId is available
+    useEffect(() => {
+        const fetchConflictData = async () => {
+            if (!open || !targetId) {
+                setConflictData([]);
+                return;
+            }
+
+            setIsLoading(true);
+            setError(null);
+            try {
+                const response = await getConflictActionPending(targetId);
+                // Filter conflict_rules to only include rules that have different rule_id
+                const filteredConflictRules = (response.conflict_rules || [])
+                    .filter(rule => {
+                        return rule.rule_id !== ruleId;
+                    });
+                setConflictData(filteredConflictRules);
+            } catch (error) {
+                console.error("Failed to check conflicts:", error);
+                setError("Failed to load conflict data. Please try again.");
+                setConflictData([]);
+            } finally {
+                setIsLoading(false);
+            }
+        };
+
+        fetchConflictData();
+    }, [open, targetId, getConflictActionPending, ruleId]);
+
+    return (
+        <Dialog open={open} onOpenChange={onClose}>
+            <DialogContent className="w-full max-w-[90vw] lg:max-w-[80vw] max-h-[85vh] overflow-y-auto p-6">
+                <DialogHeader>
+                    <DialogTitle>Action Conflicts Detected</DialogTitle>
+                    <DialogDescription>
+                        The following conflicts were found. Please review before proceeding.
+                    </DialogDescription>
+                </DialogHeader>
+
+                <div className="max-h-[60vh] overflow-y-auto mt-4">
+                    {isLoading ? (
+                        <div className="flex justify-center items-center h-32">
+                            <div className="text-muted-foreground">Loading conflicts...</div>
+                        </div>) : conflictData.length === 0 ? (
+                            <div className="text-center py-8">
+                                <div className="text-green-600 font-medium mb-2">
+                                    No relevant conflicts detected
+                                </div>
+                                <div className="text-sm text-muted-foreground">
+                                    No conflicting rules found that affect the target action (ID: {targetId})
+                                </div>
+                            </div>
+                        ) : (<div className="space-y-4">
+                            {conflictData.map((rule, index) => (
+                                <div key={rule.rule_id || index} className="border rounded-md p-4 bg-yellow-50 dark:bg-yellow-900/20">
+                                    <div className="font-medium text-yellow-800 dark:text-yellow-200 mb-2">
+                                        Rule Conflict {index + 1}
+                                    </div>
+                                    <div className="text-sm space-y-2">
+                                        <div><span className="font-medium">Rule ID:</span> {rule.rule_id}</div>
+                                        <div><span className="font-medium">Rule Name:</span> {rule.rule_name}</div>
+
+                                        {rule.pending_actions && rule.pending_actions.length > 0 && (
+                                            <div>
+                                                <div className="font-medium mt-3 mb-2">Pending Actions:</div>
+                                                <div className="space-y-1 ml-4">
+                                                    {rule.pending_actions
+                                                        .filter(action => action.action_request_id === targetId)
+                                                        .map((action, actionIndex) => (
+                                                            <div key={action.action_request_id || actionIndex} className="text-xs bg-gray-100 dark:bg-gray-800 p-2 rounded">
+                                                                <div><span className="font-medium">Action:</span> {action.action_type}</div>
+                                                                <div><span className="font-medium">Target:</span> {action.target_name || action.target_id || 'N/A'}</div>
+                                                                <div><span className="font-medium">Target Type:</span> {action.target_type || 'N/A'}</div>
+                                                                {action.value_change !== null && (
+                                                                    <div><span className="font-medium">Value Change:</span> {action.value_change}</div>
+                                                                )}
+                                                                {action.remaining_time !== null && (
+                                                                    <div><span className="font-medium">Remaining Time:</span> {action.remaining_time}s</div>
+                                                                )}
+                                                            </div>
+                                                        ))}
+                                                </div>
+                                            </div>
+                                        )}
+
+                                        {rule.relative_actions && rule.relative_actions.length > 0 && (
+                                            <div>
+                                                <div className="font-medium mt-3 mb-2">Related Actions:</div>
+                                                <div className="space-y-1 ml-4">
+                                                    {rule.relative_actions.map((action, actionIndex) => (
+                                                        <div key={action.action_request_id || actionIndex} className="text-xs bg-blue-50 dark:bg-blue-900/20 p-2 rounded">
+                                                            <div><span className="font-medium">Action:</span> {action.action_type}</div>
+                                                            <div><span className="font-medium">Target:</span> {action.target_name || action.target_id || 'N/A'}</div>
+                                                            <div><span className="font-medium">Target Type:</span> {action.target_type || 'N/A'}</div>
+                                                            {action.value_change !== null && (
+                                                                <div><span className="font-medium">Value Change:</span> {action.value_change}</div>
+                                                            )}
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        )}
+
+                                        {rule.actions && rule.actions.length > 0 && (
+                                            <div>
+                                                <div className="font-medium mt-3 mb-2">Rule Actions:</div>
+                                                <div className="space-y-1 ml-4">
+                                                    {rule.actions.map((action, actionIndex) => (
+                                                        <div key={actionIndex} className="text-xs bg-green-50 dark:bg-green-900/20 p-2 rounded">
+                                                            <div><span className="font-medium">Type:</span> {action.type}</div>
+                                                            <div><span className="font-medium">Value:</span> {action.value || 'N/A'}</div>
+                                                            {action.params && Object.keys(action.params).length > 0 && (
+                                                                <div className="mt-1">
+                                                                    <div className="font-medium">Parameters:</div>
+                                                                    <pre className="text-xs mt-1 whitespace-pre-wrap">{JSON.stringify(action.params, null, 2)}</pre>
+                                                                </div>
+                                                            )}
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        )}
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    )}
+                </div>
+
+                <DialogFooter className="pt-4">
+                    <Button
+                        type="button"
+                        variant="outline"
+                        onClick={onClose}
+                    >
+                        Cancel
+                    </Button>
+                    <Button
+                        type="submit"
+                        className="bg-emerald-300 hover:bg-emerald-400"
+                        variant="outline"
+                        onClick={onConfirm}
+                        disabled={isLoading}
+                    >
+                        Proceed Anyway
+                    </Button>
                 </DialogFooter>
             </DialogContent>
         </Dialog>
@@ -189,13 +358,14 @@ export default function QueueActions() {
 
     const fetchRuleHasActionPending = useCallback(async (targetId: string, targetType: string) => {
         try {
-            console.log("fetchRuleHasActionPending", targetId, targetType);
             const response = await getRuleHasActionPending(
                 targetId,
                 {
                     target_type: targetType,
                 }
             );
+            console.log("fetchRuleHasActionPending", targetId, targetType, response);
+
             setRulesOfTarget(response.items);
         } catch (error) {
             console.error("Failed to fetch rules has action pending:", error);
@@ -277,36 +447,6 @@ export default function QueueActions() {
         }
     };
 
-    const handlePendingAction = async (pendingActions: PendingActionDetail[], isApproved: boolean) => {
-        try {
-            const pendingActionIds = []
-            for (let i = 0; i < pendingActions.length; ++i) {
-                pendingActionIds.push(pendingActions[i].action_request_id)
-            }
-            // Call the API to approve or reject the pending action
-            const response = await postActionPending({
-                action_request_ids: pendingActionIds,
-                approved: isApproved
-            });
-            console.log("handlePendingAction response", JSON.stringify(response));
-
-            // Show success toast after action is processed
-            toast.success(
-                isApproved
-                    ? "Actions have been approved successfully"
-                    : "Actions have been rejected successfully"
-            );
-
-            // Refetch data
-            fetchActionPending();
-            if (selected) {
-                fetchRuleHasActionPending(selected.target_id, selected.target_type);
-            }
-        } catch (error) {
-            console.error("Failed to handle pending action:", error);
-        }
-    };
-
     const handleChangeGame = (gameId: string) => {
         const url = new URL(window.location.href);
         url.searchParams.set("gameId", gameId);
@@ -343,11 +483,19 @@ export default function QueueActions() {
         return parts.length > 0 ? parts.join(' ') : '0m';
     };
 
-    const [confirmationOpen, setConfirmationOpen] = useState(false);
-    const [pendingActionsForConfirmation, setPendingActionsForConfirmation] = useState<PendingActionDetail[]>([]);
-    const [totalIncrease, setTotalIncrease] = useState(0);
-    const [totalDecrease, setTotalDecrease] = useState(0);
-    const handleOpenConfirmation = (pendingActions: PendingActionDetail[],
+    // Switch budget confirmation dialog state
+    const [relativeDialogOpen, setRelativeDialogOpen] = useState(false);
+    const [relativePendingActions, setRelativePendingActions] = useState<PendingActionDetail[]>([]);
+    const [relativeTotalIncrease, setRelativeTotalIncrease] = useState(0);
+    const [relativeTotalDecrease, setRelativeTotalDecrease] = useState(0);
+
+    // Budget conflict confirmation dialog state
+    const [conflictDialogOpen, setConflictDialogOpen] = useState(false);
+    const [conflictRuleId, setConflictRuleId] = useState<string>("");
+    const [conflictActionId, setConflictActionId] = useState<string>("");
+    const [conflictPendingActions, setConflictPendingActions] = useState<PendingActionDetail[]>([]);
+
+    const handleOpenRelativeConfirmDialog = (pendingActions: PendingActionDetail[],
         relativeActions: PendingActionDetail[]) => {
         // Calculate total increase and decrease
         const increase = relativeActions
@@ -357,20 +505,85 @@ export default function QueueActions() {
         const decrease = relativeActions
             .filter(ra => ra.value_change && ra.value_change < 0)
             .reduce((sum, ra) => sum + (ra.value_change || 0), 0);
-        setTotalIncrease(increase);
-        setTotalDecrease(decrease);
-        setPendingActionsForConfirmation(pendingActions);
-        setConfirmationOpen(true);
+        setRelativeTotalIncrease(increase);
+        setRelativeTotalDecrease(decrease);
+        setRelativePendingActions(pendingActions);
+        setRelativeDialogOpen(true);
     };
 
-    const handleCloseConfirmation = () => {
-        setConfirmationOpen(false);
+    const handleRelativeConfirm = async () => {
+        handlePendingAction(relativePendingActions, true);
+        handleRelativeClose();
     };
 
-    const handleConfirmAction = async () => {
-        handlePendingAction(pendingActionsForConfirmation, true);
-        handleCloseConfirmation();
+    const handleRelativeClose = () => {
+        setRelativeDialogOpen(false);
+        setRelativeTotalIncrease(0);
+        setRelativeTotalDecrease(0);
+        setRelativePendingActions([]);
     };
+
+
+    // Updated dialog handlers
+    const handleConflictDialogConfirm = async () => {
+        await executeActionApproval(conflictPendingActions, true);
+        handleConflictClose();
+    };
+
+    const handleConflictClose = () => {
+        setConflictDialogOpen(false);
+        setConflictRuleId("");
+        setConflictActionId("");
+        setConflictPendingActions([]);
+    };
+
+    const handlePendingAction = async (pendingActions: PendingActionDetail[], isApproved: boolean) => {
+        try {
+            if (isApproved) {
+                setConflictPendingActions(pendingActions);
+                setConflictActionId(pendingActions[0].action_request_id || "");
+                setConflictDialogOpen(true);
+                return;
+            }
+
+            // Proceed with the actual approval/rejection
+            await executeActionApproval(pendingActions, isApproved);
+        } catch (error) {
+            console.error("Failed to handle pending action:", error);
+            toast.error("Failed to process action. Please try again.");
+        }
+    };
+
+    const executeActionApproval = async (pendingActions: PendingActionDetail[], isApproved: boolean) => {
+        try {
+            const pendingActionIds = pendingActions.map(action => action.action_request_id);
+
+            // Call the API to approve or reject the pending action
+            const response = await postActionPending({
+                action_request_ids: pendingActionIds,
+                approved: isApproved
+            });
+            console.log("executeActionApproval response", JSON.stringify(response));
+
+            // Show success toast after action is processed
+            toast.success(
+                isApproved
+                    ? "Actions have been approved successfully"
+                    : "Actions have been rejected successfully"
+            );
+
+            // Refetch data
+            fetchActionPending();
+            if (selected) {
+                fetchRuleHasActionPending(selected.target_id, selected.target_type);
+            }
+        } catch (error) {
+            console.error("Failed to execute action approval:", error);
+            toast.error("Failed to process action. Please try again.");
+        }
+    };
+
+
 
     if (isLoading) {
         return <div className="flex justify-center items-center h-64">Loading...</div>;
@@ -657,9 +870,12 @@ export default function QueueActions() {
                                                             variant="outline"
                                                             size="sm"
                                                             onClick={() => {
+                                                                setConflictRuleId(rule.rule_id);
+                                                                setConflictActionId(rule.pending_actions[0].action_request_id || "");
+
                                                                 const needShowConfirmation = rule.relative_actions && rule.relative_actions.length > 0;
                                                                 if (needShowConfirmation) {
-                                                                    handleOpenConfirmation(rule.pending_actions, rule.relative_actions);
+                                                                    handleOpenRelativeConfirmDialog(rule.pending_actions, rule.relative_actions);
                                                                 } else {
                                                                     handlePendingAction(rule.pending_actions, true);
                                                                 }
@@ -672,7 +888,7 @@ export default function QueueActions() {
                                                             variant="outline"
                                                             size="sm"
                                                             onClick={() => {
-                                                                handlePendingAction(rule.pending_actions, false)
+                                                                handlePendingAction(rule.pending_actions, false);
                                                             }}
                                                         >
                                                             Reject
@@ -696,11 +912,20 @@ export default function QueueActions() {
             </Dialog>
 
             <ConfirmationDialog
-                open={confirmationOpen}
-                onClose={handleCloseConfirmation}
-                onConfirm={handleConfirmAction}
-                totalIncrease={totalIncrease}
-                totalDecrease={totalDecrease}
+                open={relativeDialogOpen}
+                onClose={handleRelativeClose}
+                onConfirm={handleRelativeConfirm}
+                totalIncrease={relativeTotalIncrease}
+                totalDecrease={relativeTotalDecrease}
+            />
+
+            <ConflictDialog
+                open={conflictDialogOpen}
+                onClose={handleConflictClose}
+                onConfirm={handleConflictDialogConfirm}
+                targetId={selected?.target_id ?? null}
+                ruleId={conflictRuleId}
+                actionId={conflictActionId}
             />
 
             {/* Add pagination controls */}

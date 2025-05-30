@@ -273,6 +273,12 @@ export interface PendingActionDetail {
   value_change: number | null;
 }
 
+export interface ConflictingPendingActionsResponse {
+  target_id: string;
+  total_conflict_rules: number;
+  conflict_rules: RulePending[];
+}
+
 export interface ActionPending {
   type: string;
   value: number;
