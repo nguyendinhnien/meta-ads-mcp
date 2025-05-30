@@ -20,8 +20,8 @@ export const CreateRuleConst = {
         { value: 60, label: "60 days" },
     ],
     aggregation: [
-        { value: "sum", label: "Sum" },
         { value: "avg", label: "Average" },
+        { value: "total", label: "Total" },
     ],
     metrics: [
         {
@@ -56,9 +56,10 @@ export const CreateRuleConst = {
             label: "Platform",
             options: [
                 { value: "cpc", label: "Cost per Click", disabled: false },
-                { value: "cpi", label: "Cost per Install (CPI)", disabled: false },
+                { value: "cpi", label: "Cost per Install", disabled: false },
                 { value: "cpm", label: "Cost per Thousand Impressions", disabled: false },
                 { value: "ctr", label: "Click-Through Rate", disabled: false },
+                { value: "cti", label: "Click-Through to Install Rate", disabled: false },
                 { value: "spend", label: "Ad Spend", disabled: false },
                 { value: "clicks", label: "Clicks", disabled: false },
                 { value: "installs", label: "Installs", disabled: false },
