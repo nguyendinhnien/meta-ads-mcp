@@ -1,5 +1,6 @@
 import {
   CampaignConfig,
+  GGCampaignConfig,
   UserConfig,
   AdAccountConfig,
   NameCampaignConfig,
@@ -176,6 +177,36 @@ export const formatCampaign = (data: any) => {
   };
 
   return obj as CampaignConfig;
+};
+
+export const formatGGCampaign = (data: any) => {
+  if (!data.resourceName) {
+    return null;
+  }
+  const obj = {
+    campaignCode: data.campaign_code,
+    campaignPlatformId: data.campaign_platform_id,
+    campaignName: data.name,
+    campaignNameObj: formatNameCampaign(data.name.split("|")),
+    delivery: data.delivery,
+    budget: parseFloat(data.budget),
+    reach: data.reach,
+    budgetRemain: parseFloat(data.budget_remain ?? 0),
+    status: data.status,
+    createdTime: data.created_time,
+    updatedTime: data.updated_time,
+    isActive: data.is_active,
+    dataJson: data.data_json,
+    insights: data.insights ?? [],
+    adAccountId: data.ad_account_id,
+    adAccount: "", //formatAdAccount(data.ad_account),
+    // Campaign Budget
+    bidStrategy: data.bid_strategy,
+    dailyBudget: data.campaignBudget.amountMicros / 1000000,
+    totalAdsets: data.total_adsets,
+  };
+
+  return obj as GGCampaignConfig;
 };
 export const formatTag = (data: any) => {
   const obj = {

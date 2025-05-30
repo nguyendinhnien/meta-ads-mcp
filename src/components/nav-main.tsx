@@ -53,6 +53,9 @@ function getActiveTab(path: string) {
     path.includes("/fb/configuration") ||
     path.includes("/fb/campaign-creator")
   ) return TABS.FACEBOOK;
+  if (
+    path.includes("/gg/campaigns")
+  ) return TABS.GOOGLE;
   if (path.includes("/campaign-rules")) return TABS.RULES;
   if (path.includes("/fb/apps") || path.includes("/fb/pages")) return TABS.SETTINGS;
   if (path.includes("/tracking")) return TABS.TRACKING;
@@ -188,6 +191,39 @@ export function NavMain() {
             </CollapsibleContent>
           </SidebarMenuItem>
         </Collapsible>
+
+
+        {/* lontpt */}
+        <Collapsible asChild
+          open={openTabs.includes(TABS.GOOGLE)}
+          onOpenChange={open => handleOpenTab(TABS.GOOGLE)}
+          className="group/collapsible">
+          <SidebarMenuItem>
+            <CollapsibleTrigger asChild>
+              <SidebarMenuButton tooltip="Google Ad">
+                <GoogleAdsIcon />
+                <span>Google Ad</span>
+                <ChevronRightIcon className="ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" />
+              </SidebarMenuButton>
+            </CollapsibleTrigger>
+            <CollapsibleContent>
+              <SidebarMenuSub>
+                <SidebarMenuSubItem>
+                  <SidebarMenuSubButton asChild isActive={pathname.startsWith("/gg/campaigns")}>
+                    <Link
+                      href={`/gg/campaigns/?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
+                      className="flex flex-nowrap gap-2"
+                    >
+                      <span>Campaigns</span> <LoadingIndicator />
+                    </Link>
+                  </SidebarMenuSubButton>
+                </SidebarMenuSubItem>
+              </SidebarMenuSub>
+            </CollapsibleContent>
+          </SidebarMenuItem>
+        </Collapsible>
+        {/* lontpt */}
+
         <Collapsible asChild
           open={openTabs.includes(TABS.RULES)}
           onOpenChange={open => handleOpenTab(TABS.RULES)}

@@ -235,3 +235,26 @@ export type WorkspaceConfig = {
   manageAdAccounts: Array<{ name: string; id: string }>;
   members: Array<{ userCode: string; role: string }>;
 };
+
+export type GGCampaignConfig = {
+  id: string;
+  campaignCode: string;
+  campaignPlatformId: string;
+  campaignName: string;
+  campaignNameObj: NameCampaignConfig;
+  delivery: string; // unknown
+  bidStrategy: string; // unknown
+  dailyBudget: number;
+  budget: number; // unknown
+  reach: number; // unknown
+  budgetRemain: number;
+  status: string;
+  createdTime: string;
+  updatedTime: string;
+  isActive: boolean;
+  dataJson: any;
+  adAccountId: string;
+  adAccount: AdAccountConfig;
+  insights: any;
+  totalAdsets: number;
+};
