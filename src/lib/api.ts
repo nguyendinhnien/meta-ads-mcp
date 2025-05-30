@@ -314,6 +314,26 @@ export async function updateUserApi({ payload }: { payload: any }) {
     throw error;
   }
 }
+export async function updateProfileApi({ payload }: { payload: any }) {
+  const url = generateBaseApiUrl() + `/v1/users/profile`;
+  const fields = {
+    ...payload,
+  };
+
+  try {
+    const response = await axiosInstance.put(url, fields, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("updateUserApi Error:", error);
+    throw error;
+  }
+}
 
 export async function getListQueueByIdApi({
   workspaceCode,
