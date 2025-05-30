@@ -17,6 +17,7 @@ import { toast } from "sonner";
 export const useApiQueue = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [isError, setIsError] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
 
   const getListQueue = async ({
     workspaceCode,
@@ -195,6 +196,7 @@ export const useApiQueue = () => {
       return {
         result: response.result,
         stats: response.stats,
+        allowAutoApprove: response.allow_auto_approve,
       };
     } catch (error) {
       setIsError(true);
@@ -239,6 +241,7 @@ export const useApiQueue = () => {
       return {
         result: response.result,
         stats: response.stats,
+        allowAutoApprove: response.allow_auto_approve,
       };
     } catch (error) {
       setIsError(true);
@@ -266,12 +269,15 @@ export const useApiQueue = () => {
     workspaceCode: string;
     reason?: string;
   }) => {
-    setIsLoading(true);
+    setIsSaving(true);
 
     try {
       const response = await doActionQueueGroupApi({ action, groupCode, workspaceCode, reason });
       if (response.result != "success") {
-        throw new Error(response.errorMessage);
+        return {
+          result: "fail",
+          error: { ...response.error },
+        };
       }
       return {
         result: response.result,
@@ -286,11 +292,12 @@ export const useApiQueue = () => {
         message: error,
       };
     } finally {
-      setIsLoading(false);
+      setIsSaving(false);
     }
   };
 
   return {
+    isSaving,
     isLoading,
     isError,
     getListQueue,

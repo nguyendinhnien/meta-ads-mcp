@@ -50,6 +50,7 @@ export type CampaignConfig = {
   delivery: string; // unknown
   bidStrategy: string; // unknown
   dailyBudget: number;
+  totalDailyBudget: number;
   budget: number; // unknown
   reach: number; // unknown
   budgetRemain: number;

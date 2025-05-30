@@ -91,7 +91,7 @@ export const ActionBar = ({
     });
     if (res.result === "success") {
       toast.success(
-        res.stats.total + " queues created successfully",
+        res.stats.total + " queues created successfully." + (res.allowAutoApprove ? " Auto-approved" : " Waiting for approval"),
       );
       setShowConfirmTurn("");
       setOpenBulkSection("");
@@ -111,7 +111,7 @@ export const ActionBar = ({
 
   const columns = [
     { id: "status", label: "Status" },
-    { id: "dailyBudget", label: "Daily Budget" },
+    { id: "totalDailyBudget", label: "Daily Budget" },
     { id: "install", label: "Install" },
   ];
 

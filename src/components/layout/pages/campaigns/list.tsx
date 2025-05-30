@@ -82,7 +82,7 @@ export const ListCampaigns = () => {
   const to = params.get("to") ?? "";
   const visible = params.get("visible") ?? "";
 
-  const defaultColumns = ["status", "dailyBudget", "install"];
+  const defaultColumns = ["status", "totalDailyBudget", "install"];
   const selectedColumns = visible !== "" ? visible.split(",").filter((col) => col !== "") : defaultColumns;
 
   const limit = parseInt(params.get("limit") ?? "10");
@@ -292,9 +292,9 @@ export const ListCampaigns = () => {
       } else if (field === "cti") {
         aValue = a.insights.cti ?? 0;
         bValue = b.insights.cti ?? 0;
-      } else if (field === "dailyBudget") {
-        aValue = a.dailyBudget ?? 0;
-        bValue = b.dailyBudget ?? 0;
+      } else if (field === "totalDailyBudget") {
+        aValue = a.totalDailyBudget ?? 0;
+        bValue = b.totalDailyBudget ?? 0;
       } else if (field === "status") {
         // For status, we can use a custom logic to sort based on the status string
         const statusOrder = {
@@ -368,15 +368,15 @@ export const ListCampaigns = () => {
                   )} Status
                 </a></div>
               )}
-              {selectedColumns.includes("dailyBudget") && (
+              {selectedColumns.includes("totalDailyBudget") && (
                 <div className="w-[120px] flex flex-nowrap items-center justify-end">
 
                   <a
                     href="#"
                     className="flex items-center gap-1"
-                    onClick={(e) => handleSort(e, "dailyBudget")}
+                    onClick={(e) => handleSort(e, "totalDailyBudget")}
                   >
-                    {sortConfig?.field === "dailyBudget" && (
+                    {sortConfig?.field === "totalDailyBudget" && (
                       sortConfig.direction === "asc" ? (
                         <ChevronDownIcon className="size-4 rotate-180 transition-transform" />
                       ) : (
@@ -553,7 +553,7 @@ export const ListCampaigns = () => {
                 <TableHead></TableHead>
                 <TableHead><div className="flex flex-nowrap"><a href="#">Updated</a> <ChevronDownIcon /></div></TableHead>
                 {selectedColumns.includes("status") && <TableHead>Status</TableHead>}
-                {selectedColumns.includes("dailyBudget") && <TableHead className="py-1">Daily Budget</TableHead>}
+                {selectedColumns.includes("totalDailyBudget") && <TableHead className="py-1">Daily Budget</TableHead>}
                 {/* <TableHead>Daily Budget</TableHead> */}
                 {selectedColumns.includes("install") && <TableHead><div className="flex flex-nowrap"><a href="#">Installs</a> {/* <ChevronDownIcon /> */}</div></TableHead>}
                 <TableHead>CPI</TableHead>
@@ -643,10 +643,10 @@ export const ListCampaigns = () => {
                       <Status status={campaign.status} />
                     </div>
                   )}
-                  {selectedColumns.includes("dailyBudget") && (
+                  {selectedColumns.includes("totalDailyBudget") && (
                     <div className="w-[120px] text-right">
                       {campaign.dailyBudget > 0 ? "" : "Adset"}{" "}
-                      {campaign.dailyBudget > 0 && <Budget budget={formatCurrency(campaign.dailyBudget)} />}
+                      {campaign.totalDailyBudget > 0 && <Budget budget={formatCurrency(campaign.totalDailyBudget)} />}
                     </div>
                   )}
                   {selectedColumns.includes("install") && (
