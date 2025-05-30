@@ -463,12 +463,7 @@ export default function CreateEditRuleModal({
         const aggregation = condition.aggregation;
         const operator = condition.operator;
 
-        // Validation 1: Ratio metrics cannot use 'sum' aggregation.
-        if (RATIO_METRICS.includes(metric) && aggregation === "sum") {
-          errors[`condition_${i}_aggregation`] = `Metric ${metric} cannot use 'sum' aggregation. Use 'avg' or 'total'.`;
-        }
-
-        // Validation 2: Group comparison operators must use specific aggregations.
+        // Group comparison operators must use specific aggregations.
         if (GROUP_COMPARISON_OPERATORS.includes(operator)) {
           if (RATIO_METRICS.includes(metric) && aggregation !== "total") {
             errors[`condition_${i}_aggregation`] = `For operator ${operator}, metric ${metric} must use 'total' aggregation.`;

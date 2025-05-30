@@ -236,13 +236,13 @@ Các bước:
 
             // Determine available aggregations based on metric type
             if (RATIO_METRICS.includes(currentMetric)) {
-              availableAggregations = CreateRuleConst.aggregation.filter(opt => opt.value !== "sum");
+              availableAggregations = CreateRuleConst.aggregation.filter(opt => opt.value === "avg" || opt.value === "total");
             } else if (VALUE_METRICS.includes(currentMetric)) {
-              availableAggregations = [...CreateRuleConst.aggregation];
+              availableAggregations = CreateRuleConst.aggregation.filter(opt => opt.value === "avg" || opt.value === "total");
             } else if (isProductMetric(currentMetric)) {
               availableAggregations = CreateRuleConst.aggregation.filter(opt => opt.value === "avg");
             } else {
-              availableAggregations = [...CreateRuleConst.aggregation];
+              availableAggregations = CreateRuleConst.aggregation.filter(opt => opt.value === "avg" || opt.value === "total");
             }
             // Ensure a valid aggregation is selected, defaulting to 'avg' if current is invalid
             if (!availableAggregations.some(agg => agg.value === condition.aggregation)) {
@@ -258,7 +258,7 @@ Các bước:
             // Not a group comparison or ranking operator
             aggregationSelectDisabled = false;
             if (RATIO_METRICS.includes(currentMetric)) {
-              availableAggregations = CreateRuleConst.aggregation.filter(opt => opt.value !== "sum");
+              availableAggregations = CreateRuleConst.aggregation.filter(opt => opt.value === "avg" || opt.value === "total");
               detailedAggregationDescription = `Với metric tỷ lệ '${metricLabel}', bạn có thể chọn:
 • **Average**: Sử dụng giá trị trung bình hàng ngày của '${metricLabel}' trong ${currentWindowDays} ngày qua.
 • **Total**: Sử dụng giá trị tổng hợp của '${metricLabel}' trong ${currentWindowDays} ngày qua, phản ánh hiệu suất chung của metric đó trên toàn giai đoạn (ví dụ: CPI tổng thể = Tổng Spend / Tổng Installs của riêng đối tượng đó trong ${currentWindowDays} ngày).`;
@@ -270,13 +270,13 @@ Các bước:
                 simpleAggregationExample = `Chọn 'Average' hoặc 'Total' để xem ví dụ cụ thể.`;
               }
             } else if (VALUE_METRICS.includes(currentMetric)) {
-              availableAggregations = [...CreateRuleConst.aggregation];
+              availableAggregations = CreateRuleConst.aggregation.filter(opt => opt.value === "avg" || opt.value === "total");
               detailedAggregationDescription = `Với metric giá trị '${metricLabel}', bạn có thể chọn:
 • **Average**: Sử dụng giá trị trung bình hàng ngày của '${metricLabel}' trong ${currentWindowDays} ngày qua.
-• **Total**: Sử dụng tổng giá trị '${metricLabel}' tích lũy trong ${currentWindowDays} ngày qua.
-• **Sum**: Tương tự như 'Total', tính tổng giá trị.`; // Clarify Sum if it's kept, or explain if it should behave like Total for these.
-              const aggLabel = condition.aggregation === "avg" ? "trung bình/ngày" : (condition.aggregation === "total" || condition.aggregation === "sum" ? `tổng` : condition.aggregation);
-              const aggPrefix = condition.aggregation === "avg" ? "avg" : (condition.aggregation === "total" || condition.aggregation === "sum" ? "total" : condition.aggregation); // Use 'total' for example key if sum behaves like total
+• **Total**: Sử dụng tổng giá trị '${metricLabel}' tích lũy trong ${currentWindowDays} ngày qua.`;
+
+              const aggLabel = condition.aggregation === "avg" ? "trung bình/ngày" : "tổng";
+              const aggPrefix = condition.aggregation === "avg" ? "avg" : "total";
               simpleAggregationExample = `Ví dụ: "${metricLabel} ${aggLabel} (${currentWindowDays} ngày) của đối tượng này ${getOperatorLabel(currentOperatorValue)} ${condition.value}." (${aggPrefix}_${currentMetric}_${currentWindowDays}d ${getOperatorSymbol(currentOperatorValue)} ${condition.value}).`;
             } else if (isProductMetric(currentMetric)) {
               availableAggregations = CreateRuleConst.aggregation.filter(opt => opt.value === "avg");
@@ -289,7 +289,7 @@ Các bước:
                 // Cân nhắc reset: updateCondition(index, "aggregation", "avg") nếu muốn tự động chuyển.
               }
             } else {
-              availableAggregations = [...CreateRuleConst.aggregation];
+              availableAggregations = CreateRuleConst.aggregation.filter(opt => opt.value === "avg" || opt.value === "total");
             }
           }
 
@@ -455,7 +455,7 @@ Các bước:
                             <SelectItem
                               key={aggOption.value}
                               value={aggOption.value}
-                              disabled={(aggOption.value === 'sum' && RATIO_METRICS.includes(currentMetric)) || (isProductMetric(currentMetric) && aggOption.value !== "avg" && !GROUP_COMPARISON_OPERATORS.includes(currentOperatorValue))}
+                              disabled={(isProductMetric(currentMetric) && aggOption.value !== "avg" && !GROUP_COMPARISON_OPERATORS.includes(currentOperatorValue) && !RANKING_OPERATORS.includes(currentOperatorValue))}
                             >
                               {aggOption.label}
                             </SelectItem>
@@ -733,13 +733,13 @@ Các bước:
 
                 // Determine available aggregations based on metric type
                 if (RATIO_METRICS.includes(currentMetric)) {
-                  availableAggregations = CreateRuleConst.aggregation.filter(opt => opt.value !== "sum");
+                  availableAggregations = CreateRuleConst.aggregation.filter(opt => opt.value === "avg" || opt.value === "total");
                 } else if (VALUE_METRICS.includes(currentMetric)) {
-                  availableAggregations = [...CreateRuleConst.aggregation];
+                  availableAggregations = CreateRuleConst.aggregation.filter(opt => opt.value === "avg" || opt.value === "total");
                 } else if (isProductMetric(currentMetric)) {
                   availableAggregations = CreateRuleConst.aggregation.filter(opt => opt.value === "avg");
                 } else {
-                  availableAggregations = [...CreateRuleConst.aggregation];
+                  availableAggregations = CreateRuleConst.aggregation.filter(opt => opt.value === "avg" || opt.value === "total");
                 }
                 // Ensure a valid aggregation is selected, defaulting to 'avg' if current is invalid
                 if (!availableAggregations.some(agg => agg.value === condition.aggregation)) {
@@ -755,7 +755,7 @@ Các bước:
                 // Not a group comparison or ranking operator
                 aggregationSelectDisabled = false;
                 if (RATIO_METRICS.includes(currentMetric)) {
-                  availableAggregations = CreateRuleConst.aggregation.filter(opt => opt.value !== "sum");
+                  availableAggregations = CreateRuleConst.aggregation.filter(opt => opt.value === "avg" || opt.value === "total");
                   detailedAggregationDescription = `Với metric tỷ lệ '${metricLabel}', bạn có thể chọn:
 • **Average**: Sử dụng giá trị trung bình hàng ngày của '${metricLabel}' trong ${currentWindowDays} ngày qua.
 • **Total**: Sử dụng giá trị tổng hợp của '${metricLabel}' trong ${currentWindowDays} ngày qua, phản ánh hiệu suất chung của metric đó trên toàn giai đoạn (ví dụ: CPI tổng thể = Tổng Spend / Tổng Installs của riêng đối tượng đó trong ${currentWindowDays} ngày).`;
@@ -767,13 +767,13 @@ Các bước:
                     simpleAggregationExample = `Chọn 'Average' hoặc 'Total' để xem ví dụ cụ thể.`;
                   }
                 } else if (VALUE_METRICS.includes(currentMetric)) {
-                  availableAggregations = [...CreateRuleConst.aggregation];
+                  availableAggregations = CreateRuleConst.aggregation.filter(opt => opt.value === "avg" || opt.value === "total");
                   detailedAggregationDescription = `Với metric giá trị '${metricLabel}', bạn có thể chọn:
 • **Average**: Sử dụng giá trị trung bình hàng ngày của '${metricLabel}' trong ${currentWindowDays} ngày qua.
-• **Total**: Sử dụng tổng giá trị '${metricLabel}' tích lũy trong ${currentWindowDays} ngày qua.
-• **Sum**: Tương tự như 'Total', tính tổng giá trị.`; // Clarify Sum if it's kept, or explain if it should behave like Total for these.
-                  const aggLabel = condition.aggregation === "avg" ? "trung bình/ngày" : (condition.aggregation === "total" || condition.aggregation === "sum" ? `tổng` : condition.aggregation);
-                  const aggPrefix = condition.aggregation === "avg" ? "avg" : (condition.aggregation === "total" || condition.aggregation === "sum" ? "total" : condition.aggregation); // Use 'total' for example key if sum behaves like total
+• **Total**: Sử dụng tổng giá trị '${metricLabel}' tích lũy trong ${currentWindowDays} ngày qua.`;
+
+                  const aggLabel = condition.aggregation === "avg" ? "trung bình/ngày" : "tổng";
+                  const aggPrefix = condition.aggregation === "avg" ? "avg" : "total";
                   simpleAggregationExample = `Ví dụ: "${metricLabel} ${aggLabel} (${currentWindowDays} ngày) của đối tượng này ${getOperatorLabel(currentOperatorValue)} ${condition.value}." (${aggPrefix}_${currentMetric}_${currentWindowDays}d ${getOperatorSymbol(currentOperatorValue)} ${condition.value}).`;
                 } else if (isProductMetric(currentMetric)) {
                   availableAggregations = CreateRuleConst.aggregation.filter(opt => opt.value === "avg");
@@ -786,7 +786,7 @@ Các bước:
                     // Cân nhắc reset: updateCondition(originalIndex, "aggregation", "avg") nếu muốn tự động chuyển.
                   }
                 } else {
-                  availableAggregations = [...CreateRuleConst.aggregation];
+                  availableAggregations = CreateRuleConst.aggregation.filter(opt => opt.value === "avg" || opt.value === "total");
                 }
               }
 
@@ -952,7 +952,7 @@ Các bước:
                                 <SelectItem
                                   key={aggOption.value}
                                   value={aggOption.value}
-                                  disabled={(aggOption.value === 'sum' && RATIO_METRICS.includes(currentMetric)) || (isProductMetric(currentMetric) && aggOption.value !== "avg" && !GROUP_COMPARISON_OPERATORS.includes(currentOperatorValue) && !RANKING_OPERATORS.includes(currentOperatorValue))}
+                                  disabled={(isProductMetric(currentMetric) && aggOption.value !== "avg" && !GROUP_COMPARISON_OPERATORS.includes(currentOperatorValue) && !RANKING_OPERATORS.includes(currentOperatorValue))}
                                 >
                                   {aggOption.label}
                                 </SelectItem>
