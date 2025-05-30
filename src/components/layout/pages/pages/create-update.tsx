@@ -28,7 +28,6 @@ import { z } from "zod";
 interface CreatePageProps {
   openCreatePage: boolean;
   setOpenCreatePage: (open: boolean) => void;
-  workspaceCode: string;
   triggerRefresh: () => void;
   pageSelect?: PageConfig;
   setPageSelect?: (page: PageConfig | undefined) => void;
@@ -49,7 +48,6 @@ export const CreateUpdatePage = ({
   setOpenCreatePage,
   pageSelect,
   setPageSelect,
-  workspaceCode,
   triggerRefresh,
 }: CreatePageProps) => {
   const [iconPage, setIconPage] = useState<string>("");
@@ -77,7 +75,6 @@ export const CreateUpdatePage = ({
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     const payload = {
-      workspaceCode,
       name: values.name,
       pageId: values.pageId,
       instagramUserId: values.instagramUserId,
@@ -101,6 +98,7 @@ export const CreateUpdatePage = ({
         toast.success("Updated page successfully");
         setOpenCreatePage(false);
         triggerRefresh();
+        form.reset();
       }
     } else {
       // Update workspace name
@@ -117,6 +115,7 @@ export const CreateUpdatePage = ({
         toast.success("Created page successfully");
         setOpenCreatePage(false);
         triggerRefresh();
+        form.reset();
       }
     }
   }
@@ -171,7 +170,18 @@ export const CreateUpdatePage = ({
                   <FormItem className="grid grid-cols-4 items-center">
                     <FormLabel className="text-right">Page Id *</FormLabel>
                     <FormControl>
-                      <Input {...field} className="col-span-2" />
+                      <Input
+                        {...field}
+                        className="col-span-2"
+                        inputMode="numeric"
+                        pattern="[0-9]*"
+                        onChange={(e) => {
+                          // Only allow digits
+                          const value = e.target.value.replace(/\D/g, "");
+                          field.onChange(value);
+                        }}
+                        value={field.value}
+                      />
                     </FormControl>
                     <FormMessage className="col-span-2 col-start-2" />
                   </FormItem>

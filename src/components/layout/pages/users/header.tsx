@@ -31,6 +31,9 @@ export const Header = ({ triggerRefresh }: { triggerRefresh: () => void }) => {
 
   const workspaceCode = params.get("workspaceCode") ?? "";
   const search = params.get("search") ?? "";
+  const games = keys?.games ?? [];
+  const pages = keys?.pages ?? [];
+  const apps = keys?.apps ?? [];
 
   const [searchVal, setSearchVal] = useState<string>(search);
   const [openCreateUser, setOpenCreateUser] = useState<boolean>(false);
@@ -97,6 +100,9 @@ export const Header = ({ triggerRefresh }: { triggerRefresh: () => void }) => {
             openCreateUser={openCreateUser}
             setOpenCreateUser={setOpenCreateUser}
             triggerRefresh={triggerRefresh}
+            games={games}
+            pages={pages}
+            apps={apps}
           />
         </div>
       </div>
@@ -106,7 +112,7 @@ export const Header = ({ triggerRefresh }: { triggerRefresh: () => void }) => {
             onChange={handleSearch}
             type="text"
             defaultValue={searchVal}
-            placeholder="Search..."
+            placeholder="Search domain..."
             className={`pl-10`}
           />
           <SearchIcon className="text-muted-foreground absolute left-3" size={20} />

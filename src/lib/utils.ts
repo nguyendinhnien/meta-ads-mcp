@@ -62,6 +62,15 @@ export const formatUser = (data: any) => {
     ...(data.workspaces && {
       workspaces: data.workspaces ? data.workspaces.map(formatRoleWorkspace) : [],
     }),
+    ...(data.manage_games && {
+      manageGames: data.manage_games ?? [],
+    }),
+    ...(data.manage_pages && {
+      managePages: data.manage_pages ?? [],
+    }),
+    ...(data.manage_apps && {
+      manageApps: data.manage_apps ?? [],
+    }),
   };
 
   return obj as UserConfig;
@@ -81,13 +90,13 @@ export const formatApp = (data: any) => {
   }
   const obj = {
     appCode: data.app_code,
-    workspaceCode: data.workspace_code,
     platform: data.platform,
     name: data.name,
     applicationId: data.application_id,
     storeUrl: data.store_url,
     deepLink: data.deep_link,
     logoUrl: data.logo_url,
+    manageWorkspaces: data.manage_workspaces ?? [],
   };
 
   return obj as AppConfig;
@@ -95,12 +104,12 @@ export const formatApp = (data: any) => {
 export const formatPage = (data: any) => {
   const obj = {
     pageCode: data.page_code,
-    workspaceCode: data.workspace_code,
     pageId: data.page_id,
     instagramUserId: data.instagram_user_id,
     name: data.name,
     url: data.url,
     logoUrl: data.logo_url,
+    manageWorkspaces: data.manage_workspaces ?? [],
   };
 
   return obj as PageConfig;
@@ -174,6 +183,8 @@ export const formatCampaign = (data: any) => {
     bidStrategy: data.bid_strategy,
     dailyBudget: parseFloat(data.daily_budget),
     totalAdsets: data.total_adsets,
+    startTime: data.start_time,
+    endTime: data.end_time,
   };
 
   return obj as CampaignConfig;
@@ -290,6 +301,7 @@ export const formatAdAccount = (data: any) => {
 export const formatFileAsset = (data: any) => {
   const obj = {
     fileCode: data.file_code,
+    originalName: data.origin_name,
     fileName: data.file_name,
     filePath: data.file_path,
     filePathFull: data.file_path_full,
@@ -358,6 +370,10 @@ export const formatWorkspace = (data: any) => {
     createdAt: data.created_at,
     updatedAt: data.updated_at,
     manageAdAccounts: data.manage_ad_accounts,
+    managePages: data.manage_pages,
+    manageApps: data.manage_apps,
+    manageGames: data.manage_games,
+    manageCountries: data.manage_countries,
     isActive: data.is_active == 1,
   };
 
@@ -447,10 +463,30 @@ export function formatCurrency(
     maximumFractionDigits: maxFrac,
   }).format(amount);
 }
-export const formatNumberWithThousandSeparator = (number: number) => {
+// create function show percent with 2 decimal
+export const formatPercent = (percent: number) => {
+  // if percent is not a number, return empty string
+  if (isNaN(percent)) return "";
+  // if percent is 0, return 0%
+  if (percent === 0) return "0%";
+  // format percent with 2 decimal
+  return new Intl.NumberFormat("en-US", {
+    style: "percent",
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(percent / 100);
+};
+
+export const formatNumberWithThousandSeparator = (number: number, showDecimal: boolean = false) => {
   // if number is not a number, return empty string
-  if (isNaN(number) || number == 0) return "";
-  return new Intl.NumberFormat("en-US").format(number);
+  if (isNaN(number) || number === 0) return "";
+  const isWhole = Number.isInteger(number) || (number * 100) % 100 === 0;
+  const minFrac = showDecimal && !isWhole ? 2 : 0;
+  const maxFrac = showDecimal && !isWhole ? 2 : 0;
+  return new Intl.NumberFormat("en-US", {
+    minimumFractionDigits: minFrac,
+    maximumFractionDigits: maxFrac,
+  }).format(number);
 };
 // format number with no decimal if decimal is 0
 // if decimal is not 0, show 2 decimal
@@ -467,9 +503,12 @@ export const formatNumber = (number: number, showDecimal: boolean = true) => {
 };
 
 // create function to show date time in format from 2025-02-05T13:49:34+0700
-export const formatDateTime = (dateTime: string) => {
+export const formatDateTime = (dateTime: string, onlyDate?: boolean) => {
   // if dateTime is not a string, return empty string
   if (typeof dateTime !== "string") return "";
+
+  // if dateTime is empty, return empty string
+  if (dateTime.trim() === "") return "N/A";
 
   // create new Date object from dateTime string
   const date = new Date(dateTime);
@@ -491,8 +530,14 @@ export const formatDateTime = (dateTime: string) => {
     hour12: false,
   };
 
+  const dateTxt = date.toLocaleDateString("vi-VN", options);
+  if (onlyDate) {
+    // If onlyDate is true, return only date part
+    return dateTxt.split(" ")[1].trim();
+  }
+
   // return formatted date time
-  return date.toLocaleString("vi-VN", options);
+  return dateTxt;
 };
 
 export const parseCampaignFacebook = (
@@ -519,10 +564,10 @@ export const parseCampaignFacebook = (
 
   if (overwriteCampaign.zps_action == "create") {
   }
-  adsets = fbAdsets.map((adset: any) => {
+  adsets = (Array.isArray(fbAdsets) ? fbAdsets : []).map((adset: any) => {
     const zps_action = overwriteCampaign.zps_action == "create" ? "create" : "no_change";
 
-    const newAds = fbAds
+    const newAds = (Array.isArray(fbAds) ? fbAds : [])
       .filter((ad: any) => ad.adset_id === adset.id)
       .map((ad: any) => {
         return {
@@ -554,7 +599,7 @@ export const parseCampaignFacebook = (
   // Find country in first adsets
   // const firstCountryInAdsets = adsets[0]?.targeting?.geo_locations?.countries[0] ?? "";
   const firstCountry =
-    countries?.find((country: any) => country.code === nameFormatted.country.toLocaleLowerCase()) ??
+    countries?.find((country: any) => country.code === nameFormatted.country.toLocaleUpperCase()) ??
     {};
 
   const firstPageInAd = fbAds[0]?.creative?.object_story_spec ?? {};
@@ -860,3 +905,12 @@ export function randomString(length: number): string {
   }
   return result;
 }
+
+export const getRoleDisplayName = (role: string): string => {
+  const roleDisplayNames: Record<string, string> = {
+    operator: "Operator",
+    approverL1: "Approver L1",
+    approverL2: "Approver L2",
+  };
+  return roleDisplayNames[role] || role.charAt(0).toUpperCase() + role.slice(1);
+};

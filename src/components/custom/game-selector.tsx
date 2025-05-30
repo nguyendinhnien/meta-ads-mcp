@@ -1,7 +1,7 @@
 "use client";
 
 import { PopoverProps } from "@radix-ui/react-popover";
-import { Check, ChevronsUpDown } from "lucide-react";
+import { CheckIcon, ChevronsUpDownIcon } from "lucide-react";
 import * as React from "react";
 
 import {
@@ -72,7 +72,7 @@ export function GameSelector({
           <span className="w-[130px] truncate text-left">
             {selectedGame ? `${selectedGame.appNameID} - ${selectedGame.appName}` : "All games"}
           </span>
-          <ChevronsUpDown className="opacity-50" />
+          <ChevronsUpDownIcon className="opacity-50" />
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-[200px] p-0">
@@ -83,12 +83,12 @@ export function GameSelector({
             <CommandGroup heading="Games">
               <CommandItem onSelect={handleClear}>
                 All games
-                <Check className={cn("ml-auto", !selectedGame ? "opacity-100" : "opacity-0")} />
+                <CheckIcon className={cn("ml-auto", !selectedGame ? "opacity-100" : "opacity-0")} />
               </CommandItem>
               {games.map((game) => (
                 <CommandItem key={game.appNameID} onSelect={handleChangeGameLocal(game)}>
                   {game.appNameID} - {game.appName}
-                  <Check
+                  <CheckIcon
                     className={cn(
                       "ml-auto",
                       selectedGame?.appNameID === game.appNameID ? "opacity-100" : "opacity-0",

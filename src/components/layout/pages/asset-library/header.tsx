@@ -17,7 +17,7 @@ import UploadSection from "./upload-section";
 import { TagConfig } from "@/lib/types";
 import { useState, useEffect } from "react";
 
-import { TagIcon, CheckCircle2, Circle } from "lucide-react";
+import { TagIcon, CheckCircle2Icon, CircleIcon, PaletteIcon, SparklesIcon } from "lucide-react";
 
 import {
   Command,
@@ -31,6 +31,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { AccountSelector } from "./../campaigns/account-selector";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+
 
 export const Header = ({ tags, isBrowser }: { tags: TagConfig[]; isBrowser?: boolean }) => {
   const [open, setOpen] = useState(false);
@@ -47,14 +48,32 @@ export const Header = ({ tags, isBrowser }: { tags: TagConfig[]; isBrowser?: boo
   const workspaceCode = params.get("workspaceCode") ?? "";
   const adAccountId = params.get("adAccountId") ?? "";
   const selectedTag = params.get("tag") ?? "";
+  const selectedTags = selectedTag.split(",").filter((tag) => tag !== "");
 
   const handleChangeTag = (tag: string) => {
-    // change state address bar
     const url = new URL(window.location.href);
+
+    let updatedTags: string[];
+    if (tag === "") {
+      // Remove all tags
+      updatedTags = [];
+      setOpen(false);
+    } else if (selectedTags.includes(tag)) {
+      // Remove tag if it exists
+      updatedTags = selectedTags.filter((t) => t !== tag);
+    } else {
+      // Add tag if it doesn't exist
+      updatedTags = [...selectedTags, tag].filter(Boolean);
+    }
+
+    if (updatedTags.length === 0) {
+      url.searchParams.delete("tag");
+    } else {
+      url.searchParams.set("tag", updatedTags.join(","));
+    }
     url.searchParams.set("page", "1");
-    url.searchParams.set("tag", tag);
     window.history.pushState({}, "", url.toString());
-    setOpen(false);
+
   };
 
   const handleCreateAsset = async (files: FileAssetConfig[]) => {
@@ -88,6 +107,12 @@ export const Header = ({ tags, isBrowser }: { tags: TagConfig[]; isBrowser?: boo
     return null;
   }
 
+  const accessToken = document.cookie.replace(
+    /(?:(?:^|.*;\s*)the_creator_access_token\s*\=\s*([^;]*).*$)|^.*$/,
+    "$1",
+  );
+  const urlCreativeTool = process.env.NEXT_PUBLIC_URL_CREATIVE + "/?access_token=" + accessToken + "&workspaceCode=" + workspaceCode + "&adAccountId=" + adAccountId;
+
   return (
     <header className="items-centerX mt-2 flex shrink-0 flex-col items-start gap-2">
       <div className={cn("w-full px-4", isBrowser && "hidden")}>
@@ -104,7 +129,7 @@ export const Header = ({ tags, isBrowser }: { tags: TagConfig[]; isBrowser?: boo
                 </BreadcrumbItem>
                 <BreadcrumbSeparator className="hiddenX md:blockX" />
                 <BreadcrumbItem>
-                  <BreadcrumbPage>Asset Library</BreadcrumbPage>
+                  <BreadcrumbPage>Media Library</BreadcrumbPage>
                 </BreadcrumbItem>
               </BreadcrumbList>
             </Breadcrumb>
@@ -125,11 +150,11 @@ export const Header = ({ tags, isBrowser }: { tags: TagConfig[]; isBrowser?: boo
           <p className="text-muted-foreground text-sm">Tag</p>
           <Popover open={open} onOpenChange={setOpen}>
             <PopoverTrigger asChild>
-              <Button variant="outline" size="sm" className="w-[150px] justify-start">
-                {selectedTag ? (
+              <Button variant="outline" size="sm" className="min-w-[150px] justify-start">
+                {selectedTags.length > 0 ? (
                   <>
-                    <CheckCircle2 className="mr-2 h-4 w-4 shrink-0" />
-                    {selectedTag}
+                    <CheckCircle2Icon className="mr-2 h-4 w-4 shrink-0" />
+                    {selectedTags.join(", ")}
                   </>
                 ) : (
                   <>+ Filter by tag</>
@@ -157,10 +182,10 @@ export const Header = ({ tags, isBrowser }: { tags: TagConfig[]; isBrowser?: boo
                         value={tag.tag}
                         onSelect={(value) => handleChangeTag(value)}
                       >
-                        {tag.tag === selectedTag ? (
-                          <CheckCircle2 className={cn("mr-2 h-4 w-4", "opacity-100")} />
+                        {selectedTags.includes(tag.tag) ? (
+                          <CheckCircle2Icon className={cn("mr-2 h-4 w-4", "opacity-100")} />
                         ) : (
-                          <Circle className={cn("mr-2 h-4 w-4", "opacity-40")} />
+                          <CircleIcon className={cn("mr-2 h-4 w-4", "opacity-40")} />
                         )}
                         <span>{tag.tag}</span>
                       </CommandItem>
@@ -171,14 +196,66 @@ export const Header = ({ tags, isBrowser }: { tags: TagConfig[]; isBrowser?: boo
             </PopoverContent>
           </Popover>
         </div>
+        <div className="flex items-center gap-2">
+          {/* Add this style tag at the top of the component, right after the opening div */}
+          <style jsx>{`
+        @keyframes sparkle {
+          0%, 100% { opacity: 0; transform: scale(0); }
+          50% { opacity: 1; transform: scale(1); }
+        }
 
-        <UploadSection
-          workspaceCode={workspaceCode}
-          disabled={isLoading}
-          multiple={true}
-          filesExist={[]}
-          onSave={(files) => handleCreateAsset(files)}
-        />
+        .sparkle-1 { animation: sparkle 2s infinite; }
+        .sparkle-2 { animation: sparkle 2s infinite 0.5s; }
+        .sparkle-3 { animation: sparkle 2s infinite 1s; }
+        .sparkle-4 { animation: sparkle 2s infinite 1.5s; }
+      `}</style>
+          <Button
+            variant="outline"
+            size="sm"
+            className="relative overflow-hidden group"
+            onClick={() => {
+              window.open(urlCreativeTool, "_blank");
+            }}
+          >
+
+            <SparklesIcon className="w-4 h-4 mr-2 relative z-10" />
+            <span className="relative z-10">Creative Tool</span>
+
+            {/* Sparkle effects */}
+            <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+              <div className="absolute top-1 left-2 w-1 h-1 bg-yellow-400 rounded-full animate-ping"></div>
+              <div
+                className="absolute top-3 right-3 w-1 h-1 bg-blue-400 rounded-full animate-ping"
+                style={{ animationDelay: "0.5s" }}
+              ></div>
+              <div
+                className="absolute bottom-2 left-4 w-1 h-1 bg-purple-400 rounded-full animate-ping"
+                style={{ animationDelay: "1s" }}
+              ></div>
+              <div
+                className="absolute bottom-1 right-2 w-1 h-1 bg-pink-400 rounded-full animate-ping"
+                style={{ animationDelay: "1.5s" }}
+              ></div>
+              <div
+                className="absolute top-2 left-1/2 w-1 h-1 bg-green-400 rounded-full animate-ping"
+                style={{ animationDelay: "0.3s" }}
+              ></div>
+            </div>
+
+            {/* Shimmer effect */}
+            <div className="absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-1000 bg-gradient-to-r from-transparent via-white/20 to-transparent"></div>
+
+
+            {/* <PaletteIcon className="mr-2 h-4 w-4" /> Creative Tool */}
+          </Button>
+          <UploadSection
+            workspaceCode={workspaceCode}
+            disabled={isLoading}
+            multiple={true}
+            filesExist={[]}
+            onSave={(files) => handleCreateAsset(files)}
+          />
+        </div>
       </div>
     </header>
   );

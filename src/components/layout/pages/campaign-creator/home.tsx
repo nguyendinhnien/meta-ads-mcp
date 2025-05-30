@@ -4,7 +4,7 @@ import { useEffect, useState, Suspense, useRef } from "react";
 import { useSearchParams } from "next/navigation";
 import { Header } from "./header";
 import { AppleIcon, GoogleIcon } from "@/components/custom/icons";
-import { Eye, Settings, Database, Lightbulb, Edit, PlusIcon, XIcon, Loader2Icon, CheckCircle2Icon, SlashIcon, EditIcon } from "lucide-react"
+import { EyeIcon, PlusIcon, XIcon, Loader2Icon, CheckCircle2Icon, SlashIcon, EditIcon, LightbulbIcon, SettingsIcon, DatabaseIcon } from "lucide-react"
 import { Switch } from "@/components/ui/switch"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -151,12 +151,52 @@ function MainComponent() {
 
 
   const workspace = keys.workspace;
-  // const userInfo = keys.userInfo;
+  const userInfo = keys.userInfo;
   const games = keys?.games ?? [];
-  const apps = keys?.apps ? keys.apps.filter((app) => app.workspaceCode === workspaceCode) : [];
-  const pages = keys?.pages ? keys.pages.filter((page) => page.workspaceCode === workspaceCode) : [];
+  // const apps = keys?.apps ? keys.apps.filter((app) => app.workspaceCode === workspaceCode) : [];
+  // const pages = keys?.pages ? keys.pages.filter((page) => page.workspaceCode === workspaceCode) : [];
+  const apps = keys?.apps ?? [];
+  const pages = keys?.pages ?? [];
 
   const countries = keys?.countries ?? [];
+
+  const filteredCountries =
+    countries.filter(
+      (country: any) =>
+        workspace?.manageCountries.includes(country.code)
+    );
+
+
+  const userManageGames = userInfo?.permission.admin ? workspace?.manageGames : userInfo?.manageGames ?? [];
+  const filteredGames =
+    Array.isArray(games) &&
+      Array.isArray(workspace?.manageGames) &&
+      Array.isArray(userManageGames)
+      ? games.filter(
+        (game: any) =>
+          workspace.manageGames.includes(game.appNameID) &&
+          userManageGames.includes(game.appNameID)
+      )
+      : [];
+
+
+  const userManageApps = userInfo?.permission.admin ? workspace?.manageApps : userInfo?.manageApps ?? [];
+
+  const filteredApps = Array.isArray(apps) && Array.isArray(workspace?.manageApps) && Array.isArray(userManageApps)
+    ? apps.filter((app: any) =>
+      workspace.manageApps.includes(app.applicationId) &&
+      userManageApps.includes(app.applicationId)
+    )
+    : [];
+
+  const userManagePages = userInfo?.permission.admin ? workspace?.managePages : userInfo?.managePages ?? [];
+
+  const filteredPages = Array.isArray(pages) && Array.isArray(workspace?.managePages) && Array.isArray(userManagePages)
+    ? pages.filter((page: any) =>
+      workspace.managePages.includes(page.pageId) &&
+      userManagePages.includes(page.pageId)
+    )
+    : [];
 
   // const adAccounts = userInfo?.manageAdAccounts;
 
@@ -879,17 +919,17 @@ function MainComponent() {
     }
     // Create AdGroup Templates
     if (data?.adGroupConfig?.groups?.length > 0) {
-      data?.adGroupConfig?.groups.forEach((group: any) => {
-        adGroupTemplates.push({ ...group, status: "ACTIVE" });
+      data?.adGroupConfig?.groups.forEach((group: any, index: number) => {
+        adGroupTemplates.push({ ...group, status: "ACTIVE", index });
       });
     }
-    console.log(campaignTemplates);
+    // console.log(campaignTemplates);
 
     let indexCampaign = 0;
     for (let i = 0; i < totalCampaigns; i++) {
       for (let indexAdset = 0; indexAdset < totalAdsetGroup; indexAdset++) {
 
-        console.log('------- #' + indexCampaign);
+        console.log('A ------- #' + indexCampaign);
         // Deep clone campaign to avoid object reuse across campaigns
         const campaign = JSON.parse(JSON.stringify(campaignTemplates[indexCampaign]));
         const n = formatNameCampaign(campaign.name.split("|"));
@@ -913,14 +953,17 @@ function MainComponent() {
           // Deep clone adGroup to avoid object reuse across adsets
           const adGroup = JSON.parse(JSON.stringify(adGroupTemplates[indexAdGroup]));
           // console.log('#' + (indexAdGroup + 1) + ' AdGroup' + " assets: " + adGroup.assets.length);
-
           adset.adGroups.push(adGroup);
           campaign.adsets.push(adset);
         }
 
+        console.log(campaign);
+
         newNameCampaigns.push(campaign);
       }
     }
+
+    // console.log(newNameCampaigns);
 
     return newNameCampaigns;
   }
@@ -999,7 +1042,7 @@ function MainComponent() {
     let indexCampaign = 0;
     for (let i = 0; i < totalCampaigns; i++) {
 
-      console.log('------- #' + indexCampaign);
+      console.log('B ------- #' + indexCampaign);
       // Deep clone campaign to avoid object reuse across campaigns
       const campaign = JSON.parse(JSON.stringify(campaignTemplates[indexCampaign]));
       const n = formatNameCampaign(campaign.name.split("|"));
@@ -1242,23 +1285,75 @@ function MainComponent() {
               <Header />
 
               <div className="p-3 light:bg-gray-50">
+
+                {!validDataConfig() && <div className="w-full flex items-center justify-center mb-4 mt-10">
+                  <div className="min-w-[340px] max-w-[70%] rounded-lg shadow p-4 bg-secondary/30 text-center">
+                    <h1 className="text-2xl font-bold mb-4">Campaign Creator</h1>
+                    <p className="text-sm text-gray-500 mb-4">
+                      Create and manage your campaigns with ease. Use our intuitive interface to set up your campaigns quickly and efficiently.
+                    </p>
+                    <div className="flex items-center justify-center gap-2 m-2 p-4 rounded-lg mb-2">
+
+
+
+                      <Button
+                        disabled={isLoadingCampaign}
+                        variant="outline"
+                        size="sm"
+                        className={cn("flex items-center gap-2", "relative group")}
+                        // onClick={() => buttonUpdateCampaignModalRef.current?.openModal(true)}
+                        onClick={() => setOpenEditDefineCampaigns(true)}
+                      >
+                        {isLoadingCampaign ? <Loader2Icon className="h-4 w-4 animate-spin" /> : <LightbulbIcon className="w-4 h-4" />}
+                        Start by defining your campaigns
+
+                        {/* Sparkle effects */}
+                        <div className="absolute inset-0 group-hover:opacity-0 opacity-100 transition-opacity duration-300">
+                          <div className="absolute top-1 left-2 w-1 h-1 bg-yellow-400 rounded-full animate-ping"></div>
+                          <div
+                            className="absolute top-3 right-3 w-1 h-1 bg-blue-400 rounded-full animate-ping"
+                            style={{ animationDelay: "0.5s" }}
+                          ></div>
+                          <div
+                            className="absolute bottom-2 left-4 w-1 h-1 bg-purple-400 rounded-full animate-ping"
+                            style={{ animationDelay: "1s" }}
+                          ></div>
+                          <div
+                            className="absolute bottom-1 right-2 w-1 h-1 bg-pink-400 rounded-full animate-ping"
+                            style={{ animationDelay: "1.5s" }}
+                          ></div>
+                          <div
+                            className="absolute top-2 left-1/2 w-1 h-1 bg-green-400 rounded-full animate-ping"
+                            style={{ animationDelay: "0.3s" }}
+                          ></div>
+                        </div>
+
+                        {/* Shimmer effect */}
+                        <div className="absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-1000 bg-gradient-to-r from-transparent via-white/20 to-transparent"></div>
+
+
+                      </Button>
+                    </div>
+                  </div>
+                </div>}
+
                 <div className="grid grid-cols-1 lg:grid-cols-4 gap-3">
                   {/* Left sidebar */}
-                  <div className="light:bg-white rounded-lg shadow">
+                  <div className={cn("light:bg-white rounded-lg shadow ", !validDataConfig() && "hidden")}>
                     <h2 className="text-lg font-medium mb-4 px-4 pt-4">New Campaign{totalCampaigns > 1 ? "s" : ""} ({totalCampaigns})</h2>
                     <div className="">
                       {
                         !validDataConfig() && (
                           <div className="flex items-center gap-2 m-2 p-4 bg-red-50 text-red-800 rounded-lg mb-2">
-                            <Lightbulb className="h-5 w-5 text-red-600 mt-1 flex-shrink-0" />
+                            <LightbulbIcon className="h-5 w-5 text-red-600 mt-1 flex-shrink-0" />
                             <p className="text-sm ">
-                              Please click <Edit className="w-4 h-4 inline" /> to fill in all required fields before proceeding.
+                              Please click <EditIcon className="w-4 h-4 inline" /> to fill in all required fields before proceeding.
                             </p>
 
                           </div>
                         )
                       }
-                      <div onClick={() => setViewCampaignId(-1)} className={cn("px-4 py-1 mb-2 flex items-center justify-between cursor-pointer ", !selectedCampaign && "bg-secondary dark:bg-secondary/10 dark:rounded")}>
+                      <div onClick={() => setViewCampaignId(-1)} className={cn("px-4 py-1 mb-2 flex items-center justify-between cursor-pointer ", !selectedCampaign && "bg-card dark:bg-secondary/10 dark:rounded")}>
 
                         <div className="flex items-center gap-2">
                           {/* <Database className="h-4 w-4 text-gray-500" /> */}
@@ -1272,19 +1367,20 @@ function MainComponent() {
                           // onClick={() => buttonUpdateCampaignModalRef.current?.openModal(true)}
                           onClick={() => setOpenEditDefineCampaigns(true)}
                         >
-                          {isLoadingCampaign ? <Loader2Icon className="h-4 w-4 animate-spin" /> : <Edit className="w-4 h-4" />}
+                          {isLoadingCampaign ? <Loader2Icon className="h-4 w-4 animate-spin" /> : <EditIcon className="w-4 h-4" />}
                         </Button>
                         {openEditDefineCampaigns && <ButtonUpdateCampaignModal
                           ref={buttonUpdateCampaignModalRef}
                           open={openEditDefineCampaigns}
                           setOpen={setOpenEditDefineCampaigns}
-                          countries={countries}
-                          games={games}
-                          apps={apps}
-                          pages={pages}
+                          countries={filteredCountries}
+                          games={filteredGames}
+                          apps={filteredApps}
+                          pages={filteredPages}
                           dataConfig={dataConfig}
                           handleUpdateConfig={handleUpdateConfig}
                           limitBudgetCampaignInput={limitBudgetCampaignInput}
+                          workspaceCode={workspaceCode}
                         />}
 
 
@@ -1292,7 +1388,7 @@ function MainComponent() {
                       <div className="text-xs color-grey-100 px-2 italic mb-2">{dataConfig?.temporaryName}</div>
 
                       {dataConfig?.campaigns?.map((camp, i) => (
-                        <div onClick={() => setViewCampaignId(i)} key={`campaign-bid-${i}`} className={cn("group cursor-pointer px-2 py-1 mb-2 flex items-center justify-between", i == viewCampaignId ? "bg-secondary dark:bg-secondary/10 dark:rounded" : "light:bg-white")}>
+                        <div onClick={() => setViewCampaignId(i)} key={`campaign-bid-${i}`} className={cn("group cursor-pointer px-2 py-1 mb-2 flex items-center justify-between", i == viewCampaignId ? "bg-card dark:bg-secondary/10 dark:rounded" : "light:bg-white")}>
                           <div className="flex items-center gap-2 truncate mr-2">
                             {/* <span className="text-sm" dangerouslySetInnerHTML={{ __html: styleName(camp.name) }}></span> */}
                             <Badge variant="secondary">{camp.nameObj.country}</Badge>
@@ -1307,7 +1403,7 @@ function MainComponent() {
                               className="h-5 hidden group-hover:block"
                               onClick={(e) => handleOpenEditCampaign(e, i)}
                             >
-                              <Edit className="w-4 h-4" />
+                              <EditIcon className="w-4 h-4" />
                             </Button>
                             <Switch checked={camp.status == "ACTIVE"} onClick={(e) => handleUpdateStatus(e, camp, i)} />
                           </div>
@@ -1324,7 +1420,7 @@ function MainComponent() {
                         <CardHeader className="p-4 pb-2">
                           <div className="flex items-center justify-between gap-2">
                             <div className="flex items-center gap-2">
-                              <Eye className="h-8 w-8 bg-primary text-white p-1 rounded" />
+                              <EyeIcon className="h-8 w-8 bg-primary text-white p-1 rounded" />
                               <CardTitle>Campaign Variations</CardTitle>
                             </div>
                             <Select value={tempChangeAccountId} onValueChange={handleSelectAccount}>
@@ -1406,7 +1502,7 @@ function MainComponent() {
                         <CardHeader className="p-4 pb-2">
                           <div className="flex items-center justify-between gap-2">
                             <div className="w-full flex items-center gap-2">
-                              <Settings className="h-8 w-8 bg-primary text-white p-1 rounded" />
+                              <SettingsIcon className="h-8 w-8 bg-primary text-white p-1 rounded" />
                               <CardTitle >Configuration</CardTitle>
                             </div>
                             <Checkbox
@@ -1471,15 +1567,15 @@ function MainComponent() {
                       <Card>
                         <CardHeader className="p-4 pb-2">
                           <div className="flex items-center gap-2">
-                            <Database className="h-8 w-8 bg-primary text-white p-1 rounded" />
+                            <DatabaseIcon className="h-8 w-8 bg-primary text-white p-1 rounded" />
                             <CardTitle>Ad Sets And Ads - Variations</CardTitle>
                           </div>
                         </CardHeader>
                         <CardContent className="p-4 pt-0">
                           <div className="space-y-4">
                             {selectedCampaign && <>
-                              <div className="flex items-start gap-2 bg-secondary/50 dark:bg-secondary/10 p-4 rounded-lg">
-                                <Lightbulb className="h-5 w-5 text-primary mt-1 flex-shrink-0" />
+                              <div className="flex items-start gap-2 bg-secondary/10 dark:bg-secondary/10 p-4 rounded-lg">
+                                <LightbulbIcon className="h-5 w-5 text-primary mt-1 flex-shrink-0" />
                                 <p className="text-sm">
                                   Here, you can toggle through different combinations of Ad Sets and Ads to customize your campaign. Turn off combinations you don&apos;t like and tailor your advertising strategy to perfection.
                                 </p>
@@ -1489,7 +1585,7 @@ function MainComponent() {
                             <Collapsible open={true}>
                               <CollapsibleTrigger className="flex items-center justify-between w-full p-3 light:bg-gray-50 rounded-md">
                                 <div className="flex items-center gap-2">
-                                  <Database className="h-4 w-4 text-primary" />
+                                  <DatabaseIcon className="h-4 w-4 text-primary" />
                                   <span className="font-medium">New Adset</span>
                                   {/* <span className="text-gray-500 text-sm">(Ad Set Variations: 1)</span> */}
                                 </div>
@@ -1511,7 +1607,7 @@ function MainComponent() {
                                             className={cn((dataConfig?.budgets?.length == 0 && dataConfig?.adsetConfig?.budgets?.length == 0) || (totalAdsets == 0) && "text-red-500")}
                                             onClick={() => setOpenEditDefineAdsets(true)}
                                           >
-                                            <Edit className="w-4 h-4" />
+                                            <EditIcon className="w-4 h-4" />
                                           </Button>
                                           {openEditDefineAdsets && <ButtonUpdateAdsetModal
                                             ref={buttonUpdateAdsetModalRef}
@@ -1519,9 +1615,9 @@ function MainComponent() {
                                             setOpen={setOpenEditDefineAdsets}
                                             savedAudiences={fbSavedAudiences}
                                             countries={countries}
-                                            games={games}
-                                            apps={apps}
-                                            pages={pages}
+                                            games={filteredGames}
+                                            apps={filteredApps}
+                                            pages={filteredPages}
                                             dataConfig={dataConfig}
                                             handleUpdateConfig={handleUpdateConfig}
                                             limitBudgetAdsetInput={limitBudgetAdsetInput}
@@ -1569,7 +1665,7 @@ function MainComponent() {
                                                 className="h-5 hidden group-hover:block"
                                                 onClick={(e) => handleOpenEditAdset(e, i)}
                                               >
-                                                <Edit className="w-4 h-4" />
+                                                <EditIcon className="w-4 h-4" />
                                               </Button>
                                             </div>
 
@@ -1597,7 +1693,7 @@ function MainComponent() {
                                                   <div className="flex items-center justify-between">
                                                     <div className="flex items-center gap-2">
                                                       <Switch checked={adGroup.status == "ACTIVE"} onCheckedChange={(checked) => handleAdGroupStatusChange(i, ii, checked)} />
-                                                      <span className="text-sm font-medium">New Ad Group #{ii + 1}</span>
+                                                      <span className="text-sm font-medium">New Ad Group #{adGroup.index + 1}</span>
                                                     </div>
                                                   </div>
 

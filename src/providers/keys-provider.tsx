@@ -6,7 +6,8 @@ import {
   PageConfig,
   WorkspaceConfig,
   GameConfig,
-  LimitConfig
+  LimitConfig,
+  AdAccountConfig
 } from "@/lib/types";
 import useLocalStorage from "@/lib/hooks/use-localstorage";
 import { providerFactory } from "@/lib/provider-factory";
@@ -28,6 +29,7 @@ type Keys = {
   workspace?: WorkspaceConfig;
   games?: GameConfig[];
   limits?: LimitConfig[];
+  adAccounts?: AdAccountConfig[];
   creator?: any;
 };
 

@@ -20,7 +20,7 @@ import {
     PaginationNext,
     PaginationPrevious,
 } from '@/components/ui/pagination';
-import { ChevronDownIcon, ChevronRightIcon, RefreshCw, SlidersHorizontal, Check, XCircle } from 'lucide-react';
+import { ChevronDownIcon, ChevronRightIcon, RefreshCwIcon, SlidersHorizontalIcon, CheckIcon, XCircleIcon } from 'lucide-react';
 import { toast } from 'sonner';
 import { formatCurrency } from '@/lib/utils';
 import { Input } from "@/components/ui/input";
@@ -335,7 +335,7 @@ export default function ManageCampaigns() {
                 <h1 className="text-2xl font-bold">Campaigns</h1>
                 <div className="flex items-center gap-2">
                     <Button variant="outline" onClick={() => setIsFiltersOpen(!isFiltersOpen)}>
-                        <SlidersHorizontal className="mr-2 h-4 w-4" />
+                        <SlidersHorizontalIcon className="mr-2 h-4 w-4" />
                         Filters
                     </Button>
                     <Button
@@ -346,25 +346,25 @@ export default function ManageCampaigns() {
                     >
                         {syncStatus === 'syncing' && (
                             <>
-                                <RefreshCw className="mr-2 h-4 w-4 animate-spin" />
+                                <RefreshCwIcon className="mr-2 h-4 w-4 animate-spin" />
                                 Syncing...
                             </>
                         )}
                         {syncStatus === 'synced' && (
                             <>
-                                <Check className="mr-2 h-4 w-4 text-green-500" />
+                                <CheckIcon className="mr-2 h-4 w-4 text-green-500" />
                                 Synced
                             </>
                         )}
                         {syncStatus === 'error' && (
                             <>
-                                <XCircle className="mr-2 h-4 w-4 text-red-500" />
+                                <XCircleIcon className="mr-2 h-4 w-4 text-red-500" />
                                 Sync Failed
                             </>
                         )}
                         {syncStatus === 'idle' && (isLoadingCampaigns ? (
                             <>
-                                <RefreshCw className="mr-2 h-4 w-4 animate-spin" />
+                                <RefreshCwIcon className="mr-2 h-4 w-4 animate-spin" />
                                 Loading...
                             </>
                         ) : (
@@ -479,7 +479,6 @@ export default function ManageCampaigns() {
                             <TableHead>App Code</TableHead>
                             <TableHead>Country</TableHead>
                             <TableHead className="text-right">Daily Budget</TableHead>
-                            <TableHead className="text-right">Budget Remaining</TableHead>
                         </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -496,7 +495,7 @@ export default function ManageCampaigns() {
                                         <TableCell>
                                             <Button variant="ghost" size="icon" onClick={() => handleToggleAdsets(campaign.id)}>
                                                 {expandedCampaigns[campaign.id]?.isLoading ? (
-                                                    <RefreshCw className="h-4 w-4 animate-spin" />
+                                                    <RefreshCwIcon className="h-4 w-4 animate-spin" />
                                                 ) : expandedCampaigns[campaign.id] ? (
                                                     <ChevronDownIcon className="h-4 w-4" />
                                                 ) : (
@@ -516,7 +515,6 @@ export default function ManageCampaigns() {
                                                 {formatCurrency(Number(campaign.daily_budget * 100))}
                                             </span>
                                         </TableCell>
-                                        <TableCell className="text-right">{formatCurrency(Number(campaign.budget_remaining * 100))}</TableCell>
                                     </TableRow>
                                     {expandedCampaigns[campaign.id] && (
                                         <TableRow key={`${campaign.id}-adsets`} className="bg-muted/20 hover:bg-muted/30">
@@ -536,10 +534,7 @@ export default function ManageCampaigns() {
                                                                     <TableRow>
                                                                         <TableHead>Adset Name</TableHead>
                                                                         <TableHead>Status</TableHead>
-                                                                        <TableHead>Effective Status</TableHead>
-                                                                        <TableHead className="text-right">Daily Budget</TableHead>
-                                                                        <TableHead className="text-right">Lifetime Budget</TableHead>
-                                                                        <TableHead className="text-right">Budget Remaining</TableHead>
+                                                                        <TableHead className="text-left">Daily Budget</TableHead>
                                                                     </TableRow>
                                                                 </TableHeader>
                                                                 <TableBody>
@@ -547,10 +542,11 @@ export default function ManageCampaigns() {
                                                                         <TableRow key={adset.id}>
                                                                             <TableCell className="font-medium">{adset.name}</TableCell>
                                                                             <TableCell>{adset.status}</TableCell>
-                                                                            <TableCell>{adset.effective_status}</TableCell>
-                                                                            <TableCell className="text-right">{formatCurrency(Number(adset.daily_budget * 100))}</TableCell>
-                                                                            <TableCell className="text-right">{formatCurrency(Number(adset.lifetime_budget * 100))}</TableCell>
-                                                                            <TableCell className="text-right">{formatCurrency(Number(adset.budget_remaining * 100))}</TableCell>
+                                                                            <TableCell className="text-left">
+                                                                                <span className={`${adset.daily_budget > 0 ? "border border-green-500 dark:border-green-400 rounded px-2 py-1" : ""}`}>
+                                                                                    {formatCurrency(Number(adset.daily_budget * 100))}
+                                                                                </span>
+                                                                            </TableCell>
                                                                         </TableRow>
                                                                     ))}
                                                                 </TableBody>

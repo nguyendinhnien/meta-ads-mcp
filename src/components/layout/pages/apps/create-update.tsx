@@ -29,7 +29,6 @@ import { z } from "zod";
 interface CreateAppProps {
   openCreateApp: boolean;
   setOpenCreateApp: (open: boolean) => void;
-  workspaceCode: string;
   triggerRefresh: () => void;
   appSelect?: AppConfig;
   setAppSelect?: (app: AppConfig | undefined) => void;
@@ -50,7 +49,6 @@ export const CreateUpdateApp = ({
   setOpenCreateApp,
   appSelect,
   setAppSelect,
-  workspaceCode,
   triggerRefresh,
 }: CreateAppProps) => {
   const [iconApp, setIconApp] = useState<string>("");
@@ -89,7 +87,6 @@ export const CreateUpdateApp = ({
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     const payload = {
-      workspaceCode,
       name: values.name,
       applicationId: values.applicationId,
       storeUrl: values.storeUrl,
@@ -112,6 +109,7 @@ export const CreateUpdateApp = ({
         toast.success("Updated app successfully");
         setOpenCreateApp(false);
         triggerRefresh();
+        form.reset();
       }
     } else {
       // Update workspace name
@@ -128,6 +126,7 @@ export const CreateUpdateApp = ({
         toast.success("Created app successfully");
         setOpenCreateApp(false);
         triggerRefresh();
+        form.reset();
       }
     }
   }
@@ -182,7 +181,18 @@ export const CreateUpdateApp = ({
                   <FormItem className="grid grid-cols-4 items-center">
                     <FormLabel className="text-right">Application Id *</FormLabel>
                     <FormControl>
-                      <Input {...field} className="col-span-2" />
+                      <Input
+                        {...field}
+                        className="col-span-2"
+                        inputMode="numeric"
+                        pattern="[0-9]*"
+                        onChange={(e) => {
+                          // Only allow 0-9
+                          const value = e.target.value.replace(/[^0-9]/g, "");
+                          field.onChange(value);
+                        }}
+                        value={field.value}
+                      />
                     </FormControl>
                     <FormMessage className="col-span-2 col-start-2" />
                   </FormItem>
@@ -196,7 +206,7 @@ export const CreateUpdateApp = ({
                     <FormLabel className="text-right">Store URL *</FormLabel>
                     <div className="relative col-span-3 w-full">
                       <FormControl>
-                        <Input {...field} />
+                        <Input {...field} className="pr-10" />
                       </FormControl>
                       <div className="absolute top-0 right-2 flex h-full items-center">
                         <div className="bg-white pl-2">

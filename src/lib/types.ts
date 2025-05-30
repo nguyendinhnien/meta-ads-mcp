@@ -24,6 +24,9 @@ export type UserConfig = {
     admin: number;
   };
   manageAdAccounts: Array<{ name: string; id: string }>;
+  manageGames: string[];
+  managePages: string[];
+  manageApps: string[];
   workspaces: Array<{ workspaceCode: string; role: string }>;
 };
 
@@ -59,6 +62,8 @@ export type CampaignConfig = {
   adAccount: AdAccountConfig;
   insights: any;
   totalAdsets: number;
+  startTime: string;
+  endTime: string;
 };
 export type AdAccountConfig = {
   adAccountCode: string;
@@ -91,6 +96,7 @@ export type AppConfig = {
   storeUrl: string;
   deepLink: string;
   logoUrl: string;
+  manageWorkspaces: string[];
 };
 export type PageConfig = {
   pageCode: string;
@@ -100,6 +106,7 @@ export type PageConfig = {
   name: string;
   url: string;
   logoUrl: string;
+  manageWorkspaces: string[];
 };
 export type ActivityConfig = {
   platform: string;
@@ -170,6 +177,7 @@ export type QueueConfig = {
 
 export type FileAssetConfig = {
   fileCode: string;
+  originalName: string;
   fileName: string;
   filePath: string;
   filePathFull: string;
@@ -234,6 +242,10 @@ export type WorkspaceConfig = {
   isActive: boolean;
   manageAdAccounts: Array<{ name: string; id: string }>;
   members: Array<{ userCode: string; role: string }>;
+  managePages: string[];
+  manageApps: string[];
+  manageGames: string[];
+  manageCountries: string[];
 };
 
 export type GGCampaignConfig = {

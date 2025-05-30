@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useApiRule } from "@/lib/hooks/use-api-rule";
 import { RuleStats } from "@/lib/types-rule";
 import { OverviewCard } from "./overview-card";
-import { BookOpen, Users, Activity, Gauge } from "lucide-react";
+import { BookOpenIcon, UsersIcon, ActivityIcon, GaugeIcon } from "lucide-react";
 
 export default function Overview() {
   const { getRuleStats } = useApiRule();
@@ -50,24 +50,24 @@ export default function Overview() {
           title="Active Rules"
           value={stats?.active_rules ?? 0}
           subValue={`/ ${stats?.total_rules ?? 0} total`}
-          icon={<Gauge className="h-4 w-4" />}
+          icon={<GaugeIcon className="h-4 w-4" />}
           showWave
           wavePercentage={(stats?.active_rules ?? 0) / (stats?.total_rules ?? 1) * 100}
         />
         <OverviewCard
           title="Rules Created Today"
           value={stats?.rules_created_today ?? 0}
-          icon={<BookOpen className="h-4 w-4" />}
+          icon={<BookOpenIcon className="h-4 w-4" />}
         />
         <OverviewCard
           title="Rule Actions Today"
           value={stats?.total_actions_today ?? 0}
-          icon={<Activity className="h-4 w-4" />}
+          icon={<ActivityIcon className="h-4 w-4" />}
         />
         <OverviewCard
           title="Active Users Today"
           value={stats?.unique_users_today ?? 0}
-          icon={<Users className="h-4 w-4" />}
+          icon={<UsersIcon className="h-4 w-4" />}
         />
       </div>
     </div>

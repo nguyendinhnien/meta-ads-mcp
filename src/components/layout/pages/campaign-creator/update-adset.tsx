@@ -26,13 +26,14 @@ import {
   CommandInput,
   CommandItem,
   CommandList,
+  CommandDialog,
 } from "@/components/ui/command";
 import { Separator } from "@/components/ui/separator";
 
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn, formatCurrency } from "@/lib/utils";
 import { AppConfig, CountryConfig, GameConfig, PageConfig } from "@/lib/types";
-import { ChevronsUpDown, PlusCircleIcon, SearchIcon, XIcon } from "lucide-react";
+import { ChevronsUpDownIcon, PlusCircleIcon, SearchIcon, XIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
@@ -253,7 +254,7 @@ export const ButtonUpdateAdsetModal = forwardRef<ButtonUpdateAdsetModalRef, Butt
                       ? `${budgetsSelected.length} selected`
                       : "Select budgets..."}
                   </div>
-                  <ChevronsUpDown className="opacity-50" />
+                  <ChevronsUpDownIcon className="opacity-50" />
                 </Button>
               </PopoverTrigger>
               <PopoverContent
@@ -310,7 +311,40 @@ export const ButtonUpdateAdsetModal = forwardRef<ButtonUpdateAdsetModalRef, Butt
               Saved Audiences
             </Label>
 
-            <Popover open={openSavedAudiencesSelect} onOpenChange={setOpenSavedAudiencesSelect}>
+            <Button variant="outline" type="button" onClick={() => setOpenSavedAudiencesSelect(true)} className="col-span-3 w-full text-left">
+              <div className="flex w-full items-center gap-2 truncate">
+                <SearchIcon className="h-4 w-4 text-gray-500" />
+                {savedAudiencesSelected.length > 0
+                  ? `${savedAudiencesSelected.length} selected`
+                  : "Select saved audiences..."}
+              </div>
+              <ChevronsUpDownIcon className="opacity-50" />
+            </Button>
+
+            <CommandDialog open={openSavedAudiencesSelect} onOpenChange={setOpenSavedAudiencesSelect}>
+              <CommandInput placeholder="Filter ad accounts..." autoFocus={true} />
+              <CommandList>
+                <CommandEmpty>No saved audiences found.</CommandEmpty>
+                <CommandGroup>
+                  {sortedSavedAudiences.map((audience) => (
+                    <CommandItem
+                      key={`savedAudiences-${audience.id}`}
+                      value={`${audience.name}-${audience.id}`}
+                      onSelect={handleSavedAudiencesSelect}
+                      className="flex items-center justify-between"
+                    >
+                      {audience.name} {savedAudiencesSelected.filter(
+                        (item) => item.id === audience.id,
+                      ).length > 0 && <span>({savedAudiencesSelected.filter(
+                        (item) => item.name === audience.name,
+                      ).length})</span>}
+                    </CommandItem>
+                  ))}
+                </CommandGroup>
+              </CommandList>
+            </CommandDialog>
+
+            {false && <Popover open={openSavedAudiencesSelect} onOpenChange={setOpenSavedAudiencesSelect}>
               <PopoverTrigger asChild>
                 <Button variant="outline" role="combobox" className="col-span-3 w-full text-left">
                   <div className="flex w-full items-center gap-2 truncate">
@@ -319,7 +353,7 @@ export const ButtonUpdateAdsetModal = forwardRef<ButtonUpdateAdsetModalRef, Butt
                       ? `${savedAudiencesSelected.length} selected`
                       : "Select saved audiences..."}
                   </div>
-                  <ChevronsUpDown className="opacity-50" />
+                  <ChevronsUpDownIcon className="opacity-50" />
                 </Button>
               </PopoverTrigger>
               <PopoverContent
@@ -349,7 +383,7 @@ export const ButtonUpdateAdsetModal = forwardRef<ButtonUpdateAdsetModalRef, Butt
                   </CommandList>
                 </Command>
               </PopoverContent>
-            </Popover>
+            </Popover>}
             <div className={cn("w-full col-span-4 flex max-h-[90px] min-h-[30px] flex-wrap gap-2 overflow-y-auto", savedAudiencesSelected.length == 0 && "hidden")}>
               {savedAudiencesSelected.length > 0 && (
                 <>

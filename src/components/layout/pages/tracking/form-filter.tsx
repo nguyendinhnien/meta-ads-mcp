@@ -881,7 +881,7 @@ export const FormFilter = () => {
                                             variant="outline"
                                             className="h-8 w-8 p-0"
                                             onClick={(e) => handlePage(e, 1)}
-                                            disabled={campaignResponse.metadata.page === 0}
+                                            disabled={campaignResponse.metadata.page === 1}
                                         >
                                             <span className="sr-only">Go to first page</span>
                                             <ChevronsLeftIcon className="h-4 w-4" />
@@ -890,7 +890,7 @@ export const FormFilter = () => {
                                             variant="outline"
                                             className="h-8 w-8 p-0"
                                             onClick={(e) => handlePage(e, campaignResponse.metadata.page - 1)}
-                                            disabled={campaignResponse.metadata.page === 0}
+                                            disabled={campaignResponse.metadata.page === 1}
                                         >
                                             <span className="sr-only">Go to previous page</span>
                                             <ChevronLeftIcon className="h-4 w-4" />

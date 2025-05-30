@@ -38,11 +38,12 @@ import {
 } from "@/components/ui/table";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn, formatCurrency, formatNameCampaign, joinNameCampaign } from "@/lib/utils";
-import { AppConfig, CountryConfig, PageConfig } from "@/lib/types";
-import { Check, ChevronsUpDown } from "lucide-react";
+import { AppConfig, CountryConfig, GameConfig, PageConfig } from "@/lib/types";
+import { CheckIcon, ChevronsUpDownIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { name } from "node_modules/@azure/msal-browser/dist/packageMetadata";
 
 export const ButtonUpdateCampaign = ({
   limitBudgetCampaignInput,
@@ -52,10 +53,12 @@ export const ButtonUpdateCampaign = ({
   handleUpdateCampaign,
   apps,
   pages,
+  games,
   countries,
   action,
   open,
   setOpen,
+  workspaceCode,
 }: {
   limitBudgetCampaignInput: number;
   limitBudgetAdsetInput: number;
@@ -64,10 +67,12 @@ export const ButtonUpdateCampaign = ({
   handleUpdateCampaign: (indx: number, campaign: any) => void;
   apps: AppConfig[];
   pages: PageConfig[];
+  games: GameConfig[];
   countries: CountryConfig[];
   action: "copy" | "create" | "edit";
   open: boolean;
   setOpen: (open: boolean) => void;
+  workspaceCode: string;
 }) => {
   const [viewCampaign, setViewCampaign] = useState(campaign);
 
@@ -85,14 +90,19 @@ export const ButtonUpdateCampaign = ({
     campaign?.daily_budget > 0 ? "on" : "off",
   );
 
+
   // delete nameObj.note;
   // delete nameObj.appCode;
+  // console.log(nameObj)
+  const foundGame = games.find((game) => game.appNameID === campaign?.nameObj?.appCode);
+  const foundCountry = countries.find((country) => country.code === campaign?.nameObj?.country);
 
   const [appSelected, setAppSelected] = useState(campaign?.storeAppInfo ?? null);
   const [pageSelected, setPageSelected] = useState(campaign?.pageInfo ?? null);
-  const [countrySelected, setCountrySelected] = useState(campaign?.country ?? {});
+  const [gameSelected, setGameSelected] = useState(foundGame ?? null);
+  const [countrySelected, setCountrySelected] = useState<{ code: string, name: string } | null>(foundCountry ?? null);
   const handleUpdate = () => {
-    const viewCampaign = updateViewCampaign(appSelected, countrySelected, pageSelected);
+    const viewCampaign = updateViewCampaign(appSelected, countrySelected, pageSelected, gameSelected);
 
     handleUpdateCampaign(indx, viewCampaign);
     setOpen(false);
@@ -107,6 +117,7 @@ export const ButtonUpdateCampaign = ({
   ); */
 
   const [openAppSelect, setOpenAppSelect] = useState(false);
+  const [openGameSelect, setOpenGameSelect] = useState(false);
   const [openPageSelect, setOpenPageSelect] = useState(false);
   const [openCountrySelect, setOpenCountrySelect] = useState(false);
 
@@ -115,17 +126,32 @@ export const ButtonUpdateCampaign = ({
     setAppSelected(app);
     setOpenAppSelect(false);
 
-    updateViewCampaign(app, countrySelected, pageSelected);
+    updateViewCampaign(app, countrySelected, pageSelected, gameSelected);
+  };
+  const handleGameSelect = (currentValue: string) => {
+    const game = games.find((game) => game.appName === currentValue);
+    setGameSelected(game ?? null);
+    setOpenGameSelect(false);
+
+    const nameParts = fullName.split("|") ?? [];
+    const nameFormatted = formatNameCampaign(nameParts);
+    const nameObj = {
+      ...nameFormatted,
+      appCode: game?.appNameID,
+    };
+    setFullName(joinNameCampaign(nameObj, 3));
+
+    updateViewCampaign(appSelected, countrySelected, pageSelected, game);
   };
   const handlePageSelect = (currentValue: string) => {
     const page = pages.find((page) => page.name === currentValue);
     setPageSelected(page);
     setOpenPageSelect(false);
 
-    updateViewCampaign(appSelected, countrySelected, page);
+    updateViewCampaign(appSelected, countrySelected, page, gameSelected);
   };
 
-  const updateViewCampaign = (appSelected: any, countrySelected: any, pageSelected: any) => {
+  const updateViewCampaign = (appSelected: any, countrySelected: any, pageSelected: any, gameSelected: any) => {
     const nameParts = fullName.split("|") ?? [];
     const nameFormatted = formatNameCampaign(nameParts);
 
@@ -134,7 +160,8 @@ export const ButtonUpdateCampaign = ({
       ...(countrySelected && { country: countrySelected?.code.toUpperCase() }),
       ...(appSelected && { platform: appSelected?.platform == "iOS" ? "IOS" : "AND" }),
       note: note,
-      appCode: nameFormatted.appCode != appCode ? nameFormatted.appCode : appCode,
+      // appCode: nameFormatted.appCode != appCode ? nameFormatted.appCode : appCode,
+      appCode: gameSelected?.appNameID,
     };
 
     let newCampaign = {
@@ -194,10 +221,12 @@ export const ButtonUpdateCampaign = ({
 
   const handleCountrySelect = (currentValue: string) => {
     const country = countries.find((country) => country.name === currentValue);
-    setCountrySelected(country);
-    setOpenCountrySelect(false);
+    if (country) {
+      setCountrySelected(country);
+      setOpenCountrySelect(false);
 
-    updateViewCampaign(appSelected, country, pageSelected);
+      updateViewCampaign(appSelected, country, pageSelected, gameSelected);
+    }
   };
 
   const handleChangeName = (e: any) => {
@@ -328,6 +357,19 @@ export const ButtonUpdateCampaign = ({
     }
   }, [dailyBudget, campaignStrategy, viewCampaign.adsets]);
 
+  /* const filterApps = apps.filter((app: AppConfig) => {
+    const isManageWorkspace = app?.manageWorkspaces?.some((code: string) => {
+      return code === workspaceCode;
+    });
+    return isManageWorkspace;
+  });
+  const filterPages = pages.filter((page: PageConfig) => {
+    const isManageWorkspace = page?.manageWorkspaces?.some((code: string) => {
+      return code === workspaceCode;
+    });
+    return isManageWorkspace;
+  }); */
+
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       {/* <DialogTrigger asChild>
@@ -359,12 +401,13 @@ export const ButtonUpdateCampaign = ({
               <Input
                 disabled={action !== "create"}
                 id="name"
-                defaultValue={fullName}
+                value={fullName}
                 className="col-span-3"
-                onKeyUp={handleChangeName}
+                onChange={handleChangeName}
               />
             ) : (
-              <div className="col-span-3 flex items-center gap-2">
+              <>
+                {/* <div className="col-span-3 flex items-center gap-2">
                 {joinNameCampaign(nameObj, 1)}|{" "}
                 <Input
                   id="appCode"
@@ -373,7 +416,11 @@ export const ButtonUpdateCampaign = ({
                   onChange={(e) => handleSetAppCode(e.target.value)}
                 />{" "}
                 |{joinNameCampaign(nameObj, 2)}
-              </div>
+              </div> */}
+                <div className="col-span-3 flex items-center gap-2">
+                  {fullName}
+                </div>
+              </>
             )}
           </div>
           <div className="grid grid-cols-4 items-center gap-4">
@@ -394,8 +441,8 @@ export const ButtonUpdateCampaign = ({
                   role="combobox"
                   className="col-span-1 w-full justify-between"
                 >
-                  {countrySelected ? `${countrySelected.name}` : "Select country..."}
-                  <ChevronsUpDown className="opacity-50" />
+                  {countrySelected ? `${countrySelected?.name}` : "Select country..."}
+                  <ChevronsUpDownIcon className="opacity-50" />
                 </Button>
               </PopoverTrigger>
               <PopoverContent
@@ -415,10 +462,62 @@ export const ButtonUpdateCampaign = ({
                           onSelect={handleCountrySelect}
                         >
                           {country.name}
-                          <Check
+                          <CheckIcon
                             className={cn(
                               "ml-auto",
-                              countrySelected.code === country.code ? "opacity-100" : "opacity-0",
+                              countrySelected?.code === country.code ? "opacity-100" : "opacity-0",
+                            )}
+                          />
+                        </CommandItem>
+                      ))}
+                    </CommandGroup>
+                  </CommandList>
+                </Command>
+              </PopoverContent>
+            </Popover>
+          </div>
+          <div className="grid grid-cols-4 items-center gap-4">
+            <Label
+              htmlFor="game"
+              className={cn("text-right", !gameSelected && "text-red-500")}
+            >
+              Game
+            </Label>
+            <Popover open={openGameSelect} onOpenChange={setOpenGameSelect}>
+              <PopoverTrigger asChild>
+                <Button
+                  disabled={action == "edit" && campaign.storeAppInfo}
+                  variant="outline"
+                  role="combobox"
+                  className="col-span-3 w-full justify-between"
+                >
+                  {gameSelected ? `${gameSelected.appName} #${gameSelected.appNameID}` : "Select game..."}
+                  <ChevronsUpDownIcon className="opacity-50" />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent
+                onOpenAutoFocus={(e) => e.preventDefault()}
+                className="p-0"
+                style={{ pointerEvents: "auto" }}
+              >
+                <Command>
+                  <CommandInput style={{ pointerEvents: "auto" }} placeholder="Search game..." />
+                  <CommandList>
+                    <CommandEmpty>No game found.</CommandEmpty>
+                    <CommandGroup>
+                      {games.map((game) => (
+                        <CommandItem
+                          key={game.appNameID}
+                          value={game.appName}
+                          onSelect={handleGameSelect}
+                        >
+                          {game.appName} #{game.appNameID}
+                          <CheckIcon
+                            className={cn(
+                              "ml-auto",
+                              gameSelected?.appNameID === game.appNameID
+                                ? "opacity-100"
+                                : "opacity-0",
                             )}
                           />
                         </CommandItem>
@@ -432,7 +531,7 @@ export const ButtonUpdateCampaign = ({
           <div className="grid grid-cols-4 items-center gap-4">
             <Label
               htmlFor="app"
-              className={cn("text-right", !campaign.storeAppInfo && "text-red-500")}
+              className={cn("text-right", !appSelected && "text-red-500")}
             >
               App
             </Label>
@@ -445,7 +544,7 @@ export const ButtonUpdateCampaign = ({
                   className="col-span-3 w-full justify-between"
                 >
                   {appSelected ? `${appSelected.platform} - ${appSelected.name}` : "Select app..."}
-                  <ChevronsUpDown className="opacity-50" />
+                  <ChevronsUpDownIcon className="opacity-50" />
                 </Button>
               </PopoverTrigger>
               <PopoverContent
@@ -465,7 +564,7 @@ export const ButtonUpdateCampaign = ({
                           onSelect={handleAppSelect}
                         >
                           {app.platform} - {app.name}
-                          <Check
+                          <CheckIcon
                             className={cn(
                               "ml-auto",
                               appSelected?.applicationId === app.applicationId
@@ -484,7 +583,7 @@ export const ButtonUpdateCampaign = ({
           <div className="grid grid-cols-4 items-center gap-4">
             <Label
               htmlFor="page"
-              className={cn("text-right", !campaign.pageInfo && "text-red-500")}
+              className={cn("text-right", !pageSelected && "text-red-500")}
             >
               Page
             </Label>
@@ -497,7 +596,7 @@ export const ButtonUpdateCampaign = ({
                   className="col-span-3 w-full justify-between"
                 >
                   {pageSelected ? `${pageSelected.name}` : "Select page..."}
-                  <ChevronsUpDown className="opacity-50" />
+                  <ChevronsUpDownIcon className="opacity-50" />
                 </Button>
               </PopoverTrigger>
               <PopoverContent
@@ -506,7 +605,7 @@ export const ButtonUpdateCampaign = ({
                 style={{ pointerEvents: "auto" }}
               >
                 <Command>
-                  <CommandInput style={{ pointerEvents: "auto" }} placeholder="Search app..." />
+                  <CommandInput style={{ pointerEvents: "auto" }} placeholder="Search page..." />
                   <CommandList>
                     <CommandEmpty>No page found.</CommandEmpty>
                     <CommandGroup>
@@ -517,7 +616,7 @@ export const ButtonUpdateCampaign = ({
                           onSelect={handlePageSelect}
                         >
                           {page.name}
-                          <Check
+                          <CheckIcon
                             className={cn(
                               "ml-auto",
                               pageSelected?.pageId === page.pageId ? "opacity-100" : "opacity-0",

@@ -498,21 +498,6 @@ export const CreateFakeAdsetModal = forwardRef<CreateFakeAdsetModalRef, CreateFa
 
                             <div className="grid grid-cols-2 gap-4">
                                 <div className="space-y-2">
-                                    <Label htmlFor="lifetime_budget">Lifetime Budget</Label>
-                                    <Input
-                                        id="lifetime_budget"
-                                        name="lifetime_budget"
-                                        type="number"
-                                        value={formData.lifetime_budget || 0}
-                                        onChange={handleNumberChange}
-                                        placeholder="Enter lifetime budget"
-                                        required
-                                    />
-                                </div>
-                            </div>
-
-                            <div className="grid grid-cols-2 gap-4">
-                                <div className="space-y-2">
                                     <Label htmlFor="start_time">Start Time</Label>
                                     <Input
                                         id="start_time"

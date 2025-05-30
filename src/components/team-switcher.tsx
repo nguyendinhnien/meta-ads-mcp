@@ -17,7 +17,7 @@ import {
 import { useApiWorkspace } from "@/lib/hooks/use-api-workspace";
 import { useKeys } from "@/providers/keys-provider";
 import { useSearchParams } from "next/navigation";
-import { ChevronsUpDown } from "lucide-react";
+import { ChevronsUpDownIcon } from "lucide-react";
 import { WorkspaceConfig } from "@/lib/types";
 import { useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
@@ -50,7 +50,7 @@ const TeamSwitcher = () => {
 
   useEffect(() => {
     const fetchList = async () => {
-      const responseData = await getListWorkspaces({});
+      const responseData = await getListWorkspaces({ position: "team", limit: 9999 });
       const listWorkspace = responseData?.workspaces
         ? responseData?.workspaces.filter((workspace: WorkspaceConfig) => workspace.isActive)
         : [];
@@ -88,6 +88,10 @@ const TeamSwitcher = () => {
             ...prevKeys,
             workspace,
           }));
+        } else {
+          toast.error("No workspace found");
+          const url = `/`;
+          router.push(url);
         }
       }
     };
@@ -150,7 +154,7 @@ const TeamSwitcher = () => {
                 </span>
                 <span className="truncate text-xs">{activeWorkspace.plan}</span>
               </div> */}
-                <ChevronsUpDown className="ml-auto" />
+                <ChevronsUpDownIcon className="ml-auto" />
               </SidebarMenuButton>
             ) : (
               <SidebarMenuButton
@@ -169,7 +173,7 @@ const TeamSwitcher = () => {
                   <span className="truncate font-semibold">{`${process.env.NEXT_PUBLIC_ENVIRONMENT != "production" ? "QC-" : ""}UA-Booster`}</span>
                   <span className="truncate text-xs">Loading...</span>
                 </div>
-                <ChevronsUpDown className="ml-auto" />
+                <ChevronsUpDownIcon className="ml-auto" />
               </SidebarMenuButton>
             )}
           </DropdownMenuTrigger>

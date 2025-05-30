@@ -31,7 +31,7 @@ import {
   PaginationPrevious,
 } from "@/components/ui/pagination";
 import { Separator } from "@/components/ui/separator";
-import { InfoIcon, ExternalLink, ThumbsDownIcon, ExternalLinkIcon } from "lucide-react";
+import { ThumbsDownIcon, ExternalLinkIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -148,20 +148,21 @@ export const ListQueue = () => {
   }
   const handleConfirmAction = async (action: string) => {
     const result = await doActionQueueGroup({ action, groupCode: selectedGroupCode, workspaceCode, reason });
-    const queueGroup = result.queueGroup as QueueGroupConfig;
+    if (result.result == "success") {
+      const queueGroup = result.queueGroup as QueueGroupConfig;
 
-    // Find queueGroup with idQueueGroup in listQueueGroup and update it with the new data
-    setListQueueGroup(prev =>
-      prev.map(g =>
-        g.idQueueGroup === queueGroup.idQueueGroup ? { ...g, ...queueGroup } : g
-      )
-    );
+      // Find queueGroup with idQueueGroup in listQueueGroup and update it with the new data
+      setListQueueGroup(prev =>
+        prev.map(g =>
+          g.idQueueGroup === queueGroup.idQueueGroup ? { ...g, ...queueGroup } : g
+        )
+      );
+      // fetchList();
 
-    // fetchList();
-
-    setAction("");
-    setReason("");
-    handleShowConfirmAction(false);
+      setAction("");
+      setReason("");
+      handleShowConfirmAction(false);
+    }
   }
 
 
@@ -297,8 +298,12 @@ export const ListQueue = () => {
                 </div>
                 <Separator orientation="vertical" />
                 <div className="w-[180px] flex justify-end items-center gap-2">
-                  {role == "leader" && g.statusApprovalWorkflow == 'new' && <>
-                    <Button variant={"default"} onClick={(e) => handleAction(e, g, 'approve')}>Approve</Button>
+                  {role == "approverL1" && g.statusApprovalWorkflow == 'new' && <>
+                    <Button variant={"default"} onClick={(e) => handleAction(e, g, 'approve-l1')}>Approve L1</Button>
+                    <Button variant={"destructive"} onClick={(e) => handleAction(e, g, 'reject')}><ThumbsDownIcon /></Button>
+                  </>}
+                  {role == "approverL2" && g.statusApprovalWorkflow == 'approved-l1' && <>
+                    <Button variant={"default"} onClick={(e) => handleAction(e, g, 'approve-l2')}>Approve L2</Button>
                     <Button variant={"destructive"} onClick={(e) => handleAction(e, g, 'reject')}><ThumbsDownIcon /></Button>
                   </>}
                 </div>

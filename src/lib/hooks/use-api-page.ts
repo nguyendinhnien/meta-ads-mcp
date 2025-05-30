@@ -109,14 +109,12 @@ export const useApiPage = () => {
   };
 
   const getListPages = async ({
-    workspaceCode,
     page,
     search,
     from,
     to,
     limit,
   }: {
-    workspaceCode: string;
     page?: number;
     search?: string;
     from?: string;
@@ -126,7 +124,6 @@ export const useApiPage = () => {
     setIsLoading(true);
     try {
       const response = await getListPagesByIdApi({
-        workspaceCode,
         page,
         search,
         from,

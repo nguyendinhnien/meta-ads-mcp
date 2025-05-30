@@ -18,7 +18,7 @@ import {
 // import { convertCampaignToFacebookPayload } from "@/lib/utils";
 import { TrashIcon, Loader2Icon, PlusIcon, EditIcon } from "lucide-react";
 import { Adset } from "@/components/layout/pages/campaign-manage/adset";
-import { CampaignConfig, UserConfig, AssetConfig } from "@/lib/types";
+import { CampaignConfig, UserConfig, AssetConfig, AppConfig } from "@/lib/types";
 import { Card, CardHeader, CardContent } from "@/components/ui/card";
 import { ButtonUpdateCampaign } from "./update-campaign";
 import { useApiQueue } from "@/lib/hooks/use-api-queue";
@@ -87,11 +87,52 @@ export const Clone = ({
   const [openEditCampaign, setOpenEditCampaign] = useState(-1);
 
   const games = keys?.games ?? [];
-
-  const apps = keys?.apps ? keys.apps.filter((app) => app.workspaceCode === workspaceCode) : [];
-  const pages = keys?.pages ? keys.pages.filter((page) => page.workspaceCode === workspaceCode) : [];
-
+  const apps = keys?.apps ?? [];
+  const pages = keys?.pages ?? [];
+  const workspace = keys.workspace;
   const countries = keys?.countries ?? [];
+
+
+  const filteredCountries =
+    countries.filter(
+      (country: any) =>
+        workspace?.manageCountries.includes(country.code)
+    );
+
+
+  const userManageGames = userInfo.permission.admin ? workspace?.manageGames : userInfo?.manageGames ?? [];
+
+  const filteredGames =
+    Array.isArray(games) &&
+      Array.isArray(workspace?.manageGames) &&
+      Array.isArray(userManageGames)
+      ? games.filter(
+        (game: any) =>
+          workspace.manageGames.includes(game.appNameID) &&
+          userManageGames.includes(game.appNameID)
+      )
+      : [];
+
+
+  const userManageApps = userInfo.permission.admin ? workspace?.manageApps : userInfo?.manageApps ?? [];
+
+  const filteredApps = Array.isArray(apps) && Array.isArray(workspace?.manageApps) && Array.isArray(userManageApps)
+    ? apps.filter((app: any) =>
+      workspace.manageApps.includes(app.applicationId) &&
+      userManageApps.includes(app.applicationId)
+    )
+    : [];
+
+  const userManagePages = userInfo.permission.admin ? workspace?.managePages : userInfo?.managePages ?? [];
+
+  const filteredPages = Array.isArray(pages) && Array.isArray(workspace?.managePages) && Array.isArray(userManagePages)
+    ? pages.filter((page: any) =>
+      workspace.managePages.includes(page.pageId) &&
+      userManagePages.includes(page.pageId)
+    )
+    : [];
+
+
   const limits = keys?.limits ?? [];
   const limitBudgetCampaignInput = (Number(limits?.find(l => l.code === 'campaign_budget')?.maxValue) ?? 20000) / 100;
   const limitBudgetAdsetInput = (Number(limits?.find(l => l.code === 'adset_budget')?.maxValue) ?? 20000) / 100;
@@ -361,7 +402,7 @@ export const Clone = ({
 
       const nameFormatted = formatNameCampaign(campaign.name?.split("|") ?? []);
       const firstCountry =
-        countries?.find((country: any) => country.code === nameFormatted.country.toLocaleLowerCase()) ??
+        filteredCountries?.find((country: any) => country.code === nameFormatted.country.toLocaleUpperCase()) ??
         {};
 
       const newCampaign = {
@@ -548,6 +589,13 @@ export const Clone = ({
         }
       });
       if (campaign.zps_action != "no_change_anyway") {
+
+        const checkGame = filteredGames.find((game: any) => game.appNameID === campaign.nameObj.appCode);
+        if (!checkGame) {
+          valid = false;
+          errorMessage = "Permission denied for game " + campaign.nameObj.appCode;
+        }
+
         if (campaign.adsets.length == 0) {
           valid = false;
           errorMessage = "Campaign has no adsets";
@@ -756,7 +804,7 @@ export const Clone = ({
                   <SelectValue placeholder="" />
                 </SelectTrigger>
                 <SelectContent>
-                  {userInfo.manageAdAccounts?.map((adAccount) => (
+                  {workspace?.manageAdAccounts?.map((adAccount) => (
                     <SelectItem key={adAccount.id} value={adAccount.id}>
                       {adAccount.name} ({adAccount.id})
                     </SelectItem>
@@ -865,12 +913,14 @@ export const Clone = ({
                           open={openEditCampaign > -1}
                           setOpen={(open) => setOpenEditCampaign(open ? indx : -1)}
                           indx={indx}
-                          countries={countries}
-                          apps={apps}
-                          pages={pages}
+                          countries={filteredCountries}
+                          apps={filteredApps}
+                          pages={filteredPages}
+                          games={filteredGames}
                           campaign={camp}
                           action={action}
                           handleUpdateCampaign={handleUpdateCampaign}
+                          workspaceCode={workspaceCode}
                         />
                       )}
 

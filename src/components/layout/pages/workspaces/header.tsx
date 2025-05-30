@@ -27,6 +27,11 @@ export const Header = ({ triggerRefresh }: { triggerRefresh: () => void }) => {
 
   const workspaceCode = params.get("workspaceCode") ?? "";
   const search = params.get("search") ?? "";
+  const pages = keys?.pages ?? [];
+  const apps = keys?.apps ?? [];
+  const games = keys?.games ?? [];
+  const countries = keys?.countries ?? [];
+  const adAccounts = keys?.adAccounts ?? [];
 
   const [searchVal, setSearchVal] = useState<string>(search);
   const [openCreateWorkspace, setOpenCreateWorkspace] = useState<boolean>(false);
@@ -93,6 +98,11 @@ export const Header = ({ triggerRefresh }: { triggerRefresh: () => void }) => {
             openCreateWorkspace={openCreateWorkspace}
             setOpenCreateWorkspace={setOpenCreateWorkspace}
             triggerRefresh={triggerRefresh}
+            pages={pages}
+            apps={apps}
+            games={games}
+            adAccounts={adAccounts}
+            countries={countries}
           />
         </div>
       </div>

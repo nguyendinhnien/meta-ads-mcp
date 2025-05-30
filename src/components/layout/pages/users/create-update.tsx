@@ -8,12 +8,23 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import {
+  Command,
+  CommandDialog,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
 import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
+  DialogTrigger,
 } from "@/components/ui/dialog";
 import {
   Form,
@@ -23,17 +34,19 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
-import { SaveIcon, Loader2Icon, EyeIcon, EyeOffIcon } from "lucide-react";
+import { SaveIcon, Loader2Icon, EyeIcon, EyeOffIcon, BadgeIcon, SearchIcon, ChevronsUpDownIcon, CheckIcon, XIcon } from "lucide-react";
 import { useApiUser } from "@/lib/hooks/use-api-user";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
-import { UserConfig } from "@/lib/types";
+import { AppConfig, GameConfig, PageConfig, UserConfig } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { z } from "zod";
+import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
 
 interface CreateUserProps {
   openCreateUser: boolean;
@@ -41,6 +54,9 @@ interface CreateUserProps {
   triggerRefresh: () => void;
   userSelect?: UserConfig;
   setUserSelect?: (user: UserConfig | undefined) => void;
+  games: GameConfig[];
+  pages: PageConfig[];
+  apps: AppConfig[];
 }
 
 /* .refine((data) => data.password === data.confirmPassword, {
@@ -54,10 +70,20 @@ export const CreateUpdateUser = ({
   userSelect,
   setUserSelect,
   triggerRefresh,
+  games,
+  pages,
+  apps,
 }: CreateUserProps) => {
   const { isLoading, isError, createUser, updateUser } = useApiUser();
 
   const [showPassword, setShowPassword] = useState(false);
+  const [openGamesSelect, setOpenGamesSelect] = useState(false);
+  const [openPagesSelect, setOpenPagesSelect] = useState(false);
+  const [openAppsSelect, setOpenAppsSelect] = useState(false);
+
+  const [gamesSelected, setGamesSelected] = useState<string[]>(userSelect?.manageGames ?? []);
+  const [pagesSelected, setPagesSelected] = useState<string[]>(userSelect?.managePages ?? []);
+  const [appsSelected, setAppsSelected] = useState<string[]>(userSelect?.manageApps ?? []);
 
   const formSchema = z.object({
     firstName: z
@@ -86,6 +112,7 @@ export const CreateUpdateUser = ({
   });
   useEffect(() => {
     if (userSelect) {
+      setGamesSelected(userSelect?.manageGames ?? []);
       form.reset({
         firstName: userSelect.firstName,
         lastName: userSelect.lastName,
@@ -101,6 +128,7 @@ export const CreateUpdateUser = ({
       firstName: values.firstName,
       lastName: values.lastName,
       password: values.password,
+      manageGames: gamesSelected,
       role: values.role,
       ...(!userSelect
         ? {
@@ -127,6 +155,7 @@ export const CreateUpdateUser = ({
         setOpenCreateUser(false);
         triggerRefresh();
         form.reset();
+        setGamesSelected([]);
       }
     } else {
       // Update user name
@@ -144,6 +173,7 @@ export const CreateUpdateUser = ({
         setOpenCreateUser(false);
         triggerRefresh();
         form.reset();
+        setGamesSelected([]);
       }
     }
   }
@@ -166,7 +196,131 @@ export const CreateUpdateUser = ({
     }
   };
 
-  // if (!openCreateUser) return null;
+  const handlePagesSelect = (currentValue: string) => {
+    const page = pages.find(
+      (page) =>
+        `${page.name}-${page.pageId}` === currentValue,
+    );
+    if (page) {
+      const exists = pagesSelected.some(
+        (selected) => selected === page.pageId
+      );
+      let updatedPages;
+      if (exists) {
+        updatedPages = pagesSelected.filter(
+          (selected) => selected !== page.pageId
+        );
+      } else {
+        updatedPages = [...pagesSelected, page.pageId];
+      }
+      setPagesSelected(updatedPages);
+    }
+  };
+
+  const handleRemovePage = (indx: number) => {
+    const updatedPages = pagesSelected.filter(
+      (item, index) => index !== indx,
+    );
+    setPagesSelected(updatedPages);
+  };
+
+  // Sort pages so that selected pages appear at the top, preserving their selection order,
+  // followed by unselected pages sorted alphabetically by name.
+  const sortPages = [
+    // Selected pages in the order of pagesSelected
+    ...pagesSelected
+      .map((selectedId) => pages.find((page) => page.pageId === selectedId))
+      .filter((page): page is PageConfig => !!page),
+    // Unselected pages sorted alphabetically
+    ...pages
+      .filter((page) => !pagesSelected.includes(page.pageId))
+      .sort((a, b) => a.name.localeCompare(b.name)),
+  ];
+
+
+
+  const handleAppsSelect = (currentValue: string) => {
+    const app = apps.find(
+      (app) =>
+        `${app.name}-${app.applicationId}` === currentValue,
+    );
+    if (app) {
+      const exists = appsSelected.some(
+        (selected) => selected === app.applicationId
+      );
+      let updatedApps;
+      if (exists) {
+        updatedApps = appsSelected.filter(
+          (selected) => selected !== app.applicationId
+        );
+      } else {
+        updatedApps = [...appsSelected, app.applicationId];
+      }
+      setAppsSelected(updatedApps);
+    }
+  };
+
+  const handleRemoveApp = (indx: number) => {
+    const updatedApps = appsSelected.filter(
+      (item, index) => index !== indx,
+    );
+    setAppsSelected(updatedApps);
+  };
+
+  const sortApps = [
+    // Selected apps in the order of appsSelected
+    ...appsSelected
+      .map((selectedId) => apps.find((app) => app.applicationId === selectedId))
+      .filter((app): app is AppConfig => !!app),
+    // Unselected apps sorted by platform, then alphabetically
+    ...apps
+      .filter((app) => !appsSelected.includes(app.applicationId))
+      .sort((a, b) => {
+        return a.name.localeCompare(b.name);
+      }),
+  ];
+
+  // Games
+  const handleGamesSelect = (currentValue: string) => {
+    const game = games.find(
+      (game) =>
+        `${game.appName}-${game.appNameID}` === currentValue,
+    );
+    if (game) {
+      const exists = gamesSelected.some(
+        (selected) => selected === game.appNameID
+      );
+      let updatedGames;
+      if (exists) {
+        updatedGames = gamesSelected.filter(
+          (selected) => selected !== game.appNameID
+        );
+      } else {
+        updatedGames = [...gamesSelected, game.appNameID];
+      }
+      setGamesSelected(updatedGames);
+    }
+  };
+
+  const handleRemoveGame = (indx: number) => {
+    const updatedGames = gamesSelected.filter(
+      (item, index) => index !== indx,
+    );
+    setGamesSelected(updatedGames);
+  };
+
+  const sortGames = [
+    // Selected games in the order of gamesSelected
+    ...gamesSelected
+      .map((selectedId) => games.find((game) => game.appNameID === selectedId))
+      .filter((game): game is GameConfig => !!game),
+    // Unselected games sorted by platform, then alphabetically
+    ...games
+      .filter((game) => !gamesSelected.includes(game.appNameID))
+      .sort((a, b) => {
+        return a.appName.localeCompare(b.appName);
+      }),
+  ];
 
   return (
     <Dialog open={openCreateUser} onOpenChange={(v) => handleClose(v)}>
@@ -242,8 +396,8 @@ export const CreateUpdateUser = ({
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                          <SelectItem value="user">Member</SelectItem>
-                          <SelectItem value="leader">Admin</SelectItem>
+                          <SelectItem value="member">Member</SelectItem>
+                          <SelectItem value="admin">Admin</SelectItem>
                         </SelectContent>
                       </Select>
                       <FormMessage />
@@ -306,6 +460,254 @@ export const CreateUpdateUser = ({
                   Ignore if you don&apos;t want to {userSelect ? "change" : "use"} the password
                 </small>
               </div>
+
+              <div className="grid grid-cols-4 items-center gap-4">
+                <Label
+                  className="text-right"
+                >
+                  Manage Pages
+                </Label>
+                <Button variant="outline" type="button" onClick={() => setOpenPagesSelect(true)} className="col-span-3 w-full text-left">
+                  <div className="flex w-full items-center gap-2 truncate">
+                    <SearchIcon className="h-4 w-4 text-gray-500" />
+                    {gamesSelected.length > 0
+                      ? `${gamesSelected.length} selected`
+                      : "Select games..."}
+                  </div>
+                  <ChevronsUpDownIcon className="opacity-50" />
+                </Button>
+
+                <CommandDialog open={openPagesSelect} onOpenChange={setOpenPagesSelect}>
+                  <CommandInput placeholder="Filter pages..." autoFocus={true} />
+                  <CommandList>
+                    <CommandEmpty>No pages found.</CommandEmpty>
+                    <CommandGroup>
+                      {sortPages.map((page) => (
+                        <CommandItem
+                          key={`pages-${page.pageId}`}
+                          value={`${page.name}-${page.pageId}`}
+                          onSelect={handlePagesSelect}
+                          className="flex items-center justify-between"
+                        >
+                          <div className="flex items-center gap-2">
+                            <span>{page.name} #{page.pageId}</span>
+                          </div>
+                          {pagesSelected.some(
+                            (selected) => selected === page.pageId
+                          ) && (
+                              <CheckIcon className="h-4 w-4 text-primary" />
+                            )}
+                        </CommandItem>
+                      ))}
+                    </CommandGroup>
+                  </CommandList>
+                </CommandDialog>
+
+                <div className={cn("w-full col-span-4 flex max-h-[90px] min-h-[30px] flex-wrap gap-2 overflow-y-auto", pagesSelected.length == 0 && "hidden")}>
+                  {pagesSelected.length > 0 && (
+                    <>
+                      {pagesSelected.map((pageId, indx) => {
+                        const page = pages.find((p) => p.pageId === pageId);
+                        if (!page) return null;
+                        return (
+                          <Badge key={`${page.pageId}-${indx}`} variant="secondary" className="flex items-center gap-1">
+                            {page.name} #{page.pageId}
+                            <button
+                              className="ring-offset-background focus:ring-ring ml-1 rounded-full outline-none focus:ring-2 focus:ring-offset-2"
+                              onClick={() => handleRemovePage(indx)}
+                              type="button"
+                            >
+                              <XIcon className="h-3 w-3" />
+                            </button>
+                          </Badge>
+                        );
+                      })}
+                    </>
+                  )}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-4 items-center gap-4">
+                <Label
+                  className="text-right"
+                >
+                  Manage Apps
+                </Label>
+                <Button variant="outline" type="button" onClick={() => setOpenAppsSelect(true)} className="col-span-3 w-full text-left">
+                  <div className="flex w-full items-center gap-2 truncate">
+                    <SearchIcon className="h-4 w-4 text-gray-500" />
+                    {appsSelected.length > 0
+                      ? `${appsSelected.length} selected`
+                      : "Select apps..."}
+                  </div>
+                  <ChevronsUpDownIcon className="opacity-50" />
+                </Button>
+
+                <CommandDialog open={openAppsSelect} onOpenChange={setOpenAppsSelect}>
+                  <CommandInput placeholder="Filter apps..." autoFocus={true} />
+                  <CommandList>
+                    <CommandEmpty>No apps found.</CommandEmpty>
+                    <CommandGroup>
+                      {sortApps.map((app) => (
+                        <CommandItem
+                          key={`apps-${app.applicationId}`}
+                          value={`${app.name}-${app.applicationId}`}
+                          onSelect={handleAppsSelect}
+                          className="flex items-center justify-between"
+                        >
+                          <div className="flex items-center gap-2">
+                            <span>{app.name} #{app.applicationId}</span>
+                          </div>
+                          {appsSelected.some(
+                            (selected) => selected === app.applicationId
+                          ) && (
+                              <CheckIcon className="h-4 w-4 text-primary" />
+                            )}
+                        </CommandItem>
+                      ))}
+                    </CommandGroup>
+                  </CommandList>
+                </CommandDialog>
+
+                <div className={cn("w-full col-span-4 flex max-h-[90px] min-h-[30px] flex-wrap gap-2 overflow-y-auto", appsSelected.length == 0 && "hidden")}>
+                  {appsSelected.length > 0 && (
+                    <>
+                      {appsSelected.map((appId, indx) => {
+                        const app = apps.find((a) => a.applicationId === appId);
+                        if (!app) return null;
+                        return (
+                          <Badge key={`${app.applicationId}-${indx}`} variant="secondary" className="flex items-center gap-1">
+                            {app.name} #{app.applicationId}
+                            <button
+                              className="ring-offset-background focus:ring-ring ml-1 rounded-full outline-none focus:ring-2 focus:ring-offset-2"
+                              onClick={() => handleRemoveApp(indx)}
+                              type="button"
+                            >
+                              <XIcon className="h-3 w-3" />
+                            </button>
+                          </Badge>
+                        );
+                      })}
+                    </>
+                  )}
+                </div>
+              </div>
+
+
+              <div className="grid grid-cols-4 items-center gap-4">
+                <Label
+                  className="text-right"
+                >
+                  Manage Games
+                </Label>
+
+                {/* <Button variant="outline" type="button" onClick={() => setOpenGamesSelect(true)}>Edit Profile</Button> */}
+
+                <Button variant="outline" type="button" onClick={() => setOpenGamesSelect(true)} className="col-span-3 w-full text-left">
+                  <div className="flex w-full items-center gap-2 truncate">
+                    <SearchIcon className="h-4 w-4 text-gray-500" />
+                    {gamesSelected.length > 0
+                      ? `${gamesSelected.length} selected`
+                      : "Select games..."}
+                  </div>
+                  <ChevronsUpDownIcon className="opacity-50" />
+                </Button>
+
+                <CommandDialog open={openGamesSelect} onOpenChange={setOpenGamesSelect}>
+                  <CommandInput placeholder="Filter games..." autoFocus={true} />
+                  <CommandList>
+                    <CommandEmpty>No games found.</CommandEmpty>
+                    <CommandGroup>
+                      {sortGames.map((game) => (
+                        <CommandItem
+                          key={`games-${game.appNameID}`}
+                          value={`${game.appName}-${game.appNameID}`}
+                          onSelect={handleGamesSelect}
+                          className="flex items-center justify-between"
+                        >
+                          <div className="flex items-center gap-2">
+                            <span>{game.appName} #{game.appNameID}</span>
+                          </div>
+                          {gamesSelected.some(
+                            (selected) => selected === game.appNameID
+                          ) && (
+                              <CheckIcon className="h-4 w-4 text-primary" />
+                            )}
+                        </CommandItem>
+                      ))}
+                    </CommandGroup>
+                  </CommandList>
+                </CommandDialog>
+
+                {false && <Popover open={openGamesSelect} onOpenChange={setOpenGamesSelect}>
+                  <PopoverTrigger asChild>
+                    <Button variant="outline" role="combobox" className="col-span-3 w-full text-left">
+                      <div className="flex w-full items-center gap-2 truncate">
+                        <SearchIcon className="h-4 w-4 text-gray-500" />
+                        {gamesSelected.length > 0
+                          ? `${gamesSelected.length} selected`
+                          : "Select games..."}
+                      </div>
+                      <ChevronsUpDownIcon className="opacity-50" />
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent
+                    onOpenAutoFocus={(e) => e.preventDefault()}
+                    className="w-[400px] p-0"
+                  >
+                    <Command>
+                      <CommandInput placeholder="Filter games..." autoFocus={true} />
+                      <CommandList>
+                        <CommandEmpty>No games found.</CommandEmpty>
+
+                        <CommandGroup>
+                          {sortGames.map((game) => (
+                            <CommandItem
+                              key={`games-${game.appNameID}`}
+                              value={`${game.appName}-${game.appNameID}`}
+                              onSelect={handleGamesSelect}
+                              className="flex items-center justify-between"
+                            >
+                              <div className="flex items-center gap-2">
+                                <span>{game.appName} #{game.appNameID}</span>
+                              </div>
+                              {gamesSelected.some(
+                                (selected) => selected === game.appNameID
+                              ) && (
+                                  <CheckIcon className="h-4 w-4 text-primary" />
+                                )}
+                            </CommandItem>
+                          ))}
+                        </CommandGroup>
+                      </CommandList>
+                    </Command>
+                  </PopoverContent>
+                </Popover>}
+                <div className={cn("w-full col-span-4 flex max-h-[90px] min-h-[30px] flex-wrap gap-2 overflow-y-auto", gamesSelected.length == 0 && "hidden")}>
+                  {gamesSelected.length > 0 && (
+                    <>
+                      {gamesSelected.map((gameId, indx) => {
+                        const game = games.find((g) => g.appNameID === gameId);
+                        if (!game) return null;
+                        return (
+                          <Badge key={`${game.appNameID}-${indx}`} variant="secondary" className="flex items-center gap-1">
+                            {game.appName} #{game.appNameID}
+                            <button
+                              className="ring-offset-background focus:ring-ring ml-1 rounded-full outline-none focus:ring-2 focus:ring-offset-2"
+                              onClick={() => handleRemoveGame(indx)}
+                              type="button"
+                            >
+                              <XIcon className="h-3 w-3" />
+                            </button>
+                          </Badge>
+                        );
+                      })}
+                    </>
+                  )}
+                </div>
+              </div>
+
+
               <div className="grid grid-cols-4 items-center gap-4">
                 <div></div>
                 <div className="col-span-3">
