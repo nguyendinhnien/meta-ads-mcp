@@ -47,215 +47,17 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { DateRange } from "react-day-picker";
 import { toast } from "sonner";
 import { CountrySelector } from "../../campaigns/country-selector";
+import { ConfirmationDialog } from './dialog/confirmation-dialog';
+import { ConflictDialog } from './dialog/conflict-dialog';
 
-interface ConfirmationDialogProps {
-    open: boolean;
-    onClose: () => void;
-    onConfirm: () => void;
-    totalIncrease: number;
-    totalDecrease: number;
-}
 
-const ConfirmationDialog: React.FC<ConfirmationDialogProps> = ({ open, onClose, onConfirm, totalIncrease, totalDecrease }) => {
-    return (
-        <Dialog open={open} onOpenChange={onClose}>
-            <DialogContent className="sm:max-w-[425px]">
-                <DialogHeader>
-                    <DialogTitle>Confirm Budget Change</DialogTitle>
-                </DialogHeader>
-                Are you sure you want to proceed with this action?
-                <div className="mt-4">
-                    <div className="text-red-500">
-                        Total Increase: {totalIncrease}
-                    </div>
-                    <div className="text-red-500">
-                        Total Decrease: {totalDecrease}
-                    </div>
-                </div>
-                <DialogFooter>
-                    <Button type="submit" className="bg-emerald-300 hover:bg-emerald-400" variant="outline" size="sm" onClick={onConfirm}>Confirm</Button>
-                    <Button type="button" className="bg-red-300 hover:bg-red-400" variant="outline" size="sm" onClick={onClose}>Cancel</Button>
-                </DialogFooter>
-            </DialogContent>
-        </Dialog>
-    );
-};
-
-interface ConflictDialogProps {
-    open: boolean;
-    onClose: () => void;
-    onConfirm: () => void;
-    targetId: string | null;
-    ruleId: string | null;
-    actionId: string | null;
-}
-
-const ConflictDialog: React.FC<ConflictDialogProps> = ({ open, onClose, onConfirm,
-    targetId, ruleId, actionId }) => {
-    const { getConflictActionPending } = useApiRule();
-    const [conflictData, setConflictData] = useState<RulePending[]>([]);
-    const [isLoading, setIsLoading] = useState(false);
-    const [error, setError] = useState<string | null>(null);
-
-    // Fetch conflict data when dialog opens and targetId is available
-    useEffect(() => {
-        const fetchConflictData = async () => {
-            if (!open || !targetId) {
-                setConflictData([]);
-                return;
-            }
-
-            setIsLoading(true);
-            setError(null);
-            try {
-                const response = await getConflictActionPending(targetId);
-                // Filter conflict_rules to only include rules that have different rule_id
-                const filteredConflictRules = (response.conflict_rules || [])
-                    .filter(rule => {
-                        return rule.rule_id !== ruleId;
-                    });
-                setConflictData(filteredConflictRules);
-            } catch (error) {
-                console.error("Failed to check conflicts:", error);
-                setError("Failed to load conflict data. Please try again.");
-                setConflictData([]);
-            } finally {
-                setIsLoading(false);
-            }
-        };
-
-        fetchConflictData();
-    }, [open, targetId, getConflictActionPending, ruleId]);
-
-    return (
-        <Dialog open={open} onOpenChange={onClose}>
-            <DialogContent className="w-full max-w-[90vw] lg:max-w-[80vw] max-h-[85vh] overflow-y-auto p-6">
-                <DialogHeader>
-                    <DialogTitle>Action Conflicts Detected</DialogTitle>
-                    <DialogDescription>
-                        The following conflicts were found. Please review before proceeding.
-                    </DialogDescription>
-                </DialogHeader>
-
-                <div className="max-h-[60vh] overflow-y-auto mt-4">
-                    {isLoading ? (
-                        <div className="flex justify-center items-center h-32">
-                            <div className="text-muted-foreground">Loading conflicts...</div>
-                        </div>) : conflictData.length === 0 ? (
-                            <div className="text-center py-8">
-                                <div className="text-green-600 font-medium mb-2">
-                                    No relevant conflicts detected
-                                </div>
-                                <div className="text-sm text-muted-foreground">
-                                    No conflicting rules found that affect the target action (ID: {targetId})
-                                </div>
-                            </div>
-                        ) : (<div className="space-y-4">
-                            {conflictData.map((rule, index) => (
-                                <div key={rule.rule_id || index} className="border rounded-md p-4 bg-yellow-50 dark:bg-yellow-900/20">
-                                    <div className="font-medium text-yellow-800 dark:text-yellow-200 mb-2">
-                                        Rule Conflict {index + 1}
-                                    </div>
-                                    <div className="text-sm space-y-2">
-                                        <div><span className="font-medium">Rule ID:</span> {rule.rule_id}</div>
-                                        <div><span className="font-medium">Rule Name:</span> {rule.rule_name}</div>
-
-                                        {rule.pending_actions && rule.pending_actions.length > 0 && (
-                                            <div>
-                                                <div className="font-medium mt-3 mb-2">Pending Actions:</div>
-                                                <div className="space-y-1 ml-4">
-                                                    {rule.pending_actions
-                                                        .filter(action => action.action_request_id === targetId)
-                                                        .map((action, actionIndex) => (
-                                                            <div key={action.action_request_id || actionIndex} className="text-xs bg-gray-100 dark:bg-gray-800 p-2 rounded">
-                                                                <div><span className="font-medium">Action:</span> {action.action_type}</div>
-                                                                <div><span className="font-medium">Target:</span> {action.target_name || action.target_id || 'N/A'}</div>
-                                                                <div><span className="font-medium">Target Type:</span> {action.target_type || 'N/A'}</div>
-                                                                {action.value_change !== null && (
-                                                                    <div><span className="font-medium">Value Change:</span> {action.value_change}</div>
-                                                                )}
-                                                                {action.remaining_time !== null && (
-                                                                    <div><span className="font-medium">Remaining Time:</span> {action.remaining_time}s</div>
-                                                                )}
-                                                            </div>
-                                                        ))}
-                                                </div>
-                                            </div>
-                                        )}
-
-                                        {rule.relative_actions && rule.relative_actions.length > 0 && (
-                                            <div>
-                                                <div className="font-medium mt-3 mb-2">Related Actions:</div>
-                                                <div className="space-y-1 ml-4">
-                                                    {rule.relative_actions.map((action, actionIndex) => (
-                                                        <div key={action.action_request_id || actionIndex} className="text-xs bg-blue-50 dark:bg-blue-900/20 p-2 rounded">
-                                                            <div><span className="font-medium">Action:</span> {action.action_type}</div>
-                                                            <div><span className="font-medium">Target:</span> {action.target_name || action.target_id || 'N/A'}</div>
-                                                            <div><span className="font-medium">Target Type:</span> {action.target_type || 'N/A'}</div>
-                                                            {action.value_change !== null && (
-                                                                <div><span className="font-medium">Value Change:</span> {action.value_change}</div>
-                                                            )}
-                                                        </div>
-                                                    ))}
-                                                </div>
-                                            </div>
-                                        )}
-
-                                        {rule.actions && rule.actions.length > 0 && (
-                                            <div>
-                                                <div className="font-medium mt-3 mb-2">Rule Actions:</div>
-                                                <div className="space-y-1 ml-4">
-                                                    {rule.actions.map((action, actionIndex) => (
-                                                        <div key={actionIndex} className="text-xs bg-green-50 dark:bg-green-900/20 p-2 rounded">
-                                                            <div><span className="font-medium">Type:</span> {action.type}</div>
-                                                            <div><span className="font-medium">Value:</span> {action.value || 'N/A'}</div>
-                                                            {action.params && Object.keys(action.params).length > 0 && (
-                                                                <div className="mt-1">
-                                                                    <div className="font-medium">Parameters:</div>
-                                                                    <pre className="text-xs mt-1 whitespace-pre-wrap">{JSON.stringify(action.params, null, 2)}</pre>
-                                                                </div>
-                                                            )}
-                                                        </div>
-                                                    ))}
-                                                </div>
-                                            </div>
-                                        )}
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
-                    )}
-                </div>
-
-                <DialogFooter className="pt-4">
-                    <Button
-                        type="button"
-                        variant="outline"
-                        onClick={onClose}
-                    >
-                        Cancel
-                    </Button>
-                    <Button
-                        type="submit"
-                        className="bg-emerald-300 hover:bg-emerald-400"
-                        variant="outline"
-                        onClick={onConfirm}
-                        disabled={isLoading}
-                    >
-                        Proceed Anyway
-                    </Button>
-                </DialogFooter>
-            </DialogContent>
-        </Dialog>
-    );
-};
 
 export default function QueueActions() {
     const { keys } = useKeys();
     const games = keys.games;
     const countries = keys.countries;
 
-    const { getActionPending, getTargetHasActionPending, getRuleHasActionPending, postActionPending } = useApiRule();
+    const { getActionPending, getTargetHasActionPending, getRuleHasActionPending, postActionPending, getConflictActionPending } = useApiRule();
     const [selected, setSelected] = useState<TargetPending | null>(null);
     const [rulesOfTarget, setRulesOfTarget] = useState<RuleHasActionPendingData[]>([]);
     const [open, setOpen] = useState(false);
@@ -493,7 +295,7 @@ export default function QueueActions() {
     const [conflictDialogOpen, setConflictDialogOpen] = useState(false);
     const [conflictRuleId, setConflictRuleId] = useState<string>("");
     const [conflictActionId, setConflictActionId] = useState<string>("");
-    const [conflictPendingActions, setConflictPendingActions] = useState<PendingActionDetail[]>([]);
+    const [conflictRules, setConflictRules] = useState<RulePending[]>([]);
 
     const handleOpenRelativeConfirmDialog = (pendingActions: PendingActionDetail[],
         relativeActions: PendingActionDetail[]) => {
@@ -512,7 +314,7 @@ export default function QueueActions() {
     };
 
     const handleRelativeConfirm = async () => {
-        handlePendingAction(relativePendingActions, true);
+        handlePendingAction(conflictRuleId, relativePendingActions, true);
         handleRelativeClose();
     };
 
@@ -523,31 +325,43 @@ export default function QueueActions() {
         setRelativePendingActions([]);
     };
 
-
-    // Updated dialog handlers
-    const handleConflictDialogConfirm = async () => {
-        await executeActionApproval(conflictPendingActions, true);
-        handleConflictClose();
-    };
-
-    const handleConflictClose = () => {
-        setConflictDialogOpen(false);
-        setConflictRuleId("");
-        setConflictActionId("");
-        setConflictPendingActions([]);
-    };
-
-    const handlePendingAction = async (pendingActions: PendingActionDetail[], isApproved: boolean) => {
+    const handlePendingAction = async (conflictRuleId: string, pendingActions: PendingActionDetail[], isApproved: boolean) => {
         try {
             if (isApproved) {
-                setConflictPendingActions(pendingActions);
-                setConflictActionId(pendingActions[0].action_request_id || "");
-                setConflictDialogOpen(true);
+                // Get the target_id from the first pending action
+                const targetId = selected?.target_id;
+
+                if (targetId) {
+                    const response = await getConflictActionPending(targetId);
+                    // Filter conflict_rules to only include rules that have different rule_id
+                    const filteredConflictRules = (response.conflict_rules || [])
+                        .filter(rule => {
+                            return rule.rule_id !== conflictRuleId;
+                        })
+                        // comment for test
+                        .filter(rule => {
+                            return rule.pending_actions.some(
+                                a => a.action_status === "pending_provider_approval"
+                                    || a.action_status === "executing");
+                        });
+
+                    setConflictRules(filteredConflictRules);
+
+                    // If there are more than 1 conflicting rules, open the conflict dialog
+                    if (filteredConflictRules && filteredConflictRules.length > 0) {
+                        setConflictDialogOpen(true);
+                        return;
+                    }
+
+                    // If no conflicts proceed directly with approval
+                    await executeActionApproval(pendingActions, isApproved);
+                    return;
+                }
+            } else {
+                // If rejected, directly execute the action approval
+                await executeActionApproval(pendingActions, isApproved);
                 return;
             }
-
-            // Proceed with the actual approval/rejection
-            await executeActionApproval(pendingActions, isApproved);
         } catch (error) {
             console.error("Failed to handle pending action:", error);
             toast.error("Failed to process action. Please try again.");
@@ -583,7 +397,12 @@ export default function QueueActions() {
         }
     };
 
-
+    const handleConflictClose = () => {
+        setConflictDialogOpen(false);
+        setConflictRuleId("");
+        setConflictActionId("");
+        setConflictRules([]);
+    };
 
     if (isLoading) {
         return <div className="flex justify-center items-center h-64">Loading...</div>;
@@ -877,7 +696,7 @@ export default function QueueActions() {
                                                                 if (needShowConfirmation) {
                                                                     handleOpenRelativeConfirmDialog(rule.pending_actions, rule.relative_actions);
                                                                 } else {
-                                                                    handlePendingAction(rule.pending_actions, true);
+                                                                    handlePendingAction(rule.rule_id, rule.pending_actions, true);
                                                                 }
                                                             }}
                                                         >
@@ -888,7 +707,7 @@ export default function QueueActions() {
                                                             variant="outline"
                                                             size="sm"
                                                             onClick={() => {
-                                                                handlePendingAction(rule.pending_actions, false);
+                                                                handlePendingAction(rule.rule_id, rule.pending_actions, false);
                                                             }}
                                                         >
                                                             Reject
@@ -922,10 +741,10 @@ export default function QueueActions() {
             <ConflictDialog
                 open={conflictDialogOpen}
                 onClose={handleConflictClose}
-                onConfirm={handleConflictDialogConfirm}
                 targetId={selected?.target_id ?? null}
                 ruleId={conflictRuleId}
                 actionId={conflictActionId}
+                conflictRules={conflictRules}
             />
 
             {/* Add pagination controls */}

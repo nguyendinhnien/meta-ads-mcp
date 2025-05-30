@@ -266,6 +266,7 @@ export interface RulePending {
 export interface PendingActionDetail {
   action_request_id: string;
   action_type: string;
+  action_status: string;
   remaining_time: number | null;
   target_id: string | null;
   target_name: string | null;
