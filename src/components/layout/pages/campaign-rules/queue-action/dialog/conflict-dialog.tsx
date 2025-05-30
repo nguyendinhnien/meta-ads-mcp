@@ -45,14 +45,9 @@ export const ConflictDialog: React.FC<ConflictDialogProps> = ({
     // Helper functions to extract budget information with better error handling
     const getCurrentBudget = useCallback((rule: RulePending): string => {
         try {
-            const actions = rule.actions || [];
-            for (const action of actions) {
-                if (action.type === 'budget' && action.value) {
-                    const value = Number(action.value);
-                    return isNaN(value) ? 'N/A' : `$${value.toLocaleString()}`;
-                }
-            }
-            return 'N/A';
+            const budget_current = rule.pending_actions?.[0]?.budget_current;
+            const value = Number(budget_current);
+            return isNaN(value) ? 'N/A' : `$${value.toLocaleString()}`;
         } catch {
             return 'N/A';
         }
@@ -60,30 +55,18 @@ export const ConflictDialog: React.FC<ConflictDialogProps> = ({
 
     const getBudgetAfterChange = useCallback((rule: RulePending): string => {
         try {
-            const pendingActions = rule.pending_actions || [];
-            for (const action of pendingActions) {
-                if (action.value_change) {
-                    const currentBudget = getCurrentBudget(rule);
-                    if (currentBudget !== 'N/A') {
-                        const current = parseFloat(currentBudget.replace(/[$,]/g, ''));
-                        const change = parseFloat(action.value_change.toString());
-                        if (!isNaN(current) && !isNaN(change)) {
-                            return `$${(current + change).toLocaleString()}`;
-                        }
-                    }
-                }
-            }
-            return 'N/A';
+            const budget_estimated = rule.pending_actions?.[0]?.budget_estimated;
+            const value = Number(budget_estimated);
+            return isNaN(value) ? 'N/A' : `$${value.toLocaleString()}`;
         } catch {
             return 'N/A';
         }
-    }, [getCurrentBudget]);
+    }, []);
 
     const formatAction = (rule: RulePending): string => {
         return rule.actions.map((action: RuleAction) => {
             let valueText = "";
             const value = action.params?.value;
-            console.log("action =", action);
             const params = action.params as (IncreaseBudgetParams | DecreaseBudgetParams | RebalanceBudgetParams | null);
 
             switch (action.type) {
@@ -273,7 +256,7 @@ export const ConflictDialog: React.FC<ConflictDialogProps> = ({
                                                                 {status.replace(/_/g, ' ')}
                                                             </Badge>
                                                         </TableCell>
-                                                        <TableCell>
+                                                        <TableCell className="whitespace-pre-line">
                                                             <div className="text-sm text-muted-foreground">
                                                                 {formatAction(rule)}
                                                             </div>

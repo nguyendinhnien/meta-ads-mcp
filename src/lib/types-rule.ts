@@ -271,6 +271,8 @@ export interface PendingActionDetail {
   target_id: string | null;
   target_name: string | null;
   target_type: string | null;
+  budget_current: number | null;
+  budget_estimated: number | null;
   value_change: number | null;
 }
 

@@ -377,7 +377,7 @@ export default function QueueActions() {
                 action_request_ids: pendingActionIds,
                 approved: isApproved
             });
-            console.log("executeActionApproval response", JSON.stringify(response));
+            console.log("executeActionApproval response", response);
 
             // Show success toast after action is processed
             toast.success(
