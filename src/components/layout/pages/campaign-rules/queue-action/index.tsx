@@ -49,6 +49,7 @@ import { toast } from "sonner";
 import { CountrySelector } from "../../campaigns/country-selector";
 import { ConfirmationDialog } from './dialog/confirmation-dialog';
 import { ConflictDialog } from './dialog/conflict-dialog';
+import { CannotApproveDialog } from "./dialog/cannot-approve-dialog";
 
 
 
@@ -296,6 +297,14 @@ export default function QueueActions() {
     const [conflictRuleId, setConflictRuleId] = useState<string>("");
     const [conflictActionId, setConflictActionId] = useState<string>("");
     const [conflictRules, setConflictRules] = useState<RulePending[]>([]);
+
+    // Cannot approve dialog state
+    const [cannotApproveDialogOpen, setCannotApproveDialogOpen] = useState(false);
+    const [cannotApproveFailReason, setCannotApproveFailReason] = useState<string>("");
+    const handleCannotApproveClose = () => {
+        setCannotApproveDialogOpen(false);
+        setCannotApproveFailReason("");
+    };
 
     const handleOpenRelativeConfirmDialog = (pendingActions: PendingActionDetail[],
         relativeActions: PendingActionDetail[]) => {
@@ -689,6 +698,13 @@ export default function QueueActions() {
                                                             variant="outline"
                                                             size="sm"
                                                             onClick={() => {
+                                                                const fail_reason = rule.pending_actions[0].fail_reason || "";
+                                                                if (fail_reason) {
+                                                                    setCannotApproveFailReason(fail_reason);
+                                                                    setCannotApproveDialogOpen(true);
+                                                                    return;
+                                                                }
+
                                                                 setConflictRuleId(rule.rule_id);
                                                                 setConflictActionId(rule.pending_actions[0].action_request_id || "");
 
@@ -729,6 +745,12 @@ export default function QueueActions() {
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
+
+            <CannotApproveDialog
+                open={cannotApproveDialogOpen}
+                onClose={handleCannotApproveClose}
+                failReason={cannotApproveFailReason}
+            />
 
             <ConfirmationDialog
                 open={relativeDialogOpen}

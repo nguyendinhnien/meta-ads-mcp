@@ -274,6 +274,7 @@ export interface PendingActionDetail {
   budget_current: number | null;
   budget_estimated: number | null;
   value_change: number | null;
+  fail_reason: string | null;
 }
 
 export interface ConflictingPendingActionsResponse {
