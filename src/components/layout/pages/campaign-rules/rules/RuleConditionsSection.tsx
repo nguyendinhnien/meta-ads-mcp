@@ -396,11 +396,20 @@ Các bước:
                               return (
                                 <SelectGroup key={group.label}>
                                   <SelectLabel>{group.label}</SelectLabel>
-                                  {filteredOptions.map(op => (
-                                    <SelectItem key={op.value} value={op.value}>
-                                      {op.label}
-                                    </SelectItem>
-                                  ))}
+                                  {filteredOptions.map(op => {
+                                    let isDisabled = false;
+                                    if (RATIO_METRICS.includes(condition.metric) && (op.value === "%_avg_above" || op.value === "%_avg_below")) {
+                                      isDisabled = true;
+                                    }
+                                    if (VALUE_METRICS.includes(condition.metric) && (op.value === "%_total_above" || op.value === "%_total_below")) {
+                                      isDisabled = true;
+                                    }
+                                    return (
+                                      <SelectItem key={op.value} value={op.value} disabled={isDisabled}>
+                                        {op.label}
+                                      </SelectItem>
+                                    );
+                                  })}
                                 </SelectGroup>
                               );
                             }
@@ -895,11 +904,20 @@ Các bước:
                                   return (
                                     <SelectGroup key={group.label}>
                                       <SelectLabel>{group.label}</SelectLabel>
-                                      {filteredOptions.map(op => (
-                                        <SelectItem key={op.value} value={op.value}>
-                                          {op.label}
-                                        </SelectItem>
-                                      ))}
+                                      {filteredOptions.map(op => {
+                                        let isDisabled = false;
+                                        if (RATIO_METRICS.includes(condition.metric) && (op.value === "%_avg_above" || op.value === "%_avg_below")) {
+                                          isDisabled = true;
+                                        }
+                                        if (VALUE_METRICS.includes(condition.metric) && (op.value === "%_total_above" || op.value === "%_total_below")) {
+                                          isDisabled = true;
+                                        }
+                                        return (
+                                          <SelectItem key={op.value} value={op.value} disabled={isDisabled}>
+                                            {op.label}
+                                          </SelectItem>
+                                        );
+                                      })}
                                     </SelectGroup>
                                   );
                                 }

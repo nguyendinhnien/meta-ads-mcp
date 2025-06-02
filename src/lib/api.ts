@@ -1,4 +1,4 @@
-import { generateBaseApiUrl, generateBaseOptimizerUrl } from "@/lib/utils";
+import { generateBaseApiTrackingUrl, generateBaseApiUrl, generateBaseOptimizerUrl } from "@/lib/utils";
 import axiosInstance from "@/lib/axios-instance";
 import axios from "axios";
 import qs from "qs";
@@ -452,7 +452,7 @@ export async function getListAssetsApi({
   const fields = {
     workspace_code: workspaceCode,
     ad_account_id: adAccountId,
-    page_limit: 16,
+    page_limit: 30,
     page,
     search,
     from,
@@ -1419,7 +1419,7 @@ export async function getTrackingSummaryApi({
   deliveryStatus?: string;
   campaignIds?: string;
 }) {
-  const url = generateBaseOptimizerUrl() + `/tracking/summary`;
+  const url = generateBaseApiTrackingUrl() + `/tracking/summary`;
 
   const fields = {
     start_date: startDate,
@@ -1476,7 +1476,7 @@ export async function getTrackingCampaignsApi({
   sortBy?: string;
   sortOrder?: "asc" | "desc";
 }) {
-  const url = generateBaseOptimizerUrl() + `/tracking/campaigns`;
+  const url = generateBaseApiTrackingUrl() + `/tracking/campaigns`;
 
   const fields = {
     start_date: startDate,
@@ -1532,7 +1532,7 @@ export async function getTrackingChartApi({
   country?: string;
   deliveryStatus?: string;
 }) {
-  const url = generateBaseOptimizerUrl() + `/tracking/chart`;
+  const url = generateBaseApiTrackingUrl() + `/tracking/chart`;
 
   const fields = {
     start_date: startDate,
@@ -1610,7 +1610,7 @@ export async function getListCampaigns({
   budgetStrategy?: string;
   platform?: string;
 }) {
-  const url = generateBaseApiUrl() + `/v1/campaigns/`;
+  const url = generateBaseOptimizerUrl() + `/campaigns/`;
 
   const fields = {
     ad_account_id: adAccountId,
@@ -1636,7 +1636,6 @@ export async function getListCampaigns({
     });
 
     const data = response.data;
-
     return data;
   } catch (error) {
     console.error("getListCampaigns Error:", error);
