@@ -641,6 +641,8 @@ export default function QueueActions() {
                                                                                 <TableRow>
                                                                                     <TableHead>Target Type</TableHead>
                                                                                     <TableHead>Target Name</TableHead>
+                                                                                    <TableHead>Old Budget</TableHead>
+                                                                                    <TableHead>New Budget</TableHead>
                                                                                     <TableHead>Value Change</TableHead>
                                                                                 </TableRow>
                                                                             </TableHeader>
@@ -649,6 +651,8 @@ export default function QueueActions() {
                                                                                     <TableRow key={relativeIndex}>
                                                                                         <TableCell>{relativeAction.target_type}</TableCell>
                                                                                         <TableCell>{relativeAction.target_name}</TableCell>
+                                                                                        <TableCell>{relativeAction.budget_current}</TableCell>
+                                                                                        <TableCell>{relativeAction.budget_estimated}</TableCell>
                                                                                         <TableCell>{relativeAction.value_change}</TableCell>
                                                                                     </TableRow>
                                                                                 ))}
@@ -681,6 +685,32 @@ export default function QueueActions() {
                                                                                         </TableCell>
                                                                                     </TableRow>
                                                                                 )}
+                                                                            </TableBody>
+                                                                        </Table>
+                                                                    </div>
+                                                                )}
+                                                                {action.type !== 'rebalance_budget' && (
+                                                                    <div className="w-full">
+                                                                        <Table>
+                                                                            <TableHeader>
+                                                                                <TableRow>
+                                                                                    <TableHead>Target Type</TableHead>
+                                                                                    <TableHead>Target Name</TableHead>
+                                                                                    <TableHead>Old Budget</TableHead>
+                                                                                    <TableHead>New Budget</TableHead>
+                                                                                    <TableHead>Value Change</TableHead>
+                                                                                </TableRow>
+                                                                            </TableHeader>
+                                                                            <TableBody>
+                                                                                {rule.pending_actions.map((pendingAction, pendingIndex) => (
+                                                                                    <TableRow key={pendingIndex}>
+                                                                                        <TableCell>{pendingAction.target_type}</TableCell>
+                                                                                        <TableCell>{pendingAction.target_name}</TableCell>
+                                                                                        <TableCell>{pendingAction.budget_current}</TableCell>
+                                                                                        <TableCell>{pendingAction.budget_estimated}</TableCell>
+                                                                                        <TableCell>{pendingAction.value_change}</TableCell>
+                                                                                    </TableRow>
+                                                                                ))}
                                                                             </TableBody>
                                                                         </Table>
                                                                     </div>
