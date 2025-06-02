@@ -63,6 +63,7 @@ interface MetricsData {
         cpc: MetricValue;
         installs: MetricValue;
         cpi: MetricValue;
+        cti: MetricValue;
         conversion_rate?: MetricValue;
         roas?: MetricValue;
         [key: string]: MetricValue | any;
@@ -79,6 +80,7 @@ interface CampaignMetrics {
     cpc: number;
     installs: number;
     cpi: number;
+    cti: number;
     roas?: number;
     [key: string]: number | any;
 }
@@ -192,6 +194,10 @@ export const FormFilter = () => {
                 value: 0,
                 change_ratio: 0
             },
+            cti: {
+                value: 0,
+                change_ratio: 0
+            },
             conversion_rate: {
                 value: 0,
                 change_ratio: 0
@@ -226,6 +232,7 @@ export const FormFilter = () => {
             //         cpc: 0.25,
             //         installs: 4328,
             //         cpi: 1.26,
+            //         cti: 1.26,
             //         roas: 3.2
             //     }
             // }
@@ -305,6 +312,7 @@ export const FormFilter = () => {
                 sortBy: sortField,
                 sortOrder: sortDirection
             });
+            console.log("Campaigns Response:", response);
 
             return response;
         } catch (error) {
@@ -655,6 +663,12 @@ export const FormFilter = () => {
                                     change={metricsData.metrics.cpi.change_ratio}
                                     format="currency"
                                 />
+                                <MetricCard
+                                    title="CTI"
+                                    value={metricsData.metrics.cti.value}
+                                    change={metricsData.metrics.cti.change_ratio}
+                                    format="currency"
+                                />
                                 {metricsData.metrics.conversion_rate && (
                                     <MetricCard
                                         title="Conversion Rate"
@@ -798,6 +812,17 @@ export const FormFilter = () => {
                                                         )}
                                                     </div>
                                                 </TableHead>
+                                                <TableHead className="cursor-pointer text-right" onClick={() => handleSort("metrics.cti")}>
+                                                    <div className="flex flex-nowrap items-center justify-end">
+                                                        CTI
+                                                        {sortField === "metrics.cti" && (
+                                                            <ChevronDownIcon className={cn(
+                                                                "ml-1 h-4 w-4",
+                                                                sortDirection === "desc" && "rotate-180 transform"
+                                                            )} />
+                                                        )}
+                                                    </div>
+                                                </TableHead>
                                             </TableRow>
                                         </TableHeader>
                                         <TableBody>
@@ -844,6 +869,9 @@ export const FormFilter = () => {
                                                         </TableCell>
                                                         <TableCell className="text-right">
                                                             {formatCurrency(campaign.metrics.cpi)}
+                                                        </TableCell>
+                                                        <TableCell className="text-right">
+                                                            {formatCurrency(campaign.metrics.cti)}
                                                         </TableCell>
                                                     </TableRow>
                                                 ))

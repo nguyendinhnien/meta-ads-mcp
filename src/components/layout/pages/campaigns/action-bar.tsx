@@ -91,7 +91,7 @@ export const ActionBar = ({
     });
     if (res.result === "success") {
       toast.success(
-        res.stats.total + " queues created successfully",
+        res.stats.total + " queues created successfully." + (res.allowAutoApprove ? " Auto-approved" : " Waiting for approval"),
       );
       setShowConfirmTurn("");
       setOpenBulkSection("");
@@ -111,8 +111,16 @@ export const ActionBar = ({
 
   const columns = [
     { id: "status", label: "Status" },
-    { id: "dailyBudget", label: "Daily Budget" },
-    { id: "install", label: "Install" },
+    { id: "totalDailyBudget", label: "Daily Budget" },
+    { id: "installs", label: "Installs" },
+    { id: "cpi", label: "CPI" },
+    { id: "spend", label: "Spend" },
+    { id: "reach", label: "Reach" },
+    { id: "impressions", label: "Impressions" },
+    { id: "clicks", label: "Clicks" },
+    { id: "cpm", label: "CPM" },
+    { id: "ctr", label: "CTR" },
+    { id: "cti", label: "CTI" },
   ];
 
   const [selectedColumns, setSelectedColumns] = useState(defaultColumns);
@@ -183,7 +191,7 @@ export const ActionBar = ({
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <DropdownMenu>
+            <DropdownMenu modal={false}>
               <DropdownMenuTrigger asChild>
                 <Button variant="outline" size="sm">
                   <ColumnsIcon />
@@ -198,7 +206,10 @@ export const ActionBar = ({
                     key={column.id}
                     className="capitalize"
                     checked={selectedColumns.includes(column.id)}
-                    onCheckedChange={() => handleColumnToggle(column.id)}
+                    onCheckedChange={() => {
+                      handleColumnToggle(column.id);
+                    }}
+                    onSelect={(e) => e.preventDefault()}
                   >
                     {column.label}
                   </DropdownMenuCheckboxItem>

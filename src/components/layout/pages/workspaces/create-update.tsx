@@ -151,6 +151,7 @@ export const CreateUpdateWorkspace = ({
       accessToken: values.accessToken,
     };
 
+
     let response;
     if (workspaceSelect) {
       // Update workspace name

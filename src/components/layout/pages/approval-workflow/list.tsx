@@ -41,12 +41,13 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { SkeletonLoading } from "./SkeletonLoading";
+import { toast } from "sonner";
 export const ListQueue = () => {
   const { keys } = useKeys();
 
   const userInfo = keys.userInfo;
 
-  const { isLoading, isError, getListQueueGroup, doActionQueueGroup } = useApiQueue();
+  const { isLoading, isError, isSaving, getListQueueGroup, doActionQueueGroup } = useApiQueue();
   const getListQueueGroupRef = useRef(getListQueueGroup);
 
 
@@ -162,6 +163,8 @@ export const ListQueue = () => {
       setAction("");
       setReason("");
       handleShowConfirmAction(false);
+    } else {
+      toast.error("Failed to " + action + " queue group: " + result.error?.description);
     }
   }
 
@@ -299,13 +302,17 @@ export const ListQueue = () => {
                 <Separator orientation="vertical" />
                 <div className="w-[180px] flex justify-end items-center gap-2">
                   {role == "approverL1" && g.statusApprovalWorkflow == 'new' && <>
-                    <Button variant={"default"} onClick={(e) => handleAction(e, g, 'approve-l1')}>Approve L1</Button>
-                    <Button variant={"destructive"} onClick={(e) => handleAction(e, g, 'reject')}><ThumbsDownIcon /></Button>
+                    <Button disabled={isSaving} variant={"default"} onClick={(e) => handleAction(e, g, 'approve-l1')}>Approve L1</Button>
+                    <Button disabled={isSaving} variant={"destructive"} onClick={(e) => handleAction(e, g, 'reject')}><ThumbsDownIcon /></Button>
                   </>}
                   {role == "approverL2" && g.statusApprovalWorkflow == 'approved-l1' && <>
-                    <Button variant={"default"} onClick={(e) => handleAction(e, g, 'approve-l2')}>Approve L2</Button>
-                    <Button variant={"destructive"} onClick={(e) => handleAction(e, g, 'reject')}><ThumbsDownIcon /></Button>
+                    <Button disabled={isSaving} variant={"outline"} onClick={(e) => handleAction(e, g, 'approve-l2')}>Approve L2</Button>
+                    <Button disabled={isSaving} variant={"destructive"} onClick={(e) => handleAction(e, g, 'reject')}><ThumbsDownIcon /></Button>
                   </>}
+                  {/* {role == "approverL1" && g.statusApprovalWorkflow == 'approved-l1' && <>
+                    <Button disabled={isSaving} variant="outline" onClick={(e) => handleAction(e, g, 'approve-l2')}>Approve L2</Button>
+                    <Button disabled={isSaving} variant={"destructive"} onClick={(e) => handleAction(e, g, 'reject')}><ThumbsDownIcon /></Button>
+                  </>} */}
                 </div>
               </div>
             </CollapsibleTrigger>

@@ -852,16 +852,18 @@ Các bước:
                               <SelectValue placeholder="Select metric" />
                             </SelectTrigger>
                             <SelectContent>
-                              {CreateRuleConst.metrics.map((group, groupIdx) => (
-                                <SelectGroup key={groupIdx}>
-                                  <SelectLabel>{group.label}</SelectLabel>
-                                  {group.options.map(metric => (
-                                    <SelectItem key={metric.value} value={metric.value} disabled={metric.disabled}>
-                                      {metric.label}
-                                    </SelectItem>
-                                  ))}
-                                </SelectGroup>
-                              ))}
+                              {CreateRuleConst.metrics
+                                .filter(group => group.label !== "Product")
+                                .map((group, groupIdx) => (
+                                  <SelectGroup key={groupIdx}>
+                                    <SelectLabel>{group.label}</SelectLabel>
+                                    {group.options.map(metric => (
+                                      <SelectItem key={metric.value} value={metric.value} disabled={metric.disabled}>
+                                        {metric.label}
+                                      </SelectItem>
+                                    ))}
+                                  </SelectGroup>
+                                ))}
                             </SelectContent>
                           </Select>
                         </div>

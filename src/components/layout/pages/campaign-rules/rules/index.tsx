@@ -206,7 +206,6 @@ export default function ManageRules() {
     return rule.actions.map((action: RuleAction) => {
       let valueText = "";
       const value = action.params?.value;
-      console.log("action =", action);
       const params = action.params as (IncreaseBudgetParams | DecreaseBudgetParams | RebalanceBudgetParams | null);
 
       switch (action.type) {
@@ -223,14 +222,14 @@ export default function ManageRules() {
 
         case 'rebalance_budget':
           if (params?.method === 'shift') {
-            valueText = 'Shift';
-          } else if (typeof value === 'number') {
-            const unit = params?.method === 'percentage' ? '%' : '';
-            valueText = `${value}${unit}`;
+            return `Switch Budget: Shift`;
+          } else if (params?.method === 'percentage') {
+            return `Switch Budget: ${value}%`;
+          } else if (params?.method === 'value') {
+            return `Switch Budget: ${value}`;
           } else {
-            valueText = '[Invalid Value]';
+            return '[Invalid Value]';
           }
-          return `Switch Budget: ${valueText}`;
 
         case 'set_budget':
           if (typeof value === 'number') {
