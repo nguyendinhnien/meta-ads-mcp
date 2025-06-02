@@ -9,7 +9,6 @@ import {
 } from "@/components/ui/table";
 import { useKeys } from "@/providers/keys-provider";
 import { useSearchParams } from "next/navigation";
-import { Button } from "@/components/ui/button";
 import { cn, collectLog, formatCurrency, formatDateTime } from "@/lib/utils";
 import { useState, useEffect } from "react";
 
@@ -20,7 +19,6 @@ import {
   PaginationNext,
   PaginationPrevious,
 } from "@/components/ui/pagination";
-import { EditIcon, TrashIcon } from "lucide-react";
 // import { useRouter } from "next/navigation"; // For Client
 
 import { useApiActivity } from "@/lib/hooks/use-api-activity";

@@ -85,6 +85,11 @@ export const CreateUpdateUser = ({
   const [pagesSelected, setPagesSelected] = useState<string[]>(userSelect?.managePages ?? []);
   const [appsSelected, setAppsSelected] = useState<string[]>(userSelect?.manageApps ?? []);
 
+  console.log("userSelect", userSelect);
+  console.log("gamesSelected", gamesSelected);
+  console.log("pagesSelected", pagesSelected);
+  console.log("appsSelected", appsSelected);
+
   const formSchema = z.object({
     firstName: z
       .string({ required_error: "First name is required" })
@@ -113,6 +118,8 @@ export const CreateUpdateUser = ({
   useEffect(() => {
     if (userSelect) {
       setGamesSelected(userSelect?.manageGames ?? []);
+      setPagesSelected(userSelect?.managePages ?? []);
+      setAppsSelected(userSelect?.manageApps ?? []);
       form.reset({
         firstName: userSelect.firstName,
         lastName: userSelect.lastName,
@@ -129,6 +136,8 @@ export const CreateUpdateUser = ({
       lastName: values.lastName,
       password: values.password,
       manageGames: gamesSelected,
+      managePages: pagesSelected,
+      manageApps: appsSelected,
       role: values.role,
       ...(!userSelect
         ? {
@@ -156,6 +165,8 @@ export const CreateUpdateUser = ({
         triggerRefresh();
         form.reset();
         setGamesSelected([]);
+        setPagesSelected([]);
+        setAppsSelected([]);
       }
     } else {
       // Update user name
@@ -174,6 +185,8 @@ export const CreateUpdateUser = ({
         triggerRefresh();
         form.reset();
         setGamesSelected([]);
+        setPagesSelected([]);
+        setAppsSelected([]);
       }
     }
   }
@@ -470,9 +483,9 @@ export const CreateUpdateUser = ({
                 <Button variant="outline" type="button" onClick={() => setOpenPagesSelect(true)} className="col-span-3 w-full text-left">
                   <div className="flex w-full items-center gap-2 truncate">
                     <SearchIcon className="h-4 w-4 text-gray-500" />
-                    {gamesSelected.length > 0
-                      ? `${gamesSelected.length} selected`
-                      : "Select games..."}
+                    {pagesSelected.length > 0
+                      ? `${pagesSelected.length} selected`
+                      : "Select pages..."}
                   </div>
                   <ChevronsUpDownIcon className="opacity-50" />
                 </Button>

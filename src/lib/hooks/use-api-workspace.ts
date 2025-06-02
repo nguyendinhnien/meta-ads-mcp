@@ -16,7 +16,15 @@ export const useApiWorkspace = () => {
   const createWorkspace = async (payload: any) => {
     setIsLoading(true);
     const formatted = {
-      name: payload.name,
+      workspace_code: payload.workspaceCode,
+      ...(payload.name ? { name: payload.name } : {}),
+      ...(payload.isActive != undefined ? { is_active: payload.isActive } : {}),
+      ...(payload.pagesSelected ? { pages: payload.pagesSelected } : {}),
+      ...(payload.appsSelected ? { apps: payload.appsSelected } : {}),
+      ...(payload.gamesSelected ? { games: payload.gamesSelected } : {}),
+      ...(payload.countriesSelected ? { countries: payload.countriesSelected } : {}),
+      ...(payload.adAccountsSubmit ? { ad_accounts: payload.adAccountsSubmit } : {}),
+      ...(payload.accessToken ? { access_token: payload.accessToken } : {}),
     };
     try {
       const response = await createWorkspaceApi({ payload: formatted });
@@ -56,6 +64,7 @@ export const useApiWorkspace = () => {
       ...(payload.adAccountsSubmit ? { ad_accounts: payload.adAccountsSubmit } : {}),
       ...(payload.accessToken ? { access_token: payload.accessToken } : {}),
     };
+
     try {
       const response = await updateWorkspaceApi({ payload: formatted });
       if (response.result != "success") {
