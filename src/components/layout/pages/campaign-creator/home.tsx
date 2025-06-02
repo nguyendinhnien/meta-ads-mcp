@@ -809,7 +809,7 @@ function MainComponent() {
       });
       if (res.result === "success") {
         toast.success(
-          res.stats.total + " queues created successfully",
+          res.stats.total + " queues created successfully." + (res.allowAutoApprove ? " Auto-approved" : " Waiting for approval"),
         );
         setOpenCopyDialog(false);
         // if (action == "create") {
@@ -892,10 +892,10 @@ function MainComponent() {
     // Create Adset Templates
     if (data?.adsetConfig?.savedAudiences?.length > 0) {
       data?.adsetConfig?.savedAudiences.forEach((audience: any) => {
-        const savedAudience = fbSavedAudiences.find((audience: any) => audience.id === audience.id);
+        const savedAudience = fbSavedAudiences.find((a: any) => a.id === audience.id);
         const adset: any = {
-          name: audience.name,
-          savedAudienceId: audience.id,
+          name: savedAudience.name,
+          savedAudienceId: savedAudience.id,
           ...(savedAudience && { targeting: savedAudience.targeting }),
           status: "ACTIVE",
           adGroups: [],
@@ -1006,10 +1006,10 @@ function MainComponent() {
     // Create Adset Templates
     if (data?.adsetConfig?.savedAudiences?.length > 0) {
       data?.adsetConfig?.savedAudiences.forEach((audience: any) => {
-        const savedAudience = fbSavedAudiences.find((audience: any) => audience.id === audience.id);
+        const savedAudience = fbSavedAudiences.find((a: any) => a.id === audience.id);
         const adset: any = {
-          name: audience.name,
-          savedAudienceId: audience.id,
+          name: savedAudience.name, // here
+          savedAudienceId: savedAudience.id,
           ...(savedAudience && { targeting: savedAudience.targeting }),
           status: "ACTIVE",
           adGroups: [],
@@ -1122,10 +1122,10 @@ function MainComponent() {
     // Create Adset Templates
     if (data?.adsetConfig?.savedAudiences?.length > 0) {
       data?.adsetConfig?.savedAudiences.forEach((audience: any) => {
-        const savedAudience = fbSavedAudiences.find((audience: any) => audience.id === audience.id);
+        const savedAudience = fbSavedAudiences.find((a: any) => a.id === audience.id);
         const adset: any = {
-          name: audience.name,
-          savedAudienceId: audience.id,
+          name: savedAudience.name,
+          savedAudienceId: savedAudience.id,
           ...(savedAudience && { targeting: savedAudience.targeting }),
           status: "ACTIVE",
           adGroups: [],
@@ -1209,10 +1209,10 @@ function MainComponent() {
       // Update adsets
       if (data?.adsetConfig?.savedAudiences?.length > 0) {
         data?.adsetConfig?.savedAudiences.forEach((audience: any) => {
-          const savedAudience = fbSavedAudiences.find((audience: any) => audience.id === audience.id);
+          const savedAudience = fbSavedAudiences.find((a: any) => a.id === audience.id);
           const adset: any = {
-            name: audience.name,
-            savedAudienceId: audience.id,
+            name: savedAudience.name,
+            savedAudienceId: savedAudience.id,
             ...(savedAudience && { targeting: savedAudience.targeting }),
             status: "ACTIVE",
             adGroups: [],
@@ -1525,10 +1525,10 @@ function MainComponent() {
                             <div className="flex items-center gap-2 mb-0">
                               <ToggleGroup onValueChange={handleRestructureMode} size={"sm"} value={`${restructureMode}`} type="single" disabled={restructureMode == ''}>
                                 <ToggleGroupItem value="A" aria-label="Toggle bold" className={cn(restructureMode == 'A' && "font-bold")}>
-                                  Mode A
+                                  Split by Adset
                                 </ToggleGroupItem>
                                 <ToggleGroupItem value={`B`} aria-label="Toggle italic" className={cn(restructureMode == 'B' && "font-bold")}>
-                                  Mode B
+                                  Split by Ad Group
                                 </ToggleGroupItem>
                                 {/* <ToggleGroupItem value={`C`} aria-label="Toggle italic" className={cn(restructureMode == 'C' && "font-bold")}>
                                   Mode C

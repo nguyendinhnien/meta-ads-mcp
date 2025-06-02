@@ -185,6 +185,7 @@ export const formatCampaign = (data: any) => {
     // Campaign Budget
     bidStrategy: data.bid_strategy,
     dailyBudget: parseFloat(data.daily_budget),
+    totalDailyBudget: parseFloat(data.total_daily_budget),
     totalAdsets: data.total_adsets,
     startTime: data.start_time,
     endTime: data.end_time,

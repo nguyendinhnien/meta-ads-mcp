@@ -590,7 +590,7 @@ export const ButtonUpdateCampaign = ({
             <Popover open={openPageSelect} onOpenChange={setOpenPageSelect}>
               <PopoverTrigger asChild>
                 <Button
-                  disabled={action == "edit"}
+                  disabled={action == "edit" && campaign.pageInfo}
                   variant="outline"
                   role="combobox"
                   className="col-span-3 w-full justify-between"
@@ -654,7 +654,7 @@ export const ButtonUpdateCampaign = ({
                   className="space-y-4"
                 >
                   <div className="flex items-start space-x-3">
-                    <RadioGroupItem value="on" id="campaignBudgetOn" disabled={action == "edit"} />
+                    <RadioGroupItem value="on" id="campaignBudgetOn" />
                     <div className="grid gap-1.5">
                       <Label htmlFor="campaignBudgetOn" className="font-semibold">
                         Campaign Budget

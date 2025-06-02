@@ -211,6 +211,12 @@ export const Clone = ({
       zps_action: action == "edit" ? "no_change" : "create_campaign",
     };
 
+    // Fix daily_budget
+    if (newCampaign.daily_budget) {
+      // convert string to number if it's a string
+      newCampaign.daily_budget = parseFloat(newCampaign.daily_budget.toString()) || 0;
+    }
+
     setCloneCampaigns((campaigns) => [...campaigns, newCampaign]);
   };
 
@@ -270,7 +276,7 @@ export const Clone = ({
       });
       if (res.result === "success") {
         toast.success(
-          res.stats.total + " queues created successfully",
+          res.stats.total + " queues created successfully." + (res.allowAutoApprove ? " Auto-approved" : " Waiting for approval"),
         );
         setOpenCopyDialog(false);
         setCloneCampaigns([]);
