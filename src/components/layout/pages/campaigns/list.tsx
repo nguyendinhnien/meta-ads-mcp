@@ -1,8 +1,5 @@
 "use client";
 import {
-  Table,
-  TableBody,
-  TableCell,
   TableHead,
   TableHeader,
   TableRow,

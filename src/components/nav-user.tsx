@@ -39,7 +39,7 @@ const NavUser = memo(() => {
   const { keys } = useKeys();
   const router = useRouter();
 
-  const searchParams = useSearchParams();
+  // const searchParams = useSearchParams();
 
   /* const [params, setParams] = useState(new URLSearchParams(searchParams));
   // Sync state with URL on external changes (e.g., browser back button)
@@ -49,8 +49,8 @@ const NavUser = memo(() => {
 
   const workspaceCode = params.get("workspaceCode") ?? "";
   const adAccountId = params.get("adAccountId") ?? ""; */
-  const workspaceCode = '';
-  const adAccountId = '';
+  // const workspaceCode = '';
+  // const adAccountId = '';
 
   // Set initial state
   const [inited, setInited] = useState(false);

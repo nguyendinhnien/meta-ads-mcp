@@ -6,17 +6,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "@/components/ui/sidebar";
 import { CaseSensitiveIcon, ImageIcon, Loader2Icon } from "lucide-react";
-import { useApiUpload } from "@/lib/hooks/use-api-upload";
-import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { AssetConfig } from "@/lib/types";
 import { useState, useEffect, useRef } from "react";
-import { cn, formatCurrency, formatNameCampaign, formatNumber, joinNameCampaign } from "@/lib/utils";
+import { cn, formatNameCampaign, formatNumber, joinNameCampaign } from "@/lib/utils";
 import { useApiCampaign } from "@/lib/hooks/use-api-campaign";
 import { CampaignConfig, NameCampaignConfig } from "@/lib/types";
 import {
@@ -27,7 +23,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { parse } from "path";
 
 
 interface BulkEditProps {
