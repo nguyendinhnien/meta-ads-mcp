@@ -82,7 +82,7 @@ export const ListCampaigns = () => {
   const to = params.get("to") ?? "";
   const visible = params.get("visible") ?? "";
 
-  const defaultColumns = ["status", "totalDailyBudget", "install"];
+  const defaultColumns = ["status", "totalDailyBudget", "installs", "cpi", "spend", "reach", "impressions", "clicks", "cpm", "ctr", "cti"];
   const selectedColumns = visible !== "" ? visible.split(",").filter((col) => col !== "") : defaultColumns;
 
   const limit = parseInt(params.get("limit") ?? "10");
@@ -387,7 +387,7 @@ export const ListCampaigns = () => {
                   </a>
                 </div>
               )}
-              {selectedColumns.includes("install") && (
+              {selectedColumns.includes("installs") && (
                 <div className="w-[80px] flex flex-nowrap items-center justify-end">
                   <a
                     href="#"
@@ -405,7 +405,7 @@ export const ListCampaigns = () => {
                   </a>
                 </div>
               )}
-              <div className="w-[80px] flex flex-nowrap items-center justify-end">
+              {selectedColumns.includes("cpi") && (<div className="w-[80px] flex flex-nowrap items-center justify-end">
                 <a
                   href="#"
                   className="flex items-center gap-1"
@@ -420,8 +420,8 @@ export const ListCampaigns = () => {
                   )} CPI
 
                 </a>
-              </div>
-              <div className="w-[90px] flex flex-nowrap items-center justify-end">
+              </div>)}
+              {selectedColumns.includes("spend") && (<div className="w-[90px] flex flex-nowrap items-center justify-end">
                 <a
                   href="#"
                   className="flex items-center gap-1"
@@ -437,8 +437,8 @@ export const ListCampaigns = () => {
 
                 </a>
 
-              </div>
-              <div className="w-[80px] flex flex-nowrap items-center justify-end">
+              </div>)}
+              {selectedColumns.includes("reach") && (<div className="w-[80px] flex flex-nowrap items-center justify-end">
                 <a
                   href="#"
                   className="flex items-center gap-1"
@@ -453,8 +453,8 @@ export const ListCampaigns = () => {
                   )} Reach
 
                 </a>
-              </div>
-              <div className="w-[100px] flex flex-nowrap items-center justify-end">
+              </div>)}
+              {selectedColumns.includes("impressions") && (<div className="w-[100px] flex flex-nowrap items-center justify-end">
                 <a
                   href="#"
                   className="flex items-center gap-1"
@@ -470,8 +470,8 @@ export const ListCampaigns = () => {
 
                 </a>
 
-              </div>
-              <div className="w-[100px] flex flex-nowrap items-center justify-end">
+              </div>)}
+              {selectedColumns.includes("clicks") && (<div className="w-[100px] flex flex-nowrap items-center justify-end">
                 <a
                   href="#"
                   className="flex items-center gap-1"
@@ -485,8 +485,8 @@ export const ListCampaigns = () => {
                     )
                   )} Clicks (Out.)
                 </a>
-              </div>
-              <div className="w-[70px] flex flex-nowrap items-center justify-end">
+              </div>)}
+              {selectedColumns.includes("cpm") && (<div className="w-[70px] flex flex-nowrap items-center justify-end">
                 <a
                   href="#"
                   className="flex items-center gap-1"
@@ -501,8 +501,8 @@ export const ListCampaigns = () => {
                   )} CPM
                 </a>
 
-              </div>
-              <div className="w-[70px] flex flex-nowrap items-center justify-end">
+              </div>)}
+              {selectedColumns.includes("ctr") && (<div className="w-[70px] flex flex-nowrap items-center justify-end">
                 <a
                   href="#"
                   className="flex items-center gap-1"
@@ -517,8 +517,8 @@ export const ListCampaigns = () => {
                   )} CTR
                 </a>
 
-              </div>
-              <div className="w-[70px] flex flex-nowrap items-center justify-end">
+              </div>)}
+              {selectedColumns.includes("cti") && (<div className="w-[70px] flex flex-nowrap items-center justify-end">
                 <a
                   href="#"
                   className="flex items-center gap-1"
@@ -532,7 +532,7 @@ export const ListCampaigns = () => {
                     )
                   )} CTI
                 </a>
-              </div>
+              </div>)}
               <div className="w-[30px]"></div>
             </div>
             {false && <TableHeader>
@@ -649,27 +649,27 @@ export const ListCampaigns = () => {
                       {campaign.totalDailyBudget > 0 && <Budget budget={formatCurrency(campaign.totalDailyBudget)} />}
                     </div>
                   )}
-                  {selectedColumns.includes("install") && (
+                  {selectedColumns.includes("installs") && (
                     <div className="w-[80px] text-right">
                       {campaign.insights.installs ?? 0}
                     </div>
                   )}
-                  <div className="w-[80px] text-right">{formatCurrency(campaign.insights.cpi)}</div>
-                  <div className="w-[90px] text-right">
+                  {selectedColumns.includes("cpi") && (<div className="w-[80px] text-right">{formatCurrency(campaign.insights.cpi)}</div>)}
+                  {selectedColumns.includes("spend") && (<div className="w-[90px] text-right">
                     {campaign.insights.spend > 0 && formatCurrency(campaign.insights.spend)}
-                  </div>
-                  <div className="w-[80px] text-right">
+                  </div>)}
+                  {selectedColumns.includes("reach") && (<div className="w-[80px] text-right">
                     {formatNumberWithThousandSeparator(campaign.insights.reach)}
-                  </div>
-                  <div className="w-[100px] text-right">
+                  </div>)}
+                  {selectedColumns.includes("impressions") && (<div className="w-[100px] text-right">
                     {formatNumberWithThousandSeparator(campaign.insights.impressions)}
-                  </div>
-                  <div className="w-[100px] text-right">
+                  </div>)}
+                  {selectedColumns.includes("clicks") && (<div className="w-[100px] text-right">
                     {formatNumberWithThousandSeparator(campaign.insights.clicks)}
-                  </div>
-                  <div className="w-[70px] text-right">{formatCurrency(campaign.insights.cpm)}</div>
-                  <div className="w-[70px] text-right">{formatPercent(campaign.insights.ctr)}</div>
-                  <div className="w-[70px] text-right">{formatPercent(campaign.insights.cti)}</div>
+                  </div>)}
+                  {selectedColumns.includes("cpm") && (<div className="w-[70px] text-right">{formatCurrency(campaign.insights.cpm)}</div>)}
+                  {selectedColumns.includes("ctr") && (<div className="w-[70px] text-right">{formatPercent(campaign.insights.ctr)}</div>)}
+                  {selectedColumns.includes("cti") && (<div className="w-[70px] text-right">{formatPercent(campaign.insights.cti)}</div>)}
                   <div className="w-[30px]"></div>
                 </div>
               ))}
