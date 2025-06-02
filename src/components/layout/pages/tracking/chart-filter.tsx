@@ -223,7 +223,7 @@ export const ChartFilter = () => {
                 const sortedDates = Array.from(allDates).sort();
 
                 // Process the response to create chart data with proper object references
-                var newChartData = sortedDates.map((date) => {
+                let newChartData = sortedDates.map((date) => {
                     // Create a new object for each data point
                     const result: Record<string, any> = {
                         date: date,
