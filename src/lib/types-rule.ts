@@ -266,11 +266,21 @@ export interface RulePending {
 export interface PendingActionDetail {
   action_request_id: string;
   action_type: string;
+  action_status: string;
   remaining_time: number | null;
   target_id: string | null;
   target_name: string | null;
   target_type: string | null;
+  budget_current: number | null;
+  budget_estimated: number | null;
   value_change: number | null;
+  fail_reason: string | null;
+}
+
+export interface ConflictingPendingActionsResponse {
+  target_id: string;
+  total_conflict_rules: number;
+  conflict_rules: RulePending[];
 }
 
 export interface ActionPending {

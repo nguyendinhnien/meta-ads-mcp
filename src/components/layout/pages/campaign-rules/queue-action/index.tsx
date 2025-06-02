@@ -39,7 +39,7 @@ import {
 } from "@/components/ui/table";
 import { CreateRuleConst } from "@/constants/rules-constants";
 import { useApiRule } from "@/lib/hooks/use-api-rule";
-import type { PaginatedResponse, PendingActionDetail, RuleHasActionPendingData, TargetHasActionPendingData, TargetPending } from "@/lib/types-rule";
+import type { PaginatedResponse, PendingActionDetail, RuleHasActionPendingData, RulePending, TargetHasActionPendingData, TargetPending } from "@/lib/types-rule";
 import { useKeys } from "@/providers/keys-provider";
 import { addDays } from "date-fns";
 import { useSearchParams } from "next/navigation";
@@ -47,46 +47,18 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { DateRange } from "react-day-picker";
 import { toast } from "sonner";
 import { CountrySelector } from "../../campaigns/country-selector";
+import { ConfirmationDialog } from './dialog/confirmation-dialog';
+import { ConflictDialog } from './dialog/conflict-dialog';
+import { CannotApproveDialog } from "./dialog/cannot-approve-dialog";
 
-interface ConfirmationDialogProps {
-    open: boolean;
-    onClose: () => void;
-    onConfirm: () => void;
-    totalIncrease: number;
-    totalDecrease: number;
-}
 
-const ConfirmationDialog: React.FC<ConfirmationDialogProps> = ({ open, onClose, onConfirm, totalIncrease, totalDecrease }) => {
-    return (
-        <Dialog open={open} onOpenChange={onClose}>
-            <DialogContent className="sm:max-w-[425px]">
-                <DialogHeader>
-                    <DialogTitle>Confirm Budget Change</DialogTitle>
-                </DialogHeader>
-                Are you sure you want to proceed with this action?
-                <div className="mt-4">
-                    <div className="text-red-500">
-                        Total Increase: {totalIncrease}
-                    </div>
-                    <div className="text-red-500">
-                        Total Decrease: {totalDecrease}
-                    </div>
-                </div>
-                <DialogFooter>
-                    <Button type="submit" className="bg-emerald-300 hover:bg-emerald-400" variant="outline" size="sm" onClick={onConfirm}>Confirm</Button>
-                    <Button type="button" className="bg-red-300 hover:bg-red-400" variant="outline" size="sm" onClick={onClose}>Cancel</Button>
-                </DialogFooter>
-            </DialogContent>
-        </Dialog>
-    );
-};
 
 export default function QueueActions() {
     const { keys } = useKeys();
     const games = keys.games;
     const countries = keys.countries;
 
-    const { getActionPending, getTargetHasActionPending, getRuleHasActionPending, postActionPending } = useApiRule();
+    const { getActionPending, getTargetHasActionPending, getRuleHasActionPending, postActionPending, getConflictActionPending } = useApiRule();
     const [selected, setSelected] = useState<TargetPending | null>(null);
     const [rulesOfTarget, setRulesOfTarget] = useState<RuleHasActionPendingData[]>([]);
     const [open, setOpen] = useState(false);
@@ -189,13 +161,14 @@ export default function QueueActions() {
 
     const fetchRuleHasActionPending = useCallback(async (targetId: string, targetType: string) => {
         try {
-            console.log("fetchRuleHasActionPending", targetId, targetType);
             const response = await getRuleHasActionPending(
                 targetId,
                 {
                     target_type: targetType,
                 }
             );
+            console.log("fetchRuleHasActionPending", targetId, targetType, response);
+
             setRulesOfTarget(response.items);
         } catch (error) {
             console.error("Failed to fetch rules has action pending:", error);
@@ -277,36 +250,6 @@ export default function QueueActions() {
         }
     };
 
-    const handlePendingAction = async (pendingActions: PendingActionDetail[], isApproved: boolean) => {
-        try {
-            const pendingActionIds = []
-            for (let i = 0; i < pendingActions.length; ++i) {
-                pendingActionIds.push(pendingActions[i].action_request_id)
-            }
-            // Call the API to approve or reject the pending action
-            const response = await postActionPending({
-                action_request_ids: pendingActionIds,
-                approved: isApproved
-            });
-            console.log("handlePendingAction response", JSON.stringify(response));
-
-            // Show success toast after action is processed
-            toast.success(
-                isApproved
-                    ? "Actions have been approved successfully"
-                    : "Actions have been rejected successfully"
-            );
-
-            // Refetch data
-            fetchActionPending();
-            if (selected) {
-                fetchRuleHasActionPending(selected.target_id, selected.target_type);
-            }
-        } catch (error) {
-            console.error("Failed to handle pending action:", error);
-        }
-    };
-
     const handleChangeGame = (gameId: string) => {
         const url = new URL(window.location.href);
         url.searchParams.set("gameId", gameId);
@@ -343,11 +286,27 @@ export default function QueueActions() {
         return parts.length > 0 ? parts.join(' ') : '0m';
     };
 
-    const [confirmationOpen, setConfirmationOpen] = useState(false);
-    const [pendingActionsForConfirmation, setPendingActionsForConfirmation] = useState<PendingActionDetail[]>([]);
-    const [totalIncrease, setTotalIncrease] = useState(0);
-    const [totalDecrease, setTotalDecrease] = useState(0);
-    const handleOpenConfirmation = (pendingActions: PendingActionDetail[],
+    // Switch budget confirmation dialog state
+    const [relativeDialogOpen, setRelativeDialogOpen] = useState(false);
+    const [relativePendingActions, setRelativePendingActions] = useState<PendingActionDetail[]>([]);
+    const [relativeTotalIncrease, setRelativeTotalIncrease] = useState(0);
+    const [relativeTotalDecrease, setRelativeTotalDecrease] = useState(0);
+
+    // Budget conflict confirmation dialog state
+    const [conflictDialogOpen, setConflictDialogOpen] = useState(false);
+    const [conflictRuleId, setConflictRuleId] = useState<string>("");
+    const [conflictActionId, setConflictActionId] = useState<string>("");
+    const [conflictRules, setConflictRules] = useState<RulePending[]>([]);
+
+    // Cannot approve dialog state
+    const [cannotApproveDialogOpen, setCannotApproveDialogOpen] = useState(false);
+    const [cannotApproveFailReason, setCannotApproveFailReason] = useState<string>("");
+    const handleCannotApproveClose = () => {
+        setCannotApproveDialogOpen(false);
+        setCannotApproveFailReason("");
+    };
+
+    const handleOpenRelativeConfirmDialog = (pendingActions: PendingActionDetail[],
         relativeActions: PendingActionDetail[]) => {
         // Calculate total increase and decrease
         const increase = relativeActions
@@ -357,19 +316,101 @@ export default function QueueActions() {
         const decrease = relativeActions
             .filter(ra => ra.value_change && ra.value_change < 0)
             .reduce((sum, ra) => sum + (ra.value_change || 0), 0);
-        setTotalIncrease(increase);
-        setTotalDecrease(decrease);
-        setPendingActionsForConfirmation(pendingActions);
-        setConfirmationOpen(true);
+        setRelativeTotalIncrease(increase);
+        setRelativeTotalDecrease(decrease);
+        setRelativePendingActions(pendingActions);
+        setRelativeDialogOpen(true);
     };
 
-    const handleCloseConfirmation = () => {
-        setConfirmationOpen(false);
+    const handleRelativeConfirm = async () => {
+        handlePendingAction(conflictRuleId, relativePendingActions, true);
+        handleRelativeClose();
     };
 
-    const handleConfirmAction = async () => {
-        handlePendingAction(pendingActionsForConfirmation, true);
-        handleCloseConfirmation();
+    const handleRelativeClose = () => {
+        setRelativeDialogOpen(false);
+        setRelativeTotalIncrease(0);
+        setRelativeTotalDecrease(0);
+        setRelativePendingActions([]);
+    };
+
+    const handlePendingAction = async (conflictRuleId: string, pendingActions: PendingActionDetail[], isApproved: boolean) => {
+        try {
+            if (isApproved) {
+                // Get the target_id from the first pending action
+                const targetId = selected?.target_id;
+
+                if (targetId) {
+                    const response = await getConflictActionPending(targetId);
+                    // Filter conflict_rules to only include rules that have different rule_id
+                    const filteredConflictRules = (response.conflict_rules || [])
+                        .filter(rule => {
+                            return rule.rule_id !== conflictRuleId;
+                        })
+                        // comment for test
+                        .filter(rule => {
+                            return rule.pending_actions.some(
+                                a => a.action_status === "pending_provider_approval"
+                                    || a.action_status === "executing");
+                        });
+
+                    setConflictRules(filteredConflictRules);
+
+                    // If there are more than 1 conflicting rules, open the conflict dialog
+                    if (filteredConflictRules && filteredConflictRules.length > 0) {
+                        setConflictDialogOpen(true);
+                        return;
+                    }
+
+                    // If no conflicts proceed directly with approval
+                    await executeActionApproval(pendingActions, isApproved);
+                    return;
+                }
+            } else {
+                // If rejected, directly execute the action approval
+                await executeActionApproval(pendingActions, isApproved);
+                return;
+            }
+        } catch (error) {
+            console.error("Failed to handle pending action:", error);
+            toast.error("Failed to process action. Please try again.");
+        }
+    };
+
+    const executeActionApproval = async (pendingActions: PendingActionDetail[], isApproved: boolean) => {
+        try {
+            const pendingActionIds = pendingActions.map(action => action.action_request_id);
+
+            // Call the API to approve or reject the pending action
+            const response = await postActionPending({
+                action_request_ids: pendingActionIds,
+                approved: isApproved
+            });
+            console.log("executeActionApproval response", response);
+
+            // Show success toast after action is processed
+            toast.success(
+                isApproved
+                    ? "Actions have been approved successfully"
+                    : "Actions have been rejected successfully"
+            );
+
+            // Refetch data
+            fetchActionPending();
+            if (selected) {
+                fetchRuleHasActionPending(selected.target_id, selected.target_type);
+            }
+        } catch (error) {
+            console.error("Failed to execute action approval:", error);
+            toast.error("Failed to process action. Please try again.");
+        }
+    };
+
+    const handleConflictClose = () => {
+        setConflictDialogOpen(false);
+        setConflictRuleId("");
+        setConflictActionId("");
+        setConflictRules([]);
     };
 
     if (isLoading) {
@@ -657,11 +698,21 @@ export default function QueueActions() {
                                                             variant="outline"
                                                             size="sm"
                                                             onClick={() => {
+                                                                const fail_reason = rule.pending_actions[0].fail_reason || "";
+                                                                if (fail_reason) {
+                                                                    setCannotApproveFailReason(fail_reason);
+                                                                    setCannotApproveDialogOpen(true);
+                                                                    return;
+                                                                }
+
+                                                                setConflictRuleId(rule.rule_id);
+                                                                setConflictActionId(rule.pending_actions[0].action_request_id || "");
+
                                                                 const needShowConfirmation = rule.relative_actions && rule.relative_actions.length > 0;
                                                                 if (needShowConfirmation) {
-                                                                    handleOpenConfirmation(rule.pending_actions, rule.relative_actions);
+                                                                    handleOpenRelativeConfirmDialog(rule.pending_actions, rule.relative_actions);
                                                                 } else {
-                                                                    handlePendingAction(rule.pending_actions, true);
+                                                                    handlePendingAction(rule.rule_id, rule.pending_actions, true);
                                                                 }
                                                             }}
                                                         >
@@ -672,7 +723,7 @@ export default function QueueActions() {
                                                             variant="outline"
                                                             size="sm"
                                                             onClick={() => {
-                                                                handlePendingAction(rule.pending_actions, false)
+                                                                handlePendingAction(rule.rule_id, rule.pending_actions, false);
                                                             }}
                                                         >
                                                             Reject
@@ -695,12 +746,27 @@ export default function QueueActions() {
                 </DialogContent>
             </Dialog>
 
+            <CannotApproveDialog
+                open={cannotApproveDialogOpen}
+                onClose={handleCannotApproveClose}
+                failReason={cannotApproveFailReason}
+            />
+
             <ConfirmationDialog
-                open={confirmationOpen}
-                onClose={handleCloseConfirmation}
-                onConfirm={handleConfirmAction}
-                totalIncrease={totalIncrease}
-                totalDecrease={totalDecrease}
+                open={relativeDialogOpen}
+                onClose={handleRelativeClose}
+                onConfirm={handleRelativeConfirm}
+                totalIncrease={relativeTotalIncrease}
+                totalDecrease={relativeTotalDecrease}
+            />
+
+            <ConflictDialog
+                open={conflictDialogOpen}
+                onClose={handleConflictClose}
+                targetId={selected?.target_id ?? null}
+                ruleId={conflictRuleId}
+                actionId={conflictActionId}
+                conflictRules={conflictRules}
             />
 
             {/* Add pagination controls */}
