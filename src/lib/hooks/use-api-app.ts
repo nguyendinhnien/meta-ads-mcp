@@ -1,5 +1,4 @@
 import { formatApp } from "@/lib/utils";
-import { AppConfig } from "@/lib/types";
 import { useState } from "react";
 
 import { getListAppsByIdApi, createAppApi, updateAppApi, deleteAppApi } from "@/lib/api";

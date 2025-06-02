@@ -17,7 +17,6 @@ import jwt from "jsonwebtoken";
 import { toast } from "sonner";
 
 import { signInApi, signInSocialApi, getUserInfoApi, getGeneralDataApi } from "@/lib/api";
-import { umask } from "node:process";
 
 export const useApiAuthentication = () => {
   const [isLoading, setIsLoading] = useState(false);

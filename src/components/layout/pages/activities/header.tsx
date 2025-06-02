@@ -11,9 +11,7 @@ import { addDays, format } from "date-fns";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { Separator } from "@/components/ui/separator";
 import { Input } from "@/components/ui/input";
-import { PageConfig } from "@/lib/types";
 import { useState, useEffect } from "react";
-import { GameSelector } from "@/components/custom/game-selector";
 import { Button } from "@/components/ui/button";
 import { FilterXIcon, SearchIcon } from "lucide-react";
 import { DateRange } from "react-day-picker";
@@ -34,7 +32,7 @@ export const Header = ({ triggerRefresh }: { triggerRefresh: () => void }) => {
 
   const workspaceCode = params.get("workspaceCode") ?? "";
   const search = params.get("search") ?? "";
-  const gameId = params.get("gameId") ?? "";
+  // const gameId = params.get("gameId") ?? "";
   const from_date = params.get("from") ? new Date(params.get("from")!) : defaultFromDate;
   const to_date = params.get("to") ? new Date(params.get("to")!) : new Date();
 
@@ -44,7 +42,7 @@ export const Header = ({ triggerRefresh }: { triggerRefresh: () => void }) => {
     format(from_date, "yyyy-MM-dd") !== format(defaultFromDate, "yyyy-MM-dd");
 
   const [searchVal, setSearchVal] = useState<string>(search);
-  const [openCreatePage, setOpenCreatePage] = useState<boolean>(false);
+  // const [openCreatePage, setOpenCreatePage] = useState<boolean>(false);
 
   const [searchTimeout, setSearchTimeout] = useState<NodeJS.Timeout>();
   const [date, setDate] = useState<DateRange | undefined>({
