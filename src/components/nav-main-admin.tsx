@@ -145,14 +145,54 @@ export function NavMainAdmin() {
           </SidebarMenuItem>
         </Collapsible>
 
-        <SidebarMenuItem>
+        <Collapsible asChild
+          // open={openTabs.includes(TABS.SETTINGS)}
+          // onOpenChange={open => handleOpenTab(TABS.SETTINGS)}
+          className="group/collapsible">
+          <SidebarMenuItem>
+            <CollapsibleTrigger asChild>
+              <SidebarMenuButton tooltip="Settings">
+                <Settings2Icon />
+                <span>Settings</span>
+                <ChevronRightIcon className="ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" />
+              </SidebarMenuButton>
+            </CollapsibleTrigger>
+            <CollapsibleContent>
+              <SidebarMenuSub>
+                <SidebarMenuSubItem>
+                  <SidebarMenuSubButton asChild >
+                    <Link
+                      href={`/admin/settings/general`}
+                    // className="pointer-events-none opacity-20"
+                    >
+                      <span>General</span> <LoadingIndicator />
+                    </Link>
+                  </SidebarMenuSubButton>
+                </SidebarMenuSubItem>
+                <SidebarMenuSubItem>
+                  <SidebarMenuSubButton asChild>
+                    <Link
+                      href={`/admin/settings/limits`}
+                    >
+                      <span>Limits</span> <LoadingIndicator />
+                    </Link>
+                  </SidebarMenuSubButton>
+                </SidebarMenuSubItem>
+
+
+              </SidebarMenuSub>
+            </CollapsibleContent>
+          </SidebarMenuItem>
+        </Collapsible>
+
+        {/* <SidebarMenuItem>
           <SidebarMenuButton tooltip="Settings" disabled>
             <Settings2Icon />
             <Link href={`/admin/configuration`}>
               <span>Configurations</span>
             </Link>
           </SidebarMenuButton>
-        </SidebarMenuItem>
+        </SidebarMenuItem> */}
 
         {/* {items.map((item) => (
           <Collapsible

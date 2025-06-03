@@ -154,6 +154,7 @@ export const formatGame = (data: any) => {
 };
 export const formatLimit = (data: any) => {
   const obj = {
+    name: data.name,
     code: data.code_limit,
     maxValue: data.max_value,
   };
