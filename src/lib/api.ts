@@ -102,6 +102,32 @@ export async function getGeneralDataApi() {
     // throw error;
   }
 }
+export async function getLimitsApi() {
+  // version default v1
+  const url = generateBaseApiUrl() + `/v1/admin/limits`;
+  const query = qs.stringify({});
+
+  try {
+    if (!url) {
+      throw new Error("Invalid URL");
+    }
+    const response = await axiosInstance.get(`${url}?${query}`, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    if (axios.isAxiosError(error) && error.response) {
+      return error.response.data;
+    }
+    throw error;
+    // throw error;
+  }
+}
 
 export async function getListCampaignsApi({
   workspaceCode,
@@ -1674,6 +1700,48 @@ export async function doActionQueueGroupApi({
     return data;
   } catch (error) {
     console.error("updateAssetApi Error:", error);
+    throw error;
+  }
+}
+
+export async function enableSystemApi({ payload }: { payload: any }) {
+  const url = generateBaseApiUrl() + `/v1/admin/enable-system`;
+  const fields = {
+    ...payload,
+  };
+
+  try {
+    const response = await axiosInstance.put(url, fields, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("updateUserApi Error:", error);
+    throw error;
+  }
+}
+
+export async function updateLimitsApi({ payload }: { payload: any }) {
+  const url = generateBaseApiUrl() + `/v1/admin/update-limits`;
+  const fields = {
+    ...payload,
+  };
+
+  try {
+    const response = await axiosInstance.put(url, fields, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("updateUserApi Error:", error);
     throw error;
   }
 }
