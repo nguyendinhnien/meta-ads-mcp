@@ -205,7 +205,10 @@ export const ChartFilter = () => {
                     setAnnotations([]);
                 }
 
-                // Get all unique dates from all campaigns
+                const getId = (campaign: any) => campaign.campaign_id || campaign.target_id;
+                const getName = (campaign: any) => campaign.campaign_name || campaign.target_name;
+
+                // Gather all unique dates from all series
                 const allDates = new Set<string>();
                 response.series.forEach((campaign: any) => {
                     if (campaign.data && Array.isArray(campaign.data)) {
@@ -217,109 +220,51 @@ export const ChartFilter = () => {
                     }
                 });
 
-                console.log("All unique dates found:", response);
-
-                // Convert to array and sort dates
+                // Convert to sorted array
                 const sortedDates = Array.from(allDates).sort();
 
-                // Process the response to create chart data with proper object references
+                // Build newChartData in the requested format
                 let newChartData = sortedDates.map((date) => {
-                    // Create a new object for each data point
                     const result: Record<string, any> = {
                         date: date,
-                        formattedDate: format(new Date(date), "MMM dd"), // Format date for X axis
+                        formattedDate: format(new Date(date), "MMM dd"),
                     };
 
-                    // Loop through all campaigns to get data
                     response.series.forEach((campaign: any) => {
-                        if (campaign && campaign.campaign_id) {
-                            // Find data point for this date
-                            const dataPoint = campaign.data?.find((d: any) => d.date === date);
-                            // Store the campaign data by ID with default value of 0
-                            result[campaign.campaign_id] = dataPoint && typeof dataPoint[selectedMetric] === 'number'
-                                ? dataPoint[selectedMetric]
-                                : 0;
+                        const id = getId(campaign);
+                        if (!id) return;
 
-                            // Add annotations marker for this campaign and date
-                            if (response.annotations && Array.isArray(response.annotations)) {
-                                const dateAnnotations = response.annotations.filter((anno: Annotation) => {
-                                    // Extract date part from annotation date (ignoring time)
-                                    const annoDate = anno.date.split(' ')[0];
-                                    return anno.campaign_id === campaign.campaign_id && annoDate === date;
-                                });
+                        // Find the data point for this date
+                        const dataPoint = campaign.data?.find((d: any) => d.date === date);
 
-                                if (dateAnnotations && dateAnnotations.length > 0) {
-                                    // Add annotation flag and data to this data point
-                                    result[`${campaign.campaign_id}_hasAnnotation`] = true;
-                                    result[`${campaign.campaign_id}_annotations`] = dateAnnotations;
-                                }
+                        // Use selectedMetric or fallback to first metric found
+                        let value = 0;
+                        if (dataPoint) {
+                            if (typeof dataPoint[selectedMetric] === "number") {
+                                value = dataPoint[selectedMetric];
+                            } else {
+                                // fallback: use first numeric value in dataPoint (for robustness)
+                                const firstMetric = Object.values(dataPoint).find(v => typeof v === "number");
+                                value = typeof firstMetric === "number" ? firstMetric : 0;
+                            }
+                        }
+                        result[id] = value;
+
+                        // Optionally, add annotation markers if needed (as in your original logic)
+                        if (response.annotations && Array.isArray(response.annotations)) {
+                            const dateAnnotations = response.annotations.filter((anno: Annotation) => {
+                                const annoDate = anno.date.split(' ')[0];
+                                return (anno.campaign_id === id) && annoDate === date;
+                            });
+                            if (dateAnnotations && dateAnnotations.length > 0) {
+                                result[`${id}_hasAnnotation`] = true;
+                                result[`${id}_annotations`] = dateAnnotations;
                             }
                         }
                     });
 
                     return result;
                 });
-
-                // FAKE DATA: ...inside fetchChartData, replace the FAKE DATA section with this robust version:
-                if (newChartData.length === 0) {
-                    const fakeLength = Math.floor(Math.random() * 6) + 5; // 5 to 10
-                    const today = new Date();
-
-                    // Use selectedCampaigns for fake campaign IDs, fallback to at least one fake if none selected
-                    const fakeCampaignIds = selectedCampaigns.length > 0
-                        ? selectedCampaigns
-                        : ["demo-campaign-1"];
-
-                    // Prepare metric key for the selected metric
-                    const metricKey = selectedMetric;
-
-                    newChartData = Array.from({ length: fakeLength }).map((_, i) => {
-                        const fakeDate = new Date(today);
-                        fakeDate.setDate(today.getDate() - (fakeLength - 1 - i));
-                        const formattedDate = format(fakeDate, "yyyy-MM-dd");
-                        const obj: Record<string, any> = {
-                            date: formattedDate,
-                            formattedDate: format(fakeDate, "MMM dd"),
-                        };
-                        fakeCampaignIds.forEach((cid, idx) => {
-                            // Generate a random value for the selected metric
-                            let value = 0;
-                            switch (metricKey) {
-                                case "impressions":
-                                case "clicks":
-                                case "installs":
-                                    value = Math.floor(Math.random() * 1000 + 100 * idx);
-                                    break;
-                                case "spend":
-                                case "cpm":
-                                case "cpc":
-                                case "cpi":
-                                case "cti":
-                                    value = Number((Math.random() * 10 + 1 + idx).toFixed(2));
-                                    break;
-                                case "ctr":
-                                    value = Number((Math.random() * 10 + 1).toFixed(2));
-                                    break;
-                                default:
-                                    value = Math.floor(Math.random() * 100 + 10 * idx);
-                            }
-                            obj[cid] = value;
-                        });
-                        return obj;
-                    });
-
-                    // Optionally, also fake seriesData so annotation and legend work
-                    setSeriesData(
-                        fakeCampaignIds.map((cid, idx) => ({
-                            campaign_id: cid,
-                            campaign_name: `Fake Campaign ${idx + 1}`,
-                            data: newChartData.map(d => ({
-                                date: d.date,
-                                [metricKey]: d[cid],
-                            })),
-                        }))
-                    );
-                }
 
                 console.log("Processed chart data:", newChartData);
                 // Force a new array reference to trigger re-render
@@ -657,7 +602,7 @@ export const ChartFilter = () => {
                                     ) : (
                                         <EyeOffIcon className="w-4 h-4 mr-1" />
                                     )}
-                                    <span className="truncate max-w-[120px]">{campaign.campaign_name || campaign.campaign_id}</span>
+                                    <span className="truncate max-w-[120px]">{campaign.campaign_name}</span>
                                 </button>
                             ))}
                         </div>
