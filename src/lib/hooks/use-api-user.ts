@@ -151,7 +151,10 @@ export const useApiUser = () => {
           lastName: user.last_name,
           fullName: user.full_name,
           avatar: user.avatar,
-          manageAdAccounts: user.manage_ad_accounts,
+          manage_ad_accounts: user.manage_ad_accounts,
+          manage_games: user.manage_games,
+          manage_apps: user.manage_apps,
+          manage_pages: user.manage_pages,
           workspaces: user.workspaces,
           permission: user.permission,
         };

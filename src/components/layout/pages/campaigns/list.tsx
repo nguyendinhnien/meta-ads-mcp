@@ -578,7 +578,7 @@ export const ListCampaigns = () => {
               )}
               {!isLoadingCampaign && campaigns.length == 0 && (
                 <div className="flex w-full justify-center items-center py-10">
-                  <span className="w-full">No data found</span>
+                  <span className="w-full p-5">No data found</span>
                 </div>
               )}
               {campaigns.map((campaign, index) => (
