@@ -3,7 +3,9 @@ import { useState } from "react";
 
 import {
   getListGGCampaignsApi,
-} from "@/lib/api";
+  createGGCampaignApi,
+  updateGGCampaignApi,
+} from "@/lib/api-gg";
 import {
   formatGGCampaign,
 } from "@/lib/utils";
@@ -80,9 +82,118 @@ export const useApiGGCampaign = () => {
     }
   };
 
+  const updateGGCampaign = async ({
+    resourceName,
+    fullCampaignName,
+    packageName,
+    dailyBudget,
+    targetCPA,
+    status,
+    locations,
+    languages,
+  }: {
+    resourceName: string;
+    fullCampaignName: string;
+    packageName: string;
+    dailyBudget: number;
+    targetCPA: number;
+    status: string;
+    locations: { [key: string]: string[] };
+    languages: { [key: string]: string[] };
+  }) => {
+    setIsLoading(true);
+    try {
+      const response = await updateGGCampaignApi({
+        resourceName,
+        fullCampaignName,
+        packageName,
+        dailyBudget,
+        targetCPA,
+        status,
+        locations,
+        languages,
+      });
+      if (response.result != "success") {
+        console.log(response);
+        throw new Error(response.errorMessage);
+      }
+      return {
+        currentPage: 1, // response.data.current_page,
+        totalPages: 1, //response.data.total_pages,
+        pageLimit: 1, //response.data.page_limit,
+        totalRecords: response.data.length, // response.data.total_records,
+        campaigns: response.data.map(formatGGCampaign),
+        ids: response.data.map((c: any) => {
+          return c.resourceName;
+        }),
+      };
+    } catch (error) {
+      setIsError(true);
+      console.error("Error fetch:", error);
+      return {};
+      // toast.error("Failed to fetch");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const createGGCampaign = async ({
+    fullCampaignName,
+    packageName,
+    dailyBudget,
+    targetCPA,
+    // status,
+    locations,
+    languages,
+  }: {
+    fullCampaignName: string;
+    packageName: string;
+    dailyBudget: number;
+    targetCPA: number;
+    // status: string;
+    locations: { [key: string]: string[] };
+    languages: { [key: string]: string[] };
+  }) => {
+    setIsLoading(true);
+    try {
+      const response = await createGGCampaignApi({
+        fullCampaignName,
+        packageName,
+        dailyBudget,
+        targetCPA,
+        // status,
+        locations,
+        languages,
+      });
+      if (response.result != "success") {
+        console.log(response);
+        throw new Error(response.errorMessage);
+      }
+      return {
+        currentPage: 1, // response.data.current_page,
+        totalPages: 1, //response.data.total_pages,
+        pageLimit: 1, //response.data.page_limit,
+        totalRecords: response.data.length, // response.data.total_records,
+        campaigns: response.data.map(formatGGCampaign),
+        ids: response.data.map((c: any) => {
+          return c.resourceName;
+        }),
+      };
+    } catch (error) {
+      setIsError(true);
+      console.error("Error fetch:", error);
+      return {};
+      // toast.error("Failed to fetch");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   return {
     isLoading,
     isError,
     getListGGCampaigns,
+    createGGCampaign,
+    updateGGCampaign,
   };
 };

@@ -195,9 +195,10 @@ export const formatGGCampaign = (data: any) => {
     return null;
   }
   const obj = {
-    campaignCode: data.campaign_code,
-    campaignPlatformId: data.campaign_platform_id,
+    id: data.id,
+    campaignCode: data.resourceName,
     campaignName: data.name,
+    campaignPlatformId: data.appCampaignSetting.appStore,
     campaignNameObj: formatNameCampaign(data.name.split("|")),
     delivery: data.delivery,
     budget: parseFloat(data.budget),
@@ -210,11 +211,26 @@ export const formatGGCampaign = (data: any) => {
     dataJson: data.data_json,
     insights: data.insights ?? [],
     adAccountId: data.ad_account_id,
-    adAccount: "", //formatAdAccount(data.ad_account),
+    adAccount: null, // formatAdAccount(data.ad_account),
     // Campaign Budget
     bidStrategy: data.bid_strategy,
     dailyBudget: data.campaignBudget.amountMicros / 1000000,
     totalAdsets: data.total_adsets,
+    targetCPA: data.targetCpa.targetCpaMicros / 1000000,
+    appId: data.appCampaignSetting.appId,
+
+    locations: {
+      positives: data.campaignCriteria.filter((criterion: any) => criterion.type == "LOCATION" && !criterion.negatives)
+        .map((criterion: any) => criterion.criterionId),
+      negatives: data.campaignCriteria.filter((criterion: any) => criterion.type == "LOCATION" && criterion.negatives)
+        .map((criterion: any) => criterion.criterionId),
+    },
+    languages: {
+      positives: data.campaignCriteria.filter((criterion: any) => criterion.type == "LANGUAGE" && !criterion.negatives)
+        .map((criterion: any) => criterion.criterionId),
+      negatives: data.campaignCriteria.filter((criterion: any) => criterion.type == "LANGUAGE" && criterion.negatives)
+        .map((criterion: any) => criterion.criterionId),
+    },
   };
 
   return obj as GGCampaignConfig;
@@ -441,6 +457,28 @@ function replaceParam(key: string, sourceURL: string, strReplace: string): strin
   }
   return rtn;
 }
+
+export function formatCurrencyUSD(
+  amount: number,
+  showDecimal: boolean = true,
+  locale: string = "en-US",
+  currency: string = "USD",
+): string {
+  if (isNaN(amount)) return "";
+
+  // If amount is an integer or has only .00, show no decimals
+  const isWhole = Number.isInteger(amount) || (amount * 100) % 100 === 0;
+  const minFrac = showDecimal && !isWhole ? 2 : 0;
+  const maxFrac = showDecimal && !isWhole ? 2 : 0;
+
+  return new Intl.NumberFormat(locale, {
+    style: "currency",
+    currency,
+    minimumFractionDigits: minFrac,
+    maximumFractionDigits: maxFrac,
+  }).format(amount);
+}
+
 export function formatCurrency(
   amount: number,
   showDecimal: boolean = true,

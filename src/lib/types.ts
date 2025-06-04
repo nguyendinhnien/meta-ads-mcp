@@ -269,4 +269,9 @@ export type GGCampaignConfig = {
   adAccount: AdAccountConfig;
   insights: any;
   totalAdsets: number;
+
+  targetCPA: number;
+  appId: string;
+  locations: { [key: string]: string[] };
+  languages: { [key: string]: string[] };
 };

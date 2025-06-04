@@ -7,7 +7,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { collectLog, formatNumberWithThousandSeparator, formatCurrency, formatDateTime } from "@/lib/utils";
+import { collectLog, formatNumberWithThousandSeparator, formatCurrencyUSD, formatDateTime } from "@/lib/utils";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { useKeys } from "@/providers/keys-provider";
 import { useSearchParams } from "next/navigation";
@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { useState, useEffect, useRef } from "react";
 import { Status, Budget } from "./components";
 import { SkeletonOverviewLoading } from "./SkeletonOverviewLoading";
+import { PopupCreateCampaign } from './popup-create';
 import getUnicodeFlagIcon from "country-flag-icons/unicode";
 
 import {
@@ -90,6 +91,8 @@ export const ListCampaigns = () => {
   const [totalPages, setTotalPages] = useState<number>(0);
   const [totalRecords, setTotalRecords] = useState<number>(0);
 
+  const [currentEditCampaign, setCurrentEditCampaign] = useState<GGCampaignConfig | undefined>(undefined);
+  const [openPopupUpdateCampaign, setOpenPopupUpdateCampaign] = useState<boolean>(false);
 
   const [selectedCampaignIds, setSelectedCampaignIds] = useState<string[]>([]);
   // const [totalChecked, setTotalChecked] = useState<number>(0);
@@ -124,10 +127,36 @@ export const ListCampaigns = () => {
       `/gg/campaign-manage/?campaignCode=${campaignCode}&workspaceCode=${workspaceCode}&action=copy`,
     );
   };
-  const handleEdit = (campaignCode: string) => {
-    router.push(
-      `/gg/campaign-manage/?campaignCode=${campaignCode}&workspaceCode=${workspaceCode}&action=edit`,
-    );
+  const handleEdit = (campaign: GGCampaignConfig) => {
+    setCurrentEditCampaign(campaign);
+  };
+
+  const fetchCampaigns = async () => {
+    const responseData = await getListGGCampaignsRef.current({
+      workspaceCode,
+      adAccountId,
+      gameId,
+      page,
+      limit,
+      search,
+      country,
+      from,
+      to,
+    });
+    const campaigns = responseData?.campaigns ?? [];
+    const ids = responseData?.ids ?? [];
+    const totalPages = responseData?.totalPages ?? 0;
+    const totalRecords = responseData?.totalRecords ?? 0;
+
+    console.log(responseData);
+    // sort with active
+    /* campaigns.sort((a: GGCampaignConfig, b: GGCampaignConfig) =>
+      a.isActive === b.isActive ? 0 : a.isActive ? -1 : 1
+    ); */
+    setCampaigns(campaigns); //(campaigns.filter((campaign: GGCampaignConfig) => campaign.isActive));
+    setCampaignIds(ids);
+    setTotalPages(totalPages);
+    setTotalRecords(totalRecords);
   };
 
   // Store getListCampaigns in a ref to prevent it from causing infinite loops
@@ -142,34 +171,6 @@ export const ListCampaigns = () => {
 
   useEffect(() => {
     // if (!userInfo || !adAccountId || !workspaceCode) return;
-
-    const fetchCampaigns = async () => {
-      const responseData = await getListGGCampaignsRef.current({
-        workspaceCode,
-        adAccountId,
-        gameId,
-        page,
-        limit,
-        search,
-        country,
-        from,
-        to,
-      });
-      const campaigns = responseData?.campaigns ?? [];
-      const ids = responseData?.ids ?? [];
-      const totalPages = responseData?.totalPages ?? 0;
-      const totalRecords = responseData?.totalRecords ?? 0;
-
-      console.log(responseData);
-      // sort with active
-      /* campaigns.sort((a: GGCampaignConfig, b: GGCampaignConfig) =>
-        a.isActive === b.isActive ? 0 : a.isActive ? -1 : 1
-      ); */
-      setCampaigns(campaigns); //(campaigns.filter((campaign: GGCampaignConfig) => campaign.isActive));
-      setCampaignIds(ids);
-      setTotalPages(totalPages);
-      setTotalRecords(totalRecords);
-    };
     fetchCampaigns();
     console.log("FETCHED");
 
@@ -221,28 +222,17 @@ export const ListCampaigns = () => {
     window.history.pushState({}, "", url.toString());
   };
 
-  /* const handleUpdateBulkEdit = (action: string, data: any) => {
-
-    console.log("action", action);
-
-    console.log("selectedCampaignIds", selectedCampaignIds);
-
-    if (action == 'status') {
-      console.log("data", data);
-      // Update Queue turn on/off campaign
-
-      // Close confirm
-      setShowConfirmTurn("");
-    }
-  }; */
-  const handleCreateCampaign = () => {
-    router.push(
-      `/gg/campaign-manage/?workspaceCode=${workspaceCode}&action=create&adAccountId=${adAccountId}`,
-    );
-  };
-
   return (
     <>
+      {currentEditCampaign != undefined && (
+        <PopupCreateCampaign
+          open={currentEditCampaign != undefined}
+          action={"update"}
+          setOpen={(isOpen) => setCurrentEditCampaign(undefined)}
+          refreshCampaignList={fetchCampaigns}
+          currentCampaign={currentEditCampaign}
+        />
+      )}
       <ActionBar
         defaultColumns={defaultColumns}
         totalRecords={totalRecords}
@@ -252,6 +242,7 @@ export const ListCampaigns = () => {
         // showConfirmTurn={showConfirmTurn}
         // setShowConfirmTurn={setShowConfirmTurn}
         selectedCampaignIds={selectedCampaignIds}
+        refreshCampaignList={fetchCampaigns}
       />
       <div className="bg-muted/30 mx-4 mb-4 flex min-h-[100vh] flex-1 flex-row gap-4 rounded-xl md:min-h-min">
         <div className="light:bg-white relative w-full rounded-xl p-3 shadow-md">
@@ -325,7 +316,7 @@ export const ListCampaigns = () => {
                           }
                         /></div>
                     </TableCell>
-                    <TableCell className="text-primaryX text-base cursor-pointer" onClick={() => handleEdit(campaign.campaignCode)}>
+                    <TableCell className="text-primaryX text-base cursor-pointer" onClick={() => handleEdit(campaign)}>
                       {/* {getUnicodeFlagIcon(campaign.campaignNameObj.country.toUpperCase())} */}
                       {campaign.campaignName}
                     </TableCell>
@@ -339,7 +330,7 @@ export const ListCampaigns = () => {
                         </DropdownMenuTrigger>
                         <DropdownMenuContent className="w-56">
                           <DropdownMenuGroup>
-                            <DropdownMenuItem onClick={() => handleEdit(campaign.campaignCode)}>
+                            <DropdownMenuItem onClick={() => handleEdit(campaign)}>
                               <EditIcon />
                               <span>Edit</span>
                             </DropdownMenuItem>
@@ -354,7 +345,7 @@ export const ListCampaigns = () => {
                       {false && <div className="flex space-x-2">
                         {campaign.campaignPlatformId && (
                           <Button
-                            onClick={() => handleEdit(campaign.campaignCode)}
+                            onClick={() => handleEdit(campaign)}
                             variant="outline"
                             size="sm"
                           >
@@ -374,10 +365,10 @@ export const ListCampaigns = () => {
                     </TableCell>
                     <TableCell>{formatDateTime(campaign.updatedTime)}</TableCell>
                     {selectedColumns.includes("status") && <TableCell><Status status={campaign.status}></Status></TableCell>}
-                    {selectedColumns.includes("dailyBudget") && <TableCell>{campaign.dailyBudget > 0 ? "Campaign" : "Adset"} {campaign.dailyBudget > 0 && <Budget budget={formatCurrency(campaign.dailyBudget)} />}</TableCell>}
+                    {selectedColumns.includes("dailyBudget") && <TableCell>{campaign.dailyBudget > 0 ? "Campaign" : "Adset"} {campaign.dailyBudget > 0 && <Budget budget={formatCurrencyUSD(campaign.dailyBudget)} />}</TableCell>}
                     {selectedColumns.includes("install") && <TableCell>{campaign.insights?.installs ?? 0}</TableCell>}
                     <TableCell>{campaign.insights?.cpc ?? 0}</TableCell>
-                    <TableCell>{campaign.insights?.spend > 0 && formatCurrency(campaign.insights?.spend ?? "-")}</TableCell>
+                    <TableCell>{campaign.insights?.spend > 0 && formatCurrencyUSD(campaign.insights?.spend ?? "-")}</TableCell>
                     <TableCell>{formatNumberWithThousandSeparator(campaign.insights?.reach ?? "-")}</TableCell>
                     <TableCell>{formatNumberWithThousandSeparator(campaign.insights?.impressions ?? "-")}</TableCell>
                     <TableCell>{formatNumberWithThousandSeparator(campaign.insights?.clicks ?? "-")}</TableCell>

@@ -48,7 +48,8 @@ export const ActionBar = ({
   // setOpenBulkSection,
   // showConfirmTurn,
   // setShowConfirmTurn,
-  selectedCampaignIds
+  selectedCampaignIds,
+  refreshCampaignList,
 }: {
   totalRecords: number;
   defaultColumns: string[];
@@ -58,6 +59,7 @@ export const ActionBar = ({
   // showConfirmTurn: string;
   // setShowConfirmTurn: (action: string) => void;
   selectedCampaignIds: string[];
+  refreshCampaignList: () => void;
 }) => {
   const { keys } = useKeys();
 
@@ -154,6 +156,7 @@ export const ActionBar = ({
                 open={openPopupCreateCampaign}
                 action={"create"}
                 setOpen={(isOpen) => setOpenPopupCreateCampaign(isOpen)}
+                refreshCampaignList={refreshCampaignList}
               />
             )}
             <DropdownMenu>
