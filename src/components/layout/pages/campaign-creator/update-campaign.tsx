@@ -50,6 +50,9 @@ interface ButtonUpdateCampaignModalProps {
   pages: PageConfig[];
   countries: CountryConfig[];
   games: GameConfig[];
+  userManageGames: string[];
+  userManageApps: string[];
+  userManagePages: string[];
   dataConfig: any;
   handleUpdateConfig: (dataConfig: any) => void;
   limitBudgetCampaignInput: number;
@@ -63,6 +66,9 @@ export const ButtonUpdateCampaignModal = forwardRef<ButtonUpdateCampaignModalRef
   pages,
   countries,
   games,
+  userManageGames,
+  userManageApps,
+  userManagePages,
   dataConfig,
   handleUpdateConfig,
   limitBudgetCampaignInput,
@@ -607,6 +613,7 @@ export const ButtonUpdateCampaignModal = forwardRef<ButtonUpdateCampaignModalRef
                           key={game.appNameID}
                           value={`${game.appNameID}-${game.appName}`}
                           onSelect={handleGamesSelect}
+
                         >
                           <div
                             className={cn(
@@ -687,6 +694,7 @@ export const ButtonUpdateCampaignModal = forwardRef<ButtonUpdateCampaignModalRef
                           key={game.appNameID}
                           value={`${game.appNameID}-${game.appName}`}
                           onSelect={handleGameSelect}
+                          disabled={!userManageGames.includes(game.appNameID)}
                         >
                           {game.appNameID} - {game.appName}
                           <CheckIcon
@@ -747,6 +755,7 @@ export const ButtonUpdateCampaignModal = forwardRef<ButtonUpdateCampaignModalRef
                           key={app.applicationId}
                           value={app.name}
                           onSelect={handleAppSelect}
+                          disabled={!userManageApps.includes(app.applicationId)}
                         >
 
 
@@ -812,6 +821,7 @@ export const ButtonUpdateCampaignModal = forwardRef<ButtonUpdateCampaignModalRef
                           key={page.pageId}
                           value={page.name}
                           onSelect={handlePageSelect}
+                          disabled={!userManagePages.includes(page.pageId)}
                         >
                           {page.name}
                           <CheckIcon

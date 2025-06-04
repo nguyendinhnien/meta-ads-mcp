@@ -55,7 +55,10 @@ export const useApiAuthentication = () => {
             email: user.email,
             fullName: user.full_name,
             avatar: user.avatar,
-            manageAdAccounts: user.manage_ad_accounts,
+            manage_ad_accounts: user.manage_ad_accounts,
+            manage_games: user.manage_games,
+            manage_apps: user.manage_apps,
+            manage_pages: user.manage_pages,
             workspaces: user.workspaces,
             permission: user.permission,
           };
@@ -96,7 +99,10 @@ export const useApiAuthentication = () => {
             fullName: user.full_name,
             avatar: user.avatar,
             permission: user.permission,
-            manageAdAccounts: user.manage_ad_accounts,
+            manage_ad_accounts: user.manage_ad_accounts,
+            manage_games: user.manage_games,
+            manage_apps: user.manage_apps,
+            manage_pages: user.manage_pages,
             workspaces: user.workspaces,
           };
 
@@ -202,7 +208,10 @@ export const useApiAuthentication = () => {
             email: user.email,
             fullName: user.full_name,
             avatar: user.avatar,
-            manageAdAccounts: user.manage_ad_accounts,
+            manage_ad_accounts: user.manage_ad_accounts,
+            manage_games: user.manage_games,
+            manage_apps: user.manage_apps,
+            manage_pages: user.manage_pages,
           };
           setKeys((prevKeys) => ({ ...prevKeys, userInfo: formatUser(u) || undefined }));
         }
