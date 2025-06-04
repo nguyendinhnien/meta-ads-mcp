@@ -48,6 +48,9 @@ export const useApiUser = () => {
       ...(payload.lastName ? { last_name: payload.lastName } : {}),
       ...(payload.email ? { email: payload.email } : {}),
       ...(payload.password != "" ? { password: payload.password } : {}),
+      ...(payload.manageGames != "" ? { manage_games: payload.manageGames } : { manage_games: [] }),
+      ...(payload.managePages != "" ? { manage_pages: payload.managePages } : { manage_pages: [] }),
+      ...(payload.manageApps != "" ? { manage_apps: payload.manageApps } : { manage_apps: [] }),
       permission: { admin: payload.role == "admin" ? 1 : 0 },
     };
     try {
