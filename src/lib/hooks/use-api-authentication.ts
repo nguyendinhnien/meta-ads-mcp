@@ -16,7 +16,15 @@ import { useState } from "react";
 import jwt from "jsonwebtoken";
 import { toast } from "sonner";
 
-import { signInApi, signInSocialApi, getUserInfoApi, getGeneralDataApi } from "@/lib/api";
+import {
+  enableSystemApi,
+  updateLimitsApi,
+  signInApi,
+  signInSocialApi,
+  getUserInfoApi,
+  getGeneralDataApi,
+  getLimitsApi,
+} from "@/lib/api";
 
 export const useApiAuthentication = () => {
   const [isLoading, setIsLoading] = useState(false);
@@ -47,7 +55,10 @@ export const useApiAuthentication = () => {
             email: user.email,
             fullName: user.full_name,
             avatar: user.avatar,
-            manageAdAccounts: user.manage_ad_accounts,
+            manage_ad_accounts: user.manage_ad_accounts,
+            manage_games: user.manage_games,
+            manage_apps: user.manage_apps,
+            manage_pages: user.manage_pages,
             workspaces: user.workspaces,
             permission: user.permission,
           };
@@ -88,7 +99,10 @@ export const useApiAuthentication = () => {
             fullName: user.full_name,
             avatar: user.avatar,
             permission: user.permission,
-            manageAdAccounts: user.manage_ad_accounts,
+            manage_ad_accounts: user.manage_ad_accounts,
+            manage_games: user.manage_games,
+            manage_apps: user.manage_apps,
+            manage_pages: user.manage_pages,
             workspaces: user.workspaces,
           };
 
@@ -148,13 +162,17 @@ export const useApiAuthentication = () => {
         if (pages) {
           setKeys((prevKeys) => ({ ...prevKeys, pages: pages.map(formatPage) || undefined }));
         }
+        const limits = res.limits;
+        if (limits) {
+          setKeys((prevKeys) => ({ ...prevKeys, limits: limits.map(formatLimit) || undefined }));
+        }
       } else {
         if (res.error) {
           toast.error(res.error.description);
           return { result: "fail", errorMessage: "" };
         }
       }
-      return { result: "success", errorMessage: "" };
+      return { result: "success", errorMessage: "", enableSystem: res.enable_system || 0 };
     } catch (error: unknown) {
       if (error instanceof Error) {
         console.error("Error fetching data:", error.message);
@@ -190,7 +208,10 @@ export const useApiAuthentication = () => {
             email: user.email,
             fullName: user.full_name,
             avatar: user.avatar,
-            manageAdAccounts: user.manage_ad_accounts,
+            manage_ad_accounts: user.manage_ad_accounts,
+            manage_games: user.manage_games,
+            manage_apps: user.manage_apps,
+            manage_pages: user.manage_pages,
           };
           setKeys((prevKeys) => ({ ...prevKeys, userInfo: formatUser(u) || undefined }));
         }
@@ -218,5 +239,85 @@ export const useApiAuthentication = () => {
     setKeys(keys);
   };
 
-  return { isLoading, isError, signIn, signInWithSocial, getUserInfo, signOut, getGeneralData };
+  const doEnableSystem = async (payload: any) => {
+    setIsLoading(true);
+    const formatted = {
+      enable: payload.enable,
+    };
+    try {
+      const res = await enableSystemApi({ payload: formatted });
+      if (res.result != "success") {
+        if (res.error) {
+          return {
+            result: "fail",
+            errorCode: res.error.code,
+            error: res.error.description,
+          };
+        }
+        throw new Error(res.errorMessage);
+      }
+
+      return {
+        result: res.result,
+      };
+    } catch (error) {
+      setIsError(true);
+      console.error("Error fetch:", error);
+      // toast.error("Failed to create user");
+      return {
+        result: "error",
+        message: error,
+      };
+    } finally {
+      setIsLoading(false);
+    }
+  };
+  const doUpdateLimits = async (payload: any) => {
+    setIsLoading(true);
+    const formatted = {
+      limits: payload.limits.map((it: any) => ({
+        code: it.code,
+        max_value: it.maxValue,
+      })),
+    };
+    try {
+      const res = await updateLimitsApi({ payload: formatted });
+      if (res.result != "success") {
+        if (res.error) {
+          return {
+            result: "fail",
+            errorCode: res.error.code,
+            error: res.error.description,
+          };
+        }
+        throw new Error(res.errorMessage);
+      }
+
+      return {
+        result: res.result,
+      };
+    } catch (error) {
+      setIsError(true);
+      console.error("Error fetch:", error);
+      // toast.error("Failed to create user");
+      return {
+        result: "error",
+        message: error,
+      };
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  return {
+    isLoading,
+    isError,
+    signIn,
+    signInWithSocial,
+    getUserInfo,
+    signOut,
+    getGeneralData,
+    doEnableSystem,
+    doUpdateLimits,
+  };
 };

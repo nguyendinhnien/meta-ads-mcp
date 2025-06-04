@@ -32,7 +32,8 @@ export type UserConfig = {
 
 export type LimitConfig = {
   code: string;
-  maxValue: string;
+  name: string;
+  maxValue: number;
 };
 export type TaskConfig = {
   title: string;

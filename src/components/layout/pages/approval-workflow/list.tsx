@@ -306,7 +306,7 @@ export const ListQueue = () => {
                     <Button disabled={isSaving} variant={"destructive"} onClick={(e) => handleAction(e, g, 'reject')}><ThumbsDownIcon /></Button>
                   </>}
                   {role == "approverL2" && g.statusApprovalWorkflow == 'approved-l1' && <>
-                    <Button disabled={isSaving} variant={"outline"} onClick={(e) => handleAction(e, g, 'approve-l2')}>Approve L2</Button>
+                    <Button disabled={isSaving} variant={"default"} onClick={(e) => handleAction(e, g, 'approve-l2')}>Approve L2</Button>
                     <Button disabled={isSaving} variant={"destructive"} onClick={(e) => handleAction(e, g, 'reject')}><ThumbsDownIcon /></Button>
                   </>}
                   {/* {role == "approverL1" && g.statusApprovalWorkflow == 'approved-l1' && <>

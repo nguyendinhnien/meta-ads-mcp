@@ -48,6 +48,9 @@ export const useApiUser = () => {
       ...(payload.lastName ? { last_name: payload.lastName } : {}),
       ...(payload.email ? { email: payload.email } : {}),
       ...(payload.password != "" ? { password: payload.password } : {}),
+      ...(payload.manageGames != "" ? { manage_games: payload.manageGames } : { manage_games: [] }),
+      ...(payload.managePages != "" ? { manage_pages: payload.managePages } : { manage_pages: [] }),
+      ...(payload.manageApps != "" ? { manage_apps: payload.manageApps } : { manage_apps: [] }),
       permission: { admin: payload.role == "admin" ? 1 : 0 },
     };
     try {
@@ -151,7 +154,10 @@ export const useApiUser = () => {
           lastName: user.last_name,
           fullName: user.full_name,
           avatar: user.avatar,
-          manageAdAccounts: user.manage_ad_accounts,
+          manage_ad_accounts: user.manage_ad_accounts,
+          manage_games: user.manage_games,
+          manage_apps: user.manage_apps,
+          manage_pages: user.manage_pages,
           workspaces: user.workspaces,
           permission: user.permission,
         };
