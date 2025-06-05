@@ -74,6 +74,7 @@ export const ActionBar = ({
   const handleUpdateBulkEdit = async (type: string, action: string, payloadData: any) => {
 
     const payload = { ...payloadData, ids: selectedCampaignIds };
+    console.log("handleUpdateBulkEdit", type, action, payload);
     // Update Queue turn on/off campaign
     const res = await doCreateQueueBulkFacebook({
       workspaceCode,

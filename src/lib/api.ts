@@ -1380,17 +1380,23 @@ export async function getListActivitiesByIdApi({
   page,
   appId,
   search,
+  member,
   from,
   to,
   limit,
+  gameId,
+  type,
 }: {
   workspaceCode: string;
   page?: number;
   search?: string;
+  member?: string;
   appId?: string;
   from?: string;
   to?: string;
   limit?: number;
+  gameId?: string;
+  type?: string;
 }) {
   const url = generateBaseApiUrl() + `/v1/activities/${workspaceCode}`;
 
@@ -1398,11 +1404,14 @@ export async function getListActivitiesByIdApi({
     workspace_code: workspaceCode,
     page,
     search,
+    member,
     appId,
     from,
     to,
     limit,
-    order_by: "name",
+    game_id: gameId,
+    type,
+    order_by: "created_at",
     order_type: "asc",
   };
 

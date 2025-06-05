@@ -50,6 +50,7 @@ function getActiveTab(path: string) {
     path.includes("/fb/queue") ||
     path.includes("/fb/approval-workflow") ||
     path.includes("/fb/asset-library") ||
+    path.includes("/fb/activities") ||
     path.includes("/fb/campaign-creator")
   ) return TABS.FACEBOOK;
   if (path.includes("/campaign-rules")) return TABS.RULES;
