@@ -599,7 +599,7 @@ export const ListCampaigns = () => {
                     className="w-[450px] py-2 cursor-pointer truncate text-base text-primaryX"
                     onClick={() => handleEdit(campaign.campaignCode)}
                   >
-                    {getUnicodeFlagIcon(campaign.campaignNameObj.country.toUpperCase())}
+                    {campaign?.campaignNameObj?.country && getUnicodeFlagIcon(campaign.campaignNameObj.country.toUpperCase())}
                     {campaign.campaignName}
                     <div className="text-xs text-muted-foreground">
                       Start date: {formatDateTime(campaign.startTime, true)} - End date: {formatDateTime(campaign.endTime, true)}

@@ -84,6 +84,7 @@ export const BulkEdit = ({
       });
       const campaigns = responseData?.campaigns ?? [];
       setCampaigns(campaigns.filter((campaign: CampaignConfig) => campaign.isActive));
+      setUpdateNameCampaigns(campaigns.filter((campaign: CampaignConfig) => campaign.isActive));
     };
     fetchCampaigns();
 
@@ -98,6 +99,7 @@ export const BulkEdit = ({
         old_name: campaign.oldCampaignName,
       }))
     };
+
     handleUpdateBulkEdit("campaign", "change_name", payload)
   };
 
@@ -116,6 +118,7 @@ export const BulkEdit = ({
       return;
     }
 
+
     const newCampaigns = updateNameCampaigns.map((campaign) => {
       if (campaign.campaignPlatformId === id) {
         return {
@@ -126,6 +129,7 @@ export const BulkEdit = ({
       }
       return campaign;
     });
+
     setUpdateNameCampaigns(newCampaigns);
   };
 

@@ -32,7 +32,6 @@ export const ListActivities = ({
   triggerRefresh: () => void;
 }) => {
   const { keys } = useKeys();
-  // const router = useRouter();
 
   const { isLoading, isError, getListActivities, } = useApiActivity();
 
@@ -46,15 +45,16 @@ export const ListActivities = ({
   const workspaceCode = params.get("workspaceCode") ?? "";
   const page = parseInt(params.get("page") ?? "1");
   const search = params.get("search") ?? "";
+  const gameId = params.get("gameId") ?? "";
+  const type = params.get("type") ?? "";
+  const member = params.get("member") ?? "";
   const from = params.get("from") ?? "";
   const to = params.get("to") ?? "";
   const userInfo = keys.userInfo;
 
-  const [pageSelect, setPageSelect] = useState<PageConfig | undefined>();
   const [activities, setActivities] = useState<ActivityConfig[]>([]);
   const [totalPages, setTotalPages] = useState<number>(0);
 
-  // const [items, setItems] = useState([1, 2, 3]);
 
   useEffect(() => {
     if (!userInfo || !workspaceCode) return;
@@ -64,8 +64,11 @@ export const ListActivities = ({
         workspaceCode,
         page,
         search,
+        member,
         from,
         to,
+        gameId,
+        type,
       });
       const activities = responseData?.activities ?? [];
       const totalPages = responseData?.totalPages ?? 0;
@@ -84,7 +87,7 @@ export const ListActivities = ({
       userCode: userInfo.userCode,
       log_action: "LIST_APP",
     });
-  }, [rand, page, search, from, to, workspaceCode]);
+  }, [rand, page, search, gameId, type, member, from, to, workspaceCode]);
 
   const handlePage = (e: any, type: string) => {
     e.preventDefault();
@@ -100,33 +103,64 @@ export const ListActivities = ({
   };
 
   const viewActivity = (activity: ActivityConfig) => {
-    if (['group_queue_approved', 'group_queue_rejected'].includes(activity.actionCode)) {
+    if (['group_queue_approved', 'group_queue_approved_l1', 'group_queue_rejected'].includes(activity.actionCode)) {
       return (
-        <div className="text-sm">
+        <div>
           Group queue
         </div>
       );
-    } else if (['update_campaign', 'create_campaign'].includes(activity.actionCode)) {
+    } else if (['create_campaign'].includes(activity.actionCode)) {
       return (
-        <div className="text-sm">
-          Campaign
+        <div>
+          Campaign created
         </div>
       );
-    } else if (['update_adset', 'create_adset', 'delete_adset'].includes(activity.actionCode)) {
+    } else if (['update_campaign'].includes(activity.actionCode)) {
       return (
-        <div className="text-sm">
-          Ad set
+        <div>
+          Campaign updated
         </div>
       );
-    } else if (['update_ad', 'create_ad', 'delete_ad'].includes(activity.actionCode)) {
+    } else if (['create_adset'].includes(activity.actionCode)) {
       return (
-        <div className="text-sm">
-          Ad
+        <div>
+          Ad set created
+        </div>
+      );
+    } else if (['update_adset'].includes(activity.actionCode)) {
+      return (
+        <div>
+          Ad set updated
+        </div>
+      );
+    } else if (['delete_adset'].includes(activity.actionCode)) {
+      return (
+        <div>
+          Ad set deleted
+        </div>
+      );
+
+    } else if (['create_ad'].includes(activity.actionCode)) {
+      return (
+        <div>
+          Ad created
+        </div>
+      );
+    } else if (['update_ad'].includes(activity.actionCode)) {
+      return (
+        <div>
+          Ad updated
+        </div>
+      );
+    } else if (['delete_ad'].includes(activity.actionCode)) {
+      return (
+        <div>
+          Ad deleted
         </div>
       );
     } else {
       return (
-        <div className="text-sm">
+        <div>
           {activity.actionCode}
         </div>
       );
@@ -147,7 +181,7 @@ export const ListActivities = ({
       if (details.old_data?.status) {
         txt.push(
           <>
-            Changed status from:{" "}
+            From:{" "}
             <span className="font-bold">{details.old_data.status}</span>
           </>
         );
@@ -155,7 +189,7 @@ export const ListActivities = ({
       if (details.old_data?.daily_budget) {
         txt.push(
           <>
-            Changed daily budget from:{" "}
+            From:{" "}
             <span className="font-bold">
               {formatCurrency(details.old_data.daily_budget)}
             </span>
@@ -165,7 +199,7 @@ export const ListActivities = ({
       if (details?.name) {
         txt.push(
           <>
-            To:{" "}
+            — to{" "}
             <span className="font-bold">{details.name}</span>
           </>
         );
@@ -173,7 +207,7 @@ export const ListActivities = ({
       if (details?.status) {
         txt.push(
           <>
-            To:{" "}
+            — to{" "}
             <span className="font-bold">{details.status}</span>
           </>
         );
@@ -181,7 +215,7 @@ export const ListActivities = ({
       if (details?.daily_budget) {
         txt.push(
           <>
-            To:{" "}
+            — to{" "}
             <span className="font-bold">
               {formatCurrency(details.daily_budget)}
             </span>
@@ -189,44 +223,50 @@ export const ListActivities = ({
         );
       }
     } else {
-      if (details?.name) {
-        txt.push(
-          <>
-            Name:{" "}
-            <span className="font-bold">{details.name}</span>
-          </>
-        );
-      }
-      if (details?.status) {
-        txt.push(
-          <>
-            Status:{" "}
-            <span className="font-bold">{details.status}</span>
-          </>
-        );
-      }
-      if (details?.daily_budget) {
-        txt.push(
-          <>
-            Daily budget:{" "}
-            <span className="font-bold">
-              {formatCurrency(details.daily_budget)}
-            </span>
-          </>
-        );
+      if (activity.actionCode && activity.actionCode.toLowerCase().includes("create")) {
+        txt.push(`---`);
+      } else {
+        /* if (details?.name) {
+          txt.push(
+            <>
+              Name:{" "}
+              <span className="font-bold">{details.name}</span>
+            </>
+          );
+        } */
+        /* if (details?.status) {
+          txt.push(
+            <>
+              Status:{" "}
+              <span className="font-bold">{details.status}</span>
+            </>
+          );
+        } */
+        /* if (details?.daily_budget) {
+          txt.push(
+            <>
+              Daily budget:{" "}
+              <span className="font-bold">
+                {formatCurrency(details.daily_budget)}
+              </span>
+            </>
+          );
+        } */
       }
     }
 
-    if (details?.action == "approved") {
+    if (activity.actionCode.toLowerCase().includes("approved_l1")) {
+      txt.push(`Group queue approved L1`);
+    } else if (activity.actionCode.toLowerCase().includes("approved")) {
       txt.push(`Group queue approved`);
     }
 
     return (
-      <div className="text-sm">
+      <div className="text-xs">
         {txt.map((item, index) => (
-          <div key={index} className="text-sm">
+          <span key={index}>
             {item}
-          </div>
+          </span>
         ))}
       </div>
     );
@@ -236,21 +276,33 @@ export const ListActivities = ({
 
     const txt = [];
     const itemChanged = activity.itemChanged;
+    const activityDetails = activity.activityDetails;
     if (activity.actionCode && activity.actionCode.toLowerCase().includes("campaign")) {
       if (itemChanged?.campaign_id) {
         txt.push(
           <>
-            Campaign ID:{" "}
-            <span className="font-bold">{itemChanged.campaign_id}</span>
+            <div>
+              <span>{activityDetails.name ?? activity.campaignName}</span>
+            </div>
+            <div>
+              Campaign ID:{" "}
+              <span className="font-bold">{itemChanged.campaign_id}</span>
+            </div>
           </>
         );
+
       }
     } else if (activity.actionCode && activity.actionCode.toLowerCase().includes("adset")) {
       if (itemChanged?.adset_id) {
         txt.push(
           <>
-            Ad Set ID:{" "}
-            <span className="font-bold">{itemChanged.adset_id}</span>
+            <div>
+              <span>{activityDetails.name ?? activity.adsetName}</span>
+            </div>
+            <div>
+              Ad Set ID:{" "}
+              <span className="font-bold">{itemChanged.adset_id}</span>
+            </div>
           </>
         );
       }
@@ -258,16 +310,30 @@ export const ListActivities = ({
       if (itemChanged?.ad_id) {
         txt.push(
           <>
-            Ad ID:{" "}
-            <span className="font-bold">{itemChanged.ad_id}</span>
+            <div>
+              <span>{activityDetails.name ?? activity.adName}</span>
+            </div>
+            <div>
+              Ad ID:{" "}
+              <span className="font-bold">{itemChanged.ad_id}</span>
+            </div>
+          </>
+        );
+      }
+    } else if (activity.actionCode && activity.actionCode.toLowerCase().includes("group_queue")) {
+      if (itemChanged?.id_queue_group) {
+        txt.push(
+          <>
+            Group Queue:{" "}
+            <span className="font-bold">{itemChanged.id_queue_group}</span>
           </>
         );
       }
     }
     return (
-      <div className="text-sm">
+      <div className="text-xs">
         {txt.map((item, index) => (
-          <div key={index} className="text-sm">
+          <div key={index}>
             {item}
           </div>
         ))}
@@ -287,8 +353,9 @@ export const ListActivities = ({
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className="w-[200px]">Activity</TableHead>
-              <TableHead className="w-[300px]">Activity details</TableHead>
+              <TableHead className="w-[50px]"></TableHead>
+              <TableHead className="w-[150px]">Activity</TableHead>
+              <TableHead className="w-[200px]">Activity details</TableHead>
               <TableHead>Items changed</TableHead>
               <TableHead className="w-[140px]">Changed by</TableHead>
               <TableHead className="w-[160px]">Created at</TableHead>
@@ -297,14 +364,14 @@ export const ListActivities = ({
           <TableBody>
             {isError && (
               <TableRow>
-                <TableCell colSpan={4} className="p-10 text-center">
+                <TableCell colSpan={6} className="p-10 text-center">
                   Error fetching data
                 </TableCell>
               </TableRow>
             )}
             {isLoading && activities.length == 0 && (
               <TableRow>
-                <TableCell colSpan={4} className="p-10 py-30 text-center">
+                <TableCell colSpan={6} className="p-10 text-center">
                   Loading...
                 </TableCell>
               </TableRow>
@@ -312,7 +379,7 @@ export const ListActivities = ({
 
             {!isLoading && activities.length == 0 && (
               <TableRow>
-                <TableCell colSpan={4} className="p-10 text-center">
+                <TableCell colSpan={6} className="p-10 text-center">
                   No data found
                 </TableCell>
               </TableRow>
@@ -321,26 +388,27 @@ export const ListActivities = ({
             {activities.map((activity, index) => (
               <TableRow key={index}>
 
-                <TableCell className="">{viewActivity(activity)}</TableCell>
-                <TableCell className="text-base">
+                <TableCell className="text-xs">{(activity.idActivity)}</TableCell>
+                <TableCell className="text-xs">{viewActivity(activity)}</TableCell>
+                <TableCell className="text-xs">
                   {/* {JSON.stringify(activity.activityDetails)} */}
                   {viewDetails(activity)}
 
                 </TableCell>
-                <TableCell>
+                <TableCell className="text-xs">
                   {/* {JSON.stringify(activity.itemChanged)} */}
                   {viewItemChanged(activity)}
                 </TableCell>
-                <TableCell>
+                <TableCell className="text-xs">
                   {activity.user?.username}
                 </TableCell>
-                <TableCell>
+                <TableCell className="text-xs">
                   {formatDateTime(activity.createdTime)}
                 </TableCell>
               </TableRow>
             ))}
             <TableRow>
-              <TableCell colSpan={4}>
+              <TableCell colSpan={6}>
                 <Pagination>
                   <PaginationContent>
                     <PaginationItem>

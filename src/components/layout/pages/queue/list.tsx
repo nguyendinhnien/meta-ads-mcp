@@ -40,7 +40,7 @@ import {
   PaginationPrevious,
 } from "@/components/ui/pagination";
 import { Separator } from "@/components/ui/separator";
-import { InfoIcon, ExternalLinkIcon, ChevronDownIcon, EditIcon, Edit2Icon, PowerIcon, PowerOffIcon, Loader2Icon, Trash2Icon } from "lucide-react";
+import { InfoIcon, ExternalLinkIcon, ChevronDownIcon, EditIcon, Edit2Icon, PowerIcon, PowerOffIcon, Loader2Icon, Trash2Icon, CloudUploadIcon, CloudDownloadIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -156,10 +156,17 @@ export const ListQueue = () => {
     url.searchParams.set("page", newPage.toString());
     window.history.pushState({}, "", url.toString());
   };
-  const handleInfo = (queue: QueueConfig) => (e: any) => {
+  const handleInfoResponse = (queue: QueueConfig) => (e: any) => {
     e.preventDefault();
     setInfoMessage(
       `Response: ${JSON.stringify(queue.facebookResponse)}\n${queue.message ? `Message: ${queue.message}` : ""}`,
+    );
+    setOpenInfo(true);
+  };
+  const handleInfoRequest = (queue: QueueConfig) => (e: any) => {
+    e.preventDefault();
+    setInfoMessage(
+      `Request: ${JSON.stringify(queue.facebookPayload)}\n${queue.message ? `Message: ${queue.message}` : ""}`,
     );
     setOpenInfo(true);
   };
@@ -322,7 +329,7 @@ export const ListQueue = () => {
               </div>
             </CollapsibleTrigger>
             <CollapsibleContent className="px-6">
-              <div className="rounded-lg bg-muted/90 p-2">
+              <div className="rounded-lg bg-muted/90 p-2 mt-2">
                 <Table>
                   <TableHeader>
                     <TableRow>
@@ -372,8 +379,11 @@ export const ListQueue = () => {
                           </Badge>
                         </TableCell>
                         <TableCell className="flex items-center gap-2">
-                          <Button variant={"ghost"} onClick={handleInfo(queue)}>
-                            <InfoIcon />
+                          <Button variant={"ghost"} onClick={handleInfoRequest(queue)}>
+                            <CloudUploadIcon />
+                          </Button>
+                          <Button variant={"ghost"} onClick={handleInfoResponse(queue)}>
+                            <CloudDownloadIcon />
                           </Button>
                           {queue.status == "done" && (
                             <Button variant={"ghost"} onClick={handleOpenLink(queue)}>
@@ -444,7 +454,7 @@ export const ListQueue = () => {
                   </Badge>
                 </TableCell>
                 <TableCell className="flex items-center gap-2">
-                  <Button variant={"ghost"} onClick={handleInfo(queue)}>
+                  <Button variant={"ghost"} onClick={handleInfoResponse(queue)}>
                     <InfoIcon />
                   </Button>
                   {queue.status == "done" && (
