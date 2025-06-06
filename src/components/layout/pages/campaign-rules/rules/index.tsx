@@ -42,7 +42,7 @@ import { ViewHistoriesModal } from "./view-histories-modal";
 const ITEMS_PER_PAGE = 50;
 
 export default function ManageRules() {
-  const { getRules, updateRuleStatus, deleteRule, updateRuleMappings, triggerOptimizerSync } = useApiRule();
+  const { getRules, updateRuleStatus, deleteRule, updateRuleMappings, updateRuleMappingsByFilter } = useApiRule();
   const [data, setData] = useState<PaginatedResponse<Rule>>({ items: [], metadata: { page: 1, page_size: 20, total: 0, pages: 0, has_next: false, has_prev: false } });
   const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
@@ -494,6 +494,28 @@ export default function ManageRules() {
             toast.error('Failed to update rule campaign. Please try again.');
           }
         }}
+        onToggleAll={async ({ filters, isSelect }) => {
+          if (!selectedRuleForTarget) return;
+          try {
+            const updatedRule = await updateRuleMappingsByFilter(
+              selectedRuleForTarget.id,
+              selectedRuleForTarget.target,
+              isSelect ? 'select' : 'deselect',
+              filters
+            );
+            // Update the rule in the local state
+            setData(prev => ({
+              ...prev,
+              items: prev.items.map(item =>
+                item.id === updatedRule.id ? updatedRule : item
+              )
+            }));
+            toast.success(`Update rule ${selectedRuleForTarget.name} campaign success`);
+          } catch (error) {
+            console.error('Failed to update rule campaign:', error);
+            toast.error('Failed to update rule campaign. Please try again.');
+          }
+        }}
       />
 
       <SelectAdsetModal
@@ -530,6 +552,28 @@ export default function ManageRules() {
             toast.error('Failed to update rule adset. Please try again.');
           }
         }}
+        onToggleAll={async ({ filters, isSelect }) => {
+          if (!selectedRuleForTarget) return;
+          try {
+            const updatedRule = await updateRuleMappingsByFilter(
+              selectedRuleForTarget.id,
+              selectedRuleForTarget.target,
+              isSelect ? 'select' : 'deselect',
+              filters
+            );
+            // Update the rule in the local state
+            setData(prev => ({
+              ...prev,
+              items: prev.items.map(item =>
+                item.id === updatedRule.id ? updatedRule : item
+              )
+            }));
+            toast.success(`Update rule ${selectedRuleForTarget.name} campaign success`);
+          } catch (error) {
+            console.error('Failed to update rule campaign:', error);
+            toast.error('Failed to update rule campaign. Please try again.');
+          }
+        }}
       />
 
       <SelectAdModal
@@ -564,6 +608,28 @@ export default function ManageRules() {
           } catch (error) {
             console.error('Failed to update rule ad:', error);
             toast.error('Failed to update rule ad. Please try again.');
+          }
+        }}
+        onToggleAll={async ({ filters, isSelect }) => {
+          if (!selectedRuleForTarget) return;
+          try {
+            const updatedRule = await updateRuleMappingsByFilter(
+              selectedRuleForTarget.id,
+              selectedRuleForTarget.target,
+              isSelect ? 'select' : 'deselect',
+              filters
+            );
+            // Update the rule in the local state
+            setData(prev => ({
+              ...prev,
+              items: prev.items.map(item =>
+                item.id === updatedRule.id ? updatedRule : item
+              )
+            }));
+            toast.success(`Update rule ${selectedRuleForTarget.name} campaign success`);
+          } catch (error) {
+            console.error('Failed to update rule campaign:', error);
+            toast.error('Failed to update rule campaign. Please try again.');
           }
         }}
       />

@@ -30,6 +30,7 @@ interface SelectAdsetModalProps {
     isOpen: boolean;
     onClose: () => void;
     onSelect: (params: { addAdsets: string[]; removeAdsets: string[] }) => void;
+    onToggleAll: (params: { filters: any; isSelect: boolean }) => void;
     initialSelectedAdsets?: AdSet[];
     ruleName: string;
     ruleId: string;
@@ -40,6 +41,7 @@ export default function SelectAdsetModal({
     isOpen,
     onClose,
     onSelect,
+    onToggleAll,
     initialSelectedAdsets,
     ruleName,
     ruleId,
@@ -47,12 +49,13 @@ export default function SelectAdsetModal({
 }: SelectAdsetModalProps) {
     const {
         getTargets,
-        getRuleMappings
+        getRuleMappings,
     } = useApiRule();
 
     const [selectedAdsets, setSelectedAdsets] = useState<AdSet[]>([]);
     const [currentPage, setCurrentPage] = useState(1);
     const [isLoading, setIsLoading] = useState(false);
+    const [isBulkLoading, setIsBulkLoading] = useState(false);
     const [existingRuleAdsets, setExistingRuleAdsets] = useState<RuleTarget[]>([]);
     const [data, setData] = useState<PaginatedResponse<AdSet>>({
         items: [],
@@ -168,6 +171,13 @@ export default function SelectAdsetModal({
         }
     };
 
+    const handleToggleAll = async (isSelect: boolean) => {
+        setIsBulkLoading(true);
+        await onToggleAll({ filters: filters, isSelect });
+        setIsBulkLoading(false);
+        handleClose();
+    };
+
     const handleClose = () => {
         setSelectedAdsets([]);
         setExistingRuleAdsets([]);
@@ -193,6 +203,19 @@ export default function SelectAdsetModal({
                             <SheetTitle className="text-xl font-bold">Select Adsets of Rule: {ruleName}</SheetTitle>
                             <div className="flex gap-2">
                                 <Button variant="outline" onClick={handleClose}>Cancel</Button>
+                                <Button
+                                    variant="destructive"
+                                    onClick={() => handleToggleAll(false)}
+                                    disabled={isBulkLoading}
+                                >
+                                    {isBulkLoading ? "Loading..." : "Deselect All"}
+                                </Button>
+                                <Button
+                                    onClick={() => handleToggleAll(true)}
+                                    disabled={isBulkLoading}
+                                >
+                                    {isBulkLoading ? "Loading..." : "Select All"}
+                                </Button>
                                 <Button onClick={() => {
                                     const existingAdsetIds = existingRuleAdsets.map(ra => ra.target_id);
                                     const selectedAdsetIds = selectedAdsets.map(a => a.id);
@@ -322,7 +345,7 @@ export default function SelectAdsetModal({
                                                         checked={data.items.length > 0 && data.items.every(a => selectedAdsets.some(sa => sa.id === a.id))}
                                                         onCheckedChange={() => handleSelectAllPage()}
                                                     />
-                                                    <span>Select All</span>
+                                                    <span>Select Page</span>
                                                 </div>
                                             </TableHead>
                                         </TableRow>
@@ -396,4 +419,4 @@ export default function SelectAdsetModal({
             </SheetContent>
         </Sheet>
     );
-} 
+}

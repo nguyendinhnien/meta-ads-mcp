@@ -128,6 +128,31 @@ export const useApiRule = () => {
     return response.data;
   }, []);
 
+  const updateRuleMappingsByFilter = useCallback(async (
+    ruleId: string,
+    type_target: string,
+    action: 'select' | 'deselect',
+    params: {
+      search_name?: string | null;
+      platform?: string | null;
+      campaign_type?: string | null;
+      campaign_id?: string | null;
+      country?: string | null;
+      is_active?: boolean | null;
+      has_cbo?: boolean | null;
+      status?: string | null | undefined;
+    }
+  ): Promise<Rule> => {
+    const requestBody = {
+      target_type: type_target,
+      action: action,
+      ...params
+    };
+    const response = await axiosInstance.patch(`${generateBaseOptimizerUrl()}/rules/${ruleId}/mappings/by-filter`, requestBody);
+    console.log('updateRuleMappingsByFilter request:', requestBody, 'response:', response.data);
+    return response.data;
+  }, []);
+
   const getHistoriesByRule = useCallback(async (
     params: {
       rule_id?: string,
@@ -386,6 +411,7 @@ export const useApiRule = () => {
     getRuleStats,
     getRuleMappings,
     updateRuleMappings,
+    updateRuleMappingsByFilter,
     getTargets,
     getTargetById,
     getTargetMetricsById,
