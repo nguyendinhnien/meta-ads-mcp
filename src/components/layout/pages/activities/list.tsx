@@ -341,10 +341,17 @@ export const ListActivities = ({
       }
     } else if (activity.actionCode && activity.actionCode.toLowerCase().includes("group_queue")) {
       if (itemChanged?.id_queue_group) {
+        const url = `/fb/activities/?workspaceCode=${workspaceCode}&adAccountId=${activity.adAccountId}&search=${itemChanged.group_code}`;
         txt.push(
           <>
-            Group ID:{" "}
-            <span className="font-bold">{itemChanged.id_queue_group}</span>
+            <div>
+              <Button variant="link" className="p-0 text-xs h-0" asChild>
+                <Link href={url} target="_blank">
+                  <span>Group ID: {itemChanged.id_queue_group}</span>
+                </Link>
+              </Button>
+
+            </div>
           </>
         );
       }
