@@ -15,7 +15,7 @@ import { Button } from "@/components/ui/button";
 import { useState, useEffect, useRef } from "react";
 import { Status, Budget } from "./components";
 import { SkeletonOverviewLoading } from "./SkeletonOverviewLoading";
-import { PopupCreateCampaign } from './popup-create';
+import { PopupCampaign } from '@/components/layout/pages/zgg/popup-campaign/popup-create';
 import getUnicodeFlagIcon from "country-flag-icons/unicode";
 
 import {
@@ -225,7 +225,7 @@ export const ListCampaigns = () => {
   return (
     <>
       {currentEditCampaign != undefined && (
-        <PopupCreateCampaign
+        <PopupCampaign
           open={currentEditCampaign != undefined}
           action={"update"}
           setOpen={(isOpen) => setCurrentEditCampaign(undefined)}
@@ -319,9 +319,11 @@ export const ListCampaigns = () => {
                     <TableCell className="text-primaryX text-base cursor-pointer" onClick={() => handleEdit(campaign)}>
                       {/* {getUnicodeFlagIcon(campaign.campaignNameObj.country.toUpperCase())} */}
                       {campaign.campaignName}
+                      <div className="text-xs text-muted-foreground">
+                        Start date: {formatDateTime(campaign.startTime, true)} - End date: {formatDateTime(campaign.endTime, true)}
+                      </div>
                     </TableCell>
                     <TableCell>
-
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
                           <Button variant={"outline"}>
@@ -365,7 +367,8 @@ export const ListCampaigns = () => {
                     </TableCell>
                     <TableCell>{formatDateTime(campaign.updatedTime)}</TableCell>
                     {selectedColumns.includes("status") && <TableCell><Status status={campaign.status}></Status></TableCell>}
-                    {selectedColumns.includes("dailyBudget") && <TableCell>{campaign.dailyBudget > 0 ? "Campaign" : "Adset"} {campaign.dailyBudget > 0 && <Budget budget={formatCurrencyUSD(campaign.dailyBudget)} />}</TableCell>}
+                    {/* {selectedColumns.includes("dailyBudget") && <TableCell>{campaign.dailyBudget > 0 ? "Campaign" : "Adset"} {campaign.dailyBudget > 0 && <Budget budget={formatCurrencyUSD(campaign.dailyBudget)} />}</TableCell>} */}
+                    {selectedColumns.includes("dailyBudget") && <TableCell>{campaign.dailyBudget > 0 && <Budget budget={formatCurrencyUSD(campaign.dailyBudget)} />}</TableCell>}
                     {selectedColumns.includes("install") && <TableCell>{campaign.insights?.installs ?? 0}</TableCell>}
                     <TableCell>{campaign.insights?.cpc ?? 0}</TableCell>
                     <TableCell>{campaign.insights?.spend > 0 && formatCurrencyUSD(campaign.insights?.spend ?? "-")}</TableCell>

@@ -3,7 +3,7 @@ import { useState, useEffect } from "react";
 
 import { PlusIcon, Edit2Icon, ColumnsIcon, ChevronDownIcon, CircleDollarSignIcon, ALargeSmallIcon, PowerIcon, PowerOffIcon, Loader2Icon } from "lucide-react";
 import { useApiCampaign } from "@/lib/hooks/use-api-campaign";
-import { PopupCreateCampaign } from './popup-create';
+import { PopupCampaign } from '@/components/layout/pages/zgg/popup-campaign/popup-create';
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -120,7 +120,7 @@ export const ActionBar = ({
 
   const [selectedColumns, setSelectedColumns] = useState(defaultColumns);
 
-  const [openPopupCreateCampaign, setOpenPopupCreateCampaign] = useState(false);
+  const [openPopupCampaign, setOpenPopupCampaign] = useState(false);
 
   // if (!userInfo || !adAccounts || !adAccountId) {
   //   return null;
@@ -148,15 +148,16 @@ export const ActionBar = ({
       <header className="items-centerX mt-2 flex shrink-0 flex-col items-start gap-2">
         <div className="mb-2 flex w-full justify-between gap-2 px-4">
           <div className="flex items-center gap-2">
-            <Button onClick={() => setOpenPopupCreateCampaign(true)}>
+            <Button onClick={() => setOpenPopupCampaign(true)}>
               <PlusIcon /> Create Campaign
             </Button>
-            {openPopupCreateCampaign && (
-              <PopupCreateCampaign
-                open={openPopupCreateCampaign}
+            {openPopupCampaign && (
+              <PopupCampaign
+                open={openPopupCampaign}
                 action={"create"}
-                setOpen={(isOpen) => setOpenPopupCreateCampaign(isOpen)}
+                setOpen={(isOpen) => setOpenPopupCampaign(isOpen)}
                 refreshCampaignList={refreshCampaignList}
+                currentCampaign={undefined}
               />
             )}
             <DropdownMenu>

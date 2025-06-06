@@ -24,7 +24,7 @@ export async function updateGGCampaignApi({
 }) {
   const url = generateBaseApiUrl() + `/v1/gg/campaigns`;
 
-  const intStatus = status == "PAUSE" ? 3 : 2;
+  const intStatus = status == "PAUSED" ? 3 : 2;
   const fields = {
     resource_name: resourceName,
     name: fullCampaignName,

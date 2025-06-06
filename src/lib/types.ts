@@ -274,4 +274,6 @@ export type GGCampaignConfig = {
   appId: string;
   locations: { [key: string]: string[] };
   languages: { [key: string]: string[] };
+  startTime: string;
+  endTime: string;
 };

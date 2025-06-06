@@ -22,6 +22,7 @@ import axiosInstance from "@/lib/axios-instance";
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
 import { format } from "path";
+import { startTransition } from "react";
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -220,17 +221,19 @@ export const formatGGCampaign = (data: any) => {
     appId: data.appCampaignSetting.appId,
 
     locations: {
-      positives: data.campaignCriteria.filter((criterion: any) => criterion.type == "LOCATION" && !criterion.negatives)
+      positives: data.campaignCriteria.filter((criterion: any) => criterion.type == "LOCATION" && !criterion.negative)
         .map((criterion: any) => criterion.criterionId),
-      negatives: data.campaignCriteria.filter((criterion: any) => criterion.type == "LOCATION" && criterion.negatives)
+      negatives: data.campaignCriteria.filter((criterion: any) => criterion.type == "LOCATION" && criterion.negative)
         .map((criterion: any) => criterion.criterionId),
     },
     languages: {
-      positives: data.campaignCriteria.filter((criterion: any) => criterion.type == "LANGUAGE" && !criterion.negatives)
+      positives: data.campaignCriteria.filter((criterion: any) => criterion.type == "LANGUAGE" && !criterion.negative)
         .map((criterion: any) => criterion.criterionId),
-      negatives: data.campaignCriteria.filter((criterion: any) => criterion.type == "LANGUAGE" && criterion.negatives)
+      negatives: data.campaignCriteria.filter((criterion: any) => criterion.type == "LANGUAGE" && criterion.negative)
         .map((criterion: any) => criterion.criterionId),
     },
+    startTime: data.startDate,
+    endTime: data.endDate,
   };
 
   return obj as GGCampaignConfig;
@@ -952,3 +955,12 @@ export const getRoleDisplayName = (role: string): string => {
   };
   return roleDisplayNames[role] || role.charAt(0).toUpperCase() + role.slice(1);
 };
+
+export function isArrayEqual(a: string[], b: string[]): boolean {
+  if (a.length !== b.length) {
+    return false;
+  }
+  const sortedA = [...a].sort();
+  const sortedB = [...b].sort();
+  return sortedA.every((val, index) => val === sortedB[index]);
+}
