@@ -127,6 +127,7 @@ export const formatActivity = (data: any) => {
     activityDetails: data.activity_details,
     itemChanged: data.item_changed,
 
+    adAccountId: data.ad_account_id,
     campaignId: data.campaign_id,
     adsetId: data.adset_id,
     adId: data.ad_id,
@@ -215,6 +216,7 @@ export const formatQueue = (data: any) => {
   }
   const obj = {
     idQueue: data.id_queue,
+    idQueueGroup: data.id_queue_group,
     groupCode: data.group_code,
     adAccountId: data.ad_account_id,
     runByOrder: data.run_by_order,
