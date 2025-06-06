@@ -23,6 +23,8 @@ import {
 
 import { useApiActivity } from "@/lib/hooks/use-api-activity";
 import { ActivityConfig, PageConfig } from "@/lib/types";
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
 
 export const ListActivities = ({
   rand,
@@ -279,10 +281,16 @@ export const ListActivities = ({
     const activityDetails = activity.activityDetails;
     if (activity.actionCode && activity.actionCode.toLowerCase().includes("campaign")) {
       if (itemChanged?.campaign_id) {
+        const url = `https://adsmanager.facebook.com/adsmanager/manage/campaigns/edit/standalone?act=${activity.adAccountId}&business_id=${process.env.NEXT_PUBLIC_BUSINESS_ID}&selected_campaign_ids=${itemChanged.campaign_id}&current_step=0`;
         txt.push(
           <>
             <div>
-              <span>{activityDetails.name ?? activity.campaignName}</span>
+              <Button variant="link" className="p-0 text-xs h-0" asChild>
+                <Link href={url} target="_blank">
+                  <span>{activityDetails.name ?? activity.campaignName}</span>
+                </Link>
+              </Button>
+
             </div>
             <div>
               Campaign ID:{" "}
@@ -294,10 +302,15 @@ export const ListActivities = ({
       }
     } else if (activity.actionCode && activity.actionCode.toLowerCase().includes("adset")) {
       if (itemChanged?.adset_id) {
+        const url = `https://adsmanager.facebook.com/adsmanager/manage/adsets/edit/standalone?act=${activity.adAccountId}&business_id=${process.env.NEXT_PUBLIC_BUSINESS_ID}&selected_adset_ids=${itemChanged.adset_id}&current_step=0`;
         txt.push(
           <>
             <div>
-              <span>{activityDetails.name ?? activity.adsetName}</span>
+              <Button variant="link" className="p-0 text-xs h-0" asChild>
+                <Link href={url} target="_blank">
+                  <span>{activityDetails.name ?? activity.adsetName}</span>
+                </Link>
+              </Button>
             </div>
             <div>
               Ad Set ID:{" "}
@@ -308,10 +321,16 @@ export const ListActivities = ({
       }
     } else if (activity.actionCode && activity.actionCode.toLowerCase().includes("ad")) {
       if (itemChanged?.ad_id) {
+        const url = `https://adsmanager.facebook.com/adsmanager/manage/ads/edit/standalone?act=${activity.adAccountId}&business_id=${process.env.NEXT_PUBLIC_BUSINESS_ID}&selected_ad_ids=${itemChanged.ad_id}&current_step=0`;
         txt.push(
           <>
             <div>
-              <span>{activityDetails.name ?? activity.adName}</span>
+              <Button variant="link" className="p-0 text-xs h-0" asChild>
+                <Link href={url} target="_blank">
+                  <span>{activityDetails.name ?? activity.adName}</span>
+                </Link>
+              </Button>
+
             </div>
             <div>
               Ad ID:{" "}
@@ -324,7 +343,7 @@ export const ListActivities = ({
       if (itemChanged?.id_queue_group) {
         txt.push(
           <>
-            Group Queue:{" "}
+            Group ID:{" "}
             <span className="font-bold">{itemChanged.id_queue_group}</span>
           </>
         );

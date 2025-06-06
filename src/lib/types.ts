@@ -121,6 +121,7 @@ export type ActivityConfig = {
   user: UserConfig;
   activityDetails: any;
   itemChanged: any;
+  adAccountId: string;
   campaignId: string;
   adsetId: string;
   adId: string;
@@ -165,6 +166,7 @@ export type QueueGroupConfig = {
 };
 export type QueueConfig = {
   idQueue: number;
+  idQueueGroup: number;
   groupCode: string;
   adAccountId: string;
   runByOrder: number;
