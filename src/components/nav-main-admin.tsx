@@ -6,6 +6,7 @@ import {
   UsersIcon,
   ChevronRightIcon,
   type LucideIcon,
+  ChevronLeftCircleIcon,
 } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -37,7 +38,18 @@ export function NavMainAdmin() {
 
   return (
     <SidebarGroup>
+      <SidebarMenu>
+        <SidebarMenuItem>
+          <SidebarMenuButton tooltip="Back to Workspace" asChild>
+            <Link href={`/`}>
+              <ChevronLeftCircleIcon />
+              <span>Back to workspace</span>
+            </Link>
+          </SidebarMenuButton>
+        </SidebarMenuItem>
+      </SidebarMenu>
       <SidebarGroupLabel>Administrator</SidebarGroupLabel>
+
       <SidebarMenu>
         <Collapsible
           asChild
