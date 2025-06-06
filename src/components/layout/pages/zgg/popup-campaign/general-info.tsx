@@ -1,50 +1,12 @@
 import { useEffect, useState } from "react";
 
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-    DialogTrigger,
-    DialogClose,
-} from "@/components/ui/dialog";
-import {
-    Command,
-    CommandEmpty,
-    CommandGroup,
-    CommandInput,
-    CommandItem,
-    CommandList,
-} from "@/components/ui/command";
-import {
-    Card,
-    CardContent,
-    CardDescription,
-    CardHeader,
-    CardTitle,
-} from "@/components/ui/card";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { DialogTitle } from "@/components/ui/dialog";
 import { Separator } from "@/components/ui/separator";
-
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from "@/components/ui/table";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { cn, formatCurrency, formatNameCampaign, joinNameCampaign, isArrayEqual } from "@/lib/utils";
-import { AppConfig, CountryConfig, GGCampaignConfig, PageConfig } from "@/lib/types";
-import { Check, CheckIcon, ChevronsUpDown } from "lucide-react";
-
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Button } from "@/components/ui/button";
+import { GGCampaignConfig } from "@/lib/types";
+import { CheckIcon } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { CampaignGeneralData } from "@/lib/types-gg";
 import {
     Select,
     SelectContent,
@@ -54,32 +16,13 @@ import {
 } from "@/components/ui/select";
 import { MultiSelect } from "@/components/ui/multi-select";
 
-import { useApiGGCampaign } from "@/lib/hooks/use-api-gg-campaign";
-import { stat } from "fs";
-
 export const GeneralInfo = ({
-    // open,
-    // action,
-    // setOpen,
-    // refreshCampaignList,
     currentCampaign,
     setGeneralInfo,
 }: {
-    // open: boolean,
-    // action: string,
-    // setOpen: (open: boolean) => void;
-    // refreshCampaignList: () => void;
     currentCampaign: GGCampaignConfig | undefined;
-    setGeneralInfo: (generalInfo: object) => void;
+    setGeneralInfo: (generalInfo: CampaignGeneralData) => void;
 }) => {
-
-    const {
-        isLoading: isLoadingCampaign,
-        isError: isErrorCampaign,
-        createGGCampaign,
-        updateGGCampaign,
-    } = useApiGGCampaign();
-
     const CAMPAIGN_STATUS = {
         ENABLED: "ENABLED", // 2,
         PAUSED: "PAUSED", // 3,
@@ -94,34 +37,15 @@ export const GeneralInfo = ({
         { label: "Spanish", value: "1003" },
     ]
 
-    const [isUpdateCampaign, setIsUpdateCampaign] = useState(false);
-    const [tab, setTab] = useState("general");
-
     const [fullCampaignName, setFullCampaignName] = useState("");
     const [packageName, setPackageName] = useState("");
     const [dailyBudget, setDailyBudget] = useState(0);
     const [targetCPA, setTargetCPA] = useState(0);
-    const [allowSave, setAllowSave] = useState(true);
     const [status, setStatus] = useState(CAMPAIGN_STATUS.PAUSED);
     const [locationPositives, setLocationPositives] = useState<string[]>([]);
     const [locationNegatives, setLocationNegatives] = useState<string[]>([]);
     const [languagePositives, setLanguagePositives] = useState<string[]>([]);
     const [languageNegatives, setLanguageNegatives] = useState<string[]>([]);
-
-    const updateAllowSave = () => {
-        const dataValid = dailyBudget > 0 && fullCampaignName != "" && packageName != "" && targetCPA > 0 && status != "" &&
-            (locationPositives.length > 0 || locationNegatives.length > 0) && (languagePositives.length > 0 || languageNegatives.length > 0);
-        if (currentCampaign == undefined) {
-            setAllowSave(dataValid);
-        }
-        else {
-            const hasChange = dailyBudget != currentCampaign.dailyBudget || fullCampaignName != currentCampaign.campaignName
-                || targetCPA != currentCampaign.targetCPA || packageName != currentCampaign.appId || status != currentCampaign.status
-                || !isArrayEqual(locationPositives, currentCampaign.locations.positives) || !isArrayEqual(locationNegatives, currentCampaign.locations.negatives)
-                || !isArrayEqual(languagePositives, currentCampaign.languages.positives);
-            setAllowSave(dataValid && hasChange);
-        }
-    };
 
     const handleChangeTargetCPA = (e: any) => {
         setTargetCPA(e.target.value > 0 ? e.target.value : 0);
@@ -148,10 +72,6 @@ export const GeneralInfo = ({
         setLanguagePositives(selected);
         setLanguageNegatives(languageNegatives.filter(lang => !selected.includes(lang)));
     };
-    const handleChangeLanguageNegatives = (selected: string[]) => {
-        setLanguageNegatives(selected);
-        setLanguagePositives(languagePositives.filter(lang => !selected.includes(lang)));
-    };
 
     const handleChangeName = (e: any) => {
         const n = e.target.value;
@@ -166,71 +86,22 @@ export const GeneralInfo = ({
         // setAllowSave(true);
     };
 
-    const handleChangeTab = (e: any) => {
-        console.log(e);
-        setTab(e);
-    };
-
-    const handleUpdate = () => {
-        const createCampaign = async () => {
-            const responseData = await createGGCampaign({
-                fullCampaignName,
-                packageName,
-                dailyBudget,
-                targetCPA,
-                // status,
-                locations: {
-                    positives: locationPositives,
-                    negatives: locationNegatives,
-                },
-                languages: {
-                    positives: languagePositives,
-                    negatives: languageNegatives,
-                },
-            });
-
-            // console.log(responseData);
-            // setOpen(false);
-            // refreshCampaignList();
-        };
-
-        const updateCampaign = async () => {
-            if (currentCampaign === undefined) return;
-            const responseData = await updateGGCampaign({
-                resourceName: currentCampaign.id,
-                fullCampaignName,
-                packageName,
-                dailyBudget,
-                targetCPA,
-                status,
-                locations: {
-                    positives: locationPositives,
-                    negatives: locationNegatives,
-                },
-                languages: {
-                    positives: languagePositives,
-                    negatives: languageNegatives,
-                },
-            });
-
-            // console.log(responseData);
-            // setOpen(false);
-            // refreshCampaignList();
-        };
-        if (currentCampaign === undefined) {
-            createCampaign();
-        }
-        else {
-            updateCampaign();
-        }
-    };
-
     useEffect(() => {
-        setIsUpdateCampaign(currentCampaign !== undefined);
-    }, [currentCampaign]);
-
-    useEffect(() => {
-        updateAllowSave();
+        setGeneralInfo({
+            fullCampaignName,
+            packageName,
+            dailyBudget,
+            targetCPA,
+            status,
+            locations: {
+                positives: locationPositives,
+                negatives: locationNegatives,
+            },
+            languages: {
+                positives: languagePositives,
+                negatives: languageNegatives,
+            },
+        });
     }, [dailyBudget, packageName, fullCampaignName, targetCPA, status, locationPositives, locationNegatives, languagePositives, languageNegatives]);
 
     useEffect(() => {
@@ -253,7 +124,7 @@ export const GeneralInfo = ({
             <div className="grid gap-4 py-4">
                 <div className="grid grid-cols-4 items-center gap-4">
                     <Label htmlFor="campaign_name" className="text-left">
-                        Campaign Name
+                        Campaign name
                     </Label>
                     <Input
                         // disabled={action !== "create"}

@@ -1,5 +1,6 @@
 // use-open-ai.ts
 import { useState } from "react";
+import { CampaignGeneralData } from "@/lib/types-gg";
 
 import {
   getListGGCampaignsApi,
@@ -84,25 +85,14 @@ export const useApiGGCampaign = () => {
 
   const updateGGCampaign = async ({
     resourceName,
-    fullCampaignName,
-    packageName,
-    dailyBudget,
-    targetCPA,
-    status,
-    locations,
-    languages,
+    generalInfo,
   }: {
     resourceName: string;
-    fullCampaignName: string;
-    packageName: string;
-    dailyBudget: number;
-    targetCPA: number;
-    status: string;
-    locations: { [key: string]: string[] };
-    languages: { [key: string]: string[] };
+    generalInfo: CampaignGeneralData;
   }) => {
     setIsLoading(true);
     try {
+      const { fullCampaignName, packageName, dailyBudget, targetCPA, status, locations, languages } = generalInfo;
       const response = await updateGGCampaignApi({
         resourceName,
         fullCampaignName,
@@ -137,34 +127,10 @@ export const useApiGGCampaign = () => {
     }
   };
 
-  const createGGCampaign = async ({
-    fullCampaignName,
-    packageName,
-    dailyBudget,
-    targetCPA,
-    // status,
-    locations,
-    languages,
-  }: {
-    fullCampaignName: string;
-    packageName: string;
-    dailyBudget: number;
-    targetCPA: number;
-    // status: string;
-    locations: { [key: string]: string[] };
-    languages: { [key: string]: string[] };
-  }) => {
+  const createGGCampaign = async (generalInfo: CampaignGeneralData) => {
     setIsLoading(true);
     try {
-      const response = await createGGCampaignApi({
-        fullCampaignName,
-        packageName,
-        dailyBudget,
-        targetCPA,
-        // status,
-        locations,
-        languages,
-      });
+      const response = await createGGCampaignApi(generalInfo);
       if (response.result != "success") {
         console.log(response);
         throw new Error(response.errorMessage);

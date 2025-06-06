@@ -55,8 +55,10 @@ import {
 import { MultiSelect } from "@/components/ui/multi-select";
 
 import { GeneralInfo } from "./general-info";
+import { AdGroupInfo } from "./ad-group-info";
 
 import { useApiGGCampaign } from "@/lib/hooks/use-api-gg-campaign";
+import { CampaignGeneralData, AdGroupData } from "@/lib/types-gg";
 import { stat } from "fs";
 
 export const PopupCampaign = ({
@@ -84,17 +86,8 @@ export const PopupCampaign = ({
     ENABLED: "ENABLED", // 2,
     PAUSED: "PAUSED", // 3,
   }
-  const LOCATIONS = [
-    { label: "Hanoi", value: "9073458" },
-    { label: "Ho Chi Minh", value: "1012821" },
-  ];
-  const LANGUAGES = [
-    { label: "English", value: "1000" },
-    { label: "Vietnamese", value: "1014" },
-    { label: "Spanish", value: "1003" },
-  ];
 
-  const [generalInfo, setGeneralInfo] = useState({
+  const [generalInfo, setGeneralInfo] = useState<CampaignGeneralData>({
     fullCampaignName: "",
     packageName: "",
     dailyBudget: 0,
@@ -109,83 +102,21 @@ export const PopupCampaign = ({
       negatives: [],
     },
   });
+  const [adGroupInfo, setAdGroupInfo] = useState<AdGroupData>({
+    test: "",
+  });
+
+  const cbGeneralInfo = (generalInfo: CampaignGeneralData) => {
+    setGeneralInfo(generalInfo);
+  };
+  const cbAdGroupInfo = (adGroupInfo: AdGroupData) => {
+    setAdGroupInfo(adGroupInfo);
+    console.log(adGroupInfo);
+  }
 
   const [isUpdateCampaign, setIsUpdateCampaign] = useState(false);
   const [tab, setTab] = useState("general");
-
-  const [fullCampaignName, setFullCampaignName] = useState("");
-  const [packageName, setPackageName] = useState("");
-  const [dailyBudget, setDailyBudget] = useState(0);
-  const [targetCPA, setTargetCPA] = useState(0);
-  const [status, setStatus] = useState(CAMPAIGN_STATUS.PAUSED);
-  const [locationPositives, setLocationPositives] = useState<string[]>([]);
-  const [locationNegatives, setLocationNegatives] = useState<string[]>([]);
-  const [languagePositives, setLanguagePositives] = useState<string[]>([]);
-  const [languageNegatives, setLanguageNegatives] = useState<string[]>([]);
-
   const [allowSave, setAllowSave] = useState(true);
-
-  const updateAllowSave = () => {
-    const dataValid = dailyBudget > 0 && fullCampaignName != "" && packageName != "" && targetCPA > 0 && status != "" &&
-      (locationPositives.length > 0 || locationNegatives.length > 0) && (languagePositives.length > 0 || languageNegatives.length > 0);
-    if (currentCampaign == undefined) {
-      setAllowSave(dataValid);
-    }
-    else {
-      const hasChange = dailyBudget != currentCampaign.dailyBudget || fullCampaignName != currentCampaign.campaignName
-        || targetCPA != currentCampaign.targetCPA || packageName != currentCampaign.appId || status != currentCampaign.status
-        || !isArrayEqual(locationPositives, currentCampaign.locations.positives) || !isArrayEqual(locationNegatives, currentCampaign.locations.negatives)
-        || !isArrayEqual(languagePositives, currentCampaign.languages.positives);
-      setAllowSave(dataValid && hasChange);
-    }
-  };
-
-  const handleChangeTargetCPA = (e: any) => {
-    setTargetCPA(e.target.value > 0 ? e.target.value : 0);
-  };
-
-  const handleChangeDailyBudget = (e: any) => {
-    setDailyBudget(e.target.value > 0 ? e.target.value : 0);
-  };
-
-  const handleChangePackageName = (e: any) => {
-    const pkgName = e.target.value;
-    setPackageName(pkgName);
-  };
-
-  const handleChangeLocationPositives = (selected: string[]) => {
-    setLocationPositives(selected);
-    setLocationNegatives(locationNegatives.filter(loc => !selected.includes(loc)));
-  };
-  const handleChangeLocationNegatives = (selected: string[]) => {
-    setLocationNegatives(selected);
-    setLocationPositives(locationPositives.filter(loc => !selected.includes(loc)));
-  };
-  const handleChangeLanguagePositives = (selected: string[]) => {
-    setLanguagePositives(selected);
-    setLanguageNegatives(languageNegatives.filter(lang => !selected.includes(lang)));
-  };
-  const handleChangeLanguageNegatives = (selected: string[]) => {
-    setLanguageNegatives(selected);
-    setLanguagePositives(languagePositives.filter(lang => !selected.includes(lang)));
-  };
-
-  const handleChangeName = (e: any) => {
-    const n = e.target.value;
-    setFullCampaignName(n);
-    // const nameParts = n.split("|") ?? [];
-    // const nameFormatted = formatNameCampaign(nameParts);
-    // if (nameFormatted.country == "") {
-    //   setAllowSave(false);
-    // } else {
-    //   setAllowSave(true);
-    // }
-    // setAllowSave(true);
-  };
-
-  const cbGeneralInfo = (generalInfo: object) => {
-    setGeneralInfo(generalInfo);
-  };
 
   const handleChangeTab = (e: any) => {
     console.log(e);
@@ -194,23 +125,7 @@ export const PopupCampaign = ({
 
   const handleUpdate = () => {
     const createCampaign = async () => {
-      const responseData = await createGGCampaign({
-        fullCampaignName,
-        packageName,
-        dailyBudget,
-        targetCPA,
-        // status,
-        locations: {
-          positives: locationPositives,
-          negatives: locationNegatives,
-        },
-        languages: {
-          positives: languagePositives,
-          negatives: languageNegatives,
-        },
-      });
-
-      // console.log(responseData);
+      const responseData = await createGGCampaign(generalInfo);
       setOpen(false);
       refreshCampaignList();
     };
@@ -219,22 +134,8 @@ export const PopupCampaign = ({
       if (currentCampaign === undefined) return;
       const responseData = await updateGGCampaign({
         resourceName: currentCampaign.id,
-        fullCampaignName,
-        packageName,
-        dailyBudget,
-        targetCPA,
-        status,
-        locations: {
-          positives: locationPositives,
-          negatives: locationNegatives,
-        },
-        languages: {
-          positives: languagePositives,
-          negatives: languageNegatives,
-        },
+        generalInfo,
       });
-
-      // console.log(responseData);
       setOpen(false);
       refreshCampaignList();
     };
@@ -251,21 +152,25 @@ export const PopupCampaign = ({
   }, [currentCampaign]);
 
   useEffect(() => {
-    updateAllowSave();
-  }, [dailyBudget, packageName, fullCampaignName, targetCPA, status, locationPositives, locationNegatives, languagePositives, languageNegatives]);
+    const dataValid = generalInfo.dailyBudget > 0 && generalInfo.fullCampaignName != "" && generalInfo.packageName != "" &&
+      generalInfo.targetCPA > 0 && generalInfo.status != "" &&
+      (generalInfo.locations.positives.length > 0 || generalInfo.locations.negatives.length > 0) &&
+      (generalInfo.languages.positives.length > 0 || generalInfo.languages.negatives.length > 0);
 
-  useEffect(() => {
-    setDailyBudget(currentCampaign?.dailyBudget ?? 0);
-    setTargetCPA(currentCampaign?.targetCPA ?? 0);
-    setFullCampaignName(currentCampaign?.campaignName ?? "");
-    setPackageName(currentCampaign?.appId ?? "");
-    setStatus(currentCampaign?.status ?? CAMPAIGN_STATUS.PAUSED);
-    setLocationPositives([...currentCampaign?.locations?.positives ?? []]);
-    setLocationNegatives([...currentCampaign?.locations?.negatives ?? []]);
-    setLanguagePositives([...currentCampaign?.languages?.positives ?? []]);
-    setLanguageNegatives([...currentCampaign?.languages?.negatives ?? []]);
-    console.log(currentCampaign);
-  }, [currentCampaign])
+    if (currentCampaign == undefined) {
+      setAllowSave(dataValid);
+    }
+    else {
+      const hasChangeGeneral = generalInfo.dailyBudget != currentCampaign.dailyBudget || generalInfo.fullCampaignName != currentCampaign.campaignName
+        || generalInfo.targetCPA != currentCampaign.targetCPA || generalInfo.packageName != currentCampaign.appId
+        || generalInfo.status != currentCampaign.status
+        || !isArrayEqual(generalInfo.locations.positives, currentCampaign.locations.positives)
+        || !isArrayEqual(generalInfo.locations.negatives, currentCampaign.locations.negatives)
+        || !isArrayEqual(generalInfo.languages.positives, currentCampaign.languages.positives);
+      const hasChangeAdGroup = adGroupInfo.adGroupName !== "";
+      setAllowSave(dataValid && (hasChangeGeneral || hasChangeAdGroup));
+    }
+  }, [generalInfo, adGroupInfo, currentCampaign]);
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -278,7 +183,6 @@ export const PopupCampaign = ({
         <DialogHeader>
           <DialogTitle>Campaign</DialogTitle>
           <DialogDescription>
-            {/* {totalBudgetText} */}
             {currentCampaign !== undefined ? currentCampaign.campaignName : "Create new Google Ads campaign here."}
           </DialogDescription>
         </DialogHeader>
@@ -297,159 +201,13 @@ export const PopupCampaign = ({
             />
           </TabsContent>
           <TabsContent value="ad-group" className="relative">
-            <GeneralInfo currentCampaign={currentCampaign} />
+            <AdGroupInfo
+              currentCampaign={currentCampaign}
+              setAdGroupInfo={cbAdGroupInfo}
+            />
           </TabsContent>
         </Tabs>
         <Separator className="my-2" />
-
-        {/* <DialogTitle>General</DialogTitle>
-        <div className="grid gap-4 py-4">
-          <div className="grid grid-cols-4 items-center gap-4">
-            <Label htmlFor="campaign_name" className="text-left">
-              Campaign Name
-            </Label>
-            <Input
-              // disabled={action !== "create"}
-              id="name"
-              value={fullCampaignName}
-              className="col-span-3"
-              onChange={handleChangeName}
-            />
-          </div>
-          <div className="grid grid-cols-4 items-center gap-4">
-            <Label htmlFor="app_id" className="text-left">
-              App ID
-            </Label>
-            <Input
-              disabled={action !== "create"}
-              id="app_id"
-              value={packageName}
-              className="col-span-3"
-              onChange={handleChangePackageName}
-            />
-          </div>
-          <div className="grid grid-cols-4 items-center gap-4">
-            <Label htmlFor="daily_budget" className="text-left">
-              Daily budget
-            </Label>
-            <Input
-              id="daily_budget"
-              type="number"
-              value={dailyBudget}
-              className="col-span-3"
-              onChange={handleChangeDailyBudget}
-            />
-          </div>
-          <div className="grid grid-cols-4 items-center gap-4">
-            <Label htmlFor="target_cpa" className="text-left">
-              Target CPA
-            </Label>
-            <Input
-              id="target_cpa"
-              type="number"
-              value={targetCPA}
-              className="col-span-3"
-              onChange={handleChangeTargetCPA}
-            />
-          </div>
-          <div className="grid grid-cols-4 items-center gap-4">
-            <Label htmlFor="status" className="text-left">
-              Status
-            </Label>
-            <Select value={status} onValueChange={setStatus} name="status">
-              <SelectTrigger id="status" className="col-span-3" disabled={action === "create"}>
-                <SelectValue placeholder="All statuses" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="PAUSED">Paused</SelectItem>
-                <SelectItem value="ENABLED">Enabled</SelectItem>
-                <SelectItem value="REMOVED" disabled>Removed</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-        </div>
-        <Separator className="my-2" />
-        <DialogTitle>Languages and Locations</DialogTitle>
-        <div className="grid gap-4 py-4">
-          <div className="grid grid-cols-4 items-center gap-4">
-            <Label htmlFor="locations" className="text-left">
-              Locations
-            </Label>
-            <MultiSelect
-              options={LOCATIONS}
-              values={locationPositives}
-              onChange={handleChangeLocationPositives}
-              placeholder="Select locations"
-              className="col-span-3"
-              renderValue={selected =>
-                selected.length ?
-                  LOCATIONS.filter(status => selected.includes(status.value))
-                    .map(status => status.label)
-                    .join(", ") : "Select locations"
-              }
-              dropdownClassName="max-h-60 overflow-y-auto"
-              optionRender={({ option, checked }) => (
-                <div className="flex items-center gap-2">
-                  <span className="flex-1">{option.label}</span>
-                  {checked && <CheckIcon className="w-4 h-4 text-primary shrink-0" />}
-                </div>
-              )}
-              searchPlaceholder="Search statuses..."
-            />
-          </div>
-          <div className="grid grid-cols-4 items-center gap-4">
-            <Label htmlFor="except_locations" className="text-left">
-              Exclude locations
-            </Label>
-            <MultiSelect
-              options={LOCATIONS}
-              values={locationNegatives}
-              onChange={handleChangeLocationNegatives}
-              placeholder="Select locations"
-              className="col-span-3"
-              renderValue={selected =>
-                selected.length ?
-                  LOCATIONS.filter(status => selected.includes(status.value))
-                    .map(status => status.label)
-                    .join(", ") : "Select locations"
-              }
-              dropdownClassName="max-h-60 overflow-y-auto"
-              optionRender={({ option, checked }) => (
-                <div className="flex items-center gap-2">
-                  <span className="flex-1">{option.label}</span>
-                  {checked && <CheckIcon className="w-4 h-4 text-primary shrink-0" />}
-                </div>
-              )}
-              searchPlaceholder="Search statuses..."
-            />
-          </div>
-          <div className="grid grid-cols-4 items-center gap-4">
-            <Label htmlFor="languages" className="text-left">
-              Languages
-            </Label>
-            <MultiSelect
-              options={LANGUAGES}
-              values={languagePositives}
-              onChange={handleChangeLanguagePositives}
-              placeholder="Select languages"
-              className="col-span-3"
-              renderValue={selected =>
-                selected.length ?
-                  LANGUAGES.filter(status => selected.includes(status.value))
-                    .map(status => status.label)
-                    .join(", ") : "Select languages"
-              }
-              dropdownClassName="max-h-60 overflow-y-auto"
-              optionRender={({ option, checked }) => (
-                <div className="flex items-center gap-2">
-                  <span className="flex-1">{option.label}</span>
-                  {checked && <CheckIcon className="w-4 h-4 text-primary shrink-0" />}
-                </div>
-              )}
-              searchPlaceholder="Search statuses..."
-            />
-          </div>
-        </div> */}
         <DialogFooter>
           <Button disabled={!allowSave} onClick={handleUpdate}>
             {action == "create" ? "Create campaign" : "Update campaign"}

@@ -2,6 +2,7 @@ import { generateBaseApiUrl, generateBaseOptimizerUrl } from "@/lib/utils";
 import axiosInstance from "@/lib/axios-instance";
 import axios from "axios";
 import qs from "qs";
+import { CampaignGeneralData } from "./types-gg";
 
 export async function updateGGCampaignApi({
   resourceName,
@@ -51,33 +52,17 @@ export async function updateGGCampaignApi({
   }
 }
 
-export async function createGGCampaignApi({
-  fullCampaignName,
-  packageName,
-  dailyBudget,
-  targetCPA,
-  // status,
-  locations,
-  languages,
-}: {
-  fullCampaignName: string;
-  packageName: string;
-  dailyBudget: number;
-  targetCPA: number;
-  // status: string;
-  locations: { [key: string]: string[] };
-  languages: { [key: string]: string[] };
-}) {
+export async function createGGCampaignApi(generalInfo: CampaignGeneralData) {
   const url = generateBaseApiUrl() + `/v1/gg/campaigns`;
   
   const fields = {
-    name: fullCampaignName,
-    budget: dailyBudget,
-    target_cpa: targetCPA,
-    app_id: packageName,
+    name: generalInfo.fullCampaignName,
+    budget: generalInfo.dailyBudget,
+    target_cpa: generalInfo.targetCPA,
+    app_id: generalInfo.packageName,
     // status: status,
-    locations,
-    languages,
+    locations: generalInfo.locations,
+    languages: generalInfo.languages,
   };
 
   try {
