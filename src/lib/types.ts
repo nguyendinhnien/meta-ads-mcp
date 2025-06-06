@@ -28,6 +28,7 @@ export type UserConfig = {
   managePages: string[];
   manageApps: string[];
   workspaces: Array<{ workspaceCode: string; role: string }>;
+  role: string;
 };
 
 export type LimitConfig = {
