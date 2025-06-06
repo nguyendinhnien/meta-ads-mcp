@@ -601,11 +601,11 @@ export default function QueueActions() {
                                     <Table>
                                         <TableHeader>
                                             <TableRow>
-                                                <TableHead>Rule Name</TableHead>
-                                                <TableHead>Actions</TableHead>
-                                                <TableHead>Details</TableHead>
-                                                <TableHead className="text-right">Frequency</TableHead>
-                                                <TableHead></TableHead>
+                                                <TableHead className="w-auto">Rule Name</TableHead>
+                                                <TableHead className="w-auto">Actions</TableHead>
+                                                <TableHead className="w-1/2">Details</TableHead>
+                                                <TableHead className="w-auto text-right">Frequency</TableHead>
+                                                <TableHead className="w-[180px]"></TableHead>
                                             </TableRow>
                                         </TableHeader>
                                         <TableBody>
@@ -718,46 +718,48 @@ export default function QueueActions() {
                                                             </div>
                                                         ))}
                                                     </TableCell>
-                                                    <TableCell className="text-right">
+                                                    <TableCell className="text-center">
                                                         {rule.actions[0]?.action_frequency ?
                                                             `${rule.actions[0].action_frequency} mins` : '-'}
                                                     </TableCell>
-                                                    <TableCell className="space-x-2 text-right">
-                                                        <Button
-                                                            className="bg-emerald-300 hover:bg-emerald-400"
-                                                            variant="outline"
-                                                            size="sm"
-                                                            onClick={() => {
-                                                                const fail_reason = rule.pending_actions[0].fail_reason || "";
-                                                                if (fail_reason) {
-                                                                    setCannotApproveFailReason(fail_reason);
-                                                                    setCannotApproveDialogOpen(true);
-                                                                    return;
-                                                                }
+                                                    <TableCell className="text-center">
+                                                        <div className="flex space-x-2 space-y-2">
+                                                            <Button
+                                                                className="bg-emerald-300 hover:bg-emerald-400 w-[80px]"
+                                                                variant="outline"
+                                                                size="sm"
+                                                                onClick={() => {
+                                                                    const fail_reason = rule.pending_actions[0].fail_reason || "";
+                                                                    if (fail_reason) {
+                                                                        setCannotApproveFailReason(fail_reason);
+                                                                        setCannotApproveDialogOpen(true);
+                                                                        return;
+                                                                    }
 
-                                                                setConflictRuleId(rule.rule_id);
-                                                                setConflictActionId(rule.pending_actions[0].action_request_id || "");
+                                                                    setConflictRuleId(rule.rule_id);
+                                                                    setConflictActionId(rule.pending_actions[0].action_request_id || "");
 
-                                                                const needShowConfirmation = rule.relative_actions && rule.relative_actions.length > 0;
-                                                                if (needShowConfirmation) {
-                                                                    handleOpenRelativeConfirmDialog(rule.pending_actions, rule.relative_actions);
-                                                                } else {
-                                                                    handlePendingAction(rule.rule_id, rule.pending_actions, true);
-                                                                }
-                                                            }}
-                                                        >
-                                                            Approve
-                                                        </Button>
-                                                        <Button
-                                                            className="bg-red-300 hover:bg-red-400"
-                                                            variant="outline"
-                                                            size="sm"
-                                                            onClick={() => {
-                                                                handlePendingAction(rule.rule_id, rule.pending_actions, false);
-                                                            }}
-                                                        >
-                                                            Reject
-                                                        </Button>
+                                                                    const needShowConfirmation = rule.relative_actions && rule.relative_actions.length > 0;
+                                                                    if (needShowConfirmation) {
+                                                                        handleOpenRelativeConfirmDialog(rule.pending_actions, rule.relative_actions);
+                                                                    } else {
+                                                                        handlePendingAction(rule.rule_id, rule.pending_actions, true);
+                                                                    }
+                                                                }}
+                                                            >
+                                                                Apply
+                                                            </Button>
+                                                            <Button
+                                                                className="bg-red-300 hover:bg-red-400 w-[80px]"
+                                                                variant="outline"
+                                                                size="sm"
+                                                                onClick={() => {
+                                                                    handlePendingAction(rule.rule_id, rule.pending_actions, false);
+                                                                }}
+                                                            >
+                                                                Decline
+                                                            </Button>
+                                                        </div>
                                                     </TableCell>
                                                 </TableRow>
                                             ))}
