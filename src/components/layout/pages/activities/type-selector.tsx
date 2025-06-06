@@ -18,12 +18,8 @@ import { UserConfig } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { useSearchParams } from "next/navigation";
 
-interface TypeSelectorProps extends PopoverProps {
-}
 
-export function TypeSelector({
-  ...props
-}: TypeSelectorProps) {
+export function TypeSelector() {
   const [open, setOpen] = useState(false);
   const [selectedType, setSelectedType] = useState<string>("");
   const searchParams = useSearchParams();
@@ -59,7 +55,7 @@ export function TypeSelector({
   };
 
   return (
-    <Popover open={open} onOpenChange={setOpen} {...props}>
+    <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <Button
           variant="outline"
