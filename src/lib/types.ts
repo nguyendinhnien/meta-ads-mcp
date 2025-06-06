@@ -112,6 +112,7 @@ export type PageConfig = {
 };
 export type ActivityConfig = {
   platform: string;
+  idActivity: number;
   actCode: string;
   workspaceCode: string;
   appId: string;
@@ -120,6 +121,12 @@ export type ActivityConfig = {
   user: UserConfig;
   activityDetails: any;
   itemChanged: any;
+  campaignId: string;
+  adsetId: string;
+  adId: string;
+  campaignName: string;
+  adsetName: string;
+  adName: string;
 };
 export type TagConfig = {
   tag: string;
@@ -243,7 +250,7 @@ export type WorkspaceConfig = {
   updatedAt: number;
   isActive: boolean;
   manageAdAccounts: Array<{ name: string; id: string }>;
-  members: Array<{ userCode: string; role: string }>;
+  members: UserConfig[];
   managePages: string[];
   manageApps: string[];
   manageGames: string[];

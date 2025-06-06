@@ -119,6 +119,7 @@ export const formatPage = (data: any) => {
 };
 export const formatActivity = (data: any) => {
   const obj = {
+    idActivity: data.id_activity,
     platform: data.platform,
     actCode: data.act_code,
     workspaceCode: data.workspace_code,
@@ -129,6 +130,13 @@ export const formatActivity = (data: any) => {
 
     activityDetails: data.activity_details,
     itemChanged: data.item_changed,
+
+    campaignId: data.campaign_id,
+    adsetId: data.adset_id,
+    adId: data.ad_id,
+    campaignName: data.campaign_name,
+    adsetName: data.adset_name,
+    adName: data.ad_name,
   };
 
   return obj as ActivityConfig;
