@@ -52,11 +52,11 @@ export const ListActivities = ({
   const member = params.get("member") ?? "";
   const from = params.get("from") ?? "";
   const to = params.get("to") ?? "";
+  const limit = parseInt(params.get("limit") ?? "20");
   const userInfo = keys.userInfo;
 
   const [activities, setActivities] = useState<ActivityConfig[]>([]);
   const [totalPages, setTotalPages] = useState<number>(0);
-
 
   useEffect(() => {
     if (!userInfo || !workspaceCode) return;
@@ -71,6 +71,7 @@ export const ListActivities = ({
         to,
         gameId,
         type,
+        limit,
       });
       const activities = responseData?.activities ?? [];
       const totalPages = responseData?.totalPages ?? 0;
@@ -105,7 +106,7 @@ export const ListActivities = ({
   };
 
   const viewActivity = (activity: ActivityConfig) => {
-    if (['group_queue_approved', 'group_queue_approved_l1', 'group_queue_rejected'].includes(activity.actionCode)) {
+    if (['group_queue_approved', 'group_queue_approved_l1', 'group_queue_approved_l2', 'group_queue_rejected'].includes(activity.actionCode)) {
       return (
         <div>
           Group queue
@@ -259,6 +260,8 @@ export const ListActivities = ({
 
     if (activity.actionCode.toLowerCase().includes("approved_l1")) {
       txt.push(`Group queue approved L1`);
+    } else if (activity.actionCode.toLowerCase().includes("approved_l2")) {
+      txt.push(`Group queue approved L2`);
     } else if (activity.actionCode.toLowerCase().includes("approved")) {
       txt.push(`Group queue approved`);
     }
