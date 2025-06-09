@@ -20,6 +20,7 @@ export const useApiRule = () => {
     sort_by?: string;
     sort_order?: 'asc' | 'desc';
     search?: string;
+    filters?: string;
   }): Promise<PaginatedResponse<Rule>> => {
     const response = await axiosInstance.get(`${generateBaseOptimizerUrl()}/rules`, { params });
     console.log('Response from getRules:', response.data);
