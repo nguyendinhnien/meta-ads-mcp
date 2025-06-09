@@ -84,9 +84,13 @@ export const ActionBar = ({
       payload,
     });
     if (res.result === "success") {
-      toast.success(
-        res.stats.total + " queues created successfully." + (res.allowAutoApprove ? " Auto-approved" : " Waiting for approval"),
-      );
+      if (res.stats.total) {
+        toast.success(
+          res.stats.total + " queues created successfully." + (res.allowAutoApprove ? " Auto-approved" : " Waiting for approval (" + res.finalApproveRole + ")"),
+        );
+      } else {
+        toast.error("No queues created. Please check your selection.");
+      }
       setShowConfirmTurn("");
       setOpenBulkSection("");
     }
