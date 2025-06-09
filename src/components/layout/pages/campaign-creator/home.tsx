@@ -558,12 +558,14 @@ function MainComponent() {
     newData.campaigns = generateCampaigns(restructureMode, newData);
     setDataConfig(newData);
 
+
     // save to local storage
     setKeys((prev) => ({
       ...prev,
       creator: { ...newData }
     }));
   }
+
 
   const handleAdsetStatusChange = (index: number, checked: boolean) => {
     if (!dataConfig) return;
@@ -796,6 +798,7 @@ function MainComponent() {
 
   const cloneCampaigns = reFormatCampaigns();
 
+  console.log("Clone campaigns: ", cloneCampaigns);
 
   const handleCopyNow = async () => {
     // DEBUG: check values
@@ -1041,11 +1044,14 @@ function MainComponent() {
     }
     // Create AdGroup Templates
     if (data?.adGroupConfig?.groups?.length > 0) {
-      data?.adGroupConfig?.groups.forEach((group: any) => {
-        adGroupTemplates.push({ ...group, status: "ACTIVE" });
+      data?.adGroupConfig?.groups.forEach((group: any, index: number) => {
+        adGroupTemplates.push({ ...group, status: "ACTIVE", index });
       });
     }
-    console.log(campaignTemplates);
+
+
+
+
 
     let indexCampaign = 0;
     for (let i = 0; i < totalCampaigns; i++) {
@@ -1085,7 +1091,6 @@ function MainComponent() {
 
     }
 
-    console.log(newNameCampaigns);
 
     return newNameCampaigns;
   }
@@ -1230,8 +1235,8 @@ function MainComponent() {
 
           // update ads from Group Ad
           if (data?.adGroupConfig?.groups?.length > 0) {
-            data?.adGroupConfig?.groups.forEach((group: any) => {
-              adset.adGroups.push({ ...group, status: "ACTIVE" });
+            data?.adGroupConfig?.groups.forEach((group: any, index: number) => {
+              adset.adGroups.push({ ...group, status: "ACTIVE", index });
               /* group.assets.forEach((assetCode: string) => {
                 adset.ads.push({
                   creative: { asset_code: assetCode },
@@ -1240,6 +1245,12 @@ function MainComponent() {
               }); */
             });
           }
+
+          /* if (data?.adGroupConfig?.groups?.length > 0) {
+            data?.adGroupConfig?.groups.forEach((group: any, index: number) => {
+              adGroupTemplates.push({ ...group, status: "ACTIVE", index });
+            });
+          } */
 
           if (data?.adsetConfig?.budgets?.length > 0) {
             data?.adsetConfig?.budgets.forEach((budget: number) => {
@@ -1361,7 +1372,7 @@ function MainComponent() {
                           </div>
                         )
                       }
-                      <div onClick={() => setViewCampaignId(-1)} className={cn("px-4 py-1 mb-2 flex items-center justify-between cursor-pointer ", !selectedCampaign && "bg-card dark:bg-secondary/10 dark:rounded")}>
+                      <div onClick={() => setViewCampaignId(-1)} className={cn("px-4 py-1 mb-2 flex items-center justify-between cursor-pointer ", !selectedCampaign && "bg-card bg-secondary/50 dark:bg-secondary/10 dark:rounded")}>
 
                         <div className="flex items-center gap-2">
                           {/* <Database className="h-4 w-4 text-gray-500" /> */}

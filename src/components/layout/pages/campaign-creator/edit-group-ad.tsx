@@ -16,6 +16,7 @@ import { Input } from "@/components/ui/input";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { callToActionTypes } from "@/lib/data";
+import { Textarea } from "@/components/ui/textarea";
 
 interface EditGroupAdProps {
   openEditGroupAd: boolean;
@@ -160,12 +161,15 @@ export const EditGroupAd = ({
 
                     {primaryTexts.map((text, index) => (
                       <div key={`primary-${index}`} className="mb-2 flex items-center">
-                        <Input
+                        <Textarea rows={1} value={text} onChange={(e) => updatePrimaryText({ index, value: e.target.value })}
+                          placeholder={"Enter another option for primary text"}
+                          className="flex-1" />
+                        {/* <Input
                           value={text}
                           onChange={(e) => updatePrimaryText({ index, value: e.target.value })}
                           placeholder={"Enter another option for primary text"}
                           className="flex-1"
-                        />
+                        /> */}
                         {index >= 1 && (
                           <Button
                             variant="ghost"
