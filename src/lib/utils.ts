@@ -161,6 +161,7 @@ export const formatLimit = (data: any) => {
   const obj = {
     name: data.name,
     code: data.code_limit,
+    note: data.note,
     maxValue: data.max_value,
   };
 
