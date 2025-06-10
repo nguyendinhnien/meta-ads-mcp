@@ -113,7 +113,7 @@ export const Header = ({ tags, isBrowser, selectAdset, handleClose }: {
     /(?:(?:^|.*;\s*)the_creator_access_token\s*\=\s*([^;]*).*$)|^.*$/,
     "$1",
   );
-  const urlCreativeTool = process.env.NEXT_PUBLIC_URL_CREATIVE + "/?access_token=" + accessToken;
+  const urlCreativeTool = process.env.NEXT_PUBLIC_URL_CREATIVE + "/?access_token=" + accessToken + "&workspaceCode=" + workspaceCode + "&adAccountId=" + adAccountId;
 
   return (
     <header className="items-centerX mt-2 flex shrink-0 flex-col items-start gap-2">

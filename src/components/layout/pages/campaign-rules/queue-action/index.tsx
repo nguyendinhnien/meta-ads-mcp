@@ -1,38 +1,19 @@
 "use client";
-import { useEffect, useState, useRef, useCallback } from "react";
+import DatePickerWithRange from "@/components/custom/date-picker-with-range";
+import { GameSelector } from "@/components/custom/game-selector";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import {
     Dialog,
+    DialogClose,
     DialogContent,
-    DialogHeader,
-    DialogTitle,
     DialogDescription,
     DialogFooter,
-    DialogClose,
+    DialogHeader,
+    DialogTitle,
 } from "@/components/ui/dialog";
-import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from "@/components/ui/select";
-import DatePickerWithRange from "@/components/custom/date-picker-with-range";
-import { useApiRule } from "@/lib/hooks/use-api-rule";
-import type { PaginatedResponse, TargetHasActionPendingData, TargetPending, RuleHasActionPendingData, PendingActionDetail } from "@/lib/types-rule";
-import type { DateRange } from "react-day-picker";
-import { addDays } from "date-fns";
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from "@/components/ui/table";
 import {
     Pagination,
     PaginationContent,
@@ -41,20 +22,43 @@ import {
     PaginationNext,
     PaginationPrevious,
 } from "@/components/ui/pagination";
-import Link from "next/link";
-import { useSearchParams } from "next/navigation";
-import { toast } from "sonner";
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from "@/components/ui/select";
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from "@/components/ui/table";
 import { CreateRuleConst } from "@/constants/rules-constants";
+import { useApiRule } from "@/lib/hooks/use-api-rule";
+import type { PaginatedResponse, PendingActionDetail, RuleHasActionPendingData, RulePending, TargetHasActionPendingData, TargetPending } from "@/lib/types-rule";
 import { useKeys } from "@/providers/keys-provider";
-import { GameSelector } from "@/components/custom/game-selector";
+import { addDays } from "date-fns";
+import { useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { DateRange } from "react-day-picker";
+import { toast } from "sonner";
 import { CountrySelector } from "../../campaigns/country-selector";
+import { ConfirmationDialog } from './dialog/confirmation-dialog';
+import { ConflictDialog } from './dialog/conflict-dialog';
+import { CannotApproveDialog } from "./dialog/cannot-approve-dialog";
+
+
 
 export default function QueueActions() {
     const { keys } = useKeys();
     const games = keys.games;
     const countries = keys.countries;
 
-    const { getActionPending, getTargetHasActionPending, getRuleHasActionPending, postActionPending } = useApiRule();
+    const { getActionPending, getTargetHasActionPending, getRuleHasActionPending, postActionPending, getConflictActionPending } = useApiRule();
     const [selected, setSelected] = useState<TargetPending | null>(null);
     const [rulesOfTarget, setRulesOfTarget] = useState<RuleHasActionPendingData[]>([]);
     const [open, setOpen] = useState(false);
@@ -157,13 +161,14 @@ export default function QueueActions() {
 
     const fetchRuleHasActionPending = useCallback(async (targetId: string, targetType: string) => {
         try {
-            console.log("fetchRuleHasActionPending", targetId, targetType);
             const response = await getRuleHasActionPending(
                 targetId,
                 {
                     target_type: targetType,
                 }
             );
+            console.log("fetchRuleHasActionPending", targetId, targetType, response);
+
             setRulesOfTarget(response.items);
         } catch (error) {
             console.error("Failed to fetch rules has action pending:", error);
@@ -245,36 +250,6 @@ export default function QueueActions() {
         }
     };
 
-    const handlePendingAction = async (pendingActions: PendingActionDetail[], isApproved: boolean) => {
-        try {
-            const pendingActionIds = []
-            for (let i = 0; i < pendingActions.length; ++i) {
-                pendingActionIds.push(pendingActions[i].action_request_id)
-            }
-            // Call the API to approve or reject the pending action
-            const response = await postActionPending({
-                action_request_ids: pendingActionIds,
-                approved: isApproved
-            });
-            console.log("handlePendingAction response", JSON.stringify(response));
-
-            // Show success toast after action is processed
-            toast.success(
-                isApproved
-                    ? "Actions have been approved successfully"
-                    : "Actions have been rejected successfully"
-            );
-
-            // Refetch data
-            fetchActionPending();
-            if (selected) {
-                fetchRuleHasActionPending(selected.target_id, selected.target_type);
-            }
-        } catch (error) {
-            console.error("Failed to handle pending action:", error);
-        }
-    };
-
     const handleChangeGame = (gameId: string) => {
         const url = new URL(window.location.href);
         url.searchParams.set("gameId", gameId);
@@ -309,6 +284,133 @@ export default function QueueActions() {
         if (minutes > 0) parts.push(`${minutes}m`);
 
         return parts.length > 0 ? parts.join(' ') : '0m';
+    };
+
+    // Switch budget confirmation dialog state
+    const [relativeDialogOpen, setRelativeDialogOpen] = useState(false);
+    const [relativePendingActions, setRelativePendingActions] = useState<PendingActionDetail[]>([]);
+    const [relativeTotalIncrease, setRelativeTotalIncrease] = useState(0);
+    const [relativeTotalDecrease, setRelativeTotalDecrease] = useState(0);
+
+    // Budget conflict confirmation dialog state
+    const [conflictDialogOpen, setConflictDialogOpen] = useState(false);
+    const [conflictRuleId, setConflictRuleId] = useState<string>("");
+    const [conflictActionId, setConflictActionId] = useState<string>("");
+    const [conflictRules, setConflictRules] = useState<RulePending[]>([]);
+
+    // Cannot approve dialog state
+    const [cannotApproveDialogOpen, setCannotApproveDialogOpen] = useState(false);
+    const [cannotApproveFailReason, setCannotApproveFailReason] = useState<string>("");
+    const handleCannotApproveClose = () => {
+        setCannotApproveDialogOpen(false);
+        setCannotApproveFailReason("");
+    };
+
+    const handleOpenRelativeConfirmDialog = (pendingActions: PendingActionDetail[],
+        relativeActions: PendingActionDetail[]) => {
+        // Calculate total increase and decrease
+        const increase = relativeActions
+            .filter(ra => ra.value_change && ra.value_change > 0)
+            .reduce((sum, ra) => sum + (ra.value_change || 0), 0);
+
+        const decrease = relativeActions
+            .filter(ra => ra.value_change && ra.value_change < 0)
+            .reduce((sum, ra) => sum + (ra.value_change || 0), 0);
+        setRelativeTotalIncrease(increase);
+        setRelativeTotalDecrease(decrease);
+        setRelativePendingActions(pendingActions);
+        setRelativeDialogOpen(true);
+    };
+
+    const handleRelativeConfirm = async () => {
+        handlePendingAction(conflictRuleId, relativePendingActions, true);
+        handleRelativeClose();
+    };
+
+    const handleRelativeClose = () => {
+        setRelativeDialogOpen(false);
+        setRelativeTotalIncrease(0);
+        setRelativeTotalDecrease(0);
+        setRelativePendingActions([]);
+    };
+
+    const handlePendingAction = async (conflictRuleId: string, pendingActions: PendingActionDetail[], isApproved: boolean) => {
+        try {
+            if (isApproved) {
+                // Get the target_id from the first pending action
+                const targetId = selected?.target_id;
+
+                if (targetId) {
+                    const response = await getConflictActionPending(targetId);
+                    // Filter conflict_rules to only include rules that have different rule_id
+                    const filteredConflictRules = (response.conflict_rules || [])
+                        .filter(rule => {
+                            return rule.rule_id !== conflictRuleId;
+                        })
+                        // comment for test
+                        .filter(rule => {
+                            return rule.pending_actions.some(
+                                a => a.action_status === "pending_provider_approval"
+                                    || a.action_status === "executing");
+                        });
+
+                    setConflictRules(filteredConflictRules);
+
+                    // If there are more than 1 conflicting rules, open the conflict dialog
+                    if (filteredConflictRules && filteredConflictRules.length > 0) {
+                        setConflictDialogOpen(true);
+                        return;
+                    }
+
+                    // If no conflicts proceed directly with approval
+                    await executeActionApproval(pendingActions, isApproved);
+                    return;
+                }
+            } else {
+                // If rejected, directly execute the action approval
+                await executeActionApproval(pendingActions, isApproved);
+                return;
+            }
+        } catch (error) {
+            console.error("Failed to handle pending action:", error);
+            toast.error("Failed to process action. Please try again.");
+        }
+    };
+
+    const executeActionApproval = async (pendingActions: PendingActionDetail[], isApproved: boolean) => {
+        try {
+            const pendingActionIds = pendingActions.map(action => action.action_request_id);
+
+            // Call the API to approve or reject the pending action
+            const response = await postActionPending({
+                action_request_ids: pendingActionIds,
+                approved: isApproved
+            });
+            console.log("executeActionApproval response", response);
+
+            // Show success toast after action is processed
+            toast.success(
+                isApproved
+                    ? "Actions have been approved successfully"
+                    : "Actions have been rejected successfully"
+            );
+
+            // Refetch data
+            fetchActionPending();
+            if (selected) {
+                fetchRuleHasActionPending(selected.target_id, selected.target_type);
+            }
+        } catch (error) {
+            console.error("Failed to execute action approval:", error);
+            toast.error("Failed to process action. Please try again.");
+        }
+    };
+
+    const handleConflictClose = () => {
+        setConflictDialogOpen(false);
+        setConflictRuleId("");
+        setConflictActionId("");
+        setConflictRules([]);
     };
 
     if (isLoading) {
@@ -501,6 +603,7 @@ export default function QueueActions() {
                                             <TableRow>
                                                 <TableHead>Rule Name</TableHead>
                                                 <TableHead>Actions</TableHead>
+                                                <TableHead>Details</TableHead>
                                                 <TableHead className="text-right">Frequency</TableHead>
                                                 <TableHead></TableHead>
                                             </TableRow>
@@ -527,6 +630,94 @@ export default function QueueActions() {
                                                             </div>
                                                         ))}
                                                     </TableCell>
+                                                    <TableCell>
+                                                        {rule.actions.map((action, actionIndex) => (
+                                                            <div key={actionIndex} className="mb-1">
+                                                                {/* Display relative actions if the action type is rebalance_budget */}
+                                                                {action.type === 'rebalance_budget' && rule.relative_actions && (
+                                                                    <div className="w-full">
+                                                                        <Table>
+                                                                            <TableHeader>
+                                                                                <TableRow>
+                                                                                    <TableHead>Target Type</TableHead>
+                                                                                    <TableHead>Target Name</TableHead>
+                                                                                    <TableHead>Old Budget</TableHead>
+                                                                                    <TableHead>New Budget</TableHead>
+                                                                                    <TableHead>Value Change</TableHead>
+                                                                                </TableRow>
+                                                                            </TableHeader>
+                                                                            <TableBody>
+                                                                                {rule.relative_actions.map((relativeAction, relativeIndex) => (
+                                                                                    <TableRow key={relativeIndex}>
+                                                                                        <TableCell>{relativeAction.target_type}</TableCell>
+                                                                                        <TableCell>{relativeAction.target_name}</TableCell>
+                                                                                        <TableCell>{relativeAction.budget_current}</TableCell>
+                                                                                        <TableCell>{relativeAction.budget_estimated}</TableCell>
+                                                                                        <TableCell>{relativeAction.value_change}</TableCell>
+                                                                                    </TableRow>
+                                                                                ))}
+                                                                                <TableRow>
+                                                                                    <TableCell colSpan={2} className="font-medium text-right">
+                                                                                        Total Increase:
+                                                                                    </TableCell>
+                                                                                    <TableCell className="font-medium">
+                                                                                        {rule.relative_actions
+                                                                                            .filter(ra => ra.value_change && ra.value_change > 0)
+                                                                                            .reduce((sum, ra) => sum + (ra.value_change || 0), 0)}
+                                                                                    </TableCell>
+                                                                                </TableRow>
+                                                                                <TableRow>
+                                                                                    <TableCell colSpan={2} className="font-medium text-right">
+                                                                                        Total Decrease:
+                                                                                    </TableCell>
+                                                                                    <TableCell className="font-medium">
+                                                                                        {rule.relative_actions
+                                                                                            .filter(ra => ra.value_change && ra.value_change < 0)
+                                                                                            .reduce((sum, ra) => sum + (ra.value_change || 0), 0)}
+                                                                                    </TableCell>
+                                                                                </TableRow>
+                                                                                {Math.abs(rule.relative_actions.filter(ra => ra.value_change != null).reduce((sum, ra) => sum + (ra.value_change || 0), 0)) > 0.001 && (
+                                                                                    <TableRow>
+                                                                                        <TableCell colSpan={3} className="text-red-500 text-center">
+                                                                                            <div>
+                                                                                                Alert: Applying this action will change the total budget: {rule.relative_actions.filter(ra => ra.value_change != null).reduce((sum, ra) => sum + (ra.value_change || 0), 0)}
+                                                                                            </div>
+                                                                                        </TableCell>
+                                                                                    </TableRow>
+                                                                                )}
+                                                                            </TableBody>
+                                                                        </Table>
+                                                                    </div>
+                                                                )}
+                                                                {action.type !== 'rebalance_budget' && (
+                                                                    <div className="w-full">
+                                                                        <Table>
+                                                                            <TableHeader>
+                                                                                <TableRow>
+                                                                                    <TableHead>Target Type</TableHead>
+                                                                                    <TableHead>Target Name</TableHead>
+                                                                                    <TableHead>Old Budget</TableHead>
+                                                                                    <TableHead>New Budget</TableHead>
+                                                                                    <TableHead>Value Change</TableHead>
+                                                                                </TableRow>
+                                                                            </TableHeader>
+                                                                            <TableBody>
+                                                                                {rule.pending_actions.map((pendingAction, pendingIndex) => (
+                                                                                    <TableRow key={pendingIndex}>
+                                                                                        <TableCell>{pendingAction.target_type}</TableCell>
+                                                                                        <TableCell>{pendingAction.target_name}</TableCell>
+                                                                                        <TableCell>{pendingAction.budget_current}</TableCell>
+                                                                                        <TableCell>{pendingAction.budget_estimated}</TableCell>
+                                                                                        <TableCell>{pendingAction.value_change}</TableCell>
+                                                                                    </TableRow>
+                                                                                ))}
+                                                                            </TableBody>
+                                                                        </Table>
+                                                                    </div>
+                                                                )}
+                                                            </div>
+                                                        ))}
+                                                    </TableCell>
                                                     <TableCell className="text-right">
                                                         {rule.actions[0]?.action_frequency ?
                                                             `${rule.actions[0].action_frequency} mins` : '-'}
@@ -537,7 +728,22 @@ export default function QueueActions() {
                                                             variant="outline"
                                                             size="sm"
                                                             onClick={() => {
-                                                                handlePendingAction(rule.pending_actions, true)
+                                                                const fail_reason = rule.pending_actions[0].fail_reason || "";
+                                                                if (fail_reason) {
+                                                                    setCannotApproveFailReason(fail_reason);
+                                                                    setCannotApproveDialogOpen(true);
+                                                                    return;
+                                                                }
+
+                                                                setConflictRuleId(rule.rule_id);
+                                                                setConflictActionId(rule.pending_actions[0].action_request_id || "");
+
+                                                                const needShowConfirmation = rule.relative_actions && rule.relative_actions.length > 0;
+                                                                if (needShowConfirmation) {
+                                                                    handleOpenRelativeConfirmDialog(rule.pending_actions, rule.relative_actions);
+                                                                } else {
+                                                                    handlePendingAction(rule.rule_id, rule.pending_actions, true);
+                                                                }
                                                             }}
                                                         >
                                                             Approve
@@ -547,7 +753,7 @@ export default function QueueActions() {
                                                             variant="outline"
                                                             size="sm"
                                                             onClick={() => {
-                                                                handlePendingAction(rule.pending_actions, false)
+                                                                handlePendingAction(rule.rule_id, rule.pending_actions, false);
                                                             }}
                                                         >
                                                             Reject
@@ -569,6 +775,29 @@ export default function QueueActions() {
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
+
+            <CannotApproveDialog
+                open={cannotApproveDialogOpen}
+                onClose={handleCannotApproveClose}
+                failReason={cannotApproveFailReason}
+            />
+
+            <ConfirmationDialog
+                open={relativeDialogOpen}
+                onClose={handleRelativeClose}
+                onConfirm={handleRelativeConfirm}
+                totalIncrease={relativeTotalIncrease}
+                totalDecrease={relativeTotalDecrease}
+            />
+
+            <ConflictDialog
+                open={conflictDialogOpen}
+                onClose={handleConflictClose}
+                targetId={selected?.target_id ?? null}
+                ruleId={conflictRuleId}
+                actionId={conflictActionId}
+                conflictRules={conflictRules}
+            />
 
             {/* Add pagination controls */}
             {data.metadata.pages > 1 && (

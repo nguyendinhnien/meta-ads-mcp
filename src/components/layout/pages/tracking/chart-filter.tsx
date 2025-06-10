@@ -3,7 +3,7 @@
 import "recharts"
 import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts"
 import { useState, useEffect } from "react"
-import { AlertCircleIcon, InfoIcon } from "lucide-react";
+import { AlertCircleIcon, InfoIcon, EyeIcon, EyeOffIcon } from "lucide-react";
 import React from "react";
 
 // Define a default date for fallback
@@ -49,11 +49,24 @@ export const ChartFilter = () => {
     const [seriesData, setSeriesData] = useState<any[]>([]);
     const [annotations, setAnnotations] = useState<Annotation[]>([]);
     const [selectedTooltipKey, setSelectedTooltipKey] = useState<string | null>(null);
+    const [visibleCampaigns, setVisibleCampaigns] = useState<Record<string, boolean>>({});
 
     // Reset selected tooltip when toggling showAllDots or changing metrics/campaigns
     useEffect(() => {
         setSelectedTooltipKey(null);
     }, [showAllDots, selectedMetric, selectedCampaigns, filters]);
+
+    // Sync visibleCampaigns with seriesData
+    useEffect(() => {
+        const ids = seriesData.map((c: any) => c.campaign_id);
+        setVisibleCampaigns((prev) => {
+            const updated: Record<string, boolean> = {};
+            ids.forEach(id => {
+                updated[id] = prev[id] !== undefined ? prev[id] : true;
+            });
+            return updated;
+        });
+    }, [seriesData, selectedCampaigns]);
 
     // Configuration for different metrics
     const metricConfigs: Record<string, MetricConfig> = {
@@ -204,11 +217,13 @@ export const ChartFilter = () => {
                     }
                 });
 
+                console.log("All unique dates found:", response);
+
                 // Convert to array and sort dates
                 const sortedDates = Array.from(allDates).sort();
 
                 // Process the response to create chart data with proper object references
-                const newChartData = sortedDates.map((date) => {
+                let newChartData = sortedDates.map((date) => {
                     // Create a new object for each data point
                     const result: Record<string, any> = {
                         date: date,
@@ -245,7 +260,68 @@ export const ChartFilter = () => {
                     return result;
                 });
 
-                console.log("Processed chart data:", newChartData.slice(0, 2));
+                // FAKE DATA: ...inside fetchChartData, replace the FAKE DATA section with this robust version:
+                if (newChartData.length === 0) {
+                    const fakeLength = Math.floor(Math.random() * 6) + 5; // 5 to 10
+                    const today = new Date();
+
+                    // Use selectedCampaigns for fake campaign IDs, fallback to at least one fake if none selected
+                    const fakeCampaignIds = selectedCampaigns.length > 0
+                        ? selectedCampaigns
+                        : ["demo-campaign-1"];
+
+                    // Prepare metric key for the selected metric
+                    const metricKey = selectedMetric;
+
+                    newChartData = Array.from({ length: fakeLength }).map((_, i) => {
+                        const fakeDate = new Date(today);
+                        fakeDate.setDate(today.getDate() - (fakeLength - 1 - i));
+                        const formattedDate = format(fakeDate, "yyyy-MM-dd");
+                        const obj: Record<string, any> = {
+                            date: formattedDate,
+                            formattedDate: format(fakeDate, "MMM dd"),
+                        };
+                        fakeCampaignIds.forEach((cid, idx) => {
+                            // Generate a random value for the selected metric
+                            let value = 0;
+                            switch (metricKey) {
+                                case "impressions":
+                                case "clicks":
+                                case "installs":
+                                    value = Math.floor(Math.random() * 1000 + 100 * idx);
+                                    break;
+                                case "spend":
+                                case "cpm":
+                                case "cpc":
+                                case "cpi":
+                                case "cti":
+                                    value = Number((Math.random() * 10 + 1 + idx).toFixed(2));
+                                    break;
+                                case "ctr":
+                                    value = Number((Math.random() * 10 + 1).toFixed(2));
+                                    break;
+                                default:
+                                    value = Math.floor(Math.random() * 100 + 10 * idx);
+                            }
+                            obj[cid] = value;
+                        });
+                        return obj;
+                    });
+
+                    // Optionally, also fake seriesData so annotation and legend work
+                    setSeriesData(
+                        fakeCampaignIds.map((cid, idx) => ({
+                            campaign_id: cid,
+                            campaign_name: `Fake Campaign ${idx + 1}`,
+                            data: newChartData.map(d => ({
+                                date: d.date,
+                                [metricKey]: d[cid],
+                            })),
+                        }))
+                    );
+                }
+
+                console.log("Processed chart data:", newChartData);
                 // Force a new array reference to trigger re-render
                 setChartData([...newChartData]);
             } catch (error) {
@@ -519,6 +595,7 @@ export const ChartFilter = () => {
                                     <SelectItem value="cpc">CPC</SelectItem>
                                     <SelectItem value="installs">Installs</SelectItem>
                                     <SelectItem value="cpi">CPI</SelectItem>
+                                    <SelectItem value="cti">CTI</SelectItem>
                                 </SelectContent>
                             </Select>
                         </div>
@@ -554,6 +631,37 @@ export const ChartFilter = () => {
                             </div>
                         </div>
                     </div>
+                    {/* --- Campaign visibility toggles --- */}
+                    {seriesData.length > 0 && (
+                        <div className="flex flex-wrap gap-2 items-center mb-2">
+                            {seriesData.map((campaign: any, idx: number) => (
+                                <button
+                                    key={campaign.campaign_id}
+                                    type="button"
+                                    className={`flex items-center px-2 py-1 rounded border text-xs font-medium transition
+                                        ${visibleCampaigns[campaign.campaign_id]
+                                            ? "bg-blue-50 border-blue-400 text-blue-700 dark:bg-blue-900/20"
+                                            : "bg-gray-100 border-gray-300 text-gray-400 dark:bg-gray-800/40"
+                                        }`}
+                                    onClick={() =>
+                                        setVisibleCampaigns((prev) => ({
+                                            ...prev,
+                                            [campaign.campaign_id]: !prev[campaign.campaign_id],
+                                        }))
+                                    }
+                                    aria-pressed={visibleCampaigns[campaign.campaign_id]}
+                                    title={visibleCampaigns[campaign.campaign_id] ? "Hide" : "Show"}
+                                >
+                                    {visibleCampaigns[campaign.campaign_id] ? (
+                                        <EyeIcon className="w-4 h-4 mr-1" />
+                                    ) : (
+                                        <EyeOffIcon className="w-4 h-4 mr-1" />
+                                    )}
+                                    <span className="truncate max-w-[120px]">{campaign.campaign_name || campaign.campaign_id}</span>
+                                </button>
+                            ))}
+                        </div>
+                    )}
                 </div>
 
                 <div className="h-80">
@@ -576,8 +684,11 @@ export const ChartFilter = () => {
                                 <Tooltip content={<CustomTooltip />} />
                                 <Legend />
                                 {seriesData.map((campaign, index) => {
-                                    // Only render lines for selected campaigns or all if none selected
-                                    if (selectedCampaigns.length > 0 && !selectedCampaigns.includes(campaign.campaign_id)) {
+                                    // Only render lines for selected and visible campaigns
+                                    if (
+                                        (selectedCampaigns.length > 0 && !selectedCampaigns.includes(campaign.campaign_id)) ||
+                                        !visibleCampaigns[campaign.campaign_id]
+                                    ) {
                                         return null;
                                     }
 
@@ -609,7 +720,6 @@ export const ChartFilter = () => {
                                                 activeDot={false}
                                                 isAnimationActive={false}
                                                 legendType="none"
-                                            // hide={true}
                                             />
                                             <Line
                                                 dataKey={`${campaign.campaign_id}_annotations`}
@@ -619,7 +729,6 @@ export const ChartFilter = () => {
                                                 activeDot={false}
                                                 isAnimationActive={false}
                                                 legendType="none"
-                                            // hide={true}
                                             />
                                         </React.Fragment>
                                     );

@@ -479,7 +479,6 @@ export default function ManageCampaigns() {
                             <TableHead>App Code</TableHead>
                             <TableHead>Country</TableHead>
                             <TableHead className="text-right">Daily Budget</TableHead>
-                            <TableHead className="text-right">Budget Remaining</TableHead>
                         </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -516,7 +515,6 @@ export default function ManageCampaigns() {
                                                 {formatCurrency(Number(campaign.daily_budget * 100))}
                                             </span>
                                         </TableCell>
-                                        <TableCell className="text-right">{formatCurrency(Number(campaign.budget_remaining * 100))}</TableCell>
                                     </TableRow>
                                     {expandedCampaigns[campaign.id] && (
                                         <TableRow key={`${campaign.id}-adsets`} className="bg-muted/20 hover:bg-muted/30">
@@ -536,10 +534,7 @@ export default function ManageCampaigns() {
                                                                     <TableRow>
                                                                         <TableHead>Adset Name</TableHead>
                                                                         <TableHead>Status</TableHead>
-                                                                        <TableHead>Effective Status</TableHead>
-                                                                        <TableHead className="text-right">Daily Budget</TableHead>
-                                                                        <TableHead className="text-right">Lifetime Budget</TableHead>
-                                                                        <TableHead className="text-right">Budget Remaining</TableHead>
+                                                                        <TableHead className="text-left">Daily Budget</TableHead>
                                                                     </TableRow>
                                                                 </TableHeader>
                                                                 <TableBody>
@@ -547,10 +542,11 @@ export default function ManageCampaigns() {
                                                                         <TableRow key={adset.id}>
                                                                             <TableCell className="font-medium">{adset.name}</TableCell>
                                                                             <TableCell>{adset.status}</TableCell>
-                                                                            <TableCell>{adset.effective_status}</TableCell>
-                                                                            <TableCell className="text-right">{formatCurrency(Number(adset.daily_budget * 100))}</TableCell>
-                                                                            <TableCell className="text-right">{formatCurrency(Number(adset.lifetime_budget * 100))}</TableCell>
-                                                                            <TableCell className="text-right">{formatCurrency(Number(adset.budget_remaining * 100))}</TableCell>
+                                                                            <TableCell className="text-left">
+                                                                                <span className={`${adset.daily_budget > 0 ? "border border-green-500 dark:border-green-400 rounded px-2 py-1" : ""}`}>
+                                                                                    {formatCurrency(Number(adset.daily_budget * 100))}
+                                                                                </span>
+                                                                            </TableCell>
                                                                         </TableRow>
                                                                     ))}
                                                                 </TableBody>

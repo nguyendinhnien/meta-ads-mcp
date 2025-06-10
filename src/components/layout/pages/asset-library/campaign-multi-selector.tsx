@@ -65,11 +65,15 @@ export function CampaignMultiSelect({
                     search: searchTerm,
                 });
 
-                const campaignsList = responseData.data.records.map((item: any) => ({
-                    campaignPlatformId: item.campaign_platform_id,
+                console.log("Fetched campaigns:", responseData);
+
+                const campaignsList = responseData.items.map((item: any) => ({
+                    campaignCode: item.id,
+                    campaignPlatformId: item.platform,
                     campaignName: `${item.campaign_name}`,
                     isActive: item.is_active
                 })) || [];
+                console.log("Processed campaigns:", campaignsList);
                 setCampaigns(campaignsList.filter((campaign: CampaignConfig) => campaign.isActive));
                 setCampaigns(campaignsList);
             } catch (error) {
@@ -133,9 +137,9 @@ export function CampaignMultiSelect({
 
         // First add from currently loaded campaigns
         campaigns.forEach(campaign => {
-            if (selectedCampaigns.includes(campaign.campaignPlatformId)) {
+            if (selectedCampaigns.includes(campaign.campaignCode)) {
                 selectedNames.push({
-                    id: campaign.campaignPlatformId,
+                    id: campaign.campaignCode,
                     name: campaign.campaignName
                 });
             }
@@ -235,15 +239,15 @@ export function CampaignMultiSelect({
                             <div className="p-1">
                                 {campaigns.map((campaign) => (
                                     <div
-                                        key={campaign.campaignPlatformId}
+                                        key={campaign.campaignCode}
                                         className={cn(
                                             "flex cursor-pointer items-center justify-between rounded-sm px-2 py-1.5 text-sm hover:bg-accent",
-                                            selectedCampaigns.includes(campaign.campaignPlatformId) && "bg-accent"
+                                            selectedCampaigns.includes(campaign.campaignCode) && "bg-accent"
                                         )}
-                                        onClick={() => toggleCampaign(campaign.campaignPlatformId)}
+                                        onClick={() => toggleCampaign(campaign.campaignCode)}
                                     >
                                         <span className="truncate max-w-[80%]">{campaign.campaignName}</span>
-                                        {selectedCampaigns.includes(campaign.campaignPlatformId) && (
+                                        {selectedCampaigns.includes(campaign.campaignCode) && (
                                             <CheckIcon className="h-4 w-4 flex-shrink-0" />
                                         )}
                                     </div>
