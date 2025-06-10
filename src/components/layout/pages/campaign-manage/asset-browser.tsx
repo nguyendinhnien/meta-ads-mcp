@@ -70,7 +70,7 @@ export const AssetBrowser = ({
           </DialogDescription>
         </DialogHeader>
         <div className="grow">
-          <Header tags={tags} isBrowser />
+          <Header tags={tags} isBrowser selectAdset={selectAdset} handleClose={setOpen} />
           <GalleryAsset
             selectAdset={selectAdset}
             tags={tags}
