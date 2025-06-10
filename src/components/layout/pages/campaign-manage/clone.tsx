@@ -113,6 +113,10 @@ export const Clone = ({
       )
       : [];
 
+  console.log("filteredGames", filteredGames);
+  console.log("workspace?.manageGames", workspace?.manageGames);
+  console.log("userManageGames", userManageGames);
+
 
   const userManageApps = userInfo.permission.admin ? workspace?.manageApps : userInfo?.manageApps ?? [];
 
@@ -419,6 +423,7 @@ export const Clone = ({
       const newCampaign = {
         name: campaign.campaignName,
         id: campaign.campaignPlatformId,
+        daily_budget: campaign.dailyBudget,
         // objective: fbCampaign.objective,
         // special_ad_categories: fbCampaign.special_ad_categories,
         // is_skadnetwork_attribution: fbCampaign.is_skadnetwork_attribution,
@@ -602,6 +607,7 @@ export const Clone = ({
       if (campaign.zps_action != "no_change_anyway") {
 
         const checkGame = filteredGames.find((game: any) => game.appNameID === campaign.nameObj.appCode);
+
         if (!checkGame) {
           valid = false;
           errorMessage = "Permission denied for game " + campaign.nameObj.appCode;

@@ -33,7 +33,9 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 
-export const Header = ({ tags, isBrowser }: { tags: TagConfig[]; isBrowser?: boolean }) => {
+export const Header = ({ tags, isBrowser, selectAdset, handleClose }: {
+  tags: TagConfig[]; isBrowser?: boolean; selectAdset?: any; handleClose: (open: boolean) => void;
+}) => {
   const [open, setOpen] = useState(false);
 
   const { isLoading, createAsset } = useApiAsset();
@@ -197,6 +199,10 @@ export const Header = ({ tags, isBrowser }: { tags: TagConfig[]; isBrowser?: boo
           </Popover>
         </div>
         <div className="flex items-center gap-2">
+
+          {isBrowser && selectAdset?.ads.length > 0 && <Button onClick={() => handleClose(false)}>Close</Button>}
+
+
           {/* Add this style tag at the top of the component, right after the opening div */}
           <style jsx>{`
         @keyframes sparkle {
