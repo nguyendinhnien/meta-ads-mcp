@@ -1,13 +1,16 @@
 "use client";
 import { useEffect, useState, Suspense, useCallback } from "react";
+import { toast } from "sonner";
 
 import { useKeys } from "@/providers/keys-provider";
 import { useApiTag } from "@/lib/hooks/use-api-tag";
 import { SkeletonLoading } from "./SkeletonLoading";
 import { useSearchParams } from "next/navigation";
 import { GalleryAsset } from "./gallery";
-import { TagConfig } from "@/lib/types";
+import { AssetConfig, TagConfig } from "@/lib/types";
 import { Header } from "./header";
+import { on } from "events";
+import { useApiAsset } from "@/lib/hooks/use-api-asset";
 export const AssetLibrarySection = () => {
   return (
     <Suspense>
@@ -33,6 +36,16 @@ function MainComponent() {
     window.history.pushState({}, "", url.toString());
   }, [adAccountId, defaultId]); */
   const [tags, setTags] = useState<TagConfig[]>([]);
+  const [selectedAssets, setSelectedAssets] = useState<AssetConfig[]>([]);
+
+  const { isLoading, isError, getListAssets, updateAsset, removeAsset } = useApiAsset();
+  const {
+    isLoading: isLoadingTag,
+    isError: isErrorTag,
+    getListTags,
+    linkTag,
+    unLinkTag,
+  } = useApiTag();
 
   const searchParams = useSearchParams();
   const [params, setParams] = useState(new URLSearchParams(searchParams));
@@ -43,7 +56,6 @@ function MainComponent() {
 
   const workspaceCode = params.get("workspaceCode") ?? "";
 
-  const { isLoading: isLoadingTag, isError: isErrorTag, getListTags } = useApiTag();
 
   const fetchList = useCallback(async () => {
     const fetchTags = async () => {
@@ -54,6 +66,35 @@ function MainComponent() {
     };
     fetchTags();
   }, []);
+
+  const handleAssetSelected = useCallback(
+    (assets: AssetConfig[]) => {
+      // console.log("handleAssetSelected", assets);
+      // setListAssetSelected((prev) => {
+      //   const isSelected = prev.some((a) => a.assetCode === asset.assetCode);
+      //   if (isSelected) {
+      //     return prev.filter((a) => a.assetCode !== asset.assetCode);
+      //   } else {
+      //     return [...prev, asset];
+      //   }
+      // });
+      onAssetsSelectChanged(assets);
+    }
+    ,
+    []
+  );
+
+  const onAssetsSelectChanged = useCallback(
+    (assets: AssetConfig[]) => {
+      console.log("onAssetsSelectChanged", assets);
+      // setListAssetSelected(assets);
+      // if (assets.length > 0) {
+      //   handleAddAd(assets[0]);
+      // }
+    }
+    ,
+    []
+  );
 
   useEffect(() => {
     fetchList();
@@ -84,7 +125,7 @@ function MainComponent() {
 
   if (!inited) return;
 
-  const isLoading = false;
+  const isLoading2 = false;
   // const defaultView = "list";
 
   /* if (adAccounts?.length == 0) {
@@ -104,8 +145,15 @@ function MainComponent() {
         </>
       ) : (
         <>
-          <Header tags={tags} />
-          <GalleryAsset tags={tags} setTags={setTags} />
+            <Header
+              tags={tags}
+              selectedAssets={selectedAssets} // truyền state sang Header
+            />
+            <GalleryAsset
+              tags={tags}
+              setTags={setTags}
+              handleSelectAsset={setSelectedAssets}
+            />
         </>
       )}
     </>
