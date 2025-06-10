@@ -110,15 +110,18 @@ export const ConfigurationForm = () => {
               <form className="space-y-4">
                 <div className="w-full flex items-start justify-between flex-wrap">
                   {limits?.map(it => (
-                    <div className="w-1/2 p-2" key={it.code}>
+                    <div className="w-1/3 p-2 pr-10" key={it.code}>
                       <div>
                         <Label htmlFor={it.code}>{it.code}</Label>
-                        <Input
-                          id={it.code}
-                          name={it.code}
-                          value={it.maxValue}
-                          onChange={(e) => handleChangeLimit(it.code, e.target.value)}
-                        />
+                        <div className="flex items-center gap-2">
+                          <Input
+                            id={it.code}
+                            name={it.code}
+                            value={it.maxValue}
+                            onChange={(e) => handleChangeLimit(it.code, e.target.value)}
+                          />
+                          <span className="text-muted-foreground text-sm font-medium">{it.note}</span>
+                        </div>
                         <div className="text-sm text-muted-foreground">{it.name}</div>
                       </div>
                     </div>

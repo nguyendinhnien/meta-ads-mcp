@@ -119,6 +119,7 @@ export const formatPage = (data: any) => {
 };
 export const formatActivity = (data: any) => {
   const obj = {
+    idActivity: data.id_activity,
     platform: data.platform,
     actCode: data.act_code,
     workspaceCode: data.workspace_code,
@@ -129,6 +130,14 @@ export const formatActivity = (data: any) => {
 
     activityDetails: data.activity_details,
     itemChanged: data.item_changed,
+
+    adAccountId: data.ad_account_id,
+    campaignId: data.campaign_id,
+    adsetId: data.adset_id,
+    adId: data.ad_id,
+    campaignName: data.campaign_name,
+    adsetName: data.adset_name,
+    adName: data.ad_name,
   };
 
   return obj as ActivityConfig;
@@ -156,6 +165,7 @@ export const formatLimit = (data: any) => {
   const obj = {
     name: data.name,
     code: data.code_limit,
+    note: data.note,
     maxValue: data.max_value,
   };
 
@@ -211,6 +221,7 @@ export const formatQueue = (data: any) => {
   }
   const obj = {
     idQueue: data.id_queue,
+    idQueueGroup: data.id_queue_group,
     groupCode: data.group_code,
     adAccountId: data.ad_account_id,
     runByOrder: data.run_by_order,

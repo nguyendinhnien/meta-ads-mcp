@@ -28,11 +28,13 @@ export type UserConfig = {
   managePages: string[];
   manageApps: string[];
   workspaces: Array<{ workspaceCode: string; role: string }>;
+  role: string;
 };
 
 export type LimitConfig = {
   code: string;
   name: string;
+  note: string;
   maxValue: number;
 };
 export type TaskConfig = {
@@ -112,6 +114,7 @@ export type PageConfig = {
 };
 export type ActivityConfig = {
   platform: string;
+  idActivity: number;
   actCode: string;
   workspaceCode: string;
   appId: string;
@@ -120,6 +123,13 @@ export type ActivityConfig = {
   user: UserConfig;
   activityDetails: any;
   itemChanged: any;
+  adAccountId: string;
+  campaignId: string;
+  adsetId: string;
+  adId: string;
+  campaignName: string;
+  adsetName: string;
+  adName: string;
 };
 export type TagConfig = {
   tag: string;
@@ -158,6 +168,7 @@ export type QueueGroupConfig = {
 };
 export type QueueConfig = {
   idQueue: number;
+  idQueueGroup: number;
   groupCode: string;
   adAccountId: string;
   runByOrder: number;
@@ -243,7 +254,7 @@ export type WorkspaceConfig = {
   updatedAt: number;
   isActive: boolean;
   manageAdAccounts: Array<{ name: string; id: string }>;
-  members: Array<{ userCode: string; role: string }>;
+  members: UserConfig[];
   managePages: string[];
   manageApps: string[];
   manageGames: string[];
