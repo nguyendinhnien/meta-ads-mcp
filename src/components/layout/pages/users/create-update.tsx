@@ -85,11 +85,6 @@ export const CreateUpdateUser = ({
   const [pagesSelected, setPagesSelected] = useState<string[]>(userSelect?.managePages ?? []);
   const [appsSelected, setAppsSelected] = useState<string[]>(userSelect?.manageApps ?? []);
 
-  console.log("userSelect", userSelect);
-  console.log("gamesSelected", gamesSelected);
-  console.log("pagesSelected", pagesSelected);
-  console.log("appsSelected", appsSelected);
-
   const formSchema = z.object({
     firstName: z
       .string({ required_error: "First name is required" })
@@ -157,6 +152,7 @@ export const CreateUpdateUser = ({
         if (response.error) {
           toast.error(response.error);
         } else {
+          console.log(response);
           toast.error("Failed to update user");
         }
       } else {

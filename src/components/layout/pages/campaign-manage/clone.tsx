@@ -113,6 +113,10 @@ export const Clone = ({
       )
       : [];
 
+  console.log("filteredGames", filteredGames);
+  console.log("workspace?.manageGames", workspace?.manageGames);
+  console.log("userManageGames", userManageGames);
+
 
   const userManageApps = userInfo.permission.admin ? workspace?.manageApps : userInfo?.manageApps ?? [];
 
@@ -275,9 +279,14 @@ export const Clone = ({
         cloneCampaigns,
       });
       if (res.result === "success") {
-        toast.success(
-          res.stats.total + " queues created successfully." + (res.allowAutoApprove ? " Auto-approved" : " Waiting for approval"),
-        );
+        if (res.stats.total) {
+          toast.success(
+            res.stats.total + " queues created successfully." + (res.allowAutoApprove ? " Auto-approved" : " Waiting for approval (" + res.finalApproveRole + ")"),
+          );
+        } else {
+          toast.error("No queues created. Please check your selection.");
+        }
+
         setOpenCopyDialog(false);
         setCloneCampaigns([]);
         // if (action == "create") {
@@ -414,6 +423,7 @@ export const Clone = ({
       const newCampaign = {
         name: campaign.campaignName,
         id: campaign.campaignPlatformId,
+        daily_budget: campaign.dailyBudget,
         // objective: fbCampaign.objective,
         // special_ad_categories: fbCampaign.special_ad_categories,
         // is_skadnetwork_attribution: fbCampaign.is_skadnetwork_attribution,
@@ -597,6 +607,7 @@ export const Clone = ({
       if (campaign.zps_action != "no_change_anyway") {
 
         const checkGame = filteredGames.find((game: any) => game.appNameID === campaign.nameObj.appCode);
+
         if (!checkGame) {
           valid = false;
           errorMessage = "Permission denied for game " + campaign.nameObj.appCode;

@@ -87,14 +87,14 @@ export const DialogSaveAsAdset = ({
         a.campaignName.localeCompare(b.campaignName),
       );
 
-      setCampaigns(
-        campaigns.filter(
-          (campaign: CampaignConfig) =>
-            (campaign.campaignName.includes('|IOS|') && campaign.totalAdsets < 5) &&
-            (budgetType == "campaign" && campaign.dailyBudget > 0) ||
-            (budgetType == "adset" && campaign.dailyBudget == 0),
-        ),
+      const filteredCampaign = campaigns.filter(
+        (campaign: CampaignConfig) =>
+          (campaign.campaignName.includes('|IOS|') && campaign.totalAdsets < 5) ||
+          (budgetType == "campaign" && campaign.dailyBudget > 0) ||
+          (budgetType == "adset" && campaign.dailyBudget == 0),
       );
+
+      setCampaigns(filteredCampaign);
     };
     fetchCampaigns();
   }, [workspaceCode, adAccountId, budgetType]);
@@ -109,9 +109,10 @@ export const DialogSaveAsAdset = ({
       (campaign: CampaignConfig) =>
         campaign.campaignName + " - " + campaign.campaignCode === currentValue,
     );
-    // setSavedCampaignSelected(savedCampaign ?? null);
 
     if (savedCampaign) {
+      const daily_budget = savedCampaign.dailyBudget > 0 ? savedCampaign.dailyBudget : 0;
+
       setSavedCampaignsSelected((current) => {
         if (
           current.some(
@@ -122,15 +123,22 @@ export const DialogSaveAsAdset = ({
           return current.filter(
             (selectedItem: CampaignConfig) =>
               selectedItem.campaignCode !== savedCampaign.campaignCode,
-          );
+          ).map((item: any) => {
+            // Remove daily_budget if it exists
+            const { daily_budget, ...rest } = item;
+            return rest; // Return the item without daily_budget
+          });
         }
-        return [...current, savedCampaign];
+
+        return [...current, { ...savedCampaign, daily_budget }]; // Add daily_budget to the selected campaign
       });
     }
 
     // setOpenSavedCampaignSelect(false);
     setSelectedOption("existing");
   };
+
+
   const removeSavedCampaign = (item: CampaignConfig) => {
     setSavedCampaignsSelected((current) =>
       current.filter((selectedItem) => selectedItem.campaignCode !== item.campaignCode),
