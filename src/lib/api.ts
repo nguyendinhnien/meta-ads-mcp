@@ -1489,6 +1489,7 @@ export async function getTrackingCampaignsApi({
   pageSize = 20,
   sortBy = "campaign_name",
   sortOrder = "asc",
+  entityTypes = [],
 }: {
   startDate: string;
   endDate: string;
@@ -1501,6 +1502,7 @@ export async function getTrackingCampaignsApi({
   pageSize?: number;
   sortBy?: string;
   sortOrder?: "asc" | "desc";
+  entityTypes?: string[];
 }) {
   const url = generateBaseApiTrackingUrl() + `/tracking/campaigns`;
 
@@ -1516,6 +1518,7 @@ export async function getTrackingCampaignsApi({
     page_size: pageSize,
     sort_by: sortBy,
     sort_order: sortOrder,
+    entityTypes: entityTypes.join(","),
   };
 
   const query = qs.stringify(fields);

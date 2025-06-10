@@ -37,8 +37,10 @@ import { cn, formatNumberWithThousandSeparator, formatCurrency } from "@/lib/uti
 import { Label } from "@/components/ui/label";
 import { getDetailCampaign, getTrackingCampaignsApi, getTrackingSummaryApi } from "@/lib/api";
 import { useFilterTrackingContext } from "./FilterContextTracking";
+import { useChartContext } from "./ChartContext";
 import { toast } from "sonner";
 import { CampaignDetailModal } from "./CampaignDetailModal";
+import { MultiSelect, MultiSelectOption } from "@/components/ui/multi-select";
 
 interface MetricValue {
     value: number;
@@ -89,6 +91,10 @@ interface CampaignMetrics {
 interface CampaignItem {
     campaign_id: string;
     campaign_name: string;
+    adset_id?: string;
+    adset_name?: string;
+    ad_id?: string;
+    ad_name?: string;
     status: string;
     metrics: CampaignMetrics;
 }
@@ -310,7 +316,8 @@ export const FormFilter = () => {
                 page: campaignResponse.metadata.page,
                 pageSize: limit,
                 sortBy: sortField,
-                sortOrder: sortDirection
+                sortOrder: sortDirection,
+                entityTypes: selectedEntityTypes
             });
             console.log("Campaigns Response:", response);
 
@@ -375,17 +382,39 @@ export const FormFilter = () => {
         setCountry(country)
     };
 
-    const handleFilter = () => {
-        fetchData();
-        handleFilterChange({
-            date,
-            gameId: gameIdSelected,
-            platform,
-            status,
-            country,
-            selectedCampaignIds,
-        });
-    }
+    const { refreshChartData } = useChartContext();
+
+    const handleFilter = async () => {
+        try {
+            // Show loading state
+            const loadingToast = toast.loading("Updating data...");
+
+            // Fetch form data
+            await fetchData();
+
+            // Update filters
+            handleFilterChange({
+                date,
+                gameId: gameIdSelected,
+                platform,
+                status,
+                country,
+                selectedCampaignIds,
+            });
+
+            // Explicitly await chart refresh
+            console.log("Triggering chart refresh");
+            await refreshChartData();
+
+            // Show success message
+            toast.dismiss(loadingToast);
+            toast.success("Data updated successfully");
+
+        } catch (error) {
+            console.error("Error in handleFilter:", error);
+            toast.error("Failed to update data");
+        }
+    };
 
     const handleSort = (field: string) => {
         if (sortField === field) {
@@ -438,7 +467,8 @@ export const FormFilter = () => {
                         page: pageNumber,
                         pageSize: limit,
                         sortBy: sortField,
-                        sortOrder: sortDirection
+                        sortOrder: sortDirection,
+                        entityTypes: selectedEntityTypes
                     });
                 };
 
@@ -493,7 +523,8 @@ export const FormFilter = () => {
                         page: newPage,
                         pageSize: newLimit,
                         sortBy: sortField,
-                        sortOrder: sortDirection
+                        sortOrder: sortDirection,
+                        entityTypes: selectedEntityTypes
                     });
                 };
 
@@ -528,6 +559,16 @@ export const FormFilter = () => {
             setIsLoading(false);
         }
     };
+
+    // Define options for entity types
+    const entityTypeOptions: MultiSelectOption[] = [
+        { label: "Campaign", value: "campaign" },
+        { label: "Adset", value: "adset" },
+        { label: "Ad", value: "ad" },
+    ];
+
+    // State for selected entity types
+    const [selectedEntityTypes, setSelectedEntityTypes] = useState<string[]>(["campaign"]);
 
     return (
         <div>
@@ -601,6 +642,19 @@ export const FormFilter = () => {
                                 selectedCampaigns={selectedCampaignIds}
                                 onSelectionChange={setSelectedCampaignIds}
                                 placeholder="Choose campaigns..."
+                            />
+                        </div>
+                        <div className="flex flex-col min-w-[180px] md:max-w-[320px]">
+                            <label className="text-sm font-medium text-gray-700 dark:text-gray-200">
+                                Group by
+                            </label>
+                            <MultiSelect
+                                options={entityTypeOptions}
+                                values={selectedEntityTypes}
+                                onChange={setSelectedEntityTypes}
+                                placeholder="Select entity types..."
+                                searchPlaceholder="Search entity types..."
+                                className="w-full"
                             />
                         </div>
                         <div className="flex flex-col min-w-[120px] justify-end">
@@ -706,6 +760,28 @@ export const FormFilter = () => {
                                                     <div className="flex flex-nowrap items-center">
                                                         Campaign
                                                         {sortField === "campaign_name" && (
+                                                            <ChevronDownIcon className={cn(
+                                                                "ml-1 h-4 w-8",
+                                                                sortDirection === "desc" && "rotate-180 transform"
+                                                            )} />
+                                                        )}
+                                                    </div>
+                                                </TableHead>
+                                                <TableHead className="cursor-pointer" onClick={() => handleSort("adset_name")}>
+                                                    <div className="flex flex-nowrap items-center">
+                                                        Adset
+                                                        {sortField === "adset_name" && (
+                                                            <ChevronDownIcon className={cn(
+                                                                "ml-1 h-4 w-8",
+                                                                sortDirection === "desc" && "rotate-180 transform"
+                                                            )} />
+                                                        )}
+                                                    </div>
+                                                </TableHead>
+                                                <TableHead className="cursor-pointer" onClick={() => handleSort("ad_name")}>
+                                                    <div className="flex flex-nowrap items-center">
+                                                        Ad
+                                                        {sortField === "ad_name" && (
                                                             <ChevronDownIcon className={cn(
                                                                 "ml-1 h-4 w-8",
                                                                 sortDirection === "desc" && "rotate-180 transform"
@@ -834,9 +910,21 @@ export const FormFilter = () => {
                                                 </TableRow>
                                             ) : (
                                                 campaignResponse.items.map((campaign, index) => (
-                                                    <TableRow key={campaign.campaign_id} className={index % 2 === 0 ? '' : 'bg-gray-100 dark:bg-input'}>
-                                                        <TableCell className="text-gray-700 dark:text-gray-100 text-base cursor-pointer" onClick={() => handViewCampaignDetail(campaign.campaign_id)}>
-                                                            {campaign.campaign_name}
+                                                    <TableRow
+                                                        key={getUniqueRowKey(campaign)}
+                                                        className={index % 2 === 0 ? '' : 'bg-gray-100 dark:bg-input'}
+                                                    >
+                                                        <TableCell
+                                                            className="text-gray-700 dark:text-gray-100 text-base cursor-pointer"
+                                                            onClick={() => handViewCampaignDetail(campaign.campaign_id)}
+                                                        >
+                                                            {campaign.campaign_name ? campaign.campaign_name : "-"}
+                                                        </TableCell>
+                                                        <TableCell className="text-gray-700 dark:text-gray-100 text-base cursor-pointer">
+                                                            {campaign.adset_name ? campaign.adset_name : "-"}
+                                                        </TableCell>
+                                                        <TableCell className="text-gray-700 dark:text-gray-100 text-base cursor-pointer">
+                                                            {campaign.ad_name ? campaign.ad_name : "-"}
                                                         </TableCell>
                                                         <TableCell>
                                                             <span className={`px-2 py-1 rounded-full text-xs ${campaign.status === 'active' ? 'bg-green-100 text-green-800' :
@@ -936,7 +1024,7 @@ export const FormFilter = () => {
                                             variant="outline"
                                             className="h-8 w-8 p-0"
                                             onClick={(e) => handlePage(e, campaignResponse.metadata.total_pages)}
-                                            disabled={campaignResponse.metadata.page + 1 >= campaignResponse.metadata.total_pages}
+                                            disabled={campaignResponse.metadata.page + 1 > campaignResponse.metadata.total_pages}
                                         >
                                             <span className="sr-only">Go to last page</span>
                                             <ChevronsRightIcon className="h-4 w-4" />
@@ -951,6 +1039,17 @@ export const FormFilter = () => {
         </div>
     );
 }
+
+// Helper function to generate unique row key
+const getUniqueRowKey = (campaign: CampaignItem): string => {
+    const parts = [
+        campaign.campaign_id,
+        campaign.adset_id,
+        campaign.ad_id
+    ].filter(Boolean); // Remove any undefined/null values
+
+    return parts.join(",") || `row-${Math.random()}`; // Fallback to random if no ids
+};
 
 // MetricCard component
 interface MetricCardProps {

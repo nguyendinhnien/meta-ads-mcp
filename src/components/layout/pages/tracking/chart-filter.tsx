@@ -2,9 +2,11 @@
 
 import "recharts"
 import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts"
-import { useState, useEffect } from "react"
+import { useState, useEffect, useCallback } from "react"
 import { AlertCircleIcon, InfoIcon, EyeIcon, EyeOffIcon } from "lucide-react";
 import React from "react";
+import { useChartContext } from "./ChartContext";
+import { toast } from "sonner";
 
 // Define a default date for fallback
 const defaultFromDate = new Date();
@@ -14,6 +16,8 @@ import { useFilterTrackingContext } from "./FilterContextTracking";
 import { getTrackingChartApi } from "@/lib/api";
 import { useSearchParams } from "next/navigation";
 import { Select, SelectContent, SelectTrigger, SelectValue, SelectItem } from "@/components/ui/select";
+import { Logger } from "@azure/msal-browser";
+import { cn } from "@/lib/utils";
 
 // Define the data type for metric configs
 interface MetricConfig {
@@ -28,7 +32,7 @@ interface MetricConfig {
 // Define interface for annotation data
 interface Annotation {
     date: string;
-    campaign_id: string;
+    target_id: string;
     description: string;
     rule_id: string;
     execution_id: string;
@@ -51,6 +55,8 @@ export const ChartFilter = () => {
     const [selectedTooltipKey, setSelectedTooltipKey] = useState<string | null>(null);
     const [visibleCampaigns, setVisibleCampaigns] = useState<Record<string, boolean>>({});
 
+    const { setRefreshFunction } = useChartContext();
+
     // Reset selected tooltip when toggling showAllDots or changing metrics/campaigns
     useEffect(() => {
         setSelectedTooltipKey(null);
@@ -58,7 +64,7 @@ export const ChartFilter = () => {
 
     // Sync visibleCampaigns with seriesData
     useEffect(() => {
-        const ids = seriesData.map((c: any) => c.campaign_id);
+        const ids = seriesData.map((c: any) => c.target_id);
         setVisibleCampaigns((prev) => {
             const updated: Record<string, boolean> = {};
             ids.forEach(id => {
@@ -205,8 +211,8 @@ export const ChartFilter = () => {
                     setAnnotations([]);
                 }
 
-                const getId = (campaign: any) => campaign.campaign_id || campaign.target_id;
-                const getName = (campaign: any) => campaign.campaign_name || campaign.target_name;
+                const getId = (campaign: any) => campaign.target_id || campaign.target_id;
+                const getName = (campaign: any) => campaign.target_name || campaign.target_name;
 
                 // Gather all unique dates from all series
                 const allDates = new Set<string>();
@@ -254,7 +260,7 @@ export const ChartFilter = () => {
                         if (response.annotations && Array.isArray(response.annotations)) {
                             const dateAnnotations = response.annotations.filter((anno: Annotation) => {
                                 const annoDate = anno.date.split(' ')[0];
-                                return (anno.campaign_id === id) && annoDate === date;
+                                return (anno.target_id === id) && annoDate === date;
                             });
                             if (dateAnnotations && dateAnnotations.length > 0) {
                                 result[`${id}_hasAnnotation`] = true;
@@ -277,6 +283,123 @@ export const ChartFilter = () => {
 
         fetchChartData();
     }, [selectedMetric, selectedCampaigns, filters]);
+
+    // Memoize the refresh function to prevent unnecessary re-registrations
+    const refreshFunction = useCallback(async () => {
+        console.info("ChartFilter", "Refreshing chart data...");
+        try {
+            const loadingToast = toast.loading("Refreshing chart data...");
+
+            const response = await fetchData();
+
+            // Check if response is valid
+            if (!response || !response.series || response.series.length === 0) {
+                console.warn("No series data available in the response.");
+                setChartData([]);
+                setSeriesData([]);
+                setAnnotations([]);
+                toast.dismiss(loadingToast);
+                toast.warning("No chart data available");
+                return;
+            }
+
+            // Save the series data for reference in other components
+            setSeriesData(response.series);
+
+            // Store annotations if present
+            if (response.annotations && Array.isArray(response.annotations)) {
+                response.annotations.forEach((anno: any) => {
+                    anno.date = "2025-04-16"
+                })
+                setAnnotations(response.annotations);
+            } else {
+                setAnnotations([]);
+            }
+
+            const getId = (campaign: any) => campaign.target_id || campaign.target_id;
+            const getName = (campaign: any) => campaign.target_name || campaign.target_name;
+
+            // Gather all unique dates from all series
+            const allDates = new Set<string>();
+            response.series.forEach((campaign: any) => {
+                if (campaign.data && Array.isArray(campaign.data)) {
+                    campaign.data.forEach((dataPoint: any) => {
+                        if (dataPoint.date) {
+                            allDates.add(dataPoint.date);
+                        }
+                    });
+                }
+            });
+
+            // Convert to sorted array
+            const sortedDates = Array.from(allDates).sort();
+
+            // Build newChartData in the requested format
+            let newChartData = sortedDates.map((date) => {
+                const result: Record<string, any> = {
+                    date: date,
+                    formattedDate: format(new Date(date), "MMM dd"),
+                };
+
+                response.series.forEach((campaign: any) => {
+                    const id = getId(campaign);
+                    if (!id) return;
+
+                    // Find the data point for this date
+                    const dataPoint = campaign.data?.find((d: any) => d.date === date);
+
+                    // Use selectedMetric or fallback to first metric found
+                    let value = 0;
+                    if (dataPoint) {
+                        if (typeof dataPoint[selectedMetric] === "number") {
+                            value = dataPoint[selectedMetric];
+                        } else {
+                            // fallback: use first numeric value in dataPoint (for robustness)
+                            const firstMetric = Object.values(dataPoint).find(v => typeof v === "number");
+                            value = typeof firstMetric === "number" ? firstMetric : 0;
+                        }
+                    }
+                    result[id] = value;
+
+                    // Optionally, add annotation markers if needed (as in your original logic)
+                    if (response.annotations && Array.isArray(response.annotations)) {
+                        const dateAnnotations = response.annotations.filter((anno: Annotation) => {
+                            const annoDate = anno.date.split(' ')[0];
+                            return (anno.target_id === id) && annoDate === date;
+                        });
+                        if (dateAnnotations && dateAnnotations.length > 0) {
+                            result[`${id}_hasAnnotation`] = true;
+                            result[`${id}_annotations`] = dateAnnotations;
+                        }
+                    }
+                });
+
+                return result;
+            });
+
+            console.log("Processed chart data:", newChartData);
+            // Force a new array reference to trigger re-render
+            setChartData([...newChartData]);
+            toast.dismiss(loadingToast);
+            toast.success("Chart data updated");
+
+        } catch (error) {
+            console.error("Error refreshing chart:", error);
+            setChartData([]);
+            toast.error("Failed to refresh chart data");
+        }
+    }, [selectedMetric, selectedCampaigns, filters]);
+
+    // Register the refresh function
+    useEffect(() => {
+        console.log("Registering chart refresh function");
+        setRefreshFunction(refreshFunction);
+
+        // Optional: Clean up on unmount
+        return () => {
+            setRefreshFunction(async () => { });
+        };
+    }, [refreshFunction, setRefreshFunction]);
 
     // Function to toggle tooltip visibility
     const toggleTooltip = (tooltipKey: string) => {
@@ -313,8 +436,8 @@ export const ChartFilter = () => {
                         }
 
                         // Find campaign name from series data
-                        const campaign = seriesData.find((s: any) => s.campaign_id === entry.dataKey);
-                        const campaignName = campaign ? campaign.campaign_name : entry.dataKey;
+                        const campaign = seriesData.find((s: any) => s.target_id === entry.dataKey);
+                        const campaignName = campaign ? campaign.target_name : entry.dataKey;
 
                         // Check if this point has annotations
                         const hasAnnotation = payload.find((p: any) =>
@@ -376,12 +499,12 @@ export const ChartFilter = () => {
         const annotations = payload[`${dataKey}_annotations`];
 
         // If this is not the actual data point (but an annotation helper field), don't render anything
-        if (dataKey.includes('_hasAnnotation') || dataKey.includes('_annotations')) {
+        if (typeof dataKey !== "string" || dataKey.includes('_hasAnnotation') || dataKey.includes('_annotations')) {
             return null;
         }
 
-        const campaign = seriesData.find((s: any) => s.campaign_id === dataKey);
-        const campaignName = campaign ? campaign.campaign_name : dataKey;
+        const campaign = seriesData.find((s: any) => s.target_id === dataKey);
+        const campaignName = campaign ? campaign.target_name : dataKey;
         const tooltipKey = `${dataKey}_${payload.date}`;
 
         // If showing all dots or this point has an annotation, render a dot
@@ -460,17 +583,17 @@ export const ChartFilter = () => {
         if (!showAllDots || !annotations || annotations.length === 0) return null;
 
         const filteredAnnotations = selectedCampaigns.length > 0
-            ? annotations.filter(anno => selectedCampaigns.includes(anno.campaign_id))
+            ? annotations.filter(anno => selectedCampaigns.includes(anno.target_id))
             : annotations;
 
         if (filteredAnnotations.length === 0) return null;
 
         const groupedAnnotations: Record<string, Annotation[]> = {};
         filteredAnnotations.forEach(anno => {
-            if (!groupedAnnotations[anno.campaign_id]) {
-                groupedAnnotations[anno.campaign_id] = [];
+            if (!groupedAnnotations[anno.target_id]) {
+                groupedAnnotations[anno.target_id] = [];
             }
-            groupedAnnotations[anno.campaign_id].push(anno);
+            groupedAnnotations[anno.target_id].push(anno);
         });
 
         return (
@@ -486,12 +609,12 @@ export const ChartFilter = () => {
                             new Date(a.date).getTime() - new Date(b.date).getTime()
                         );
 
-                        const campaign = seriesData.find(s => s.campaign_id === campaignId);
+                        const campaign = seriesData.find(s => s.target_id === campaignId);
                         if (!campaign) return null;
 
                         return (
                             <div key={campaignId} className="pb-3 last:pb-0 border-b last:border-b-0">
-                                <h4 className="text-sm font-semibold mb-2">{campaign.campaign_name}</h4>
+                                <h4 className="text-sm font-semibold mb-2">{campaign.target_name}</h4>
                                 <div className="space-y-2">
                                     {sortedAnnotations.map((anno, i) => {
                                         // Format date to be more readable
@@ -518,6 +641,153 @@ export const ChartFilter = () => {
         );
     };
 
+    // Add these state variables at the top of your component
+    const [minChartHeight, setMinChartHeight] = useState(320);
+    const [heightPerCampaign, setHeightPerCampaign] = useState(40);
+
+    // Enhanced height calculation function
+    const getChartHeight = useCallback(() => {
+        const visibleCampaignsCount = Object.values(visibleCampaigns).filter(Boolean).length;
+        const baseHeight = minChartHeight;
+        const extraHeight = Math.max(0, visibleCampaignsCount - 3) * heightPerCampaign;
+
+        // Optional: cap maximum height
+        const maxHeight = window.innerHeight * 0.8; // 80% of viewport height
+        return Math.min(baseHeight + extraHeight, maxHeight);
+    }, [visibleCampaigns, minChartHeight, heightPerCampaign]);
+
+    // Optional: Add ResizeObserver for container-based height
+    useEffect(() => {
+        const container = document.querySelector('.chart-container');
+        if (!container) return;
+
+        const observer = new ResizeObserver(entries => {
+            const [entry] = entries;
+            if (entry) {
+                // Update chart container height based on available space
+                const availableHeight = entry.contentRect.height;
+                setMinChartHeight(Math.max(320, availableHeight * 0.6));
+            }
+        });
+
+        observer.observe(container);
+        return () => observer.disconnect();
+    }, []);
+
+    // Calculate dynamic height based on number of visible campaigns
+    // const getChartHeight = () => {
+    //     const visibleCampaignsCount = Object.values(visibleCampaigns).filter(Boolean).length;
+    //     // Base height is 320px, add 40px for each campaign after 3 campaigns
+    //     const minHeight = 320;
+    //     const heightPerExtraCampaign = 40;
+    //     const extraHeight = Math.max(0, visibleCampaignsCount - 3) * heightPerExtraCampaign;
+    //     return minHeight + extraHeight;
+    // };
+
+    // Modify the metric selector part:
+    const handleMetricChange = async (value: string) => {
+        const loadingToast = toast.loading("Updating metric data...");
+        setSelectedMetric(value);
+
+        try {
+            // Fetch data with new metric
+            const response = await fetchData();
+
+            if (!response || !response.series || response.series.length === 0) {
+                setChartData([]);
+                setSeriesData([]);
+                setAnnotations([]);
+                toast.dismiss(loadingToast);
+                toast.warning("No data available for selected metric");
+                return;
+            }
+
+            // Process and update chart data
+            await processChartData(response);
+
+            toast.dismiss(loadingToast);
+            toast.success("Chart updated successfully");
+        } catch (error) {
+            console.error("Error updating metric:", error);
+            toast.dismiss(loadingToast);
+            toast.error("Failed to update chart data");
+        }
+    };
+
+    // Extract the data processing logic into a separate function
+    const processChartData = async (response: any) => {
+        // Save the series data
+        setSeriesData(response.series);
+
+        // Process annotations
+        if (response.annotations?.length) {
+            response.annotations.forEach((anno: any) => {
+                anno.date = "2025-04-16"
+            });
+            setAnnotations(response.annotations);
+        } else {
+            setAnnotations([]);
+        }
+
+        const getId = (campaign: any) => campaign.target_id || campaign.target_id;
+
+        // Process dates
+        const allDates = new Set<string>();
+        response.series.forEach((campaign: any) => {
+            campaign.data?.forEach((dataPoint: any) => {
+                if (dataPoint.date) {
+                    allDates.add(dataPoint.date);
+                }
+            });
+        });
+
+        // Sort dates
+        const sortedDates = Array.from(allDates).sort();
+
+        // Build chart data
+        const newChartData = sortedDates.map((date) => {
+            const result: Record<string, any> = {
+                date,
+                formattedDate: format(new Date(date), "MMM dd"),
+            };
+
+            response.series.forEach((campaign: any) => {
+                const id = getId(campaign);
+                if (!id) return;
+
+                const dataPoint = campaign.data?.find((d: any) => d.date === date);
+
+                // Get value for current metric
+                let value = 0;
+                if (dataPoint) {
+                    if (typeof dataPoint[selectedMetric] === "number") {
+                        value = dataPoint[selectedMetric];
+                    } else {
+                        const firstMetric = Object.values(dataPoint).find(v => typeof v === "number");
+                        value = typeof firstMetric === "number" ? firstMetric : 0;
+                    }
+                }
+                result[id] = value;
+
+                // Add annotations
+                if (response.annotations?.length) {
+                    const dateAnnotations = response.annotations.filter((anno: Annotation) => {
+                        const annoDate = anno.date.split(' ')[0];
+                        return (anno.target_id === id) && annoDate === date;
+                    });
+                    if (dateAnnotations.length > 0) {
+                        result[`${id}_hasAnnotation`] = true;
+                        result[`${id}_annotations`] = dateAnnotations;
+                    }
+                }
+            });
+
+            return result;
+        });
+
+        setChartData(newChartData);
+    };
+
     return (
         <div className="bg-muted/30 mx-4 mb-4 flex flex-col gap-4 rounded-xl">
             <div className="light:bg-white relative w-full rounded-xl p-4 shadow-md">
@@ -527,7 +797,7 @@ export const ChartFilter = () => {
                             <label className="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-1">
                                 Metric
                             </label>
-                            <Select value={selectedMetric} onValueChange={setSelectedMetric}>
+                            <Select value={selectedMetric} onValueChange={handleMetricChange}>
                                 <SelectTrigger>
                                     <SelectValue placeholder="Select metric" />
                                 </SelectTrigger>
@@ -545,7 +815,7 @@ export const ChartFilter = () => {
                             </Select>
                         </div>
 
-                        <div className="flex flex-col min-w-[250px] md:max-w-[400px]">
+                        {/* <div className="flex flex-col min-w-[250px] md:max-w-[400px]">
                             <label className="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-1">
                                 Campaigns
                             </label>
@@ -557,7 +827,7 @@ export const ChartFilter = () => {
                                 placeholder="Choose campaigns..."
                                 maxSelections={3}
                             />
-                        </div>
+                        </div> */}
                         <div className="flex items-center gap-2">
                             <div className="flex flex-col">
                                 <label htmlFor="showAllDots" className="flex items-center text-sm font-medium text-gray-700 cursor-pointer dark:text-gray-200">
@@ -581,35 +851,42 @@ export const ChartFilter = () => {
                         <div className="flex flex-wrap gap-2 items-center mb-2">
                             {seriesData.map((campaign: any, idx: number) => (
                                 <button
-                                    key={campaign.campaign_id}
+                                    key={campaign.target_id}
                                     type="button"
                                     className={`flex items-center px-2 py-1 rounded border text-xs font-medium transition
-                                        ${visibleCampaigns[campaign.campaign_id]
+                                        ${visibleCampaigns[campaign.target_id]
                                             ? "bg-blue-50 border-blue-400 text-blue-700 dark:bg-blue-900/20"
                                             : "bg-gray-100 border-gray-300 text-gray-400 dark:bg-gray-800/40"
                                         }`}
                                     onClick={() =>
                                         setVisibleCampaigns((prev) => ({
                                             ...prev,
-                                            [campaign.campaign_id]: !prev[campaign.campaign_id],
+                                            [campaign.target_id]: !prev[campaign.target_id],
                                         }))
                                     }
-                                    aria-pressed={visibleCampaigns[campaign.campaign_id]}
-                                    title={visibleCampaigns[campaign.campaign_id] ? "Hide" : "Show"}
+                                    aria-pressed={visibleCampaigns[campaign.target_id]}
+                                    title={visibleCampaigns[campaign.target_id] ? "Hide" : "Show"}
                                 >
-                                    {visibleCampaigns[campaign.campaign_id] ? (
+                                    {visibleCampaigns[campaign.target_id] ? (
                                         <EyeIcon className="w-4 h-4 mr-1" />
                                     ) : (
                                         <EyeOffIcon className="w-4 h-4 mr-1" />
                                     )}
-                                    <span className="truncate max-w-[120px]">{campaign.campaign_name}</span>
+                                    <span className="truncate max-w-[120px]">{campaign.target_name}</span>
                                 </button>
                             ))}
                         </div>
                     )}
                 </div>
 
-                <div className="h-80">
+                {/* Update the chart container div */}
+                <div
+                    className={cn(
+                        "transition-all duration-300 ease-in-out",
+                        "min-h-[320px] w-full" // minimum height
+                    )}
+                    style={{ height: `${getChartHeight()}px` }}
+                >
                     {chartData.length > 0 ? (
                         <ResponsiveContainer width="100%" height="100%">
                             <LineChart
@@ -631,8 +908,8 @@ export const ChartFilter = () => {
                                 {seriesData.map((campaign, index) => {
                                     // Only render lines for selected and visible campaigns
                                     if (
-                                        (selectedCampaigns.length > 0 && !selectedCampaigns.includes(campaign.campaign_id)) ||
-                                        !visibleCampaigns[campaign.campaign_id]
+                                        (selectedCampaigns.length > 0 && !selectedCampaigns.includes(campaign.target_id)) ||
+                                        !visibleCampaigns[campaign.target_id]
                                     ) {
                                         return null;
                                     }
@@ -640,11 +917,11 @@ export const ChartFilter = () => {
                                     const campaignColor = generateColor(index);
 
                                     return (
-                                        <React.Fragment key={campaign.campaign_id}>
+                                        <React.Fragment key={campaign.target_id}>
                                             <Line
                                                 type="monotone"
-                                                dataKey={campaign.campaign_id}
-                                                name={campaign.campaign_name || `Campaign ${index + 1}`}
+                                                dataKey={campaign.target_id}
+                                                name={campaign.target_name || `Campaign ${index + 1}`}
                                                 stroke={campaignColor}
                                                 strokeWidth={2}
                                                 dot={<CustomizedDot />}
@@ -658,8 +935,8 @@ export const ChartFilter = () => {
                                             />
                                             {/* Hidden lines to store annotation data */}
                                             <Line
-                                                dataKey={`${campaign.campaign_id}_hasAnnotation`}
-                                                name={`${campaign.campaign_id}_hasAnnotation`}
+                                                dataKey={`${campaign.target_id}_hasAnnotation`}
+                                                name={`${campaign.target_id}_hasAnnotation`}
                                                 stroke="none"
                                                 dot={false}
                                                 activeDot={false}
@@ -667,8 +944,8 @@ export const ChartFilter = () => {
                                                 legendType="none"
                                             />
                                             <Line
-                                                dataKey={`${campaign.campaign_id}_annotations`}
-                                                name={`${campaign.campaign_id}_annotations`}
+                                                dataKey={`${campaign.target_id}_annotations`}
+                                                name={`${campaign.target_id}_annotations`}
                                                 stroke="none"
                                                 dot={false}
                                                 activeDot={false}
@@ -682,9 +959,16 @@ export const ChartFilter = () => {
                         </ResponsiveContainer>
                     ) : (
                         <div className="h-full flex items-center justify-center">
-                            <p className="text-gray-500">No data available. Please select campaigns and metrics.</p>
+                                <p className="text-gray-500">
+                                    No data available. Please select campaigns and metrics.
+                                </p>
                         </div>
                     )}
+                </div>
+
+                {/* Optional: Add a resize handle for manual height adjustment */}
+                <div className="relative w-full h-2 cursor-ns-resize group">
+                    <div className="absolute inset-x-0 h-1 bg-gray-200 dark:bg-gray-700 group-hover:bg-gray-300 dark:group-hover:bg-gray-600 transition-colors" />
                 </div>
 
                 <AllAnnotationsList />
