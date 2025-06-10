@@ -147,7 +147,10 @@ function MainComponent() {
         <>
             <Header
               tags={tags}
-              selectedAssets={selectedAssets} // truyền state sang Header
+              selectAdset={selectedAssets} // truyền state sang Header
+              handleClose={() => {
+
+              }}
             />
             <GalleryAsset
               tags={tags}
