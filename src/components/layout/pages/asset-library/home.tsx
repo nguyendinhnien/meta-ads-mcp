@@ -104,7 +104,7 @@ function MainComponent() {
         </>
       ) : (
         <>
-          <Header tags={tags} />
+            <Header tags={tags} />
           <GalleryAsset tags={tags} setTags={setTags} />
         </>
       )}
