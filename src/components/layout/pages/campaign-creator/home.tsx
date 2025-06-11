@@ -852,7 +852,7 @@ function MainComponent() {
     // Create Adset Templates
     if (data?.adsetConfig?.savedAudiences?.length > 0) {
       data?.adsetConfig?.savedAudiences.forEach((audience: any) => {
-        const savedAudience = fbSavedAudiences.find((audience: any) => audience.id === audience.id);
+        const savedAudience = fbSavedAudiences.find((a: any) => a.id === audience.id);
         const adset: any = {
           name: audience.name,
           savedAudienceId: audience.id,
@@ -963,7 +963,7 @@ function MainComponent() {
     // Create Adset Templates
     if (data?.adsetConfig?.savedAudiences?.length > 0) {
       data?.adsetConfig?.savedAudiences.forEach((audience: any) => {
-        const savedAudience = fbSavedAudiences.find((audience: any) => audience.id === audience.id);
+        const savedAudience = fbSavedAudiences.find((a: any) => a.id === audience.id);
         const adset: any = {
           name: audience.name,
           savedAudienceId: audience.id,
@@ -1079,7 +1079,7 @@ function MainComponent() {
     // Create Adset Templates
     if (data?.adsetConfig?.savedAudiences?.length > 0) {
       data?.adsetConfig?.savedAudiences.forEach((audience: any) => {
-        const savedAudience = fbSavedAudiences.find((audience: any) => audience.id === audience.id);
+        const savedAudience = fbSavedAudiences.find((a: any) => a.id === audience.id);
         const adset: any = {
           name: audience.name,
           savedAudienceId: audience.id,
@@ -1166,7 +1166,7 @@ function MainComponent() {
       // Update adsets
       if (data?.adsetConfig?.savedAudiences?.length > 0) {
         data?.adsetConfig?.savedAudiences.forEach((audience: any) => {
-          const savedAudience = fbSavedAudiences.find((audience: any) => audience.id === audience.id);
+          const savedAudience = fbSavedAudiences.find((a: any) => a.id === audience.id);
           const adset: any = {
             name: audience.name,
             savedAudienceId: audience.id,
