@@ -269,7 +269,7 @@ export const GalleryAsset = ({
             )}
 
             {/* <ScrollArea className="h-[600px] w-full"> */}
-            <div className="grid grid-cols-3 gap-4 pb-4 lg:grid-cols-6 xl:grid-cols-8">
+            <div className="grid grid-cols-3 gap-4 pb-4 lg:grid-cols-6 xl:grid-cols-8 overflow-auto h-[60vh]">
 
               {listAsset &&
                 listAsset.map((asset) => (
