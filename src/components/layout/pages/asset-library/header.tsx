@@ -283,7 +283,7 @@ export const Header = ({
                       onKeyDown={handleKeyDown}
                       onFocus={handleInputFocus}
                       onBlur={handleInputBlur}
-                      placeholder={selectedTags.length === 0 ? "Type to add tags..." : ""}
+                      placeholder={selectedTags.length === 0 ? "Filter by tag..." : ""}
                       className="flex-1 min-w-[120px] outline-none bg-transparent text-sm placeholder:text-muted-foreground"
                     />
                   </div>
