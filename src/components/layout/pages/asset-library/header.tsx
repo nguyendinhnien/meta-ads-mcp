@@ -20,15 +20,9 @@ import { AccountSelector } from "./../campaigns/account-selector";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-export const Header = ({
-  tags,
-  isBrowser,
-  selectAdset,
-}: {
-  tags: TagConfig[];
-  isBrowser?: boolean;
-  selectAdset?: any;
-  handleClose: (open: boolean) => void;
+export const Header = ({ tags, isBrowser, selectAdset, handleClose }: {
+  tags: TagConfig[]; isBrowser?: boolean; selectAdset?: any; handleClose?: (open: boolean) => void;
+
 }) => {
   // Tag input and suggestion state
   const [tagInput, setTagInput] = useState("");
@@ -348,9 +342,10 @@ export const Header = ({
           </div>
         </div>
         <div className="flex items-center gap-2">
-          {isBrowser && selectAdset?.ads.length > 0 && (
-            <Button onClick={() => handleClose(false)}>Close</Button>
-          )}
+          {isBrowser && selectAdset?.ads.length > 0 && handleClose && <Button onClick={() => handleClose(false)}>Close</Button>}
+
+
+          {/* Add this style tag at the top of the component, right after the opening div */}
           <style jsx>{`
             @keyframes sparkle {
               0%,
