@@ -6,6 +6,7 @@ import { GGCampaignConfig } from "@/lib/types";
 import { CheckIcon } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { CircleIcon } from "lucide-react";
 import { CampaignGeneralData } from "@/lib/types-gg";
 import {
     Select,
@@ -179,9 +180,27 @@ export const GeneralInfo = ({
                             <SelectValue placeholder="All statuses" />
                         </SelectTrigger>
                         <SelectContent>
-                            <SelectItem value="PAUSED">Paused</SelectItem>
-                            <SelectItem value="ENABLED">Enabled</SelectItem>
-                            <SelectItem value="REMOVED" disabled>Removed</SelectItem>
+                            <SelectItem value="PAUSED">
+                                <CircleIcon
+                                    className="text-yellow-500 w-2 h-2 fill-current"
+                                    style={{ width: '0.5rem', height: '0.5rem' }}
+                                />
+                                Paused
+                            </SelectItem>
+                            <SelectItem value="ENABLED">
+                                <CircleIcon
+                                    className="text-green-500 w-2 h-2 fill-current"
+                                    style={{ width: '0.5rem', height: '0.5rem' }}
+                                />
+                                Enabled
+                            </SelectItem>
+                            <SelectItem value="REMOVED" disabled>
+                                <CircleIcon
+                                    className="text-grey-500 w-2 h-2 fill-current"
+                                    style={{ width: '0.5rem', height: '0.5rem' }}
+                                />
+                                Removed
+                            </SelectItem>
                         </SelectContent>
                     </Select>
                 </div>

@@ -17,6 +17,7 @@ import { Status, Budget } from "./components";
 import { SkeletonOverviewLoading } from "./SkeletonOverviewLoading";
 import { PopupCampaign } from '@/components/layout/pages/zgg/popup-campaign/popup-create';
 import getUnicodeFlagIcon from "country-flag-icons/unicode";
+import { CircleIcon } from "lucide-react";
 
 import {
   DropdownMenu,
@@ -79,7 +80,8 @@ export const ListCampaigns = () => {
   const to = params.get("to") ?? "";
   const visible = params.get("visible") ?? "";
 
-  const defaultColumns = ["status", "dailyBudget", "install"];
+  // const defaultColumns = ["status", "dailyBudget", "install"];
+  const defaultColumns = ["dailyBudget", "install"];
   const selectedColumns = visible !== "" ? visible.split(",").filter((col) => col !== "") : defaultColumns;
 
   const limit = parseInt(params.get("limit") ?? "10");
@@ -318,7 +320,14 @@ export const ListCampaigns = () => {
                     </TableCell>
                     <TableCell className="text-primaryX text-base cursor-pointer" onClick={() => handleEdit(campaign)}>
                       {/* {getUnicodeFlagIcon(campaign.campaignNameObj.country.toUpperCase())} */}
-                      {campaign.campaignName}
+
+                      <div className="flex items-center space-x-2">
+                        <CircleIcon
+                          className={"text-" + (campaign.status == "PAUSED" ? "yellow" : "green") + "-500 w-2 h-2 fill-current"}
+                          style={{ width: '0.5rem', height: '0.5rem' }}
+                        />
+                        <span>{campaign.campaignName}</span>
+                      </div>
                       <div className="text-xs text-muted-foreground">
                         Start date: {formatDateTime(campaign.startTime, true)} - End date: {formatDateTime(campaign.endTime, true)}
                       </div>

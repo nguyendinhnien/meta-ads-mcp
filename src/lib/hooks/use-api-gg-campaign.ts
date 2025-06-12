@@ -1,11 +1,12 @@
 // use-open-ai.ts
 import { useState } from "react";
-import { CampaignGeneralData } from "@/lib/types-gg";
+import { AdGroupData, CampaignGeneralData } from "@/lib/types-gg";
 
 import {
   getListGGCampaignsApi,
   createGGCampaignApi,
   updateGGCampaignApi,
+  getListGGImageAssetsApi,
 } from "@/lib/api-gg";
 import {
   formatGGCampaign,
@@ -16,6 +17,33 @@ export const useApiGGCampaign = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [isError, setIsError] = useState(false);
   const { keys, setKeys } = useKeys();
+
+  const getListGGImageAssets = async () => {
+    setIsLoading(true);
+    try {
+      const response = await getListGGImageAssetsApi();
+      if (response.result != "success") {
+        throw new Error(response.errorMessage);
+      }
+      return {
+        currentPage: 1, // response.data.current_page,
+        totalPages: 1, //response.data.total_pages,
+        pageLimit: 1, //response.data.page_limit,
+        totalRecords: response.data.length, // response.data.total_records,
+        campaigns: response.data.map(formatGGCampaign),
+        ids: response.data.map((c: any) => {
+          return c.resourceName;
+        }),
+      };
+    } catch (error) {
+      setIsError(true);
+      console.error("Error fetch:", error);
+      return {};
+      // toast.error("Failed to fetch");
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   const getListGGCampaigns = async ({
     workspaceCode,
@@ -86,9 +114,11 @@ export const useApiGGCampaign = () => {
   const updateGGCampaign = async ({
     resourceName,
     generalInfo,
+    adGroups,
   }: {
     resourceName: string;
     generalInfo: CampaignGeneralData;
+    adGroups: AdGroupData[];
   }) => {
     setIsLoading(true);
     try {
@@ -102,6 +132,7 @@ export const useApiGGCampaign = () => {
         status,
         locations,
         languages,
+        adGroups,
       });
       if (response.result != "success") {
         console.log(response);
@@ -127,10 +158,10 @@ export const useApiGGCampaign = () => {
     }
   };
 
-  const createGGCampaign = async (generalInfo: CampaignGeneralData) => {
+  const createGGCampaign = async (generalInfo: CampaignGeneralData, listAdGroupsInfo: AdGroupData[]) => {
     setIsLoading(true);
     try {
-      const response = await createGGCampaignApi(generalInfo);
+      const response = await createGGCampaignApi(generalInfo, listAdGroupsInfo);
       if (response.result != "success") {
         console.log(response);
         throw new Error(response.errorMessage);
@@ -161,5 +192,6 @@ export const useApiGGCampaign = () => {
     getListGGCampaigns,
     createGGCampaign,
     updateGGCampaign,
+    getListGGImageAssets,
   };
 };

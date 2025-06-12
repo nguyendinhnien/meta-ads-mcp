@@ -1,3 +1,5 @@
+import { AdGroupData } from "./types-gg";
+
 export type DataConfigCreator = {
   temporaryName: string;
   storeAppInfo: any;
@@ -276,4 +278,6 @@ export type GGCampaignConfig = {
   languages: { [key: string]: string[] };
   startTime: string;
   endTime: string;
+
+  campaignAdGroups: AdGroupData[];
 };

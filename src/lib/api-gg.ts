@@ -2,7 +2,26 @@ import { generateBaseApiUrl, generateBaseOptimizerUrl } from "@/lib/utils";
 import axiosInstance from "@/lib/axios-instance";
 import axios from "axios";
 import qs from "qs";
-import { CampaignGeneralData } from "./types-gg";
+import { AdGroupData, CampaignGeneralData } from "./types-gg";
+
+export async function getListGGImageAssetsApi() {
+  const url = generateBaseApiUrl() + `/v1/gg/assets/images`;
+  const fields = {};
+  try {
+    const query = qs.stringify(fields);
+    const response = await axiosInstance.get(`${url}?${query}`, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("getListGGImageAssetsApi Error:", error);
+    throw error;
+  }
+}
 
 export async function updateGGCampaignApi({
   resourceName,
@@ -13,6 +32,7 @@ export async function updateGGCampaignApi({
   status,
   locations,
   languages,
+  adGroups,
 }: {
   resourceName: string;
   fullCampaignName: string;
@@ -22,6 +42,7 @@ export async function updateGGCampaignApi({
   status: string;
   locations: { [key: string]: string[] };
   languages: { [key: string]: string[] };
+  adGroups: AdGroupData[];
 }) {
   const url = generateBaseApiUrl() + `/v1/gg/campaigns`;
 
@@ -35,6 +56,10 @@ export async function updateGGCampaignApi({
     status: intStatus,
     locations,
     languages,
+    ad_groups: adGroups.map(adGroup => ({
+      ...adGroup,
+      status: adGroup.status === "PAUSED" ? 3 : 2,
+    })),
   };
 
   try {
@@ -52,7 +77,7 @@ export async function updateGGCampaignApi({
   }
 }
 
-export async function createGGCampaignApi(generalInfo: CampaignGeneralData) {
+export async function createGGCampaignApi(generalInfo: CampaignGeneralData, listAdGroupsInfo: AdGroupData[]) {
   const url = generateBaseApiUrl() + `/v1/gg/campaigns`;
   
   const fields = {
@@ -63,6 +88,7 @@ export async function createGGCampaignApi(generalInfo: CampaignGeneralData) {
     // status: status,
     locations: generalInfo.locations,
     languages: generalInfo.languages,
+    ad_groups: listAdGroupsInfo,
   };
 
   try {

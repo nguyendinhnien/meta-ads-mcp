@@ -15,7 +15,13 @@ export interface CampaignGeneralData {
 }
 
 export interface AdGroupData {
+  id: string;
+  status: string | number;
   adGroupName: string;
-  headlines: string[];
-  descriptions: string[];
+  ad: {
+    id: string,
+    headlines: string[];
+    descriptions: string[];
+    images: string[];
+  }
 }

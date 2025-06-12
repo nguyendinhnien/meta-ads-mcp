@@ -234,8 +234,24 @@ export const formatGGCampaign = (data: any) => {
     },
     startTime: data.startDate,
     endTime: data.endDate,
-  };
 
+    campaignAdGroups: data.campaignAdGroups.map(({ id, status, name, ads }:{
+      id: string;
+      status: string;
+      name: string;
+      ads: any[];
+    }) => ({
+      id,
+      status,
+      adGroupName: name,
+      ad: {
+        id: ads[0]?.ad?.id ?? "0",
+        headlines: ads[0]?.ad?.appAd?.headlines?.map((headline: any) => headline.text) ?? [],
+        descriptions: ads[0]?.ad?.appAd?.descriptions.map((description: any) => description.text) ?? [],
+      },
+    })),
+  };
+  console.log(obj);
   return obj as GGCampaignConfig;
 };
 export const formatTag = (data: any) => {
