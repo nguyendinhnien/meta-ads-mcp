@@ -1,15 +1,29 @@
-import { Rule, RuleToggle, RuleTarget, RuleHistory, RuleCreateInput,
-  PaginatedResponse, RuleStats, ActionPendingData, fakeDashboardData, RuleExecuteHistory,
-  FakeCampaign, CampaignMetrics, AdsetMetrics, Campaign, AdSet, Ad, 
-  TargetHasActionPendingData,
-  RuleHasActionPendingData, 
-  FakeAdset, FakeMetrics,
+import axiosInstance from '@/lib/axios-instance';
+import {
+  ActionPendingData,
+  Ad,
+  AdSet,
+  AdsetMetrics, Campaign,
+  CampaignMetrics,
+  ConflictingPendingActionsResponse,
+  FakeAdset,
+  FakeCampaign,
+  fakeDashboardData,
+  FakeMetrics,
   GameMetrics,
   GameMetricsConverted,
-  ConflictingPendingActionsResponse}
-  from "@/lib/types-rule";
+  PaginatedResponse,
+  Rule,
+  RuleCreateInput,
+  RuleExecuteHistory,
+  RuleHasActionPendingData,
+  RuleHistory,
+  RuleStats,
+  RuleTarget,
+  RuleToggle,
+  TargetHasActionPendingData
+} from "@/lib/types-rule";
 import { generateBaseOptimizerUrl } from '@/lib/utils';
-import axiosInstance from '@/lib/axios-instance';
 import { useCallback, useMemo } from 'react';
 
 export const useApiRule = () => {
@@ -20,6 +34,7 @@ export const useApiRule = () => {
     sort_by?: string;
     sort_order?: 'asc' | 'desc';
     search?: string;
+    filters?: string;
   }): Promise<PaginatedResponse<Rule>> => {
     const response = await axiosInstance.get(`${generateBaseOptimizerUrl()}/rules`, { params });
     console.log('Response from getRules:', response.data);
@@ -402,6 +417,26 @@ export const useApiRule = () => {
     [],
   );
 
+  // Optimizer Settings API Functions
+  const getOptimizerSettings = useCallback(async (keys?: string[]): Promise<Record<string, any>> => {
+    const params = keys ? { keys } : {};
+    const response = await axiosInstance.get(`${generateBaseOptimizerUrl()}/optimizer/settings`, { params });
+    console.log('Response from getOptimizerSettings:', response.data);
+    return response.data;
+  }, []);
+
+  const updateOptimizerSettings = useCallback(async (settings: Record<string, any>): Promise<Record<string, any>> => {
+    const response = await axiosInstance.patch(`${generateBaseOptimizerUrl()}/optimizer/settings`, { settings });
+    console.log('Response from updateOptimizerSettings:', settings, response.data);
+    return response.data;
+  }, []);
+
+  const restoreOptimizerDefaults = useCallback(async (): Promise<any> => {
+    const response = await axiosInstance.post(`${generateBaseOptimizerUrl()}/optimizer/settings/restore-defaults`);
+    console.log('Response from restoreOptimizerDefaults:', response.data);
+    return response.data;
+  }, []);
+
   return {
     getRules,
     createRule,
@@ -437,6 +472,10 @@ export const useApiRule = () => {
     getListAppName,
     triggerOptimizerSync,
     getActionExecutions,
-    getConflictActionPending
+    getConflictActionPending,
+    // Optimizer Settings API Functions
+    getOptimizerSettings,
+    updateOptimizerSettings,
+    restoreOptimizerDefaults
   };
 };

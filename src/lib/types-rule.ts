@@ -30,6 +30,8 @@ export interface Rule {
   version?: number;
   created_at: string;
   updated_at: string | null;
+  created_by: string;
+  updated_by: string | null;
 
   frequency: number;
   target: string;
