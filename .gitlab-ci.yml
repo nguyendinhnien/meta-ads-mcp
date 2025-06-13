@@ -1,20 +1,16 @@
 workflow:
   rules:
     - if: $CI_PIPELINE_SOURCE == "web"
-      #    - changes:
-      #        - .gitlab-ci.yml
-      #      when: never
-    - if: $CI_COMMIT_BRANCH == "qc"
-
-variables:
-  BRANCH: "qc"
+    - changes:
+        - .gitlab-ci.yml
+      when: never
+    - if: $CI_COMMIT_BRANCH == "dev"
 
 stages:
-  - build-qc
-  - deploy-qc
+  - build
 
 build:
-  stage: build-qc
+  stage: build
   image:
     name: gcr.io/kaniko-project/executor:debug
     entrypoint: [""]
@@ -24,38 +20,19 @@ build:
       - ${BRANCH}
   before_script:
     - >-
-      echo {\"auths\":{\"${CI_REGISTRY}\":{\"auth\":\"$(printf "%s:%s" "${CI_REGISTRY_USER}" "${CI_REGISTRY_PASSWORD}" | base64 | tr -d '\n')\"}}} > /kaniko/.docker/config.json
+      echo {\"auths\":{\"${CI_REGISTRY}\":{\"auth\":\"$(printf "%s:%s" "${CI_REGISTRY_USER2}" "${CI_REGISTRY_PASSWORD2}" | base64 | tr -d '\n')\"}}} > /kaniko/.docker/config.json
   script:
     - /kaniko/executor
       --context "${CI_PROJECT_DIR}"
       --dockerfile "${CI_PROJECT_DIR}/Dockerfile"
-      --destination "${CI_REGISTRY_IMAGE}:${BRANCH}-${CI_COMMIT_SHORT_SHA}"
-      --destination "${CI_REGISTRY_IMAGE}:${BRANCH}"
+      --destination "zcr.zingplay.com/ua-booster/the-creator:dev-${CI_COMMIT_TAG:-${CI_COMMIT_SHORT_SHA}}"
+      --destination "zcr.zingplay.com/ua-booster/the-creator:dev-latest"
+      --cache=true
+      --cache-copy-layers=false
+      --cache-run-layers=true
   rules:
     - exists:
       - Dockerfile
   needs: []
   tags:
     - the-creator
-
-deploy:
-  stage: deploy-qc
-  image:
-    name: alpine/git:latest
-  before_script:
-    - git config --global user.email "sangvhh@vng.com.vn"
-    - git config --global user.name "sangvhh"
-  script:
-    - git clone -b ${BRANCH} --single-branch ${CI_ARGOCD_REPO_URL} deploy
-    - cd deploy
-    - >-
-      sed -i "s|image:.*|image: ${CI_REGISTRY_IMAGE}:${BRANCH}-${CI_COMMIT_SHORT_SHA}|" the-creator.yaml
-    - git add the-creator.yaml
-    - git commit -m "Update deployment image to version ${CI_COMMIT_SHORT_SHA}"
-    - git push --set-upstream origin ${BRANCH}
-  needs:
-    - job: build
-  tags:
-    - the-creator
-
-

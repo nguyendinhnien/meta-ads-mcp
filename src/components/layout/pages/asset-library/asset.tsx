@@ -28,6 +28,8 @@ import {
   CommandList,
 } from "@/components/ui/command";
 import { Button } from "@/components/ui/button";
+import { set } from "date-fns";
+
 
 interface AssetComponentProps extends React.HTMLAttributes<HTMLDivElement> {
   asset: AssetConfig;
@@ -37,7 +39,11 @@ interface AssetComponentProps extends React.HTMLAttributes<HTMLDivElement> {
   handleApplyTag: (asset: AssetConfig, tag: TagConfig) => void;
   handleOpenCreateTagModal: (asset: AssetConfig) => void;
   handleAddAd?: (asset: AssetConfig) => void;
+  assetSelect?: (asset: AssetConfig, isSelected: boolean) => void;
   selected?: boolean;
+  asset_selected?: boolean;
+
+
 }
 
 export function AssetComponent({
@@ -49,7 +55,10 @@ export function AssetComponent({
   handleApplyTag,
   handleOpenCreateTagModal,
   handleAddAd,
+  assetSelect,
   selected,
+  asset_selected,
+
   ...props
 }: AssetComponentProps) {
   /* const handleOpenEditCreativeModal = (
@@ -61,14 +70,26 @@ export function AssetComponent({
   };
  */
   const [open, setOpen] = useState(false);
+  const [test_select, setTestSelect] = useState(false);
+  const [isHovered, setIsHovered] = useState(false);
 
   const handleTag = (asset: AssetConfig, tag: TagConfig) => {
     // setOpen(false);
     handleApplyTag(asset, tag);
   };
 
-  const handleClick = (e: React.MouseEvent<HTMLAnchorElement, MouseEvent>, asset: AssetConfig) => {
+  const handleClick = (
+    e: React.MouseEvent<HTMLAnchorElement, MouseEvent>,
+    asset: AssetConfig
+  ) => {
     e.preventDefault();
+    // Nếu giữ Ctrl thì gọi assetSelect
+    if (e.ctrlKey && assetSelect) {
+      // asset_selected = !asset_selected;
+      setTestSelect(!test_select);
+      assetSelect(asset, !test_select);
+      return;
+    }
     if (handleAddAd) {
       handleAddAd(asset);
     } else {
@@ -94,10 +115,12 @@ export function AssetComponent({
   const thumbImage = (asset.assetType == "image" && asset.thumbPathFull) ? asset.thumbPathFull : asset.videoThumbnailPathFull;
 
   return (
-    <div className={cn("h-full space-y-3", className)} {...props}>
-      <div className="relative flex min-h-[130px] flex-col overflow-hidden rounded-lg border border-gray-300">
-        {/* <a className="shrink-0" href={asset.filePathFull} data-fancybox="gallery"></a> */}
-
+    <div className={cn("h-full space-y-3", className)} {...props} >
+      <div
+        className="relative flex min-h-[130px] flex-col overflow-hidden rounded-lg border border-gray-300 bg-white shadow-sm transition-all hover:shadow-md"
+        onMouseEnter={() => setIsHovered(true)}
+        onMouseLeave={() => setIsHovered(false)}
+      >
         <a
           className={cn(
             "grow",
@@ -150,6 +173,16 @@ export function AssetComponent({
         {selected && (
           <div className="absolute top-2 right-2 rounded-full border bg-white p-1 text-blue-500">
             <CircleCheckBigIcon />
+          </div>
+        )}
+        {(
+          <div className="absolute top-2 left-2 z-10">
+            <input
+              type="checkbox"
+              checked={test_select}
+              onChange={(e) => { if (assetSelect) assetSelect(asset, e.target.checked); setTestSelect(!test_select); }} // bạn phải tự tạo hàm này
+              className="h-4 w-4 accent-blue-500"
+            />
           </div>
         )}
         {false && creativePlacements.map((placement) => (

@@ -27,6 +27,7 @@ export const AssetBrowser = ({
   selectAdset?: any;
 }) => {
   const [tags, setTags] = useState<TagConfig[]>([]);
+  const [listAssetSelected, setListAssetSelected] = useState<AssetConfig[]>([]);
 
   const searchParams = useSearchParams();
   const [params, setParams] = useState(new URLSearchParams(searchParams));
@@ -48,6 +49,22 @@ export const AssetBrowser = ({
     };
     fetchTags();
   }, []);
+
+  const handleAssetSelected = useCallback(
+    (assets: AssetConfig[]) => {
+      console.log("handleAssetSelected", assets);
+      // setListAssetSelected((prev) => {
+      //   const isSelected = prev.some((a) => a.assetCode === asset.assetCode);
+      //   if (isSelected) {
+      //     return prev.filter((a) => a.assetCode !== asset.assetCode);
+      //   } else {
+      //     return [...prev, asset];
+      //   }
+      // });
+    }
+    ,
+    []
+  );
 
   useEffect(() => {
     fetchList();
@@ -76,6 +93,7 @@ export const AssetBrowser = ({
             tags={tags}
             setTags={setTags}
             handleAddAd={handleAddAd}
+            handleSelectAsset={handleAssetSelected}
             isBrowser
           />
         </div>
