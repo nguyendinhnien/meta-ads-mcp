@@ -197,6 +197,7 @@ export const useApiQueue = () => {
         result: response.result,
         stats: response.stats,
         allowAutoApprove: response.final_approve_role == "auto",
+        finalApproveRole: response.final_approve_role,
       };
     } catch (error) {
       setIsError(true);
@@ -242,6 +243,7 @@ export const useApiQueue = () => {
         result: response.result,
         stats: response.stats,
         allowAutoApprove: response.final_approve_role == "auto",
+        finalApproveRole: response.final_approve_role,
       };
     } catch (error) {
       setIsError(true);

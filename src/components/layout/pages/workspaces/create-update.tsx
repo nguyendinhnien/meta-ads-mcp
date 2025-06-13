@@ -131,15 +131,18 @@ export const CreateUpdateWorkspace = ({
   async function onSubmit(values: z.infer<typeof formSchema>) {
 
 
-    const adAccountsSubmit = adAccountsSelected.map((adAccountId) => {
-      const adAccount = adAccounts.find((adAccount) => adAccount.adAccountId === adAccountId);
-      if (adAccount) {
-        return {
-          id: adAccount.adAccountId,
-          name: adAccount.adAccountName,
-        };
-      }
-    });
+    const adAccountsSubmit = adAccountsSelected
+      .map((adAccountId) => {
+        const adAccount = adAccounts.find((adAccount) => adAccount.adAccountId === adAccountId);
+        if (adAccount) {
+          return {
+            id: adAccount.adAccountId,
+            name: adAccount.adAccountName,
+          };
+        }
+        return null;
+      })
+      .filter((adAccount): adAccount is { id: string; name: string } => adAccount !== null);
 
     const payload = {
       name: values.name,
