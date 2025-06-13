@@ -41,6 +41,7 @@ import { useChartContext } from "./ChartContext";
 import { toast } from "sonner";
 import { CampaignDetailModal } from "./CampaignDetailModal";
 import { MultiSelect, MultiSelectOption } from "@/components/ui/multi-select";
+import { TagInput } from "@/components/ui/tag-input"
 
 interface MetricValue {
     value: number;
@@ -157,6 +158,7 @@ export const FormFilter = () => {
         to: filters.date.to, // today
     });
     const [selectedCampaignIds, setSelectedCampaignIds] = useState<string[]>([]);
+    const [campaignNamesContains, setcampaignNamesContains] = useState<string[]>([])
 
     const [metricsData, setMetricsData] = useState<MetricsData>({
         current_period: {
@@ -290,7 +292,7 @@ export const FormFilter = () => {
                 platform: platform === "all" ? undefined : platform,
                 country: country === "all" ? undefined : country,
                 deliveryStatus: status === "all" ? undefined : status,
-                campaignIds: selectedCampaignIds.length > 0 ? selectedCampaignIds.join(",") : undefined
+                campaignNamesContains: campaignNamesContains.length > 0 ? campaignNamesContains : undefined,
             });
 
             return response;
@@ -312,7 +314,7 @@ export const FormFilter = () => {
                 platform: platform === "all" ? undefined : platform,
                 country: country === "all" ? undefined : country,
                 deliveryStatus: status === "all" ? undefined : status,
-                campaignName: selectedCampaignIds.length > 0 ? selectedCampaignIds.join(",") : undefined,
+                campaignNamesContains: campaignNamesContains.length > 0 ? campaignNamesContains : undefined,
                 page: campaignResponse.metadata.page,
                 pageSize: limit,
                 sortBy: sortField,
@@ -399,7 +401,8 @@ export const FormFilter = () => {
                 platform,
                 status,
                 country,
-                selectedCampaignIds,
+                selectedEntityTypes,
+                campaignNamesContains,
             });
 
             // Explicitly await chart refresh
@@ -463,7 +466,7 @@ export const FormFilter = () => {
                         platform: platform === "all" ? undefined : platform,
                         country: country === "all" ? undefined : country,
                         deliveryStatus: status === "all" ? undefined : status,
-                        campaignName: selectedCampaignIds.length > 0 ? selectedCampaignIds.join(",") : undefined,
+                        campaignNamesContains: campaignNamesContains.length > 0 ? campaignNamesContains : undefined, // Updated parameter
                         page: pageNumber,
                         pageSize: limit,
                         sortBy: sortField,
@@ -519,7 +522,7 @@ export const FormFilter = () => {
                         platform: platform === "all" ? undefined : platform,
                         country: country === "all" ? undefined : country,
                         deliveryStatus: status === "all" ? undefined : status,
-                        campaignName: selectedCampaignIds.length > 0 ? selectedCampaignIds.join(",") : undefined,
+                        campaignNamesContains: campaignNamesContains.length > 0 ? campaignNamesContains : undefined, // Updated parameter
                         page: newPage,
                         pageSize: newLimit,
                         sortBy: sortField,
@@ -634,14 +637,13 @@ export const FormFilter = () => {
                         </div>
                         <div className="flex flex-col min-w-[120px] md:max-w-[300px]">
                             <label className="text-sm font-medium text-gray-700 dark:text-gray-200">
-                                Search
+                                Search Campaigns
                             </label>
-                            <CampaignMultiSelect
-                                workspaceCode={workspaceCode}
-                                adAccountId={adAccountId}
-                                selectedCampaigns={selectedCampaignIds}
-                                onSelectionChange={setSelectedCampaignIds}
-                                placeholder="Choose campaigns..."
+                            <TagInput
+                                value={campaignNamesContains}
+                                onChange={setcampaignNamesContains}
+                                placeholder="Campaign name contains..."
+                                className="w-full"
                             />
                         </div>
                         <div className="flex flex-col min-w-[180px] md:max-w-[320px]">
