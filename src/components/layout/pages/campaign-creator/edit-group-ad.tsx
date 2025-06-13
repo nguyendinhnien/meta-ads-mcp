@@ -16,6 +16,7 @@ import { Input } from "@/components/ui/input";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { callToActionTypes } from "@/lib/data";
+import { Textarea } from "@/components/ui/textarea";
 
 interface EditGroupAdProps {
   openEditGroupAd: boolean;
@@ -45,6 +46,7 @@ export const EditGroupAd = ({
   const [primaryTexts, setPrimaryTexts] = useState<string[]>(creativeBodies);
   const [headlines, setHeadlines] = useState<string[]>(creativeTitles);
   const [openSection, setOpenSection] = useState<number>(1);
+  const [name, setName] = useState(groupAd?.name || "");
 
   // Call to action
   const handleChangeCallToAction = (value: string) => {
@@ -104,6 +106,7 @@ export const EditGroupAd = ({
       titles: headlines,
       bodies: primaryTexts,
       callToAction,
+      name
     });
     setOpenEditGroupAd(false);
   };
@@ -141,6 +144,26 @@ export const EditGroupAd = ({
                 <div className="max-h-[65vh] overflow-auto p-4">
                   {/* Primary Text Section */}
                   <div className="mb-6 max-w-[400px]">
+
+
+
+                    <div className="mb-2 flex items-center justify-between">
+                      <div className="flex items-center">
+                        <span className="font-medium">Name Ad Group</span>
+                      </div>
+                      <span className="text-xs text-gray-500">This name is temporary</span>
+                    </div>
+                    <div className="mb-2 flex items-center">
+                      <Input
+                        value={name}
+                        onChange={(e) => setName(e.target.value)}
+                        placeholder="Name your ad group"
+                        className="flex-1"
+                      />
+                    </div>
+
+
+
                     <div className="mb-2 flex items-center justify-between">
                       <div className="flex items-center">
                         <span className="font-medium">Primary text</span>
@@ -158,14 +181,19 @@ export const EditGroupAd = ({
                       <span className="text-xs text-gray-500">{primaryTexts.length} of 5</span>
                     </div>
 
+
+
                     {primaryTexts.map((text, index) => (
                       <div key={`primary-${index}`} className="mb-2 flex items-center">
-                        <Input
+                        <Textarea rows={1} value={text} onChange={(e) => updatePrimaryText({ index, value: e.target.value })}
+                          placeholder={"Enter another option for primary text"}
+                          className="flex-1" />
+                        {/* <Input
                           value={text}
                           onChange={(e) => updatePrimaryText({ index, value: e.target.value })}
                           placeholder={"Enter another option for primary text"}
                           className="flex-1"
-                        />
+                        /> */}
                         {index >= 1 && (
                           <Button
                             variant="ghost"

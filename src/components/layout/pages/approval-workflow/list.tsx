@@ -76,7 +76,7 @@ export const ListQueue = () => {
   const [reason, setReason] = useState<string>("");
 
   // Get permission user for this workspace
-  const role = userInfo?.workspaces?.find((w) => w.workspaceCode == workspaceCode)?.role;
+  const role = userInfo?.workspaces?.find((w) => w.workspaceCode == workspaceCode)?.role ?? "";
 
   const fetchList = useCallback(async () => {
     const responseData = await getListQueueGroupRef.current({
@@ -301,12 +301,12 @@ export const ListQueue = () => {
                 </div>
                 <Separator orientation="vertical" />
                 <div className="w-[180px] flex justify-end items-center gap-2">
-                  {role == "approverL1" && g.statusApprovalWorkflow == 'new' && <>
+                  {["approverL1", "approverL2"].includes(role) && g.statusApprovalWorkflow == 'new' && <>
                     <Button disabled={isSaving} variant={"default"} onClick={(e) => handleAction(e, g, 'approve-l1')}>Approve L1</Button>
                     <Button disabled={isSaving} variant={"destructive"} onClick={(e) => handleAction(e, g, 'reject')}><ThumbsDownIcon /></Button>
                   </>}
                   {role == "approverL2" && g.statusApprovalWorkflow == 'approved-l1' && <>
-                    <Button disabled={isSaving} variant={"default"} onClick={(e) => handleAction(e, g, 'approve-l2')}>Approve L2</Button>
+                    <Button disabled={isSaving} variant={"outline"} onClick={(e) => handleAction(e, g, 'approve-l2')}>Approve L2</Button>
                     <Button disabled={isSaving} variant={"destructive"} onClick={(e) => handleAction(e, g, 'reject')}><ThumbsDownIcon /></Button>
                   </>}
                   {/* {role == "approverL1" && g.statusApprovalWorkflow == 'approved-l1' && <>
