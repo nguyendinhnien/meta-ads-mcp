@@ -67,7 +67,6 @@ function MainComponent() {
     );
   }
 
-  const isLoadingUI = false;
 
   const triggerRefresh = () => {
     setRand(Math.random());
@@ -75,14 +74,14 @@ function MainComponent() {
 
   return (
     <>
-      {isLoadingUI ? (
+      <Header triggerRefresh={triggerRefresh} />
+
+      {isLoading ? (
         <>
           <SkeletonLoading />
         </>
       ) : (
-        <>
-          <Header triggerRefresh={triggerRefresh} />
-
+          <>
           <ListWorkspaces users={users} rand={rand} triggerRefresh={triggerRefresh} />
         </>
       )}

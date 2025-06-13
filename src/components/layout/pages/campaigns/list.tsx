@@ -83,6 +83,7 @@ export const ListCampaigns = () => {
   const selectedColumns = visible !== "" ? visible.split(",").filter((col) => col !== "") : defaultColumns;
 
   const limit = parseInt(params.get("limit") ?? "10");
+  const rand = params.get("rand") ?? "";
   const userInfo = keys.userInfo;
   // const countries = keys.countries;
   // const workspace = keys.workspace;
@@ -196,7 +197,7 @@ export const ListCampaigns = () => {
       log_action: "LIST_CAMPAIGN",
       adAccountId,
     });
-  }, [adAccountId, country, gameId, page, search, from, to, workspaceCode, limit, userInfo]);
+  }, [adAccountId, country, gameId, page, search, from, to, workspaceCode, limit, userInfo, rand]);
 
 
   useEffect(() => {

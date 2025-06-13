@@ -74,7 +74,7 @@ export const ActionBar = ({
   const handleUpdateBulkEdit = async (type: string, action: string, payloadData: any) => {
 
     const payload = { ...payloadData, ids: selectedCampaignIds };
-    console.log("handleUpdateBulkEdit", type, action, payload);
+
     // Update Queue turn on/off campaign
     const res = await doCreateQueueBulkFacebook({
       workspaceCode,
@@ -84,10 +84,17 @@ export const ActionBar = ({
       payload,
     });
     if (res.result === "success") {
+
       if (res.stats.total) {
         toast.success(
           res.stats.total + " queues created successfully." + (res.allowAutoApprove ? " Auto-approved" : " Waiting for approval (" + res.finalApproveRole + ")"),
         );
+      } else if (res.stats.is_qc) {
+        toast.success("QC - Update successfully");
+
+        const url = new URL(window.location.href);
+        url.searchParams.set("rand", Math.random().toString());
+        window.history.pushState({}, "", url.toString());
       } else {
         toast.error("No queues created. Please check your selection.");
       }
@@ -162,6 +169,13 @@ export const ActionBar = ({
                 <DropdownMenuLabel>Bulk Edit</DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 <DropdownMenuGroup>
+                  {process.env.NEXT_PUBLIC_ENVIRONMENT !== "production" && (
+                    <DropdownMenuItem onClick={() => setShowConfirmTurn("on-qc")}>
+                      <PowerIcon />
+                      <span>Turn on (QC)</span>
+                    </DropdownMenuItem>)}
+
+
                   <DropdownMenuItem onClick={() => setShowConfirmTurn("on")}>
                     <PowerIcon />
                     <span>Turn on</span>
