@@ -161,7 +161,11 @@ export const GalleryAsset = ({
 
   const handleRemove = async (asset: AssetConfig) => {
     await removeAsset(asset);
-    fetchList(); // updated to directly call fetchList after removal
+
+    // remove asset from listAsset
+    setListAsset((prevList) => prevList.filter((item) => item.assetCode !== asset.assetCode));
+
+    // fetchList(); // updated to directly call fetchList after removal
   };
   const handleApplyTag = async (asset: AssetConfig | null, tag: TagConfig) => {
     if (!asset?.assetCode) {
