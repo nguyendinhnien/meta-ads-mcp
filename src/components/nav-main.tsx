@@ -101,21 +101,18 @@ export function NavMain() {
               </SidebarMenuButton>
             </CollapsibleTrigger>
             <CollapsibleContent>
-              <SidebarMenuSub>
+              <SidebarMenuSub className="mr-0">
                 <SidebarMenuSubItem>
                   <SidebarMenuSubButton
                     asChild
                     isActive={pathname.startsWith("/fb/approval-workflow")}
                   >
-                    <div className="flex items-center justify-between gap-2">
                       <Link
                         href={`/fb/approval-workflow?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
                         className="flex flex-nowrap gap-2"
                       >
                         <span>Approval Workflow</span> <LoadingIndicator />
-                      </Link>
-                      {/* <RunQueue workspaceCode={workspaceCode} /> */}
-                    </div>
+                    </Link>
                   </SidebarMenuSubButton>
                 </SidebarMenuSubItem>
                 <SidebarMenuSubItem>
@@ -142,14 +139,12 @@ export function NavMain() {
 
                 <SidebarMenuSubItem>
                   <SidebarMenuSubButton asChild isActive={pathname.startsWith("/fb/asset-library")}>
-                    <div className="flex items-center justify-between gap-2">
                       <Link
                         href={`/fb/asset-library?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
                         className="flex flex-nowrap gap-2"
                       >
                         <span>Media Library</span> <LoadingIndicator />
-                      </Link>
-                    </div>
+                    </Link>
                   </SidebarMenuSubButton>
                 </SidebarMenuSubItem>
 
@@ -165,10 +160,10 @@ export function NavMain() {
                 </SidebarMenuSubItem>
                 <SidebarMenuSubItem>
                   <SidebarMenuSubButton asChild isActive={pathname.startsWith("/fb/queue")}>
-                    <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center justify-between gap-2 w-full">
                       <Link
                         href={`/fb/queue?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
-                        className="flex flex-nowrap gap-2"
+                        className="flex flex-nowrap gap-2  w-full"
                       >
                         <span>Queue</span> <LoadingIndicator />
                       </Link>
