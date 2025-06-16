@@ -34,7 +34,7 @@ import { cn } from "@/lib/utils";
 
 
 export const Header = ({ tags, isBrowser, selectAdset, handleClose }: {
-  tags: TagConfig[]; isBrowser?: boolean; selectAdset?: any; handleClose: (open: boolean) => void;
+  tags: TagConfig[]; isBrowser?: boolean; selectAdset?: any; handleClose?: (open: boolean) => void;
 }) => {
   const [open, setOpen] = useState(false);
 
@@ -200,7 +200,7 @@ export const Header = ({ tags, isBrowser, selectAdset, handleClose }: {
         </div>
         <div className="flex items-center gap-2">
 
-          {isBrowser && selectAdset?.ads.length > 0 && <Button onClick={() => handleClose(false)}>Close</Button>}
+          {isBrowser && selectAdset?.ads.length > 0 && handleClose && <Button onClick={() => handleClose(false)}>Close</Button>}
 
 
           {/* Add this style tag at the top of the component, right after the opening div */}

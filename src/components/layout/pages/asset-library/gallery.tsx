@@ -161,7 +161,11 @@ export const GalleryAsset = ({
 
   const handleRemove = async (asset: AssetConfig) => {
     await removeAsset(asset);
-    fetchList(); // updated to directly call fetchList after removal
+
+    // remove asset from listAsset
+    setListAsset((prevList) => prevList.filter((item) => item.assetCode !== asset.assetCode));
+
+    // fetchList(); // updated to directly call fetchList after removal
   };
   const handleApplyTag = async (asset: AssetConfig | null, tag: TagConfig) => {
     if (!asset?.assetCode) {
@@ -269,7 +273,7 @@ export const GalleryAsset = ({
             )}
 
             {/* <ScrollArea className="h-[600px] w-full"> */}
-            <div className="grid grid-cols-3 gap-4 pb-4 lg:grid-cols-6 xl:grid-cols-8">
+            <div className="grid grid-cols-3 gap-4 pb-4 lg:grid-cols-6 xl:grid-cols-8 overflow-auto h-[60vh]">
 
               {listAsset &&
                 listAsset.map((asset) => (
