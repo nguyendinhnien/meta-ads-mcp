@@ -266,6 +266,7 @@ export const formatQueueGroup = (data: any) => {
     creatorUser: formatUser(data.creator_user),
     workflowUser: formatUser(data.workflow_user),
     queues: data.queues.map(formatQueue),
+    mainAction: data.main_action,
   };
 
   return obj as QueueGroupConfig;

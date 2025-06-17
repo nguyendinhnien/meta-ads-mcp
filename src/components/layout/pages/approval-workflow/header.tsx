@@ -9,10 +9,14 @@ import {
 } from "@/components/ui/breadcrumb";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { Separator } from "@/components/ui/separator";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { useSearchParams } from "next/navigation";
 import DatePickerWithRange from "@/components/custom/date-picker-with-range";
 import { DateRange } from "react-day-picker";
+import { MemberSelector } from "@/components/custom/member-selector";
+import { CountrySelector } from "@/components/custom/country-selector";
+import { GameSelector } from "@/components/custom/game-selector";
+import { useKeys } from "@/providers/keys-provider";
 import {
   Select,
   SelectContent,
@@ -25,9 +29,10 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { ArrowLeftFromLineIcon, ArrowRightFromLineIcon, FilterIcon, FilterXIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { MainQueueActionConst } from "@/constants/booster-constants";
+import { GroupQueueStatusConst, MainQueueActionConst, } from "@/constants/booster-constants";
 
 export const Header = () => {
+  const { keys } = useKeys();
 
   const searchParams = useSearchParams();
   const [params, setParams] = useState(new URLSearchParams(searchParams));
@@ -44,9 +49,18 @@ export const Header = () => {
   const search = params.get("search") ?? "";
   const country = params.get("country") ?? "all";
   const gameId = params.get("gameId") ?? "all";
+  const member = params.get("member") ?? "all";
   const operator = params.get("operator") ?? "all";
   const approver = params.get("approver") ?? "all";
   const action = params.get("action") ?? "all";
+  const status = params.get("status") ?? "all";
+
+  const workspace = keys.workspace;
+  const countries = keys.countries;
+  const games = keys.games;
+  const userInfo = keys.userInfo;
+
+  const userManageGames = userInfo?.permission.admin ? workspace?.manageGames : userInfo?.manageGames ?? [];
 
 
   const [searchTimeout, setSearchTimeout] = useState<NodeJS.Timeout>();
@@ -85,6 +99,20 @@ export const Header = () => {
     url.searchParams.set(type, val);
     window.history.pushState({}, "", url.toString());
   };
+  const handleChangeCountry = (country: string) => {
+    // change state address bar
+    const url = new URL(window.location.href);
+    url.searchParams.set("page", "1");
+    url.searchParams.set("country", country);
+    window.history.pushState({}, "", url.toString());
+  };
+  const handleChangeGame = (gameId: string) => {
+    // change state address bar
+    const url = new URL(window.location.href);
+    url.searchParams.set("page", "1");
+    url.searchParams.set("gameId", gameId);
+    window.history.pushState({}, "", url.toString());
+  };
   const handleClearSearch = () => {
     // change state address bar
     const url = new URL(window.location.href);
@@ -94,7 +122,9 @@ export const Header = () => {
     url.searchParams.delete("gameId");
     url.searchParams.delete("operator");
     url.searchParams.delete("approver");
+    url.searchParams.delete("member");
     url.searchParams.delete("action");
+    url.searchParams.delete("status");
     url.searchParams.delete("from");
     url.searchParams.delete("to");
     window.history.pushState({}, "", url.toString());
@@ -105,11 +135,37 @@ export const Header = () => {
       searchVal ||
       country !== "all" ||
       gameId !== "all" ||
+      member !== "all" ||
       operator !== "all" ||
       approver !== "all" ||
+      status !== "all" ||
       action !== "all"
     );
   };
+
+  const filteredCountries = useMemo(() => {
+    if (Array.isArray(countries) && Array.isArray(workspace?.manageCountries)) {
+      return countries.filter(
+        (country: any) => workspace.manageCountries.includes(country.code)
+      );
+    }
+    return [];
+  }, [countries, workspace?.manageCountries]);
+
+  const filteredGames = useMemo(() => {
+    if (
+      Array.isArray(games) &&
+      Array.isArray(workspace?.manageGames) &&
+      Array.isArray(userManageGames)
+    ) {
+      return games.filter(
+        (game: any) =>
+          workspace.manageGames.includes(game.appNameID) &&
+          userManageGames.includes(game.appNameID)
+      );
+    }
+    return [];
+  }, [games, workspace?.manageGames, userManageGames]);
 
   return (
     <header className="items-centerX mt-2 flex shrink-0 flex-col items-start gap-2">
@@ -133,31 +189,17 @@ export const Header = () => {
         </div>
       </div>
       <div className="mb-4 flex items-center gap-2 px-4">
-        <div className={cn("overflow-hidden transition-all duration-500 ease-in-out flex items-center gap-2", (expandSearch || haveFilters()) ? "w-full" : "w-[250px]")}>
+        <div className={cn("overflow-hidden transition-all duration-500 ease-in-out flex items-center gap-2", (expandSearch || haveFilters()) ? "w-full" : "w-[280px]")}>
           {/* <div>Filter:</div> */}
-          <Select value={country} onValueChange={(val) => handleChangeFilter("country", val)}>
-            <SelectTrigger className="w-[140px] flex-[0_0_auto]">
-              <SelectValue placeholder="all" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All countries</SelectItem>
-              <SelectItem value="new">New</SelectItem>
-              <SelectItem value="approved">Approved</SelectItem>
-              <SelectItem value="rejected">Rejected</SelectItem>
-            </SelectContent>
-          </Select>
-          <Select value={gameId} onValueChange={(val) => handleChangeFilter("gameId", val)}>
-            <SelectTrigger className="w-[100px] flex-[0_0_auto]">
-              <SelectValue placeholder="all" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All apps</SelectItem>
-              <SelectItem value="new">New</SelectItem>
-              <SelectItem value="approved">Approved</SelectItem>
-              <SelectItem value="rejected">Rejected</SelectItem>
-            </SelectContent>
-          </Select>
-          <Select value={operator} onValueChange={(val) => handleChangeFilter("operator", val)}>
+          <CountrySelector
+            countries={filteredCountries}
+            handleChangeCountry={handleChangeCountry}
+            defaultCountry={country}
+            isActive={country !== "all"}
+          />
+          <GameSelector games={filteredGames} handleChangeGame={handleChangeGame} defaultGameId={gameId} isActive={gameId !== "all"} />
+          <MemberSelector type="all" members={workspace?.members ?? []} isActive={member !== "all"} />
+          {/* <Select value={operator} onValueChange={(val) => handleChangeFilter("operator", val)}>
             <SelectTrigger className="w-[140px] flex-[0_0_auto]">
               <SelectValue placeholder="all" />
             </SelectTrigger>
@@ -167,18 +209,9 @@ export const Header = () => {
               <SelectItem value="approved">Approved</SelectItem>
               <SelectItem value="rejected">Rejected</SelectItem>
             </SelectContent>
-          </Select>
-          <Select value={approver} onValueChange={(val) => handleChangeFilter("approver", val)}>
-            <SelectTrigger className="w-[140px] flex-[0_0_auto]">
-              <SelectValue placeholder="all" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All approvers</SelectItem>
-              <SelectItem value="new">New</SelectItem>
-              <SelectItem value="approved">Approved</SelectItem>
-              <SelectItem value="rejected">Rejected</SelectItem>
-            </SelectContent>
-          </Select>
+          </Select> */}
+          {/* <MemberSelector type="approver" members={workspace?.members ?? []} /> */}
+
           <Select value={action} onValueChange={(val) => handleChangeFilter("action", val)}>
             <SelectTrigger className={cn("w-[120px] flex-[0_0_auto] truncate", action !== "all" ? "bg-white dark:bg-slate-800 " : "")}>
               <SelectValue placeholder="all" />
@@ -188,6 +221,19 @@ export const Header = () => {
               {MainQueueActionConst.map((action) => (
                 <SelectItem key={action.value} value={action.value}>
                   {action.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Select value={status} onValueChange={(val) => handleChangeFilter("status", val)}>
+            <SelectTrigger className={cn("w-[120px] flex-[0_0_auto] truncate", status !== "all" ? "bg-white dark:bg-slate-800 " : "")}>
+              <SelectValue placeholder="all" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All statuses</SelectItem>
+              {GroupQueueStatusConst.map((status) => (
+                <SelectItem key={status.value} value={status.value}>
+                  {status.label}
                 </SelectItem>
               ))}
             </SelectContent>

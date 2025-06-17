@@ -22,6 +22,7 @@ import { useKeys } from "@/providers/keys-provider";
 import { useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { useState, useEffect, useRef, useCallback } from "react";
+import { MainQueueActionConst } from "@/constants/booster-constants";
 
 import {
   Pagination,
@@ -42,6 +43,15 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { SkeletonLoading } from "./SkeletonLoading";
 import { toast } from "sonner";
+
+function getMainAction(action: string) {
+  // find label in MainQueueActionConst that contains action
+  const mainAction = Object.entries(MainQueueActionConst).find(([key, value]) =>
+    value.value.includes(action)
+  );
+  return mainAction ? mainAction[1] : { label: "Unknown Action", value: "unknown" };
+}
+
 export const ListQueue = () => {
   const { keys } = useKeys();
 
@@ -247,7 +257,7 @@ export const ListQueue = () => {
         <Separator orientation="vertical" />
         <div className="w-[110px] text-center">Status</div>
         <Separator orientation="vertical" />
-        <div className="w-[180px]">Approver</div>
+        <div className="w-[180px]">Action</div>
         <Separator orientation="vertical" />
         {/* <div className="max-w-full overflow-hidden text-ellipsis whitespace-nowrap">
           Info
@@ -273,7 +283,7 @@ export const ListQueue = () => {
               <div className="flex cursor-pointer flex-row items-center gap-2 p-0 py-2">
                 <div className="w-[40px] text-right">{g.idQueueGroup}</div>
                 <Separator orientation="vertical" />
-                <div className="w-[180px] text-right">{formatDateTime(g.createdTime)}<br />{g.creatorUser && g.creatorUser.username}</div>
+                <div className="w-[180px] text-right">{formatDateTime(g.createdTime)}</div>
                 <Separator orientation="vertical" />
                 <div className="w-[110px] text-center">
                   <Badge className={cn(colorApprovalStatus(g.statusApprovalWorkflow))}>
@@ -283,7 +293,9 @@ export const ListQueue = () => {
                 </div>
                 <Separator orientation="vertical" />
                 <div className="w-[180px]">
-                  {g.workflowUser && <>{formatDateTime(g.workflowUpdatedAt)}<br />{g.workflowUser.username}</>}
+                  {/* {g.workflowUser && <>{formatDateTime(g.workflowUpdatedAt)}<br />{g.workflowUser.username}</>} */}
+                  {getMainAction(g.mainAction).label}<br />
+                  <span className="text-xs text-muted-foreground">By: {g.creatorUser && g.creatorUser.username}</span>
                 </div>
                 <Separator orientation="vertical" />
                 {/* <div className="max-w-full overflow-hidden text-ellipsis whitespace-nowrap"> */}
@@ -557,4 +569,6 @@ export const ListQueue = () => {
       </AlertDialog>}
     </div>
   );
+
+
 };

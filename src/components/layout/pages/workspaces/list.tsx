@@ -198,6 +198,7 @@ export const ListWorkspaces = ({
     }
   };
 
+
   return (
     <div className="bg-muted/30 mx-4 mb-4 flex min-h-[100vh] flex-1 flex-row gap-4 rounded-xl md:min-h-min">
       <div className="light:bg-white relative w-full rounded-xl p-4 shadow-md">

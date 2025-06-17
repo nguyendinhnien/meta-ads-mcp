@@ -165,6 +165,7 @@ export type QueueGroupConfig = {
   creatorUser: UserConfig;
   workflowUser: UserConfig;
   queues: QueueConfig[];
+  mainAction: string;
 };
 export type QueueConfig = {
   idQueue: number;

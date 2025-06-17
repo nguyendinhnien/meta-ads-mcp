@@ -113,11 +113,6 @@ export const Clone = ({
       )
       : [];
 
-  console.log("filteredGames", filteredGames);
-  console.log("workspace?.manageGames", workspace?.manageGames);
-  console.log("userManageGames", userManageGames);
-
-
   const userManageApps = userInfo.permission.admin ? workspace?.manageApps : userInfo?.manageApps ?? [];
 
   const filteredApps = Array.isArray(apps) && Array.isArray(workspace?.manageApps) && Array.isArray(userManageApps)

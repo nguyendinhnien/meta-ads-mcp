@@ -46,7 +46,7 @@ import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { DateRange } from "react-day-picker";
 import { toast } from "sonner";
-import { CountrySelector } from "../../campaigns/country-selector";
+import { CountrySelector } from "../../../../custom/country-selector";
 import { ConfirmationDialog } from './dialog/confirmation-dialog';
 import { ConflictDialog } from './dialog/conflict-dialog';
 import { CannotApproveDialog } from "./dialog/cannot-approve-dialog";
