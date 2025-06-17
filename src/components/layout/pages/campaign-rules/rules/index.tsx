@@ -10,8 +10,13 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+
 import {
   Pagination,
   PaginationContent,
@@ -20,6 +25,7 @@ import {
   PaginationNext,
   PaginationPrevious,
 } from "@/components/ui/pagination";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import {
   Table,
@@ -31,9 +37,10 @@ import {
 } from "@/components/ui/table";
 import { useApiRule } from "@/lib/hooks/use-api-rule";
 import { DecreaseBudgetParams, IncreaseBudgetParams, PaginatedResponse, RebalanceBudgetParams, Rule, RuleAction } from "@/lib/types-rule";
-import { MoreVerticalIcon } from "lucide-react";
+
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { PencilIcon, CopyIcon, PlayIcon, Trash2Icon } from "lucide-react";
 import CreateEditRuleModal from "./create-edit-rule-modal";
 import SelectAdModal from "./select-ad-modal";
 import SelectAdsetModal from "./select-adset-modal";
@@ -43,7 +50,7 @@ import { ViewHistoriesModal } from "./view-histories-modal";
 const ITEMS_PER_PAGE = 50;
 
 export default function ManageRules() {
-  const { getRules, updateRuleStatus, deleteRule, updateRuleMappings, updateRuleMappingsByFilter } = useApiRule();
+  const { getRules, updateRuleStatus, deleteRule, updateRuleMappings, updateRuleMappingsByFilter, triggerRule } = useApiRule();
   const [data, setData] = useState<PaginatedResponse<Rule>>({ items: [], metadata: { page: 1, page_size: 20, total: 0, pages: 0, has_next: false, has_prev: false } });
   const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
@@ -141,7 +148,7 @@ export default function ManageRules() {
     }
   };
 
-  const handleRuleSuccess = (updatedRule: Rule) => {
+  const handleEditRuleSuccess = (updatedRule: Rule) => {
     if (modalMode === 'edit') {
       // Update existing rule
       setData(prev => ({
@@ -240,6 +247,20 @@ export default function ManageRules() {
     setIsModalOpen(true);
   };
 
+  const handleRun = async (rule: Rule) => {
+    try {
+      const triggerData = await triggerRule(rule.id);
+      toast.success(`Trigger rule ${rule.name} success`);
+    } catch (error) {
+      console.error('Failed to trigger rule:', error);
+      toast.error('Failed to trigger rule. Please try again.');
+    }
+    // Placeholder for your API call implementation
+    console.log('Run button clicked for rule:', rule);
+    // You can implement your API call here later
+    toast.info(`Run action triggered for rule: ${rule.name}`);
+  };
+
   const formatCondition = (rule: Rule): string => {
     if (rule.format === 'switch_budget') {
       const srcConditions = rule.conditions.filter(c => c.group === 'src')
@@ -325,7 +346,8 @@ export default function ManageRules() {
   };
 
   return (
-    <div className="container mx-auto py-6 pl-6 pr-6">
+    <TooltipProvider>
+      <div className="container mx-auto py-6 pl-6 pr-6">
       <div className="mb-6 space-y-4">
         <div className="flex justify-between items-center">
           <h1 className="text-2xl font-bold">Campaign Rules</h1>
@@ -424,7 +446,7 @@ export default function ManageRules() {
               <TableHead>Updated By</TableHead>
               <TableHead className="w-[150px]"></TableHead>
               <TableHead className="w-[150px]"></TableHead>
-              <TableHead className="w-[100px]"></TableHead>
+              <TableHead className="w-[120px]"></TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -436,8 +458,8 @@ export default function ManageRules() {
               </TableRow>
             ) : currentItems.length === 0 ? (
               <TableRow>
-                  <TableCell colSpan={11} className="text-center py-8">
-                    {hasActiveFilters ? 'No rules match the current filters' : 'No rules found'}
+                <TableCell colSpan={11} className="text-center py-8">
+                  {hasActiveFilters ? 'No rules match the current filters' : 'No rules found'}
                 </TableCell>
               </TableRow>
             ) : (
@@ -490,31 +512,78 @@ export default function ManageRules() {
                       </Button>
                     </div>
                   </TableCell>
-                  <TableCell className="w-[100px] whitespace-nowrap">
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="outline" className="h-8 w-8 p-0">
-                          <MoreVerticalIcon className="h-4 w-4" />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="center">
-                        <DropdownMenuItem onClick={() => handleEdit(rule)}>
-                          Edit
-                        </DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => handleClone(rule)}>
-                          Clone
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                          onClick={() => {
-                            setRuleToDelete(rule);
-                            setIsDeleteDialogOpen(true);
-                          }}
-                          className="text-red-500"
-                        >
-                          Delete
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
+                  <TableCell className="w-[120px] whitespace-nowrap">
+                    <div className="flex gap-1">
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button 
+                            variant="outline" 
+                            size="sm" 
+                            onClick={() => handleEdit(rule)}
+                            aria-label="Edit rule"
+                          >
+                            <PencilIcon className="h-4 w-4" />
+                          </Button>
+                        </TooltipTrigger>
+                        <TooltipContent>
+                          <p>Edit</p>
+                        </TooltipContent>
+                      </Tooltip>
+                      
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button 
+                            variant="outline" 
+                            size="sm" 
+                            onClick={() => handleClone(rule)}
+                            aria-label="Clone rule"
+                          >
+                            <CopyIcon className="h-4 w-4" />
+                          </Button>
+                        </TooltipTrigger>
+                        <TooltipContent>
+                          <p>Clone</p>
+                        </TooltipContent>
+                      </Tooltip>
+                      
+                      {process.env.NEXT_PUBLIC_ENVIRONMENT !== "production" && (
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Button 
+                              variant="outline" 
+                              size="sm" 
+                              onClick={() => handleRun(rule)}
+                              aria-label="Run rule"
+                            >
+                              <PlayIcon className="h-4 w-4" />
+                            </Button>
+                          </TooltipTrigger>
+                          <TooltipContent>
+                            <p>Run</p>
+                          </TooltipContent>
+                        </Tooltip>
+                      )}
+                      
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => {
+                              setRuleToDelete(rule);
+                              setIsDeleteDialogOpen(true);
+                            }}
+                            className="text-red-500 hover:text-red-600"
+                            aria-label="Delete rule"
+                          >
+                            <Trash2Icon className="h-4 w-4" />
+                          </Button>
+                        </TooltipTrigger>
+                        <TooltipContent>
+                          <p>Delete</p>
+                        </TooltipContent>
+                      </Tooltip>
+                    </div>
                   </TableCell>
                 </TableRow>
               ))
@@ -569,7 +638,7 @@ export default function ManageRules() {
           setIsModalOpen(false);
           setSelectedRule(undefined);
         }}
-        onSuccess={handleRuleSuccess}
+        onSuccess={handleEditRuleSuccess}
         initialData={selectedRule}
         mode={modalMode}
       />
@@ -784,6 +853,7 @@ export default function ManageRules() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
+      </div>
+    </TooltipProvider>
   );
 }

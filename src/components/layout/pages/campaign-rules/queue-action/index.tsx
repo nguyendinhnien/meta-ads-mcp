@@ -47,9 +47,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { DateRange } from "react-day-picker";
 import { toast } from "sonner";
 import { CountrySelector } from "../../campaigns/country-selector";
+import { CannotApproveDialog } from "./dialog/cannot-approve-dialog";
 import { ConfirmationDialog } from './dialog/confirmation-dialog';
 import { ConflictDialog } from './dialog/conflict-dialog';
-import { CannotApproveDialog } from "./dialog/cannot-approve-dialog";
 
 
 
@@ -648,7 +648,10 @@ export default function QueueActions() {
                                                                             </TableHeader>
                                                                             <TableBody>
                                                                                 {rule.relative_actions.map((relativeAction, relativeIndex) => (
-                                                                                    <TableRow key={relativeIndex}>
+                                                                                    <TableRow
+                                                                                        key={relativeIndex}
+                                                                                        className={relativeAction.target_id === selected?.target_id ? 'font-bold' : ''}
+                                                                                    >
                                                                                         <TableCell>{relativeAction.target_type}</TableCell>
                                                                                         <TableCell>{relativeAction.target_name}</TableCell>
                                                                                         <TableCell>{relativeAction.budget_current}</TableCell>
@@ -703,7 +706,10 @@ export default function QueueActions() {
                                                                             </TableHeader>
                                                                             <TableBody>
                                                                                 {rule.pending_actions.map((pendingAction, pendingIndex) => (
-                                                                                    <TableRow key={pendingIndex}>
+                                                                                    <TableRow
+                                                                                        key={pendingIndex}
+                                                                                        className={pendingAction.target_id === selected?.target_id ? 'font-bold' : ''}
+                                                                                    >
                                                                                         <TableCell>{pendingAction.target_type}</TableCell>
                                                                                         <TableCell>{pendingAction.target_name}</TableCell>
                                                                                         <TableCell>{pendingAction.budget_current}</TableCell>
@@ -739,12 +745,13 @@ export default function QueueActions() {
                                                                     setConflictRuleId(rule.rule_id);
                                                                     setConflictActionId(rule.pending_actions[0].action_request_id || "");
 
-                                                                    const needShowConfirmation = rule.relative_actions && rule.relative_actions.length > 0;
-                                                                    if (needShowConfirmation) {
-                                                                        handleOpenRelativeConfirmDialog(rule.pending_actions, rule.relative_actions);
-                                                                    } else {
-                                                                        handlePendingAction(rule.rule_id, rule.pending_actions, true);
-                                                                    }
+                                                                    // const needShowConfirmation = rule.relative_actions && rule.relative_actions.length > 0;
+                                                                    // if (needShowConfirmation) {
+                                                                    //     handleOpenRelativeConfirmDialog(rule.pending_actions, rule.relative_actions);
+                                                                    // }
+
+                                                                    handlePendingAction(rule.rule_id, rule.pending_actions, true);
+
                                                                 }}
                                                             >
                                                                 Apply

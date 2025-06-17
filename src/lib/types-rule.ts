@@ -53,6 +53,14 @@ export interface Rule {
   global_total_budget_floor?: number | null;
 }
 
+export interface RuleTrigger {
+    status: string
+    message: string | null
+    rule_id: string
+    evaluation_result: Record<string, any> | null
+}
+
+
 export interface RuleToggle {
   id: string;
   enabled: boolean;
