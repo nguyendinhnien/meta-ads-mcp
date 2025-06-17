@@ -735,9 +735,14 @@ export default function QueueActions() {
                                                                 variant="outline"
                                                                 size="sm"
                                                                 onClick={() => {
-                                                                    const fail_reason = rule.pending_actions[0].fail_reason || "";
-                                                                    if (fail_reason) {
-                                                                        setCannotApproveFailReason(fail_reason);
+                                                                    const failedAction = rule.relative_actions
+                                                                        ?.filter(action => action.fail_reason)
+                                                                        ?.sort((a, b) => (a.target_name || '').localeCompare(b.target_name || ''))
+                                                                        ?.[0];
+                                                                    if (failedAction) {
+                                                                        setCannotApproveFailReason(
+                                                                            failedAction.target_name + ": " +
+                                                                            failedAction.fail_reason || "");
                                                                         setCannotApproveDialogOpen(true);
                                                                         return;
                                                                     }
