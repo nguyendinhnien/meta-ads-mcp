@@ -1,20 +1,6 @@
-import { useState, useEffect, useCallback } from "react";
-import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
-import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
-import { Combobox, ComboboxOptions, ComboboxInput, ComboboxOption, ComboboxButton } from "@headlessui/react";
-import { useApiRule } from "@/lib/hooks/use-api-rule";
-import { SelectCampaignConst } from "@/constants/rules-constants";
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from "@/components/ui/table";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
 import {
     Pagination,
     PaginationContent,
@@ -23,13 +9,26 @@ import {
     PaginationNext,
     PaginationPrevious,
 } from "@/components/ui/pagination";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from "@/components/ui/table";
+import { CreateRuleConst, SelectCampaignConst } from "@/constants/rules-constants";
+import { useApiRule } from "@/lib/hooks/use-api-rule";
 import { AdSet, PaginatedResponse, RuleTarget } from "@/lib/types-rule";
-import { CreateRuleConst } from "@/constants/rules-constants";
+import { useCallback, useEffect, useState } from "react";
 
 interface SelectAdsetModalProps {
     isOpen: boolean;
     onClose: () => void;
     onSelect: (params: { addAdsets: string[]; removeAdsets: string[] }) => void;
+    onToggleAll: (params: { filters: any; isSelect: boolean }) => void;
     initialSelectedAdsets?: AdSet[];
     ruleName: string;
     ruleId: string;
@@ -40,6 +39,7 @@ export default function SelectAdsetModal({
     isOpen,
     onClose,
     onSelect,
+    onToggleAll,
     initialSelectedAdsets,
     ruleName,
     ruleId,
@@ -47,12 +47,13 @@ export default function SelectAdsetModal({
 }: SelectAdsetModalProps) {
     const {
         getTargets,
-        getRuleMappings
+        getRuleMappings,
     } = useApiRule();
 
     const [selectedAdsets, setSelectedAdsets] = useState<AdSet[]>([]);
     const [currentPage, setCurrentPage] = useState(1);
     const [isLoading, setIsLoading] = useState(false);
+    const [isBulkLoading, setIsBulkLoading] = useState(false);
     const [existingRuleAdsets, setExistingRuleAdsets] = useState<RuleTarget[]>([]);
     const [data, setData] = useState<PaginatedResponse<AdSet>>({
         items: [],
@@ -168,6 +169,13 @@ export default function SelectAdsetModal({
         }
     };
 
+    const handleToggleAll = async (isSelect: boolean) => {
+        setIsBulkLoading(true);
+        await onToggleAll({ filters: filters, isSelect });
+        setIsBulkLoading(false);
+        handleClose();
+    };
+
     const handleClose = () => {
         setSelectedAdsets([]);
         setExistingRuleAdsets([]);
@@ -193,6 +201,19 @@ export default function SelectAdsetModal({
                             <SheetTitle className="text-xl font-bold">Select Adsets of Rule: {ruleName}</SheetTitle>
                             <div className="flex gap-2">
                                 <Button variant="outline" onClick={handleClose}>Cancel</Button>
+                                <Button
+                                    variant="destructive"
+                                    onClick={() => handleToggleAll(false)}
+                                    disabled={isBulkLoading}
+                                >
+                                    {isBulkLoading ? "Loading..." : "Deselect All"}
+                                </Button>
+                                <Button
+                                    onClick={() => handleToggleAll(true)}
+                                    disabled={isBulkLoading}
+                                >
+                                    {isBulkLoading ? "Loading..." : "Select All"}
+                                </Button>
                                 <Button onClick={() => {
                                     const existingAdsetIds = existingRuleAdsets.map(ra => ra.target_id);
                                     const selectedAdsetIds = selectedAdsets.map(a => a.id);
@@ -311,10 +332,9 @@ export default function SelectAdsetModal({
                                 <Table>
                                     <TableHeader>
                                         <TableRow>
-                                            <TableHead>Ad Set ID</TableHead>
-                                            <TableHead>Ad Set Name</TableHead>
+                                            <TableHead>Ad Set</TableHead>
                                             <TableHead>Status</TableHead>
-                                            <TableHead>Campaign ID</TableHead>
+                                            <TableHead>Campaign</TableHead>
                                             <TableHead>Created Time</TableHead>
                                             <TableHead>
                                                 <div className="flex items-center gap-2">
@@ -322,7 +342,7 @@ export default function SelectAdsetModal({
                                                         checked={data.items.length > 0 && data.items.every(a => selectedAdsets.some(sa => sa.id === a.id))}
                                                         onCheckedChange={() => handleSelectAllPage()}
                                                     />
-                                                    <span>Select All</span>
+                                                    <span>Select Page</span>
                                                 </div>
                                             </TableHead>
                                         </TableRow>
@@ -339,10 +359,14 @@ export default function SelectAdsetModal({
                                         ) : (
                                             data.items.map((adSet) => (
                                                 <TableRow key={adSet.id}>
-                                                    <TableCell>{adSet.id}</TableCell>
-                                                    <TableCell>{adSet.name}</TableCell>
+                                                    <TableCell>
+                                                        <div className="font-medium">{adSet.name}</div>
+                                                        <div className="text-xs text-muted-foreground">ID: {adSet.id}</div>
+                                                    </TableCell>
                                                     <TableCell>{adSet.effective_status}</TableCell>
-                                                    <TableCell>{adSet.campaign_id}</TableCell>
+                                                    <TableCell>
+                                                        <div className="text-xs text-muted-foreground">ID: {adSet.campaign_id}</div>
+                                                    </TableCell>
                                                     <TableCell>{adSet.created_time}</TableCell>
                                                     <TableCell>
                                                         <Checkbox
@@ -396,4 +420,4 @@ export default function SelectAdsetModal({
             </SheetContent>
         </Sheet>
     );
-} 
+}

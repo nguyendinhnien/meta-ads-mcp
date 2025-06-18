@@ -455,8 +455,21 @@ export default function CreateEditRuleModal({
       errors.target = "Target is required.";
     }
     if (formData.conditions.length === 0) {
-      errors.form = "At least one condition is required.";
+      errors.conditions = "At least one condition is required.";
     } else {
+      //if any action is rebalance
+      const hasRebalanceAction = formData.actions.some(action => action.type === "rebalance_budget");
+      if (hasRebalanceAction) {
+        const srcConditionLength = formData.conditions.filter(c => c.group === "src").length;
+        const dstConditionLength = formData.conditions.filter(c => c.group === "dst").length;
+        if (srcConditionLength < 1) {
+          errors.conditions = (errors.conditions ? errors.conditions + " " : "") + "At least one source condition is required for rebalance action.";
+        }
+        if (dstConditionLength < 1) {
+          errors.conditions = (errors.conditions ? errors.conditions + " " : "") + "At least one destination condition is required for rebalance action.";
+        }
+      }
+
       for (let i = 0; i < formData.conditions.length; i++) {
         const condition = formData.conditions[i];
         const metric = condition.metric;
@@ -482,6 +495,20 @@ export default function CreateEditRuleModal({
 
     // Safety Limits Check
     formData.actions.forEach((action, index) => {
+
+      if (action.params) {
+        const params = action.params as Record<string, any>;
+        if (params.method === 'percentage' && params.value > 100) {
+          errors[`action_${index}_value`] = "Percentage value cannot exceed 100%";
+        }
+        if (params.method === 'percentage' && params.value <= 0) {
+          errors[`action_${index}_value`] = "Value must be greater than 0%";
+        }
+        if (params.method === 'value' && params.value <= 0) {
+          errors[`action_${index}_value`] = "Value must be greater than $0";
+        }
+      }
+
       if (action.type === 'increase_budget' && action.params) {
         const params = action.params as Record<string, any>;
         if (params.method === 'percentage' && params.value > 30) {
@@ -497,9 +524,34 @@ export default function CreateEditRuleModal({
           errors[`action_${index}_value`] = "Set budget cannot exceed $200";
         }
       }
+
+      if (action.type === 'rebalance_budget' && action.params) {
+        const params = action.params as Record<string, any>;
+        if (params.dst_split_mode === 'weight') {
+          if (!params.dst_split_weight_map || Object.keys(params.dst_split_weight_map).length === 0) {
+            errors[`action_${index}_weight_map`] = "Destination split weight map is required for rebalance action.";
+          }
+          // all value in weights must be greater than 0 and less than or equal to 100
+          for (const key in params.dst_split_weight_map) {
+            const weight = params.dst_split_weight_map[key];
+            if (weight <= 0 || weight > 100) {
+              errors[`action_${index}_weight_map`] = "All weights must be greater than 0 and less than or equal to 100.";
+            }
+          }
+          // total value in weights must be equal to 100
+          const totalWeight = Object.values(params.dst_split_weight_map).reduce((sum, weight) => Number(sum) + Number(weight), 0);
+          if (totalWeight !== 100) {
+            errors[`action_${index}_weight_map`] = "Total weight must equal 100% for rebalance action.";
+          }
+        }
+      }
+
     });
 
     setValidationErrors(errors);
+
+    console.error("Validation errors:", errors);
+
     return {
       valid: Object.keys(errors).length === 0,
       errors
@@ -508,6 +560,7 @@ export default function CreateEditRuleModal({
 
   const handleSubmit = async () => {
     const { valid, errors: validationCheckErrors } = validateForm();
+    console.log("Validation result:", valid, validationCheckErrors);
     if (!valid) {
       setValidationErrors(validationCheckErrors);
       return;
@@ -607,7 +660,7 @@ export default function CreateEditRuleModal({
   return (
     <Dialog open={isOpen} onOpenChange={handleClose}>
       <DialogContent
-        className="w-full max-w-[1400px] sm:max-w-[1400px] max-h-[90vh] overflow-y-auto bg-white dark:bg-gray-950"
+        className="w-full max-w-[1400px] sm:max-w-[1400px] max-h-[90vh] bg-white dark:bg-gray-950 flex flex-col"
         style={{ margin: 'auto' }}
       >
         <DialogHeader>
@@ -641,7 +694,7 @@ export default function CreateEditRuleModal({
           </div>
         </DialogHeader>
 
-        <div className="space-y-4 py-4">
+        <div className="space-y-4 py-4 flex-1 overflow-y-auto">
           <Card>
             <CardHeader>
               <CardTitle>Basic Information</CardTitle>
@@ -751,6 +804,7 @@ export default function CreateEditRuleModal({
             handleRemoveAction={handleRemoveAction}
             updateAction={updateAction}
             validationErrors={validationErrors}
+            mode={mode}
           />
 
           {

@@ -1,20 +1,6 @@
-import { useState, useEffect, useCallback } from "react";
-import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
-import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
-import { Combobox, ComboboxOptions, ComboboxInput, ComboboxOption, ComboboxButton } from "@headlessui/react";
-import { useApiRule } from "@/lib/hooks/use-api-rule";
-import { CreateRuleConst, SelectCampaignConst } from "@/constants/rules-constants";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
 import {
   Pagination,
   PaginationContent,
@@ -23,12 +9,27 @@ import {
   PaginationNext,
   PaginationPrevious,
 } from "@/components/ui/pagination";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { CreateRuleConst, SelectCampaignConst } from "@/constants/rules-constants";
+import { useApiRule } from "@/lib/hooks/use-api-rule";
 import { Campaign, PaginatedResponse, RuleTarget } from "@/lib/types-rule";
+import { Combobox, ComboboxButton, ComboboxInput, ComboboxOption, ComboboxOptions } from "@headlessui/react";
+import { useCallback, useEffect, useState } from "react";
 
 interface SelectCampaignModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSelect: (params: { addCampaigns: string[]; removeCampaigns: string[] }) => void;
+  onToggleAll: (params: { filters: any; isSelect: boolean }) => void;
   initialSelectedCampaigns?: Campaign[];
   ruleName: string;
   ruleId: string;
@@ -39,6 +40,7 @@ export default function SelectCampaignModal({
   isOpen,
   onClose,
   onSelect,
+  onToggleAll,
   initialSelectedCampaigns,
   ruleName,
   ruleId,
@@ -46,12 +48,13 @@ export default function SelectCampaignModal({
 }: SelectCampaignModalProps) {
   const {
     getTargets,
-    getRuleMappings
+    getRuleMappings,
   } = useApiRule();
 
   const [selectedCampaigns, setSelectedCampaigns] = useState<Campaign[]>([]);
   const [currentPage, setCurrentPage] = useState(1);
   const [isLoading, setIsLoading] = useState(false);
+  const [isBulkLoading, setIsBulkLoading] = useState(false);
   const [existingRuleCampaigns, setExistingRuleCampaigns] = useState<RuleTarget[]>([]);
   const [data, setData] = useState<PaginatedResponse<Campaign>>({
     items: [],
@@ -169,6 +172,13 @@ export default function SelectCampaignModal({
     }
   };
 
+  const handleToggleAll = async (isSelect: boolean) => {
+    setIsBulkLoading(true);
+    await onToggleAll({ filters, isSelect });
+    setIsBulkLoading(false);
+    handleClose();
+  };
+
   const handleClose = () => {
     setSelectedCampaigns([]);
     setExistingRuleCampaigns([]);
@@ -194,6 +204,19 @@ export default function SelectCampaignModal({
               <SheetTitle className="text-xl font-bold">Select Campaigns of Rule: {ruleName}</SheetTitle>
               <div className="flex gap-2">
                 <Button variant="outline" onClick={handleClose}>Cancel</Button>
+                <Button
+                  variant="destructive"
+                  onClick={() => handleToggleAll(false)}
+                  disabled={isBulkLoading}
+                >
+                  {isBulkLoading ? "Loading..." : "Deselect All"}
+                </Button>
+                <Button
+                  onClick={() => handleToggleAll(true)}
+                  disabled={isBulkLoading}
+                >
+                  {isBulkLoading ? "Loading..." : "Select All"}
+                </Button>
                 <Button onClick={() => {
                   const existingCampaignIds = existingRuleCampaigns.map(rc => rc.target_id);
                   const selectedCampaignIds = selectedCampaigns.map(c => c.id);
@@ -388,8 +411,7 @@ export default function SelectCampaignModal({
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Campaign ID</TableHead>
-                      <TableHead>Campaign Name</TableHead>
+                      <TableHead>Campaign</TableHead>
                       <TableHead>Platform</TableHead>
                       <TableHead>Type</TableHead>
                       <TableHead>Country</TableHead>
@@ -401,7 +423,7 @@ export default function SelectCampaignModal({
                             checked={data.items.length > 0 && data.items.every(c => selectedCampaigns.some(sc => sc.id === c.id))}
                             onCheckedChange={() => handleSelectAllPage()}
                           />
-                          <span>Select All</span>
+                          <span>Select Page</span>
                         </div>
                       </TableHead>
                     </TableRow>
@@ -418,8 +440,10 @@ export default function SelectCampaignModal({
                     ) : (
                       data.items.map((campaign) => (
                         <TableRow key={campaign.id}>
-                          <TableCell>{campaign.id}</TableCell>
-                          <TableCell>{campaign.campaign_name}</TableCell>
+                          <TableCell>
+                            <div className="font-medium">{campaign.campaign_name}</div>
+                            <div className="text-xs text-muted-foreground">ID: {campaign.id}</div>
+                          </TableCell>
                           <TableCell>{campaign.platform}</TableCell>
                           <TableCell>{campaign.campaign_type}</TableCell>
                           <TableCell>{campaign.country_code}</TableCell>
