@@ -607,7 +607,7 @@ export default function CreateEditRuleModal({
   return (
     <Dialog open={isOpen} onOpenChange={handleClose}>
       <DialogContent
-        className="w-full max-w-[1400px] sm:max-w-[1400px] max-h-[90vh] overflow-y-auto bg-white dark:bg-gray-950"
+        className="w-full max-w-[1400px] sm:max-w-[1400px] max-h-[90vh] bg-white dark:bg-gray-950 flex flex-col"
         style={{ margin: 'auto' }}
       >
         <DialogHeader>
@@ -641,7 +641,7 @@ export default function CreateEditRuleModal({
           </div>
         </DialogHeader>
 
-        <div className="space-y-4 py-4">
+        <div className="space-y-4 py-4 flex-1 overflow-y-auto">
           <Card>
             <CardHeader>
               <CardTitle>Basic Information</CardTitle>
@@ -751,6 +751,7 @@ export default function CreateEditRuleModal({
             handleRemoveAction={handleRemoveAction}
             updateAction={updateAction}
             validationErrors={validationErrors}
+            mode={mode}
           />
 
           {

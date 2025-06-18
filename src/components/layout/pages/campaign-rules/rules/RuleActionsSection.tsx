@@ -22,6 +22,7 @@ interface RuleActionsSectionProps {
   handleRemoveAction: (index: number) => void;
   updateAction: UpdateActionParam;
   validationErrors?: Record<string, string>;
+  mode?: "create" | "edit" | "clone";
 }
 
 const advancedParamKeys: string[] = [
@@ -43,6 +44,7 @@ export default function RuleActionsSection({
   handleRemoveAction,
   updateAction,
   validationErrors,
+  mode,
 }: RuleActionsSectionProps) {
   const [openAppSelect, setOpenAppSelect] = useState<number | null>(null);
   const [searchValue, setSearchValue] = useState("");
@@ -114,7 +116,7 @@ export default function RuleActionsSection({
             onClick={handleAddAction}
             className="flex items-center gap-1"
             aria-label="Add new action"
-            disabled={isSwitchBudgetFormat}
+            disabled={isSwitchBudgetFormat || mode === 'edit'}
           >
             <PlusIcon className="h-4 w-4" />
             Add Action
@@ -163,7 +165,7 @@ export default function RuleActionsSection({
 
           return (
             <div key={index} className="border p-4 rounded-md relative space-y-4">
-              {formData.actions.length > 1 && !isSwitchBudgetFormat && (
+              {formData.actions.length > 1 && !isSwitchBudgetFormat && mode !== 'edit' && (
                 <Button
                   variant="ghost"
                   size="icon"
@@ -179,11 +181,18 @@ export default function RuleActionsSection({
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
                   <div>
-                    <Label htmlFor={`action-type-${index}`}>Action Type</Label>
+                    <div className="flex items-center gap-2 mb-1">
+                      <Label htmlFor={`action-type-${index}`}>Action Type</Label>
+                      {mode === 'edit' && (
+                        <span className="text-xs text-muted-foreground truncate max-w-[200px]" title="Action type cannot be changed when editing a rule">
+                          (Cannot be changed in edit mode)
+                        </span>
+                      )}
+                    </div>
                     <Select
                       value={action.type}
                       onValueChange={(value) => updateAction(index, "type", value)}
-                      disabled={isSwitchBudgetFormat}
+                      disabled={isSwitchBudgetFormat || mode === 'edit'}
                     >
                       <SelectTrigger id={`action-type-${index}`} className="mt-1">
                         <SelectValue placeholder="Select type" />
