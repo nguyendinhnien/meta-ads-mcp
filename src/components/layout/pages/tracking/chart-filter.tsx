@@ -1,7 +1,7 @@
 "use client"
 
 import "recharts"
-import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts"
+import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis, Scatter, LabelList } from "recharts"
 import { useState, useEffect, useCallback } from "react"
 import { AlertCircleIcon, InfoIcon, EyeIcon, EyeOffIcon } from "lucide-react";
 import React from "react";
@@ -13,7 +13,7 @@ const defaultFromDate = new Date();
 import { CampaignMultiSelect } from "../asset-library/campaign-multi-selector";
 import { format } from "date-fns";
 import { useFilterTrackingContext } from "./FilterContextTracking";
-import { getTrackingChartApi } from "@/lib/api";
+import { getTrackingChartApi, getLogActivitiesApi } from "@/lib/api";
 import { useSearchParams } from "next/navigation";
 import { Select, SelectContent, SelectTrigger, SelectValue, SelectItem } from "@/components/ui/select";
 import { Logger } from "@azure/msal-browser";
@@ -50,7 +50,9 @@ export const ChartFilter = () => {
     const [selectedMetric, setSelectedMetric] = useState("cpm");
     const [selectedCampaigns, setSelectedCampaigns] = useState<string[]>([]);
     const [chartData, setChartData] = useState<any[]>([]);
+    const [activityData, setActivityData] = useState<any[]>([]);
     const [showAllDots, setShowAllDots] = useState(false);
+    const [showAllActivity, setShowAllActivity] = useState(true);
     const [seriesData, setSeriesData] = useState<any[]>([]);
     const [annotations, setAnnotations] = useState<Annotation[]>([]);
     const [selectedTooltipKey, setSelectedTooltipKey] = useState<string | null>(null);
@@ -149,6 +151,14 @@ export const ChartFilter = () => {
             color: "#8884D8",
             domain: [0, 'auto'],
         },
+        cti: {
+            label: "CTI",
+            key: "cti",
+            formatter: (value) => `$${value.toFixed(2)}`,
+            yAxisFormatter: (value) => `$${value.toFixed(1)}`,
+            color: "#FF6B6B",
+            domain: [0, 'auto'],
+        },
     };
 
     const fetchData = async (value?: string) => {
@@ -170,6 +180,25 @@ export const ChartFilter = () => {
                 deliveryStatus: filters.status === "all" ? undefined : filters.status,
                 entityTypes: filters.selectedEntityTypes,
                 campaignNamesContains: filters.campaignNamesContains || undefined,
+            });
+
+            return response;
+        } catch (error) {
+            console.error("Error fetching campaigns data:", error);
+            return null;
+        }
+    };
+
+    const loadActivityData = async () => {
+        try {
+            const fromDate = filters.date?.from ? format(filters.date.from, "yyyy-MM-dd") : format(defaultFromDate, "yyyy-MM-dd");
+            const toDate = filters.date?.to ? format(filters.date.to, "yyyy-MM-dd") : format(new Date(), "yyyy-MM-dd");
+
+            console.log("Fetching activity from API with filters:", fromDate, toDate);
+
+            const response = await getLogActivitiesApi({
+                startDate: fromDate,
+                endDate: toDate,
             });
 
             return response;
@@ -214,20 +243,48 @@ export const ChartFilter = () => {
                     setAnnotations([]);
                 }
 
+                // Fetch activity data
+                const activityResponse = await loadActivityData();
+                const dataActivity = activityResponse?.activities || [];
+                if (dataActivity && Array.isArray(dataActivity)) {
+                    setActivityData(dataActivity);
+                    console.log("Activity data loaded:", dataActivity);
+                } else {
+                    setActivityData([]);
+                    console.log("No activity data found");
+                }
+
                 const getId = (campaign: any) => getTargetId(campaign);
                 const getName = (campaign: any) => getTargetName(campaign);
 
-                // Gather all unique dates from all series
-                const allDates = new Set<string>();
+                // Get filter date range
+                const fromDate = filters.date?.from ? format(filters.date.from, "yyyy-MM-dd") : format(defaultFromDate, "yyyy-MM-dd");
+                const toDate = filters.date?.to ? format(filters.date.to, "yyyy-MM-dd") : format(new Date(), "yyyy-MM-dd");
+
+                // Generate all dates in the filter range
+                const allDatesInRange = new Set<string>();
+                const currentDate = new Date(fromDate);
+                const endDate = new Date(toDate);
+
+                while (currentDate <= endDate) {
+                    allDatesInRange.add(format(currentDate, "yyyy-MM-dd"));
+                    currentDate.setDate(currentDate.getDate() + 1);
+                }
+
+                // Also gather dates from campaign data
+                const campaignDates = new Set<string>();
                 response.series.forEach((campaign: any) => {
                     if (campaign.data && Array.isArray(campaign.data)) {
                         campaign.data.forEach((dataPoint: any) => {
                             if (dataPoint.date) {
-                                allDates.add(dataPoint.date);
+                                campaignDates.add(dataPoint.date);
                             }
                         });
                     }
                 });
+
+                // Combine all dates (campaign dates + filter range dates)
+                const allDates = new Set([...allDatesInRange, ...campaignDates]);
 
                 // Convert to sorted array
                 const sortedDates = Array.from(allDates).sort();
@@ -238,6 +295,22 @@ export const ChartFilter = () => {
                         date: date,
                         formattedDate: format(new Date(date), "MMM dd"),
                     };
+
+                    // Add activity data for this date
+                    const dateActivities = dataActivity.filter((activity: any) => {
+                        const activityDate = activity.created_time?.split(' ')[0] || activity.created_time;
+                        const matches = activityDate === date;
+                        if (matches) {
+                            console.log(`Activity matched for date ${date}:`, activity);
+                        }
+                        return matches;
+                    });
+
+                    if (dateActivities.length > 0) {
+                        result.hasActivity = true;
+                        result.activities = dateActivities;
+                        console.log(`Added ${dateActivities.length} activities for date ${date}`);
+                    }
 
                     response.series.forEach((campaign: any) => {
                         const id = getId(campaign);
@@ -319,20 +392,48 @@ export const ChartFilter = () => {
                 setAnnotations([]);
             }
 
+            // Fetch activity data
+            const activityResponse = await loadActivityData();
+            const dataActivity = activityResponse?.activities || [];
+            if (dataActivity && Array.isArray(dataActivity)) {
+                setActivityData(dataActivity);
+                console.log("Activity data loaded:", dataActivity);
+            } else {
+                setActivityData([]);
+                console.log("No activity data found");
+            }
+
             const getId = (campaign: any) => getTargetId(campaign);
             const getName = (campaign: any) => getTargetName(campaign);
 
-            // Gather all unique dates from all series
-            const allDates = new Set<string>();
+            // Get filter date range
+            const fromDate = filters.date?.from ? format(filters.date.from, "yyyy-MM-dd") : format(defaultFromDate, "yyyy-MM-dd");
+            const toDate = filters.date?.to ? format(filters.date.to, "yyyy-MM-dd") : format(new Date(), "yyyy-MM-dd");
+
+            // Generate all dates in the filter range
+            const allDatesInRange = new Set<string>();
+            const currentDate = new Date(fromDate);
+            const endDate = new Date(toDate);
+
+            while (currentDate <= endDate) {
+                allDatesInRange.add(format(currentDate, "yyyy-MM-dd"));
+                currentDate.setDate(currentDate.getDate() + 1);
+            }
+
+            // Also gather dates from campaign data
+            const campaignDates = new Set<string>();
             response.series.forEach((campaign: any) => {
                 if (campaign.data && Array.isArray(campaign.data)) {
                     campaign.data.forEach((dataPoint: any) => {
                         if (dataPoint.date) {
-                            allDates.add(dataPoint.date);
+                            campaignDates.add(dataPoint.date);
                         }
                     });
                 }
             });
+
+            // Combine all dates (campaign dates + filter range dates)
+            const allDates = new Set([...allDatesInRange, ...campaignDates]);
 
             // Convert to sorted array
             const sortedDates = Array.from(allDates).sort();
@@ -343,6 +444,22 @@ export const ChartFilter = () => {
                     date: date,
                     formattedDate: format(new Date(date), "MMM dd"),
                 };
+
+                // Add activity data for this date
+                const dateActivities = dataActivity.filter((activity: any) => {
+                    const activityDate = activity.created_time?.split(' ')[0] || activity.created_time;
+                    const matches = activityDate === date;
+                    if (matches) {
+                        console.log(`Activity matched for date ${date}:`, activity);
+                    }
+                    return matches;
+                });
+
+                if (dateActivities.length > 0) {
+                    result.hasActivity = true;
+                    result.activities = dateActivities;
+                    console.log(`Added ${dateActivities.length} activities for date ${date}`);
+                }
 
                 response.series.forEach((campaign: any) => {
                     const id = getId(campaign);
@@ -383,12 +500,15 @@ export const ChartFilter = () => {
             console.log("Processed chart data:", newChartData);
             // Force a new array reference to trigger re-render
             setChartData([...newChartData]);
+
+            console.warn("Chart & activity data updated successfully", dataActivity);
             toast.dismiss(loadingToast);
-            toast.success("Chart data updated");
+            toast.success("Chart & activity data updated successfully");
 
         } catch (error) {
             console.error("Error refreshing chart:", error);
             setChartData([]);
+            setActivityData([]);
             toast.error("Failed to refresh chart data");
         }
     }, [selectedMetric, selectedCampaigns, filters]);
@@ -415,10 +535,27 @@ export const ChartFilter = () => {
 
     // Create a color map for campaigns
     const generateColor = (index: number) => {
-        // Colors optimized for both light and dark modes - higher contrast and saturation
         const colors = [
-            "#6366f1", "#22c55e", "#eab308", "#ec4899", "#3b82f6",
-            "#14b8a6", "#f97316", "#8b5cf6", "#06b6d4", "#ef4444"
+            "#6366f1", // Indigo
+            "#22c55e", // Green
+            "#eab308", // Amber
+            "#ec4899", // Pink
+            "#3b82f6", // Blue
+            "#14b8a6", // Teal
+            "#f97316", // Orange
+            "#8b5cf6", // Violet
+            "#06b6d4", // Cyan
+            "#ef4444", // Red
+            "#0ea5e9", // Sky
+            "#a855f7", // Purple
+            "#10b981", // Emerald
+            "#facc15", // Yellow
+            "#fb923c", // Warm Orange
+            "#e11d48", // Rose
+            "#4ade80", // Light Green
+            "#f472b6", // Light Pink
+            "#2dd4bf", // Light Teal
+            "#60a5fa", // Light Blue
         ];
         return colors[index % colors.length];
     };
@@ -429,64 +566,94 @@ export const ChartFilter = () => {
     // Custom formatter for tooltip
     const CustomTooltip = ({ active, payload, label }: any) => {
         if (active && payload && payload.length) {
+            // Get the data point to check for activities
+            const dataPoint = payload[0]?.payload;
+            const hasActivity = dataPoint?.hasActivity;
+            const activities = dataPoint?.activities || [];
+
             return (
-                <div className="p-3 bg-white dark:bg-black border rounded shadow-lg max-w-md">
+                <div className="p-3 bg-white dark:bg-black border rounded shadow-lg max-w-2xl">
                     <p className="text-sm font-semibold mb-2 border-b pb-1">{label}</p>
-                    {payload.map((entry: any, index: number) => {
-                        // Ignore annotation helper fields in tooltip display but use their data
-                        if (entry.dataKey.includes('_hasAnnotation') || entry.dataKey.includes('_annotations')) {
-                            return null;
-                        }
 
-                        // Find campaign and get its name
-                        const campaign = seriesData.find((s: any) => getTargetId(s) === entry.dataKey);
-                        const campaignName = campaign ? getTargetName(campaign) : entry.dataKey;
-
-                        // Check if this point has annotations
-                        const hasAnnotation = payload.find((p: any) =>
-                            p.dataKey === `${entry.dataKey}_hasAnnotation` && p.value === true);
-
-                        // Get annotation data
-                        const annotationData = payload.find((p: any) =>
-                            p.dataKey === `${entry.dataKey}_annotations`);
-
-                        return (
-                            <div key={`item-${index}`} className="mb-2 last:mb-0">
-                                <div className="flex items-center">
-                                    <div
-                                        className="w-3 h-3 rounded-full mr-2"
-                                        style={{ backgroundColor: entry.color }}
-                                    />
-                                    <span className="text-sm font-medium">{campaignName}:</span>
-                                    <span className="text-sm ml-1 font-medium">
-                                        {typeof entry.value === 'number' ? currentMetric.formatter(entry.value) : 'N/A'}
-                                    </span>
-                                    {hasAnnotation && (
-                                        <InfoIcon size={14} className="ml-1 text-blue-500" />
-                                    )}
+                    <div className={hasActivity && activities.length > 0 && showAllActivity ? "grid grid-cols-2 gap-4" : ""}>
+                        {/* Activities Column */}
+                        {hasActivity && activities.length > 0 && showAllActivity && (
+                            <div className="p-2 bg-blue-50 dark:bg-blue-900/20 rounded border border-blue-200 dark:border-blue-700">
+                                <div className="text-xs font-semibold text-blue-700 dark:text-blue-300 mb-1 flex items-center">
+                                    <AlertCircleIcon size={12} className="mr-1" />
+                                    Activities ({activities.length})
                                 </div>
+                                <div className="space-y-2">
+                                    {activities.map((activity: any, index: number) => (
+                                        <div key={index} className="text-xs text-blue-600 dark:text-blue-400 pl-2 border-l-2 border-blue-300">
+                                            <div className="whitespace-pre-line">
+                                                {formatActivityDetails(activity.activity_details, activity)}
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
 
-                                {hasAnnotation && annotationData && annotationData.value && (
-                                    <div className="ml-5 mt-2 text-xs">
-                                        <div className="p-2 bg-blue-50 dark:bg-gray-900/30 rounded border border-blue-100 dark:border-gray-200">
-                                            {Array.isArray(annotationData.value) && (
-                                                <div>
-                                                    <div className="font-semibold mb-1 text-gray-700 dark:text-gray-300">
-                                                        {annotationData.value.length > 0 ? `${annotationData.value.length} changes:` : 'No changes'}
-                                                    </div>
-                                                    {annotationData.value.map((anno: any, i: number) => (
-                                                        <div key={i} className="mb-1 last:mb-0 pl-2 border-l-2 border-blue-300">
-                                                            {anno.description}
-                                                        </div>
-                                                    ))}
-                                                </div>
+                        {/* Chart Data Column */}
+                        <div className={hasActivity && activities.length > 0 && showAllActivity ? "" : "w-full"}>
+                            {payload.map((entry: any, index: number) => {
+                            // Ignore annotation helper fields in tooltip display but use their data
+                                if (entry.dataKey.includes('_hasAnnotation') || entry.dataKey.includes('_annotations') || entry.dataKey === 'hasActivity' || entry.dataKey === 'activities') {
+                                    return null;
+                                }
+
+                                // Find campaign and get its name
+                                const campaign = seriesData.find((s: any) => getTargetId(s) === entry.dataKey);
+                                const campaignName = campaign ? getTargetName(campaign) : entry.dataKey;
+
+                                // Check if this point has annotations
+                                const hasAnnotation = payload.find((p: any) =>
+                                    p.dataKey === `${entry.dataKey}_hasAnnotation` && p.value === true);
+
+                                // Get annotation data
+                                const annotationData = payload.find((p: any) =>
+                                    p.dataKey === `${entry.dataKey}_annotations`);
+
+                                return (
+                                    <div key={`item-${index}`} className="mb-2 last:mb-0">
+                                        <div className="flex items-center">
+                                            <div
+                                                className="w-3 h-3 rounded-full mr-2"
+                                                style={{ backgroundColor: entry.color }}
+                                            />
+                                            <span className="text-sm font-medium">{campaignName}:</span>
+                                            <span className="text-sm ml-1 font-medium">
+                                                {typeof entry.value === 'number' ? currentMetric.formatter(entry.value) : 'N/A'}
+                                            </span>
+                                            {hasAnnotation && (
+                                                <InfoIcon size={14} className="ml-1 text-blue-500" />
                                             )}
                                         </div>
+
+                                        {hasAnnotation && annotationData && annotationData.value && (
+                                            <div className="ml-5 mt-2 text-xs">
+                                                <div className="p-2 bg-blue-50 dark:bg-gray-900/30 rounded border border-blue-100 dark:border-gray-200">
+                                                    {Array.isArray(annotationData.value) && (
+                                                        <div>
+                                                            <div className="font-semibold mb-1 text-gray-700 dark:text-gray-300">
+                                                                {annotationData.value.length > 0 ? `${annotationData.value.length} changes:` : 'No changes'}
+                                                            </div>
+                                                            {annotationData.value.map((anno: any, i: number) => (
+                                                                <div key={i} className="mb-1 last:mb-0 pl-2 border-l-2 border-blue-300">
+                                                                    {anno.description}
+                                                                </div>
+                                                            ))}
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            </div>
+                                        )}
                                     </div>
-                                )}
-                            </div>
-                        );
-                    })}
+                                );
+                            })}
+                        </div>
+                    </div>
                 </div>
             );
         }
@@ -501,6 +668,10 @@ export const ChartFilter = () => {
         const hasAnnotation = payload[`${dataKey}_hasAnnotation`];
         const annotations = payload[`${dataKey}_annotations`];
 
+        // Check if this date has activities
+        const hasActivity = payload.hasActivity;
+        const activities = payload.activities;
+
         // If this is not the actual data point (but an annotation helper field), don't render anything
         if (typeof dataKey !== "string" || dataKey.includes('_hasAnnotation') || dataKey.includes('_annotations')) {
             return null;
@@ -510,8 +681,8 @@ export const ChartFilter = () => {
         const campaignName = campaign ? getTargetName(campaign) : dataKey;
         const tooltipKey = `${dataKey}_${payload.date}`;
 
-        // If showing all dots or this point has an annotation, render a dot
-        if (showAllDots || hasAnnotation) {
+        // If showing all dots or this point has an annotation or activity, render a dot
+        if (showAllDots || hasAnnotation || (hasActivity && showAllActivity)) {
             // Nếu có annotation và hiển thị tooltip (do Show All Changes hoặc đã click)
             if (hasAnnotation && (showAllDots || selectedTooltipKey === tooltipKey)) {
                 return (
@@ -565,14 +736,32 @@ export const ChartFilter = () => {
                 );
             }
 
+            // Determine dot size and style based on what's present
+            let dotSize = 3;
+            let fillColor = stroke;
+            let strokeColor = stroke;
+            let strokeWidth = 0;
+
+            if (hasAnnotation) {
+                dotSize = 5;
+                fillColor = "#fff";
+                strokeColor = stroke;
+                strokeWidth = 2;
+            } else if (hasActivity) {
+                dotSize = 4;
+                fillColor = "#ef4444"; // Red for activities
+                strokeColor = stroke;
+                strokeWidth = 1;
+            }
+
             return (
                 <circle
                     cx={cx}
                     cy={cy}
-                    r={hasAnnotation ? 5 : 3}
-                    fill={hasAnnotation ? "#fff" : stroke}
-                    stroke={stroke}
-                    strokeWidth={hasAnnotation ? 2 : 0}
+                    r={dotSize}
+                    fill={fillColor}
+                    stroke={strokeColor}
+                    strokeWidth={strokeWidth}
                     onClick={hasAnnotation ? () => toggleTooltip(tooltipKey) : undefined}
                     style={hasAnnotation ? { cursor: 'pointer' } : undefined}
                 />
@@ -642,6 +831,37 @@ export const ChartFilter = () => {
                         );
                     })}
                 </div>
+            </div>
+        );
+    };
+
+    // Custom legend component to explain dot styles
+    const ChartLegend = () => {
+        const hasAnnotations = annotations && annotations.length > 0;
+        const hasActivities = activityData && activityData.length > 0;
+
+        if (!hasAnnotations && !hasActivities) return null;
+
+        return (
+            <div className="mt-4 flex flex-wrap gap-4 text-xs text-gray-600 dark:text-gray-400">
+                {hasAnnotations && (
+                    <div className="flex items-center">
+                        <div className="w-3 h-3 rounded-full mr-2 border-2 border-gray-400 bg-white"></div>
+                        <span>Rule changes</span>
+                    </div>
+                )}
+                {hasActivities && showAllActivity && (
+                    <div className="flex items-center">
+                        <div className="w-3 h-3 rounded-full mr-2 bg-red-500"></div>
+                        <span>Activities</span>
+                    </div>
+                )}
+                {showAllDots && (
+                    <div className="flex items-center">
+                        <div className="w-3 h-3 rounded-full mr-2 bg-gray-400"></div>
+                        <span>All data points</span>
+                    </div>
+                )}
             </div>
         );
     };
@@ -746,17 +966,43 @@ export const ChartFilter = () => {
             setAnnotations([]);
         }
 
+        // Fetch activity data
+        const activityResponse = await loadActivityData();
+        const dataActivity = activityResponse?.activities || [];
+        if (dataActivity && Array.isArray(dataActivity)) {
+            setActivityData(dataActivity);
+        } else {
+            setActivityData([]);
+        }
+
         const getId = (campaign: any) => getTargetId(campaign);
 
-        // Process dates
-        const allDates = new Set<string>();
+        // Get filter date range
+        const fromDate = filters.date?.from ? format(filters.date.from, "yyyy-MM-dd") : format(defaultFromDate, "yyyy-MM-dd");
+        const toDate = filters.date?.to ? format(filters.date.to, "yyyy-MM-dd") : format(new Date(), "yyyy-MM-dd");
+
+        // Generate all dates in the filter range
+        const allDatesInRange = new Set<string>();
+        const currentDate = new Date(fromDate);
+        const endDate = new Date(toDate);
+
+        while (currentDate <= endDate) {
+            allDatesInRange.add(format(currentDate, "yyyy-MM-dd"));
+            currentDate.setDate(currentDate.getDate() + 1);
+        }
+
+        // Process dates from campaign data
+        const campaignDates = new Set<string>();
         response.series.forEach((campaign: any) => {
             campaign.data?.forEach((dataPoint: any) => {
                 if (dataPoint.date) {
-                    allDates.add(dataPoint.date);
+                    campaignDates.add(dataPoint.date);
                 }
             });
         });
+
+        // Combine all dates (campaign dates + filter range dates)
+        const allDates = new Set([...allDatesInRange, ...campaignDates]);
 
         // Sort dates
         const sortedDates = Array.from(allDates).sort();
@@ -767,6 +1013,22 @@ export const ChartFilter = () => {
                 date,
                 formattedDate: format(new Date(date), "MMM dd"),
             };
+
+            // Add activity data for this date
+            const dateActivities = dataActivity.filter((activity: any) => {
+                const activityDate = activity.created_time?.split(' ')[0] || activity.created_time;
+                const matches = activityDate === date;
+                if (matches) {
+                    console.log(`Activity matched for date ${date}:`, activity);
+                }
+                return matches;
+            });
+
+            if (dateActivities.length > 0) {
+                result.hasActivity = true;
+                result.activities = dateActivities;
+                console.log(`Added ${dateActivities.length} activities for date ${date}`);
+            }
 
             response.series.forEach((campaign: any) => {
                 const id = getId(campaign);
@@ -833,6 +1095,137 @@ export const ChartFilter = () => {
         return parts.join('\r\n');
     };
 
+    // Function to format activity details for display
+    const formatActivityDetails = (activityDetails: any, activity: any): string => {
+        if (!activityDetails) return "No details available";
+
+        // If it's already a string, return it
+        if (typeof activityDetails === 'string') {
+            return activityDetails;
+        }
+
+        // If it's an object, format based on action type
+        if (typeof activityDetails === 'object') {
+            const action = activityDetails.action;
+
+            switch (action) {
+                case "create_campaign":
+                    let updateTextCampaign = `Create campaign: ${activityDetails.name}`;
+                    if (activityDetails.daily_budget) {
+                        updateTextCampaign += `\nBudget: $${activityDetails.daily_budget}`;
+                    }
+                    return updateTextCampaign;
+
+                case "create_adset":
+                    let updateTextAdset = `Create adset: ${activityDetails.name}`;
+                    if (activityDetails.daily_budget) {
+                        updateTextAdset += `\nBudget: $${activityDetails.daily_budget}`;
+                    }
+                    return updateTextAdset;
+
+                case "update_campaign":
+                    let updateText = `Update campaign: ${activity.campaign_name || activityDetails.name}`;
+                    if (activity.campaign_name) {
+                        updateText = `Update campaign: ${activity.campaign_name}`;
+                    } else if (activityDetails.name) {
+                        updateText = `Update campaign: ${activityDetails.name}`;
+                    } else {
+                        updateText = `Update campaign ID: ${activity.item_changed.campaign_id}`;
+                    }
+
+                    if (activityDetails.old_data) {
+                        if (activityDetails.old_data.status && activityDetails.status) {
+                            updateText += `\nUpdate status: ${activityDetails.old_data.status} → ${activityDetails.status}`;
+                        } else if (activityDetails.old_data.daily_budget && activityDetails.daily_budget) {
+                            updateText += `\nUpdate budget: $${activityDetails.old_data.daily_budget} → $${activityDetails.daily_budget}`;
+                        }
+                    } else if (activityDetails.status) {
+                        updateText += `\nSet status: ${activityDetails.status}`;
+                    }
+
+                    return updateText;
+
+                default:
+                    // For other actions, show a generic format
+                    const parts = [];
+                    if (action) {
+                        parts.push(`Action: ${action}`);
+                    }
+                    if (activityDetails.name) {
+                        parts.push(`Name: ${activityDetails.name}`);
+                    }
+                    if (activityDetails.status) {
+                        parts.push(`Status: ${activityDetails.status}`);
+                    }
+                    if (activityDetails.daily_budget) {
+                        parts.push(`Budget: $${activityDetails.daily_budget}`);
+                    }
+
+                    return parts.length > 0 ? parts.join('\n') : JSON.stringify(activityDetails);
+            }
+        }
+
+        return String(activityDetails);
+    };
+
+    const processedActivityPoints = [
+        { x: '2025-03-23', y: 100, details: 'Activity 1' },
+        { x: '2025-06-19', y: 150, details: 'Activity 2' },
+    ];
+
+    // Create activity points for the chart
+    const createActivityPoints = useCallback(() => {
+        if (!activityData || activityData.length === 0) return [];
+
+        return activityData.map((activity: any) => {
+            const activityDate = activity.created_time?.split(' ')[0] || activity.created_time;
+            // Find the corresponding chart data point to get the Y position
+            const chartPoint = chartData.find(point => point.date === activityDate);
+
+            // Get the maximum value from all campaigns for this date to position activity above
+            let maxValue = 0;
+            if (chartPoint) {
+                Object.keys(chartPoint).forEach(key => {
+                    if (key !== 'date' && key !== 'formattedDate' && key !== 'hasActivity' && key !== 'activities' &&
+                        !key.includes('_hasAnnotation') && !key.includes('_annotations')) {
+                        const value = chartPoint[key];
+                        if (typeof value === 'number' && value > maxValue) {
+                            maxValue = value;
+                        }
+                    }
+                });
+            }
+
+            return {
+                date: activityDate,
+                value: maxValue * 1.1, // Position slightly above the highest point
+                details: formatActivityDetails(activity.activity_details, activity),
+                activity: activity
+            };
+        });
+    }, [activityData, chartData]);
+
+    const ActivityTooltip = ({ active, payload, label }: any) => {
+        if (!active || !payload?.length) return null;
+
+        const activity = payload[0].payload;
+        return (
+            <div className="custom-tooltip">
+                <p>{`Date: ${label}`}</p>
+                <p>{`Details: ${activity.details}`}</p>
+            </div>
+        );
+    };
+
+    const CustomizedLabel = (props: any) => {
+        const { x, y, value } = props;
+        return (
+            <text x={x} y={y - 10} textAnchor="middle" fill="#666" fontSize={10}>
+                {value}
+            </text>
+        );
+    };
+
     return (
         <div className="bg-muted/30 mx-4 mb-4 flex flex-col gap-4 rounded-xl">
             <div className="light:bg-white relative w-full rounded-xl p-4 shadow-md">
@@ -875,6 +1268,21 @@ export const ChartFilter = () => {
                                     Shows tooltips for all annotation points
                                 </div>
                             </div>
+                            <div className="flex flex-col">
+                                <label htmlFor="showAllActivity" className="flex items-center text-sm font-medium text-gray-700 cursor-pointer dark:text-gray-200">
+                                    <input
+                                        type="checkbox"
+                                        id="showAllActivity"
+                                        className="h-4 w-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+                                        checked={showAllActivity}
+                                        onChange={(e) => setShowAllActivity(e.target.checked)}
+                                    />
+                                    <span className="ml-2">Show all activity</span>
+                                </label>
+                                <div className="text-xs text-gray-500 dark:text-gray-400 ml-6">
+                                    Shows activity dots and tooltips
+                                </div>
+                            </div>
                         </div>
                     </div>
                     {/* --- Campaign visibility toggles --- */}
@@ -885,7 +1293,7 @@ export const ChartFilter = () => {
                                 const targetName = getTargetName(campaign);
 
                                 return (
-                                <button
+                                    <button
                                         key={targetId}
                                         type="button"
                                         className={cn(
@@ -902,7 +1310,7 @@ export const ChartFilter = () => {
                                         }
                                         aria-pressed={visibleCampaigns[targetId]}
                                         title={visibleCampaigns[targetId] ? "Hide" : "Show"}
-                                >
+                                    >
                                         {visibleCampaigns[targetId] ? (
                                             <EyeIcon className="w-4 h-4 mr-1" />
                                         ) : (
@@ -911,7 +1319,7 @@ export const ChartFilter = () => {
                                         <span className="truncate max-w-[120px]">
                                             {targetName}
                                         </span>
-                                </button>
+                                    </button>
                                 );
                             })}
                         </div>
@@ -934,21 +1342,24 @@ export const ChartFilter = () => {
                                 onClick={() => !showAllDots && setSelectedTooltipKey(null)}
                             >
                                 <CartesianGrid strokeDasharray="3 3" />
-                                <XAxis
-                                    dataKey="formattedDate"
-                                    tick={{ fontSize: 12 }}
-                                />
+                                <XAxis dataKey="formattedDate" tick={{ fontSize: 12 }} />
                                 <YAxis
-                                    tickFormatter={(value) => currentMetric.yAxisFormatter(value)}
+                                    tickFormatter={(value) =>
+                                        currentMetric.yAxisFormatter(value)
+                                    }
                                     width={60}
                                 />
                                 <Tooltip content={<CustomTooltip />} />
+                                <Tooltip content={<ActivityTooltip />} />
                                 <Legend />
+
+                                {/* Campaign Lines */}
                                 {seriesData.map((campaign, index) => {
-                                    // Only render lines for selected and visible campaigns
+                                    const id = getTargetId(campaign);
                                     if (
-                                        (selectedCampaigns.length > 0 && !selectedCampaigns.includes(getTargetId(campaign))) ||
-                                        !visibleCampaigns[getTargetId(campaign)]
+                                        (selectedCampaigns.length > 0 &&
+                                            !selectedCampaigns.includes(id)) ||
+                                        !visibleCampaigns[id]
                                     ) {
                                         return null;
                                     }
@@ -956,10 +1367,10 @@ export const ChartFilter = () => {
                                     const campaignColor = generateColor(index);
 
                                     return (
-                                        <React.Fragment key={getTargetId(campaign)}>
+                                        <React.Fragment key={id}>
                                             <Line
                                                 type="monotone"
-                                                dataKey={getTargetId(campaign)}
+                                                dataKey={id}
                                                 name={getTargetName(campaign)}
                                                 stroke={campaignColor}
                                                 strokeWidth={2}
@@ -968,14 +1379,14 @@ export const ChartFilter = () => {
                                                     r: 8,
                                                     stroke: campaignColor,
                                                     strokeWidth: 2,
-                                                    fill: "white"
+                                                    fill: "white",
                                                 }}
                                                 isAnimationActive={false}
                                             />
-                                            {/* Hidden lines to store annotation data */}
+                                            {/* Optional: Hidden lines for annotations if needed */}
                                             <Line
-                                                dataKey={`${getTargetId(campaign)}_hasAnnotation`}
-                                                name={`${getTargetId(campaign)}_hasAnnotation`}
+                                                dataKey={`${id}_hasAnnotation`}
+                                                name={`${id}_hasAnnotation`}
                                                 stroke="none"
                                                 dot={false}
                                                 activeDot={false}
@@ -983,8 +1394,8 @@ export const ChartFilter = () => {
                                                 legendType="none"
                                             />
                                             <Line
-                                                dataKey={`${getTargetId(campaign)}_annotations`}
-                                                name={`${getTargetId(campaign)}_annotations`}
+                                                dataKey={`${id}_annotations`}
+                                                name={`${id}_annotations`}
                                                 stroke="none"
                                                 dot={false}
                                                 activeDot={false}
@@ -994,6 +1405,38 @@ export const ChartFilter = () => {
                                         </React.Fragment>
                                     );
                                 })}
+
+                                {/* Activity Log Dots */}
+                                {showAllActivity && (
+                                    <Scatter
+                                        data={createActivityPoints()}
+                                        name="Activity Log"
+                                        fill="#ef4444"
+                                        shape="circle"
+                                    >
+                                        <LabelList
+                                            dataKey="details"
+                                            position="top"
+                                            content={({ x, y, value }) => {
+                                                if (x == null || y == null || !value) return null;
+
+                                                const yNumber = typeof y === "number" ? y : parseFloat(y); // Safely cast y to number
+
+                                                return (
+                                                    <text
+                                                        x={x}
+                                                        y={yNumber - 10}
+                                                        textAnchor="middle"
+                                                        fill="#666"
+                                                        fontSize={10}
+                                                    >
+                                                        {String(value)}
+                                                    </text>
+                                                );
+                                            }}
+                                        />
+                                    </Scatter>
+                                )}
                             </LineChart>
                         </ResponsiveContainer>
                     ) : (
@@ -1011,6 +1454,7 @@ export const ChartFilter = () => {
                 </div>
 
                 <AllAnnotationsList />
+                <ChartLegend />
             </div>
         </div>
     );

@@ -1613,6 +1613,40 @@ export async function getTrackingChartApi({
   }
 }
 
+export async function getLogActivitiesApi({
+  startDate,
+  endDate,
+}: {
+  startDate: string;
+  endDate: string;
+}) {
+  const url = generateBaseApiTrackingUrl() + `/tracking/log_activities`;
+
+  console.log("getLogActivitiesApi");
+
+  const fields = {
+    start_date: startDate,
+    end_date: endDate,
+  };
+
+  const query = qs.stringify(fields);
+
+  try {
+    const response = await axiosInstance.get(`${url}?${query}`, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("getTrackingChartApi Error:", error);
+    throw error;
+  }
+}
+
 export async function getDetailCampaign({ campaignId }: { campaignId?: string }) {
   const url = generateBaseOptimizerUrl() + `/campaigns/${campaignId}`;
 
