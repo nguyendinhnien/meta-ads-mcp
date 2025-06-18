@@ -440,13 +440,15 @@ export const useApiRule = () => {
   );
 
   const updateManualMetrics = useCallback(
-    async (
+    async ( 
       targetType: string,
       params: {
         campaign_id?: string;
         adset_id?: string;
-        report_date: string;
-        metrics: FakeMetrics;
+        metrics: Array<{
+          report_date: string;
+          metric: FakeMetrics;
+        }>;
       },
     ): Promise<void> => {
       const response = await axiosInstance.post(

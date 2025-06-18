@@ -455,8 +455,21 @@ export default function CreateEditRuleModal({
       errors.target = "Target is required.";
     }
     if (formData.conditions.length === 0) {
-      errors.form = "At least one condition is required.";
+      errors.conditions = "At least one condition is required.";
     } else {
+      //if any action is rebalance
+      const hasRebalanceAction = formData.actions.some(action => action.type === "rebalance_budget");
+      if (hasRebalanceAction) {
+        const srcConditionLength = formData.conditions.filter(c => c.group === "src").length;
+        const dstConditionLength = formData.conditions.filter(c => c.group === "dst").length;
+        if (srcConditionLength < 1) {
+          errors.conditions = (errors.conditions ? errors.conditions + " " : "") + "At least one source condition is required for rebalance action.";
+        }
+        if (dstConditionLength < 1) {
+          errors.conditions = (errors.conditions ? errors.conditions + " " : "") + "At least one destination condition is required for rebalance action.";
+        }
+      }
+
       for (let i = 0; i < formData.conditions.length; i++) {
         const condition = formData.conditions[i];
         const metric = condition.metric;
@@ -497,9 +510,23 @@ export default function CreateEditRuleModal({
           errors[`action_${index}_value`] = "Set budget cannot exceed $200";
         }
       }
+
+      if (action.type === 'rebalance_budget' && action.params) {
+        const params = action.params as Record<string, any>;
+        if (params.dst_split_mode === 'weight') {
+          //dst_split_weight_map need to have value
+          if (!params.dst_split_weight_map || Object.keys(params.dst_split_weight_map).length === 0) {
+            errors[`action_${index}_weight_map`] = "Destination split weight map is required for rebalance action.";
+          }
+        }
+      }
+
     });
 
     setValidationErrors(errors);
+
+    console.error("Validation errors:", errors);
+
     return {
       valid: Object.keys(errors).length === 0,
       errors
@@ -508,6 +535,7 @@ export default function CreateEditRuleModal({
 
   const handleSubmit = async () => {
     const { valid, errors: validationCheckErrors } = validateForm();
+    console.log("Validation result:", valid, validationCheckErrors);
     if (!valid) {
       setValidationErrors(validationCheckErrors);
       return;

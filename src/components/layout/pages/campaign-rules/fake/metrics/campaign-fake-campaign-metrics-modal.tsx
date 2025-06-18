@@ -122,14 +122,17 @@ const TargetCampaignMetricsModal = forwardRef<TargetCampaignMetricsModalRef, Tar
 
         setIsLoading(true);
         try {
-            // Save each metric
-            for (const metric of metrics) {
-                await updateManualMetrics(targetType, {
-                    campaign_id: target.id,
-                    report_date: metric.report_date,
-                    metrics: campaignMetricsToFakeMetrics(metric)
-                });
-            }
+            // Prepare all metrics as an array
+            const metricsArray = metrics.map(metric => ({
+                report_date: metric.report_date,
+                metric: campaignMetricsToFakeMetrics(metric)
+            }));
+
+            // Send all metrics in a single request
+            await updateManualMetrics(targetType, {
+                campaign_id: target.id,
+                metrics: metricsArray
+            });
 
             toast.success('Metrics updated successfully');
             if (onSuccess) {
@@ -339,4 +342,4 @@ const TargetCampaignMetricsModal = forwardRef<TargetCampaignMetricsModalRef, Tar
 
 TargetCampaignMetricsModal.displayName = 'TargetCampaignMetricsModal';
 
-export default TargetCampaignMetricsModal; 
+export default TargetCampaignMetricsModal;

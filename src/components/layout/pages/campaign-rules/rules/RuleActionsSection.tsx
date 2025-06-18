@@ -508,6 +508,10 @@ export default function RuleActionsSection({
                           </Button>
                         </div>
 
+                        {validationErrors?.[`action_${index}_weight_map`] && (
+                          <p className="text-red-500 text-sm mt-1">{validationErrors[`action_${index}_weight_map`]}</p>
+                        )}
+
                         <div className="overflow-hidden border rounded-lg">
                           <table className="w-full text-sm">
                             <thead className="bg-muted">
