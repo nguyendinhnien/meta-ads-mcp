@@ -90,6 +90,7 @@ export default function SelectAdsetModal({
                 page_size: 20,
                 sort_by: "created_at",
                 sort_order: "desc",
+                rule_id: ruleId,
                 ...filters
             });
             setData(response as PaginatedResponse<AdSet>);

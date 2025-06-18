@@ -64,7 +64,7 @@ export default function QueueActions() {
             ? countries.filter(
                 (country: any) =>
                     workspace.manageCountries.includes(country.code)
-            )
+            ).sort((a: any, b: any) => a.code.localeCompare(b.code))
             : [];
 
     const { getActionPending, getTargetHasActionPending, getRuleHasActionPending, postActionPending, getConflictActionPending } = useApiRule();
@@ -267,7 +267,6 @@ export default function QueueActions() {
     }
 
     const handleChangeCountry = (country: string) => {
-        console.log("handleChangeCountry", country);
         const url = new URL(window.location.href);
         url.searchParams.set("country", country);
         window.history.pushState({}, "", url.toString());

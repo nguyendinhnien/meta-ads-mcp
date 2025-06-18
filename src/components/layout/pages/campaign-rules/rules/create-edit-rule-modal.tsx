@@ -549,9 +549,6 @@ export default function CreateEditRuleModal({
     });
 
     setValidationErrors(errors);
-
-    console.error("Validation errors:", errors);
-
     return {
       valid: Object.keys(errors).length === 0,
       errors
@@ -560,7 +557,6 @@ export default function CreateEditRuleModal({
 
   const handleSubmit = async () => {
     const { valid, errors: validationCheckErrors } = validateForm();
-    console.log("Validation result:", valid, validationCheckErrors);
     if (!valid) {
       setValidationErrors(validationCheckErrors);
       return;

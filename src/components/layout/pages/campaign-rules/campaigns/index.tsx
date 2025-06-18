@@ -336,22 +336,23 @@ export default function ManageCampaigns() {
     const [params, setParams] = useState(new URLSearchParams(searchParams));
     const countries = keys.countries;
     const workspace = keys.workspace;
-    const country = (params.get("country") ?? "").toUpperCase();
+    const [country, setCountry] = useState<string>("all");
     const filteredCountries =
         Array.isArray(countries) &&
             Array.isArray(workspace?.manageCountries)
             ? countries.filter(
                 (country: any) =>
                     workspace.manageCountries.includes(country.code)
-            )
+            ).sort((a: any, b: any) => a.code.localeCompare(b.code))
             : [];
     const handleChangeCountry = (country: string) => {
         // change state address bar
         const url = new URL(window.location.href);
         url.searchParams.set("country", country);
         window.history.pushState({}, "", url.toString());
+        setCountry(country);
         handleFilterChange('country', country)
-    }
+    };
 
     return (
         <div className="container mx-auto py-6 pl-6 pr-6">

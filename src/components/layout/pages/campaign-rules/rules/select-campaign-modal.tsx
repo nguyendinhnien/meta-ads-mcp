@@ -96,6 +96,7 @@ export default function SelectCampaignModal({
         page_size: 20,
         sort_by: "created_at",
         sort_order: "desc",
+        rule_id: ruleId,
         ...filters
       });
       setData(response as PaginatedResponse<Campaign>);
@@ -195,22 +196,23 @@ export default function SelectCampaignModal({
   const [params, setParams] = useState(new URLSearchParams(searchParams));
   const countries = keys.countries;
   const workspace = keys.workspace;
-  const country = (params.get("country") ?? "").toUpperCase();
+  const [country, setCountry] = useState<string>("all");
   const filteredCountries =
     Array.isArray(countries) &&
       Array.isArray(workspace?.manageCountries)
       ? countries.filter(
         (country: any) =>
           workspace.manageCountries.includes(country.code)
-      )
+      ).sort((a: any, b: any) => a.code.localeCompare(b.code))
       : [];
   const handleChangeCountry = (country: string) => {
     // change state address bar
     const url = new URL(window.location.href);
     url.searchParams.set("country", country);
     window.history.pushState({}, "", url.toString());
-    setFilters(prev => ({ ...prev, country_code: country ? country : "" }))
-  }
+    setCountry(country);
+    setFilters(prev => ({ ...prev, country: country ? country : "" }))
+  };
 
   return (
     <Sheet open={isOpen} onOpenChange={handleClose}>
@@ -445,7 +447,7 @@ export default function SelectCampaignModal({
                           <TableCell>{campaign.platform}</TableCell>
                           <TableCell>{campaign.campaign_type}</TableCell>
                           <TableCell>{campaign.country_code}</TableCell>
-                          <TableCell>{campaign.is_active ? "Active" : "Inactive"}</TableCell>
+                          <TableCell>{campaign.status}</TableCell>
                           <TableCell>{new Date(campaign.created_at).toLocaleDateString()}</TableCell>
                           <TableCell>
                             <Checkbox
