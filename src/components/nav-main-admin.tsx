@@ -190,7 +190,7 @@ export function NavMainAdmin() {
                     </Link>
                   </SidebarMenuSubButton>
                 </SidebarMenuSubItem>
-                <SidebarMenuSubItem>
+                {/* <SidebarMenuSubItem>
                   <SidebarMenuSubButton asChild>
                     <Link
                       href={`/admin/settings/optimizer`}
@@ -198,7 +198,7 @@ export function NavMainAdmin() {
                       <span>Optimizer</span> <LoadingIndicator />
                     </Link>
                   </SidebarMenuSubButton>
-                </SidebarMenuSubItem>
+                </SidebarMenuSubItem> */}
 
 
               </SidebarMenuSub>
