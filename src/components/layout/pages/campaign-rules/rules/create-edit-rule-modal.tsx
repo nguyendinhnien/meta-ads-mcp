@@ -495,6 +495,20 @@ export default function CreateEditRuleModal({
 
     // Safety Limits Check
     formData.actions.forEach((action, index) => {
+
+      if (action.params) {
+        const params = action.params as Record<string, any>;
+        if (params.method === 'percentage' && params.value > 100) {
+          errors[`action_${index}_value`] = "Percentage value cannot exceed 100%";
+        }
+        if (params.method === 'percentage' && params.value <= 0) {
+          errors[`action_${index}_value`] = "Value must be greater than 0%";
+        }
+        if (params.method === 'value' && params.value <= 0) {
+          errors[`action_${index}_value`] = "Value must be greater than $0";
+        }
+      }
+
       if (action.type === 'increase_budget' && action.params) {
         const params = action.params as Record<string, any>;
         if (params.method === 'percentage' && params.value > 30) {
@@ -514,9 +528,20 @@ export default function CreateEditRuleModal({
       if (action.type === 'rebalance_budget' && action.params) {
         const params = action.params as Record<string, any>;
         if (params.dst_split_mode === 'weight') {
-          //dst_split_weight_map need to have value
           if (!params.dst_split_weight_map || Object.keys(params.dst_split_weight_map).length === 0) {
             errors[`action_${index}_weight_map`] = "Destination split weight map is required for rebalance action.";
+          }
+          // all value in weights must be greater than 0 and less than or equal to 100
+          for (const key in params.dst_split_weight_map) {
+            const weight = params.dst_split_weight_map[key];
+            if (weight <= 0 || weight > 100) {
+              errors[`action_${index}_weight_map`] = "All weights must be greater than 0 and less than or equal to 100.";
+            }
+          }
+          // total value in weights must be equal to 100
+          const totalWeight = Object.values(params.dst_split_weight_map).reduce((sum, weight) => Number(sum) + Number(weight), 0);
+          if (totalWeight !== 100) {
+            errors[`action_${index}_weight_map`] = "Total weight must equal 100% for rebalance action.";
           }
         }
       }

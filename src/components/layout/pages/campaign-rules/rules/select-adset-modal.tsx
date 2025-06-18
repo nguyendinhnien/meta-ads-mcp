@@ -1,20 +1,6 @@
-import { useState, useEffect, useCallback } from "react";
-import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
-import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
-import { Combobox, ComboboxOptions, ComboboxInput, ComboboxOption, ComboboxButton } from "@headlessui/react";
-import { useApiRule } from "@/lib/hooks/use-api-rule";
-import { SelectCampaignConst } from "@/constants/rules-constants";
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from "@/components/ui/table";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
 import {
     Pagination,
     PaginationContent,
@@ -23,8 +9,20 @@ import {
     PaginationNext,
     PaginationPrevious,
 } from "@/components/ui/pagination";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from "@/components/ui/table";
+import { CreateRuleConst, SelectCampaignConst } from "@/constants/rules-constants";
+import { useApiRule } from "@/lib/hooks/use-api-rule";
 import { AdSet, PaginatedResponse, RuleTarget } from "@/lib/types-rule";
-import { CreateRuleConst } from "@/constants/rules-constants";
+import { useCallback, useEffect, useState } from "react";
 
 interface SelectAdsetModalProps {
     isOpen: boolean;
@@ -334,10 +332,9 @@ export default function SelectAdsetModal({
                                 <Table>
                                     <TableHeader>
                                         <TableRow>
-                                            <TableHead>Ad Set ID</TableHead>
-                                            <TableHead>Ad Set Name</TableHead>
+                                            <TableHead>Ad Set</TableHead>
                                             <TableHead>Status</TableHead>
-                                            <TableHead>Campaign ID</TableHead>
+                                            <TableHead>Campaign</TableHead>
                                             <TableHead>Created Time</TableHead>
                                             <TableHead>
                                                 <div className="flex items-center gap-2">
@@ -362,10 +359,14 @@ export default function SelectAdsetModal({
                                         ) : (
                                             data.items.map((adSet) => (
                                                 <TableRow key={adSet.id}>
-                                                    <TableCell>{adSet.id}</TableCell>
-                                                    <TableCell>{adSet.name}</TableCell>
+                                                    <TableCell>
+                                                        <div className="font-medium">{adSet.name}</div>
+                                                        <div className="text-xs text-muted-foreground">ID: {adSet.id}</div>
+                                                    </TableCell>
                                                     <TableCell>{adSet.effective_status}</TableCell>
-                                                    <TableCell>{adSet.campaign_id}</TableCell>
+                                                    <TableCell>
+                                                        <div className="text-xs text-muted-foreground">ID: {adSet.campaign_id}</div>
+                                                    </TableCell>
                                                     <TableCell>{adSet.created_time}</TableCell>
                                                     <TableCell>
                                                         <Checkbox

@@ -289,7 +289,7 @@ export default function RuleActionsSection({
                       </div>
 
                       <div>
-                        <Label htmlFor={`dst-split-max-campaigns-${index}`} className="block text-sm font-medium text-gray-700 mb-1">Max Campaigns</Label>
+                        <Label htmlFor={`dst-split-max-campaigns-${index}`} className="block text-sm font-medium text-gray-700 mb-1">Max Destination</Label>
                         <Input
                           id={`dst-split-max-campaigns-${index}`}
                           type="number"
@@ -552,7 +552,7 @@ export default function RuleActionsSection({
                                         type="number"
                                         min="0"
                                         max="100"
-                                        step="any"
+                                        step="1"
                                         placeholder="Weight (e.g., 60)"
                                         value={weight_value as string}
                                         onChange={(e) => {

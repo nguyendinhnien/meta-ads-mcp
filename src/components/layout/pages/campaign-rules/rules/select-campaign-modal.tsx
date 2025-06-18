@@ -1,20 +1,6 @@
-import { useState, useEffect, useCallback } from "react";
-import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
-import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
-import { Combobox, ComboboxOptions, ComboboxInput, ComboboxOption, ComboboxButton } from "@headlessui/react";
-import { useApiRule } from "@/lib/hooks/use-api-rule";
-import { CreateRuleConst, SelectCampaignConst } from "@/constants/rules-constants";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
 import {
   Pagination,
   PaginationContent,
@@ -23,7 +9,21 @@ import {
   PaginationNext,
   PaginationPrevious,
 } from "@/components/ui/pagination";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { CreateRuleConst, SelectCampaignConst } from "@/constants/rules-constants";
+import { useApiRule } from "@/lib/hooks/use-api-rule";
 import { Campaign, PaginatedResponse, RuleTarget } from "@/lib/types-rule";
+import { Combobox, ComboboxButton, ComboboxInput, ComboboxOption, ComboboxOptions } from "@headlessui/react";
+import { useCallback, useEffect, useState } from "react";
 
 interface SelectCampaignModalProps {
   isOpen: boolean;
@@ -411,8 +411,7 @@ export default function SelectCampaignModal({
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Campaign ID</TableHead>
-                      <TableHead>Campaign Name</TableHead>
+                      <TableHead>Campaign</TableHead>
                       <TableHead>Platform</TableHead>
                       <TableHead>Type</TableHead>
                       <TableHead>Country</TableHead>
@@ -441,8 +440,10 @@ export default function SelectCampaignModal({
                     ) : (
                       data.items.map((campaign) => (
                         <TableRow key={campaign.id}>
-                          <TableCell>{campaign.id}</TableCell>
-                          <TableCell>{campaign.campaign_name}</TableCell>
+                          <TableCell>
+                            <div className="font-medium">{campaign.campaign_name}</div>
+                            <div className="text-xs text-muted-foreground">ID: {campaign.id}</div>
+                          </TableCell>
                           <TableCell>{campaign.platform}</TableCell>
                           <TableCell>{campaign.campaign_type}</TableCell>
                           <TableCell>{campaign.country_code}</TableCell>
