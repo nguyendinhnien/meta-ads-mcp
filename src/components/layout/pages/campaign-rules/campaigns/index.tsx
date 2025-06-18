@@ -1,17 +1,11 @@
 /* eslint-disable react/no-unescaped-entities */
 "use client";
 
-import React, { useEffect, useState, useRef } from 'react';
-import { useApiRule } from '@/lib/hooks/use-api-rule';
 import { Button } from '@/components/ui/button';
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table';
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
     Pagination,
     PaginationContent,
@@ -20,11 +14,6 @@ import {
     PaginationNext,
     PaginationPrevious,
 } from '@/components/ui/pagination';
-import { ChevronDownIcon, ChevronRightIcon, RefreshCwIcon, SlidersHorizontalIcon, CheckIcon, XCircleIcon } from 'lucide-react';
-import { toast } from 'sonner';
-import { formatCurrency } from '@/lib/utils';
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
     Select,
     SelectContent,
@@ -32,8 +21,22 @@ import {
     SelectTrigger,
     SelectValue,
 } from "@/components/ui/select";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@/components/ui/table';
+import { useApiRule } from '@/lib/hooks/use-api-rule';
+import { formatCurrency } from '@/lib/utils';
+import { useKeys } from '@/providers/keys-provider';
+import { CheckIcon, ChevronDownIcon, ChevronRightIcon, RefreshCwIcon, SlidersHorizontalIcon, XCircleIcon } from 'lucide-react';
+import { useSearchParams } from 'next/navigation';
+import React, { useEffect, useRef, useState } from 'react';
+import { toast } from 'sonner';
+import { CountrySelector } from "../../campaigns/country-selector";
 
 const ITEMS_PER_PAGE = 20;
 
@@ -328,6 +331,27 @@ export default function ManageCampaigns() {
         }
     };
 
+    const { keys } = useKeys();
+    const searchParams = useSearchParams();
+    const [params, setParams] = useState(new URLSearchParams(searchParams));
+    const countries = keys.countries;
+    const workspace = keys.workspace;
+    const country = (params.get("country") ?? "").toUpperCase();
+    const filteredCountries =
+        Array.isArray(countries) &&
+            Array.isArray(workspace?.manageCountries)
+            ? countries.filter(
+                (country: any) =>
+                    workspace.manageCountries.includes(country.code)
+            )
+            : [];
+    const handleChangeCountry = (country: string) => {
+        // change state address bar
+        const url = new URL(window.location.href);
+        url.searchParams.set("country", country);
+        window.history.pushState({}, "", url.toString());
+        handleFilterChange('country', country)
+    }
 
     return (
         <div className="container mx-auto py-6 pl-6 pr-6">
@@ -406,7 +430,7 @@ export default function ManageCampaigns() {
                                 </div>
                                 <div>
                                     <Label htmlFor="objective">Objective</Label>
-                                    <Select value={filters.objective} onValueChange={(value) => handleFilterChange('objective', value)}>
+                                    <Select disabled={true} value={filters.objective} onValueChange={(value) => handleFilterChange('objective', value)}>
                                         <SelectTrigger id="objective">
                                             <SelectValue placeholder="Select Objective" />
                                         </SelectTrigger>
@@ -417,13 +441,12 @@ export default function ManageCampaigns() {
                                         </SelectContent>
                                     </Select>
                                 </div>
-                                <div>
-                                    <Label htmlFor="country">Country Code</Label>
-                                    <Input
-                                        id="country"
-                                        placeholder="Enter country code (e.g., US)"
-                                        value={filters.country}
-                                        onChange={(e) => handleFilterChange('country', e.target.value)}
+                                <div className="space-y-2">
+                                    <Label className="text-sm font-medium block w-full mb-1">Country</Label>
+                                    <CountrySelector
+                                        countries={filteredCountries}
+                                        handleChangeCountry={handleChangeCountry}
+                                        defaultCountry={country}
                                     />
                                 </div>
                                 <div>
@@ -503,7 +526,10 @@ export default function ManageCampaigns() {
                                                 )}
                                             </Button>
                                         </TableCell>
-                                        <TableCell className="font-medium">{campaign.campaign_name}</TableCell>
+                                        <TableCell>
+                                            <div className="font-medium">{campaign.campaign_name}</div>
+                                            <div className="text-xs text-muted-foreground">ID: {campaign.id}</div>
+                                        </TableCell>
                                         <TableCell>{campaign.platform}</TableCell>
                                         <TableCell>{campaign.status}</TableCell>
                                         <TableCell>{campaign.app_code}</TableCell>

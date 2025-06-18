@@ -221,6 +221,7 @@ export default function RuleActionsSection({
                         <Input
                           id={`action-value-${index}`}
                           type="number"
+                          min="0"
                           step={getParamValue(action, 'method') === 'percentage' ? "1" : "any"}
                           value={getParamValue(action, 'value')}
                           onChange={e => updateAction(index, "param", e.target.value, 'value')}
@@ -293,6 +294,7 @@ export default function RuleActionsSection({
                         <Input
                           id={`dst-split-max-campaigns-${index}`}
                           type="number"
+                          min="1"
                           value={getParamValue(action, 'dst_split_sort', 'cpi').limit || ''}
                           onChange={(e) => updateAction(index, 'param', e.target.value ? parseInt(e.target.value) : null, 'dst_split_sort.limit')}
                           placeholder="e.g., 5"
@@ -615,6 +617,7 @@ export default function RuleActionsSection({
                           <Input
                             id={`action-params-cap-${index}`}
                             type="number"
+                            min="0"
                             value={getParamValue(action, 'cap')}
                             onChange={e => updateAction(index, 'param', e.target.value, 'cap')}
                             placeholder="Optional max budget"
@@ -626,6 +629,8 @@ export default function RuleActionsSection({
                           <Input
                             id={`action-params-limit-change-percent-${index}`}
                             type="number"
+                            min="0"
+                            max="100"
                             value={getParamValue(action, 'limit_change_percentage')}
                             onChange={e => updateAction(index, 'param', e.target.value, 'limit_change_percentage')}
                             placeholder="Optional limit change %"
@@ -637,6 +642,7 @@ export default function RuleActionsSection({
                           <Input
                             id={`action-params-limit-change-value-${index}`}
                             type="number"
+                            min="0"
                             value={getParamValue(action, 'limit_change_value')}
                             onChange={e => updateAction(index, 'param', e.target.value, 'limit_change_value')}
                             placeholder="Optional limit change value"

@@ -57,6 +57,15 @@ export default function QueueActions() {
     const { keys } = useKeys();
     const games = keys.games;
     const countries = keys.countries;
+    const workspace = keys.workspace;
+    const filteredCountries =
+        Array.isArray(countries) &&
+            Array.isArray(workspace?.manageCountries)
+            ? countries.filter(
+                (country: any) =>
+                    workspace.manageCountries.includes(country.code)
+            )
+            : [];
 
     const { getActionPending, getTargetHasActionPending, getRuleHasActionPending, postActionPending, getConflictActionPending } = useApiRule();
     const [selected, setSelected] = useState<TargetPending | null>(null);
@@ -466,7 +475,7 @@ export default function QueueActions() {
                             <div className="space-y-2">
                                 <Label className="text-sm font-medium block w-full mb-0 mt-1">Country</Label>
                                 <CountrySelector
-                                    countries={countries}
+                                    countries={filteredCountries}
                                     handleChangeCountry={handleChangeCountry}
                                     defaultCountry={country}
                                 />
@@ -543,7 +552,10 @@ export default function QueueActions() {
                     <TableBody>
                         {dataConvert.items.map((row) => (
                             <TableRow key={row.target_id}>
-                                <TableCell>{row.target_name}</TableCell>
+                                <TableCell>
+                                    <div className="font-medium">{row.target_name}</div>
+                                    <div className="text-xs text-muted-foreground">ID: {row.target_id}</div>
+                                </TableCell>
                                 <TableCell>{row.date}</TableCell>
                                 <TableCell>
                                     {row.rules.length > 0 && row.rules[0].pending_actions.length > 0
