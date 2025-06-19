@@ -3,6 +3,8 @@ import {
   Ad,
   AdSet,
   AdsetMetrics,
+  AggregatedMetricsParams,
+  AggregatedMetricsResponse,
   Campaign,
   CampaignMetrics,
   ConflictingPendingActionsResponse,
@@ -579,6 +581,7 @@ export const useApiRule = () => {
     },
     [],
   );
+  
 
   // Optimizer Settings API Functions
   const getOptimizerSettings = useCallback(
@@ -612,6 +615,16 @@ export const useApiRule = () => {
     console.log("Response from restoreOptimizerDefaults:", response.data);
     return response.data;
   }, []);
+
+  const getAggregatedMetrics = useCallback(
+    async (params: AggregatedMetricsParams): Promise<AggregatedMetricsResponse> => {
+      const response = await axiosInstance.get(`${generateBaseOptimizerUrl()}/metrics/agg`, {
+        params,
+      });
+      return response.data;
+    },
+    [],
+  );
 
   return {
     getRules,
@@ -654,5 +667,7 @@ export const useApiRule = () => {
     getOptimizerSettings,
     updateOptimizerSettings,
     restoreOptimizerDefaults,
+    // Metrics API Functions
+    getAggregatedMetrics,
   };
 };
