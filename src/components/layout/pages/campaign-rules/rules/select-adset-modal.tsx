@@ -90,6 +90,7 @@ export default function SelectAdsetModal({
                 page_size: 20,
                 sort_by: "created_at",
                 sort_order: "desc",
+                rule_id: ruleId,
                 ...filters
             });
             setData(response as PaginatedResponse<AdSet>);
@@ -198,7 +199,10 @@ export default function SelectAdsetModal({
                 <div className="h-full flex flex-col">
                     <div className="border-b bg-card">
                         <div className="flex justify-between items-center px-8 py-6">
-                            <SheetTitle className="text-xl font-bold">Select Adsets of Rule: {ruleName}</SheetTitle>
+                            <SheetTitle >
+                                <div className="text-xl font-bold">Select Adsets of Rule: {ruleName}</div>
+                                <div className="text-xs text-muted-foreground">ID: {ruleId}</div>
+                            </SheetTitle>
                             <div className="flex gap-2">
                                 <Button variant="outline" onClick={handleClose}>Cancel</Button>
                                 <Button

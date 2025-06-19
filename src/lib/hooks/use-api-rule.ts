@@ -135,6 +135,7 @@ export const useApiRule = () => {
         is_active?: boolean | null;
         has_cbo?: boolean | null;
         status?: string | null | undefined;
+        rule_id?: string | null;
       },
     ): Promise<PaginatedResponse<Campaign | AdSet | Ad>> => {
       if (!(type_target in getUriMapping)) {

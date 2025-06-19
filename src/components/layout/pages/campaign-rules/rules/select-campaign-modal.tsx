@@ -1,6 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   Pagination,
   PaginationContent,
@@ -19,11 +20,13 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { CreateRuleConst, SelectCampaignConst } from "@/constants/rules-constants";
+import { CreateRuleConst } from "@/constants/rules-constants";
 import { useApiRule } from "@/lib/hooks/use-api-rule";
 import { Campaign, PaginatedResponse, RuleTarget } from "@/lib/types-rule";
-import { Combobox, ComboboxButton, ComboboxInput, ComboboxOption, ComboboxOptions } from "@headlessui/react";
+import { useKeys } from "@/providers/keys-provider";
+import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
+import { CountrySelector } from "../../campaigns/country-selector";
 
 interface SelectCampaignModalProps {
   isOpen: boolean;
@@ -93,6 +96,7 @@ export default function SelectCampaignModal({
         page_size: 20,
         sort_by: "created_at",
         sort_order: "desc",
+        rule_id: ruleId,
         ...filters
       });
       setData(response as PaginatedResponse<Campaign>);
@@ -187,6 +191,29 @@ export default function SelectCampaignModal({
     onClose();
   };
 
+  const { keys } = useKeys();
+  const searchParams = useSearchParams();
+  const [params, setParams] = useState(new URLSearchParams(searchParams));
+  const countries = keys.countries;
+  const workspace = keys.workspace;
+  const [country, setCountry] = useState<string>("all");
+  const filteredCountries =
+    Array.isArray(countries) &&
+      Array.isArray(workspace?.manageCountries)
+      ? countries.filter(
+        (country: any) =>
+          workspace.manageCountries.includes(country.code)
+      ).sort((a: any, b: any) => a.code.localeCompare(b.code))
+      : [];
+  const handleChangeCountry = (country: string) => {
+    // change state address bar
+    const url = new URL(window.location.href);
+    url.searchParams.set("country", country);
+    window.history.pushState({}, "", url.toString());
+    setCountry(country);
+    setFilters(prev => ({ ...prev, country: country ? country : "" }))
+  };
+
   return (
     <Sheet open={isOpen} onOpenChange={handleClose}>
       <SheetContent
@@ -201,7 +228,10 @@ export default function SelectCampaignModal({
         <div className="h-full flex flex-col">
           <div className="border-b bg-card">
             <div className="flex justify-between items-center px-8 py-6">
-              <SheetTitle className="text-xl font-bold">Select Campaigns of Rule: {ruleName}</SheetTitle>
+              <SheetTitle >
+                <div className="text-xl font-bold">Select Campaigns of Rule: {ruleName}</div>
+                <div className="text-xs text-muted-foreground">ID: {ruleId}</div>
+              </SheetTitle>
               <div className="flex gap-2">
                 <Button variant="outline" onClick={handleClose}>Cancel</Button>
                 <Button
@@ -313,39 +343,12 @@ export default function SelectCampaignModal({
               </div> */}
 
               <div className="space-y-2">
-                <label className="text-sm font-medium">Country</label>
-                <Combobox
-                  value={filters.country}
-                  onChange={(value) => setFilters(prev => ({ ...prev, country_code: value ? value : "" }))}
-                >
-                  <div className="relative">
-                    <ComboboxInput
-                      as={Input}
-                      className="w-full"
-                      placeholder="Select or type a country"
-                      value={filters.country}
-                      onChange={(e) => {
-                        // Allow custom input
-                        const value = e.target.value;
-                        setFilters(prev => ({ ...prev, country: value }));
-                      }}
-                    />
-                    <ComboboxButton className="absolute inset-0 w-full h-full" />
-                    {SelectCampaignConst.countries.length > 0 && (
-                      <ComboboxOptions className="absolute w-full bg-white border rounded-md mt-1 shadow-md z-10">
-                        {SelectCampaignConst.countries.map((country) => (
-                          <ComboboxOption
-                            key={country}
-                            value={country}
-                            className="px-4 py-2 cursor-pointer hover:bg-gray-100"
-                          >
-                            {country}
-                          </ComboboxOption>
-                        ))}
-                      </ComboboxOptions>
-                    )}
-                  </div>
-                </Combobox>
+                <Label className="text-sm font-medium block w-full mb-1">Country</Label>
+                <CountrySelector
+                  countries={filteredCountries}
+                  handleChangeCountry={handleChangeCountry}
+                  defaultCountry={country}
+                />
               </div>
 
               <div className="space-y-4">
@@ -447,7 +450,7 @@ export default function SelectCampaignModal({
                           <TableCell>{campaign.platform}</TableCell>
                           <TableCell>{campaign.campaign_type}</TableCell>
                           <TableCell>{campaign.country_code}</TableCell>
-                          <TableCell>{campaign.is_active ? "Active" : "Inactive"}</TableCell>
+                          <TableCell>{campaign.status}</TableCell>
                           <TableCell>{new Date(campaign.created_at).toLocaleDateString()}</TableCell>
                           <TableCell>
                             <Checkbox

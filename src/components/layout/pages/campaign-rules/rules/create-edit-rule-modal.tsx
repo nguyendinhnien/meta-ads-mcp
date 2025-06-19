@@ -549,9 +549,6 @@ export default function CreateEditRuleModal({
     });
 
     setValidationErrors(errors);
-
-    console.error("Validation errors:", errors);
-
     return {
       valid: Object.keys(errors).length === 0,
       errors
@@ -560,7 +557,6 @@ export default function CreateEditRuleModal({
 
   const handleSubmit = async () => {
     const { valid, errors: validationCheckErrors } = validateForm();
-    console.log("Validation result:", valid, validationCheckErrors);
     if (!valid) {
       setValidationErrors(validationCheckErrors);
       return;
@@ -660,7 +656,7 @@ export default function CreateEditRuleModal({
   return (
     <Dialog open={isOpen} onOpenChange={handleClose}>
       <DialogContent
-        className="w-full max-w-[1400px] sm:max-w-[1400px] max-h-[90vh] bg-white dark:bg-gray-950 flex flex-col"
+        className="w-full max-w-[1400px] sm:max-w-[1400px] max-h-[95vh] bg-white dark:bg-gray-950 flex flex-col"
         style={{ margin: 'auto' }}
       >
         <DialogHeader>
@@ -1211,7 +1207,7 @@ export default function CreateEditRuleModal({
           </Card>
         </div >
 
-        <div className="flex justify-end gap-2 mt-8 pt-4 border-t">
+        <div className="flex justify-end gap-2 pt-2 border-t">
           <Button variant="outline" onClick={handleClose}>Cancel</Button>
           <Button
             onClick={handleSubmit}
