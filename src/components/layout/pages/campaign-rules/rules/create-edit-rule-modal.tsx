@@ -656,7 +656,7 @@ export default function CreateEditRuleModal({
   return (
     <Dialog open={isOpen} onOpenChange={handleClose}>
       <DialogContent
-        className="w-full max-w-[1400px] sm:max-w-[1400px] max-h-[95vh] bg-white dark:bg-gray-950 flex flex-col"
+        className="w-full max-w-[1400px] sm:max-w-[1400px] max-h-[90vh] bg-white dark:bg-gray-950 flex flex-col"
         style={{ margin: 'auto' }}
       >
         <DialogHeader>
