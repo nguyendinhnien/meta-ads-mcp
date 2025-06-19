@@ -435,7 +435,7 @@ export function formatCurrency(
 ): string {
   if (isNaN(amount)) return "";
 
-  amount = amount / 100;
+  amount = amount;
 
   // If amount is an integer or has only .00, show no decimals
   const isWhole = Number.isInteger(amount) || (amount * 100) % 100 === 0;

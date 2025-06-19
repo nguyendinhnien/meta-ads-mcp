@@ -46,7 +46,7 @@ function MainComponent() {
     if (!userInfo) {
       router.push("/login");
     }
-  }, [router, keys]);
+  }, [router, keys, userInfo]);
 
 
 
@@ -102,7 +102,7 @@ function MainComponent() {
     if (inited) {
       fetchList();
     }
-  }, [inited, workspaceCode]);
+  }, [inited, workspaceCode, currentWorkspace?.workspaceCode, getListWorkspaces, setKeys]);
 
 
   if (!inited) return;
