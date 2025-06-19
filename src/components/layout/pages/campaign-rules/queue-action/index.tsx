@@ -47,9 +47,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { DateRange } from "react-day-picker";
 import { toast } from "sonner";
 import { CountrySelector } from "../../campaigns/country-selector";
+import { CannotApproveDialog } from "./dialog/cannot-approve-dialog";
 import { ConfirmationDialog } from './dialog/confirmation-dialog';
 import { ConflictDialog } from './dialog/conflict-dialog';
-import { CannotApproveDialog } from "./dialog/cannot-approve-dialog";
 
 
 
@@ -57,6 +57,15 @@ export default function QueueActions() {
     const { keys } = useKeys();
     const games = keys.games;
     const countries = keys.countries;
+    const workspace = keys.workspace;
+    const filteredCountries =
+        Array.isArray(countries) &&
+            Array.isArray(workspace?.manageCountries)
+            ? countries.filter(
+                (country: any) =>
+                    workspace.manageCountries.includes(country.code)
+            ).sort((a: any, b: any) => a.code.localeCompare(b.code))
+            : [];
 
     const { getActionPending, getTargetHasActionPending, getRuleHasActionPending, postActionPending, getConflictActionPending } = useApiRule();
     const [selected, setSelected] = useState<TargetPending | null>(null);
@@ -258,7 +267,6 @@ export default function QueueActions() {
     }
 
     const handleChangeCountry = (country: string) => {
-        console.log("handleChangeCountry", country);
         const url = new URL(window.location.href);
         url.searchParams.set("country", country);
         window.history.pushState({}, "", url.toString());
@@ -466,7 +474,7 @@ export default function QueueActions() {
                             <div className="space-y-2">
                                 <Label className="text-sm font-medium block w-full mb-0 mt-1">Country</Label>
                                 <CountrySelector
-                                    countries={countries}
+                                    countries={filteredCountries}
                                     handleChangeCountry={handleChangeCountry}
                                     defaultCountry={country}
                                 />
@@ -543,7 +551,10 @@ export default function QueueActions() {
                     <TableBody>
                         {dataConvert.items.map((row) => (
                             <TableRow key={row.target_id}>
-                                <TableCell>{row.target_name}</TableCell>
+                                <TableCell>
+                                    <div className="font-medium">{row.target_name}</div>
+                                    <div className="text-xs text-muted-foreground">ID: {row.target_id}</div>
+                                </TableCell>
                                 <TableCell>{row.date}</TableCell>
                                 <TableCell>
                                     {row.rules.length > 0 && row.rules[0].pending_actions.length > 0
@@ -601,11 +612,11 @@ export default function QueueActions() {
                                     <Table>
                                         <TableHeader>
                                             <TableRow>
-                                                <TableHead>Rule Name</TableHead>
-                                                <TableHead>Actions</TableHead>
-                                                <TableHead>Details</TableHead>
-                                                <TableHead className="text-right">Frequency</TableHead>
-                                                <TableHead></TableHead>
+                                                <TableHead className="w-auto">Rule Name</TableHead>
+                                                <TableHead className="w-auto">Actions</TableHead>
+                                                <TableHead className="w-1/2">Details</TableHead>
+                                                <TableHead className="w-auto text-right">Frequency</TableHead>
+                                                <TableHead className="w-[180px]"></TableHead>
                                             </TableRow>
                                         </TableHeader>
                                         <TableBody>
@@ -648,7 +659,10 @@ export default function QueueActions() {
                                                                             </TableHeader>
                                                                             <TableBody>
                                                                                 {rule.relative_actions.map((relativeAction, relativeIndex) => (
-                                                                                    <TableRow key={relativeIndex}>
+                                                                                    <TableRow
+                                                                                        key={relativeIndex}
+                                                                                        className={relativeAction.target_id === selected?.target_id ? 'font-bold' : ''}
+                                                                                    >
                                                                                         <TableCell>{relativeAction.target_type}</TableCell>
                                                                                         <TableCell>{relativeAction.target_name}</TableCell>
                                                                                         <TableCell>{relativeAction.budget_current}</TableCell>
@@ -703,7 +717,10 @@ export default function QueueActions() {
                                                                             </TableHeader>
                                                                             <TableBody>
                                                                                 {rule.pending_actions.map((pendingAction, pendingIndex) => (
-                                                                                    <TableRow key={pendingIndex}>
+                                                                                    <TableRow
+                                                                                        key={pendingIndex}
+                                                                                        className={pendingAction.target_id === selected?.target_id ? 'font-bold' : ''}
+                                                                                    >
                                                                                         <TableCell>{pendingAction.target_type}</TableCell>
                                                                                         <TableCell>{pendingAction.target_name}</TableCell>
                                                                                         <TableCell>{pendingAction.budget_current}</TableCell>
@@ -718,46 +735,54 @@ export default function QueueActions() {
                                                             </div>
                                                         ))}
                                                     </TableCell>
-                                                    <TableCell className="text-right">
+                                                    <TableCell className="text-center">
                                                         {rule.actions[0]?.action_frequency ?
                                                             `${rule.actions[0].action_frequency} mins` : '-'}
                                                     </TableCell>
-                                                    <TableCell className="space-x-2 text-right">
-                                                        <Button
-                                                            className="bg-emerald-300 hover:bg-emerald-400"
-                                                            variant="outline"
-                                                            size="sm"
-                                                            onClick={() => {
-                                                                const fail_reason = rule.pending_actions[0].fail_reason || "";
-                                                                if (fail_reason) {
-                                                                    setCannotApproveFailReason(fail_reason);
-                                                                    setCannotApproveDialogOpen(true);
-                                                                    return;
-                                                                }
+                                                    <TableCell className="text-center">
+                                                        <div className="flex space-x-2 space-y-2">
+                                                            <Button
+                                                                className="bg-emerald-300 hover:bg-emerald-400 w-[80px]"
+                                                                variant="outline"
+                                                                size="sm"
+                                                                onClick={() => {
+                                                                    const failedAction = rule.relative_actions
+                                                                        ?.filter(action => action.fail_reason)
+                                                                        ?.sort((a, b) => (a.target_name || '').localeCompare(b.target_name || ''))
+                                                                        ?.[0];
+                                                                    if (failedAction) {
+                                                                        setCannotApproveFailReason(
+                                                                            failedAction.target_name + ": " +
+                                                                            failedAction.fail_reason || "");
+                                                                        setCannotApproveDialogOpen(true);
+                                                                        return;
+                                                                    }
 
-                                                                setConflictRuleId(rule.rule_id);
-                                                                setConflictActionId(rule.pending_actions[0].action_request_id || "");
+                                                                    setConflictRuleId(rule.rule_id);
+                                                                    setConflictActionId(rule.pending_actions[0].action_request_id || "");
 
-                                                                const needShowConfirmation = rule.relative_actions && rule.relative_actions.length > 0;
-                                                                if (needShowConfirmation) {
-                                                                    handleOpenRelativeConfirmDialog(rule.pending_actions, rule.relative_actions);
-                                                                } else {
+                                                                    // const needShowConfirmation = rule.relative_actions && rule.relative_actions.length > 0;
+                                                                    // if (needShowConfirmation) {
+                                                                    //     handleOpenRelativeConfirmDialog(rule.pending_actions, rule.relative_actions);
+                                                                    // }
+
                                                                     handlePendingAction(rule.rule_id, rule.pending_actions, true);
-                                                                }
-                                                            }}
-                                                        >
-                                                            Approve
-                                                        </Button>
-                                                        <Button
-                                                            className="bg-red-300 hover:bg-red-400"
-                                                            variant="outline"
-                                                            size="sm"
-                                                            onClick={() => {
-                                                                handlePendingAction(rule.rule_id, rule.pending_actions, false);
-                                                            }}
-                                                        >
-                                                            Reject
-                                                        </Button>
+
+                                                                }}
+                                                            >
+                                                                Apply
+                                                            </Button>
+                                                            <Button
+                                                                className="bg-red-300 hover:bg-red-400 w-[80px]"
+                                                                variant="outline"
+                                                                size="sm"
+                                                                onClick={() => {
+                                                                    handlePendingAction(rule.rule_id, rule.pending_actions, false);
+                                                                }}
+                                                            >
+                                                                Decline
+                                                            </Button>
+                                                        </div>
                                                     </TableCell>
                                                 </TableRow>
                                             ))}

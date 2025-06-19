@@ -30,6 +30,8 @@ export interface Rule {
   version?: number;
   created_at: string;
   updated_at: string | null;
+  created_by: string;
+  updated_by: string | null;
 
   frequency: number;
   target: string;
@@ -50,6 +52,14 @@ export interface Rule {
   global_total_budget_cap?: number | null;
   global_total_budget_floor?: number | null;
 }
+
+export interface RuleTrigger {
+    status: string
+    message: string | null
+    rule_id: string
+    evaluation_result: Record<string, any> | null
+}
+
 
 export interface RuleToggle {
   id: string;

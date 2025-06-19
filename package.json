@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "env-cmd -f .env.np.local next dev --turbopack",
     "build-qc": "env-cmd -f .env.np.qc next build",
+    "build-dev": "env-cmd -f .env.np.dev next build",
     "build-production": "node update-version.js && env-cmd -f .env.np.production next build",
     "build": "env-cmd -f .env.np.local next build",
     "start": "next start",
