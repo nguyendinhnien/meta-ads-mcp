@@ -9,6 +9,7 @@ import {
   formatGame,
   formatLimit,
   formatAdAccount,
+  getCurrentDomain,
 } from "@/lib/utils";
 import { useKeys } from "@/providers/keys-provider";
 import { useCookies } from "react-cookie";
@@ -43,7 +44,22 @@ export const useApiAuthentication = () => {
 
       // Get sid
       if (res.result == "success") {
-        setCookie("the_creator_access_token", res.access_token, { path: "/" });
+        const mainDomain = getCurrentDomain();
+
+        setCookie("the_creator_access_token", res.access_token, {
+          path: "/",
+          ...(mainDomain !== "localhost" && !/^[\d.]+$/.test(mainDomain)
+            ? { domain: "." + mainDomain }
+            : {}),
+        });
+
+        /* // get current domain
+        const currentDomain = window.location.origin;
+        // remove any subdomain
+        const domainParts = currentDomain.split(".");
+        const mainDomain = domainParts.slice(-2).join(".");
+
+        setCookie("the_creator_access_token", res.access_token, { path: "/", domain: ("."+mainDomain) }); */
         const decoded = jwt.decode(res.access_token);
         const user = {
           ...(typeof decoded === "object" && decoded !== null ? decoded : {}),

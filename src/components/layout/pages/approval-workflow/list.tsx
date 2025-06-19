@@ -43,6 +43,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { SkeletonLoading } from "./SkeletonLoading";
 import { toast } from "sonner";
+import { InfoGroup } from "./info-group";
 
 function getMainAction(action: string) {
   // find label in MainQueueActionConst that contains action
@@ -56,6 +57,7 @@ export const ListQueue = () => {
   const { keys } = useKeys();
 
   const userInfo = keys.userInfo;
+  const games = keys.games;
 
   const { isLoading, isError, isSaving, getListQueueGroup, doActionQueueGroup } = useApiQueue();
   const getListQueueGroupRef = useRef(getListQueueGroup);
@@ -298,19 +300,8 @@ export const ListQueue = () => {
                   <span className="text-xs text-muted-foreground">By: {g.creatorUser && g.creatorUser.username}</span>
                 </div>
                 <Separator orientation="vertical" />
-                {/* <div className="max-w-full overflow-hidden text-ellipsis whitespace-nowrap"> */}
-                <div className="grow">
-                  <div className="flex h-5 items-center gap-2 text-sm">
-                    {/* <div>Queues: {g.totalQueue}</div> */}
-                    {g.totalBudget > 0 && <><div>D.Budget: {formatCurrency(g.totalBudget, false)}</div><Separator orientation="vertical" /></>}
-                    {g.totalCampaign > 0 && <><div>Campaigns: {g.totalCampaign}</div><Separator orientation="vertical" /></>}
-                    {g.totalAdset > 0 && <><div>Adset: {g.totalAdset}</div><Separator orientation="vertical" /></>}
-                    {g.totalAd > 0 && <><div>Ad: {g.totalAd}</div></>}
-                  </div>
-                  {g.rejectedReason && <div>
-                    Rejected: {g.rejectedReason}
-                  </div>}
-                </div>
+                <InfoGroup group={g} games={games} />
+
                 <Separator orientation="vertical" />
                 <div className="w-[180px] flex justify-end items-center gap-2">
                   {["approverL1", "approverL2"].includes(role) && g.statusApprovalWorkflow == 'new' && <>
