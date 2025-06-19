@@ -8,7 +8,7 @@ import {
   type LucideIcon,
   ChevronLeftCircleIcon,
 } from "lucide-react";
-import { useSearchParams } from "next/navigation";
+import { useSearchParams, usePathname } from "next/navigation";
 import Link from "next/link";
 import LoadingIndicator from "@/components/custom/loading-indicator";
 
@@ -31,10 +31,11 @@ import { cn } from "@/lib/utils";
 export function NavMainAdmin() {
   // const searchParams = useSearchParams();
   // const params = new URLSearchParams(searchParams.toString());
+  const pathname = usePathname();
 
   // get current url path, if contains /fb/apps or /fb/pages then show the sidebar
-  const isShowUser = window.location.pathname.includes("/admin/users");
-  const isShowWorkspace = window.location.pathname.includes("/admin/workspaces");
+  const isShowUser = pathname.includes("/admin/users");
+  const isShowWorkspace = pathname.includes("/admin/workspaces");
 
   return (
     <SidebarGroup>
@@ -68,7 +69,7 @@ export function NavMainAdmin() {
             <CollapsibleContent>
               <SidebarMenuSub>
                 <SidebarMenuSubItem>
-                  <SidebarMenuSubButton asChild>
+                  <SidebarMenuSubButton asChild isActive={pathname.startsWith("/admin/workspaces")}>
                     <Link href={`/admin/workspaces`}>
                       <span>List workspaces</span> <LoadingIndicator />
                     </Link>
@@ -90,7 +91,7 @@ export function NavMainAdmin() {
             <CollapsibleContent>
               <SidebarMenuSub>
                 <SidebarMenuSubItem>
-                  <SidebarMenuSubButton asChild>
+                  <SidebarMenuSubButton asChild isActive={pathname.startsWith("/admin/users")}>
                     <Link href={`/admin/users`}>
                       <span>List users</span> <LoadingIndicator />
                     </Link>
@@ -126,7 +127,7 @@ export function NavMainAdmin() {
                   </SidebarMenuSubButton>
                 </SidebarMenuSubItem> */}
                 <SidebarMenuSubItem>
-                  <SidebarMenuSubButton asChild>
+                  <SidebarMenuSubButton asChild isActive={pathname.startsWith("/admin/apps")}>
                     <Link
                       href={`/admin/apps`}
                     >
@@ -135,7 +136,7 @@ export function NavMainAdmin() {
                   </SidebarMenuSubButton>
                 </SidebarMenuSubItem>
                 <SidebarMenuSubItem>
-                  <SidebarMenuSubButton asChild>
+                  <SidebarMenuSubButton asChild isActive={pathname.startsWith("/admin/pages")}>
                     <Link
                       href={`/admin/pages`}
                     >
@@ -144,7 +145,7 @@ export function NavMainAdmin() {
                   </SidebarMenuSubButton>
                 </SidebarMenuSubItem>
                 <SidebarMenuSubItem>
-                  <SidebarMenuSubButton asChild>
+                  <SidebarMenuSubButton asChild isActive={pathname.startsWith("/admin/ad-accounts")}>
                     <Link
                       href={`/admin/ad-accounts`}
                     >
@@ -172,7 +173,7 @@ export function NavMainAdmin() {
             <CollapsibleContent>
               <SidebarMenuSub>
                 <SidebarMenuSubItem>
-                  <SidebarMenuSubButton asChild >
+                  <SidebarMenuSubButton asChild isActive={pathname.startsWith("/admin/settings/general")}>
                     <Link
                       href={`/admin/settings/general`}
                     // className="pointer-events-none opacity-20"
@@ -182,7 +183,7 @@ export function NavMainAdmin() {
                   </SidebarMenuSubButton>
                 </SidebarMenuSubItem>
                 <SidebarMenuSubItem>
-                  <SidebarMenuSubButton asChild>
+                  <SidebarMenuSubButton asChild isActive={pathname.startsWith("/admin/settings/limits")}>
                     <Link
                       href={`/admin/settings/limits`}
                     >
