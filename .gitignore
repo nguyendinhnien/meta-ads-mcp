@@ -48,3 +48,4 @@ next-env.d.ts
 /src-tauri/gen/schemas
 .gitlab-ci.yml
 Dockerfile
+.clinerules/

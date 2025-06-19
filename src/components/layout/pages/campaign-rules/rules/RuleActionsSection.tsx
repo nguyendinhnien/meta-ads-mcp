@@ -22,6 +22,7 @@ interface RuleActionsSectionProps {
   handleRemoveAction: (index: number) => void;
   updateAction: UpdateActionParam;
   validationErrors?: Record<string, string>;
+  mode?: "create" | "edit" | "clone";
 }
 
 const advancedParamKeys: string[] = [
@@ -43,6 +44,7 @@ export default function RuleActionsSection({
   handleRemoveAction,
   updateAction,
   validationErrors,
+  mode,
 }: RuleActionsSectionProps) {
   const [openAppSelect, setOpenAppSelect] = useState<number | null>(null);
   const [searchValue, setSearchValue] = useState("");
@@ -114,7 +116,7 @@ export default function RuleActionsSection({
             onClick={handleAddAction}
             className="flex items-center gap-1"
             aria-label="Add new action"
-            disabled={isSwitchBudgetFormat}
+            disabled={isSwitchBudgetFormat || mode === 'edit'}
           >
             <PlusIcon className="h-4 w-4" />
             Add Action
@@ -163,7 +165,7 @@ export default function RuleActionsSection({
 
           return (
             <div key={index} className="border p-4 rounded-md relative space-y-4">
-              {formData.actions.length > 1 && !isSwitchBudgetFormat && (
+              {formData.actions.length > 1 && !isSwitchBudgetFormat && mode !== 'edit' && (
                 <Button
                   variant="ghost"
                   size="icon"
@@ -179,11 +181,18 @@ export default function RuleActionsSection({
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
                   <div>
-                    <Label htmlFor={`action-type-${index}`}>Action Type</Label>
+                    <div className="flex items-center gap-2 mb-1">
+                      <Label htmlFor={`action-type-${index}`}>Action Type</Label>
+                      {mode === 'edit' && (
+                        <span className="text-xs text-muted-foreground truncate max-w-[200px]" title="Action type cannot be changed when editing a rule">
+                          (Cannot be changed in edit mode)
+                        </span>
+                      )}
+                    </div>
                     <Select
                       value={action.type}
                       onValueChange={(value) => updateAction(index, "type", value)}
-                      disabled={isSwitchBudgetFormat}
+                      disabled={isSwitchBudgetFormat || mode === 'edit'}
                     >
                       <SelectTrigger id={`action-type-${index}`} className="mt-1">
                         <SelectValue placeholder="Select type" />
@@ -212,6 +221,7 @@ export default function RuleActionsSection({
                         <Input
                           id={`action-value-${index}`}
                           type="number"
+                          min="0"
                           step={getParamValue(action, 'method') === 'percentage' ? "1" : "any"}
                           value={getParamValue(action, 'value')}
                           onChange={e => updateAction(index, "param", e.target.value, 'value')}
@@ -280,10 +290,11 @@ export default function RuleActionsSection({
                       </div>
 
                       <div>
-                        <Label htmlFor={`dst-split-max-campaigns-${index}`} className="block text-sm font-medium text-gray-700 mb-1">Max Campaigns</Label>
+                        <Label htmlFor={`dst-split-max-campaigns-${index}`} className="block text-sm font-medium text-gray-700 mb-1">Max Destination</Label>
                         <Input
                           id={`dst-split-max-campaigns-${index}`}
                           type="number"
+                          min="1"
                           value={getParamValue(action, 'dst_split_sort', 'cpi').limit || ''}
                           onChange={(e) => updateAction(index, 'param', e.target.value ? parseInt(e.target.value) : null, 'dst_split_sort.limit')}
                           placeholder="e.g., 5"
@@ -499,6 +510,10 @@ export default function RuleActionsSection({
                           </Button>
                         </div>
 
+                        {validationErrors?.[`action_${index}_weight_map`] && (
+                          <p className="text-red-500 text-sm mt-1">{validationErrors[`action_${index}_weight_map`]}</p>
+                        )}
+
                         <div className="overflow-hidden border rounded-lg">
                           <table className="w-full text-sm">
                             <thead className="bg-muted">
@@ -539,7 +554,7 @@ export default function RuleActionsSection({
                                         type="number"
                                         min="0"
                                         max="100"
-                                        step="any"
+                                        step="1"
                                         placeholder="Weight (e.g., 60)"
                                         value={weight_value as string}
                                         onChange={(e) => {
@@ -602,6 +617,7 @@ export default function RuleActionsSection({
                           <Input
                             id={`action-params-cap-${index}`}
                             type="number"
+                            min="0"
                             value={getParamValue(action, 'cap')}
                             onChange={e => updateAction(index, 'param', e.target.value, 'cap')}
                             placeholder="Optional max budget"
@@ -613,6 +629,8 @@ export default function RuleActionsSection({
                           <Input
                             id={`action-params-limit-change-percent-${index}`}
                             type="number"
+                            min="0"
+                            max="100"
                             value={getParamValue(action, 'limit_change_percentage')}
                             onChange={e => updateAction(index, 'param', e.target.value, 'limit_change_percentage')}
                             placeholder="Optional limit change %"
@@ -624,6 +642,7 @@ export default function RuleActionsSection({
                           <Input
                             id={`action-params-limit-change-value-${index}`}
                             type="number"
+                            min="0"
                             value={getParamValue(action, 'limit_change_value')}
                             onChange={e => updateAction(index, 'param', e.target.value, 'limit_change_value')}
                             placeholder="Optional limit change value"
