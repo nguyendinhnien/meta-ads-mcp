@@ -1442,7 +1442,7 @@ export async function getTrackingSummaryApi({
   platform,
   country,
   deliveryStatus,
-  campaignIds,
+  campaignNamesContains,
 }: {
   startDate: string;
   endDate: string;
@@ -1452,7 +1452,7 @@ export async function getTrackingSummaryApi({
   platform?: string;
   country?: string;
   deliveryStatus?: string;
-  campaignIds?: string;
+  campaignNamesContains?: string[];
 }) {
   const url = generateBaseApiTrackingUrl() + `/tracking/summary`;
 
@@ -1465,7 +1465,7 @@ export async function getTrackingSummaryApi({
     platform,
     country,
     delivery_status: deliveryStatus,
-    campaign_id: campaignIds,
+    campaign_name_contains: campaignNamesContains?.join(","),
   };
 
   const query = qs.stringify(fields);
@@ -1492,24 +1492,28 @@ export async function getTrackingCampaignsApi({
   app,
   platform,
   country,
+  campaignNamesContains,
   deliveryStatus,
   campaignName,
   page = 1,
   pageSize = 20,
   sortBy = "campaign_name",
   sortOrder = "asc",
+  entityTypes = [],
 }: {
   startDate: string;
   endDate: string;
   app?: string;
   platform?: string;
   country?: string;
+  campaignNamesContains?: string[];
   deliveryStatus?: string;
   campaignName?: string;
   page?: number;
   pageSize?: number;
   sortBy?: string;
   sortOrder?: "asc" | "desc";
+  entityTypes?: string[];
 }) {
   const url = generateBaseApiTrackingUrl() + `/tracking/campaigns`;
 
@@ -1519,12 +1523,14 @@ export async function getTrackingCampaignsApi({
     app,
     platform,
     country,
+    campaign_name_contains: campaignNamesContains?.join(","),
     delivery_status: deliveryStatus,
     campaign_name: campaignName,
     page,
     page_size: pageSize,
     sort_by: sortBy,
     sort_order: sortOrder,
+    entity_types: entityTypes.join(","),
   };
 
   const query = qs.stringify(fields);
@@ -1556,6 +1562,8 @@ export async function getTrackingChartApi({
   platform,
   country,
   deliveryStatus,
+  entityTypes,
+  campaignNamesContains,
 }: {
   startDate: string;
   endDate: string;
@@ -1566,8 +1574,12 @@ export async function getTrackingChartApi({
   platform?: string;
   country?: string;
   deliveryStatus?: string;
+  entityTypes?: string[];
+  campaignNamesContains?: string[];
 }) {
   const url = generateBaseApiTrackingUrl() + `/tracking/chart`;
+
+  console.log("getTrackingChartApi", {entityTypes});
 
   const fields = {
     start_date: startDate,
@@ -1579,6 +1591,42 @@ export async function getTrackingChartApi({
     platform,
     country,
     delivery_status: deliveryStatus,
+    entity_types: Array.isArray(entityTypes) ? entityTypes.join(",") : "",
+    campaign_name_contains: campaignNamesContains?.join(","),
+  };
+
+  const query = qs.stringify(fields);
+
+  try {
+    const response = await axiosInstance.get(`${url}?${query}`, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("getTrackingChartApi Error:", error);
+    throw error;
+  }
+}
+
+export async function getLogActivitiesApi({
+  startDate,
+  endDate,
+}: {
+  startDate: string;
+  endDate: string;
+}) {
+  const url = generateBaseApiTrackingUrl() + `/tracking/log_activities`;
+
+  console.log("getLogActivitiesApi");
+
+  const fields = {
+    start_date: startDate,
+    end_date: endDate,
   };
 
   const query = qs.stringify(fields);
