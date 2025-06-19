@@ -16,7 +16,6 @@ import {
     SelectValue,
 } from "@/components/ui/select";
 import { CountrySelector } from "../campaigns/country-selector";
-import { CampaignMultiSelect } from "../asset-library/campaign-multi-selector";
 import {
     Table,
     TableBody,
@@ -145,9 +144,6 @@ export const FormFilter = () => {
     const params = new URLSearchParams(searchParams.toString());
     const defaultFromDate = addDays(new Date(), -7);
 
-    const workspaceCode = params.get("workspaceCode") ?? "";
-    const adAccountId = params.get("adAccountId") ?? "";
-
     const gameId = params.get("gameId") ?? "";
     const from_date = params.get("from") ? new Date(params.get("from")!) : defaultFromDate;
     const to_date = params.get("to") ? new Date(params.get("to")!) : new Date();
@@ -157,7 +153,6 @@ export const FormFilter = () => {
         from: filters.date.from, // 90 days ago
         to: filters.date.to, // today
     });
-    const [selectedCampaignIds, setSelectedCampaignIds] = useState<string[]>([]);
     const [campaignNamesContains, setcampaignNamesContains] = useState<string[]>([])
 
     const [metricsData, setMetricsData] = useState<MetricsData>({

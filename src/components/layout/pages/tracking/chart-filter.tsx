@@ -10,15 +10,12 @@ import { toast } from "sonner";
 
 // Define a default date for fallback
 const defaultFromDate = new Date();
-import { CampaignMultiSelect } from "../asset-library/campaign-multi-selector";
 import { format } from "date-fns";
 import { useFilterTrackingContext } from "./FilterContextTracking";
 import { getTrackingChartApi, getLogActivitiesApi } from "@/lib/api";
 import { useSearchParams } from "next/navigation";
 import { Select, SelectContent, SelectTrigger, SelectValue, SelectItem } from "@/components/ui/select";
-import { Logger } from "@azure/msal-browser";
 import { cn } from "@/lib/utils";
-import { get } from "http";
 
 // Define the data type for metric configs
 interface MetricConfig {
@@ -42,8 +39,6 @@ interface Annotation {
 export const ChartFilter = () => {
     const searchParams = useSearchParams();
     const params = new URLSearchParams(searchParams.toString());
-    const workspaceCode = params.get("workspaceCode") ?? "";
-    const adAccountId = params.get("adAccountId") ?? "";
 
     const { filters } = useFilterTrackingContext();
 
@@ -255,7 +250,6 @@ export const ChartFilter = () => {
                 }
 
                 const getId = (campaign: any) => getTargetId(campaign);
-                const getName = (campaign: any) => getTargetName(campaign);
 
                 // Get filter date range
                 const fromDate = filters.date?.from ? format(filters.date.from, "yyyy-MM-dd") : format(defaultFromDate, "yyyy-MM-dd");
@@ -290,7 +284,7 @@ export const ChartFilter = () => {
                 const sortedDates = Array.from(allDates).sort();
 
                 // Build newChartData in the requested format
-                let newChartData = sortedDates.map((date) => {
+                const newChartData = sortedDates.map((date) => {
                     const result: Record<string, any> = {
                         date: date,
                         formattedDate: format(new Date(date), "MMM dd"),
@@ -404,7 +398,6 @@ export const ChartFilter = () => {
             }
 
             const getId = (campaign: any) => getTargetId(campaign);
-            const getName = (campaign: any) => getTargetName(campaign);
 
             // Get filter date range
             const fromDate = filters.date?.from ? format(filters.date.from, "yyyy-MM-dd") : format(defaultFromDate, "yyyy-MM-dd");
@@ -439,7 +432,7 @@ export const ChartFilter = () => {
             const sortedDates = Array.from(allDates).sort();
 
             // Build newChartData in the requested format
-            let newChartData = sortedDates.map((date) => {
+            const newChartData = sortedDates.map((date) => {
                 const result: Record<string, any> = {
                     date: date,
                     formattedDate: format(new Date(date), "MMM dd"),
@@ -670,15 +663,12 @@ export const ChartFilter = () => {
 
         // Check if this date has activities
         const hasActivity = payload.hasActivity;
-        const activities = payload.activities;
 
         // If this is not the actual data point (but an annotation helper field), don't render anything
         if (typeof dataKey !== "string" || dataKey.includes('_hasAnnotation') || dataKey.includes('_annotations')) {
             return null;
         }
 
-        const campaign = seriesData.find((s: any) => getTargetId(s) === dataKey);
-        const campaignName = campaign ? getTargetName(campaign) : dataKey;
         const tooltipKey = `${dataKey}_${payload.date}`;
 
         // If showing all dots or this point has an annotation or activity, render a dot
@@ -1168,11 +1158,6 @@ export const ChartFilter = () => {
         return String(activityDetails);
     };
 
-    const processedActivityPoints = [
-        { x: '2025-03-23', y: 100, details: 'Activity 1' },
-        { x: '2025-06-19', y: 150, details: 'Activity 2' },
-    ];
-
     // Create activity points for the chart
     const createActivityPoints = useCallback(() => {
         if (!activityData || activityData.length === 0) return [];
@@ -1214,15 +1199,6 @@ export const ChartFilter = () => {
                 <p>{`Date: ${label}`}</p>
                 <p>{`Details: ${activity.details}`}</p>
             </div>
-        );
-    };
-
-    const CustomizedLabel = (props: any) => {
-        const { x, y, value } = props;
-        return (
-            <text x={x} y={y - 10} textAnchor="middle" fill="#666" fontSize={10}>
-                {value}
-            </text>
         );
     };
 
@@ -1288,7 +1264,7 @@ export const ChartFilter = () => {
                     {/* --- Campaign visibility toggles --- */}
                     {seriesData.length > 0 && (
                         <div className="flex flex-wrap gap-2 items-center mb-2">
-                            {seriesData.map((campaign: any, idx: number) => {
+                            {seriesData.map((campaign: any) => {
                                 const targetId = getTargetId(campaign);
                                 const targetName = getTargetName(campaign);
 
