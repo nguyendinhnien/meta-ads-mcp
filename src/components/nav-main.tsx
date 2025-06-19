@@ -107,15 +107,13 @@ export function NavMain() {
                     asChild
                     isActive={pathname.startsWith("/fb/approval-workflow")}
                   >
-                    <div className="flex items-center justify-between gap-2">
-                      <Link
-                        href={`/fb/approval-workflow?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
-                        className="flex flex-nowrap gap-2"
-                      >
-                        <span>Approval Workflow</span> <LoadingIndicator />
-                      </Link>
+                    <Link
+                      href={`/fb/approval-workflow?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
+                      className="flex flex-nowrap gap-2"
+                    >
+                      <span>Approval Workflow</span> <LoadingIndicator />
                       {/* <RunQueue workspaceCode={workspaceCode} /> */}
-                    </div>
+                    </Link>
                   </SidebarMenuSubButton>
                 </SidebarMenuSubItem>
                 <SidebarMenuSubItem>
@@ -142,14 +140,12 @@ export function NavMain() {
 
                 <SidebarMenuSubItem>
                   <SidebarMenuSubButton asChild isActive={pathname.startsWith("/fb/asset-library")}>
-                    <div className="flex items-center justify-between gap-2">
-                      <Link
-                        href={`/fb/asset-library?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
-                        className="flex flex-nowrap gap-2"
-                      >
-                        <span>Media Library</span> <LoadingIndicator />
-                      </Link>
-                    </div>
+                    <Link
+                      href={`/fb/asset-library?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
+                      className="flex flex-nowrap gap-2"
+                    >
+                      <span>Media Library</span> <LoadingIndicator />
+                    </Link>
                   </SidebarMenuSubButton>
                 </SidebarMenuSubItem>
 
@@ -165,15 +161,14 @@ export function NavMain() {
                 </SidebarMenuSubItem>
                 <SidebarMenuSubItem>
                   <SidebarMenuSubButton asChild isActive={pathname.startsWith("/fb/queue")}>
-                    <div className="flex items-center justify-between gap-2">
-                      <Link
-                        href={`/fb/queue?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
-                        className="flex flex-nowrap gap-2"
-                      >
-                        <span>Queue</span> <LoadingIndicator />
-                      </Link>
+                    <Link
+                      href={`/fb/queue?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
+                      className="flex flex-nowrap gap-2"
+                    >
+                      <span>Queue</span>
                       <RunQueue workspaceCode={workspaceCode} />
-                    </div>
+                      <LoadingIndicator />
+                    </Link>
                   </SidebarMenuSubButton>
                 </SidebarMenuSubItem>
               </SidebarMenuSub>
@@ -198,6 +193,7 @@ export function NavMain() {
                   <SidebarMenuSubButton asChild isActive={pathname.startsWith("/campaign-rules/campaigns")}>
                     <Link
                       href={`/campaign-rules/campaigns?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
+                      className="flex flex-nowrap gap-2"
                     >
                       <span>Campaigns</span>
                     </Link>
@@ -207,86 +203,82 @@ export function NavMain() {
                   <SidebarMenuSubButton asChild isActive={pathname.startsWith("/campaign-rules/queue-actions")}>
                     <Link
                       href={`/campaign-rules/queue-actions?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
+                      className="flex flex-nowrap gap-2"
                     >
                       <span>Queue Actions</span>
                     </Link>
                   </SidebarMenuSubButton>
                 </SidebarMenuSubItem>
                 <SidebarMenuSubItem>
-                  <SidebarMenuSubButton asChild>
-                    <div className="flex items-center justify-between gap-2">
-                      <Link
-                        href={`/campaign-rules/rules?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
-                      >
-                        <span>Rules</span>
-                      </Link>
-                    </div>
+                  <SidebarMenuSubButton asChild isActive={pathname.startsWith("/campaign-rules/rules")}>
+                    <Link
+                      href={`/campaign-rules/rules?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
+                      className="flex flex-nowrap gap-2"
+                    >
+                      <span>Rules</span>
+                    </Link>
                   </SidebarMenuSubButton>
                 </SidebarMenuSubItem>
                 <SidebarMenuSubItem>
-                  <SidebarMenuSubButton asChild>
-                    <div className="flex items-center justify-between gap-2">
-                      <Link
-                        href={`/campaign-rules/histories?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
-                      >
-                        <span>Histories</span>
-                      </Link>
-                    </div>
+                  <SidebarMenuSubButton asChild isActive={pathname.startsWith("/campaign-rules/histories")}>
+                    <Link
+                      href={`/campaign-rules/histories?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
+                      className="flex flex-nowrap gap-2"
+                    >
+                      <span>Histories</span>
+                    </Link>
                   </SidebarMenuSubButton>
                 </SidebarMenuSubItem>
                 <SidebarMenuSubItem>
                   <SidebarMenuSubButton asChild isActive={pathname.startsWith("/campaign-rules/action-executions")}>
-                    <div className="flex items-center justify-between gap-2">
-                      <Link
-                        href={`/campaign-rules/action-executions?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
-                      >
-                        <span>Action Executions</span>
-                      </Link>
-                    </div>
+                    <Link
+                      href={`/campaign-rules/action-executions?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
+                      className="flex flex-nowrap gap-2"
+                    >
+                      <span>Action Executions</span>
+                    </Link>
                   </SidebarMenuSubButton>
                 </SidebarMenuSubItem>
                 <SidebarMenuSubItem>
-                  <SidebarMenuSubButton asChild>
-                    <div className="flex items-center justify-between gap-2">
-                      <Link
-                        href={`/campaign-rules/metrics?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
-                      >
-                        <span>Metrics Aggregation</span>
-                      </Link>
-                    </div>
+                  <SidebarMenuSubButton asChild isActive={pathname.startsWith("/campaign-rules/metrics")}>
+                    <Link
+                      href={`/campaign-rules/metrics?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
+                      className="flex flex-nowrap gap-2"
+                    >
+                      <span>Metrics Aggregation</span>
+                    </Link>
                   </SidebarMenuSubButton>
                 </SidebarMenuSubItem>
                 {process.env.NEXT_PUBLIC_ENVIRONMENT !== "production" && (
                   <SidebarMenuSubItem>
-                    <SidebarMenuSubButton asChild>
-                      <div className="flex items-center justify-between gap-2">
-                        <Link
-                          href={`/campaign-rules/fake/metrics?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
-                        >
-                          <span>Fake Metrics</span>
-                        </Link>
-                      </div>
+                    <SidebarMenuSubButton asChild isActive={pathname.startsWith("/campaign-rules/fake/metrics")}>
+                      <Link
+                        href={`/campaign-rules/fake/metrics?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
+                        className="flex flex-nowrap gap-2"
+                      >
+                        <span>Fake Metrics</span>
+                      </Link>
                     </SidebarMenuSubButton>
                   </SidebarMenuSubItem>
                 )}
                 {process.env.NEXT_PUBLIC_ENVIRONMENT !== "production" && (
                   <SidebarMenuSubItem>
-                    <SidebarMenuSubButton asChild>
-                      <div className="flex items-center justify-between gap-2">
-                        <Link
-                          href={`/campaign-rules/fake/adsets?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
-                        >
-                          <span>Fake Adsets</span>
-                        </Link>
-                      </div>
+                    <SidebarMenuSubButton asChild isActive={pathname.startsWith("/campaign-rules/fake/adsets")}>
+                      <Link
+                        href={`/campaign-rules/fake/adsets?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
+                        className="flex flex-nowrap gap-2"
+                      >
+                        <span>Fake Adsets</span>
+                      </Link>
                     </SidebarMenuSubButton>
                   </SidebarMenuSubItem>
                 )}
                 {process.env.NEXT_PUBLIC_ENVIRONMENT !== "production" && (
                   <SidebarMenuSubItem>
-                    <SidebarMenuSubButton asChild>
+                    <SidebarMenuSubButton asChild isActive={pathname.startsWith("/campaign-rules/fake/campaigns")}>
                       <Link
                         href={`/campaign-rules/fake/campaigns?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
+                        className="flex flex-nowrap gap-2"
                       >
                         <span>Fake Campaigns</span>
                       </Link>
@@ -295,9 +287,10 @@ export function NavMain() {
                 )}
                 {process.env.NEXT_PUBLIC_ENVIRONMENT !== "production" && (
                   <SidebarMenuSubItem>
-                    <SidebarMenuSubButton asChild>
+                    <SidebarMenuSubButton asChild isActive={pathname.startsWith("/campaign-rules/fake/metrics-game")}>
                       <Link
                         href={`/campaign-rules/fake/metrics-game?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
+                        className="flex flex-nowrap gap-2"
                       >
                         <span>Fake Metrics Game</span>
                       </Link>

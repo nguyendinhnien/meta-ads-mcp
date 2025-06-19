@@ -312,11 +312,11 @@ export default function MetricsPageComponent() {
                     </div>
 
                     <Tabs defaultValue={Object.keys(metricsData.metrics)[0]} className="w-full">
-                        <TabsList className="flex flex-wrap w-full gap-1 ">
+                        <TabsList className="flex flex-wrap gap-1">
                             {Object.keys(metricsData.metrics)
                                 .sort((a, b) => parseInt(a) - parseInt(b))
                                 .map((timeframeKey) => (
-                                    <TabsTrigger key={timeframeKey} value={timeframeKey} className="text-xs sm:text-sm">
+                                    <TabsTrigger key={timeframeKey} value={timeframeKey}>
                                         {getTimeframeLabel(timeframeKey)}
                                     </TabsTrigger>
                                 ))}
