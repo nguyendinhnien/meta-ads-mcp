@@ -326,7 +326,10 @@ export default function FakeAdsetsSection() {
                         ) : (
                             data.items.map((adset) => (
                                 <TableRow key={adset.id}>
-                                    <TableCell>{adset.name}</TableCell>
+                                    <TableCell>
+                                        <div className="font-medium">{adset.name}</div>
+                                        <div className="text-xs text-muted-foreground">ID: {adset.id}</div>
+                                    </TableCell>
                                     <TableCell>{adset.campaign_id}</TableCell>
                                     <TableCell>
                                         <span className={`px-2 py-1 rounded-full text-xs ${adset.status === 'ACTIVE' ? 'bg-green-100 text-green-800' :
