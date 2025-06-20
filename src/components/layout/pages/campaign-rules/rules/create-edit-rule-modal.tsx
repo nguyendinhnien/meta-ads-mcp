@@ -60,7 +60,7 @@ export default function CreateEditRuleModal({
         method: "percentage",
         value: 10
       },
-      action_frequency: 60
+      action_frequency: 1
     }],
     target: "campaign",
     enabled: false,
@@ -441,6 +441,8 @@ export default function CreateEditRuleModal({
     const RATIO_METRICS = ["cpi", "cpm", "ctr", "cti", "cpc"];
     const VALUE_METRICS = ["spend", "clicks", "installs", "impressions"];
     const GROUP_COMPARISON_OPERATORS = ["%_avg_above", "%_avg_below", "%_total_above", "%_total_below"];
+    const GROUP_COMPARISON_TOTAL_OPERATORS = ["%_total_above", "%_total_below"];
+    const GROUP_COMPARISON_AVERAGE_OPERATORS = ["%_avg_above", "%_avg_below"];
 
     if (!formData.name.trim()) {
       errors.name = "Rule name is required.";
@@ -479,9 +481,19 @@ export default function CreateEditRuleModal({
         // Group comparison operators must use specific aggregations.
         if (GROUP_COMPARISON_OPERATORS.includes(operator)) {
           if (RATIO_METRICS.includes(metric) && aggregation !== "total") {
-            errors[`condition_${i}_aggregation`] = `For operator ${operator}, metric ${metric} must use 'total' aggregation.`;
+            errors.conditions = (errors.conditions ? errors.conditions + " " : "") + `For operator ${operator}, metric ${metric} must use 'total' aggregation.`;
           } else if (VALUE_METRICS.includes(metric) && aggregation !== "avg") {
-            errors[`condition_${i}_aggregation`] = `For operator ${operator}, metric ${metric} must use 'avg' aggregation.`;
+            errors.conditions = (errors.conditions ? errors.conditions + " " : "") + `For operator ${operator}, metric ${metric} must use 'avg' aggregation.`;
+          }
+          if (GROUP_COMPARISON_TOTAL_OPERATORS.includes(operator)) {
+            if (aggregation !== "total") {
+              errors.conditions = (errors.conditions ? errors.conditions + " " : "") + `For operator ${operator}, must use 'total' aggregation.`;
+            }
+          }
+          if (GROUP_COMPARISON_AVERAGE_OPERATORS.includes(operator)) {
+            if (aggregation !== "avg") {
+              errors.conditions = (errors.conditions ? errors.conditions + " " : "") + `For operator ${operator}, must use 'avg' aggregation.`;
+            }
           }
         }
       }
@@ -534,7 +546,7 @@ export default function CreateEditRuleModal({
           // all value in weights must be greater than 0 and less than or equal to 100
           for (const key in params.dst_split_weight_map) {
             const weight = params.dst_split_weight_map[key];
-            if (weight <= 0 || weight > 100) {
+            if (parseInt(key) > 0 && (weight <= 0 || weight > 100)) {
               errors[`action_${index}_weight_map`] = "All weights must be greater than 0 and less than or equal to 100.";
             }
           }

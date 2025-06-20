@@ -1,12 +1,15 @@
 "use client";
 
-import { ChevronRightIcon, type LucideIcon, Settings2Icon } from "lucide-react";
-import { useSearchParams, usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
-import Link from "next/link";
 import LoadingIndicator from "@/components/custom/loading-indicator";
+import { ChevronRightIcon, Settings2Icon } from "lucide-react";
+import Link from "next/link";
+import { usePathname, useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
 
 
+import { FacebookIcon, GoogleAdsIcon, TrackingIcon } from "@/components/custom/icons";
+import { RunQueue } from "@/components/layout/pages/queue/run-queue";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import {
   SidebarGroup,
   SidebarGroupLabel,
@@ -18,9 +21,6 @@ import {
   SidebarMenuSubButton,
   SidebarMenuSubItem,
 } from "@/components/ui/sidebar";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { GoogleAdsIcon, FacebookIcon, TrackingIcon } from "@/components/custom/icons";
-import { RunQueue } from "@/components/layout/pages/queue/run-queue";
 import { cn } from "@/lib/utils";
 
 function loadTabs() {
@@ -189,16 +189,18 @@ export function NavMain() {
             </CollapsibleTrigger>
             <CollapsibleContent>
               <SidebarMenuSub>
-                <SidebarMenuSubItem>
-                  <SidebarMenuSubButton asChild isActive={pathname.startsWith("/campaign-rules/campaigns")}>
-                    <Link
-                      href={`/campaign-rules/campaigns?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
-                      className="flex flex-nowrap gap-2"
-                    >
-                      <span>Campaigns</span>
-                    </Link>
-                  </SidebarMenuSubButton>
-                </SidebarMenuSubItem>
+                {process.env.NEXT_PUBLIC_ENVIRONMENT !== "production" && (
+                  <SidebarMenuSubItem>
+                    <SidebarMenuSubButton asChild isActive={pathname.startsWith("/campaign-rules/campaigns")}>
+                      <Link
+                        href={`/campaign-rules/campaigns?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
+                        className="flex flex-nowrap gap-2"
+                      >
+                        <span>Campaigns</span>
+                      </Link>
+                    </SidebarMenuSubButton>
+                  </SidebarMenuSubItem>
+                )}
                 <SidebarMenuSubItem>
                   <SidebarMenuSubButton asChild isActive={pathname.startsWith("/campaign-rules/queue-actions")}>
                     <Link

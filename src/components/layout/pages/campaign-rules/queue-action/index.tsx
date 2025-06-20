@@ -652,8 +652,8 @@ export default function QueueActions() {
                                                                                 <TableRow>
                                                                                     <TableHead>Target Type</TableHead>
                                                                                     <TableHead>Target Name</TableHead>
-                                                                                    <TableHead>Old Budget</TableHead>
-                                                                                    <TableHead>New Budget</TableHead>
+                                                                                    <TableHead>Current State</TableHead>
+                                                                                    <TableHead>New State</TableHead>
                                                                                     <TableHead>Value Change</TableHead>
                                                                                 </TableRow>
                                                                             </TableHeader>
@@ -666,7 +666,7 @@ export default function QueueActions() {
                                                                                         <TableCell>{relativeAction.target_type}</TableCell>
                                                                                         <TableCell>{relativeAction.target_name}</TableCell>
                                                                                         <TableCell>{relativeAction.budget_current}</TableCell>
-                                                                                        <TableCell>{relativeAction.budget_estimated}</TableCell>
+                                                                                        <TableCell>{relativeAction.budget_estimated} {relativeAction.status_update && `(${relativeAction.status_update})`}</TableCell>
                                                                                         <TableCell>{relativeAction.value_change}</TableCell>
                                                                                     </TableRow>
                                                                                 ))}
@@ -710,8 +710,8 @@ export default function QueueActions() {
                                                                                 <TableRow>
                                                                                     <TableHead>Target Type</TableHead>
                                                                                     <TableHead>Target Name</TableHead>
-                                                                                    <TableHead>Old Budget</TableHead>
-                                                                                    <TableHead>New Budget</TableHead>
+                                                                                    <TableHead>Current State</TableHead>
+                                                                                    <TableHead>New State</TableHead>
                                                                                     <TableHead>Value Change</TableHead>
                                                                                 </TableRow>
                                                                             </TableHeader>
@@ -724,7 +724,7 @@ export default function QueueActions() {
                                                                                         <TableCell>{pendingAction.target_type}</TableCell>
                                                                                         <TableCell>{pendingAction.target_name}</TableCell>
                                                                                         <TableCell>{pendingAction.budget_current}</TableCell>
-                                                                                        <TableCell>{pendingAction.budget_estimated}</TableCell>
+                                                                                        <TableCell>{pendingAction.budget_estimated} {pendingAction.status_update && `(${pendingAction.status_update})`}</TableCell>
                                                                                         <TableCell>{pendingAction.value_change}</TableCell>
                                                                                     </TableRow>
                                                                                 ))}
