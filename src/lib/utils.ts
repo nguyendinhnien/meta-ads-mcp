@@ -268,6 +268,7 @@ export const formatQueueGroup = (data: any) => {
     queues: data.queues.map(formatQueue),
     mainAction: data.main_action,
     groupInformation: data.group_information,
+    approvalData: data.approval_data,
   };
 
   return obj as QueueGroupConfig;

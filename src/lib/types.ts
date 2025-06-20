@@ -167,6 +167,7 @@ export type QueueGroupConfig = {
   queues: QueueConfig[];
   mainAction: string;
   groupInformation: any;
+  approvalData: any;
 };
 export type QueueConfig = {
   idQueue: number;

@@ -18,6 +18,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip"
 import { Button } from "@/components/ui/button";
+import { useApiAuthentication } from "@/lib/hooks/use-api-authentication";
 
 export default function Home() {
   return (
@@ -31,6 +32,8 @@ function MainComponent() {
   const { keys, setKeys } = useKeys();
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { signOut } = useApiAuthentication();
+
   const [params, setParams] = useState(new URLSearchParams(searchParams));
   // Sync state with URL on external changes (e.g., browser back button)
   useEffect(() => {
@@ -61,6 +64,13 @@ function MainComponent() {
   useEffect(() => {
     const fetchList = async () => {
       const responseData = await getListWorkspaces({ position: "team" });
+
+      console.log("responseData", responseData);
+      if (responseData?.result == "error") {
+        signOut();
+        router.push("/login");
+      }
+
       const listWorkspace = responseData?.workspaces
         ? responseData?.workspaces.filter((workspace: WorkspaceConfig) => workspace.isActive)
         : [];
