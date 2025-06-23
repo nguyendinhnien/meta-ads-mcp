@@ -2,7 +2,7 @@
 import { Separator } from "@/components/ui/separator";
 
 import { cn, formatDateTime } from "@/lib/utils";
-import { GameConfig, QueueGroupConfig } from "@/lib/types";
+import { CountryConfig, GameConfig, QueueGroupConfig } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { MainQueueActionConst } from "@/constants/booster-constants";
@@ -15,12 +15,12 @@ export interface InfoListRef {
 interface InfoListProps {
   group: QueueGroupConfig,
   games?: GameConfig[];
+  countries?: CountryConfig[];
   handleShowInfo?: (e: React.MouseEvent, group: QueueGroupConfig) => void;
-
 }
 
 export const InfoList = ({
-  group, games, handleShowInfo
+  group, games, countries, handleShowInfo
 }: InfoListProps) => {
 
   const colorApprovalStatus = (statusApprovalWorkflow: string) => {
@@ -34,12 +34,15 @@ export const InfoList = ({
   }
 
   return (
-    <div className="flex flex-row items-center gap-2 p-0 py-2">
+    <div
+      className="flex cursor-pointer flex-row items-startX gap-2 p-0 py-2 h-full"
+      onClick={handleShowInfo ? (e) => handleShowInfo(e, group) : undefined}
+    >
       <div className="w-[40px] text-right">{group.idQueueGroup}</div>
-      <Separator orientation="vertical" />
-      <div className="w-[180px] text-right">{formatDateTime(group.createdTime)}</div>
-      <Separator orientation="vertical" />
-      <div className="w-[110px] text-center">
+      <Separator orientation="vertical" className="" />
+      <div className="w-[180px] text-right">
+        <span className="text-sm text-muted-foreground">
+          {formatDateTime(group.createdTime)}</span><br />
         <Badge className={cn(colorApprovalStatus(group.statusApprovalWorkflow))}>
           {group.statusApprovalWorkflow}
         </Badge><br />
@@ -52,7 +55,7 @@ export const InfoList = ({
         <span className="text-sm text-muted-foreground">By: {group.creatorUser && group.creatorUser.username}</span>
       </div>
       <Separator orientation="vertical" />
-      <InfoGroup group={group} games={games} />
+      <InfoGroup countries={countries} group={group} games={games} />
 
       <Separator orientation="vertical" />
       {handleShowInfo && <Button

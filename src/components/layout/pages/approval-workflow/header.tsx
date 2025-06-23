@@ -42,18 +42,22 @@ export const Header = () => {
   }, [searchParams]);
 
   // const status = params.get("status") ?? "all";
-  const defaultFromDate = addDays(new Date(), -360); // 360 days ago
+  const defaultFromDate = addDays(new Date(), -90); // 3 months ago
 
   const from_date = params.get("from") ? new Date(params.get("from")!) : defaultFromDate;
   const to_date = params.get("to") ? new Date(params.get("to")!) : new Date();
   const search = params.get("search") ?? "";
-  const country = params.get("country") ?? "all";
-  const gameId = params.get("gameId") ?? "all";
-  const member = params.get("member") ?? "all";
-  const operator = params.get("operator") ?? "all";
-  const approver = params.get("approver") ?? "all";
-  const action = params.get("action") ?? "all";
-  const status = params.get("status") ?? "all";
+  const getParamOrAll = (key: string) => {
+    const val = params.get(key);
+    return !val || val.trim() === "" ? "all" : val;
+  };
+  const country = getParamOrAll("country");
+  const gameId = getParamOrAll("gameId");
+  const member = getParamOrAll("member");
+  const operator = getParamOrAll("operator");
+  const approver = getParamOrAll("approver");
+  const action = getParamOrAll("action");
+  const status = getParamOrAll("status");
 
   const workspace = keys.workspace;
   const countries = keys.countries;
@@ -72,6 +76,22 @@ export const Header = () => {
   const [searchVal, setSearchVal] = useState<string>(search);
   const [expandSearch, setExpandSearch] = useState<boolean>(false);
 
+  // add useEffect to add from to date to URL params
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (date?.from) {
+      url.searchParams.set("from", format(date.from, "yyyy-MM-dd"));
+    } else {
+      url.searchParams.delete("from");
+    }
+    if (date?.to) {
+      url.searchParams.set("to", format(date.to, "yyyy-MM-dd"));
+    } else {
+      url.searchParams.delete("to");
+    }
+    window.history.pushState({}, "", url.toString());
+  }, [date]);
+
   const handleDate = (date?: DateRange) => {
     setDate(date);
   };
@@ -80,6 +100,7 @@ export const Header = () => {
     if (searchTimeout) {
       clearTimeout(searchTimeout);
     }
+    console.log("handleSearch", e.target.value);
 
     // Set new timeout
     const timeout = setTimeout(() => {
@@ -189,8 +210,9 @@ export const Header = () => {
         </div>
       </div>
       <div className="mb-4 flex items-center gap-2 px-4">
-        <div className={cn("overflow-hidden transition-all duration-500 ease-in-out flex items-center gap-2", (expandSearch || haveFilters()) ? "w-full" : "w-[280px]")}>
-          {/* <div>Filter:</div> */}
+        <div className={cn("overflow-hidden transition-all duration-500 ease-in-out flex items-center gap-2", (expandSearch || haveFilters()) ? "w-full" : "w-[530px]")}>
+          <DatePickerWithRange dateDefault={date} handleDate={handleDate} />
+
           <CountrySelector
             countries={filteredCountries}
             handleChangeCountry={handleChangeCountry}
@@ -238,7 +260,6 @@ export const Header = () => {
               ))}
             </SelectContent>
           </Select>
-          <DatePickerWithRange dateDefault={date} handleDate={handleDate} />
 
           <Input
             className="w-[120px] md:w-[150px]"

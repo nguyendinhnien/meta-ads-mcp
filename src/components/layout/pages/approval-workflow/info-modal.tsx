@@ -32,8 +32,8 @@ import { Separator } from "@/components/ui/separator";
 
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn, formatCurrency, formatNameCampaign } from "@/lib/utils";
-import { AppConfig, CountryConfig, GameConfig, PageConfig, QueueGroupConfig } from "@/lib/types";
-import { ArrowRightIcon, ChevronsUpDownIcon, PlusCircleIcon, SearchIcon, XIcon } from "lucide-react";
+import { AppConfig, CountryConfig, GameConfig, PageConfig, QueueGroupConfig, UserConfig } from "@/lib/types";
+import { ArrowRightIcon, ChevronsUpDownIcon, PlusCircleIcon, SearchIcon, ThumbsDownIcon, XIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
@@ -57,14 +57,25 @@ interface InfoModalProps {
   setOpen: (open: boolean) => void;
   group: QueueGroupConfig,
   games: GameConfig[];
+  countries: CountryConfig[];
+  role: string;
+  handleAction: (e: React.MouseEvent, group: QueueGroupConfig, action: string) => void;
+  isSaving: boolean;
 }
 
 export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
   open,
   setOpen,
   group,
-  games
+  games,
+  countries,
+  role,
+  handleAction,
+  isSaving,
 }, ref) => {
+
+  // Get permission user for this workspace
+
 
   // Expose the openModal method to parent components
   useImperativeHandle(ref, () => ({
@@ -77,7 +88,30 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
     const nameFormatted = formatNameCampaign(item?.name.split('|'));
     const platform = nameFormatted.platform ?? "Unknown";
     const appName = games.find((game) => game.appNameID === item?.app_id)?.appName ?? 'Unknown Game';
-    const country = item?.country;
+    const country = countries.find((country: any) => country.code === nameFormatted.country.toLocaleUpperCase())?.name ?? 'Unknown Country';
+
+    const summaryTa = item?.adsets?.reduce((acc: any, adset: any) => {
+      if (adset?.saved_audience?.name) {
+        const taName = adset?.saved_audience?.name;
+        acc.push(taName);
+      }
+      return acc;
+    }, []);
+    // unique summaryTa
+    const uniqueSummaryTa = Array.from(new Set(summaryTa)) as string[];
+    // sort summaryTa
+    uniqueSummaryTa.sort((a, b) => {
+      if (a < b) return -1;
+      if (a > b) return 1;
+      return 0;
+    });
+
+    const total_budget_adsets = item?.adsets ? item.adsets.reduce((acc: any, adset: any) => {
+      return acc + (adset.daily_budget ?? 0);
+    }, 0) : 0;
+    const total_old_budget_adsets = item?.adsets ? item.adsets.reduce((acc: any, adset: any) => {
+      return acc + (adset.old_budget ?? 0);
+    }, 0) : 0;
 
     const acc = {
       appCode: item?.app_id,
@@ -87,12 +121,15 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
       name: item?.name,
       daily_budget: item?.daily_budget ?? 0,
       old_budget: item?.old_budget ?? 0,
-      totalAdsets: item?.adsets.filter((adset: any) => !adset.zps_action.includes('no_change')).length,
-      totalAds: item?.adsets.reduce((acc: any, adset: any) => {
-        return acc + adset?.ads?.filter((ad: any) => !ad.zps_action.includes('no_change')).length;
-      }, 0),
-      adsets: item?.adsets,
+      totalAdsets: item?.adsets ? item.adsets.filter((adset: any) => !adset.zps_action.includes('no_change')).length : 0,
+      totalAds: item?.adsets ? item.adsets.reduce((acc: any, adset: any) => {
+        return acc + (adset?.ads ? adset.ads.filter((ad: any) => !ad.zps_action.includes('no_change')).length : 0);
+      }, 0) : 0,
+      adsets: item?.adsets ?? [],
+      saved_audiences: uniqueSummaryTa,
       zps_action: item?.zps_action,
+      total_budget_adsets,
+      total_old_budget_adsets,
     };
     return acc;
   });
@@ -107,40 +144,13 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
     return 0;
   });
 
-  /* const groupApps = cloneCampaigns.map((item: any) => {
-      const nameFormatted = formatNameCampaign(item.name.split('|'));
-      const appCode = nameFormatted.appCode;
-      const appName = games.find((game) => game.appNameID === appCode)?.appName ?? 'Unknown Game';
-      const platform = item.storeAppInfo?.platform ?? "Unknown";
-      const firstCountry =
-        countries?.find((country: any) => country.code === nameFormatted.country.toLocaleUpperCase()) ??
-        { name: 'Unknown Country' };
-      const country = firstCountry.name;
-      const dailyBudget = item.daily_budget ? item.zps_action.includes('no_change') ? 0 : parseFloat(item.daily_budget) : item.adsets.reduce((acc: any, adset: any) => {
-        return acc + parseFloat(adset.zps_action.includes('no_change') ? 0 : adset.daily_budget ?? 0);
-      }, 0);
-      const acc = {
-        appCode,
-        appName,
-        platform,
-        country,
-        name: item.name,
-        totalAdsets: item.adsets.filter((adset: any) => !adset.zps_action.includes('no_change')).length,
-        totalAds: item.adsets.reduce((acc: any, adset: any) => {
-          return acc + adset.ads.filter((ad: any) => !ad.zps_action.includes('no_change')).length;
-        }, 0),
-        dailyBudget,
-        zps_action: item.zps_action,
-      };
-      return acc;
-    }); */
 
-  console.log("groupAppsArray", groupAppsArray);
+  const defaultTab = role === "approverL2" ? "level-2" : role === "approverL1" ? "level-1" : "detail";
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent
-        className="  mx-auto w-full sm:max-w-full p-0 md:max-w-9/10 lg:max-w-9/10 xl:max-w-9/10 flex flex-col items-start"
+        className="min-h-8/10  mx-auto w-full sm:max-w-full p-0 md:max-w-9/10 lg:max-w-9/10 xl:max-w-9/10 flex flex-col items-start"
       >
         <DialogHeader className="px-6 pt-6">
           <DialogTitle>Information</DialogTitle>
@@ -149,45 +159,49 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
           </DialogDescription>
         </DialogHeader>
         <div className="flex flex-col items-start gap-2 px-4 overflow-auto w-full">
-          <InfoList group={group} games={games} />
-          <div className="flex w-full flex-col gap-4">
-            <Tabs defaultValue="detail">
+
+          <div className="bg-muted/50 flex flex-col gap-2 rounded-xl p-2 shadow-sm w-full">
+            <InfoList countries={countries} group={group} games={games} />
+          </div>
+
+          <div className="flex w-full flex-col gap-4 mt-3">
+            <Tabs defaultValue={defaultTab}>
               <TabsList>
                 <TabsTrigger value="detail">Detail</TabsTrigger>
                 <TabsTrigger value="level-1">Level 1</TabsTrigger>
                 <TabsTrigger value="level-2">Level 2</TabsTrigger>
               </TabsList>
               <TabsContent value="detail">
-                <div className="p-2">
+                <div className="p-2X">
                   <ScrollArea className="max-h-[400px] rounded-md border">
                     <div className="p-0">
                       <div className="p-4">
                         {/* <h3 className="mb-3 text-base font-semibold"><span className="uppercase ml-2 text-green-500">Test Truco</span></h3> */}
 
-                        <table className="w-full table-auto text-sm border-separate border-spacing-1">
+                        <table className="border-collapse w-full table-auto text-sm">
                           <thead>
                             <tr>
-                              <th className="text-left">Country</th>
-                              <th className="text-left">App</th>
-                              <th className="text-left">Campaign</th>
-                              <th className="text-left">Ad set</th>
-                              <th className="text-left">TA</th>
-                              <th className="text-right">Budget</th>
+                              <th className="border border-gray-300 text-left w-22 p-2">Country</th>
+                              <th className="border border-gray-300 text-left w-22 p-2">App</th>
+                              <th className="border border-gray-300 text-left p-2">Campaign</th>
+                              <th className="border border-gray-300 text-left p-2">Ad set</th>
+                              <th className="border border-gray-300 text-left p-2">TA</th>
+                              <th className="border border-gray-300 text-right p-2">Budget</th>
                             </tr>
                           </thead>
                           {groupAppsArray?.map((item: any, indx: number) => (
                             <tbody key={indx}>
                               <tr>
-                                <td>{item?.country}</td>
-                                <td>{item?.appName}</td>
-                                <td>
+                                <td className="border border-gray-300 p-2">{item?.country}</td>
+                                <td className="border border-gray-300 p-2">{item?.appName}</td>
+                                <td className="border border-gray-300 p-2">
                                   {item?.name?.length > 30
                                     ? `${item.name.slice(0, 14)}...${item.name.slice(-13)}`
                                     : item?.name}
                                 </td>
-                                <td></td>
-                                <td></td>
-                                <td className="text-right">
+                                <td className="border border-gray-300 p-2"></td>
+                                <td className="border border-gray-300 p-2"></td>
+                                <td className="border border-gray-300 p-2 text-right">
 
                                   {(item?.daily_budget > 0 && item?.old_budget > 0) && <div className="flex items-center justify-end">
                                     <span className="pl-2 font-semibold">{formatCurrency(item.old_budget, false)}</span>
@@ -203,33 +217,29 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
                               </tr>
                               {Array.isArray(item?.adsets) && item?.adsets.map((adset: any, adsetIndex: number) => (
                                 <tr key={`${indx}-${adsetIndex}`}>
-                                  <td />
-                                  <td />
-                                  <td>
+                                  <td className="border-l border-gray-300 p-2" />
+                                  <td className="border-gray-300 p-2" />
+                                  <td className="border-gray-300 p-2">
 
                                   </td>
-                                  <td>
+                                  <td className="border border-gray-300 p-2">
                                     {adset.name?.length > 30
                                       ? `${adset.name.slice(0, 14)}...${adset.name.slice(-13)}`
                                       : adset.name}
                                   </td>
-                                  <td>
+                                  <td className="border border-gray-300 p-2">
                                     {adset?.saved_audience?.name?.length > 30
                                       ? `${adset?.saved_audience?.name.slice(0, 14)}...${adset?.saved_audience?.name.slice(-13)}`
                                       : adset?.saved_audience?.name}</td>
-                                  <td className="text-right">{adset.daily_budget > 0 && formatCurrency(adset.daily_budget)}</td>
+                                  <td className="border border-gray-300 p-2 text-right">{adset.daily_budget > 0 && formatCurrency(adset.daily_budget)}</td>
                                 </tr>
                               ))}
                             </tbody>
                           ))}
                           <tfoot>
                             <tr className="border-t">
-                              <th></th>
-                              <th></th>
-                              <th></th>
-                              <th></th>
-                              <th></th>
-                              <th className="text-right">{formatCurrency(group.totalBudget ?? 0)}</th>
+                              <th colSpan={5}></th>
+                              <th className="border border-gray-300 p-2 text-right">{formatCurrency(group.totalBudget ?? 0)}</th>
                             </tr>
                           </tfoot>
                         </table>
@@ -240,18 +250,149 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
                 </div>
               </TabsContent>
               <TabsContent value="level-1">
+                <div className="p-2X">
+                  <ScrollArea className="max-h-[400px] rounded-md border">
+                    <div className="p-0">
+                      <div className="p-4">
+                        {/* <h3 className="mb-3 text-base font-semibold"><span className="uppercase ml-2 text-green-500">Test Truco</span></h3> */}
 
-                <div className="p-2 border rounded">Level 1</div>
+                        <table className="w-full table-auto text-sm border-collapse">
+                          <thead>
+                            <tr>
+                              <th className="border border-gray-300 p-2 text-left w-22">Country</th>
+                              <th className="border border-gray-300 p-2 text-left w-22">App</th>
+                              <th className="border border-gray-300 p-2 text-left">Campaign</th>
+                              <th className="border border-gray-300 p-2 text-left">TA</th>
+                              <th className="border border-gray-300 p-2 text-right">Budget</th>
+                            </tr>
+                          </thead>
+                          {groupAppsArray?.map((item: any, indx: number) => (
+                            <tbody key={indx}>
+                              <tr>
+                                <td className="border border-gray-300 p-2">{item?.country}</td>
+                                <td className="border border-gray-300 p-2">{item?.appName}</td>
+                                <td className="border border-gray-300 p-2">
+                                  {item?.name?.length > 50
+                                    ? `${item.name.slice(0, 24)}...${item.name.slice(-23)}`
+                                    : item?.name}
+                                </td>
+                                <td className="border border-gray-300 p-2">{item.saved_audiences.join(', ')}</td>
+                                <td className="border border-gray-300 p-2 text-right">
+
+                                  {/* For campaign budget level */}
+                                  {(item?.daily_budget > 0 && item?.old_budget > 0) && <div className="flex items-center justify-end">
+                                    <span className="pl-2 font-semibold">{formatCurrency(item.old_budget, false)}</span>
+                                    <span className={cn(item.daily_budget > item.daily_budget ? "text-red-500" : "text-green-500", "px-2")}><ArrowRightIcon size={20} /> </span>
+                                    <span className="font-semibold">{formatCurrency(item.daily_budget, false)}</span>
+                                  </div>}
+                                  {(item?.daily_budget > 0 && !item?.old_budget) && <div>
+                                    <span className="font-semibold">{formatCurrency(item.daily_budget, false)}</span>
+                                  </div>}
+
+                                  {/* For adset budget level */}
+                                  {(item?.total_budget_adsets > 0 && item?.total_old_budget_adsets > 0) && <div className="flex items-center justify-end">
+                                    <span className="pl-2 font-semibold">{formatCurrency(item.total_old_budget_adsets, false)}</span>
+                                    <span className={cn(item.total_budget_adsets > item.total_old_budget_adsets ? "text-red-500" : "text-green-500", "px-2")}><ArrowRightIcon size={20} /> </span>
+                                    <span className="font-semibold">{formatCurrency(item.total_budget_adsets, false)}</span>
+                                  </div>}
+                                  {(item?.total_budget_adsets > 0 && !item?.total_old_budget_adsets) && <div>
+                                    <span className="font-semibold">{formatCurrency(item.total_budget_adsets, false)}</span>
+                                  </div>}
+
+                                </td>
+                              </tr>
+                            </tbody>
+                          ))}
+                          {groupAppsArray.length > 1 && <tfoot>
+                            <tr className="border-t">
+                              <th colSpan={4}></th>
+                              <th className="border border-gray-300 p-2 text-right">{formatCurrency(group.totalBudget ?? 0)}</th>
+                            </tr>
+                          </tfoot>}
+                        </table>
+                      </div>
+                      {/* {index < appNames.length - 1 && <Separator />} */}
+                    </div>
+                  </ScrollArea>
+                </div>
               </TabsContent>
               <TabsContent value="level-2">
-                <div className="p-2 border rounded">Level 2</div>
+                <div className="p-2X">
+                  <ScrollArea className="max-h-[400px] rounded-md border">
+                    <div className="p-0">
+                      <div className="p-4">
+                        {/* <h3 className="mb-3 text-base font-semibold"><span className="uppercase ml-2 text-green-500">Test Truco</span></h3> */}
+
+                        <table className="w-full table-auto text-sm border-collapse">
+                          <thead>
+                            <tr>
+                              <th className="border border-gray-300 p-2 text-left w-22">Country</th>
+                              <th className="border border-gray-300 p-2 text-left w-22">App</th>
+                              <th className="border border-gray-300 p-2 text-left">Campaign</th>
+                              <th className="border border-gray-300 p-2 text-right">Budget</th>
+                            </tr>
+                          </thead>
+                          {groupAppsArray?.map((item: any, indx: number) => (
+                            <tbody key={indx}>
+                              <tr>
+                                <td className="border border-gray-300 p-2">{item?.country}</td>
+                                <td className="border border-gray-300 p-2">{item?.appName}</td>
+                                <td className="border border-gray-300 p-2">
+                                  {item?.name?.length > 50
+                                    ? `${item.name.slice(0, 24)}...${item.name.slice(-23)}`
+                                    : item?.name}
+                                </td>
+                                <td className="border border-gray-300 p-2 text-right">
+
+                                  {/* For campaign budget level */}
+                                  {(item?.daily_budget > 0 && item?.old_budget > 0) && <div className="flex items-center justify-end">
+                                    <span className="pl-2 font-semibold">{formatCurrency(item.old_budget, false)}</span>
+                                    <span className={cn(item.daily_budget > item.daily_budget ? "text-red-500" : "text-green-500", "px-2")}><ArrowRightIcon size={20} /> </span>
+                                    <span className="font-semibold">{formatCurrency(item.daily_budget, false)}</span>
+                                  </div>}
+                                  {(item?.daily_budget > 0 && !item?.old_budget) && <div>
+                                    <span className="font-semibold">{formatCurrency(item.daily_budget, false)}</span>
+                                  </div>}
+
+                                  {/* For adset budget level */}
+                                  {(item?.total_budget_adsets > 0 && item?.total_old_budget_adsets > 0) && <div className="flex items-center justify-end">
+                                    <span className="pl-2 font-semibold">{formatCurrency(item.total_old_budget_adsets, false)}</span>
+                                    <span className={cn(item.total_budget_adsets > item.total_old_budget_adsets ? "text-red-500" : "text-green-500", "px-2")}><ArrowRightIcon size={20} /> </span>
+                                    <span className="font-semibold">{formatCurrency(item.total_budget_adsets, false)}</span>
+                                  </div>}
+                                  {(item?.total_budget_adsets > 0 && !item?.total_old_budget_adsets) && <div>
+                                    <span className="font-semibold">{formatCurrency(item.total_budget_adsets, false)}</span>
+                                  </div>}
+
+                                </td>
+                              </tr>
+                            </tbody>
+                          ))}
+                          {groupAppsArray.length > 1 && <tfoot>
+                            <tr className="border-t">
+                              <th colSpan={3}></th>
+                              <th className="border border-gray-300 p-2 text-right">{formatCurrency(group.totalBudget ?? 0)}</th>
+                            </tr>
+                          </tfoot>}
+                        </table>
+                      </div>
+                      {/* {index < appNames.length - 1 && <Separator />} */}
+                    </div>
+                  </ScrollArea>
+                </div>
               </TabsContent>
             </Tabs>
           </div>
         </div>
-        <DialogFooter>
-
-
+        <DialogFooter className="pb-6 px-6 flex w-full justify-end items-center gap-2">
+          {["approverL1", "approverL2"].includes(role) && group.statusApprovalWorkflow == 'new' && <>
+            <Button disabled={isSaving} variant={"default"} onClick={(e) => handleAction(e, group, 'approve-l1')}>Approve L1</Button>
+            <Button disabled={isSaving} variant={"destructive"} onClick={(e) => handleAction(e, group, 'reject')}><ThumbsDownIcon /></Button>
+          </>}
+          {role == "approverL2" && group.statusApprovalWorkflow == 'approved-l1' && <>
+            <Button disabled={isSaving} variant={"outline"} onClick={(e) => handleAction(e, group, 'approve-l2')}>Approve L2</Button>
+            <Button disabled={isSaving} variant={"destructive"} onClick={(e) => handleAction(e, group, 'reject')}><ThumbsDownIcon /></Button>
+          </>}
         </DialogFooter>
       </DialogContent>
     </Dialog>

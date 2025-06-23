@@ -36,7 +36,7 @@ export function MemberSelector({
   const searchParams = useSearchParams();
   const [params, setParams] = useState(new URLSearchParams(searchParams));
 
-  const member = params.get(type) ?? "";
+  const member = params.get(type == 'all' ? 'member' : type) ?? "";
 
 
   // Sync state with URL on external changes (e.g., browser back button)

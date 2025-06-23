@@ -1,14 +1,20 @@
 
 import { Separator } from "@/components/ui/separator";
-import { GameConfig, QueueGroupConfig } from "@/lib/types";
+import { CountryConfig, GameConfig, QueueGroupConfig } from "@/lib/types";
 import { cn, formatCurrency, formatDateTime } from "@/lib/utils";
 
 import { GroupQueueStatusConst } from "@/constants/booster-constants";
 import { ArrowBigRightIcon, ArrowRightIcon } from "lucide-react";
 
-export const InfoGroup = ({ group, games }: { group: QueueGroupConfig; games?: GameConfig[] }) => {
-  console.log("InfoGroup", group);
+export const InfoGroup = ({ group, games, countries }: { group: QueueGroupConfig; games?: GameConfig[]; countries?: CountryConfig[] }) => {
   const gamesInGroup = games?.filter((g) => group.groupInformation?.apps?.includes(g.appNameID));
+
+  const countriesInGroup = countries?.filter((c) => group.groupInformation?.countries?.includes(c.code));
+  console.log("countries Info", countries);
+  console.log("countriesInGroup", countriesInGroup, group.groupInformation?.countries);
+
+
+  const nameCountries = countriesInGroup?.map((c) => c.name).join(", ") || "Unknown Country";
 
   const findAction = (action: string) => {
     return GroupQueueStatusConst.find((item) => action.includes(item.value))?.label || action;
@@ -28,7 +34,7 @@ export const InfoGroup = ({ group, games }: { group: QueueGroupConfig; games?: G
         <div className="flex items-start justify-start gap-8 text-sm">
           <div>
             <div>Game: <span className="font-semibold">{gamesInGroup?.map((g) => g.appName).join(", ")}</span></div>
-            <div>Country: <span className="font-semibold">{group.groupInformation?.countries?.join(", ")}</span></div>
+            <div>Country: <span className="font-semibold">{nameCountries}</span></div>
           </div>
           <div>
             <div>Campaign: <span className="font-semibold">{group.groupInformation?.total_campaigns}</span></div>
@@ -54,7 +60,7 @@ export const InfoGroup = ({ group, games }: { group: QueueGroupConfig; games?: G
         {group.totalAdset > 0 && <><div>Adset: {group.totalAdset}</div><Separator orientation="vertical" /></>}
         {group.totalAd > 0 && <><div>Ad: {group.totalAd}</div></>}
       </div>}
-      {group.rejectedReason && <div>
+      {group.rejectedReason && <div className="text-sm text-red-500 mt-2">
         Rejected: {group.rejectedReason}
       </div>}
     </div>

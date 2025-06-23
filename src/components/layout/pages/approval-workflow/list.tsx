@@ -60,6 +60,7 @@ export const ListQueue = () => {
 
   const userInfo = keys.userInfo;
   const games = keys.games;
+  const countries = keys.countries;
 
   const { isLoading, isError, isSaving, getListQueueGroup, doActionQueueGroup } = useApiQueue();
   const getListQueueGroupRef = useRef(getListQueueGroup);
@@ -73,15 +74,20 @@ export const ListQueue = () => {
   }, [searchParams]);
 
   const workspaceCode = params.get("workspaceCode") ?? "";
-  const adAccountId = params.get("adAccountId") ?? "";
   const page = parseInt(params.get("page") ?? "1");
   const search = params.get("search") ?? "";
   const status = params.get("status") ?? "";
   const from = params.get("from") ?? "";
   const to = params.get("to") ?? "";
 
+  const country = params.get("country") ?? "";
+  const gameId = params.get("gameId") ?? "";
+  const member = params.get("member") ?? "";
+  const actionParam = params.get("action") ?? "";
+
   const [listQueueGroup, setListQueueGroup] = useState<QueueGroupConfig[]>([]);
   const [totalPages, setTotalPages] = useState<number>(0);
+  const [totalCount, setTotalCount] = useState<number>(0);
   const [openInfo, setOpenInfo] = useState<boolean>(false);
   const [selectedGroup, setSelectedGroup] = useState<QueueGroupConfig | null>(null);
   const [infoMessage, setInfoMessage] = useState<string>("");
@@ -94,6 +100,11 @@ export const ListQueue = () => {
   const role = userInfo?.workspaces?.find((w) => w.workspaceCode == workspaceCode)?.role ?? "";
 
   const fetchList = useCallback(async () => {
+
+    if (!from && !to) {
+      return null;
+    }
+
     const responseData = await getListQueueGroupRef.current({
       workspaceCode,
       // adAccountId, // tạm thời ko filter theo adAccountId
@@ -102,13 +113,19 @@ export const ListQueue = () => {
       from,
       to,
       status,
+      country,
+      gameId,
+      member,
+      action: actionParam,
     });
     const listQueueGroup = responseData?.queueGroup ?? [];
     const totalPages = responseData?.totalPages ?? 0;
+    const totalCount = responseData?.totalCount ?? 0;
 
     setListQueueGroup(listQueueGroup);
     setTotalPages(totalPages);
-  }, [workspaceCode, page, search, from, to, status]);
+    setTotalCount(totalCount);
+  }, [workspaceCode, page, search, from, to, status, country, gameId, member, actionParam]);
 
   useEffect(() => {
     fetchList();
@@ -157,6 +174,7 @@ export const ListQueue = () => {
       setAction("");
       setReason("");
       handleShowConfirmAction(false);
+      setSelectedGroup(null);
     } else {
       toast.error("Failed to " + action + " queue group: " + result.error?.description);
     }
@@ -246,9 +264,7 @@ export const ListQueue = () => {
         <Separator orientation="vertical" />
         <div className="w-[180px] text-right">Created Time</div>
         <Separator orientation="vertical" />
-        <div className="w-[110px] text-center">Status</div>
-        <Separator orientation="vertical" />
-        <div className="w-[180px]">Action</div>
+        <div className="w-[180px]">Action ({totalCount})</div>
         <Separator orientation="vertical" />
         {/* <div className="max-w-full overflow-hidden text-ellipsis whitespace-nowrap">
           Info
@@ -269,7 +285,9 @@ export const ListQueue = () => {
       )}
       {listQueueGroup.map((g,) => (
         <div key={g.groupCode} className="bg-muted/50 flex flex-col gap-2 rounded-xl p-2 shadow-sm">
-          <InfoList group={g} games={games} handleShowInfo={handleShowInfo} />
+
+          <InfoList countries={countries} group={g} games={games} handleShowInfo={handleShowInfo} />
+
           {false && <div className="flex flex-row items-center gap-2 p-0 py-2">
             <div className="w-[40px] text-right">{g.idQueueGroup}</div>
             <Separator orientation="vertical" />
@@ -288,7 +306,7 @@ export const ListQueue = () => {
               <span className="text-sm text-muted-foreground">By: {g.creatorUser && g.creatorUser.username}</span>
             </div>
             <Separator orientation="vertical" />
-            <InfoGroup group={g} games={games} />
+            {countries && games && <InfoGroup countries={countries} group={g} games={games} />}
 
             <Separator orientation="vertical" />
             <Button
@@ -412,6 +430,7 @@ export const ListQueue = () => {
                         onClick={(e) => handlePage(e, "prev")}
                       />
                     </PaginationItem>
+                    <PaginationItem> Total: {totalCount}  </PaginationItem>
                     <PaginationItem>
                       <PaginationNext
                         className={cn(totalPages <= page && "disabled")}
@@ -457,7 +476,7 @@ export const ListQueue = () => {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>}
-      {selectedGroup && games && games.length > 0 && <InfoModal games={games} group={selectedGroup} open={openInfo} setOpen={setOpenInfo} />}
+      {selectedGroup && games && games.length > 0 && countries && <InfoModal countries={countries} isSaving={isSaving} handleAction={handleAction} role={role} games={games} group={selectedGroup} open={openInfo} setOpen={setOpenInfo} />}
     </div>
   );
 
