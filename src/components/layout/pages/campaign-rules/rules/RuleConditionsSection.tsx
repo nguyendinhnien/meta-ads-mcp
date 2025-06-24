@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrig
 import { CreateRuleConst } from "@/constants/rules-constants";
 import { RuleCondition, RuleCreateInput } from "@/lib/types-rule";
 import { cn } from "@/lib/utils";
-import { CheckIcon, ChevronsUpDownIcon, PlusIcon, XIcon, HelpCircleIcon } from "lucide-react";
+import { CheckIcon, ChevronsUpDownIcon, HelpCircleIcon, PlusIcon, XIcon } from "lucide-react";
 import React, { useState } from "react";
 import { FixedSizeList as List } from "react-window";
 
@@ -75,6 +75,13 @@ const getOperatorSymbol = (operatorValue: string): string => {
       return operatorValue;
   }
 };
+
+const GROUP_COMPARISON_OPERATORS = ["%_avg_above", "%_avg_below", "%_total_above", "%_total_below",
+  "top_%", "top_abs", "bottom_%", "bottom_abs"];
+
+const isGroupOperation = (operatorValue: string): boolean => {
+  return GROUP_COMPARISON_OPERATORS.includes(operatorValue);
+}
 
 export function RuleConditionsSection({
   appList,
@@ -362,8 +369,13 @@ Các bước:
                       <Label htmlFor={`operator-${index}`}>Operator</Label>
                       <Select
                         value={condition.operator}
-                        onValueChange={value => updateCondition(index, "operator", value)}
-                      >
+                        onValueChange={value => {
+                          updateCondition(index, "operator", value);
+                          // if (isGroupOperation(value)) {
+                          //   const currentValue = condition.value;
+                          //   updateCondition(index, "value", Math.abs(Number(currentValue)));
+                          // }
+                        }}>
                         <SelectTrigger id={`operator-${index}`}>
                           <SelectValue placeholder="Select operator" />
                         </SelectTrigger>
@@ -435,9 +447,10 @@ Các bước:
                           // Format to 2 decimal places on blur if there's a value
                           const value = e.target.value;
                           if (value && !isNaN(Number(value))) {
-                            const numValue = isGroupOperation(condition.operator)
-                              ? Math.abs(Number(value))
-                              : Number(value);
+                            // const numValue = isGroupOperation(condition.operator)
+                            //   ? Math.abs(Number(value))
+                            //   : Number(value);
+                            const numValue = Number(value);
                             const formattedValue = numValue.toFixed(2);
                             updateCondition(index, "value", Number(formattedValue));
                             // Force input to show formatted value
@@ -893,8 +906,13 @@ Các bước:
                           <Label>Operator</Label>
                           <Select
                             value={condition.operator}
-                            onValueChange={value => updateCondition(originalIndex, "operator", value)}
-                          >
+                            onValueChange={value => {
+                              updateCondition(originalIndex, "operator", value);
+                              // if (isGroupOperation(value)) {
+                              //   const currentValue = condition.value;
+                              //   updateCondition(originalIndex, "value", Math.abs(Number(currentValue)));
+                              // }
+                            }}>
                             <SelectTrigger>
                               <SelectValue placeholder="Select operator" />
                             </SelectTrigger>
@@ -964,10 +982,11 @@ Các bước:
                               // Format to 2 decimal places on blur if there's a value
                               const value = e.target.value;
                               if (value && !isNaN(Number(value))) {
-                                const numValue = isGroupOperation(condition.operator)
-                                  ? Math.abs(Number(value))
-                                  : Number(value);
+                                // const numValue = isGroupOperation(condition.operator)
+                                //   ? Math.abs(Number(value))
+                                //   : Number(value);
 
+                                const numValue = Number(value);
                                 const formattedValue = numValue.toFixed(2);
                                 updateCondition(originalIndex, "value", Number(formattedValue));
                                 // Force input to show formatted value
