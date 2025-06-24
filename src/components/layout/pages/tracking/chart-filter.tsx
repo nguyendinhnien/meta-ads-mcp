@@ -1102,14 +1102,14 @@ export const ChartFilter = () => {
                 case "create_campaign":
                     let updateTextCampaign = `Create campaign: ${activityDetails.name}`;
                     if (activityDetails.daily_budget) {
-                        updateTextCampaign += `\nBudget: $${activityDetails.daily_budget}`;
+                        updateTextCampaign += `\nBudget: $${activityDetails.daily_budget / 100}`;
                     }
                     return updateTextCampaign;
 
                 case "create_adset":
                     let updateTextAdset = `Create adset: ${activityDetails.name}`;
                     if (activityDetails.daily_budget) {
-                        updateTextAdset += `\nBudget: $${activityDetails.daily_budget}`;
+                        updateTextAdset += `\nBudget: $${activityDetails.daily_budget / 100}`;
                     }
                     return updateTextAdset;
 
@@ -1127,7 +1127,7 @@ export const ChartFilter = () => {
                         if (activityDetails.old_data.status && activityDetails.status) {
                             updateText += `\nUpdate status: ${activityDetails.old_data.status} → ${activityDetails.status}`;
                         } else if (activityDetails.old_data.daily_budget && activityDetails.daily_budget) {
-                            updateText += `\nUpdate budget: $${activityDetails.old_data.daily_budget} → $${activityDetails.daily_budget}`;
+                            updateText += `\nUpdate budget: $${activityDetails.old_data.daily_budget / 100} → $${activityDetails.daily_budget / 100}`;
                         }
                     } else if (activityDetails.status) {
                         updateText += `\nSet status: ${activityDetails.status}`;
@@ -1148,7 +1148,7 @@ export const ChartFilter = () => {
                         parts.push(`Status: ${activityDetails.status}`);
                     }
                     if (activityDetails.daily_budget) {
-                        parts.push(`Budget: $${activityDetails.daily_budget}`);
+                        parts.push(`Budget: $${activityDetails.daily_budget / 100}`);
                     }
 
                     return parts.length > 0 ? parts.join('\n') : JSON.stringify(activityDetails);
