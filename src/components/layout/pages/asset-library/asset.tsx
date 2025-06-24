@@ -136,7 +136,7 @@ export function AssetComponent({
           }}
         >
           {asset.assetType == "video" && (
-            <div className="absolute top-2 left-2 rounded-full border bg-white p-1 opacity-80">
+            <div className="absolute bottom-2 left-2 rounded-full border bg-white p-1 opacity-80">
               <VideoIcon />
             </div>
           )}
