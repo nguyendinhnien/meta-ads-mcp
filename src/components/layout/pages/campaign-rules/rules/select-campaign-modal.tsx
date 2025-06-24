@@ -26,7 +26,7 @@ import { Campaign, PaginatedResponse, RuleTarget } from "@/lib/types-rule";
 import { useKeys } from "@/providers/keys-provider";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { CountrySelector } from "../../campaigns/country-selector";
+import { CountrySelector } from "../../../../custom/country-selector";
 
 interface SelectCampaignModalProps {
   isOpen: boolean;

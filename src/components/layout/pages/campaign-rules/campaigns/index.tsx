@@ -36,7 +36,7 @@ import { CheckIcon, ChevronDownIcon, ChevronRightIcon, RefreshCwIcon, SlidersHor
 import { useSearchParams } from 'next/navigation';
 import React, { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { CountrySelector } from "../../campaigns/country-selector";
+import { CountrySelector } from "../../../../custom/country-selector";
 
 const ITEMS_PER_PAGE = 20;
 
