@@ -5,8 +5,7 @@ import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, X
 import { useState, useEffect, useCallback } from "react"
 import { AlertCircleIcon, InfoIcon, EyeIcon, EyeOffIcon } from "lucide-react";
 import React from "react";
-// Quang disabled vì chưa có file
-// import { useChartContext } from "./ChartContext";
+import { useChartContext } from "./ChartContext";
 import { toast } from "sonner";
 
 // Define a default date for fallback
@@ -54,8 +53,7 @@ export const ChartFilter = () => {
     const [selectedTooltipKey, setSelectedTooltipKey] = useState<string | null>(null);
     const [visibleCampaigns, setVisibleCampaigns] = useState<Record<string, boolean>>({});
 
-    // Quang disabled vì chưa có file
-    // const { setRefreshFunction } = useChartContext();
+    const { setRefreshFunction } = useChartContext();
 
     // Reset selected tooltip when toggling showAllDots or changing metrics/campaigns
     useEffect(() => {
@@ -509,8 +507,7 @@ export const ChartFilter = () => {
     }, [selectedMetric, selectedCampaigns, filters]);
 
     // Register the refresh function
-    // Quang disabled vì chưa có file
-    /* useEffect(() => {
+    useEffect(() => {
         console.log("Registering chart refresh function");
         setRefreshFunction(refreshFunction);
 
@@ -518,7 +515,7 @@ export const ChartFilter = () => {
         return () => {
             setRefreshFunction(async () => { });
         };
-    }, [refreshFunction, setRefreshFunction]); */
+    }, [refreshFunction, setRefreshFunction]);
 
     // Function to toggle tooltip visibility
     const toggleTooltip = (tooltipKey: string) => {
