@@ -10,14 +10,14 @@ import {
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { Separator } from "@/components/ui/separator";
 import { Input } from "@/components/ui/input";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 
 import { RefreshCcwIcon, Loader2Icon, FilterXIcon } from "lucide-react";
 import { useApiCampaign } from "@/lib/hooks/use-api-campaign";
 import { Button } from "@/components/ui/button";
 
 import { AccountSelector } from "./account-selector";
-import { CountrySelector } from "./country-selector";
+import { CountrySelector } from "@/components/custom/country-selector";
 import { GameSelector } from "@/components/custom/game-selector";
 
 import { DateRange } from "react-day-picker";
@@ -186,25 +186,33 @@ export const Header = () => {
 
   const userManageGames = userInfo?.permission.admin ? workspace?.manageGames : userInfo?.manageGames ?? [];
 
-  const filteredGames =
-    Array.isArray(games) &&
+  const filteredGames = useMemo(() => {
+    if (
+      Array.isArray(games) &&
       Array.isArray(workspace?.manageGames) &&
       Array.isArray(userManageGames)
-      ? games.filter(
+    ) {
+      return games.filter(
         (game: any) =>
           workspace.manageGames.includes(game.appNameID) &&
           userManageGames.includes(game.appNameID)
-      )
-      : [];
+      );
+    }
+    return [];
+  }, [games, workspace?.manageGames, userManageGames]);
 
-  const filteredCountries =
-    Array.isArray(countries) &&
+  const filteredCountries = useMemo(() => {
+    if (
+      Array.isArray(countries) &&
       Array.isArray(workspace?.manageCountries)
-      ? countries.filter(
+    ) {
+      return countries.filter(
         (country: any) =>
           workspace.manageCountries.includes(country.code)
-      )
-      : [];
+      );
+    }
+    return [];
+  }, [countries, workspace?.manageCountries]);
 
   if (!userInfo || !adAccounts || !adAccountId) {
     return null;

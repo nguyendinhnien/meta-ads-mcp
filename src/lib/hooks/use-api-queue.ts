@@ -77,6 +77,10 @@ export const useApiQueue = () => {
     from,
     to,
     status,
+    country,
+    gameId,
+    member,
+    action,
   }: {
     workspaceCode: string;
     adAccountId?: string;
@@ -85,6 +89,10 @@ export const useApiQueue = () => {
     from?: string;
     to?: string;
     status?: string;
+    country?: string;
+    gameId?: string;
+    member?: string;
+    action?: string;
   }) => {
     setIsLoading(true);
     try {
@@ -96,6 +104,10 @@ export const useApiQueue = () => {
         from,
         to,
         status,
+        country,
+        gameId,
+        member,
+        action,
       });
       if (response.result != "success") {
         toast.error(response.error.description);
@@ -105,6 +117,7 @@ export const useApiQueue = () => {
         currentPage: response.data.current_page,
         totalPages: response.data.total_pages,
         pageLimit: response.data.page_limit,
+        totalCount: response.data.total_count,
         queueGroup: response.data.records.map(formatQueueGroup),
       };
     } catch (error) {

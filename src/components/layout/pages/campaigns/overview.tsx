@@ -1,5 +1,5 @@
 "use client";
-import { collectLog, formatNumberWithThousandSeparator, formatCurrency } from "@/lib/utils";
+import { collectLog, formatNumberWithThousandSeparator, formatCurrency, formatPercent } from "@/lib/utils";
 import { useKeys } from "@/providers/keys-provider";
 import { useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -123,6 +123,7 @@ export const OverviewCampaigns = ({ handleChangeView }: { handleChangeView: (val
                     <div>Campaigns</div>
                     <div>Spend</div>
                     <div>Installs</div>
+                    <div>CPI</div>
                     <div>Reach</div>
                     <div>Impressions</div>
                   </div>
@@ -139,6 +140,7 @@ export const OverviewCampaigns = ({ handleChangeView }: { handleChangeView: (val
                         <div className="font-medium"><Button onClick={() => handleViewGame(appGroup.appNameID, appGroup.country_code)} variant="ghost" className="text-primary">{it.total_active} / {it.total}</Button></div>
                         <div>{formatCurrency(it.total_spend)}</div>
                         <div>{formatNumberWithThousandSeparator(it.total_installs)}</div>
+                        <div>{it.total_installs > 0 && formatCurrency(it.total_spend / it.total_installs)}</div>
                         <div>{formatNumberWithThousandSeparator(it.total_reach)}</div>
                         <div>{formatNumberWithThousandSeparator(it.total_impressions)}</div>
                       </div>

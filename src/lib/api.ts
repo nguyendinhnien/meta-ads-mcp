@@ -391,6 +391,8 @@ export async function getListQueueByIdApi({
     to,
     status,
     group,
+    order_by: "created_time",
+    order_type: "desc",
   };
   const query = qs.stringify(fields);
 
@@ -417,6 +419,10 @@ export async function getListQueueGroupApi({
   from,
   to,
   status,
+  country,
+  gameId,
+  member,
+  action,
 }: {
   workspaceCode: string;
   adAccountId?: string;
@@ -425,6 +431,10 @@ export async function getListQueueGroupApi({
   from?: string;
   to?: string;
   status?: string;
+  country?: string;
+  gameId?: string;
+  member?: string;
+  action?: string;
 }) {
   const url = generateBaseApiUrl() + `/v1/queue/facebook/group/`;
 
@@ -436,6 +446,10 @@ export async function getListQueueGroupApi({
     from,
     to,
     status_approval_workflow: status,
+    country,
+    game_id: gameId,
+    member,
+    action,
   };
   const query = qs.stringify(fields);
 

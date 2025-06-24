@@ -108,9 +108,9 @@ export const Header = ({ tags, isBrowser, selectAdset, handleClose }: {
   if (!userInfo || !adAccounts || !adAccountId) {
     return null;
   }
-
+  const access_token_name = "the_creator_access_token_" + process.env.NEXT_PUBLIC_ENVIRONMENT;
   const accessToken = document.cookie.replace(
-    /(?:(?:^|.*;\s*)the_creator_access_token\s*\=\s*([^;]*).*$)|^.*$/,
+    new RegExp(`(?:^|.*;\\s*)${access_token_name}\\s*=\\s*([^;]*).*$|^.*$`),
     "$1",
   );
   const urlCreativeTool = process.env.NEXT_PUBLIC_URL_CREATIVE + "/?access_token=" + accessToken + "&workspaceCode=" + workspaceCode + "&adAccountId=" + adAccountId;
