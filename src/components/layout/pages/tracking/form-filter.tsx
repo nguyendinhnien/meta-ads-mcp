@@ -37,15 +37,13 @@ import { Label } from "@/components/ui/label";
 import { getDetailCampaign, getTrackingCampaignsApi, getTrackingSummaryApi } from "@/lib/api";
 import { useFilterTrackingContext } from "./FilterContextTracking";
 
-// Quang disabled vì chưa có file
-// import { useChartContext } from "./ChartContext";
+import { useChartContext } from "./ChartContext";
 
 import { toast } from "sonner";
 import { CampaignDetailModal } from "./CampaignDetailModal";
 import { MultiSelect, MultiSelectOption } from "@/components/ui/multi-select";
 
-// Quang disabled vì chưa có file
-// import { TagInput } from "@/components/ui/tag-input"
+import { TagInput } from "@/components/ui/tag-input"
 
 interface MetricValue {
     value: number;
@@ -384,8 +382,7 @@ export const FormFilter = () => {
         setCountry(country)
     };
 
-    // Quang disabled vì chưa có file
-    // const { refreshChartData } = useChartContext();
+    const { refreshChartData } = useChartContext();
 
     const handleFilter = async () => {
         try {
@@ -408,8 +405,7 @@ export const FormFilter = () => {
 
             // Explicitly await chart refresh
             console.log("Triggering chart refresh");
-            // Quang disabled vì chưa có file
-            // await refreshChartData();
+            await refreshChartData();
 
             // Show success message
             toast.dismiss(loadingToast);
@@ -641,13 +637,12 @@ export const FormFilter = () => {
                             <label className="text-sm font-medium text-gray-700 dark:text-gray-200">
                                 Search Campaigns
                             </label>
-                            {/* Quang disabled vì chưa có file */}
-                            {/* <TagInput
+                            <TagInput
                                 value={campaignNamesContains}
                                 onChange={setcampaignNamesContains}
                                 placeholder="Campaign name contains..."
                                 className="w-full"
-                            /> */}
+                            />
                         </div>
                         <div className="flex flex-col min-w-[180px] md:max-w-[320px]">
                             <label className="text-sm font-medium text-gray-700 dark:text-gray-200">
