@@ -119,7 +119,7 @@ export const CreateRuleConst = {
             label: "General",
             options: [
                 { value: "pause", label: "Pause" },
-                { value: "start", label: "Start" },
+                { value: "start", label: "Start", disabled: true },
                 { value: "delete", label: "Delete", disabled: true },
                 { value: "duplicate", label: "Duplicate", disabled: true },
             ]

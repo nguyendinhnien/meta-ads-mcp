@@ -312,8 +312,29 @@ export default function RuleActionsSection({
                           id={`dst-split-max-campaigns-${index}`}
                           type="number"
                           min="1"
-                          value={getParamValue(action, 'dst_split_sort', 'cpi').limit || ''}
-                          onChange={(e) => updateAction(index, 'param', e.target.value ? parseInt(e.target.value) : null, 'dst_split_sort.limit')}
+                          value={getParamValue(action, 'dst_split_sort', {}).limit || ''}
+                          onChange={(e) => {
+                            const newLimit = e.target.value ? parseInt(e.target.value) : null;
+                            updateAction(index, 'param', newLimit, 'dst_split_sort.limit');
+                            // Remove extra rows in weight map if new limit is less than current row count
+                            if (getParamValue(action, 'dst_split_mode') === 'weight') {
+                              const currentWeightMap = getParamValue(action, 'dst_split_weight_map', {});
+                              const numericKeys = Object.keys(currentWeightMap)
+                                .map(Number)
+                                .filter(key => !isNaN(key) && key > 0)
+                                .sort((a, b) => a - b);
+
+                              if (newLimit !== null && numericKeys.length > newLimit) {
+                                // Keep only the first newLimit keys
+                                const trimmedKeys = numericKeys.slice(0, newLimit);
+                                const trimmedMap: Record<string, any> = { "-1": currentWeightMap["-1"] || 0 };
+                                trimmedKeys.forEach((key, idx) => {
+                                  trimmedMap[(idx + 1).toString()] = currentWeightMap[key];
+                                });
+                                updateAction(index, 'param', trimmedMap, 'dst_split_weight_map');
+                              }
+                            }
+                          }}
                           placeholder="e.g., 5"
                           className="mt-1"
                         />
@@ -326,7 +347,7 @@ export default function RuleActionsSection({
                       <div>
                         <Label className="block text-sm font-medium text-gray-700 mb-1">Sort Metrics</Label>
                         <Select
-                          value={getParamValue(action, 'dst_split_sort', 'cpi').metric}
+                          value={getParamValue(action, 'dst_split_sort', {}).metric}
                           onValueChange={value => updateAction(index, 'param', value, 'dst_split_sort.metric')}
                         >
                           <SelectTrigger>
@@ -353,7 +374,7 @@ export default function RuleActionsSection({
                       <div>
                         <Label>Window Days</Label>
                         <Select
-                          value={getParamValue(action, 'dst_split_sort', 'cpi').window_days?.toString() || "7"}
+                          value={getParamValue(action, 'dst_split_sort', {}).window_days?.toString() || "7"}
                           onValueChange={value => updateAction(index, 'param', Number(value), 'dst_split_sort.window_days')}
                         >
                           <SelectTrigger>
@@ -373,7 +394,7 @@ export default function RuleActionsSection({
                       <div>
                         <Label>Aggregation</Label>
                         <Select
-                          value={getParamValue(action, 'dst_split_sort', 'cpi').aggregation || "avg"}
+                          value={getParamValue(action, 'dst_split_sort', {}).aggregation || "avg"}
                           onValueChange={value => updateAction(index, 'param', value, 'dst_split_sort.aggregation')}
                         >
                           <SelectTrigger>
@@ -384,7 +405,7 @@ export default function RuleActionsSection({
                               <SelectItem
                                 key={option.value}
                                 value={option.value}
-                                disabled={isProductMetric(getParamValue(action, 'dst_split_sort', 'cpi').metric) && option.value !== "avg"}
+                                disabled={isProductMetric(getParamValue(action, 'dst_split_sort', {}).metric) && option.value !== "avg"}
                               >
                                 {option.label}
                               </SelectItem>
@@ -397,7 +418,7 @@ export default function RuleActionsSection({
                       <div>
                         <Label htmlFor={`dst-split-sort-order-${index}`} className="block text-sm font-medium text-gray-700 mb-1">Sort Order</Label>
                         <Select
-                          value={getParamValue(action, 'dst_split_sort', 'cpi').order || "desc"}
+                          value={getParamValue(action, 'dst_split_sort', {}).order || "desc"}
                           onValueChange={value => updateAction(index, 'param', value, 'dst_split_sort.order')}
                         >
                           <SelectTrigger id={`dst-split-sort-order-${index}`}>
@@ -412,7 +433,7 @@ export default function RuleActionsSection({
                     </div>
 
                     {/* Third row: Game ID, Platform, and Country (only shown for product metrics) */}
-                    {isProductMetric(getParamValue(action, 'dst_split_sort', 'cpi').metric) && (
+                    {isProductMetric(getParamValue(action, 'dst_split_sort', {}).metric) && (
                       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                         <div>
                           <Label>Game ID</Label>
@@ -522,6 +543,15 @@ export default function RuleActionsSection({
                               );
                             }}
                             className="flex items-center gap-1"
+                            disabled={
+                              (() => {
+                                const currentWeightMap = getParamValue(action, 'dst_split_weight_map', {});
+                                const max = Number(getParamValue(action, 'dst_split_sort', {}).limit);
+                                // Only count positive numeric keys (user-defined rows)
+                                const rowCount = Object.keys(currentWeightMap).filter(k => !isNaN(Number(k)) && Number(k) > 0).length;
+                                return !!max && rowCount >= max;
+                              })()
+                            }
                           >
                             <PlusIcon className="h-4 w-4" /> Add Row
                           </Button>
@@ -568,7 +598,7 @@ export default function RuleActionsSection({
                                 const totalWeight = sortedEntries.reduce((sum, [_, weight]) => sum + Number(weight || 0), 0);
                                 const remainingWeight = Math.max(0, 100 - totalWeight);
 
-                                // Update "The Rest" row in the map
+                                // Update "Equal Remainder Split" row in the map
                                 const updatedMap = { ...currentWeightMap, "-1": remainingWeight };
                                 if (JSON.stringify(updatedMap) !== JSON.stringify(currentWeightMap)) {
                                   setTimeout(() => {
@@ -643,10 +673,9 @@ export default function RuleActionsSection({
                                       </tr>
                                     ))}
 
-                                    {/* Auto-generated "The rest" row */}
                                     <tr className="border-t bg-gray-50">
                                       <td className="px-4 py-2 align-middle">
-                                        <span className="text-gray-600 italic">The rest</span>
+                                        <span className="text-gray-600 italic">Equal Remainder Split</span>
                                       </td>
                                       <td className="px-4 py-2">
                                         <span className="text-gray-600 font-medium">{remainingWeight}</span>
