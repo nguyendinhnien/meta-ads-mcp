@@ -438,7 +438,7 @@ export function formatCurrency(
 ): string {
   if (isNaN(amount)) return "";
 
-  amount = amount;
+  amount = amount / 100; // Convert cents to dollars if amount is in cents
 
   // If amount is an integer or has only .00, show no decimals
   const isWhole = Number.isInteger(amount) || (amount * 100) % 100 === 0;

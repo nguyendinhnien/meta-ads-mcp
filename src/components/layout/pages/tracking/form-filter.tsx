@@ -676,7 +676,7 @@ export const FormFilter = () => {
                             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                                 <MetricCard
                                     title="Total Spend"
-                                    value={metricsData.metrics.spend.value}
+                                    value={metricsData.metrics.spend.value / 100} // Assuming value is in cents
                                     change={metricsData.metrics.spend.change_ratio}
                                     format="currency"
                                 />
@@ -706,25 +706,25 @@ export const FormFilter = () => {
                                 />
                                 <MetricCard
                                     title="CPM"
-                                    value={metricsData.metrics.cpm.value}
+                                    value={metricsData.metrics.cpm.value / 100}
                                     change={metricsData.metrics.cpm.change_ratio}
                                     format="currency"
                                 />
                                 <MetricCard
                                     title="CPC"
-                                    value={metricsData.metrics.cpc.value}
+                                    value={metricsData.metrics.cpc.value / 100}
                                     change={metricsData.metrics.cpc.change_ratio}
                                     format="currency"
                                 />
                                 <MetricCard
                                     title="CPI"
-                                    value={metricsData.metrics.cpi.value}
+                                    value={metricsData.metrics.cpi.value / 100}
                                     change={metricsData.metrics.cpi.change_ratio}
                                     format="currency"
                                 />
                                 <MetricCard
                                     title="CTI"
-                                    value={metricsData.metrics.cti.value}
+                                    value={metricsData.metrics.cti.value / 100}
                                     change={metricsData.metrics.cti.change_ratio}
                                     format="currency"
                                 />
