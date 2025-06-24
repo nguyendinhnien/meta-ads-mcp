@@ -21,11 +21,7 @@ interface ManageMembersProps {
 }
 
 export const ManageMembers = ({ role, workspace, users, handleAssignUser }: ManageMembersProps) => {
-
-  const totalMembers = workspace.members.filter((m) => m.role === role).length;
-
-  // Utility function to get display name for a role
-
+  const totalMembers = workspace.members.filter((m) => m.role === role && m.userCode).length;
 
   const nameRole = getRoleDisplayName(role);
 

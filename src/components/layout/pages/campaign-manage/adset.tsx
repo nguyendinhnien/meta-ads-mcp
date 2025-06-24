@@ -92,6 +92,7 @@ export const Adset = ({
       const newAdset = {
         ...adsetSelect,
         targeting: savedAudience.targeting,
+        saved_audience: savedAudience,
       };
 
       handleUpdateAdset(indx, indx2, newAdset);
@@ -315,7 +316,7 @@ export const Adset = ({
                 .join(", ") || "All"}
             </small>
           </div>
-          <div className="dark:bg-white/10 bg-white/70 absolute top-0 right-0 z-90 rounded-full">
+          <div className="dark:bg-white/10 bg-white/70 absolute top-0 right-0 z-10 rounded-full">
             <ButtonTargetingAdset adset={adset} />
           </div>
         </div>

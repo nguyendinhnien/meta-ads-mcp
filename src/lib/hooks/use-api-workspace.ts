@@ -229,9 +229,10 @@ export const useApiWorkspace = () => {
         workspaces: response.data.records.map(formatWorkspace),
       };
     } catch (error) {
+
       setIsError(true);
       console.error("Error fetch:", error);
-      return {};
+      return { result: "error", message: error };
       // toast.error("Failed to fetch");
     } finally {
       setIsLoading(false);
