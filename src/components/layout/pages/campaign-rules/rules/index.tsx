@@ -249,16 +249,16 @@ export default function ManageRules() {
 
   const handleRun = async (rule: Rule) => {
     try {
+      if (rule.enabled) {
       const triggerData = await triggerRule(rule.id);
-      toast.success(`Trigger rule ${rule.name} success`);
+        toast.success(`Trigger rule ${rule.name} success ${triggerData.message}`);
+      } else {
+        toast.error(`Rule ${rule.name} is disabled. Please enable it before triggering.`);
+      }
     } catch (error) {
       console.error('Failed to trigger rule:', error);
       toast.error('Failed to trigger rule. Please try again.');
     }
-    // Placeholder for your API call implementation
-    console.log('Run button clicked for rule:', rule);
-    // You can implement your API call here later
-    toast.info(`Run action triggered for rule: ${rule.name}`);
   };
 
   const formatCondition = (rule: Rule): string => {

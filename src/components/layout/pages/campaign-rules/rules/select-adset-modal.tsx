@@ -367,7 +367,7 @@ export default function SelectAdsetModal({
                                                         <div className="font-medium">{adSet.name}</div>
                                                         <div className="text-xs text-muted-foreground">ID: {adSet.id}</div>
                                                     </TableCell>
-                                                    <TableCell>{adSet.effective_status}</TableCell>
+                                                    <TableCell>{adSet.status}</TableCell>
                                                     <TableCell>
                                                         <div className="text-xs text-muted-foreground">ID: {adSet.campaign_id}</div>
                                                     </TableCell>

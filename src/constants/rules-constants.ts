@@ -4,9 +4,9 @@ export const SelectCampaignConst = {
     countries: ["us", "vn", "mm", "th", "ph", "id"],
     statusAds: [
         {value: "*", label: "All"},
-        {value: "PAUSE", label: "PAUSE"},
+        {value: "PAUSED", label: "PAUSED"},
         {value: "ACTIVE", label: "ACTIVE"},
-        {value: "CAMPAIGN_ACTIVE", label: "CAMPAIGN ACTIVE"}
+        // {value: "CAMPAIGN_ACTIVE", label: "CAMPAIGN ACTIVE"}
     ]
 }
 

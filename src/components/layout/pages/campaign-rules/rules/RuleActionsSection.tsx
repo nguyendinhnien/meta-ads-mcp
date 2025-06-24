@@ -52,7 +52,7 @@ export default function RuleActionsSection({
   const isSwitchBudgetFormat = formData.format === "switch_budget";
   const budgetActionTypes = ["increase_budget", "decrease_budget", "set_budget", "rebalance_budget"];
   const showValueInput = (type: string) => budgetActionTypes.includes(type);
-  const showFrequency = (type: string) => budgetActionTypes.includes(type);
+  const showFrequency = (type: string) => false;
   const showUnitSelector = (type: string) => ["increase_budget", "decrease_budget", "rebalance_budget"].includes(type);
   const showAdvancedParams = (type: string) => ["increase_budget", "decrease_budget", "rebalance_budget"].includes(type);
 
@@ -117,6 +117,7 @@ export default function RuleActionsSection({
             className="flex items-center gap-1"
             aria-label="Add new action"
             disabled={isSwitchBudgetFormat || mode === 'edit'}
+            hidden={true}
           >
             <PlusIcon className="h-4 w-4" />
             Add Action
@@ -493,9 +494,9 @@ export default function RuleActionsSection({
                             size="sm"
                             onClick={() => {
                               const currentWeightMap = getParamValue(action, 'dst_split_weight_map', {});
-                              const nextKey = Object.keys(currentWeightMap).length > 0
-                                ? Math.max(...Object.keys(currentWeightMap).map(Number)) + 1
-                                : 1;
+                              const existingKeys = Object.keys(currentWeightMap).map(Number).filter(key => !isNaN(key));
+                              const nextKey = existingKeys.length > 0 ? Math.max(...existingKeys) + 1 : 1;
+
                               // Add a new entry to the weight map
                               updateAction(
                                 index,
@@ -524,82 +525,123 @@ export default function RuleActionsSection({
                               </tr>
                             </thead>
                             <tbody>
-                              {Object.entries(getParamValue(action, 'dst_split_weight_map', {})).length > 0 ? (
-                                Object.entries(getParamValue(action, 'dst_split_weight_map', {})).map(([weight_rank, weight_value]) => (
-                                  <tr key={weight_rank} className="border-t">
-                                    {/* Editable Rank */}
-                                    <td className="px-4 py-2 align-middle">
-                                      <Input
-                                        type="number"
-                                        min="0"
-                                        step="1"
-                                        value={weight_rank}
-                                        onChange={(e) => {
-                                          const newRank = e.target.value;
-                                          const currentMap = { ...getParamValue(action, 'dst_split_weight_map', {}) };
+                              {(() => {
+                                const currentWeightMap = getParamValue(action, 'dst_split_weight_map', {});
 
-                                          if (newRank === weight_rank || newRank in currentMap) return; // Prevent duplicate or no change
+                                // Initialize with first row if empty
+                                if (Object.keys(currentWeightMap).length === 0) {
+                                  const initialMap = { 1: 100, "-1": 0 };
+                                  // Update the map asynchronously to avoid state mutation during render
+                                  setTimeout(() => {
+                                    updateAction(index, 'param', initialMap, 'dst_split_weight_map');
+                                  }, 0);
+                                  return (
+                                    <tr>
+                                      <td colSpan={3} className="px-4 py-3 text-center text-muted-foreground">
+                                        Initializing...
+                                      </td>
+                                    </tr>
+                                  );
+                                }
 
-                                          currentMap[newRank] = currentMap[weight_rank];
-                                          delete currentMap[weight_rank];
-                                          updateAction(index, 'param', currentMap, 'dst_split_weight_map');
-                                        }}
-                                        className="w-full"
-                                      />
-                                    </td>
+                                const entries = Object.entries(currentWeightMap);
+                                const numericEntries = entries.filter(([key]) => !isNaN(Number(key)) && Number(key) > 0);
+                                const sortedEntries = numericEntries.sort(([a], [b]) => Number(a) - Number(b));
 
-                                    {/* Editable Weight */}
-                                    <td className="px-4 py-2">
-                                      <Input
-                                        type="number"
-                                        min="0"
-                                        max="100"
-                                        step="1"
-                                        placeholder="Weight (e.g., 60)"
-                                        value={weight_value as string}
-                                        onChange={(e) => {
-                                          const updatedMap = {
-                                            ...getParamValue(action, 'dst_split_weight_map', {})
-                                          };
-                                          updatedMap[weight_rank] = e.target.value;
-                                          updateAction(index, 'param', updatedMap, 'dst_split_weight_map');
-                                        }}
-                                        className="w-full"
-                                      />
-                                    </td>
+                                // Calculate total weight from user-defined entries
+                                const totalWeight = sortedEntries.reduce((sum, [_, weight]) => sum + Number(weight || 0), 0);
+                                const remainingWeight = Math.max(0, 100 - totalWeight);
 
-                                    {/* Delete Row */}
-                                    <td className="px-4 py-2">
-                                      <Button
-                                        type="button"
-                                        variant="ghost"
-                                        size="icon"
-                                        onClick={() => {
-                                          const currentMap = getParamValue(action, 'dst_split_weight_map', {});
-                                          const entriesCount = Object.keys(currentMap).length;
+                                // Update "The Rest" row in the map
+                                const updatedMap = { ...currentWeightMap, "-1": remainingWeight };
+                                if (JSON.stringify(updatedMap) !== JSON.stringify(currentWeightMap)) {
+                                  setTimeout(() => {
+                                    updateAction(index, 'param', updatedMap, 'dst_split_weight_map');
+                                  }, 0);
+                                }
 
-                                          if (entriesCount > 1) {
-                                            const updatedMap = { ...currentMap };
-                                            delete updatedMap[weight_rank];
-                                            updateAction(index, 'param', updatedMap, 'dst_split_weight_map');
-                                          }
-                                        }}
-                                        disabled={Object.keys(getParamValue(action, 'dst_split_weight_map', {})).length <= 1}
-                                        className="text-muted-foreground hover:text-destructive"
-                                        aria-label="Remove weight map row"
-                                      >
-                                        <Trash2Icon className="h-4 w-4" />
-                                      </Button>
-                                    </td>
-                                  </tr>
-                                ))
-                              ) : (
-                                <tr>
-                                  <td colSpan={3} className="px-4 py-3 text-center text-muted-foreground">
-                                    Click Add Row to define weights.
-                                  </td>
-                                </tr>
-                              )}
+                                return (
+                                  <>
+                                    {/* User-defined rows */}
+                                    {sortedEntries.map(([weight_rank, weight_value], rowIndex) => (
+                                      <tr key={weight_rank} className="border-t">
+                                        {/* Non-editable Order */}
+                                        <td className="px-4 py-2 align-middle">
+                                          <span className="text-gray-700 font-medium">{weight_rank}</span>
+                                        </td>
+
+                                        {/* Editable Weight */}
+                                        <td className="px-4 py-2">
+                                          <Input
+                                            type="number"
+                                            min="0"
+                                            max="100"
+                                            step="1"
+                                            placeholder="Weight (e.g., 60)"
+                                            value={weight_value as string}
+                                            onChange={(e) => {
+                                              const updatedMap = {
+                                                ...getParamValue(action, 'dst_split_weight_map', {})
+                                              };
+                                              updatedMap[weight_rank] = e.target.value;
+                                              updateAction(index, 'param', updatedMap, 'dst_split_weight_map');
+                                            }}
+                                            className="w-full"
+                                          />
+                                        </td>
+
+                                        {/* Delete Row */}
+                                        <td className="px-4 py-2">
+                                          <Button
+                                            type="button"
+                                            variant="ghost"
+                                            size="icon"
+                                            onClick={() => {
+                                              const currentMap = getParamValue(action, 'dst_split_weight_map', {});
+                                              const entries = Object.entries(currentMap);
+                                              const numericEntries = entries.filter(([key]) => !isNaN(Number(key)) && Number(key) > 0);
+                                              const sortedEntries = numericEntries.sort(([a], [b]) => Number(a) - Number(b));
+
+                                              // Find the index of the row to delete
+                                              const deleteIndex = sortedEntries.findIndex(([key]) => key === weight_rank);
+
+                                              // Create new map with sequential ordering
+                                              const updatedMap: { [key: string]: any } = { "-1": currentMap["-1"] || 0 };
+                                              sortedEntries.forEach(([_, weight], idx) => {
+                                                if (idx !== deleteIndex) {
+                                                  // Reorder: if index is after deleted item, shift down by 1
+                                                  const newOrder = idx > deleteIndex ? idx : idx + 1;
+                                                  updatedMap[newOrder.toString()] = weight;
+                                                }
+                                              });
+
+                                              updateAction(index, 'param', updatedMap, 'dst_split_weight_map');
+                                            }}
+                                            disabled={sortedEntries.length <= 1}
+                                            className="text-muted-foreground hover:text-destructive"
+                                            aria-label="Remove weight map row"
+                                          >
+                                            <Trash2Icon className="h-4 w-4" />
+                                          </Button>
+                                        </td>
+                                      </tr>
+                                    ))}
+
+                                    {/* Auto-generated "The rest" row */}
+                                    <tr className="border-t bg-gray-50">
+                                      <td className="px-4 py-2 align-middle">
+                                        <span className="text-gray-600 italic">The rest</span>
+                                      </td>
+                                      <td className="px-4 py-2">
+                                        <span className="text-gray-600 font-medium">{remainingWeight}</span>
+                                      </td>
+                                      <td className="px-4 py-2">
+                                        {/* Empty cell for alignment */}
+                                      </td>
+                                    </tr>
+                                  </>
+                                );
+                              })()}
                             </tbody>
                           </table>
                         </div>

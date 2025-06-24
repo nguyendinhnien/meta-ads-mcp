@@ -10,7 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Badge } from "@/components/ui/badge"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
-import { cn, formatCurrency, formatNameCampaign, joinNameCampaign, randomString } from "@/lib/utils"
+import { cn, formatCurrency, formatNameCampaign, getCurrentDomain, joinNameCampaign, randomString } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { ButtonUpdateCampaignModal, ButtonUpdateCampaignModalRef } from "./update-campaign";
 import { ButtonUpdateAdsetModal, ButtonUpdateAdsetModalRef } from "./update-adset";
@@ -771,6 +771,7 @@ function MainComponent() {
             ...(adset.daily_budget && { daily_budget: adset.daily_budget }),
             ...(adset.bid_strategy && { bid_strategy: "LOWEST_COST_WITHOUT_CAP" }),
             ...(adset.targeting && { targeting: adset.targeting }),
+            ...(adset.saved_audience && { saved_audience: adset.saved_audience }),
 
             ads: adset.adGroups.filter((adGroup: any) => adGroup.status == "ACTIVE").flatMap((adGroup: any) =>
               adGroup.assets.map((assetCode: string) => {
@@ -911,6 +912,7 @@ function MainComponent() {
           ...(savedAudience && { targeting: savedAudience.targeting }),
           status: "ACTIVE",
           adGroups: [],
+          saved_audience: savedAudience,
         };
 
         if (data?.adsetConfig?.budgets?.length > 0) {
@@ -1025,6 +1027,7 @@ function MainComponent() {
           ...(savedAudience && { targeting: savedAudience.targeting }),
           status: "ACTIVE",
           adGroups: [],
+          saved_audience: savedAudience,
         };
 
         if (data?.adsetConfig?.budgets?.length > 0) {
@@ -1143,6 +1146,7 @@ function MainComponent() {
           ...(savedAudience && { targeting: savedAudience.targeting }),
           status: "ACTIVE",
           adGroups: [],
+          saved_audience: savedAudience,
         };
 
         if (data?.adsetConfig?.budgets?.length > 0) {
@@ -1230,6 +1234,7 @@ function MainComponent() {
             ...(savedAudience && { targeting: savedAudience.targeting }),
             status: "ACTIVE",
             adGroups: [],
+            saved_audience: savedAudience,
             // ads: [],
           };
 
@@ -1292,7 +1297,6 @@ function MainComponent() {
 
     return newNameCampaigns;
   }
-
 
   return (
     <>
@@ -1902,17 +1906,8 @@ function MainComponent() {
                 </Breadcrumb>
 
               </div>
-              {validDataConfig() && <div className="flex items-end flex-col gap-2">
-                {/* <Button
-                  variant="default"
-                  onClick={handlePublish}
-                  disabled={!isValidPublish}
-                >
-                  {isLoadingCampaign ? <Loader2Icon className="h-4 w-4 animate-spin" /> : <><FlagTriangleRight className="w-4 h-4" /> Publish</>}
-                </Button>
-                {errorMessage && <div className="text-red-500 text-sm">{errorMessage}</div>} */}
 
-
+                {validDataConfig() && <div className="flex items-end flex-col gap-2">
                 <CreateQueue
                   openCopyDialog={openCopyDialog}
                   setOpenCopyDialog={setOpenCopyDialog}
@@ -1927,6 +1922,7 @@ function MainComponent() {
                 />
 
               </div>}
+
             </div>
           </div>
         </>

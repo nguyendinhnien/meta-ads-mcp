@@ -175,21 +175,12 @@ export const Header = ({ tags, isBrowser, selectAdset, handleClose }: {
   if (!userInfo || !adAccounts || !adAccountId) {
     return null;
   }
-
-  const accessToken = typeof document !== "undefined"
-    ? document.cookie.replace(
-      /(?:(?:^|.*;\s*)the_creator_access_token\s*\=\s*([^;]*).*$)|^.*$/,
-      "$1"
-    )
-    : "";
-  const urlCreativeTool =
-    process.env.NEXT_PUBLIC_URL_CREATIVE +
-    "/?access_token=" +
-    accessToken +
-    "&workspaceCode=" +
-    workspaceCode +
-    "&adAccountId=" +
-    adAccountId;
+  const access_token_name = "the_creator_access_token_" + process.env.NEXT_PUBLIC_ENVIRONMENT;
+  const accessToken = document.cookie.replace(
+    new RegExp(`(?:^|.*;\\s*)${access_token_name}\\s*=\\s*([^;]*).*$|^.*$`),
+    "$1",
+  );
+  const urlCreativeTool = process.env.NEXT_PUBLIC_URL_CREATIVE + "/?access_token=" + accessToken + "&workspaceCode=" + workspaceCode + "&adAccountId=" + adAccountId;
 
   return (
     <header className="items-centerX mt-2 flex shrink-0 flex-col items-start gap-2">

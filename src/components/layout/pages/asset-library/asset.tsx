@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { useState } from "react";
 
-import { CheckIcon, MoreHorizontalIcon, TagsIcon, EditIcon, TrashIcon, CircleCheckBigIcon } from "lucide-react";
+import { CheckIcon, MoreHorizontalIcon, TagsIcon, EditIcon, TrashIcon, CircleCheckBigIcon, ImageIcon, VideoIcon } from "lucide-react";
 
 import {
   DropdownMenu,
@@ -124,7 +124,7 @@ export function AssetComponent({
         <a
           className={cn(
             "grow",
-            asset.status != "done" && "blur-xs",
+            asset.status != "done" && "blur-xs pointer-events-none",
             selected && "border-5 border-blue-500",
           )}
           href="#"
@@ -135,6 +135,12 @@ export function AssetComponent({
             backgroundPosition: "center center",
           }}
         >
+          {asset.assetType == "video" && (
+            <div className="absolute top-2 left-2 rounded-full border bg-white p-1 opacity-80">
+              <VideoIcon />
+            </div>
+          )}
+
           {asset.assetType == "image" ? (
             <div className="h-full w-full bg-red-200">
               {/* <Image
