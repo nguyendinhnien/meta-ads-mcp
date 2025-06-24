@@ -6,15 +6,17 @@ import { useKeys } from "@/providers/keys-provider";
 import { FormFilter } from "./form-filter";
 import { ChartFilter } from "./chart-filter";
 import { FilterTrackingProvider } from "./FilterContextTracking";
-import { ChartProvider } from "./ChartContext";
+// Quang disabled vì chưa có file
+// import { ChartProvider } from "./ChartContext";
 
 export const TrackingSection = () => {
     return (
         <Suspense>
             <FilterTrackingProvider>
-                <ChartProvider>
+                <MainComponent />
+                {/* <ChartProvider>
                     <MainComponent />
-                </ChartProvider>
+                </ChartProvider> */}
             </FilterTrackingProvider>
         </Suspense>
     );

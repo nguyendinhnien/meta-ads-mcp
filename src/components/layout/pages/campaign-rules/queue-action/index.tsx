@@ -47,7 +47,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { DateRange } from "react-day-picker";
 import { toast } from "sonner";
 import { CannotApproveDialog } from "./dialog/cannot-approve-dialog";
-import { CountrySelector } from "../../../../custom/country-selector";
+import { CountrySelector } from "@/components/custom/country-selector";
 import { ConfirmationDialog } from './dialog/confirmation-dialog';
 import { ConflictDialog } from './dialog/conflict-dialog';
 

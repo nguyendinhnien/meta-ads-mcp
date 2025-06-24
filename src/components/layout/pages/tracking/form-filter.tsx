@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useState, useEffect } from "react";
 import { DateRange } from "react-day-picker";
 import { addDays, format } from "date-fns";
-import { GameSelector } from "../../../custom/game-selector";
+import { GameSelector } from "@/components/custom/game-selector";
 import { Button } from "@/components/ui/button";
 import { useKeys } from "@/providers/keys-provider";
 import {
@@ -15,7 +15,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from "@/components/ui/select";
-import { CountrySelector } from "../../../custom/country-selector";
+import { CountrySelector } from "@/components/custom/country-selector";
 import {
     Table,
     TableBody,
@@ -36,11 +36,16 @@ import { cn, formatNumberWithThousandSeparator, formatCurrency } from "@/lib/uti
 import { Label } from "@/components/ui/label";
 import { getDetailCampaign, getTrackingCampaignsApi, getTrackingSummaryApi } from "@/lib/api";
 import { useFilterTrackingContext } from "./FilterContextTracking";
-import { useChartContext } from "./ChartContext";
+
+// Quang disabled vì chưa có file
+// import { useChartContext } from "./ChartContext";
+
 import { toast } from "sonner";
 import { CampaignDetailModal } from "./CampaignDetailModal";
 import { MultiSelect, MultiSelectOption } from "@/components/ui/multi-select";
-import { TagInput } from "@/components/ui/tag-input"
+
+// Quang disabled vì chưa có file
+// import { TagInput } from "@/components/ui/tag-input"
 
 interface MetricValue {
     value: number;
@@ -379,7 +384,8 @@ export const FormFilter = () => {
         setCountry(country)
     };
 
-    const { refreshChartData } = useChartContext();
+    // Quang disabled vì chưa có file
+    // const { refreshChartData } = useChartContext();
 
     const handleFilter = async () => {
         try {
@@ -402,7 +408,8 @@ export const FormFilter = () => {
 
             // Explicitly await chart refresh
             console.log("Triggering chart refresh");
-            await refreshChartData();
+            // Quang disabled vì chưa có file
+            // await refreshChartData();
 
             // Show success message
             toast.dismiss(loadingToast);
@@ -634,12 +641,13 @@ export const FormFilter = () => {
                             <label className="text-sm font-medium text-gray-700 dark:text-gray-200">
                                 Search Campaigns
                             </label>
-                            <TagInput
+                            {/* Quang disabled vì chưa có file */}
+                            {/* <TagInput
                                 value={campaignNamesContains}
                                 onChange={setcampaignNamesContains}
                                 placeholder="Campaign name contains..."
                                 className="w-full"
-                            />
+                            /> */}
                         </div>
                         <div className="flex flex-col min-w-[180px] md:max-w-[320px]">
                             <label className="text-sm font-medium text-gray-700 dark:text-gray-200">
