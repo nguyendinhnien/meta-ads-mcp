@@ -89,8 +89,11 @@ export const Header = () => {
     } else {
       url.searchParams.delete("to");
     }
+
+    // setSearchVal(search);
+
     window.history.pushState({}, "", url.toString());
-  }, [date]);
+  }, [date, searchParams]);
 
   const handleDate = (date?: DateRange) => {
     setDate(date);
@@ -101,10 +104,10 @@ export const Header = () => {
       clearTimeout(searchTimeout);
     }
     console.log("handleSearch", e.target.value);
+    setSearchVal(e.target.value);
 
     // Set new timeout
     const timeout = setTimeout(() => {
-      setSearchVal(e.target.value);
       const url = new URL(window.location.href);
       url.searchParams.set("page", "1");
       url.searchParams.set("search", e.target.value);
@@ -146,9 +149,9 @@ export const Header = () => {
     url.searchParams.delete("member");
     url.searchParams.delete("action");
     url.searchParams.delete("status");
-    url.searchParams.delete("from");
-    url.searchParams.delete("to");
     window.history.pushState({}, "", url.toString());
+
+    setSearchVal("");
   };
 
   const haveFilters = () => {
@@ -262,7 +265,7 @@ export const Header = () => {
           </Select>
 
           <Input
-            className="w-[120px] md:w-[150px]"
+            className={cn(searchVal != '' && "bg-white dark:bg-slate-800", "w-[120px] md:w-[150px]")}
             onChange={handleSearch}
             type="text"
             value={searchVal}

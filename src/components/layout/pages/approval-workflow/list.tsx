@@ -32,7 +32,7 @@ import {
   PaginationPrevious,
 } from "@/components/ui/pagination";
 import { Separator } from "@/components/ui/separator";
-import { ThumbsDownIcon, ExternalLinkIcon } from "lucide-react";
+import { ThumbsDownIcon, ExternalLinkIcon, Loader2Icon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -46,6 +46,7 @@ import { toast } from "sonner";
 import { InfoGroup } from "./info-group";
 import { InfoModal } from "./info-modal";
 import { InfoList } from "./info-list";
+import { set } from "date-fns";
 
 function getMainAction(action: string) {
   // find label in MainQueueActionConst that contains action
@@ -125,6 +126,7 @@ export const ListQueue = () => {
     setListQueueGroup(listQueueGroup);
     setTotalPages(totalPages);
     setTotalCount(totalCount);
+
   }, [workspaceCode, page, search, from, to, status, country, gameId, member, actionParam]);
 
   useEffect(() => {
@@ -270,7 +272,7 @@ export const ListQueue = () => {
           Info
         </div> */}
         {/* <Separator orientation="vertical" /> */}
-        <div className="w-[110px]"></div>
+        <div>{isLoading && <Loader2Icon className="animate-spin" />}</div>
       </div>
       {!isLoading && listQueueGroup.length == 0 && <div className="p-10">No data found</div>}
       {isError && (
@@ -278,13 +280,13 @@ export const ListQueue = () => {
           Error fetching data
         </div>
       )}
-      {isLoading && (
+      {isLoading && listQueueGroup.length == 0 && (
         <div className="text-center">
           <SkeletonLoading />
         </div>
       )}
       {listQueueGroup.map((g,) => (
-        <div key={g.groupCode} className="bg-muted/50 flex flex-col gap-2 rounded-xl p-2 shadow-sm">
+        <div key={g.groupCode} className={cn("bg-muted/50 flex flex-col gap-2 rounded-xl p-2 shadow-sm")}>
 
           <InfoList countries={countries} group={g} games={games} handleShowInfo={handleShowInfo} />
 
