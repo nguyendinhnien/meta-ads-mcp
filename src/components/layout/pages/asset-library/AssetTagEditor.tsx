@@ -85,7 +85,7 @@ const AssetTagEditor: React.FC<AssetTagEditorProps> = ({
         <input
           type="text"
           className="flex-1 min-w-[100px] p-1 outline-none"
-          placeholder="Thêm tag mới..."
+          placeholder="Add new tag..."
           value={inputValue}
           onChange={(e) => setInputValue(e.target.value)}
           onKeyDown={handleKeyDown}
