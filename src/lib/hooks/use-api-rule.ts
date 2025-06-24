@@ -368,6 +368,16 @@ export const useApiRule = () => {
     return response.data;
   }, []);
 
+  const updateActionToExpired = useCallback(
+    async (id: string): Promise<string[]> => {
+      const response = await axiosInstance.put(
+        `${generateBaseOptimizerUrl()}/actions/${id}/expire`
+      );
+      return response.data;
+    },
+    [],
+  );
+
   const actionResponsePending = useCallback(
     async (
       id: string,
@@ -644,6 +654,7 @@ export const useApiRule = () => {
     getAllHistories,
     getActionPending,
     getActionPendingById,
+    updateActionToExpired,
     actionResponsePending,
     getFakeCampaigns,
     createFakeCampaigns,

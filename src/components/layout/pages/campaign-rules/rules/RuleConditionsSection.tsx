@@ -423,7 +423,29 @@ Các bước:
                         id={`value-${index}`}
                         type="number"
                         value={condition.value}
-                        onChange={e => updateCondition(index, "value", Number(e.target.value))}
+                        onChange={e => {
+                          const value = e.target.value;
+                          const regex = /^-?\d*\.?\d{0,2}$/;
+
+                          if (value === '' || regex.test(value)) {
+                            updateCondition(index, "value", value === '' ? '' : Number(value));
+                          }
+                        }}
+                        onBlur={e => {
+                          // Format to 2 decimal places on blur if there's a value
+                          const value = e.target.value;
+                          if (value && !isNaN(Number(value))) {
+                            const numValue = isGroupOperation(condition.operator)
+                              ? Math.abs(Number(value))
+                              : Number(value);
+                            const formattedValue = numValue.toFixed(2);
+                            updateCondition(index, "value", Number(formattedValue));
+                            // Force input to show formatted value
+                            e.target.value = formattedValue;
+                          } else {
+                            updateCondition(index, "value", 0);
+                          }
+                        }}
                         placeholder="Value"
                       />
                     </div>
@@ -930,7 +952,30 @@ Các bước:
                           <Input
                             type="number"
                             value={condition.value}
-                            onChange={e => updateCondition(originalIndex, "value", Number(e.target.value))}
+                            onChange={e => {
+                              const value = e.target.value;
+                              const regex = /^-?\d*\.?\d{0,2}$/;
+
+                              if (value === '' || regex.test(value)) {
+                                updateCondition(originalIndex, "value", value === '' ? '' : Number(value));
+                              }
+                            }}
+                            onBlur={e => {
+                              // Format to 2 decimal places on blur if there's a value
+                              const value = e.target.value;
+                              if (value && !isNaN(Number(value))) {
+                                const numValue = isGroupOperation(condition.operator)
+                                  ? Math.abs(Number(value))
+                                  : Number(value);
+
+                                const formattedValue = numValue.toFixed(2);
+                                updateCondition(originalIndex, "value", Number(formattedValue));
+                                // Force input to show formatted value
+                                e.target.value = formattedValue;
+                              } else {
+                                updateCondition(originalIndex, "value", 0);
+                              }
+                            }}
                             placeholder="Value"
                           />
                         </div>

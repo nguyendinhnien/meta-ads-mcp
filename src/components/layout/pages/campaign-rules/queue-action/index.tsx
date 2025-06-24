@@ -50,6 +50,7 @@ import { CountrySelector } from "../../campaigns/country-selector";
 import { CannotApproveDialog } from "./dialog/cannot-approve-dialog";
 import { ConfirmationDialog } from './dialog/confirmation-dialog';
 import { ConflictDialog } from './dialog/conflict-dialog';
+import { Trash2Icon } from "lucide-react";
 
 
 
@@ -67,7 +68,7 @@ export default function QueueActions() {
             ).sort((a: any, b: any) => a.code.localeCompare(b.code))
             : [];
 
-    const { getActionPending, getTargetHasActionPending, getRuleHasActionPending, postActionPending, getConflictActionPending } = useApiRule();
+    const { getActionPending, getTargetHasActionPending, getRuleHasActionPending, postActionPending, getConflictActionPending, updateActionToExpired } = useApiRule();
     const [selected, setSelected] = useState<TargetPending | null>(null);
     const [rulesOfTarget, setRulesOfTarget] = useState<RuleHasActionPendingData[]>([]);
     const [open, setOpen] = useState(false);
@@ -549,8 +550,8 @@ export default function QueueActions() {
                         </TableRow>
                     </TableHeader>
                     <TableBody>
-                        {dataConvert.items.map((row) => (
-                            <TableRow key={row.target_id}>
+                        {dataConvert.items.map((row, index) => (
+                            <TableRow key={`${row.target_id}-${index}`}>
                                 <TableCell>
                                     <div className="font-medium">{row.target_name}</div>
                                     <div className="text-xs text-muted-foreground">ID: {row.target_id}</div>
@@ -630,12 +631,14 @@ export default function QueueActions() {
                                                         {rule.actions.map((action, actionIndex) => (
                                                             <div key={actionIndex} className="mb-1">
                                                                 <span className="capitalize font-medium">
-                                                                    {action.type.replace(/_/g, ' ')}
+                                                                    {action.type.replace(/_/g, ' ')}{' '}
                                                                 </span>
-                                                                <span className="capitalize font-medium"> {action.params?.value}</span>
-                                                                {action.params?.method && (
-                                                                    <span className="font-medium">
-                                                                        {''}{action.params.method === "percentage" ? `%` : ``}
+                                                                {action.params?.method && action.params?.method == "shift" && (
+                                                                    <span className="capitalize font-medium">Shift</span>
+                                                                )}
+                                                                {action.params?.method && action.params?.method !== "shift" && (
+                                                                    <span className="capitalize font-medium">
+                                                                        {action.params?.value}{action.params.method === "percentage" ? `%` : ``}
                                                                     </span>
                                                                 )}
                                                             </div>
@@ -782,6 +785,20 @@ export default function QueueActions() {
                                                             >
                                                                 Decline
                                                             </Button>
+                                                            {process.env.NEXT_PUBLIC_ENVIRONMENT !== "production" && (<Button
+                                                                variant="outline"
+                                                                size="sm"
+                                                                aria-label="Expire"
+                                                                onClick={async () => {
+                                                                    await updateActionToExpired(rule.pending_actions[0].action_request_id);
+                                                                    fetchActionPending()
+                                                                    if (selected) {
+                                                                        fetchRuleHasActionPending(selected.target_id, selected.target_type);
+                                                                    }
+                                                                }}
+                                                            >
+                                                                <Trash2Icon className="w-4 h-4" />
+                                                            </Button>)}
                                                         </div>
                                                     </TableCell>
                                                 </TableRow>

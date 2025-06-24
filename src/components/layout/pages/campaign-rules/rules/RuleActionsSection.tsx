@@ -64,10 +64,6 @@ export default function RuleActionsSection({
     const params = getParams(action);
     if (key === 'value' && params && params['method'] === 'shift') {
       return 100;
-    } else if (key === 'value' && params && (params[key] === null || params[key] === undefined)) {
-      return 10;
-    } else if (key === 'value' && !params) {
-      return 10;
     }
     return params?.[key] ?? defaultValue;
   }, [getParams]);
@@ -225,7 +221,27 @@ export default function RuleActionsSection({
                           min="0"
                           step={getParamValue(action, 'method') === 'percentage' ? "1" : "any"}
                           value={getParamValue(action, 'value')}
-                          onChange={e => updateAction(index, "param", e.target.value, 'value')}
+                          onChange={e => {
+                            const value = e.target.value;
+                            const regex = /^\d*\.?\d{0,2}$/;
+
+                            if (value === '' || regex.test(value)) {
+                              updateAction(index, "param", value === '' ? '' : Number(value), 'value');
+                            }
+                          }}
+                          onBlur={e => {
+                            // Format to 2 decimal places on blur if there's a value
+                            const value = e.target.value;
+                            if (value && !isNaN(Number(value))) {
+                              const numValue = Number(value);
+                              const formattedValue = numValue.toFixed(2);
+                              updateAction(index, "param", Number(formattedValue), 'value');
+                              // Force input to show formatted value
+                              e.target.value = formattedValue;
+                            } else {
+                              updateAction(index, "param", 0, 'value');
+                            }
+                          }}
                           placeholder={isSet ? "Enter budget" : "Enter value"}
                           disabled={getParamValue(action, 'method') === 'shift'}
                           className={`flex-grow ${validationErrors?.[`action_${index}_value`] ? 'border-red-500 focus:border-red-500' : ''}`}
