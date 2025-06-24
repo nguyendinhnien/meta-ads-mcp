@@ -1425,7 +1425,7 @@ export async function getListActivitiesByIdApi({
     limit,
     game_id: gameId,
     type,
-    order_by: "created_at",
+    order_by: "created_time",
     order_type: "asc",
   };
 
