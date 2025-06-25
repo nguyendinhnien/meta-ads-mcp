@@ -107,10 +107,10 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
     });
 
     const total_budget_adsets = item?.adsets ? item.adsets.reduce((acc: any, adset: any) => {
-      return acc + (adset.daily_budget ?? 0);
+      return acc + parseInt(adset.daily_budget ?? 0);
     }, 0) : 0;
     const total_old_budget_adsets = item?.adsets ? item.adsets.reduce((acc: any, adset: any) => {
-      return acc + (adset.old_budget ?? 0);
+      return acc + parseInt(adset.old_budget ?? 0);
     }, 0) : 0;
 
     const acc = {
