@@ -192,15 +192,15 @@ export const formatCampaign = (data: any) => {
 };
 
 export const formatGGCampaign = (data: any) => {
-  if (!data.resourceName) {
+  if (!data.resource_name) {
     return null;
   }
   const obj = {
     id: data.id,
-    campaignCode: data.resourceName,
-    campaignName: data.name,
-    campaignPlatformId: data.appCampaignSetting.appStore,
-    campaignNameObj: formatNameCampaign(data.name.split("|")),
+    campaignCode: data.resource_name,
+    campaignName: data.campaign_name,
+    campaignPlatformId: "ANDROID", //data.appCampaignSetting.appStore,
+    campaignNameObj: formatNameCampaign(data.campaign_name.split("|")),
     delivery: data.delivery,
     budget: parseFloat(data.budget),
     reach: data.reach,
@@ -215,39 +215,40 @@ export const formatGGCampaign = (data: any) => {
     adAccount: null, // formatAdAccount(data.ad_account),
     // Campaign Budget
     bidStrategy: data.bid_strategy,
-    dailyBudget: data.campaignBudget.amountMicros / 1000000,
-    totalAdsets: data.total_adsets,
-    targetCPA: data.targetCpa.targetCpaMicros / 1000000,
-    appId: data.appCampaignSetting.appId,
+    dailyBudget: data.budget.amount_micros / 1000000,
+    totalAdsets: data.ad_groups.length,
+    targetCPA: data.target_cpa_micros / 1000000,
+    appId: data.app_id,
 
     locations: {
-      positives: data.campaignCriteria.filter((criterion: any) => criterion.type == "LOCATION" && !criterion.negative)
-        .map((criterion: any) => criterion.criterionId),
-      negatives: data.campaignCriteria.filter((criterion: any) => criterion.type == "LOCATION" && criterion.negative)
-        .map((criterion: any) => criterion.criterionId),
+      positives: data.criteria.filter((criterion: any) => criterion.type == "LOCATION" && !criterion.negative)
+        .map((criterion: any) => criterion.criterion_id),
+      negatives: data.criteria.filter((criterion: any) => criterion.type == "LOCATION" && criterion.negative)
+        .map((criterion: any) => criterion.criterion_id),
     },
     languages: {
-      positives: data.campaignCriteria.filter((criterion: any) => criterion.type == "LANGUAGE" && !criterion.negative)
-        .map((criterion: any) => criterion.criterionId),
-      negatives: data.campaignCriteria.filter((criterion: any) => criterion.type == "LANGUAGE" && criterion.negative)
-        .map((criterion: any) => criterion.criterionId),
+      positives: data.criteria.filter((criterion: any) => criterion.type == "LANGUAGE" && !criterion.negative)
+        .map((criterion: any) => criterion.criterion_id),
+      negatives: data.criteria.filter((criterion: any) => criterion.type == "LANGUAGE" && criterion.negative)
+        .map((criterion: any) => criterion.criterion_id),
     },
-    startTime: data.startDate,
-    endTime: data.endDate,
+    startTime: data.start_date,
+    endTime: data.end_date,
 
-    campaignAdGroups: data.campaignAdGroups.map(({ id, status, name, ads }:{
-      id: string;
+    campaignAdGroups: data.ad_groups.map(({ ad_group_id, status, ad_group_name, ad }:{
+      ad_group_id: string;
       status: string;
-      name: string;
-      ads: any[];
+      ad_group_name: string;
+      ad: any;
     }) => ({
-      id,
+      id: ad_group_id,
       status,
-      adGroupName: name,
+      adGroupName: ad_group_name,
       ad: {
-        id: ads[0]?.ad?.id ?? "0",
-        headlines: ads[0]?.ad?.appAd?.headlines?.map((headline: any) => headline.text) ?? [],
-        descriptions: ads[0]?.ad?.appAd?.descriptions.map((description: any) => description.text) ?? [],
+        id: ad?.ad_id ?? "0",
+        headlines: ad?.ad_assets?.filter((asset: any) => asset.type === "HEADLINE").map((asset: any) => asset.content) ?? [],
+        descriptions: ad?.ad_assets?.filter((asset: any) => asset.type === "DESCRIPTION").map((asset: any) => asset.content) ?? [],
+        images: ad?.ad_assets?.filter((asset: any) => asset.type === "IMAGE").map((asset: any) => asset.content) ?? [],
       },
     })),
   };
