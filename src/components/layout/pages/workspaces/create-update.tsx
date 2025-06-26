@@ -58,6 +58,7 @@ interface CreateWorkspaceProps {
 
 const formSchema = z.object({
   name: z.string({ required_error: "Name is required" }).min(1, "Name cannot be empty"),
+  telegramId: z.string(),
   accessToken: z.string(),
 });
 
@@ -116,6 +117,7 @@ export const CreateUpdateWorkspace = ({
     resolver: zodResolver(formSchema),
     defaultValues: {
       name: "",
+      telegramId: "",
       accessToken: "",
     },
   });
@@ -123,6 +125,7 @@ export const CreateUpdateWorkspace = ({
     if (workspaceSelect) {
       form.reset({
         name: workspaceSelect.name,
+        telegramId: workspaceSelect.telegramId,
         accessToken: "",
       });
     }
@@ -146,6 +149,7 @@ export const CreateUpdateWorkspace = ({
 
     const payload = {
       name: values.name,
+      telegramId: values.telegramId,
       pagesSelected,
       appsSelected,
       gamesSelected,
@@ -500,13 +504,26 @@ export const CreateUpdateWorkspace = ({
         <div className="flex-1 overflow-y-auto px-4">
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-              <div className="grid gap-4 py-4">
+              <div className="grid gap-4 pb-4">
                 <FormField
                   control={form.control}
                   name="name"
                   render={({ field }) => (
                     <FormItem className="grid grid-cols-4 items-center">
                       <FormLabel className="text-right">Name *</FormLabel>
+                      <FormControl>
+                        <Input {...field} className="col-span-3" />
+                      </FormControl>
+                      <FormMessage className="col-span-2 col-start-2" />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="telegramId"
+                  render={({ field }) => (
+                    <FormItem className="grid grid-cols-4 items-center">
+                      <FormLabel className="text-right">Telegram ID</FormLabel>
                       <FormControl>
                         <Input {...field} className="col-span-3" />
                       </FormControl>

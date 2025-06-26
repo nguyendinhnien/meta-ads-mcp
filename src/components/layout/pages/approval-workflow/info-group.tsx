@@ -10,9 +10,6 @@ export const InfoGroup = ({ group, games, countries }: { group: QueueGroupConfig
   const gamesInGroup = games?.filter((g) => group.groupInformation?.apps?.includes(g.appNameID));
 
   const countriesInGroup = countries?.filter((c) => group.groupInformation?.countries?.includes(c.code));
-  console.log("countries Info", countries);
-  console.log("countriesInGroup", countriesInGroup, group.groupInformation?.countries);
-
 
   const nameCountries = countriesInGroup?.map((c) => c.name).join(", ") || "Unknown Country";
 
@@ -39,6 +36,7 @@ export const InfoGroup = ({ group, games, countries }: { group: QueueGroupConfig
           <div>
             <div>Campaign: <span className="font-semibold">{group.groupInformation?.total_campaigns}</span></div>
             {group.groupInformation?.total_adsets > 0 && <div>Ad set: <span className="font-semibold">{group.groupInformation?.total_adsets}</span></div>}
+            {group.groupInformation?.total_ads > 0 && <div>Ad: <span className="font-semibold">{group.groupInformation?.total_ads}</span></div>}
           </div>
           {group.mainAction.includes("create") &&
             <div>
@@ -46,11 +44,13 @@ export const InfoGroup = ({ group, games, countries }: { group: QueueGroupConfig
             </div>}
           {group.mainAction.includes("update") &&
             <div>
-              {group.groupInformation?.total_budget > 0 && <div className="flex items-center">Budget:
+              {group.groupInformation?.total_budget > 0 && group.groupInformation?.total_old_budget > 0 && <div className="flex items-center">Budget:
                 <span className="pl-2 font-semibold">{formatCurrency(group.groupInformation?.total_old_budget, false)}</span>
                 <span className={cn(group.groupInformation?.total_old_budget > group.groupInformation?.total_budget ? "text-red-500" : "text-green-500", "px-2")}><ArrowRightIcon size={20} /> </span>
                 <span className="font-semibold">{formatCurrency(group.groupInformation?.total_budget, false)}</span>
-
+              </div>}
+              {group.groupInformation?.total_budget > 0 && group.groupInformation?.total_old_budget == 0 && <div className="flex items-center">Budget:
+                <span className="pl-2font-semibold">{formatCurrency(group.groupInformation?.total_budget, false)}</span>
               </div>}
             </div>}
         </div>
