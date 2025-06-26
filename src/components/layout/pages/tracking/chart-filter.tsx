@@ -2,20 +2,20 @@
 
 import "recharts"
 import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis, Scatter, LabelList } from "recharts"
-import { useState, useEffect, useCallback } from "react"
+import { useState, useEffect, useCallback, useRef } from "react"
 import { AlertCircleIcon, InfoIcon, EyeIcon, EyeOffIcon } from "lucide-react";
 import React from "react";
 import { useChartContext } from "./ChartContext";
 import { toast } from "sonner";
-
-// Define a default date for fallback
-const defaultFromDate = new Date();
 import { format } from "date-fns";
 import { useFilterTrackingContext } from "./FilterContextTracking";
 import { getTrackingChartApi, getLogActivitiesApi } from "@/lib/api";
 import { useSearchParams } from "next/navigation";
 import { Select, SelectContent, SelectTrigger, SelectValue, SelectItem } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
+
+// Define a default date for fallback
+const defaultFromDate = new Date();
 
 // Define the data type for metric configs
 interface MetricConfig {
@@ -52,8 +52,15 @@ export const ChartFilter = () => {
     const [annotations, setAnnotations] = useState<Annotation[]>([]);
     const [selectedTooltipKey, setSelectedTooltipKey] = useState<string | null>(null);
     const [visibleCampaigns, setVisibleCampaigns] = useState<Record<string, boolean>>({});
+    const [popupInfo, setPopupInfo] = useState<{ x: number; y: number; payload: any } | null>(null);
+    const chartContainerRef = useRef<HTMLDivElement>(null);
 
     const { setRefreshFunction } = useChartContext();
+
+    // Track last hovered label and coordinates for popup on click
+    const [lastActiveLabel, setLastActiveLabel] = useState<string | null>(null);
+    const [lastActiveX, setLastActiveX] = useState<number | null>(null);
+    const [lastActiveY, setLastActiveY] = useState<number | null>(null);
 
     // Reset selected tooltip when toggling showAllDots or changing metrics/campaigns
     useEffect(() => {
@@ -671,6 +678,12 @@ export const ChartFilter = () => {
 
         const tooltipKey = `${dataKey}_${payload.date}`;
 
+        // On click, show popup at this position
+        const handleDotClick = (e: React.MouseEvent) => {
+            e.stopPropagation();
+            setPopupInfo({ x: cx, y: cy, payload });
+        };
+
         // If showing all dots or this point has an annotation or activity, render a dot
         if (showAllDots || hasAnnotation || (hasActivity && showAllActivity)) {
             // Nếu có annotation và hiển thị tooltip (do Show All Changes hoặc đã click)
@@ -684,7 +697,7 @@ export const ChartFilter = () => {
                             fill="#fff"
                             stroke={stroke}
                             strokeWidth={2}
-                            onClick={() => toggleTooltip(tooltipKey)}
+                            onClick={handleDotClick}
                             style={{ cursor: 'pointer' }}
                         />
                         {(showAllDots || selectedTooltipKey === tooltipKey) && (
@@ -752,8 +765,8 @@ export const ChartFilter = () => {
                     fill={fillColor}
                     stroke={strokeColor}
                     strokeWidth={strokeWidth}
-                    onClick={hasAnnotation ? () => toggleTooltip(tooltipKey) : undefined}
-                    style={hasAnnotation ? { cursor: 'pointer' } : undefined}
+                    onClick={handleDotClick}
+                    style={{ cursor: 'pointer' }}
                 />
             );
         }
@@ -888,16 +901,6 @@ export const ChartFilter = () => {
         observer.observe(container);
         return () => observer.disconnect();
     }, []);
-
-    // Calculate dynamic height based on number of visible campaigns
-    // const getChartHeight = () => {
-    //     const visibleCampaignsCount = Object.values(visibleCampaigns).filter(Boolean).length;
-    //     // Base height is 320px, add 40px for each campaign after 3 campaigns
-    //     const minHeight = 320;
-    //     const heightPerExtraCampaign = 40;
-    //     const extraHeight = Math.max(0, visibleCampaignsCount - 3) * heightPerExtraCampaign;
-    //     return minHeight + extraHeight;
-    // };
 
     // Modify the metric selector part:
     const handleMetricChange = async (value: string) => {
@@ -1202,6 +1205,36 @@ export const ChartFilter = () => {
         );
     };
 
+    // Handler for mouse move to track the closest data point
+    const handleChartMouseMove = (state: any) => {
+        if (!state || !state.activeLabel || typeof state.chartX !== 'number' || typeof state.chartY !== 'number') return;
+        setLastActiveLabel(state.activeLabel);
+        setLastActiveX(state.chartX);
+        setLastActiveY(state.chartY);
+    };
+
+    // Handler for click to show popup at last hovered position
+    const handleChartClick = () => {
+        if (!lastActiveLabel || lastActiveX == null || lastActiveY == null || !chartData.length) return;
+        const idx = chartData.findIndex(d => d.formattedDate === lastActiveLabel);
+        if (idx === -1) return;
+        setPopupInfo({
+            x: lastActiveX,
+            y: lastActiveY,
+            payload: chartData[idx],
+        });
+    };
+
+    // Helper to render activity details with line breaks
+    const renderActivityDetailsWithLineBreaks = (details: string) => {
+        return details.split(/\r?\n/).map((line, idx) => (
+            <React.Fragment key={idx}>
+                {line}
+                <br />
+            </React.Fragment>
+        ));
+    };
+
     return (
         <div className="bg-muted/30 mx-4 mb-4 flex flex-col gap-4 rounded-xl">
             <div className="light:bg-white relative w-full rounded-xl p-4 shadow-md">
@@ -1285,7 +1318,7 @@ export const ChartFilter = () => {
                                             }))
                                         }
                                         aria-pressed={visibleCampaigns[targetId]}
-                                        title={visibleCampaigns[targetId] ? "Hide" : "Show"}
+                                        title={getTargetName(campaign).replace(/\r?\n/g, ' ')}
                                     >
                                         {visibleCampaigns[targetId] ? (
                                             <EyeIcon className="w-4 h-4 mr-1" />
@@ -1304,18 +1337,21 @@ export const ChartFilter = () => {
 
                 {/* Update the chart container div */}
                 <div
+                    ref={chartContainerRef}
                     className={cn(
                         "transition-all duration-300 ease-in-out",
-                        "min-h-[320px] w-full" // minimum height
+                        "min-h-[320px] w-full"
                     )}
                     style={{ height: `${getChartHeight()}px` }}
+                    onClick={() => setPopupInfo(null)} // close popup on chart background click
                 >
                     {chartData.length > 0 ? (
                         <ResponsiveContainer width="100%" height="100%">
                             <LineChart
                                 data={chartData}
                                 margin={{ top: 5, right: 30, left: 20, bottom: 5 }}
-                                onClick={() => !showAllDots && setSelectedTooltipKey(null)}
+                                onMouseMove={handleChartMouseMove}
+                                onClick={handleChartClick}
                             >
                                 <CartesianGrid strokeDasharray="3 3" />
                                 <XAxis dataKey="formattedDate" tick={{ fontSize: 12 }} />
@@ -1325,8 +1361,6 @@ export const ChartFilter = () => {
                                     }
                                     width={60}
                                 />
-                                <Tooltip content={<CustomTooltip />} />
-                                <Tooltip content={<ActivityTooltip />} />
                                 <Legend />
 
                                 {/* Campaign Lines */}
@@ -1421,6 +1455,110 @@ export const ChartFilter = () => {
                                     No data available. Please select campaigns and metrics.
                                 </p>
                         </div>
+                    )}
+                    {/* Render popup if popupInfo is set */}
+                    {popupInfo && (
+                        (() => {
+                            // Calculate left position to keep popup inside chart container
+                            let left = popupInfo.x;
+                            const popupWidth = 720;
+                            const container = chartContainerRef.current;
+                            if (container) {
+                                const containerRect = container.getBoundingClientRect();
+                                const relativeX = popupInfo.x;
+                                if (relativeX + popupWidth > containerRect.width) {
+                                    left = Math.max(0, relativeX - popupWidth);
+                                }
+                            }
+                            return (
+                                <div
+                                    style={{
+                                        position: 'absolute',
+                                        left,
+                                        top: 200, // Always at the top
+                                        width: 720,
+                                        height: 500,
+                                        zIndex: 100,
+                                        background: 'white',
+                                        border: '1px solid #ccc',
+                                        borderRadius: 8,
+                                        boxShadow: '0 2px 8px rgba(0,0,0,0.15)',
+                                        padding: 16,
+                                    }}
+                                    onClick={e => e.stopPropagation()}
+                                >
+                                    <button
+                                        style={{
+                                            position: 'absolute',
+                                            top: 0,
+                                            right: 8,
+                                            background: 'transparent',
+                                            border: 'none',
+                                            cursor: 'pointer',
+                                            fontSize: 16,
+                                        }}
+                                        onClick={() => setPopupInfo(null)}
+                                        aria-label="Close"
+                                    >
+                                        ×
+                                    </button>
+                                    <div style={{ height: '100%', overflowY: 'auto', paddingRight: 8 }}>
+                                        <p className="text-sm font-semibold mb-2 border-b pb-1">
+                                            {popupInfo.payload.formattedDate || popupInfo.payload.date}
+                                        </p>
+                                        {popupInfo.payload.hasActivity && popupInfo.payload.activities && popupInfo.payload.activities.length > 0 ? (
+                                            <div className="flex gap-4">
+                                                {/* Activities Column */}
+                                                <div className="flex-1 min-w-0 border-r pr-4">
+                                                    <div className="font-semibold mb-2 text-blue-700">Activities</div>
+                                                    <div className="space-y-2">
+                                                        {popupInfo.payload.activities.map((activity: any, idx: number) => (
+                                                            <div key={idx} className="text-xs text-blue-600 pl-2 border-l-2 border-blue-300 bg-blue-50/40 rounded py-1">
+                                                                {renderActivityDetailsWithLineBreaks(formatActivityDetails(activity.activity_details, activity))}
+                                                            </div>
+                                                        ))}
+                                                    </div>
+                                                </div>
+                                                {/* Campaign Data Column */}
+                                                <div className="flex-1 min-w-0 pl-4">
+                                                    <div className="font-semibold mb-2 text-gray-700">Metric</div>
+                                                    <div className="space-y-2">
+                                                        {seriesData.map((campaign: any, index: number) => {
+                                                            const id = getTargetId(campaign);
+                                                            if (typeof popupInfo.payload[id] === 'undefined') return null;
+                                                            const campaignColor = generateColor(index);
+                                                            return (
+                                                                <div key={id} className="flex items-center gap-2 bg-gray-50 rounded px-2 py-1">
+                                                                    <div className="w-1.5 h-5 rounded bg-gray-300 mr-2" style={{ background: campaignColor }} />
+                                                                    <span className="text-xs text-gray-700 break-words whitespace-pre-line" style={{ maxWidth: 400 }}>{getTargetName(campaign)}</span>
+                                                                    <span className="ml-auto font-bold text-right text-sm min-w-[60px]">{currentMetric.formatter(popupInfo.payload[id])}</span>
+                                                                </div>
+                                                            );
+                                                        })}
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        ) : (
+                                            // No activities, just show campaign data
+                                            <div className="space-y-2">
+                                                {seriesData.map((campaign: any, index: number) => {
+                                                    const id = getTargetId(campaign);
+                                                    if (typeof popupInfo.payload[id] === 'undefined') return null;
+                                                    const campaignColor = generateColor(index);
+                                                    return (
+                                                        <div key={id} className="flex items-center gap-2 bg-gray-50 rounded px-2 py-1">
+                                                            <div className="w-1.5 h-5 rounded bg-gray-300 mr-2" style={{ background: campaignColor }} />
+                                                            <span className="text-xs text-gray-700 break-words whitespace-pre-line" style={{ maxWidth: 400 }}>{getTargetName(campaign)}</span>
+                                                            <span className="ml-auto font-bold text-right text-sm min-w-[60px]">{currentMetric.formatter(popupInfo.payload[id])}</span>
+                                                        </div>
+                                                    );
+                                                })}
+                                            </div>
+                                        )}
+                                    </div>
+                                </div>
+                            );
+                        })()
                     )}
                 </div>
 

@@ -33,11 +33,17 @@ function MainComponent() {
                 <>
                     <Header />
                         <div>
-                        <FormFilter />
-                    </div>
+                            <FormFilter />
+                        </div>
                         <div>
-                        <ChartFilter />
-                    </div>
+                            <ChartFilter />
+                        </div>
+                        <div>
+                            <ChartFilter />
+                        </div>
+                        <div>
+                            <ChartFilter />
+                        </div>
                 </>
             )}
         </>
