@@ -266,6 +266,9 @@ export const formatQueueGroup = (data: any) => {
     creatorUser: formatUser(data.creator_user),
     workflowUser: formatUser(data.workflow_user),
     queues: data.queues.map(formatQueue),
+    mainAction: data.main_action,
+    groupInformation: data.group_information,
+    approvalData: data.approval_data,
   };
 
   return obj as QueueGroupConfig;
@@ -361,6 +364,7 @@ export const formatWorkspace = (data: any) => {
     manageGames: data.manage_games,
     manageCountries: data.manage_countries,
     isActive: data.is_active == 1,
+    telegramId: data.telegram_id,
   };
 
   return obj as WorkspaceConfig;
@@ -435,7 +439,7 @@ export function formatCurrency(
 ): string {
   if (isNaN(amount)) return "";
 
-  amount = amount / 100;
+  amount = amount / 100; // Convert cents to dollars
 
   // If amount is an integer or has only .00, show no decimals
   const isWhole = Number.isInteger(amount) || (amount * 100) % 100 === 0;
@@ -899,4 +903,27 @@ export const getRoleDisplayName = (role: string): string => {
     approverL2: "Approver L2",
   };
   return roleDisplayNames[role] || role.charAt(0).toUpperCase() + role.slice(1);
+};
+
+export const getCurrentDomain = (): string => {
+  // Get current domain in a robust way
+  const currentDomain = typeof window !== "undefined" ? window.location.hostname : "";
+
+  // Extract main domain (handles localhost, IPs, and multi-level TLDs)
+  const getMainDomain = (hostname: string) => {
+    // Handle localhost and IP addresses
+    if (hostname === "localhost" || /^[\d.]+$/.test(hostname)) {
+      return hostname;
+    }
+    const parts = hostname.split(".");
+    if (parts.length <= 2) return hostname;
+    // Handle common multi-level TLDs (e.g., .co.uk, .com.vn)
+    const multiLevelTlds = ["com.vn"];
+    const lastTwo = parts.slice(-2).join(".");
+    if (multiLevelTlds.some((tld) => lastTwo.endsWith(tld))) {
+      return parts.slice(-3).join(".");
+    }
+    return lastTwo;
+  };
+  return getMainDomain(currentDomain);
 };

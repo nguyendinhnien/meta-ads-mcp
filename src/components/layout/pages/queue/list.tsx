@@ -259,6 +259,8 @@ export const ListQueue = () => {
     setShowConfirmTurn("");
     setSelectedCampaignIds([]);
   }
+  // reverse the order of listQueueGroup
+  listQueueGroup.reverse();
 
   return (
     <div className="mx-4 mb-4 flex min-h-[100vh] flex-1 flex-col gap-4 rounded-xl md:min-h-min">
@@ -277,7 +279,7 @@ export const ListQueue = () => {
       </div>
 
       {listQueueGroup.map((g, index) => (
-        <div key={g.idQueueGroup} className="bg-muted/50 flex flex-col gap-2 rounded-xl p-4 pb-0 shadow-sm">
+        <div key={g.idQueueGroup} className="bg-muted/50 flex flex-col gap-2 rounded-xl p-4  shadow-sm">
           <Collapsible className="">
             <CollapsibleTrigger asChild>
               <div className="flex cursor-pointer flex-row items-center gap-4">
@@ -382,7 +384,8 @@ export const ListQueue = () => {
                             {queue.status}
                           </Badge>
                         </TableCell>
-                        <TableCell className="flex items-center gap-2">
+
+                        {userInfo?.permission.admin ? <TableCell className="flex items-center gap-2">
                           <Button variant={"ghost"} onClick={handleInfoRequest(queue)}>
                             <CloudUploadIcon />
                           </Button>
@@ -394,7 +397,8 @@ export const ListQueue = () => {
                               <ExternalLinkIcon />
                             </Button>
                           )}
-                        </TableCell>
+                        </TableCell> : <TableCell className="flex items-center gap-2"></TableCell>}
+
                         <TableCell>
                           {queue.createdTime != queue.updatedTime &&
                             formatDateTime(queue.updatedTime)}

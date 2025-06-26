@@ -33,6 +33,7 @@ import { useApiTag } from "@/lib/hooks/use-api-tag";
 
 import { AssetConfig, TagConfig } from "@/lib/types";
 import { toast } from "sonner";
+import AssetTagEditor from "./AssetTagEditor";
 
 Fancybox.bind('[data-fancybox="gallery"]', {
   // Your custom options
@@ -42,12 +43,14 @@ export const GalleryAsset = ({
   tags,
   setTags,
   handleAddAd,
+  handleSelectAsset,
   isBrowser,
   selectAdset,
 }: {
   tags: TagConfig[];
   setTags: React.Dispatch<React.SetStateAction<TagConfig[]>>;
   handleAddAd?: (asset: AssetConfig) => void;
+    handleSelectAsset?: (assets: AssetConfig[]) => void;
   isBrowser?: boolean;
   selectAdset?: any;
 }) => {
@@ -82,6 +85,7 @@ export const GalleryAsset = ({
 
   // const [tags, setTags] = useState<TagConfig[]>([]);
   const [listAsset, setListAsset] = useState<AssetConfig[]>([]);
+  const [listAssetSelected, setListAssetSelected] = useState<AssetConfig[]>([]);
   const [totalPages, setTotalPages] = useState<number>(0);
   const [openInfo, setOpenInfo] = useState<boolean>(false);
   const [openEditCreative, setOpenEditCreative] = useState<boolean>(false);
@@ -105,7 +109,7 @@ export const GalleryAsset = ({
     });
     const listAsset = responseData?.assets ?? [];
     const totalPages = responseData?.totalPages ?? 0;
-
+    setListAssetSelected([]);
     setListAsset(listAsset);
     setTotalPages(totalPages);
 
@@ -167,47 +171,139 @@ export const GalleryAsset = ({
 
     // fetchList(); // updated to directly call fetchList after removal
   };
-  const handleApplyTag = async (asset: AssetConfig | null, tag: TagConfig) => {
+
+  const assetSelected = async (asset: AssetConfig, isSelected: boolean) => {
+    let arr = [];
+    if (isSelected) {
+      arr = [...listAssetSelected, asset]
+      await setListAssetSelected(arr);
+    } else {
+      arr = listAssetSelected.filter((item) => item.assetCode !== asset.assetCode);
+      await setListAssetSelected(arr);
+    }
+    if (handleSelectAsset) {
+      handleSelectAsset(arr);
+    }
+  };
+
+  /**
+ * handleApplyTag
+ * @param asset AssetConfig | null
+ * @param tag TagConfig
+ * @param forceRemove boolean? Nếu true, luôn xóa tag này khỏi asset
+ * @param forceAdd boolean? Nếu true, luôn thêm tag này vào asset (nếu chưa có)
+ */
+  const handleApplyTag = async (
+    asset: AssetConfig | null,
+    tag: TagConfig,
+    forceRemove?: boolean,
+    forceAdd?: boolean
+  ) => {
     if (!asset?.assetCode) {
       toast.error("Invalid asset");
       return;
     }
 
     try {
-      const isTagged = asset.tags.includes(tag.tag);
-      const result = isTagged
-        ? await unLinkTag({ tag: tag.tag, assetCode: asset.assetCode })
-        : await linkTag({ tag: tag.tag, assetCode: asset.assetCode });
+      const hasTag = asset.tags.includes(tag.tag);
+
+      // Xác định hành động dựa trên forceRemove/forceAdd
+      let shouldRemove = false;
+      let shouldAdd = false;
+
+      if (forceRemove) {
+        shouldRemove = hasTag;
+      } else if (forceAdd) {
+        shouldAdd = !hasTag;
+      } else {
+        // Mặc định: toggle
+        shouldRemove = hasTag;
+        shouldAdd = !hasTag;
+      }
+
+      let result: any = { result: "success" };
+
+      if (shouldRemove) {
+        result = await unLinkTag({ tag: tag.tag, assetCode: asset.assetCode });
+      } else if (shouldAdd) {
+        result = await linkTag({ tag: tag.tag, assetCode: asset.assetCode });
+      }
 
       if (result.result !== "success") {
-        toast.error(`Failed to ${isTagged ? "remove" : "apply"} tag`);
+        toast.error(
+          `Failed to ${shouldRemove ? "remove" : shouldAdd ? "apply" : "update"} tag`
+        );
         return;
       }
 
+      // Cập nhật listAsset
       setListAsset((prevList) =>
         prevList.map((item) =>
           item.assetCode === asset.assetCode
             ? {
               ...item,
-              tags: isTagged ? item.tags.filter((t) => t !== tag.tag) : [...item.tags, tag.tag],
+              tags: shouldRemove
+                ? item.tags.filter((t) => t !== tag.tag)
+                : shouldAdd
+                  ? [...item.tags, tag.tag]
+                  : item.tags,
             }
-            : item,
-        ),
+            : item
+        )
       );
 
+      // Cập nhật listAssetSelected để reflect tag mới nhất
+      setListAssetSelected((prevSelected) =>
+        prevSelected.map((item) =>
+          item.assetCode === asset.assetCode
+            ? {
+              ...item,
+              tags: shouldRemove
+                ? item.tags.filter((t) => t !== tag.tag)
+                : shouldAdd
+                  ? [...item.tags, tag.tag]
+                  : item.tags,
+            }
+            : item
+        )
+      );
+
+      // Cập nhật tags nếu cần
       const isExist = tags.find((t) => t.tag === tag.tag);
-      if (!isExist) {
+      if (!isExist && shouldAdd) {
         const newTag = { tag: tag.tag } as TagConfig;
         setTags((prevTags) => [...prevTags, newTag]);
       }
 
-      toast.success(`Tag ${isTagged ? "removed" : "applied"} successfully`);
+      toast.success(
+        `Tag ${shouldRemove
+          ? "removed"
+          : shouldAdd
+            ? "applied"
+            : "updated"
+        } successfully`
+      );
+
+      if (handleSelectAsset) {
+        handleSelectAsset(
+          listAssetSelected.map((item) =>
+            item.assetCode === asset.assetCode
+              ? {
+                ...item,
+                tags: shouldRemove
+                  ? item.tags.filter((t) => t !== tag.tag)
+                  : shouldAdd
+                    ? [...item.tags, tag.tag]
+                    : item.tags,
+              }
+              : item
+          )
+        );
+      }
     } catch (error) {
       console.error("Tag operation failed:", error);
       toast.error("An error occurred while processing your request");
     }
-
-    //
   };
 
   const handleOpenCreateTagModal = (asset: AssetConfig) => {
@@ -247,12 +343,39 @@ export const GalleryAsset = ({
 
   return (
     <>
+
       <div className="mx-4 mb-4 flex min-h-[100vh] flex-1 flex-row gap-4 rounded-xl md:min-h-min">
+
         <div className="bg-muted/50 relative w-full rounded-xl  p-4 shadow-md">
           {/* Make overlay loading */}
           {/* <div className="absolute top-0 left-0 z-50 w-full h-full bg-white bg-opacity-90">
           <div className="p-10 text-center ">Loading...</div>
         </div> */}
+
+          {
+            listAssetSelected.length > 0 &&
+            (<div className="mt-2 flex" style={{ minWidth: 220, marginBottom: '16px' }}>
+              <AssetTagEditor
+                selectedAssets={listAssetSelected}
+                onAddAssets={(updated, tag_value) => {
+                  const tag = {
+                    tag: tag_value,
+                  } as TagConfig;
+                  updated.map((asset) => {
+                    handleApplyTag(asset, tag, false, true);
+                  });
+                }}
+                onRemoveAssets={(updated, tag_value) => {
+                  const tag = {
+                    tag: tag_value,
+                  } as TagConfig;
+                  updated.map((asset) => {
+                    handleApplyTag(asset, tag, true, false);
+                  });
+                }}
+              />
+            </div>)
+          }
 
           <div className="relative">
             {isError && (
@@ -290,6 +413,7 @@ export const GalleryAsset = ({
                     handleApplyTag={handleApplyTag}
                     handleOpenCreateTagModal={handleOpenCreateTagModal}
                     handleAddAd={handleAddAd}
+                    assetSelect={assetSelected}
                   />
                 ))}
             </div>

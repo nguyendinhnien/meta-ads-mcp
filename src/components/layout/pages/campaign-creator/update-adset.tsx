@@ -332,12 +332,14 @@ export const ButtonUpdateAdsetModal = forwardRef<ButtonUpdateAdsetModalRef, Butt
                       value={`${audience.name}-${audience.id}`}
                       onSelect={handleSavedAudiencesSelect}
                       className="flex items-center justify-between"
+                      disabled={!audience.active}
                     >
                       {audience.name} {savedAudiencesSelected.filter(
                         (item) => item.id === audience.id,
                       ).length > 0 && <span>({savedAudiencesSelected.filter(
                         (item) => item.name === audience.name,
                       ).length})</span>}
+                      {audience.active ? <span className="text-green-500">Active</span> : <span className="text-red-500">Inactive</span>}
                     </CommandItem>
                   ))}
                 </CommandGroup>

@@ -165,6 +165,9 @@ export type QueueGroupConfig = {
   creatorUser: UserConfig;
   workflowUser: UserConfig;
   queues: QueueConfig[];
+  mainAction: string;
+  groupInformation: any;
+  approvalData: any;
 };
 export type QueueConfig = {
   idQueue: number;
@@ -259,4 +262,5 @@ export type WorkspaceConfig = {
   manageApps: string[];
   manageGames: string[];
   manageCountries: string[];
+  telegramId: string;
 };

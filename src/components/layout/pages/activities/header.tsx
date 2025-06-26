@@ -19,7 +19,7 @@ import DatePickerWithRange from "@/components/custom/date-picker-with-range";
 
 import { useKeys } from "@/providers/keys-provider";
 import { useSearchParams } from "next/navigation";
-import { MemberSelector } from "./member-selector";
+import { MemberSelector } from "@/components/custom/member-selector";
 import { TypeSelector } from "./type-selector";
 
 export const Header = ({ triggerRefresh }: { triggerRefresh: () => void }) => {
@@ -144,16 +144,17 @@ export const Header = ({ triggerRefresh }: { triggerRefresh: () => void }) => {
         </div>
       </div>
       <div className="mb-2 flex justify-between gap-2 px-4">
-        <div className="relative flex items-center gap-2">
-          <MemberSelector
+        <MemberSelector
             members={workspace?.members ?? []}
           />
+        <div className="relative flex items-center gap-2">
           {/* <TypeSelector /> */}
           <Input
             onChange={handleSearch}
             type="text"
             value={searchValue}
             placeholder="Search..."
+            className="pl-10"
           />
           <SearchIcon className="text-muted-foreground absolute left-3" size={20} />
         </div>

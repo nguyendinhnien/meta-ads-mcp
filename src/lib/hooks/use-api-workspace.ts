@@ -56,6 +56,7 @@ export const useApiWorkspace = () => {
     const formatted = {
       workspace_code: payload.workspaceCode,
       ...(payload.name ? { name: payload.name } : {}),
+      ...(payload.telegramId ? { telegram_id: payload.telegramId } : {}),
       ...(payload.isActive != undefined ? { is_active: payload.isActive } : {}),
       ...(payload.pagesSelected ? { pages: payload.pagesSelected } : {}),
       ...(payload.appsSelected ? { apps: payload.appsSelected } : {}),
@@ -229,9 +230,10 @@ export const useApiWorkspace = () => {
         workspaces: response.data.records.map(formatWorkspace),
       };
     } catch (error) {
+
       setIsError(true);
       console.error("Error fetch:", error);
-      return {};
+      return { result: "error", message: error };
       // toast.error("Failed to fetch");
     } finally {
       setIsLoading(false);
