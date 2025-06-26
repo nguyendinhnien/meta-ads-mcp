@@ -262,4 +262,5 @@ export type WorkspaceConfig = {
   manageApps: string[];
   manageGames: string[];
   manageCountries: string[];
+  telegramId: string;
 };

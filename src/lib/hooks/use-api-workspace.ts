@@ -56,6 +56,7 @@ export const useApiWorkspace = () => {
     const formatted = {
       workspace_code: payload.workspaceCode,
       ...(payload.name ? { name: payload.name } : {}),
+      ...(payload.telegramId ? { telegram_id: payload.telegramId } : {}),
       ...(payload.isActive != undefined ? { is_active: payload.isActive } : {}),
       ...(payload.pagesSelected ? { pages: payload.pagesSelected } : {}),
       ...(payload.appsSelected ? { apps: payload.appsSelected } : {}),

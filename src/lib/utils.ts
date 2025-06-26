@@ -364,6 +364,7 @@ export const formatWorkspace = (data: any) => {
     manageGames: data.manage_games,
     manageCountries: data.manage_countries,
     isActive: data.is_active == 1,
+    telegramId: data.telegram_id,
   };
 
   return obj as WorkspaceConfig;
