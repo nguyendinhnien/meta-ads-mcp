@@ -21,7 +21,7 @@ interface RuleConditionsSectionProps {
   formData: RuleCreateInput;
   handleAddCondition: (group?: string) => void;
   handleRemoveCondition: (index: number) => void;
-  updateCondition: (index: number, field: keyof RuleCondition, value: string | number) => void;
+  updateCondition: (index: number, field: keyof RuleCondition, value: string | number | null) => void;
   validationErrors?: Record<string, string>;
 }
 
@@ -348,7 +348,12 @@ Các bước:
                       <Label htmlFor={`metric-${index}`}>Metric</Label>
                       <Select
                         value={condition.metric}
-                        onValueChange={value => updateCondition(index, "metric", value)}
+                        onValueChange={value => {
+                          updateCondition(index, "metric", value)
+                          if (!isProductMetric(value)) {
+                            updateCondition(index, "game", null);
+                          }
+                        }}
                       >
                         <SelectTrigger id={`metric-${index}`}>
                           <SelectValue placeholder="Select metric" />
@@ -882,7 +887,12 @@ Các bước:
                           <Label>Metric</Label>
                           <Select
                             value={condition.metric}
-                            onValueChange={value => updateCondition(originalIndex, "metric", value)}
+                            onValueChange={value => {
+                              updateCondition(originalIndex, "metric", value);
+                              if (!isProductMetric(value)) {
+                                updateCondition(originalIndex, "game", null);
+                              }
+                            }}
                           >
                             <SelectTrigger>
                               <SelectValue placeholder="Select metric" />

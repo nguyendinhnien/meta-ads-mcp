@@ -766,11 +766,13 @@ export default function CreateEditRuleModal({
                     <SelectValue placeholder="Select target" />
                   </SelectTrigger>
                   <SelectContent>
-                    {CreateRuleConst.typeTarget.map(target => (
-                      <SelectItem key={target.value} value={target.value}>
-                        {target.label}
-                      </SelectItem>
-                    ))}
+                    {CreateRuleConst.typeTarget
+                      .filter(target => target.disabled !== false)
+                      .map(target => (
+                        <SelectItem key={target.value} value={target.value}>
+                          {target.label}
+                        </SelectItem>
+                      ))}
                   </SelectContent>
                 </Select>
                 {validationErrors.target && (

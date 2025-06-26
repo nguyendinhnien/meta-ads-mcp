@@ -42,15 +42,14 @@ import { useApiRule } from "@/lib/hooks/use-api-rule";
 import type { PaginatedResponse, PendingActionDetail, RuleHasActionPendingData, RulePending, TargetHasActionPendingData, TargetPending } from "@/lib/types-rule";
 import { useKeys } from "@/providers/keys-provider";
 import { addDays } from "date-fns";
+import { Trash2Icon } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { DateRange } from "react-day-picker";
 import { toast } from "sonner";
 import { CountrySelector } from "../../campaigns/country-selector";
 import { CannotApproveDialog } from "./dialog/cannot-approve-dialog";
-import { ConfirmationDialog } from './dialog/confirmation-dialog';
 import { ConflictDialog } from './dialog/conflict-dialog';
-import { Trash2Icon } from "lucide-react";
 
 
 
@@ -295,12 +294,6 @@ export default function QueueActions() {
         return parts.length > 0 ? parts.join(' ') : '0m';
     };
 
-    // Switch budget confirmation dialog state
-    const [relativeDialogOpen, setRelativeDialogOpen] = useState(false);
-    const [relativePendingActions, setRelativePendingActions] = useState<PendingActionDetail[]>([]);
-    const [relativeTotalIncrease, setRelativeTotalIncrease] = useState(0);
-    const [relativeTotalDecrease, setRelativeTotalDecrease] = useState(0);
-
     // Budget conflict confirmation dialog state
     const [conflictDialogOpen, setConflictDialogOpen] = useState(false);
     const [conflictRuleId, setConflictRuleId] = useState<string>("");
@@ -309,39 +302,14 @@ export default function QueueActions() {
 
     // Cannot approve dialog state
     const [cannotApproveDialogOpen, setCannotApproveDialogOpen] = useState(false);
-    const [cannotApproveFailReason, setCannotApproveFailReason] = useState<string>("");
+    const [cannotApproveFailDetails, setCannotApproveFailDetails] = useState<PendingActionDetail[]>([]);
     const handleCannotApproveClose = () => {
         setCannotApproveDialogOpen(false);
-        setCannotApproveFailReason("");
+        setCannotApproveFailDetails([]);
     };
-
-    const handleOpenRelativeConfirmDialog = (pendingActions: PendingActionDetail[],
-        relativeActions: PendingActionDetail[]) => {
-        // Calculate total increase and decrease
-        const increase = relativeActions
-            .filter(ra => ra.value_change && ra.value_change > 0)
-            .reduce((sum, ra) => sum + (ra.value_change || 0), 0);
-
-        const decrease = relativeActions
-            .filter(ra => ra.value_change && ra.value_change < 0)
-            .reduce((sum, ra) => sum + (ra.value_change || 0), 0);
-        setRelativeTotalIncrease(increase);
-        setRelativeTotalDecrease(decrease);
-        setRelativePendingActions(pendingActions);
-        setRelativeDialogOpen(true);
-    };
-
-    const handleRelativeConfirm = async () => {
-        handlePendingAction(conflictRuleId, relativePendingActions, true);
-        handleRelativeClose();
-    };
-
-    const handleRelativeClose = () => {
-        setRelativeDialogOpen(false);
-        setRelativeTotalIncrease(0);
-        setRelativeTotalDecrease(0);
-        setRelativePendingActions([]);
-    };
+    // Add loading states
+    const [isProcessingAction, setIsProcessingAction] = useState<string | null>(null); // Store the rule_id being processed
+    const [isRefreshingData, setIsRefreshingData] = useState(false);
 
     const handlePendingAction = async (conflictRuleId: string, pendingActions: PendingActionDetail[], isApproved: boolean) => {
         try {
@@ -372,12 +340,12 @@ export default function QueueActions() {
                     }
 
                     // If no conflicts proceed directly with approval
-                    await executeActionApproval(pendingActions, isApproved);
+                    await executeActionApproval(pendingActions, isApproved, conflictRuleId);
                     return;
                 }
             } else {
                 // If rejected, directly execute the action approval
-                await executeActionApproval(pendingActions, isApproved);
+                await executeActionApproval(pendingActions, isApproved, conflictRuleId);
                 return;
             }
         } catch (error) {
@@ -386,8 +354,10 @@ export default function QueueActions() {
         }
     };
 
-    const executeActionApproval = async (pendingActions: PendingActionDetail[], isApproved: boolean) => {
+    const executeActionApproval = async (pendingActions: PendingActionDetail[],
+        isApproved: boolean, ruleId: string) => {
         try {
+            setIsProcessingAction(ruleId);
             const pendingActionIds = pendingActions.map(action => action.action_request_id);
 
             // Call the API to approve or reject the pending action
@@ -404,14 +374,21 @@ export default function QueueActions() {
                     : "Actions have been rejected successfully"
             );
 
+            setIsRefreshingData(true);
+            await new Promise(resolve => setTimeout(resolve, 1000)); // 1 second delay
+
             // Refetch data
-            fetchActionPending();
+            await fetchActionPending();
             if (selected) {
-                fetchRuleHasActionPending(selected.target_id, selected.target_type);
+                await fetchRuleHasActionPending(selected.target_id, selected.target_type);
             }
         } catch (error) {
             console.error("Failed to execute action approval:", error);
             toast.error("Failed to process action. Please try again.");
+        } finally {
+            // Clear loading states
+            setIsProcessingAction(null);
+            setIsRefreshingData(false);
         }
     };
 
@@ -582,11 +559,21 @@ export default function QueueActions() {
                 </Table>
             </div>
 
+
+
             {/* Modal with Detail */}
             <Dialog open={open} onOpenChange={setOpen}>
                 <DialogContent className="w-full max-w-[90vw] lg:max-w-[80vw] max-h-[85vh] overflow-y-auto p-6 dark:border-gray-500">
                     <DialogHeader>
-                        <DialogTitle>Campaign Action Details</DialogTitle>
+                        <DialogTitle>
+                            Campaign Action Details
+                            {isRefreshingData && (
+                                <div className="flex items-center gap-1 text-sm text-muted-foreground">
+                                    <div className="w-3 h-3 border border-current border-t-transparent rounded-full animate-spin"></div>
+                                    Refreshing...
+                                </div>
+                            )}
+                        </DialogTitle>
                         <DialogDescription>
                             {selected?.target_name && (
                                 <span className="font-medium">{selected.target_name} ({selected.target_id})</span>
@@ -748,15 +735,22 @@ export default function QueueActions() {
                                                                 className="bg-emerald-300 hover:bg-emerald-400 w-[80px]"
                                                                 variant="outline"
                                                                 size="sm"
-                                                                onClick={() => {
-                                                                    const failedAction = rule.relative_actions
-                                                                        ?.filter(action => action.fail_reason)
-                                                                        ?.sort((a, b) => (a.target_name || '').localeCompare(b.target_name || ''))
-                                                                        ?.[0];
-                                                                    if (failedAction) {
-                                                                        setCannotApproveFailReason(
-                                                                            failedAction.target_name + ": " +
-                                                                            failedAction.fail_reason || "");
+                                                                disabled={isProcessingAction === rule.rule_id || isRefreshingData}
+                                                                onClick={async () => {
+                                                                    let failedAction: PendingActionDetail[] = [];
+                                                                    if (rule.relative_actions && rule.relative_actions.length > 0) {
+                                                                        failedAction = rule.relative_actions
+                                                                            ?.filter(action => action.fail_reason)
+                                                                            ?.sort((a, b) => (a.target_name || '').localeCompare(b.target_name || ''));
+                                                                    }
+                                                                    else {
+                                                                        failedAction = rule.pending_actions
+                                                                            ?.filter(action => action.fail_reason)
+                                                                            ?.sort((a, b) => (a.target_name || '').localeCompare(b.target_name || ''));
+                                                                    }
+
+                                                                    if (failedAction && failedAction.length > 0) {
+                                                                        setCannotApproveFailDetails(failedAction);
                                                                         setCannotApproveDialogOpen(true);
                                                                         return;
                                                                     }
@@ -769,11 +763,18 @@ export default function QueueActions() {
                                                                     //     handleOpenRelativeConfirmDialog(rule.pending_actions, rule.relative_actions);
                                                                     // }
 
-                                                                    handlePendingAction(rule.rule_id, rule.pending_actions, true);
+                                                                    await handlePendingAction(rule.rule_id, rule.pending_actions, true);
 
                                                                 }}
                                                             >
-                                                                Apply
+                                                                {isProcessingAction === rule.rule_id ? (
+                                                                    <div className="flex items-center gap-1">
+                                                                        <div className="w-3 h-3 border border-current border-t-transparent rounded-full animate-spin"></div>
+                                                                        <span className="text-xs">...</span>
+                                                                    </div>
+                                                                ) : (
+                                                                    "Apply"
+                                                                )}
                                                             </Button>
                                                             <Button
                                                                 className="bg-red-300 hover:bg-red-400 w-[80px]"
@@ -783,7 +784,15 @@ export default function QueueActions() {
                                                                     handlePendingAction(rule.rule_id, rule.pending_actions, false);
                                                                 }}
                                                             >
-                                                                Decline
+                                                                {isProcessingAction === rule.rule_id ? (
+                                                                    <div className="flex items-center gap-1">
+                                                                        <div className="w-3 h-3 border border-current border-t-transparent rounded-full animate-spin"></div>
+                                                                        <span className="text-xs">...</span>
+                                                                    </div>
+                                                                ) : (
+                                                                    "Decline"
+                                                                )}
+
                                                             </Button>
                                                             {process.env.NEXT_PUBLIC_ENVIRONMENT !== "production" && (<Button
                                                                 variant="outline"
@@ -797,7 +806,15 @@ export default function QueueActions() {
                                                                     }
                                                                 }}
                                                             >
-                                                                <Trash2Icon className="w-4 h-4" />
+                                                                {isProcessingAction === rule.rule_id ? (
+                                                                    <div className="flex items-center gap-1">
+                                                                        <div className="w-3 h-3 border border-current border-t-transparent rounded-full animate-spin"></div>
+                                                                        <span className="text-xs">...</span>
+                                                                    </div>
+                                                                ) : (
+                                                                    <Trash2Icon className="w-4 h-4" />
+                                                                )}
+
                                                             </Button>)}
                                                         </div>
                                                     </TableCell>
@@ -821,15 +838,7 @@ export default function QueueActions() {
             <CannotApproveDialog
                 open={cannotApproveDialogOpen}
                 onClose={handleCannotApproveClose}
-                failReason={cannotApproveFailReason}
-            />
-
-            <ConfirmationDialog
-                open={relativeDialogOpen}
-                onClose={handleRelativeClose}
-                onConfirm={handleRelativeConfirm}
-                totalIncrease={relativeTotalIncrease}
-                totalDecrease={relativeTotalDecrease}
+                failDetails={cannotApproveFailDetails}
             />
 
             <ConflictDialog

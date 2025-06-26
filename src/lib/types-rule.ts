@@ -284,6 +284,7 @@ export interface PendingActionDetail {
   budget_estimated: number | null;
   value_change: number | null;
   fail_reason: string | null;
+  block_enum: string | null;
   status_update: string | null;
 }
 
