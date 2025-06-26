@@ -545,6 +545,14 @@ export interface AggregatedMetricsParams {
   timeframe?: number | null;
 }
 
+export interface AggregatedMetricsGameParams {
+  app_name: string;
+  platform: string;
+  ip2_country_code: string;
+  report_date: string;
+  timeframe?: number | null;
+}
+
 export interface AggregatedMetricsResponse {
   metrics: Record<number, Record<string, number>>;
 }

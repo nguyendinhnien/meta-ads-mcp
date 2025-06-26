@@ -276,6 +276,7 @@ export function ActionExecutionsSection() {
                                             <SelectItem value="all">All statuses</SelectItem>
                                             <SelectItem value="requested">Requested</SelectItem>
                                             <SelectItem value="pending_approval">Pending Approval</SelectItem>
+                                            <SelectItem value="pending_provider_approval">Pending Provider Approval</SelectItem>
                                             <SelectItem value="approved">Approved</SelectItem>
                                             <SelectItem value="rejected">Rejected</SelectItem>
                                             <SelectItem value="pending_execution">Pending Execution</SelectItem>
