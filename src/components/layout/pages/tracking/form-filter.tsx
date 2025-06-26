@@ -405,7 +405,11 @@ export const FormFilter = () => {
 
             // Explicitly await chart refresh
             console.log("Triggering chart refresh");
-            await refreshChartData();
+            setTimeout(async () => {
+                await refreshChartData();
+                toast.dismiss(loadingToast);
+                toast.success("Data updated successfully");
+            }, 100); 
 
             // Show success message
             toast.dismiss(loadingToast);
