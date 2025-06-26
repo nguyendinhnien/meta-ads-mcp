@@ -357,21 +357,21 @@ export const GalleryAsset = ({
             (<div className="mt-2 flex" style={{ minWidth: 220, marginBottom: '16px' }}>
               <AssetTagEditor
                 selectedAssets={listAssetSelected}
-                onAddAssets={(updated, tag_value) => {
-                  const tag = {
-                    tag: tag_value,
-                  } as TagConfig;
-                  updated.map((asset) => {
-                    handleApplyTag(asset, tag, false, true);
-                  });
+                onAddAssets={async (updated, tag_value) => {
+                  const tag = { tag: tag_value } as TagConfig;
+                  // Sequentially apply tag to each asset to avoid parallel handleApplyTag calls
+                  for (const asset of updated) {
+                    // eslint-disable-next-line no-await-in-loop
+                    await handleApplyTag(asset, tag, false, true);
+                  }
                 }}
-                onRemoveAssets={(updated, tag_value) => {
-                  const tag = {
-                    tag: tag_value,
-                  } as TagConfig;
-                  updated.map((asset) => {
-                    handleApplyTag(asset, tag, true, false);
-                  });
+                onRemoveAssets={async (updated, tag_value) => {
+                  const tag = { tag: tag_value } as TagConfig;
+                  // Sequentially remove tag from each asset to avoid parallel handleApplyTag calls
+                  for (const asset of updated) {
+                    // eslint-disable-next-line no-await-in-loop
+                    await handleApplyTag(asset, tag, true, false);
+                  }
                 }}
               />
             </div>)

@@ -214,6 +214,7 @@ export const Adset = ({
                         key={audience.id}
                         value={audience.name}
                         onSelect={handleSavedAudienceSelect}
+                        disabled={audience.active == 0}
                       >
                         {audience.name}
                         <CheckIcon

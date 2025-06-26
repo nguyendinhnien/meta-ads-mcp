@@ -447,7 +447,18 @@ function MainComponent() {
 
 
     if (isNewGroup) {
-      updatedGroups = [...prevGroups, { name: `Ad Group #${totalGroups + 1}`, assets: [asset.assetCode], dataAssets: [asset], titles: [], bodies: [], callToAction: "" }];
+
+      // Generate a unique name for the new Ad Group
+      let baseName = "Ad Group";
+      let name = `${baseName} #${totalGroups + 1}`;
+      let suffix = totalGroups + 1;
+      // Loop to ensure the name is unique among prevGroups
+      while (prevGroups.some((group: any) => group.name === name)) {
+        suffix += 1;
+        name = `${baseName} #${suffix}`;
+      }
+
+      updatedGroups = [...prevGroups, { name, assets: [asset.assetCode], dataAssets: [asset], titles: [], bodies: [], callToAction: "" }];
       setIsNewGroup(false);
       toast.success("Create new Ad Group and add asset successfully");
     } else if (prevGroups.length > 0) {
