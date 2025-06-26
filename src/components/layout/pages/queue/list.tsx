@@ -384,7 +384,8 @@ export const ListQueue = () => {
                             {queue.status}
                           </Badge>
                         </TableCell>
-                        <TableCell className="flex items-center gap-2">
+
+                        {userInfo?.permission.admin ? <TableCell className="flex items-center gap-2">
                           <Button variant={"ghost"} onClick={handleInfoRequest(queue)}>
                             <CloudUploadIcon />
                           </Button>
@@ -396,7 +397,8 @@ export const ListQueue = () => {
                               <ExternalLinkIcon />
                             </Button>
                           )}
-                        </TableCell>
+                        </TableCell> : <TableCell className="flex items-center gap-2"></TableCell>}
+
                         <TableCell>
                           {queue.createdTime != queue.updatedTime &&
                             formatDateTime(queue.updatedTime)}
