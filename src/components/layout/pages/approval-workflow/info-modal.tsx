@@ -119,6 +119,8 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
       platform,
       country,
       name: item?.name,
+      status: item?.status ?? '',
+      current_status: item?.current_status ?? '',
       daily_budget: item?.daily_budget ?? 0,
       old_budget: item?.old_budget ?? 0,
       totalAdsets: item?.adsets ? item.adsets.filter((adset: any) => !adset.zps_action.includes('no_change')).length : 0,
@@ -198,18 +200,26 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
                                   {item?.name?.length > 30
                                     ? `${item.name.slice(0, 14)}...${item.name.slice(-13)}`
                                     : item?.name}
+                                  <br />
+                                  {
+                                    (item?.current_status && item?.status) && <div className="flex items-center justify-start">
+                                      <span className="font-semibold">{item.current_status}</span>
+                                      <span className={cn("text-green-500", "px-2")}><ArrowRightIcon size={20} /> </span>
+                                      <span className="font-semibold">{item.status}</span>
+                                    </div>
+                                  }
                                 </td>
                                 <td className="border border-gray-300 p-2"></td>
                                 <td className="border border-gray-300 p-2"></td>
                                 <td className="border border-gray-300 p-2 text-right">
 
-                                  {(item?.daily_budget > 0 && item?.old_budget > 0) && <div className="flex items-center justify-end">
+                                  {(item?.daily_budget > 0 && item?.old_budget > 0 && item?.daily_budget != item?.old_budget) && <div className="flex items-center justify-end">
                                     <span className="pl-2 font-semibold">{formatCurrency(item.old_budget, false)}</span>
                                     <span className={cn(item.daily_budget > item.daily_budget ? "text-red-500" : "text-green-500", "px-2")}><ArrowRightIcon size={20} /> </span>
                                     <span className="font-semibold">{formatCurrency(item.daily_budget, false)}</span>
 
                                   </div>}
-                                  {(item?.daily_budget > 0 && !item?.old_budget) && <div>
+                                  {(item?.daily_budget > 0 && (!item?.old_budget || item?.old_budget == item?.daily_budget)) && <div>
                                     <span className="font-semibold">{formatCurrency(item.daily_budget, false)}</span>
                                   </div>}
 
@@ -226,6 +236,16 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
                                     {adset.name?.length > 30
                                       ? `${adset.name.slice(0, 14)}...${adset.name.slice(-13)}`
                                       : adset.name}
+                                    {
+                                      adset?.ads && adset.ads.length > 0 && adset.ads.filter((ad: any) => ad?.zps_action != 'no_change').map((ad: any, adIndex: number) => (
+                                        <div key={`${indx}-${adsetIndex}-${adIndex}`} className="flex items-center flex-nowrap text-xs text-gray-500">
+                                          {ad.name?.length > 30
+                                            ? `${ad.name.slice(0, 14)}...${ad.name.slice(-13)}`
+                                            : ad.name}
+                                          <ArrowRightIcon size={12} className="mx-2" /> {ad.zps_action}
+                                        </div>
+                                      ))
+                                    }
                                   </td>
                                   <td className="border border-gray-300 p-2">
                                     {adset?.saved_audience?.name?.length > 30
@@ -275,6 +295,14 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
                                   {item?.name?.length > 50
                                     ? `${item.name.slice(0, 24)}...${item.name.slice(-23)}`
                                     : item?.name}
+                                  <br />
+                                  {
+                                    (item?.current_status && item?.status) && <div className="flex items-center justify-start">
+                                      <span className="font-semibold">{item.current_status}</span>
+                                      <span className={cn("text-green-500", "px-2")}><ArrowRightIcon size={20} /> </span>
+                                      <span className="font-semibold">{item.status}</span>
+                                    </div>
+                                  }
                                 </td>
                                 <td className="border border-gray-300 p-2">{item.saved_audiences.join(', ')}</td>
                                 <td className="border border-gray-300 p-2 text-right">
@@ -341,6 +369,14 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
                                   {item?.name?.length > 50
                                     ? `${item.name.slice(0, 24)}...${item.name.slice(-23)}`
                                     : item?.name}
+                                  <br />
+                                  {
+                                    (item?.current_status && item?.status) && <div className="flex items-center justify-start">
+                                      <span className="font-semibold">{item.current_status}</span>
+                                      <span className={cn("text-green-500", "px-2")}><ArrowRightIcon size={20} /> </span>
+                                      <span className="font-semibold">{item.status}</span>
+                                    </div>
+                                  }
                                 </td>
                                 <td className="border border-gray-300 p-2 text-right">
 
