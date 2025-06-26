@@ -6,12 +6,13 @@ import { getUsersApi, createUserApi, updateUserApi, updateProfileApi } from "@/l
 import { useKeys } from "@/providers/keys-provider";
 import { useCookies } from "react-cookie";
 import jwt from "jsonwebtoken";
-import { toast } from "sonner";
+
+const access_token_name = "the_creator_access_token_" + process.env.NEXT_PUBLIC_ENVIRONMENT;
 
 export const useApiUser = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [isError, setIsError] = useState(false);
-  const [cookies, setCookie, removeCookie] = useCookies(["the_creator_access_token"]);
+  const [cookies, setCookie, removeCookie] = useCookies([access_token_name]);
   const { keys, setKeys } = useKeys();
 
   const getUsers = async (params: any) => {
@@ -140,7 +141,7 @@ export const useApiUser = () => {
         throw new Error(res.errorMessage);
       }
 
-      setCookie("the_creator_access_token", res.access_token, { path: "/" });
+      setCookie(access_token_name, res.access_token, { path: "/" });
       const decoded = jwt.decode(res.access_token);
       const user = {
         ...(typeof decoded === "object" && decoded !== null ? decoded : {}),

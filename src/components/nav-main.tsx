@@ -101,7 +101,7 @@ export function NavMain() {
               </SidebarMenuButton>
             </CollapsibleTrigger>
             <CollapsibleContent>
-              <SidebarMenuSub>
+              <SidebarMenuSub className="mr-0">
                 <SidebarMenuSubItem>
                   <SidebarMenuSubButton
                     asChild
@@ -112,7 +112,6 @@ export function NavMain() {
                       className="flex flex-nowrap gap-2"
                     >
                       <span>Approval Workflow</span> <LoadingIndicator />
-                      {/* <RunQueue workspaceCode={workspaceCode} /> */}
                     </Link>
                   </SidebarMenuSubButton>
                 </SidebarMenuSubItem>
@@ -161,14 +160,16 @@ export function NavMain() {
                 </SidebarMenuSubItem>
                 <SidebarMenuSubItem>
                   <SidebarMenuSubButton asChild isActive={pathname.startsWith("/fb/queue")}>
-                    <Link
-                      href={`/fb/queue?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
-                      className="flex flex-nowrap gap-2"
-                    >
-                      <span>Queue</span>
+                    <div className="flex items-center justify-between gap-2 w-full">
+                      <Link
+                        href={`/fb/queue?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
+                        className="flex flex-nowrap gap-2  w-full"
+                      >
+                        <span>Queue</span> <LoadingIndicator />
+                      </Link>
                       <RunQueue workspaceCode={workspaceCode} />
                       <LoadingIndicator />
-                    </Link>
+                    </div>
                   </SidebarMenuSubButton>
                 </SidebarMenuSubItem>
               </SidebarMenuSub>

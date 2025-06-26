@@ -267,7 +267,7 @@ export const ListActivities = ({
     }
 
     return (
-      <div className="text-xs">
+      <div className="text-sm">
         {txt.map((item, index) => (
           <span key={index}>
             {item}
@@ -288,7 +288,7 @@ export const ListActivities = ({
         txt.push(
           <>
             <div>
-              <Button variant="link" className="p-0 text-xs h-0" asChild>
+              <Button variant="link" className="p-0 h-0" asChild>
                 <Link href={url} target="_blank">
                   <span>{activityDetails.name ?? activity.campaignName}</span>
                 </Link>
@@ -309,7 +309,7 @@ export const ListActivities = ({
         txt.push(
           <>
             <div>
-              <Button variant="link" className="p-0 text-xs h-0" asChild>
+              <Button variant="link" className="p-0 h-0" asChild>
                 <Link href={url} target="_blank">
                   <span>{activityDetails.name ?? activity.adsetName}</span>
                 </Link>
@@ -328,7 +328,7 @@ export const ListActivities = ({
         txt.push(
           <>
             <div>
-              <Button variant="link" className="p-0 text-xs h-0" asChild>
+              <Button variant="link" className="p-0 h-0" asChild>
                 <Link href={url} target="_blank">
                   <span>{activityDetails.name ?? activity.adName}</span>
                 </Link>
@@ -348,7 +348,7 @@ export const ListActivities = ({
         txt.push(
           <>
             <div>
-              <Button variant="link" className="p-0 text-xs h-0" asChild>
+              <Button variant="link" className="p-0 h-0" asChild>
                 <Link href={url} target="_blank">
                   <span>Group ID: {itemChanged.id_queue_group}</span>
                 </Link>
@@ -360,7 +360,7 @@ export const ListActivities = ({
       }
     }
     return (
-      <div className="text-xs">
+      <div>
         {txt.map((item, index) => (
           <div key={index}>
             {item}
@@ -417,21 +417,21 @@ export const ListActivities = ({
             {activities.map((activity, index) => (
               <TableRow key={index}>
 
-                <TableCell className="text-xs">{(activity.idActivity)}</TableCell>
-                <TableCell className="text-xs">{viewActivity(activity)}</TableCell>
-                <TableCell className="text-xs">
+                <TableCell >{(activity.idActivity)}</TableCell>
+                <TableCell >{viewActivity(activity)}</TableCell>
+                <TableCell >
                   {/* {JSON.stringify(activity.activityDetails)} */}
                   {viewDetails(activity)}
 
                 </TableCell>
-                <TableCell className="text-xs">
+                <TableCell >
                   {/* {JSON.stringify(activity.itemChanged)} */}
                   {viewItemChanged(activity)}
                 </TableCell>
-                <TableCell className="text-xs">
+                <TableCell >
                   {activity.user?.username}
                 </TableCell>
-                <TableCell className="text-xs">
+                <TableCell >
                   {formatDateTime(activity.createdTime)}
                 </TableCell>
               </TableRow>
