@@ -212,7 +212,6 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
                                 <td className="border border-gray-300 p-2"></td>
                                 <td className="border border-gray-300 p-2"></td>
                                 <td className="border border-gray-300 p-2 text-right">
-
                                   {(item?.daily_budget > 0 && item?.old_budget > 0 && item?.daily_budget != item?.old_budget) && <div className="flex items-center justify-end">
                                     <span className="pl-2 font-semibold">{formatCurrency(item.old_budget, false)}</span>
                                     <span className={cn(item.daily_budget > item.daily_budget ? "text-red-500" : "text-green-500", "px-2")}><ArrowRightIcon size={20} /> </span>
@@ -308,12 +307,12 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
                                 <td className="border border-gray-300 p-2 text-right">
 
                                   {/* For campaign budget level */}
-                                  {(item?.daily_budget > 0 && item?.old_budget > 0) && <div className="flex items-center justify-end">
+                                  {(item?.daily_budget > 0 && item?.old_budget > 0 && item?.old_budget != item?.daily_budget) && <div className="flex items-center justify-end">
                                     <span className="pl-2 font-semibold">{formatCurrency(item.old_budget, false)}</span>
                                     <span className={cn(item.daily_budget > item.daily_budget ? "text-red-500" : "text-green-500", "px-2")}><ArrowRightIcon size={20} /> </span>
                                     <span className="font-semibold">{formatCurrency(item.daily_budget, false)}</span>
                                   </div>}
-                                  {(item?.daily_budget > 0 && !item?.old_budget) && <div>
+                                  {(item?.daily_budget > 0 && (!item?.old_budget || item?.old_budget == item?.daily_budget)) && <div>
                                     <span className="font-semibold">{formatCurrency(item.daily_budget, false)}</span>
                                   </div>}
 
@@ -381,12 +380,12 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
                                 <td className="border border-gray-300 p-2 text-right">
 
                                   {/* For campaign budget level */}
-                                  {(item?.daily_budget > 0 && item?.old_budget > 0) && <div className="flex items-center justify-end">
+                                  {(item?.daily_budget > 0 && item?.old_budget > 0 && item?.old_budget != item?.daily_budget) && <div className="flex items-center justify-end">
                                     <span className="pl-2 font-semibold">{formatCurrency(item.old_budget, false)}</span>
                                     <span className={cn(item.daily_budget > item.daily_budget ? "text-red-500" : "text-green-500", "px-2")}><ArrowRightIcon size={20} /> </span>
                                     <span className="font-semibold">{formatCurrency(item.daily_budget, false)}</span>
                                   </div>}
-                                  {(item?.daily_budget > 0 && !item?.old_budget) && <div>
+                                  {(item?.daily_budget > 0 && (!item?.old_budget || item?.old_budget == item?.daily_budget)) && <div>
                                     <span className="font-semibold">{formatCurrency(item.daily_budget, false)}</span>
                                   </div>}
 
