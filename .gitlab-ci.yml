@@ -24,7 +24,7 @@ build:
   script:
     - /kaniko/executor
       --context "${CI_PROJECT_DIR}"
-      --dockerfile "${CI_PROJECT_DIR}/Dockerfile"
+      --dockerfile "${CI_PROJECT_DIR}/Dockerfile.dev"
       --destination "zcr.zingplay.com/ua-booster/the-creator:dev-${CI_COMMIT_TAG:-${CI_COMMIT_SHORT_SHA}}"
       --destination "zcr.zingplay.com/ua-booster/the-creator:dev-latest"
       --cache=true
@@ -32,7 +32,7 @@ build:
       --cache-run-layers=true
   rules:
     - exists:
-      - Dockerfile
+      - Dockerfile.dev
   needs: []
   tags:
     - the-creator
