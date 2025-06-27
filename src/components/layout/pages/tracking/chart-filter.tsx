@@ -46,7 +46,7 @@ export const ChartFilter = () => {
     const [selectedCampaigns, setSelectedCampaigns] = useState<string[]>([]);
     const [chartData, setChartData] = useState<any[]>([]);
     const [activityData, setActivityData] = useState<any[]>([]);
-    const [showAllDots, setShowAllDots] = useState(false);
+    const [showAllDots, setShowAllDots] = useState(true);
     const [showAllActivity, setShowAllActivity] = useState(true);
     const [seriesData, setSeriesData] = useState<any[]>([]);
     const [annotations, setAnnotations] = useState<Annotation[]>([]);
@@ -1452,7 +1452,7 @@ export const ChartFilter = () => {
                     ) : (
                         <div className="h-full flex items-center justify-center">
                                 <p className="text-gray-500">
-                                    No data available. Please select campaigns and metrics.
+                                    No data available. Please select a metric.
                                 </p>
                         </div>
                     )}
