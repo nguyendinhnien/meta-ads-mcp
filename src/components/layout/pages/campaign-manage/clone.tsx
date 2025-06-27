@@ -176,7 +176,7 @@ export const Clone = ({
         objective: fbCampaign.objective,
         special_ad_categories: fbCampaign.special_ad_categories,
         is_skadnetwork_attribution: fbCampaign.is_skadnetwork_attribution,
-        status: "PAUSED",
+        status: fbCampaign.status ?? "PAUSED",
         id: fbCampaign.id,
         // ...(action == "edit" && { id: fbCampaign.id }),
         ...(action == "create" && { daily_budget: 1000, bid_strategy: "LOWEST_COST_WITHOUT_CAP" }),
@@ -877,6 +877,7 @@ export const Clone = ({
             camp.daily_budget > 0
               ? `Campaign budget: ${formatCurrency(totalBudget)}`
               : `Total adset budget: ${formatCurrency(totalBudget)}`;
+
 
           return (
             <Card key={`camp-${indx}`} className="relative mb-4">
