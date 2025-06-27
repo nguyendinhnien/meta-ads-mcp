@@ -20,6 +20,7 @@ import { cn } from "@/lib/utils";
 interface GameSelectorProps extends PopoverProps {
   games?: GameConfig[];
   handleChangeGame: (gameId: string) => void;
+  handleChangeGameName?: (gameName: string) => void;
   defaultGameId: string;
   isActive?: boolean;
 }
@@ -27,6 +28,7 @@ interface GameSelectorProps extends PopoverProps {
 export function GameSelector({
   games,
   handleChangeGame,
+  handleChangeGameName,
   defaultGameId,
   isActive = false,
   ...props
@@ -50,11 +52,13 @@ export function GameSelector({
 
   const handleChangeGameLocal = (game: GameConfig) => () => {
     handleChangeGame(game.appNameID);
+    handleChangeGameName?.(game.appName);
     setSelectedGame(game);
     setOpen(false);
   };
   const handleClear = () => {
     handleChangeGame("");
+    handleChangeGameName?.("");
     setSelectedGame(undefined);
     setOpen(false);
   };
