@@ -2,7 +2,7 @@ import { useEffect, useState, useRef } from "react";
 
 import { DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Separator } from "@/components/ui/separator";
-import { AdGroupData } from "@/lib/types-gg";
+import { GoogleAdGroupData } from "@/lib/types-gg";
 import { useApiGGCampaign } from "@/lib/hooks/use-api-gg-campaign";
 
 export const ImageLibrary = ({
@@ -11,8 +11,8 @@ export const ImageLibrary = ({
     // isShow,
     // switchToTab,
 }: {
-    currentAdGroup: AdGroupData | undefined;
-    // setAdGroupInfo: (index: number, adGroupInfo: AdGroupData) => void;
+    currentAdGroup: GoogleAdGroupData | undefined;
+    // setAdGroupInfo: (index: number, adGroupInfo: GoogleAdGroupData) => void;
     // isShow: boolean;
     // switchToTab: (tabName: string) => void;
 }) => {

@@ -3,7 +3,7 @@ export interface CampaignGeneralData {
   packageName: string;
   dailyBudget: number;
   targetCPA: number;
-  status: string; //"PAUSED" | "ENABLED";
+  status: GoogleStatus; //"PAUSED" | "ENABLED";
   locations: {
     positives: string[];
     negatives: string[];
@@ -14,14 +14,47 @@ export interface CampaignGeneralData {
   };
 }
 
-export interface AdGroupData {
-  id: string;
-  status: string | number;
-  adGroupName: string;
-  ad: {
-    id: string,
-    headlines: string[];
-    descriptions: string[];
-    images: string[];
-  }
+export enum GoogleStatus {
+  UNKNOWN = "",
+  ENABLED = "ENABLED",
+  PAUSED = "PAUSED",
+  REMOVED = "REMOVED",
+}
+
+export enum GoogleCampaignPlatform {
+  GOOGLE = "GOOGLE",
+  APPLE = "APPLE",
+}
+
+export interface GoogleCampaignCriteriaData {
+  locations: string[],
+  locationExcepts: string[],
+  languages: string[],
+}
+
+export interface GoogleAdData {
+  id: string,
+  headlines: string[],
+  descriptions: string[],
+  images: string[],
+}
+
+export interface GoogleAdGroupData {
+  id: string,
+  name: string,
+  status: GoogleStatus,
+  ad: GoogleAdData,
+}
+
+export interface GoogleCampaignData {
+  customerId: string,
+  id: string,
+  name: string,
+  status: GoogleStatus,
+  budgetAmountMicros: string,
+  appId: string,
+  appStore: GoogleCampaignPlatform,
+  targetCpaMicros: string,
+  criteria: GoogleCampaignCriteriaData,
+  adGroups: GoogleAdGroupData[]
 }

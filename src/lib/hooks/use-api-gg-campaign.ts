@@ -1,6 +1,6 @@
 // use-open-ai.ts
 import { useState } from "react";
-import { AdGroupData, CampaignGeneralData } from "@/lib/types-gg";
+import { GoogleAdGroupData, CampaignGeneralData, GoogleCampaignData } from "@/lib/types-gg";
 
 import {
   getListGGCampaignsApi,
@@ -118,7 +118,7 @@ export const useApiGGCampaign = () => {
   }: {
     resourceName: string;
     generalInfo: CampaignGeneralData;
-    adGroups: AdGroupData[];
+    adGroups: GoogleAdGroupData[];
   }) => {
     setIsLoading(true);
     try {
@@ -158,7 +158,21 @@ export const useApiGGCampaign = () => {
     }
   };
 
-  const createGGCampaign = async (generalInfo: CampaignGeneralData, listAdGroupsInfo: AdGroupData[]) => {
+  const createGGCampaign = async (campaigns: GoogleCampaignData[]) => {
+    setIsLoading(true);
+    try {
+      const response = await createGGCampaignApi(campaigns);
+      return response;
+    } catch (error) {
+      setIsError(true);
+      console.error("Error fetch:", error);
+      return {};
+      // toast.error("Failed to fetch");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+  const createGGCampaign2 = async (generalInfo: CampaignGeneralData, listAdGroupsInfo: GoogleAdGroupData[]) => {
     setIsLoading(true);
     try {
       const response = await createGGCampaignApi(generalInfo, listAdGroupsInfo);

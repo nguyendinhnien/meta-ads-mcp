@@ -2,7 +2,8 @@ import { generateBaseApiUrl, generateBaseOptimizerUrl } from "@/lib/utils";
 import axiosInstance from "@/lib/axios-instance";
 import axios from "axios";
 import qs from "qs";
-import { AdGroupData, CampaignGeneralData } from "./types-gg";
+import { GoogleAdGroupData, CampaignGeneralData, GoogleCampaignData } from "./types-gg";
+import { convertKeysToSnakeCase } from "./utils";
 
 export async function getListGGImageAssetsApi() {
   const url = generateBaseApiUrl() + `/v1/gg/assets/images`;
@@ -42,7 +43,7 @@ export async function updateGGCampaignApi({
   status: string;
   locations: { [key: string]: string[] };
   languages: { [key: string]: string[] };
-  adGroups: AdGroupData[];
+  adGroups: GoogleAdGroupData[];
 }) {
   const url = generateBaseApiUrl() + `/v1/gg/campaigns`;
 
@@ -77,7 +78,26 @@ export async function updateGGCampaignApi({
   }
 }
 
-export async function createGGCampaignApi(generalInfo: CampaignGeneralData, listAdGroupsInfo: AdGroupData[]) {
+export async function createGGCampaignApi(campaigns: GoogleCampaignData[]) {
+  const url = generateBaseApiUrl() + `/v1/gg/campaigns`;
+  const fields = convertKeysToSnakeCase(campaigns);
+  console.log(fields);
+  try {
+    const response = await axiosInstance.post(url, fields, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("createGGCampaignApi Error:", error);
+    throw error;
+  }
+}
+
+export async function createGGCampaignApi2(generalInfo: CampaignGeneralData, listAdGroupsInfo: GoogleAdGroupData[]) {
   const url = generateBaseApiUrl() + `/v1/gg/campaigns`;
   
   const fields = {

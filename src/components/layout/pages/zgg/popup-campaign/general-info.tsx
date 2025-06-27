@@ -7,7 +7,7 @@ import { CheckIcon } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { CircleIcon } from "lucide-react";
-import { CampaignGeneralData } from "@/lib/types-gg";
+import { CampaignGeneralData, GoogleStatus } from "@/lib/types-gg";
 import {
     Select,
     SelectContent,
@@ -24,10 +24,6 @@ export const GeneralInfo = ({
     currentCampaign: GGCampaignConfig | undefined;
     setGeneralInfo: (generalInfo: CampaignGeneralData) => void;
 }) => {
-    const CAMPAIGN_STATUS = {
-        ENABLED: "ENABLED", // 2,
-        PAUSED: "PAUSED", // 3,
-    }
     const LOCATIONS = [
         { label: "Hanoi", value: "9073458" },
         { label: "Ho Chi Minh", value: "1012821" },
@@ -42,7 +38,7 @@ export const GeneralInfo = ({
     const [packageName, setPackageName] = useState("");
     const [dailyBudget, setDailyBudget] = useState(0);
     const [targetCPA, setTargetCPA] = useState(0);
-    const [status, setStatus] = useState(CAMPAIGN_STATUS.PAUSED);
+    const [status, setStatus] = useState<GoogleStatus>(GoogleStatus.PAUSED);
     const [locationPositives, setLocationPositives] = useState<string[]>([]);
     const [locationNegatives, setLocationNegatives] = useState<string[]>([]);
     const [languagePositives, setLanguagePositives] = useState<string[]>([]);
@@ -110,7 +106,7 @@ export const GeneralInfo = ({
         setTargetCPA(currentCampaign?.targetCPA ?? 0);
         setFullCampaignName(currentCampaign?.campaignName ?? "");
         setPackageName(currentCampaign?.appId ?? "");
-        setStatus(currentCampaign?.status ?? CAMPAIGN_STATUS.PAUSED);
+        setStatus(currentCampaign?.status as GoogleStatus ?? GoogleStatus.PAUSED);
         setLocationPositives([...currentCampaign?.locations?.positives ?? []]);
         setLocationNegatives([...currentCampaign?.locations?.negatives ?? []]);
         setLanguagePositives([...currentCampaign?.languages?.positives ?? []]);
@@ -175,26 +171,26 @@ export const GeneralInfo = ({
                     <Label htmlFor="status" className="text-left">
                         Status
                     </Label>
-                    <Select value={status} onValueChange={setStatus} name="status">
+                    <Select value={status as GoogleStatus} onValueChange={(value) => setStatus(value as GoogleStatus)} name="status">
                         <SelectTrigger id="status" className="col-span-3" disabled={currentCampaign === undefined}>
                             <SelectValue placeholder="All statuses" />
                         </SelectTrigger>
                         <SelectContent>
-                            <SelectItem value="PAUSED">
+                            <SelectItem value={GoogleStatus.PAUSED}>
                                 <CircleIcon
                                     className="text-yellow-500 w-2 h-2 fill-current"
                                     style={{ width: '0.5rem', height: '0.5rem' }}
                                 />
                                 Paused
                             </SelectItem>
-                            <SelectItem value="ENABLED">
+                            <SelectItem value={GoogleStatus.ENABLED}>
                                 <CircleIcon
                                     className="text-green-500 w-2 h-2 fill-current"
                                     style={{ width: '0.5rem', height: '0.5rem' }}
                                 />
                                 Enabled
                             </SelectItem>
-                            <SelectItem value="REMOVED" disabled>
+                            <SelectItem value={GoogleStatus.REMOVED} disabled>
                                 <CircleIcon
                                     className="text-grey-500 w-2 h-2 fill-current"
                                     style={{ width: '0.5rem', height: '0.5rem' }}

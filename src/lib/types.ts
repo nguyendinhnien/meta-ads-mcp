@@ -1,4 +1,4 @@
-import { AdGroupData } from "./types-gg";
+import { GoogleAdGroupData } from "./types-gg";
 
 export type DataConfigCreator = {
   temporaryName: string;
@@ -279,5 +279,5 @@ export type GGCampaignConfig = {
   startTime: string;
   endTime: string;
 
-  campaignAdGroups: AdGroupData[];
+  campaignAdGroups: GoogleAdGroupData[];
 };

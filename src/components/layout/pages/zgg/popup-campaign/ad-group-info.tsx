@@ -5,7 +5,7 @@ import { Separator } from "@/components/ui/separator";
 import { CircleIcon, PlusIcon, Trash2Icon, EditIcon } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { AdGroupData } from "@/lib/types-gg";
+import { GoogleAdGroupData } from "@/lib/types-gg";
 import { Button } from "@/components/ui/button";
 import {
     Select,
@@ -23,10 +23,10 @@ export const AdGroupInfo = ({
     switchToTab,
 }: {
     currentAdGroupIndex: number;
-    currentAdGroup: AdGroupData | undefined;
-    setAdGroupInfo: (index: number, adGroupInfo: AdGroupData) => void;
+    currentAdGroup: GoogleAdGroupData | undefined;
+    setAdGroupInfo: (index: number, adGroupInfo: GoogleAdGroupData) => void;
     isShow: boolean;
-    switchToTab: (tabName: string, adGroup: AdGroupData) => void;
+    switchToTab: (tabName: string, adGroup: GoogleAdGroupData) => void;
 }) => {
     const MIN_HEADLINES = 2;
     const MIN_DESCRIPTIONS = 1;
@@ -110,7 +110,7 @@ export const AdGroupInfo = ({
         if (isInit) {
             setId(currentAdGroup?.id ?? "0");
             setStatus(currentAdGroup?.status ?? "PAUSED");
-            setAdGroupName(currentAdGroup?.adGroupName ?? "");
+            setAdGroupName(currentAdGroup?.name ?? "");
             const headlines = currentAdGroup?.ad.headlines ?? [];
             setHeadlines([...headlines]);
             const descriptions = currentAdGroup?.ad.descriptions ?? [];

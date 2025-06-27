@@ -59,7 +59,7 @@ import { ListAdGroupsInfo } from "./list-ad-groups-info";
 import { ImageLibrary } from "./image-library";
 
 import { useApiGGCampaign } from "@/lib/hooks/use-api-gg-campaign";
-import { CampaignGeneralData, AdGroupData } from "@/lib/types-gg";
+import { CampaignGeneralData, GoogleAdGroupData, GoogleCampaignPlatform, GoogleStatus } from "@/lib/types-gg";
 import { stat } from "fs";
 
 export const PopupCampaign = ({
@@ -93,7 +93,7 @@ export const PopupCampaign = ({
     packageName: "",
     dailyBudget: 0,
     targetCPA: 0,
-    status: CAMPAIGN_STATUS.PAUSED,
+    status: GoogleStatus.PAUSED,
     locations: {
       positives: [],
       negatives: [],
@@ -103,11 +103,11 @@ export const PopupCampaign = ({
       negatives: [],
     },
   });
-  const [listAdGroupsInfo, setListAdGroupsInfo] = useState<AdGroupData[]>([]);
-  const [currentAdGroup, setCurrentAdGroup] = useState<AdGroupData>({
+  const [listAdGroupsInfo, setListAdGroupsInfo] = useState<GoogleAdGroupData[]>([]);
+  const [currentAdGroup, setCurrentAdGroup] = useState<GoogleAdGroupData>({
     id: "0",
-    status: "PAUSED",
-    adGroupName: "",
+    status: GoogleStatus.PAUSED,
+    name: "",
     ad: {
       id: "0",
       headlines: [],
@@ -119,10 +119,10 @@ export const PopupCampaign = ({
   const cbGeneralInfo = (generalInfo: CampaignGeneralData) => {
     setGeneralInfo(generalInfo);
   };
-  const cbListAdGroupsInfo = (listAdGroups: AdGroupData[]) => {
+  const cbListAdGroupsInfo = (listAdGroups: GoogleAdGroupData[]) => {
     setListAdGroupsInfo(listAdGroups);
   };
-  const cbSwitchToTab = (tabName: string, adGroup: AdGroupData) => {
+  const cbSwitchToTab = (tabName: string, adGroup: GoogleAdGroupData) => {
     setTab(tabName);
     setCurrentAdGroup(adGroup);
   };
@@ -140,7 +140,24 @@ export const PopupCampaign = ({
 
   const handleUpdate = () => {
     const createCampaign = async () => {
-      const responseData = await createGGCampaign(generalInfo, listAdGroupsInfo);
+      // const responseData = await createGGCampaign2(generalInfo, listAdGroupsInfo);
+      const responseData = await createGGCampaign([{
+        customerId: "3655003729",
+        id: "-1",
+        name: generalInfo.fullCampaignName,
+        status: generalInfo.status,
+        budgetAmountMicros: "" + generalInfo.dailyBudget * 1000000,
+        appId: generalInfo.packageName,
+        appStore: GoogleCampaignPlatform.GOOGLE,
+        targetCpaMicros: "" + generalInfo.targetCPA * 1000000,
+        criteria: {
+          locations: generalInfo.locations.positives,
+          locationExcepts: generalInfo.locations.negatives,
+          languages: generalInfo.languages.positives,
+        },
+        adGroups: listAdGroupsInfo,
+      }]);
+      console.log(responseData);
       setOpen(false);
       refreshCampaignList();
     };
@@ -148,7 +165,7 @@ export const PopupCampaign = ({
     const updateCampaign = async () => {
       if (currentCampaign === undefined) return;
       const responseData = await updateGGCampaign({
-        resourceName: currentCampaign.id,
+        resourceName: currentCampaign.campaignCode,
         generalInfo,
         adGroups: listAdGroupsInfo,
       });
@@ -170,7 +187,7 @@ export const PopupCampaign = ({
 
   useEffect(() => {
     const dataValid = generalInfo.dailyBudget > 0 && generalInfo.fullCampaignName != "" && generalInfo.packageName != "" &&
-      generalInfo.targetCPA > 0 && generalInfo.status != "" &&
+      generalInfo.targetCPA > 0 && generalInfo.status != GoogleStatus.UNKNOWN &&
       (generalInfo.locations.positives.length > 0 || generalInfo.locations.negatives.length > 0) &&
       (generalInfo.languages.positives.length > 0 || generalInfo.languages.negatives.length > 0);
 
@@ -192,7 +209,7 @@ export const PopupCampaign = ({
     }
 
     const dataAdGroupsValid = listAdGroupsInfo.every(
-      adGroup => adGroup.adGroupName !== "" && adGroup.ad.descriptions.length >= 1 && adGroup.ad.headlines.length >= 2
+      adGroup => adGroup.name !== "" && adGroup.ad.descriptions.length >= 1 && adGroup.ad.headlines.length >= 2
         && adGroup.ad.descriptions.every(description => description !== "") && adGroup.ad.headlines.every(headline => headline !== "")
     );
     const hasChangeAdGroups = listAdGroupsInfo.length != (currentCampaign?.campaignAdGroups?.length ?? 0)
@@ -201,7 +218,7 @@ export const PopupCampaign = ({
         return (
           adGroup.id !== originalAdGroup.id ||
           adGroup.status !== originalAdGroup.status ||
-          adGroup.adGroupName !== originalAdGroup.adGroupName ||
+          adGroup.name !== originalAdGroup.name ||
           !isArrayEqual(adGroup.ad.headlines, originalAdGroup.ad.headlines) ||
           !isArrayEqual(adGroup.ad.descriptions, originalAdGroup.ad.descriptions)
         );

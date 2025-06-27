@@ -981,3 +981,22 @@ export function isArrayEqual(a: string[], b: string[]): boolean {
   const sortedB = [...b].sort();
   return sortedA.every((val, index) => val === sortedB[index]);
 }
+
+
+export function toSnakeCase(str: string): string {
+  return str.replace(/[A-Z]/g, letter => `_${letter.toLowerCase()}`);
+}
+
+export function convertKeysToSnakeCase<T>(input: T): any {
+  if (Array.isArray(input)) {
+    return input.map(convertKeysToSnakeCase);
+  } else if (input !== null && typeof input === "object") {
+    return Object.fromEntries(
+      Object.entries(input).map(([key, value]) => [
+        toSnakeCase(key),
+        convertKeysToSnakeCase(value),
+      ])
+    );
+  }
+  return input;
+}
