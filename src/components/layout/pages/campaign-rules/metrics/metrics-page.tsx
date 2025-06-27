@@ -1,5 +1,7 @@
 "use client";
 
+import { CountrySelector } from "@/components/custom/country-selector";
+import { GameSelector } from "@/components/custom/game-selector";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -21,6 +23,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useApiRule } from "@/lib/hooks/use-api-rule";
 import { AggregatedMetricsResponse } from "@/lib/types-rule";
+import { useKeys } from "@/providers/keys-provider";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -41,34 +44,25 @@ const TARGET_TYPES = [
     { value: "ad", label: "Ad" },
 ];
 
-const PLATFORMS = [
-    { value: "ios", label: "iOS" },
-    { value: "android", label: "Android" },
-    { value: "web", label: "Web" },
-];
-
-const COUNTRIES = [
-    { value: "US", label: "United States" },
-    { value: "CA", label: "Canada" },
-    { value: "GB", label: "United Kingdom" },
-    { value: "DE", label: "Germany" },
-    { value: "FR", label: "France" },
-    { value: "JP", label: "Japan" },
-    { value: "KR", label: "South Korea" },
-    { value: "AU", label: "Australia" },
-    { value: "BR", label: "Brazil" },
-    { value: "IN", label: "India" },
-    { value: "CN", label: "China" },
-    { value: "SG", label: "Singapore" },
-    { value: "VN", label: "Vietnam" },
-];
-
 const METRIC_TYPES = [
     { value: "regular", label: "Regular Metrics" },
     { value: "game", label: "Game Metrics" }
 ];
 
 export default function MetricsPageComponent() {
+    const { keys } = useKeys();
+    const games = keys.games;
+    const countries = keys.countries;
+    const workspace = keys.workspace;
+    const filteredCountries =
+        Array.isArray(countries) &&
+            Array.isArray(workspace?.manageCountries)
+            ? countries.filter(
+                (country: any) =>
+                    workspace.manageCountries.includes(country.code)
+            ).sort((a: any, b: any) => a.code.localeCompare(b.code))
+            : [];
+
     const { getAggregatedMetrics, getAggregatedGameMetrics } = useApiRule();
     const [metricType, setMetricType] = useState("regular");
     const [targetId, setTargetId] = useState("");
@@ -77,13 +71,35 @@ export default function MetricsPageComponent() {
     const [timeframe, setTimeframe] = useState<number | null>(7);
 
     // Game metrics specific fields
+    const [gameIdSelected, setGameIdSelected] = useState<string>("");
     const [appName, setAppName] = useState("");
-    const [platform, setPlatform] = useState(PLATFORMS[0].value);
-    const [countryCode, setCountryCode] = useState(COUNTRIES[0].value);
+    const [platform, setPlatform] = useState<string>("all");
+    const [country, setCountry] = useState<string>("all");
 
     const [isLoading, setIsLoading] = useState(false);
     const [metricsData, setMetricsData] = useState<AggregatedMetricsResponse | null>(null);
     const [error, setError] = useState<string | null>(null);
+
+    const handleChangeGame = (gameId: string) => {
+        const url = new URL(window.location.href);
+        url.searchParams.set("gameId", gameId);
+        window.history.pushState({}, "", url.toString());
+        setGameIdSelected(gameId)
+    }
+
+    const handleChangeGameName = (gameName: string) => {
+        const url = new URL(window.location.href);
+        url.searchParams.set("gameName", gameName);
+        window.history.pushState({}, "", url.toString());
+        setAppName(gameName)
+    }
+
+    const handleChangeCountry = (country: string) => {
+        const url = new URL(window.location.href);
+        url.searchParams.set("country", country);
+        window.history.pushState({}, "", url.toString());
+        setCountry(country)
+    };
 
     const fetchMetrics = async () => {
         // Validation based on metric type
@@ -93,7 +109,7 @@ export default function MetricsPageComponent() {
                 return;
             }
         } else if (metricType === "game") {
-            if (!appName.trim() || !platform || !countryCode || !reportDate) {
+            if (!appName.trim() || !platform || !country || !reportDate) {
                 toast.error("Please fill in all required fields for game metrics");
                 return;
             }
@@ -111,7 +127,7 @@ export default function MetricsPageComponent() {
                 apiParams = {
                     app_name: appName.trim(),
                     platform: platform,
-                    ip2_country_code: countryCode,
+                    ip2_country_code: country,
                     report_date: reportDate,
                 };
 
@@ -268,8 +284,8 @@ export default function MetricsPageComponent() {
 
         // Reset game metrics fields
         setAppName("");
-        setPlatform(PLATFORMS[0].value);
-        setCountryCode(COUNTRIES[0].value);
+        setPlatform("all");
+        setCountry("all");
 
         setMetricsData(null);
         setError(null);
@@ -406,45 +422,34 @@ export default function MetricsPageComponent() {
                         <CardContent className="space-y-4">
                             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                                 <div className="space-y-2">
-                                    <Label htmlFor="app-name">App Name *</Label>
-                                    <Input
-                                        id="app-name"
-                                        placeholder="Enter app name"
-                                        value={appName}
-                                        onChange={(e) => setAppName(e.target.value)}
-                                    />
+                                    <Label htmlFor="app-name" className="block w-full">App Name *</Label>
+                                    <GameSelector games={games}
+                                        handleChangeGame={handleChangeGame}
+                                        handleChangeGameName={handleChangeGameName}
+                                        defaultGameId={appName} />
                                 </div>
 
                                 <div className="space-y-2">
-                                    <Label htmlFor="platform">Platform *</Label>
-                                    <Select value={platform} onValueChange={(value) => setPlatform(value)}>
-                                        <SelectTrigger id="platform">
+                                    <Label htmlFor="platform" className="block w-full">Platform *</Label>
+                                    <Select value={platform} onValueChange={setPlatform}>
+                                        <SelectTrigger className="dark:bg-input/40 dark:border-input">
                                             <SelectValue placeholder="Select platform" />
                                         </SelectTrigger>
-                                        <SelectContent>
-                                            {PLATFORMS.map((platform) => (
-                                                <SelectItem key={platform.value} value={platform.value}>
-                                                    {platform.label}
-                                                </SelectItem>
-                                            ))}
+                                        <SelectContent className="dark:bg-background dark:border-input">
+                                            <SelectItem value="ios" className="dark:text-foreground dark:focus:bg-accent/50">IOS</SelectItem>
+                                            <SelectItem value="and" className="dark:text-foreground dark:focus:bg-accent/50">AND</SelectItem>
+                                            <SelectItem value="all" className="dark:text-foreground dark:focus:bg-accent/50">All</SelectItem>
                                         </SelectContent>
                                     </Select>
                                 </div>
 
                                 <div className="space-y-2">
-                                    <Label htmlFor="country-code">Country *</Label>
-                                    <Select value={countryCode} onValueChange={(value) => setCountryCode(value)}>
-                                        <SelectTrigger id="country-code">
-                                            <SelectValue placeholder="Select country" />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            {COUNTRIES.map((country) => (
-                                                <SelectItem key={country.value} value={country.value}>
-                                                    {country.label}
-                                                </SelectItem>
-                                            ))}
-                                        </SelectContent>
-                                    </Select>
+                                    <Label htmlFor="country-code" className="block w-full">Country *</Label>
+                                    <CountrySelector
+                                        countries={filteredCountries}
+                                        handleChangeCountry={handleChangeCountry}
+                                        defaultCountry={country}
+                                    />
                                 </div>
 
                                 <div className="space-y-2">
@@ -491,7 +496,7 @@ export default function MetricsPageComponent() {
                             <div className="flex gap-2">
                                 <Button
                                     onClick={fetchMetrics}
-                                    disabled={isLoading || !appName.trim() || !platform || !countryCode}
+                                    disabled={isLoading || !appName.trim() || !platform || !country}
                                     className="flex-1 md:flex-none"
                                 >
                                     {isLoading ? "Fetching Game Metrics..." : "Fetch Game Metrics"}

@@ -520,7 +520,20 @@ export default function QueueActions() {
                 <Table>
                     <TableHeader>
                         <TableRow>
-                            <TableHead>Campaign</TableHead>
+                            <TableHead>
+                                {(() => {
+                                    switch (targetType) {
+                                        case "campaign":
+                                            return "Campaign";
+                                        case "adset":
+                                            return "Ad Set";
+                                        case "ad":
+                                            return "Ad";
+                                        default:
+                                            return "Target";
+                                    }
+                                })()}
+                            </TableHead>
                             <TableHead>Requested At</TableHead>
                             <TableHead>Remain time</TableHead>
                             <TableHead></TableHead>
