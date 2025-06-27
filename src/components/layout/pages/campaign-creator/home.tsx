@@ -449,7 +449,7 @@ function MainComponent() {
     if (isNewGroup) {
 
       // Generate a unique name for the new Ad Group
-      let baseName = "Ad Group";
+      const baseName = "Ad Group";
       let name = `${baseName} #${totalGroups + 1}`;
       let suffix = totalGroups + 1;
       // Loop to ensure the name is unique among prevGroups
