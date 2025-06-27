@@ -316,6 +316,9 @@ export default function RuleActionsSection({
                           onChange={(e) => {
                             const newLimit = e.target.value ? parseInt(e.target.value) : null;
                             updateAction(index, 'param', newLimit, 'dst_split_sort.limit');
+                          }}
+                          onBlur={e => {
+                            const newLimit = e.target.value ? parseInt(e.target.value) : null;
                             // Remove extra rows in weight map if new limit is less than current row count
                             if (getParamValue(action, 'dst_split_mode') === 'weight') {
                               const currentWeightMap = getParamValue(action, 'dst_split_weight_map', {});
