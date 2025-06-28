@@ -505,8 +505,8 @@ export const formatDateTime = (dateTime: string, onlyDate?: boolean) => {
   const date = new Date(dateTime);
 
   // Giờ server là +7 nên cần trừ đi offset để lấy giờ đúng
-  const offset = new Date().getTimezoneOffset(); // Default giờ server là giờ VN
-  // const offset = 0; // Giờ server đã set về UTC
+  // const offset = new Date().getTimezoneOffset(); // Default giờ server là giờ VN
+  const offset = 0; // Giờ server đã set về +7
   date.setHours(date.getHours() - offset / 60);
 
   // Options for date formatting
