@@ -982,7 +982,6 @@ function MainComponent() {
           campaign.adsets.push(adset);
         }
 
-        console.log(campaign);
 
         newNameCampaigns.push(campaign);
       }

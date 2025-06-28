@@ -52,8 +52,13 @@ export const ListActivities = ({
   const member = params.get("member") ?? "";
   const from = params.get("from") ?? "";
   const to = params.get("to") ?? "";
+  const idQueueGroup = parseInt(params.get("id_queue_group") ?? "0");
+
   const limit = parseInt(params.get("limit") ?? "20");
   const userInfo = keys.userInfo;
+
+  const orderBy = "created_time";
+  const orderType = "desc";
 
   const [activities, setActivities] = useState<ActivityConfig[]>([]);
   const [totalPages, setTotalPages] = useState<number>(0);
@@ -72,6 +77,9 @@ export const ListActivities = ({
         gameId,
         type,
         limit,
+        idQueueGroup,
+        orderBy,
+        orderType,
       });
       const activities = responseData?.activities ?? [];
       const totalPages = responseData?.totalPages ?? 0;
@@ -90,7 +98,7 @@ export const ListActivities = ({
       userCode: userInfo.userCode,
       log_action: "LIST_APP",
     });
-  }, [rand, page, search, gameId, type, member, from, to, workspaceCode]);
+  }, [rand, page, idQueueGroup, search, gameId, type, member, from, to, workspaceCode]);
 
   const handlePage = (e: any, type: string) => {
     e.preventDefault();
@@ -106,7 +114,7 @@ export const ListActivities = ({
   };
 
   const viewActivity = (activity: ActivityConfig) => {
-    if (['group_queue_approved', 'group_queue_approved_l1', 'group_queue_approved_l2', 'group_queue_rejected'].includes(activity.actionCode)) {
+    if (['submit_commands', 'submit_group_queue', 'group_queue_approved', 'group_queue_approved_l1', 'group_queue_approved_l2', 'group_queue_rejected'].includes(activity.actionCode)) {
       return (
         <div>
           Group queue
@@ -169,7 +177,210 @@ export const ListActivities = ({
       );
     }
   }
-  const viewDetails = (activity: ActivityConfig) => {
+
+
+
+
+  return (
+    <div className="bg-muted/30 mx-4 mb-4 flex min-h-[100vh] flex-1 flex-row gap-4 rounded-xl md:min-h-min">
+      <div className="light:bg-white relative w-full rounded-xl p-4 shadow-md">
+        {/* Make overlay loading */}
+        {/* <div className="absolute top-0 left-0 z-50 w-full h-full bg-white bg-opacity-90">
+          <div className="p-10 text-center ">Loading...</div>
+        </div> */}
+
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead className="w-[50px]"></TableHead>
+              <TableHead className="w-[150px]">Activity</TableHead>
+              <TableHead className="w-[200px]">Activity details</TableHead>
+              <TableHead>Items changed</TableHead>
+              <TableHead className="w-[140px]">Changed by</TableHead>
+              <TableHead className="w-[160px]">Created at</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {isError && (
+              <TableRow>
+                <TableCell colSpan={6} className="p-10 text-center">
+                  Error fetching data
+                </TableCell>
+              </TableRow>
+            )}
+            {isLoading && activities.length == 0 && (
+              <TableRow>
+                <TableCell colSpan={6} className="p-10 text-center">
+                  Loading...
+                </TableCell>
+              </TableRow>
+            )}
+
+            {!isLoading && activities.length == 0 && (
+              <TableRow>
+                <TableCell colSpan={6} className="p-10 text-center">
+                  No data found
+                </TableCell>
+              </TableRow>
+            )}
+
+            {activities.map((activity, index) => (
+              <TableRow key={index}>
+
+                <TableCell >{(activity.idActivity)}</TableCell>
+                <TableCell >{viewActivity(activity)}</TableCell>
+                <TableCell >
+                  {/* {JSON.stringify(activity.activityDetails)} */}
+                  {viewDetails(activity)}
+
+                </TableCell>
+                <TableCell >
+                  {/* {JSON.stringify(activity.itemChanged)} */}
+                  {viewItemChanged(workspaceCode, activity)}
+                </TableCell>
+                <TableCell >
+                  {activity.user?.username}
+                </TableCell>
+                <TableCell >
+                  {formatDateTime(activity.createdTime)}
+                </TableCell>
+              </TableRow>
+            ))}
+            <TableRow>
+              <TableCell colSpan={6}>
+                <Pagination>
+                  <PaginationContent>
+                    <PaginationItem>
+                      <PaginationPrevious
+                        className={cn(page == 1 && "disabled")}
+                        href="#"
+                        onClick={(e) => handlePage(e, "prev")}
+                      />
+                    </PaginationItem>
+                    <PaginationItem>
+                      <PaginationNext
+                        className={cn(totalPages <= page && "disabled")}
+                        href="#"
+                        onClick={(e) => handlePage(e, "next")}
+                      />
+                    </PaginationItem>
+                  </PaginationContent>
+                </Pagination>
+              </TableCell>
+            </TableRow>
+          </TableBody>
+        </Table>
+      </div>
+
+    </div>
+  );
+};
+
+
+export const viewItemChanged = (workspaceCode: string, activity: ActivityConfig) => {
+
+  const txt = [];
+  const itemChanged = activity.itemChanged;
+  const activityDetails = activity.activityDetails;
+  if (activity.actionCode && activity.actionCode.toLowerCase().includes("campaign")) {
+    if (itemChanged?.campaign_id) {
+      const url = `https://adsmanager.facebook.com/adsmanager/manage/campaigns/edit/standalone?act=${activity.adAccountId}&business_id=${process.env.NEXT_PUBLIC_BUSINESS_ID}&selected_campaign_ids=${itemChanged.campaign_id}&current_step=0`;
+      txt.push(
+        <>
+          <div>
+            <Button variant="link" className="p-0 h-0" asChild>
+              <Link href={url} target="_blank">
+                <span>{activityDetails.name ?? activity.campaignName}</span>
+              </Link>
+            </Button>
+
+          </div>
+          <div>
+            Campaign ID:{" "}
+            <span className="font-bold">{itemChanged.campaign_id}</span>
+          </div>
+        </>
+      );
+
+    }
+  } else if (activity.actionCode && activity.actionCode.toLowerCase().includes("adset")) {
+    if (itemChanged?.adset_id) {
+      const url = `https://adsmanager.facebook.com/adsmanager/manage/adsets/edit/standalone?act=${activity.adAccountId}&business_id=${process.env.NEXT_PUBLIC_BUSINESS_ID}&selected_adset_ids=${itemChanged.adset_id}&current_step=0`;
+      txt.push(
+        <>
+          <div>
+            <Button variant="link" className="p-0 h-0" asChild>
+              <Link href={url} target="_blank">
+                <span>{activityDetails.name ?? activity.adsetName}</span>
+              </Link>
+            </Button>
+          </div>
+          <div>
+            Ad Set ID:{" "}
+            <span className="font-bold">{itemChanged.adset_id}</span>
+          </div>
+        </>
+      );
+    }
+  } else if (activity.actionCode && activity.actionCode.toLowerCase().includes("ad")) {
+    if (itemChanged?.ad_id) {
+      const url = `https://adsmanager.facebook.com/adsmanager/manage/ads/edit/standalone?act=${activity.adAccountId}&business_id=${process.env.NEXT_PUBLIC_BUSINESS_ID}&selected_ad_ids=${itemChanged.ad_id}&current_step=0`;
+      txt.push(
+        <>
+          <div>
+            <Button variant="link" className="p-0 h-0" asChild>
+              <Link href={url} target="_blank">
+                <span>{activityDetails.name ?? activity.adName}</span>
+              </Link>
+            </Button>
+
+          </div>
+          <div>
+            Ad ID:{" "}
+            <span className="font-bold">{itemChanged.ad_id}</span>
+          </div>
+        </>
+      );
+    }
+  } else if (activity.actionCode && activity.actionCode.toLowerCase().includes("group_queue")) {
+    if (itemChanged?.id_queue_group) {
+      const url = `/fb/activities/?workspaceCode=${workspaceCode}&adAccountId=${activity.adAccountId}&id_queue_group=${itemChanged.id_queue_group}`;
+      txt.push(
+        <>
+          <div>
+            <Button variant="link" className="p-0 h-0" asChild>
+              <Link href={url} target="_blank">
+                <span>Group ID: {itemChanged.id_queue_group}</span>
+              </Link>
+            </Button>
+
+          </div>
+        </>
+      );
+    }
+  }
+  if (activityDetails?.rejected_reason) {
+    txt.push(
+      <>
+        <div>
+          Rejected reason:{" "}
+          <span className="font-bold">{activityDetails.rejected_reason}</span>
+        </div>
+      </>
+    );
+  }
+  return (
+    <div>
+      {txt.map((item, index) => (
+        <div key={index}>
+          {item}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export const viewDetails = (activity: ActivityConfig) => {
     const txt = [];
     const details = activity.activityDetails;
     if (details?.old_data) {
@@ -264,6 +475,10 @@ export const ListActivities = ({
       txt.push(`Group queue approved L2`);
     } else if (activity.actionCode.toLowerCase().includes("approved")) {
       txt.push(`Group queue approved`);
+    } else if (activity.actionCode.toLowerCase().includes("submit")) {
+      txt.push(`Group queue submitted`);
+    } else if (activity.actionCode.toLowerCase().includes("rejected")) {
+      txt.push(`Group queue rejected`);
     }
 
     return (
@@ -275,193 +490,4 @@ export const ListActivities = ({
         ))}
       </div>
     );
-  }
-
-  const viewItemChanged = (activity: ActivityConfig) => {
-
-    const txt = [];
-    const itemChanged = activity.itemChanged;
-    const activityDetails = activity.activityDetails;
-    if (activity.actionCode && activity.actionCode.toLowerCase().includes("campaign")) {
-      if (itemChanged?.campaign_id) {
-        const url = `https://adsmanager.facebook.com/adsmanager/manage/campaigns/edit/standalone?act=${activity.adAccountId}&business_id=${process.env.NEXT_PUBLIC_BUSINESS_ID}&selected_campaign_ids=${itemChanged.campaign_id}&current_step=0`;
-        txt.push(
-          <>
-            <div>
-              <Button variant="link" className="p-0 h-0" asChild>
-                <Link href={url} target="_blank">
-                  <span>{activityDetails.name ?? activity.campaignName}</span>
-                </Link>
-              </Button>
-
-            </div>
-            <div>
-              Campaign ID:{" "}
-              <span className="font-bold">{itemChanged.campaign_id}</span>
-            </div>
-          </>
-        );
-
-      }
-    } else if (activity.actionCode && activity.actionCode.toLowerCase().includes("adset")) {
-      if (itemChanged?.adset_id) {
-        const url = `https://adsmanager.facebook.com/adsmanager/manage/adsets/edit/standalone?act=${activity.adAccountId}&business_id=${process.env.NEXT_PUBLIC_BUSINESS_ID}&selected_adset_ids=${itemChanged.adset_id}&current_step=0`;
-        txt.push(
-          <>
-            <div>
-              <Button variant="link" className="p-0 h-0" asChild>
-                <Link href={url} target="_blank">
-                  <span>{activityDetails.name ?? activity.adsetName}</span>
-                </Link>
-              </Button>
-            </div>
-            <div>
-              Ad Set ID:{" "}
-              <span className="font-bold">{itemChanged.adset_id}</span>
-            </div>
-          </>
-        );
-      }
-    } else if (activity.actionCode && activity.actionCode.toLowerCase().includes("ad")) {
-      if (itemChanged?.ad_id) {
-        const url = `https://adsmanager.facebook.com/adsmanager/manage/ads/edit/standalone?act=${activity.adAccountId}&business_id=${process.env.NEXT_PUBLIC_BUSINESS_ID}&selected_ad_ids=${itemChanged.ad_id}&current_step=0`;
-        txt.push(
-          <>
-            <div>
-              <Button variant="link" className="p-0 h-0" asChild>
-                <Link href={url} target="_blank">
-                  <span>{activityDetails.name ?? activity.adName}</span>
-                </Link>
-              </Button>
-
-            </div>
-            <div>
-              Ad ID:{" "}
-              <span className="font-bold">{itemChanged.ad_id}</span>
-            </div>
-          </>
-        );
-      }
-    } else if (activity.actionCode && activity.actionCode.toLowerCase().includes("group_queue")) {
-      if (itemChanged?.id_queue_group) {
-        const url = `/fb/activities/?workspaceCode=${workspaceCode}&adAccountId=${activity.adAccountId}&search=${itemChanged.group_code}`;
-        txt.push(
-          <>
-            <div>
-              <Button variant="link" className="p-0 h-0" asChild>
-                <Link href={url} target="_blank">
-                  <span>Group ID: {itemChanged.id_queue_group}</span>
-                </Link>
-              </Button>
-
-            </div>
-          </>
-        );
-      }
-    }
-    return (
-      <div>
-        {txt.map((item, index) => (
-          <div key={index}>
-            {item}
-          </div>
-        ))}
-      </div>
-    );
-  }
-
-
-  return (
-    <div className="bg-muted/30 mx-4 mb-4 flex min-h-[100vh] flex-1 flex-row gap-4 rounded-xl md:min-h-min">
-      <div className="light:bg-white relative w-full rounded-xl p-4 shadow-md">
-        {/* Make overlay loading */}
-        {/* <div className="absolute top-0 left-0 z-50 w-full h-full bg-white bg-opacity-90">
-          <div className="p-10 text-center ">Loading...</div>
-        </div> */}
-
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead className="w-[50px]"></TableHead>
-              <TableHead className="w-[150px]">Activity</TableHead>
-              <TableHead className="w-[200px]">Activity details</TableHead>
-              <TableHead>Items changed</TableHead>
-              <TableHead className="w-[140px]">Changed by</TableHead>
-              <TableHead className="w-[160px]">Created at</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {isError && (
-              <TableRow>
-                <TableCell colSpan={6} className="p-10 text-center">
-                  Error fetching data
-                </TableCell>
-              </TableRow>
-            )}
-            {isLoading && activities.length == 0 && (
-              <TableRow>
-                <TableCell colSpan={6} className="p-10 text-center">
-                  Loading...
-                </TableCell>
-              </TableRow>
-            )}
-
-            {!isLoading && activities.length == 0 && (
-              <TableRow>
-                <TableCell colSpan={6} className="p-10 text-center">
-                  No data found
-                </TableCell>
-              </TableRow>
-            )}
-
-            {activities.map((activity, index) => (
-              <TableRow key={index}>
-
-                <TableCell >{(activity.idActivity)}</TableCell>
-                <TableCell >{viewActivity(activity)}</TableCell>
-                <TableCell >
-                  {/* {JSON.stringify(activity.activityDetails)} */}
-                  {viewDetails(activity)}
-
-                </TableCell>
-                <TableCell >
-                  {/* {JSON.stringify(activity.itemChanged)} */}
-                  {viewItemChanged(activity)}
-                </TableCell>
-                <TableCell >
-                  {activity.user?.username}
-                </TableCell>
-                <TableCell >
-                  {formatDateTime(activity.createdTime)}
-                </TableCell>
-              </TableRow>
-            ))}
-            <TableRow>
-              <TableCell colSpan={6}>
-                <Pagination>
-                  <PaginationContent>
-                    <PaginationItem>
-                      <PaginationPrevious
-                        className={cn(page == 1 && "disabled")}
-                        href="#"
-                        onClick={(e) => handlePage(e, "prev")}
-                      />
-                    </PaginationItem>
-                    <PaginationItem>
-                      <PaginationNext
-                        className={cn(totalPages <= page && "disabled")}
-                        href="#"
-                        onClick={(e) => handlePage(e, "next")}
-                      />
-                    </PaginationItem>
-                  </PaginationContent>
-                </Pagination>
-              </TableCell>
-            </TableRow>
-          </TableBody>
-        </Table>
-      </div>
-
-    </div>
-  );
-};
+}

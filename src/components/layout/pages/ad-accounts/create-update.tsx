@@ -24,6 +24,7 @@ import { useForm } from "react-hook-form";
 import { AdAccountConfig } from "@/lib/types";
 import { toast } from "sonner";
 import { z } from "zod";
+import { Textarea } from "@/components/ui/textarea";
 
 interface CreateAdAccountProps {
   openCreateAdAccount: boolean;
@@ -36,6 +37,7 @@ interface CreateAdAccountProps {
 const formSchema = z.object({
   adAccountName: z.string({ required_error: "Name is required" }).min(1, "Name cannot be empty"),
   adAccountId: z.string({ required_error: "AdAccount Id is required" }).min(1, "AdAccount Id cannot be empty"),
+  config: z.string(),
 });
 
 export const CreateUpdateAdAccount = ({
@@ -47,12 +49,13 @@ export const CreateUpdateAdAccount = ({
 }: CreateAdAccountProps) => {
   const [iconAdAccount, setIconAdAccount] = useState<string>("");
   const { isLoading, isError, createAdAccount, updateAdAccount } = useApiAdAccount();
-
+  console.log("adAccountSelect", adAccountSelect);
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
       adAccountName: "",
       adAccountId: "",
+      config: "",
     },
   });
   useEffect(() => {
@@ -60,14 +63,26 @@ export const CreateUpdateAdAccount = ({
       form.reset({
         adAccountName: adAccountSelect.adAccountName,
         adAccountId: adAccountSelect.adAccountId,
+        config: JSON.stringify(adAccountSelect.config || {}, null, 2),
       });
     }
   }, [adAccountSelect, form]);
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
+
+    // validate json of config
+    try {
+      JSON.parse(values.config || "{}");
+    } catch (error) {
+      toast.error("Config is not a valid JSON");
+      return;
+    }
+
+
     const payload = {
       adAccountName: values.adAccountName,
       adAccountId: values.adAccountId,
+      config: JSON.parse(values.config || "{}"),
     };
 
     let response;
@@ -168,6 +183,25 @@ export const CreateUpdateAdAccount = ({
                           field.onChange(value);
                         }}
                         value={field.value}
+                      />
+                    </FormControl>
+                    <FormMessage className="col-span-2 col-start-2" />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="config"
+                render={({ field }) => (
+                  <FormItem className="grid grid-cols-4 items-center">
+                    <FormLabel className="text-right">Config</FormLabel>
+                    <FormControl>
+                      <Textarea
+                        {...field}
+                        className="col-span-3 text-xs h-36 resize-y"
+                        rows={6}
+                        placeholder='e.g. { "key": "value" }'
+                        style={{ minHeight: "9rem" }}
                       />
                     </FormControl>
                     <FormMessage className="col-span-2 col-start-2" />

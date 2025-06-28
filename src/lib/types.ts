@@ -74,6 +74,7 @@ export type AdAccountConfig = {
   adAccountId: string;
   adAccountName: string;
   adAccountType: string;
+  config: any;
   isActive: boolean;
 };
 export type NameCampaignConfig = {
