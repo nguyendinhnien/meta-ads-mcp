@@ -12,19 +12,28 @@ export const InfoGroup = ({ group, games, countries }: { group: QueueGroupConfig
   const countriesInGroup = countries?.filter((c) => group.groupInformation?.countries?.includes(c.code));
 
   const nameCountries = countriesInGroup?.map((c) => c.name).join(", ") || "Unknown Country";
+  const platform = group.groupInformation?.platform ? (group.groupInformation?.platform == 'AND' ? "Android" : "iOS") : "";
 
   const findAction = (action: string) => {
-    return GroupQueueStatusConst.find((item) => action.includes(item.value))?.label || action;
+    if (action === 'group_queue_approved_l1') {
+      return 'Approved L1';
+    } else if (action === 'group_queue_approved_l2') {
+      return 'Approved L2';
+    } else if (action === 'group_queue_approved') {
+      return 'Approved';
+    } else if (action === 'group_queue_rejected') {
+      return 'Rejected';
+    }
   };
 
-  const textApproval = group.approvalData.map((activity: any) => {
+  const textApproval = group.approvalData.filter((activity: any) => activity.action != 'group_queue_approved_l2').map((activity: any) => {
     return `${findAction(activity.action)} by ${activity.user.username} at ${formatDateTime(activity.created_time)}`;
-  }).join(", ");
+  }).join("\n");
 
 
   return (
     <div className="grow">
-      {textApproval && <div className="text-sm font-semibold text-primary">
+      {textApproval && <div className="text-sm font-semibold text-primary whitespace-pre">
         {textApproval}
       </div>}
       {group.groupInformation ? <>
@@ -32,6 +41,7 @@ export const InfoGroup = ({ group, games, countries }: { group: QueueGroupConfig
           <div>
             <div>Game: <span className="font-semibold">{gamesInGroup?.map((g) => g.appName).join(", ")}</span></div>
             <div>Country: <span className="font-semibold">{nameCountries}</span></div>
+            <div>Platform: <span className="font-semibold">{platform}</span></div>
           </div>
           <div>
             <div>Campaign: <span className="font-semibold">{group.groupInformation?.total_campaigns}</span></div>
@@ -46,11 +56,11 @@ export const InfoGroup = ({ group, games, countries }: { group: QueueGroupConfig
             <div>
               {group.groupInformation?.total_budget > 0 && group.groupInformation?.total_old_budget > 0 && <div className="flex items-center">Budget:
                 <span className="pl-2 font-semibold">{formatCurrency(group.groupInformation?.total_old_budget, false)}</span>
-                <span className={cn(group.groupInformation?.total_old_budget > group.groupInformation?.total_budget ? "text-red-500" : "text-green-500", "px-2")}><ArrowRightIcon size={20} /> </span>
+                <span className={cn(group.groupInformation?.total_budget > group.groupInformation?.total_old_budget ? "text-red-500" : "text-green-500", "px-2")}><ArrowRightIcon size={20} /> </span>
                 <span className="font-semibold">{formatCurrency(group.groupInformation?.total_budget, false)}</span>
               </div>}
               {group.groupInformation?.total_budget > 0 && group.groupInformation?.total_old_budget == 0 && <div className="flex items-center">Budget:
-                <span className="pl-2font-semibold">{formatCurrency(group.groupInformation?.total_budget, false)}</span>
+                <span className="pl-2 font-semibold">{formatCurrency(group.groupInformation?.total_budget, false)}</span>
               </div>}
             </div>}
         </div>

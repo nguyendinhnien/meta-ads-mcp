@@ -9,6 +9,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+
 import {
   Table,
   TableBody,
@@ -75,6 +76,7 @@ export const ListQueue = () => {
   }, [searchParams]);
 
   const workspaceCode = params.get("workspaceCode") ?? "";
+  const adAccountId = params.get("adAccountId") ?? "";
   const page = parseInt(params.get("page") ?? "1");
   const search = params.get("search") ?? "";
   const status = params.get("status") ?? "";
@@ -288,7 +290,7 @@ export const ListQueue = () => {
       {listQueueGroup.map((g,) => (
         <div key={g.groupCode} className={cn("bg-muted/50 flex flex-col gap-2 rounded-xl p-2 shadow-sm")}>
 
-          <InfoList countries={countries} group={g} games={games} handleShowInfo={handleShowInfo} />
+          <InfoList workspaceCode={workspaceCode} adAccountId={adAccountId} countries={countries} group={g} games={games} handleShowInfo={handleShowInfo} />
 
           {false && <div className="flex flex-row items-center gap-2 p-0 py-2">
             <div className="w-[40px] text-right">{g.idQueueGroup}</div>
@@ -316,6 +318,10 @@ export const ListQueue = () => {
               className="w-[110px] justify-center"
               onClick={(e) => handleShowInfo(e, g)}
             >Detail</Button>
+
+
+
+
             <div className="w-[180px] flex justify-end items-center gap-2">
               {["approverL1", "approverL2"].includes(role) && g.statusApprovalWorkflow == 'new' && <>
                 <Button disabled={isSaving} variant={"default"} onClick={(e) => handleAction(e, g, 'approve-l1')}>Approve L1</Button>
@@ -478,7 +484,7 @@ export const ListQueue = () => {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>}
-      {selectedGroup && games && games.length > 0 && countries && <InfoModal countries={countries} isSaving={isSaving} handleAction={handleAction} role={role} games={games} group={selectedGroup} open={openInfo} setOpen={setOpenInfo} />}
+      {selectedGroup && games && games.length > 0 && countries && <InfoModal workspaceCode={workspaceCode} countries={countries} isSaving={isSaving} handleAction={handleAction} role={role} games={games} group={selectedGroup} open={openInfo} setOpen={setOpenInfo} />}
     </div>
   );
 

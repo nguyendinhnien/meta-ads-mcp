@@ -370,6 +370,7 @@ export async function getListQueueByIdApi({
   to,
   status,
   group,
+  id,
 }: {
   workspaceCode: string;
   adAccountId?: string;
@@ -379,6 +380,7 @@ export async function getListQueueByIdApi({
   to?: string;
   status?: string;
   group: number;
+  id: number;
 }) {
   const url = generateBaseApiUrl() + `/v1/queue/facebook/`;
 
@@ -391,6 +393,7 @@ export async function getListQueueByIdApi({
     to,
     status,
     group,
+    id,
     order_by: "created_time",
     order_type: "desc",
   };
@@ -1400,6 +1403,9 @@ export async function getListActivitiesByIdApi({
   limit,
   gameId,
   type,
+  idQueueGroup,
+  orderBy = "created_time",
+  orderType = "desc",
 }: {
   workspaceCode: string;
   page?: number;
@@ -1411,6 +1417,9 @@ export async function getListActivitiesByIdApi({
   limit?: number;
   gameId?: string;
   type?: string;
+  idQueueGroup?: number;
+  orderBy?: string;
+  orderType?: string;
 }) {
   const url = generateBaseApiUrl() + `/v1/activities/${workspaceCode}`;
 
@@ -1424,9 +1433,10 @@ export async function getListActivitiesByIdApi({
     to,
     limit,
     game_id: gameId,
+    id_queue_group: idQueueGroup,
     type,
-    order_by: "created_time",
-    order_type: "asc",
+    order_by: orderBy,
+    order_type: orderType,
   };
 
   const query = qs.stringify(fields);
