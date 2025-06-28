@@ -271,14 +271,14 @@ export const ButtonUpdateCampaign = ({
     const adset = viewCampaign.adsets[index];
     if (adset) {
       const zps_action = adset.zps_action === "create_adset" ? "create_adset" : "update_adset";
-
+      value = value * 100; // USD to Cents
       if (value > limitBudgetAdsetInput) {
         value = limitBudgetAdsetInput;
       }
 
       const updatedAdset = {
         ...adset,
-        daily_budget: value * 100, // USD to Cents
+        daily_budget: value, // USD to Cents
         zps_action,
       };
       viewCampaign.adsets[index] = updatedAdset;
@@ -290,16 +290,28 @@ export const ButtonUpdateCampaign = ({
   const handleChangeCampaignBudget = (e: any) => {
     let value = parseFloat(e.target.value);
     if (isNaN(value)) {
-      return;
-    }
-    if (value > limitBudgetCampaignInput) {
-      value = limitBudgetCampaignInput;
+      value = 0;
+    } else {
+      value = value * 100;  // USD to Cents
     }
 
-    value = value * 100;  // USD to Cents
-    if (value < viewCampaign.adsets.length * 100) {
+    /* if (value > limitBudgetCampaignInput) {
+      value = limitBudgetCampaignInput;
+    } */
+    /* if (value > limitBudgetCampaignInput) {
+      setAllowSave(false);
+    } else if (value < viewCampaign.adsets.length * 100) {
+      setAllowSave(false);
+    } else {
+      setAllowSave(true);
+    } */
+
+
+
+
+    /* if (value < viewCampaign.adsets.length * 100) {
       value = viewCampaign.adsets.length * 100;
-    }
+    } */
 
     const updatedCampaign = {
       ...viewCampaign,
@@ -351,9 +363,9 @@ export const ButtonUpdateCampaign = ({
   };
   useEffect(() => {
     if (campaignStrategy === "off") {
-      checkAdsetBudget();
+      // checkAdsetBudget();
     } else if (campaignStrategy === "on") {
-      checkCampaignBudget();
+      // checkCampaignBudget();
     }
   }, [dailyBudget, campaignStrategy, viewCampaign.adsets]);
 
@@ -369,6 +381,36 @@ export const ButtonUpdateCampaign = ({
     });
     return isManageWorkspace;
   }); */
+
+  const allowSaveCampaign = () => {
+    let allow = true;
+    let message = "";
+
+    if (campaignStrategy == "on") {
+      if (limitBudgetCampaignInput < dailyBudget) {
+        message = `Campaign budget must be less than ${formatCurrency(limitBudgetCampaignInput)}`;
+        allow = false;
+      } else if (dailyBudget < viewCampaign.adsets.length * 100) {
+        allow = false;
+        message = `Campaign budget must be at least ${formatCurrency(viewCampaign.adsets.length * 100)}`;
+      } else if (dailyBudget < 100) {
+        allow = false;
+        message = `Campaign budget must be at least ${formatCurrency(100)}`;
+      }
+    } else {
+      const adsetBudgetMin = viewCampaign.adsets.length * 100;
+      if (totalAdsetBudget < adsetBudgetMin) {
+        allow = false;
+        message = `Adset budget must be at least ${formatCurrency(adsetBudgetMin)}`;
+      } else if (limitBudgetCampaignInput < totalAdsetBudget) {
+        allow = false;
+        message = `Adset budget must be less than ${formatCurrency(limitBudgetCampaignInput)}`;
+      }
+    }
+
+    return { allow, message };
+  }
+
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -630,7 +672,7 @@ export const ButtonUpdateCampaign = ({
               </PopoverContent>
             </Popover>
           </div>
-          <Separator className="my-2" />
+          {/* <Separator className="my-2" /> */}
 
           <div className="flex w-full flex-col items-center justify-center">
             <Card>
@@ -641,8 +683,7 @@ export const ButtonUpdateCampaign = ({
                   within a 2-hour window. */}
                   {action == "edit" && (
                     <p className="text-sm text-gray-600">
-                      Note: You cannot change Budget Strategy on UA-Booster, because Facebook limits
-                      each change within a 2-hour window. You could update in Facebook Ads Manager.
+                      Note: You cannot change Budget Strategy on UA-Booster
                     </p>
                   )}
                 </CardDescription>
@@ -654,30 +695,31 @@ export const ButtonUpdateCampaign = ({
                   className="space-y-4"
                 >
                   <div className="flex items-start space-x-3">
-                    <RadioGroupItem value="on" id="campaignBudgetOn" />
+                    <RadioGroupItem disabled={action == "edit"} value="on" id="campaignBudgetOn" />
                     <div className="grid gap-1.5">
                       <Label htmlFor="campaignBudgetOn" className="font-semibold">
                         Campaign Budget
                       </Label>
-                      <p className="text-sm text-gray-600">
+                      {/* <p className="text-sm text-gray-600">
                         Automatically distribute your budget to the best opportunities across your
                         campaign. Also known as Advantage campaign budget.
-                      </p>
+                      </p> */}
                       <div className="flex items-center gap-4">
                         <Label htmlFor="daily_budget">Daily Budget ($) </Label>
                         <Input
                           className="w-30"
                           type="number"
                           id="daily_budget"
-                          value={
+                          defaultValue={
                             typeof viewCampaign?.daily_budget === "number" && !isNaN(viewCampaign.daily_budget)
                               ? viewCampaign.daily_budget / 100
                               : ""
                           }
                           onChange={(e) => handleChangeCampaignBudget(e)}
                           disabled={campaignStrategy === "off"}
-                          min={viewCampaign.adsets.length}
+                          // min={viewCampaign.adsets.length}
                         />
+
                       </div>
                     </div>
                   </div>
@@ -765,8 +807,9 @@ export const ButtonUpdateCampaign = ({
             </Card>
           </div>
         </div>
-        <DialogFooter>
-          <Button disabled={!allowSave} onClick={handleUpdate}>
+        <DialogFooter className="items-center">
+          <span className="text-sm text-red-500">{allowSaveCampaign().message}</span>
+          <Button disabled={!allowSaveCampaign().allow} onClick={handleUpdate}>
             Save changes
           </Button>
         </DialogFooter>

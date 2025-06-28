@@ -7,7 +7,21 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { MainQueueActionConst } from "@/constants/booster-constants";
 import { InfoGroup } from "./info-group";
-
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuPortal,
+  DropdownMenuSeparator,
+  DropdownMenuShortcut,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
+import { EllipsisVerticalIcon, LogsIcon } from "lucide-react";
 export interface InfoListRef {
   openModal: (open: boolean) => void;
 }
@@ -16,11 +30,13 @@ interface InfoListProps {
   group: QueueGroupConfig,
   games?: GameConfig[];
   countries?: CountryConfig[];
+  workspaceCode?: string;
+  adAccountId?: string;
   handleShowInfo?: (e: React.MouseEvent, group: QueueGroupConfig) => void;
 }
 
 export const InfoList = ({
-  group, games, countries, handleShowInfo
+  group, games, countries, workspaceCode, adAccountId, handleShowInfo
 }: InfoListProps) => {
 
   const colorApprovalStatus = (statusApprovalWorkflow: string) => {
@@ -32,6 +48,12 @@ export const InfoList = ({
       return "bg-gray-500";
     }
   }
+
+  const handleGotoQueue = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    const url = `/fb/queue?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}&id=${group.idQueueGroup}`;
+    window.open(url, "_blank");
+  };
 
   return (
     <div
@@ -58,21 +80,15 @@ export const InfoList = ({
       <InfoGroup countries={countries} group={group} games={games} />
 
       <Separator orientation="vertical" />
+      <div className="flex items-center flex-col gap-2">
       {handleShowInfo && <Button
         variant="outline"
-        className="w-[110px] justify-center"
+          className="w-[90px] justify-center"
         onClick={(e) => handleShowInfo(e, group)}
       >Detail</Button>}
-      {/* <div className="w-[180px] flex justify-end items-center gap-2">
-              {["approverL1", "approverL2"].includes(role) && group.statusApprovalWorkflow == 'new' && <>
-                <Button disabled={isSaving} variant={"default"} onClick={(e) => handleAction(e, g, 'approve-l1')}>Approve L1</Button>
-                <Button disabled={isSaving} variant={"destructive"} onClick={(e) => handleAction(e, g, 'reject')}><ThumbsDownIcon /></Button>
-              </>}
-              {role == "approverL2" && group.statusApprovalWorkflow == 'approved-l1' && <>
-                <Button disabled={isSaving} variant={"outline"} onClick={(e) => handleAction(e, g, 'approve-l2')}>Approve L2</Button>
-                <Button disabled={isSaving} variant={"destructive"} onClick={(e) => handleAction(e, g, 'reject')}><ThumbsDownIcon /></Button>
-              </>}
-            </div> */}
+
+        {group.statusApprovalWorkflow === 'approved' && <Button onClick={handleGotoQueue} variant="ghost"><LogsIcon /></Button>}
+      </div>
     </div>
   );
 };

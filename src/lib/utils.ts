@@ -282,6 +282,7 @@ export const formatAdAccount = (data: any) => {
     adAccountId: data.ad_account_id,
     adAccountName: data.ad_account_name,
     adAccountType: data.ad_account_type,
+    config: data.config,
     isActive: data.is_active,
   };
 

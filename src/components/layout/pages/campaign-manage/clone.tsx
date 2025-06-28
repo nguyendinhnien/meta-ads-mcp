@@ -133,8 +133,8 @@ export const Clone = ({
 
 
   const limits = keys?.limits ?? [];
-  const limitBudgetCampaignInput = (Number(limits?.find(l => l.code === 'campaign_budget')?.maxValue) ?? 20000) / 100;
-  const limitBudgetAdsetInput = (Number(limits?.find(l => l.code === 'adset_budget')?.maxValue) ?? 20000) / 100;
+  const limitBudgetCampaignInput = (Number(limits?.find(l => l.code === 'campaign_budget')?.maxValue) ?? 20000);
+  const limitBudgetAdsetInput = (Number(limits?.find(l => l.code === 'adset_budget')?.maxValue) ?? 20000);
 
 
   const [adAccountIdClone, setAdAccountIdClone] = useState(campaign.adAccountId);
@@ -636,7 +636,6 @@ export const Clone = ({
           });
 
           if (campaign.adsets.length == 1) {
-            console.log(campaign);
             valid = false;
 
             errorMessage = "Ad set budget not available for campaigns with a single ad set";
@@ -902,14 +901,14 @@ export const Clone = ({
                       {camp.storeAppInfo?.name}
                     </small>
                   )}
-                  <small
+                  <span
                     className={cn(
                       "mt-1",
                       totalCampaignBudget <= 0 && totalAdsetBudget <= 0 && "text-red-500",
                     )}
                   >
                     {totalBudgetText}
-                  </small>
+                  </span>
                 </div>
                 <div className="flex items-center gap-2">
                   {camp.zps_action != "no_change_anyway" && (

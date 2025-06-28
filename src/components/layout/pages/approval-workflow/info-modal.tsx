@@ -1,5 +1,12 @@
-import { useState, forwardRef, useImperativeHandle } from "react";
-
+import { useState, forwardRef, useImperativeHandle, useEffect } from "react";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import {
   Dialog,
   DialogContent,
@@ -31,14 +38,15 @@ import {
 import { Separator } from "@/components/ui/separator";
 
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { cn, formatCurrency, formatNameCampaign } from "@/lib/utils";
-import { AppConfig, CountryConfig, GameConfig, PageConfig, QueueGroupConfig, UserConfig } from "@/lib/types";
+import { cn, formatCurrency, formatDateTime, formatNameCampaign } from "@/lib/utils";
+import { ActivityConfig, AppConfig, CountryConfig, GameConfig, PageConfig, QueueGroupConfig, UserConfig } from "@/lib/types";
 import { ArrowRightIcon, ChevronsUpDownIcon, PlusCircleIcon, SearchIcon, ThumbsDownIcon, XIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { InfoList } from "./info-list";
+import { viewItemChanged, viewDetails } from "../activities/list";
 import {
   Tabs,
   TabsContent,
@@ -46,6 +54,8 @@ import {
   TabsTrigger,
 } from "@/components/ui/tabs"
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { useApiActivity } from "@/lib/hooks/use-api-activity";
+import Link from "next/link";
 
 
 export interface InfoModalRef {
@@ -61,6 +71,7 @@ interface InfoModalProps {
   role: string;
   handleAction: (e: React.MouseEvent, group: QueueGroupConfig, action: string) => void;
   isSaving: boolean;
+  workspaceCode: string;
 }
 
 export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
@@ -72,10 +83,32 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
   role,
   handleAction,
   isSaving,
+  workspaceCode,
 }, ref) => {
 
-  // Get permission user for this workspace
+  // Get history
+  const { isLoading, isError, getListActivities, } = useApiActivity();
+  const [activities, setActivities] = useState<ActivityConfig[]>([]);
 
+  useEffect(() => {
+
+    const fetchList = async () => {
+      const responseData = await getListActivities({
+        workspaceCode,
+        page: 1,
+        idQueueGroup: group.idQueueGroup,
+        limit: 9999,
+        orderBy: "created_time",
+        orderType: "asc",
+      });
+      const activities = responseData?.activities ?? [];
+
+      setActivities(activities);
+    };
+    fetchList();
+
+  }, [group]);
+  console.log(activities);
 
   // Expose the openModal method to parent components
   useImperativeHandle(ref, () => ({
@@ -149,6 +182,72 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
 
   const defaultTab = role === "approverL2" ? "level-2" : role === "approverL1" ? "level-1" : "detail";
 
+
+  const viewActivity = (activity: ActivityConfig) => {
+    if (['submit_commands', 'submit_group_queue', 'group_queue_approved', 'group_queue_approved_l1', 'group_queue_approved_l2', 'group_queue_rejected'].includes(activity.actionCode)) {
+      return (
+        <div>
+          Group queue
+        </div>
+      );
+    } else if (['create_campaign'].includes(activity.actionCode)) {
+      return (
+        <div>
+          Campaign created
+        </div>
+      );
+    } else if (['update_campaign'].includes(activity.actionCode)) {
+      return (
+        <div>
+          Campaign updated
+        </div>
+      );
+    } else if (['create_adset'].includes(activity.actionCode)) {
+      return (
+        <div>
+          Ad set created
+        </div>
+      );
+    } else if (['update_adset'].includes(activity.actionCode)) {
+      return (
+        <div>
+          Ad set updated
+        </div>
+      );
+    } else if (['delete_adset'].includes(activity.actionCode)) {
+      return (
+        <div>
+          Ad set deleted
+        </div>
+      );
+
+    } else if (['create_ad'].includes(activity.actionCode)) {
+      return (
+        <div>
+          Ad created
+        </div>
+      );
+    } else if (['update_ad'].includes(activity.actionCode)) {
+      return (
+        <div>
+          Ad updated
+        </div>
+      );
+    } else if (['delete_ad'].includes(activity.actionCode)) {
+      return (
+        <div>
+          Ad deleted
+        </div>
+      );
+    } else {
+      return (
+        <div>
+          {activity.actionCode}
+        </div>
+      );
+    }
+  }
+
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent
@@ -172,6 +271,7 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
                 <TabsTrigger value="detail">Detail</TabsTrigger>
                 <TabsTrigger value="level-1">Level 1</TabsTrigger>
                 <TabsTrigger value="level-2">Level 2</TabsTrigger>
+                <TabsTrigger value="history">History</TabsTrigger>
               </TabsList>
               <TabsContent value="detail">
                 <div className="p-2X">
@@ -416,6 +516,75 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
                   </ScrollArea>
                 </div>
               </TabsContent>
+              <TabsContent value="history">
+                <div className="p-2X">
+                  <ScrollArea className="max-h-[400px] rounded-md border">
+                    <div className="p-0">
+                      <div className="p-4">
+                        <Table>
+                          <TableHeader>
+                            <TableRow>
+                              <TableHead className="w-[50px]"></TableHead>
+                              <TableHead className="w-[150px]">Activity</TableHead>
+                              <TableHead className="w-[200px]">Activity details</TableHead>
+                              <TableHead>Items changed</TableHead>
+                              <TableHead className="w-[140px]">Changed by</TableHead>
+                              <TableHead className="w-[160px]">Created at</TableHead>
+                            </TableRow>
+                          </TableHeader>
+                          <TableBody>
+                            {isError && (
+                              <TableRow>
+                                <TableCell colSpan={6} className="p-10 text-center">
+                                  Error fetching data
+                                </TableCell>
+                              </TableRow>
+                            )}
+                            {isLoading && activities.length == 0 && (
+                              <TableRow>
+                                <TableCell colSpan={6} className="p-10 text-center">
+                                  Loading...
+                                </TableCell>
+                              </TableRow>
+                            )}
+
+                            {!isLoading && activities.length == 0 && (
+                              <TableRow>
+                                <TableCell colSpan={6} className="p-10 text-center">
+                                  No data found
+                                </TableCell>
+                              </TableRow>
+                            )}
+
+                            {activities.map((activity, index) => (
+                              <TableRow key={index}>
+
+                                <TableCell >{(activity.idActivity)}</TableCell>
+                                <TableCell >{viewActivity(activity)}</TableCell>
+                                <TableCell >
+                                  {viewDetails(activity)}
+
+                                </TableCell>
+                                <TableCell >
+                                  {viewItemChanged(workspaceCode, activity)}
+                                </TableCell>
+                                <TableCell >
+                                  {activity.user?.username}
+                                </TableCell>
+                                <TableCell >
+                                  {formatDateTime(activity.createdTime)}
+                                </TableCell>
+                              </TableRow>
+                            ))}
+
+                          </TableBody>
+                        </Table>
+                      </div>
+                      {/* {index < appNames.length - 1 && <Separator />} */}
+                    </div>
+                  </ScrollArea>
+                </div>
+              </TabsContent>
             </Tabs>
           </div>
         </div>
@@ -425,7 +594,7 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
             <Button disabled={isSaving} variant={"destructive"} onClick={(e) => handleAction(e, group, 'reject')}><ThumbsDownIcon /></Button>
           </>}
           {role == "approverL2" && group.statusApprovalWorkflow == 'approved-l1' && <>
-            <Button disabled={isSaving} variant={"outline"} onClick={(e) => handleAction(e, group, 'approve-l2')}>Approve L2</Button>
+            <Button disabled={isSaving} variant={"default"} onClick={(e) => handleAction(e, group, 'approve-l2')}>Approve L2</Button>
             <Button disabled={isSaving} variant={"destructive"} onClick={(e) => handleAction(e, group, 'reject')}><ThumbsDownIcon /></Button>
           </>}
         </DialogFooter>
