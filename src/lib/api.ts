@@ -1008,6 +1008,48 @@ export async function doCreateQueueFacebookApi({
     throw error;
   }
 }
+export async function doCreateQueueFacebookLogApi({
+  workspaceCode,
+  adAccountId,
+  originalAdAccountId,
+  fbCampaign,
+  campaigns,
+  payload,
+  logType,
+}: {
+  workspaceCode: string;
+  adAccountId: any;
+  originalAdAccountId: any;
+  fbCampaign?: any;
+  campaigns?: any;
+  payload?: any;
+  logType: string;
+}) {
+  const url = generateBaseApiUrl() + "/v1/queue/facebook/log/";
+  const fields = {
+    workspace_code: workspaceCode,
+    ad_account_id: adAccountId,
+    original_ad_account_id: originalAdAccountId,
+    campaigns,
+    fb_campaign: fbCampaign,
+    payload,
+    log_type: logType,
+  };
+
+  try {
+    const response = await axiosInstance.post(url, fields, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("doCreateQueueFacebookLogApi Error:", error);
+    throw error;
+  }
+}
 export async function doCreateQueueBulkFacebookApi({
   workspaceCode,
   adAccountId,
