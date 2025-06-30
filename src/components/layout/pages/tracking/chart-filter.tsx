@@ -116,8 +116,8 @@ export const ChartFilter = ({ defaultMetric = "cpm", chartId = "default" }: { de
         spend: {
             label: "Spend",
             key: "spend",
-            formatter: (value) => `$${value.toLocaleString()}`,
-            yAxisFormatter: (value) => value >= 1000 ? `$${(value / 1000).toFixed(0)}K` : `$${value}`,
+            formatter: (value) => `$${(value / 100).toLocaleString()}`,
+            yAxisFormatter: (value) => (value / 100) >= 1000 ? `$${((value / 100) / 1000).toFixed(0)}K` : `$${(value / 100)}`,
             color: "#00C49F",
             domain: [0, 'auto'],
         },
