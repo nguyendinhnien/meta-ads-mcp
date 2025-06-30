@@ -208,7 +208,15 @@ export const CreateUpdatePage = ({
                     <FormLabel className="text-right">Page URL *</FormLabel>
                     <div className="relative col-span-3 w-full">
                       <FormControl>
-                        <Input {...field} />
+                        <Input
+                          {...field}
+                          type="url"
+                          placeholder="https://www.facebook.com/yourfanpage"
+                          inputMode="url"
+                          pattern="https://(www\.)?facebook\.com/.*"
+                          autoComplete="url"
+                          aria-invalid={!!form.formState.errors.url}
+                        />
                       </FormControl>
                     </div>
                     <FormMessage className="col-span-2 col-start-2" />
