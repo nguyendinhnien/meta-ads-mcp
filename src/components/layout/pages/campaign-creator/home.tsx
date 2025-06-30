@@ -861,9 +861,7 @@ function MainComponent() {
       return generateCampaignsNonRestructure(data);
     }
   }
-
   const generateCampaignsRestructure = (mode: string, data: any) => {
-
     if (mode == "A") {
       return generateCampaignsModeA(data);
     } else if (mode == "B") {
@@ -1005,7 +1003,121 @@ function MainComponent() {
   }
   const generateCampaignsModeB = (data: any) => {
 
+    console.log("generateCampaignsModeB", data);
 
+    const campaignTemplates: any[] = [];
+    const adsetTemplates: any[] = [];
+    const adGroupTemplates: any[] = [];
+    const newNameCampaigns: any[] = [];
+
+    // AdsetsV = TA*Budget
+    // Campaigns = Countries*CampBudget*AdsetsV
+    const totalAdsetGroup = (data?.adsetConfig?.budgets?.length || 1) * (data?.adsetConfig?.savedAudiences?.length || 1);
+    const totalAdGroups = data?.adGroupConfig?.groups?.length || 1;
+    const totalCampaigns = (data?.countries?.length || 1) * (data?.budgets?.length || 1);
+
+    // Create Campaign Templates
+    for (let i = 0; i < totalCampaigns; i++) {
+      data?.countries.forEach((country: any) => {
+
+        const newCampaign: any = {
+          name: data?.temporaryName,
+          country,
+          adsets: [],
+          status: "ACTIVE",
+        };
+
+        if (data?.budgets?.length > 0) {
+          data?.budgets.forEach((budget: any) => {
+            newCampaign.daily_budget = budget;
+            campaignTemplates.push({ ...newCampaign });
+          });
+        } else {
+          campaignTemplates.push({ ...newCampaign });
+        }
+
+      });
+    }
+    // Create Adset Templates
+    if (data?.adsetConfig?.savedAudiences?.length > 0) {
+      data?.adsetConfig?.savedAudiences.forEach((audience: any) => {
+        const savedAudience = fbSavedAudiences.find((a: any) => a.id === audience.id);
+        const adset: any = {
+          name: savedAudience.name, // here
+          savedAudienceId: savedAudience.id,
+          ...(savedAudience && { targeting: savedAudience.targeting }),
+          status: "ACTIVE",
+          adGroups: [],
+          saved_audience: savedAudience,
+        };
+
+        if (data?.adsetConfig?.budgets?.length > 0) {
+          data?.adsetConfig?.budgets.forEach((budget: number) => {
+            adsetTemplates.push({
+              ...adset,
+              daily_budget: budget,
+            });
+          });
+        } else {
+          adsetTemplates.push({
+            ...adset
+          });
+        }
+
+
+      });
+    }
+    // Create AdGroup Templates
+    if (data?.adGroupConfig?.groups?.length > 0) {
+      data?.adGroupConfig?.groups.forEach((group: any, index: number) => {
+        adGroupTemplates.push({ ...group, status: "ACTIVE", index });
+      });
+    }
+
+
+
+
+
+    let indexCampaign = 0;
+    for (let i = 0; i < totalCampaigns; i++) {
+
+      console.log('B ------- #' + indexCampaign);
+      // Deep clone campaign to avoid object reuse across campaigns
+      const campaign = JSON.parse(JSON.stringify(campaignTemplates[indexCampaign]));
+      const n = formatNameCampaign(campaign.name.split("|"));
+      n.country = campaign.country.code.toUpperCase();
+      n.note = n.note + " #" + (indexCampaign + 1);
+      campaign.nameObj = n;
+      campaign.name = joinNameCampaign(n, 0);
+
+      // console.log('#' + (indexCampaign + 1) + ' Campaign' + " " + campaign.country.code.toUpperCase());
+      indexCampaign++;
+
+      for (let indexAdset = 0; indexAdset < totalAdsetGroup; indexAdset++) {
+
+        for (let indexAdGroup = 0; indexAdGroup < totalAdGroups; indexAdGroup++) {
+          if (!adGroupTemplates[indexAdGroup]) {
+            continue;
+          }
+          // console.log('Adset #' + (indexAdset + 1));
+          // Deep clone adset to avoid object reuse across campaigns/adsets
+          const adset = JSON.parse(JSON.stringify(adsetTemplates[indexAdset]));
+          // console.log('#' + (indexAdset + 1) + ' Adset' + " " + adset.name + " $" + adset?.daily_budget);
+          // console.log('AdGroup #' + (indexAdGroup + 1));
+          // Deep clone adGroup to avoid object reuse across adsets
+          const adGroup = JSON.parse(JSON.stringify(adGroupTemplates[indexAdGroup]));
+          // console.log('#' + (indexAdGroup + 1) + ' AdGroup' + " assets: " + adGroup.assets.length);
+
+          adset.adGroups.push(adGroup);
+          campaign.adsets.push(adset);
+        }
+      }
+      newNameCampaigns.push(campaign);
+
+    }
+
+
+    return newNameCampaigns;
   }
   /* const generateCampaignsModeC = (data: any) => {
 
