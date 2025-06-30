@@ -370,6 +370,7 @@ export async function getListQueueByIdApi({
   to,
   status,
   group,
+  id,
 }: {
   workspaceCode: string;
   adAccountId?: string;
@@ -379,6 +380,7 @@ export async function getListQueueByIdApi({
   to?: string;
   status?: string;
   group: number;
+  id: number;
 }) {
   const url = generateBaseApiUrl() + `/v1/queue/facebook/`;
 
@@ -391,6 +393,7 @@ export async function getListQueueByIdApi({
     to,
     status,
     group,
+    id,
     order_by: "created_time",
     order_type: "desc",
   };
@@ -1005,6 +1008,48 @@ export async function doCreateQueueFacebookApi({
     throw error;
   }
 }
+export async function doCreateQueueFacebookLogApi({
+  workspaceCode,
+  adAccountId,
+  originalAdAccountId,
+  fbCampaign,
+  campaigns,
+  payload,
+  logType,
+}: {
+  workspaceCode: string;
+  adAccountId: any;
+  originalAdAccountId: any;
+  fbCampaign?: any;
+  campaigns?: any;
+  payload?: any;
+  logType: string;
+}) {
+  const url = generateBaseApiUrl() + "/v1/queue/facebook/log/";
+  const fields = {
+    workspace_code: workspaceCode,
+    ad_account_id: adAccountId,
+    original_ad_account_id: originalAdAccountId,
+    campaigns,
+    fb_campaign: fbCampaign,
+    payload,
+    log_type: logType,
+  };
+
+  try {
+    const response = await axiosInstance.post(url, fields, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("doCreateQueueFacebookLogApi Error:", error);
+    throw error;
+  }
+}
 export async function doCreateQueueBulkFacebookApi({
   workspaceCode,
   adAccountId,
@@ -1400,6 +1445,9 @@ export async function getListActivitiesByIdApi({
   limit,
   gameId,
   type,
+  idQueueGroup,
+  orderBy = "created_time",
+  orderType = "desc",
 }: {
   workspaceCode: string;
   page?: number;
@@ -1411,6 +1459,9 @@ export async function getListActivitiesByIdApi({
   limit?: number;
   gameId?: string;
   type?: string;
+  idQueueGroup?: number;
+  orderBy?: string;
+  orderType?: string;
 }) {
   const url = generateBaseApiUrl() + `/v1/activities/${workspaceCode}`;
 
@@ -1424,9 +1475,10 @@ export async function getListActivitiesByIdApi({
     to,
     limit,
     game_id: gameId,
+    id_queue_group: idQueueGroup,
     type,
-    order_by: "created_time",
-    order_type: "asc",
+    order_by: orderBy,
+    order_type: orderType,
   };
 
   const query = qs.stringify(fields);

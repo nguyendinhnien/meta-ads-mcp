@@ -18,6 +18,9 @@ export const useApiActivity = () => {
     limit,
     gameId,
     type,
+    idQueueGroup,
+    orderBy,
+    orderType,
   }: {
     workspaceCode: string;
     page?: number;
@@ -29,6 +32,9 @@ export const useApiActivity = () => {
     limit?: number;
     gameId?: string;
     type?: string;
+    idQueueGroup?: number;
+    orderBy: string;
+    orderType: string;
   }) => {
     setIsLoading(true);
     setIsError(false);
@@ -44,6 +50,9 @@ export const useApiActivity = () => {
         limit,
         gameId,
         type,
+        idQueueGroup,
+        orderBy,
+        orderType,
       });
       if (response.result != "success") {
         throw new Error(response.errorMessage);

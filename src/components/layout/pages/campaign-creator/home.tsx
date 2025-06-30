@@ -818,12 +818,14 @@ function MainComponent() {
     if (1 != 1) {
       console.log(cloneCampaigns);
     } else {
+
       const res = await doCreateQueueFacebook({
         workspaceCode,
         adAccountId: tempChangeAccountId,
         originalAdAccountId: tempChangeAccountId,
         fbCampaign: [],
         cloneCampaigns,
+        logType: 'creator',
       });
       if (res.result === "success") {
         if (res.stats.total) {
@@ -982,7 +984,6 @@ function MainComponent() {
           campaign.adsets.push(adset);
         }
 
-        console.log(campaign);
 
         newNameCampaigns.push(campaign);
       }
