@@ -82,7 +82,7 @@ export const useApiApp = () => {
       app_code: app.appCode,
     };
     try {
-      const response = await deleteAppApi({ app: formatted });
+      const response = await deleteAppApi({ payload: formatted });
       if (response.result != "success") {
         if (response.error) {
           return {
