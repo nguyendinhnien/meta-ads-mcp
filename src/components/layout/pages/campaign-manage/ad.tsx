@@ -37,8 +37,6 @@ export const Ad = ({
 
   const [open, setOpen] = useState(false);
 
-  console.log(ad);
-
   return (
     <div
       className={cn(
