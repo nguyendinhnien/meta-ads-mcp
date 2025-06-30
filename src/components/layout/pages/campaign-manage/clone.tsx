@@ -266,12 +266,16 @@ export const Clone = ({
     if (1 != 1) {
       console.log(cloneCampaigns);
     } else {
+
+
+      // Start create queue
       const res = await doCreateQueueFacebook({
         workspaceCode,
         adAccountId: adAccountIdClone,
         originalAdAccountId: campaign.adAccountId,
         fbCampaign,
         cloneCampaigns,
+        logType: 'manage-campaign',
       });
       if (res.result === "success") {
         if (res.stats.total) {

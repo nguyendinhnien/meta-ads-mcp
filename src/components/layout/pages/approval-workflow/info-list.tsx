@@ -100,7 +100,7 @@ InfoList.displayName = 'InfoList';
 function getMainAction(action: string) {
   // find label in MainQueueActionConst that contains action
   const mainAction = Object.entries(MainQueueActionConst).find(([key, value]) =>
-    value.value.includes(action)
+    value.value == action
   );
   return mainAction ? mainAction[1] : { label: "Unknown Action", value: "unknown" };
 }

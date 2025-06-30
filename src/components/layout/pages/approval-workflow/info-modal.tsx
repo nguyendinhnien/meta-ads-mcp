@@ -179,6 +179,10 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
     return 0;
   });
 
+  const totalBudget = groupAppsArray?.reduce((acc: number, item: any) => {
+    return acc + (item?.daily_budget ?? 0);
+  }, 0);
+
 
   const defaultTab = role === "approverL2" ? "level-2" : role === "approverL1" ? "level-1" : "detail";
 
@@ -271,7 +275,7 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
                 <TabsTrigger value="detail">Detail</TabsTrigger>
                 <TabsTrigger value="level-1">Level 1</TabsTrigger>
                 <TabsTrigger value="level-2">Level 2</TabsTrigger>
-                <TabsTrigger value="history">History</TabsTrigger>
+                {/* <TabsTrigger value="history">History</TabsTrigger> */}
               </TabsList>
               <TabsContent value="detail">
                 <div className="p-2X">
@@ -332,9 +336,13 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
 
                                   </td>
                                   <td className="border border-gray-300 p-2">
+                                    <div className="flex items-center flex-nowrap">
                                     {adset.name?.length > 30
                                       ? `${adset.name.slice(0, 14)}...${adset.name.slice(-13)}`
                                       : adset.name}
+                                      {adset.zps_action != 'no_change' && <><ArrowRightIcon size={12} className="mx-2" /> {adset.zps_action}</>}
+                                    </div>
+
                                     {
                                       adset?.ads && adset.ads.length > 0 && adset.ads.filter((ad: any) => ad?.zps_action != 'no_change').map((ad: any, adIndex: number) => (
                                         <div key={`${indx}-${adsetIndex}-${adIndex}`} className="flex items-center flex-nowrap text-xs text-gray-500">
@@ -358,7 +366,7 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
                           <tfoot>
                             <tr className="border-t">
                               <th colSpan={5}></th>
-                              <th className="border border-gray-300 p-2 text-right">{formatCurrency(group.totalBudget ?? 0)}</th>
+                              <th className="border border-gray-300 p-2 text-right">{formatCurrency(totalBudget ?? 0)}</th>
                             </tr>
                           </tfoot>
                         </table>
