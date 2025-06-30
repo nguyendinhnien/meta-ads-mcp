@@ -260,7 +260,6 @@ function BoardComponent() {
 
   if (!inited || !userInfo) return;
 
-  console.log(campaign);
 
   return (
     <>

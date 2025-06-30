@@ -3,6 +3,8 @@ export const MainQueueActionConst = [
   { value: "create_adset", label: "Create Ad Set" },
   { value: "update_campaign", label: "Update Campaign" },
   { value: "update_adset", label: "Update Ad Set" },
+  { value: "delete_adset", label: "Delete Adset" },
+  { value: "delete_ad", label: "Delete Ad" },
   { value: "turn_on_campaign", label: "Turn On Campaign" },
   { value: "rule_turn_on_campaign", label: "Rule Turn On Campaign" },
   { value: "rule_turn_on_adset", label: "Rule Turn On Ad Set" },

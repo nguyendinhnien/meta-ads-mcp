@@ -66,6 +66,8 @@ export const ListQueue = () => {
   const status = params.get("status") ?? "";
   const from = params.get("from") ?? "";
   const to = params.get("to") ?? "";
+  const id = parseInt(params.get("id") ?? "0");
+
   const userInfo = keys.userInfo;
 
   const [listQueue, setListQueue] = useState<QueueConfig[]>([]);
@@ -130,6 +132,7 @@ export const ListQueue = () => {
         from,
         to,
         status,
+        id,
         group: 1,
       });
       const listQueue = responseData?.queue ?? [];
@@ -142,7 +145,7 @@ export const ListQueue = () => {
     fetchList();
 
     return () => clearInterval(intervalId);
-  }, [adAccountId, page, search, from, to, status]);
+  }, [adAccountId, page, search, from, to, id, status]);
 
   const handlePage = (e: any, type: string) => {
     e.preventDefault();
@@ -278,6 +281,7 @@ export const ListQueue = () => {
         </div>
       </div>
 
+      {!isLoading && listQueueGroup.length == 0 && <div className="p-10">No data found</div>}
       {listQueueGroup.map((g, index) => (
         <div key={g.idQueueGroup} className="bg-muted/50 flex flex-col gap-2 rounded-xl p-4  shadow-sm">
           <Collapsible className="">

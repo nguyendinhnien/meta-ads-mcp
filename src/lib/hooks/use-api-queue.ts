@@ -7,6 +7,7 @@ import {
   runFacebookQueueApi,
   getStatsFacebookQueueByIdApi,
   doCreateQueueFacebookApi,
+  doCreateQueueFacebookLogApi,
   doCreateQueueBulkFacebookApi,
   doActionQueueGroupApi,
 } from "@/lib/api";
@@ -28,6 +29,7 @@ export const useApiQueue = () => {
     to,
     status,
     group,
+    id,
   }: {
     workspaceCode: string;
     adAccountId?: string;
@@ -37,6 +39,7 @@ export const useApiQueue = () => {
     to?: string;
     status?: string;
     group: number;
+    id: number;
   }) => {
     setIsLoading(true);
     try {
@@ -49,6 +52,7 @@ export const useApiQueue = () => {
         to,
         status,
         group,
+        id,
       });
       if (response.result != "success") {
         toast.error(response.error.description);
@@ -178,12 +182,14 @@ export const useApiQueue = () => {
     originalAdAccountId,
     fbCampaign,
     cloneCampaigns,
+    logType,
   }: {
     workspaceCode: string;
     adAccountId: any;
     originalAdAccountId: any;
     fbCampaign: any;
     cloneCampaigns: any;
+    logType: string;
   }) => {
     setIsLoading(true);
 
@@ -196,6 +202,16 @@ export const useApiQueue = () => {
       }); */
 
     try {
+      // Create log before create queue
+      await doCreateQueueFacebookLogApi({
+        workspaceCode,
+        adAccountId,
+        originalAdAccountId,
+        fbCampaign,
+        campaigns: cloneCampaigns,
+        logType,
+      });
+
       const response = await doCreateQueueFacebookApi({
         workspaceCode,
         adAccountId,
@@ -226,6 +242,7 @@ export const useApiQueue = () => {
       setIsLoading(false);
     }
   };
+
   const doCreateQueueBulkFacebook = async ({
     workspaceCode,
     adAccountId,

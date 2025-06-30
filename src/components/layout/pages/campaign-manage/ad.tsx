@@ -42,6 +42,8 @@ export const Ad = ({
       className={cn(
         "group relative",
         ad.zps_action == "delete_ad" ? "pointer-events-none line-through opacity-50" : "",
+        ad.status == "PAUSED" ? "pointer-events-none line-through opacity-50" : "",
+
       )}
     >
       <div className="flex items-center gap-2">
@@ -77,7 +79,7 @@ export const Ad = ({
               <PencilIcon />
               <span>Edit</span>
             </DropdownMenuItem> */}
-            <DropdownMenuItem className="text-red-700" onClick={handleRemove}>
+            <DropdownMenuItem disabled={ad.id} className="text-red-700" onClick={handleRemove}>
               <TrashIcon />
               <span>Remove</span>
             </DropdownMenuItem>

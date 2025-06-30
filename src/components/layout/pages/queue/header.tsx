@@ -18,6 +18,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { FilterXIcon } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 export const Header = () => {
 
@@ -29,13 +31,38 @@ export const Header = () => {
   }, [searchParams]);
 
   const status = params.get("status") ?? "all";
+  const search = params.get("search") ?? "";
+  const id = params.get("id") ?? "";
+  const [searchVal, setSearchVal] = useState<string>(search);
 
   const handleChangeStatus = (status: string) => {
     // change state address bar
     const url = new URL(window.location.href);
     url.searchParams.set("page", "1");
     url.searchParams.set("status", status);
+    url.searchParams.delete("id");
+
     window.history.pushState({}, "", url.toString());
+  };
+
+  const handleClearSearch = () => {
+    // change state address bar
+    const url = new URL(window.location.href);
+    url.searchParams.delete("page");
+    url.searchParams.delete("search");
+    url.searchParams.delete("id");
+    url.searchParams.delete("status");
+    window.history.pushState({}, "", url.toString());
+
+    setSearchVal("");
+  };
+
+  const haveFilters = () => {
+    return (
+      searchVal ||
+      status !== "all" ||
+      id != ""
+    );
   };
 
   return (
@@ -61,7 +88,7 @@ export const Header = () => {
       </div>
       <div className="mb-4 flex items-center gap-2 px-4">
         <div>Filter:</div>
-        <Select defaultValue={status} onValueChange={handleChangeStatus}>
+        <Select value={status} onValueChange={handleChangeStatus}>
           <SelectTrigger className="w-[250px]">
             <SelectValue placeholder="all" />
           </SelectTrigger>
@@ -72,6 +99,7 @@ export const Header = () => {
             <SelectItem value="failed">Failed</SelectItem>
           </SelectContent>
         </Select>
+        {haveFilters() && <Button variant={"ghost"} size={"icon"} onClick={handleClearSearch}  ><FilterXIcon /></Button>}
       </div>
     </header>
   );
