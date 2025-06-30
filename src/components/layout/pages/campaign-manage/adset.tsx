@@ -138,6 +138,8 @@ export const Adset = ({
     handleUpdateAdMain(indx, indx2, indx3, ad);
   };
 
+  console.log("Adset", adset);
+
   return (
     <div
       className={cn(
@@ -250,10 +252,12 @@ export const Adset = ({
                 </DropdownMenuItem>
                 {/* )} */}
                 <Separator className="my-1" />
-                <DropdownMenuItem className="text-red-600" onClick={handleRemove}>
+                <DropdownMenuItem disabled={adset.id} className="text-red-600" onClick={handleRemove}>
                   <TrashIcon />
                   Remove
                 </DropdownMenuItem>
+
+
               </DropdownMenuGroup>
             </DropdownMenuContent>
           </DropdownMenu>
