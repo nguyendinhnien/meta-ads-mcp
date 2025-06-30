@@ -861,7 +861,6 @@ function MainComponent() {
       return generateCampaignsNonRestructure(data);
     }
   }
-
   const generateCampaignsRestructure = (mode: string, data: any) => {
     if (mode == "A") {
       return generateCampaignsModeA(data);
