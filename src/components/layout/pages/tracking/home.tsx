@@ -36,13 +36,13 @@ function MainComponent() {
                             <FormFilter />
                         </div>
                         <div>
-                            <ChartFilter />
+                            <ChartFilter defaultMetric="cpi" chartId="chart1" />
                         </div>
                         <div>
-                            <ChartFilter />
+                            <ChartFilter defaultMetric="spend" chartId="chart2" />
                         </div>
                         <div>
-                            <ChartFilter />
+                            <ChartFilter defaultMetric="installs" chartId="chart3" />
                         </div>
                 </>
             )}

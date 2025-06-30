@@ -36,13 +36,13 @@ interface Annotation {
     execution_id: string;
 }
 
-export const ChartFilter = () => {
+export const ChartFilter = ({ defaultMetric = "cpm", chartId = "default" }: { defaultMetric?: string; chartId?: string }) => {
     const searchParams = useSearchParams();
     const params = new URLSearchParams(searchParams.toString());
 
     const { filters } = useFilterTrackingContext();
 
-    const [selectedMetric, setSelectedMetric] = useState("cpm");
+    const [selectedMetric, setSelectedMetric] = useState(defaultMetric);
     const [selectedCampaigns, setSelectedCampaigns] = useState<string[]>([]);
     const [chartData, setChartData] = useState<any[]>([]);
     const [activityData, setActivityData] = useState<any[]>([]);
@@ -214,13 +214,7 @@ export const ChartFilter = () => {
     useEffect(() => {
         const fetchChartData = async () => {
             try {
-                // Fetch data from API
-                if (selectedCampaigns.length === 0) {
-                    setChartData([]);
-                    setSeriesData([]);
-                    setAnnotations([]);
-                    return;
-                }
+                // Fetch data from API - removed the selectedCampaigns.length === 0 check
                 const response = await fetchData();
 
                 // Check if response is valid
@@ -515,14 +509,14 @@ export const ChartFilter = () => {
 
     // Register the refresh function
     useEffect(() => {
-        console.log("Registering chart refresh function");
-        setRefreshFunction(refreshFunction);
+        console.log("Registering chart refresh function for chartId:", chartId);
+        setRefreshFunction(chartId, refreshFunction);
 
         // Optional: Clean up on unmount
         return () => {
-            setRefreshFunction(async () => { });
+            setRefreshFunction(chartId, async () => { });
         };
-    }, [refreshFunction, setRefreshFunction]);
+    }, [refreshFunction, setRefreshFunction, chartId]);
 
     // Function to toggle tooltip visibility
     const toggleTooltip = (tooltipKey: string) => {
