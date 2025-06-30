@@ -1169,11 +1169,12 @@ export async function updateAppApi({ app }: { app: any }) {
     throw error;
   }
 }
-export async function deleteAppApi({ app }: { app: any }) {
-  const url = generateBaseApiUrl() + `/v1/apps/${app.app_code}`;
+export async function deleteAppApi({ payload }: { payload: any }) {
+  const url = generateBaseApiUrl() + `/v1/apps/`;
 
   try {
     const response = await axiosInstance.delete(url, {
+      data: { ...payload },
       headers: {
         "Content-Type": "application/json",
       },
@@ -1273,11 +1274,12 @@ export async function updatePageApi({ page }: { page: any }) {
     throw error;
   }
 }
-export async function deletePageApi({ page }: { page: any }) {
-  const url = generateBaseApiUrl() + `/v1/pages/${page.page_code}`;
+export async function deletePageApi({ payload }: { payload: any }) {
+  const url = generateBaseApiUrl() + `/v1/pages/`;
 
   try {
     const response = await axiosInstance.delete(url, {
+      data: { ...payload },
       headers: {
         "Content-Type": "application/json",
       },

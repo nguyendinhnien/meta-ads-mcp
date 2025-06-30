@@ -83,7 +83,7 @@ export const useApiPage = () => {
       page_code: page.pageCode,
     };
     try {
-      const response = await deletePageApi({ page: formatted });
+      const response = await deletePageApi({ payload: formatted });
       if (response.result != "success") {
         if (response.error) {
           return {
