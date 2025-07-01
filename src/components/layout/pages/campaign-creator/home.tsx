@@ -497,7 +497,7 @@ function MainComponent() {
         // groups: updatedGroups,
       },
     };
-    newData.campaigns = generateCampaigns(restructureMode, newData);
+    newData.campaigns = generateCampaigns(restructureMode, newData) ?? [];
     setDataConfig(newData);
 
     // save to local storage
@@ -537,7 +537,7 @@ function MainComponent() {
         groups: updatedGroups,
       },
     };
-    newData.campaigns = generateCampaigns(restructureMode, newData);
+    newData.campaigns = generateCampaigns(restructureMode, newData) ?? [];
     setDataConfig(newData);
 
     // save to local storage
@@ -567,7 +567,7 @@ function MainComponent() {
         ),
       },
     };
-    newData.campaigns = generateCampaigns(restructureMode, newData);
+    newData.campaigns = generateCampaigns(restructureMode, newData) ?? [];
     setDataConfig(newData);
 
 
@@ -811,19 +811,19 @@ function MainComponent() {
 
   const cloneCampaigns = reFormatCampaigns();
 
-  console.log("Clone campaigns: ", cloneCampaigns);
-
   const handleCopyNow = async () => {
     // DEBUG: check values
     if (1 != 1) {
       console.log(cloneCampaigns);
     } else {
+
       const res = await doCreateQueueFacebook({
         workspaceCode,
         adAccountId: tempChangeAccountId,
         originalAdAccountId: tempChangeAccountId,
         fbCampaign: [],
         cloneCampaigns,
+        logType: 'creator',
       });
       if (res.result === "success") {
         if (res.stats.total) {
@@ -861,9 +861,7 @@ function MainComponent() {
       return generateCampaignsNonRestructure(data);
     }
   }
-
   const generateCampaignsRestructure = (mode: string, data: any) => {
-
     if (mode == "A") {
       return generateCampaignsModeA(data);
     } else if (mode == "B") {
@@ -877,7 +875,6 @@ function MainComponent() {
   }
   const generateCampaignsModeA = (data: any) => {
 
-
     const campaignTemplates: any[] = [];
     const adsetTemplates: any[] = [];
     const adGroupTemplates: any[] = [];
@@ -890,9 +887,11 @@ function MainComponent() {
     const totalAdsetGroup = (data?.adsetConfig?.budgets?.length || 1) * (data?.adsetConfig?.savedAudiences?.length || 1);
     const totalAdGroups = data?.adGroupConfig?.groups?.length || 1;
     const totalCampaigns = (data?.countries?.length || 1) * (data?.budgets?.length || 1);
+    console.log("totalCampaigns", totalCampaigns);
 
     // Create Campaign Templates
     for (let i = 0; i < totalAdsetGroup; i++) {
+      // const budgetIndex = i >= data?.budgets?.length ? i % data?.budgets?.length : i;
       data?.countries.forEach((country: any) => {
 
         const newCampaign: any = {
@@ -903,19 +902,24 @@ function MainComponent() {
         };
 
         if (data?.budgets?.length > 0) {
-          data?.budgets.forEach((budget: any) => {
+          // let budgets = i % 2 == 0 ? data?.budgets : data?.budgets.reverse();
+          data?.budgets.forEach((budget: any, indx: number) => {
             newCampaign.daily_budget = budget;
             campaignTemplates.push({ ...newCampaign });
           });
+          /* newCampaign.daily_budget = data?.budgets[budgetIndex];
+          campaignTemplates.push({ ...newCampaign }); */
+
         } else {
           campaignTemplates.push({ ...newCampaign });
         }
 
       });
     }
+    console.log("campaignTemplates", campaignTemplates);
     // Create Adset Templates
     if (data?.adsetConfig?.savedAudiences?.length > 0) {
-      data?.adsetConfig?.savedAudiences.forEach((audience: any) => {
+      data?.adsetConfig?.savedAudiences.forEach((audience: any, indx: number) => {
         const savedAudience = fbSavedAudiences.find((a: any) => a.id === audience.id);
         const adset: any = {
           name: savedAudience.name,
@@ -927,7 +931,7 @@ function MainComponent() {
         };
 
         if (data?.adsetConfig?.budgets?.length > 0) {
-          data?.adsetConfig?.budgets.forEach((budget: number) => {
+          data?.adsetConfig?.budgets.forEach((budget: number, indx2: number) => {
             adsetTemplates.push({
               ...adset,
               daily_budget: budget,
@@ -938,8 +942,6 @@ function MainComponent() {
             ...adset
           });
         }
-
-
       });
     }
     // Create AdGroup Templates
@@ -948,11 +950,22 @@ function MainComponent() {
         adGroupTemplates.push({ ...group, status: "ACTIVE", index });
       });
     }
-    // console.log(campaignTemplates);
+
+    const pollAdsets = [];
+    // Create a new array where each adset from adsetTemplates is repeated totalCampaigns times
+    for (let indexAdset = 0; indexAdset < totalAdsetGroup; indexAdset++) {
+      const adset = adsetTemplates[indexAdset];
+      for (let i = 0; i < totalCampaigns; i++) {
+        pollAdsets.push(adset);
+      }
+    }
 
     let indexCampaign = 0;
+    let indexA = -1;
     for (let i = 0; i < totalCampaigns; i++) {
       for (let indexAdset = 0; indexAdset < totalAdsetGroup; indexAdset++) {
+        indexA++;
+        // const index = i >= totalAdsetGroup ? i - totalAdsetGroup : i;
 
         console.log('A ------- #' + indexCampaign);
         // Deep clone campaign to avoid object reuse across campaigns
@@ -970,19 +983,15 @@ function MainComponent() {
           if (!adGroupTemplates[indexAdGroup]) {
             continue;
           }
-          // console.log('Adset #' + (indexAdset + 1));
           // Deep clone adset to avoid object reuse across campaigns/adsets
-          const adset = JSON.parse(JSON.stringify(adsetTemplates[indexAdset]));
-          // console.log('#' + (indexAdset + 1) + ' Adset' + " " + adset.name + " $" + adset?.daily_budget);
-          // console.log('AdGroup #' + (indexAdGroup + 1));
+          // const adset = JSON.parse(JSON.stringify(adsetTemplates[indexAdset]));
+          const adset = JSON.parse(JSON.stringify(pollAdsets[indexA]));
           // Deep clone adGroup to avoid object reuse across adsets
           const adGroup = JSON.parse(JSON.stringify(adGroupTemplates[indexAdGroup]));
-          // console.log('#' + (indexAdGroup + 1) + ' AdGroup' + " assets: " + adGroup.assets.length);
           adset.adGroups.push(adGroup);
           campaign.adsets.push(adset);
         }
 
-        console.log(campaign);
 
         newNameCampaigns.push(campaign);
       }
@@ -994,6 +1003,7 @@ function MainComponent() {
   }
   const generateCampaignsModeB = (data: any) => {
 
+    console.log("generateCampaignsModeB", data);
 
     const campaignTemplates: any[] = [];
     const adsetTemplates: any[] = [];

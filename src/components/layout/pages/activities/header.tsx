@@ -42,6 +42,7 @@ export const Header = ({ triggerRefresh }: { triggerRefresh: () => void }) => {
     params.get("gameId") ||
     params.get("member") ||
     params.get("search") ||
+    params.get("id_queue_group") ||
     params.get("type") ||
     format(from_date, "yyyy-MM-dd") !== format(defaultFromDate, "yyyy-MM-dd");
 
@@ -63,6 +64,7 @@ export const Header = ({ triggerRefresh }: { triggerRefresh: () => void }) => {
     url.searchParams.delete("type");
     url.searchParams.delete("from");
     url.searchParams.delete("to");
+    url.searchParams.delete("id_queue_group");
     url.searchParams.set("page", "1");
     window.history.pushState({}, "", url.toString());
     setDate({

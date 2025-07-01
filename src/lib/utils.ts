@@ -282,6 +282,7 @@ export const formatAdAccount = (data: any) => {
     adAccountId: data.ad_account_id,
     adAccountName: data.ad_account_name,
     adAccountType: data.ad_account_type,
+    config: data.config,
     isActive: data.is_active,
   };
 
@@ -329,6 +330,7 @@ export const formatAsset = (data: any) => {
       : [],
     tags: data.tags,
     status: data.status,
+    isShared: data.is_shared > 0,
   };
 
   return obj as AssetConfig;
@@ -504,8 +506,8 @@ export const formatDateTime = (dateTime: string, onlyDate?: boolean) => {
   const date = new Date(dateTime);
 
   // Giờ server là +7 nên cần trừ đi offset để lấy giờ đúng
-  const offset = new Date().getTimezoneOffset(); // Default giờ server là giờ VN
-  // const offset = 0; // Giờ server đã set về UTC
+  // const offset = new Date().getTimezoneOffset(); // Default giờ server là giờ VN
+  const offset = 0; // Giờ server đã set về +7
   date.setHours(date.getHours() - offset / 60);
 
   // Options for date formatting

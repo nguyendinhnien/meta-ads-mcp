@@ -74,6 +74,7 @@ export type AdAccountConfig = {
   adAccountId: string;
   adAccountName: string;
   adAccountType: string;
+  config: any;
   isActive: boolean;
 };
 export type NameCampaignConfig = {
@@ -235,6 +236,7 @@ export type AssetConfig = {
   creativeAction: string;
   status: string;
   tags: string[];
+  isShared: boolean;
 };
 export type PlacementConfig = {
   fileCode: string;
