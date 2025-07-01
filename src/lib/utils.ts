@@ -330,6 +330,7 @@ export const formatAsset = (data: any) => {
       : [],
     tags: data.tags,
     status: data.status,
+    isShared: data.is_shared > 0,
   };
 
   return obj as AssetConfig;
