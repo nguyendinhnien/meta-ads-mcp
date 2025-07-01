@@ -336,12 +336,12 @@ export const ListCampaigns = () => {
           <ScrollArea className="relative w-full rounded-sm border pb-2 h-[550px] overflow-hidden">
             <div className=" gap-2 text-sm bg-white dark:bg-white/10 table-header-wrapper sticky top-0 z-10 bg-card flex items-center border-b ">
               <div className="w-[50px] flex justify-center items-center">
-                <Checkbox
+                {/* <Checkbox
                   className="bg-secondary/10"
                   aria-label="Select All"
                   checked={selectedCampaignIds.length == totalRecords && totalRecords > 0}
                   onCheckedChange={(checked) => handleCheckboxChange("all", Boolean(checked))}
-                />
+                /> */}
               </div>
               <div className="w-[450px] py-2">
                 {totalRecords > 1 ? `Campaigns (${totalRecords})` : "Campaign"}
