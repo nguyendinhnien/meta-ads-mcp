@@ -45,6 +45,54 @@ import { MultiSelect, MultiSelectOption } from "@/components/ui/multi-select";
 
 import { TagInput } from "@/components/ui/tag-input"
 
+// MetricCard component - moved to top to fix declaration order
+interface MetricCardProps {
+    title: string;
+    value: number;
+    change: number;
+    format: 'currency' | 'percentage' | 'number' | 'decimal';
+}
+
+const MetricCard = ({ title, value, change, format }: MetricCardProps) => {
+    const formatValue = (val: number | null | undefined, type: string) => {
+        if (val === null || val === undefined) {
+            return "_ _";
+        }
+        switch (type) {
+            case 'currency':
+                return new Intl.NumberFormat('en-US', {
+                    style: 'currency',
+                    currency: 'USD',
+                    maximumFractionDigits: 2
+                }).format(val);
+            case 'percentage':
+                return val.toFixed(1) + '%';
+            case 'number':
+                return new Intl.NumberFormat('en-US').format(val);
+            case 'decimal':
+                return val.toFixed(2);
+            default:
+                return val.toString();
+        }
+    };
+
+    return (
+        <div className="bg-white dark:bg-input/30 p-4 rounded-lg shadow-sm border border-gray-100 dark:border-input">
+            <p className="text-sm text-gray-600 dark:text-gray-200 font-medium">{title}</p>
+            <p className="text-2xl font-semibold mt-1">{formatValue(value, format)}</p>
+            <div className={`flex items-center mt-2 text-sm font-bold ${change >= 0
+                ? 'text-green-700 dark:text-green-500'
+                : 'text-red-600 dark:text-red-500'
+                }`}>
+                <span className="mr-1">
+                    {change >= 0 ? '↑' : '↓'}
+                </span>
+                <h3>{Math.abs(change).toFixed(1)}%</h3>
+            </div>
+        </div>
+    );
+};
+
 interface MetricValue {
     value: number;
     change_ratio: number;
@@ -128,6 +176,7 @@ export const FormFilter = () => {
     const [status, setStatus] = useState<string>("all");
     const [campaignDetail, setCampaignDetail] = useState<any>(null);
     const [showDetailModal, setShowDetailModal] = useState(false);
+    const [selectedCampaigns, setSelectedCampaigns] = useState<string[]>([]);
 
     const { filters, setFilters } = useFilterTrackingContext();
 
@@ -574,6 +623,26 @@ export const FormFilter = () => {
 
     // State for selected entity types
     const [selectedEntityTypes, setSelectedEntityTypes] = useState<string[]>(["campaign"]);
+
+    // Add function to handle campaign selection
+    const handleCampaignSelection = (campaignId: string) => {
+        setSelectedCampaigns(prev => {
+            if (prev.includes(campaignId)) {
+                return prev.filter(id => id !== campaignId);
+            } else {
+                return [...prev, campaignId];
+            }
+        });
+    };
+
+    // Add function to select all campaigns
+    const handleSelectAllCampaigns = () => {
+        if (selectedCampaigns.length === campaignResponse.items.length) {
+            setSelectedCampaigns([]);
+        } else {
+            setSelectedCampaigns(campaignResponse.items.map(item => item.campaign_id));
+        }
+    };
 
     return (
         <div>
@@ -1053,52 +1122,4 @@ const getUniqueRowKey = (campaign: CampaignItem): string => {
     ].filter(Boolean); // Remove any undefined/null values
 
     return parts.join(",") || `row-${Math.random()}`; // Fallback to random if no ids
-};
-
-// MetricCard component
-interface MetricCardProps {
-    title: string;
-    value: number;
-    change: number;
-    format: 'currency' | 'percentage' | 'number' | 'decimal';
-}
-
-const MetricCard = ({ title, value, change, format }: MetricCardProps) => {
-    const formatValue = (val: number | null | undefined, type: string) => {
-        if (val === null || val === undefined) {
-            return "_ _";
-        }
-        switch (type) {
-            case 'currency':
-                return new Intl.NumberFormat('en-US', {
-                    style: 'currency',
-                    currency: 'USD',
-                    maximumFractionDigits: 2
-                }).format(val);
-            case 'percentage':
-                return val.toFixed(1) + '%';
-            case 'number':
-                return new Intl.NumberFormat('en-US').format(val);
-            case 'decimal':
-                return val.toFixed(2);
-            default:
-                return val.toString();
-        }
-    };
-
-    return (
-        <div className="bg-white dark:bg-input/30 p-4 rounded-lg shadow-sm border border-gray-100 dark:border-input">
-            <p className="text-sm text-gray-600 dark:text-gray-200 font-medium">{title}</p>
-            <p className="text-2xl font-semibold mt-1">{formatValue(value, format)}</p>
-            <div className={`flex items-center mt-2 text-sm font-bold ${change >= 0
-                ? 'text-green-700 dark:text-green-500'
-                : 'text-red-600 dark:text-red-500'
-                }`}>
-                <span className="mr-1">
-                    {change >= 0 ? '↑' : '↓'}
-                </span>
-                <h3>{Math.abs(change).toFixed(1)}%</h3>
-            </div>
-        </div>
-    );
 };
