@@ -313,7 +313,12 @@ export default function QueueActions() {
 
     const handlePendingAction = async (conflictRuleId: string, pendingActions: PendingActionDetail[], isApproved: boolean) => {
         try {
-            if (isApproved) {
+            const actionHandleType = pendingActions[0]?.action_type;
+            const isBudgetAction = actionHandleType === "rebalance_budget" || actionHandleType === "increase_budget"
+                || actionHandleType === "decrease_budget" || actionHandleType === "set_budget";
+
+            // Check conflict for budget actions
+            if (isApproved && isBudgetAction) {
                 // Get the target_id from the first pending action
                 const targetId = selected?.target_id;
 
