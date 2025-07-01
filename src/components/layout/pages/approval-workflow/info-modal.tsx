@@ -317,15 +317,14 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
                                 <td className="border border-gray-300 p-2"></td>
                                 <td className="border border-gray-300 p-2 text-right">
                                   {(item?.daily_budget > 0 && item?.old_budget > 0 && item?.daily_budget != item?.old_budget) && <div className="flex items-center justify-end">
-                                    <span className="pl-2 font-semibold">{formatCurrency(item.old_budget, false)}</span>
+                                    <span className="pl-2 font-semibold">{formatCurrency(item.old_budget, true)}</span>
                                     <span className={cn(item.daily_budget > item.daily_budget ? "text-red-500" : "text-green-500", "px-2")}><ArrowRightIcon size={20} /> </span>
-                                    <span className="font-semibold">{formatCurrency(item.daily_budget, false)}</span>
+                                    <span className="font-semibold">{formatCurrency(item.daily_budget, true)}</span>
 
                                   </div>}
                                   {(item?.daily_budget > 0 && (!item?.old_budget || item?.old_budget == item?.daily_budget)) && <div>
-                                    <span className="font-semibold">{formatCurrency(item.daily_budget, false)}</span>
+                                    <span className="font-semibold">{formatCurrency(item.daily_budget, true)}</span>
                                   </div>}
-
                                 </td>
                               </tr>
                               {Array.isArray(item?.adsets) && item?.adsets.map((adset: any, adsetIndex: number) => (
@@ -416,22 +415,22 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
 
                                   {/* For campaign budget level */}
                                   {(item?.daily_budget > 0 && item?.old_budget > 0 && item?.old_budget != item?.daily_budget) && <div className="flex items-center justify-end">
-                                    <span className="pl-2 font-semibold">{formatCurrency(item.old_budget, false)}</span>
+                                    <span className="pl-2 font-semibold">{formatCurrency(item.old_budget, true)}</span>
                                     <span className={cn(item.daily_budget > item.daily_budget ? "text-red-500" : "text-green-500", "px-2")}><ArrowRightIcon size={20} /> </span>
-                                    <span className="font-semibold">{formatCurrency(item.daily_budget, false)}</span>
+                                    <span className="font-semibold">{formatCurrency(item.daily_budget, true)}</span>
                                   </div>}
                                   {(item?.daily_budget > 0 && (!item?.old_budget || item?.old_budget == item?.daily_budget)) && <div>
-                                    <span className="font-semibold">{formatCurrency(item.daily_budget, false)}</span>
+                                    <span className="font-semibold">{formatCurrency(item.daily_budget, true)}</span>
                                   </div>}
 
                                   {/* For adset budget level */}
                                   {(item?.total_budget_adsets > 0 && item?.total_old_budget_adsets > 0) && <div className="flex items-center justify-end">
-                                    <span className="pl-2 font-semibold">{formatCurrency(item.total_old_budget_adsets, false)}</span>
+                                    <span className="pl-2 font-semibold">{formatCurrency(item.total_old_budget_adsets, true)}</span>
                                     <span className={cn(item.total_budget_adsets > item.total_old_budget_adsets ? "text-red-500" : "text-green-500", "px-2")}><ArrowRightIcon size={20} /> </span>
-                                    <span className="font-semibold">{formatCurrency(item.total_budget_adsets, false)}</span>
+                                    <span className="font-semibold">{formatCurrency(item.total_budget_adsets, true)}</span>
                                   </div>}
                                   {(item?.total_budget_adsets > 0 && !item?.total_old_budget_adsets) && <div>
-                                    <span className="font-semibold">{formatCurrency(item.total_budget_adsets, false)}</span>
+                                    <span className="font-semibold">{formatCurrency(item.total_budget_adsets, true)}</span>
                                   </div>}
 
                                 </td>
@@ -489,22 +488,22 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
 
                                   {/* For campaign budget level */}
                                   {(item?.daily_budget > 0 && item?.old_budget > 0 && item?.old_budget != item?.daily_budget) && <div className="flex items-center justify-end">
-                                    <span className="pl-2 font-semibold">{formatCurrency(item.old_budget, false)}</span>
+                                    <span className="pl-2 font-semibold">{formatCurrency(item.old_budget, true)}</span>
                                     <span className={cn(item.daily_budget > item.daily_budget ? "text-red-500" : "text-green-500", "px-2")}><ArrowRightIcon size={20} /> </span>
-                                    <span className="font-semibold">{formatCurrency(item.daily_budget, false)}</span>
+                                    <span className="font-semibold">{formatCurrency(item.daily_budget, true)}</span>
                                   </div>}
                                   {(item?.daily_budget > 0 && (!item?.old_budget || item?.old_budget == item?.daily_budget)) && <div>
-                                    <span className="font-semibold">{formatCurrency(item.daily_budget, false)}</span>
+                                    <span className="font-semibold">{formatCurrency(item.daily_budget, true)}</span>
                                   </div>}
 
                                   {/* For adset budget level */}
                                   {(item?.total_budget_adsets > 0 && item?.total_old_budget_adsets > 0) && <div className="flex items-center justify-end">
-                                    <span className="pl-2 font-semibold">{formatCurrency(item.total_old_budget_adsets, false)}</span>
+                                    <span className="pl-2 font-semibold">{formatCurrency(item.total_old_budget_adsets, true)}</span>
                                     <span className={cn(item.total_budget_adsets > item.total_old_budget_adsets ? "text-red-500" : "text-green-500", "px-2")}><ArrowRightIcon size={20} /> </span>
-                                    <span className="font-semibold">{formatCurrency(item.total_budget_adsets, false)}</span>
+                                    <span className="font-semibold">{formatCurrency(item.total_budget_adsets, true)}</span>
                                   </div>}
                                   {(item?.total_budget_adsets > 0 && !item?.total_old_budget_adsets) && <div>
-                                    <span className="font-semibold">{formatCurrency(item.total_budget_adsets, false)}</span>
+                                    <span className="font-semibold">{formatCurrency(item.total_budget_adsets, true)}</span>
                                   </div>}
 
                                 </td>
