@@ -19,6 +19,12 @@ import { TagIcon, SparklesIcon, XIcon } from "lucide-react";
 import { AccountSelector } from "./../campaigns/account-selector";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "@/components/ui/tabs"
 
 export const Header = ({ tags, isBrowser, selectAdset, handleClose }: {
   tags: TagConfig[]; isBrowser?: boolean; selectAdset?: any; handleClose?: (open: boolean) => void;
@@ -53,6 +59,8 @@ export const Header = ({ tags, isBrowser, selectAdset, handleClose }: {
     () => selectedTag.split(",").filter((tag) => tag !== ""),
     [selectedTag]
   );
+
+  const view = searchParams.get("view") ?? "personal";
 
   // Filter tags based on input
   useEffect(() => {
@@ -164,6 +172,13 @@ export const Header = ({ tags, isBrowser, selectAdset, handleClose }: {
   const handleChangeAdAccount = (adAccountId: string) => {
     const url = new URL(window.location.href);
     url.searchParams.set("adAccountId", adAccountId);
+    window.history.pushState({}, "", url.toString());
+  };
+
+  const handleChangeView = (value: string) => {
+    const url = new URL(window.location.href);
+    url.searchParams.set("view", value);
+    url.searchParams.set("page", "1");
     window.history.pushState({}, "", url.toString());
   };
 
@@ -331,6 +346,12 @@ export const Header = ({ tags, isBrowser, selectAdset, handleClose }: {
               )}
             </div>
           </div>
+          {/* <Tabs value={view} onValueChange={handleChangeView}>
+            <TabsList>
+              <TabsTrigger value="shared">Shared</TabsTrigger>
+              <TabsTrigger value="personal">Personal</TabsTrigger>
+            </TabsList>
+          </Tabs> */}
         </div>
         <div className="flex items-center gap-2">
           {isBrowser && selectAdset?.ads.length > 0 && handleClose && <Button onClick={() => handleClose(false)}>Close</Button>}

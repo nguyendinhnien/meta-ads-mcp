@@ -28,7 +28,7 @@ import {
   CommandList,
 } from "@/components/ui/command";
 import { Button } from "@/components/ui/button";
-import { set } from "date-fns";
+import { Switch } from "@/components/ui/switch"
 
 
 interface AssetComponentProps extends React.HTMLAttributes<HTMLDivElement> {
@@ -36,14 +36,14 @@ interface AssetComponentProps extends React.HTMLAttributes<HTMLDivElement> {
   tags: TagConfig[];
   handleOpenEditCreativeModal: (asset: AssetConfig) => void;
   handleRemove: (asset: AssetConfig) => void;
+  handleApplyChangeShared: (asset: AssetConfig) => void;
   handleApplyTag: (asset: AssetConfig, tag: TagConfig) => void;
   handleOpenCreateTagModal: (asset: AssetConfig) => void;
   handleAddAd?: (asset: AssetConfig) => void;
   assetSelect?: (asset: AssetConfig, isSelected: boolean) => void;
   selected?: boolean;
   asset_selected?: boolean;
-
-
+  view?: string;
 }
 
 export function AssetComponent({
@@ -52,13 +52,14 @@ export function AssetComponent({
   tags,
   handleOpenEditCreativeModal,
   handleRemove,
+  handleApplyChangeShared,
   handleApplyTag,
   handleOpenCreateTagModal,
   handleAddAd,
   assetSelect,
   selected,
   asset_selected,
-
+  view,
   ...props
 }: AssetComponentProps) {
   /* const handleOpenEditCreativeModal = (
@@ -76,6 +77,14 @@ export function AssetComponent({
   const handleTag = (asset: AssetConfig, tag: TagConfig) => {
     // setOpen(false);
     handleApplyTag(asset, tag);
+  };
+  const handleChangeShared = (asset: AssetConfig, isShared: boolean) => {
+    // setOpen(false);
+    const formattedAsset = {
+      ...asset,
+      isShared: isShared,
+    };
+    handleApplyChangeShared(formattedAsset);
   };
 
   const handleClick = (
@@ -181,6 +190,9 @@ export function AssetComponent({
             <CircleCheckBigIcon />
           </div>
         )}
+        {/* {view == 'personal' && <div className="absolute bottom-2 right-2 rounded-xl bg-white/30 p-1 h-[30px]">
+          <Switch checked={asset.isShared} onCheckedChange={(checked) => handleChangeShared(asset, checked)} />
+        </div>} */}
         {(
           <div className="absolute top-2 left-2 z-10">
             <input
@@ -225,7 +237,7 @@ export function AssetComponent({
       </div>
 
       <div className="mt-2 flex items-center justify-between gap-2 text-sm">
-        <h3 className="truncate leading-none font-medium">{asset.imageSize}</h3>
+        {/* <h3 className="truncate leading-none font-medium">{asset.imageSize}</h3> */}
 
         <div className="flex items-center gap-2">
           {asset.tags && // limit to 1 tags

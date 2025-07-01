@@ -236,6 +236,7 @@ export type AssetConfig = {
   creativeAction: string;
   status: string;
   tags: string[];
+  isShared: boolean;
 };
 export type PlacementConfig = {
   fileCode: string;

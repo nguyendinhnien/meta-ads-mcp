@@ -480,6 +480,7 @@ export async function getListAssetsApi({
   to,
   tag,
   includeStatus,
+  view,
 }: {
   workspaceCode: string;
   adAccountId: string;
@@ -489,6 +490,7 @@ export async function getListAssetsApi({
   to?: string;
   tag?: string;
   includeStatus?: string;
+  view?: string;
 }) {
   const url = generateBaseApiUrl() + `/v1/assets/`;
 
@@ -502,6 +504,7 @@ export async function getListAssetsApi({
     to,
     tag,
     include_status: includeStatus,
+    view,
   };
   const query = qs.stringify(fields);
 
