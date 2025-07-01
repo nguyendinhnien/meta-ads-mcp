@@ -685,6 +685,11 @@ function MainComponent() {
       valid = false;
     }
 
+    if ((totalDailyBudget / 100) < totalAds) {
+      message = "Total daily budget must be greater than or equal to the number of ads.";
+      valid = false;
+    }
+
     // Check config Limits
     // Mỗi group campaign <= 20 campaign
     const limitCampaign = keys?.limits?.find(l => l.code === 'group_campaign')?.maxValue ?? 20;
@@ -916,7 +921,7 @@ function MainComponent() {
 
       });
     }
-    console.log("campaignTemplates", campaignTemplates);
+
     // Create Adset Templates
     if (data?.adsetConfig?.savedAudiences?.length > 0) {
       data?.adsetConfig?.savedAudiences.forEach((audience: any, indx: number) => {

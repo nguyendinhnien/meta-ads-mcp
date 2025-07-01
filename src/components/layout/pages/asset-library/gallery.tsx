@@ -81,7 +81,7 @@ export const GalleryAsset = ({
   const to = params.get("to") ?? "";
   const rand = params.get("rand") ?? "";
   const includeStatus = isBrowser ? "done,new" : "";
-  const view = searchParams.get("view") ?? "personal";
+  const view = searchParams.get("view") ?? "shared";
   const userInfo = keys.userInfo;
 
   // const [tags, setTags] = useState<TagConfig[]>([]);
