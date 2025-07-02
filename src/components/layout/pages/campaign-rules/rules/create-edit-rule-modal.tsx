@@ -523,17 +523,17 @@ export default function CreateEditRuleModal({
 
       if (action.type === 'increase_budget' && action.params) {
         const params = action.params as Record<string, any>;
-        if (params.method === 'percentage' && params.value > 30) {
-          errors[`action_${index}_value`] = "Increase budget cannot exceed 30%";
+        if (params.method === 'percentage' && params.value > 50) {
+          errors[`action_${index}_value`] = "Increase budget cannot exceed 50%";
         }
-        if (params.method === 'value' && params.value > 100) {
-          errors[`action_${index}_value`] = "Increase budget cannot exceed $100";
+        if (params.method === 'value' && params.value > 200) {
+          errors[`action_${index}_value`] = "Increase budget cannot exceed $200";
         }
       }
       if (action.type === 'set_budget' && action.params) {
         const params = action.params as Record<string, any>;
-        if (params.value > 200) {
-          errors[`action_${index}_value`] = "Set budget cannot exceed $200";
+        if (params.value > 500) {
+          errors[`action_${index}_value`] = "Set budget cannot exceed $500";
         }
       }
 
@@ -766,11 +766,13 @@ export default function CreateEditRuleModal({
                     <SelectValue placeholder="Select target" />
                   </SelectTrigger>
                   <SelectContent>
-                    {CreateRuleConst.typeTarget.map(target => (
-                      <SelectItem key={target.value} value={target.value}>
-                        {target.label}
-                      </SelectItem>
-                    ))}
+                    {CreateRuleConst.typeTarget
+                      .filter(target => target.disabled !== false)
+                      .map(target => (
+                        <SelectItem key={target.value} value={target.value}>
+                          {target.label}
+                        </SelectItem>
+                      ))}
                   </SelectContent>
                 </Select>
                 {validationErrors.target && (

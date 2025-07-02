@@ -362,7 +362,25 @@ export default function SelectAdsetModal({
                                             </TableRow>
                                         ) : (
                                             data.items.map((adSet) => (
-                                                <TableRow key={adSet.id}>
+                                                <TableRow key={adSet.id}
+                                                    className={selectedAdsets.some((a) => a.id === adSet.id) ? "bg-accent/30 cursor-pointer" : "cursor-pointer"}
+                                                    onClick={(e) => {
+                                                        // Prevent toggling if the click originated from the checkbox
+                                                        if (
+                                                            (e.target as HTMLElement).closest("button,input[type=checkbox],[role=checkbox]")
+                                                        ) {
+                                                            return;
+                                                        }
+
+                                                        // Prevent toggling if there's an active text selection
+                                                        const selection = window.getSelection();
+                                                        if (selection && selection.toString().length > 0) {
+                                                            return;
+                                                        }
+
+                                                        handleToggleSelection(adSet);
+                                                    }}
+                                                >
                                                     <TableCell>
                                                         <div className="font-medium">{adSet.name}</div>
                                                         <div className="text-xs text-muted-foreground">ID: {adSet.id}</div>

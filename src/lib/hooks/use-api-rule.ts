@@ -3,6 +3,7 @@ import {
   Ad,
   AdSet,
   AdsetMetrics,
+  AggregatedMetricsGameParams,
   AggregatedMetricsParams,
   AggregatedMetricsResponse,
   Campaign,
@@ -368,6 +369,11 @@ export const useApiRule = () => {
     return response.data;
   }, []);
 
+  const updateActionToExpired = useCallback(async (id: string): Promise<string[]> => {
+    const response = await axiosInstance.put(`${generateBaseOptimizerUrl()}/actions/${id}/expire`);
+    return response.data;
+  }, []);
+
   const actionResponsePending = useCallback(
     async (
       id: string,
@@ -443,7 +449,7 @@ export const useApiRule = () => {
   );
 
   const updateManualMetrics = useCallback(
-    async ( 
+    async (
       targetType: string,
       params: {
         campaign_id?: string;
@@ -581,7 +587,6 @@ export const useApiRule = () => {
     },
     [],
   );
-  
 
   // Optimizer Settings API Functions
   const getOptimizerSettings = useCallback(
@@ -625,6 +630,15 @@ export const useApiRule = () => {
     },
     [],
   );
+  const getAggregatedGameMetrics = useCallback(
+    async (params: AggregatedMetricsGameParams): Promise<AggregatedMetricsResponse> => {
+      const response = await axiosInstance.get(`${generateBaseOptimizerUrl()}/metrics/agg_games`, {
+        params,
+      });
+      return response.data;
+    },
+    [],
+  );
 
   return {
     getRules,
@@ -644,6 +658,7 @@ export const useApiRule = () => {
     getAllHistories,
     getActionPending,
     getActionPendingById,
+    updateActionToExpired,
     actionResponsePending,
     getFakeCampaigns,
     createFakeCampaigns,
@@ -669,5 +684,6 @@ export const useApiRule = () => {
     restoreOptimizerDefaults,
     // Metrics API Functions
     getAggregatedMetrics,
+    getAggregatedGameMetrics,
   };
 };
