@@ -41,9 +41,15 @@ export interface GoogleAdData {
 
 export interface GoogleAdGroupData {
   id: string,
-  name: string,
+  adGroupName: string,
   status: GoogleStatus,
   ad: GoogleAdData,
+}
+
+export interface GoogleCampaignBudgetData {
+  id: string,
+  name: string,
+  amountMicros: string,
 }
 
 export interface GoogleCampaignData {
@@ -51,7 +57,7 @@ export interface GoogleCampaignData {
   id: string,
   name: string,
   status: GoogleStatus,
-  budgetAmountMicros: string,
+  campaignBudget: GoogleCampaignBudgetData,
   appId: string,
   appStore: GoogleCampaignPlatform,
   targetCpaMicros: string,

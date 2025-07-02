@@ -146,7 +146,11 @@ export const PopupCampaign = ({
         id: "-1",
         name: generalInfo.fullCampaignName,
         status: generalInfo.status,
-        budgetAmountMicros: "" + generalInfo.dailyBudget * 1000000,
+        campaignBudget: {
+          id: "-1",
+          name: generalInfo.fullCampaignName,
+          amountMicros: "" + generalInfo.dailyBudget * 1000000,
+        },
         appId: generalInfo.packageName,
         appStore: GoogleCampaignPlatform.GOOGLE,
         targetCpaMicros: "" + generalInfo.targetCPA * 1000000,
