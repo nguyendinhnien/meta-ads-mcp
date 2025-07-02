@@ -10,6 +10,7 @@ import {
   doCreateQueueFacebookLogApi,
   doCreateQueueBulkFacebookApi,
   doActionQueueGroupApi,
+  getQueueGroupApi,
 } from "@/lib/api";
 import { formatQueue, formatQueueGroup } from "@/lib/utils";
 import { useState } from "react";
@@ -38,8 +39,8 @@ export const useApiQueue = () => {
     from?: string;
     to?: string;
     status?: string;
-    group: number;
-    id: number;
+    group?: number;
+    id?: number;
   }) => {
     setIsLoading(true);
     try {
@@ -133,6 +134,29 @@ export const useApiQueue = () => {
       setIsLoading(false);
     }
   };
+  const getQueueGroup = async ({ idQueueGroup }: { idQueueGroup: number }) => {
+    setIsLoading(true);
+    try {
+      const response = await getQueueGroupApi({
+        idQueueGroup,
+      });
+      if (response.result != "success") {
+        toast.error(response.error.description);
+        throw new Error(response.errorMessage);
+      }
+      return {
+        queueGroup: formatQueueGroup(response.queue_group),
+        dataConfig: response.data_config,
+      };
+    } catch (error) {
+      setIsError(true);
+      console.error("Error fetch:", error);
+      return {};
+      // toast.error("Failed to fetch");
+    } finally {
+      setIsLoading(false);
+    }
+  };
   const getStatsFacebookQueue = async ({ workspaceCode }: { workspaceCode: string }) => {
     try {
       const response = await getStatsFacebookQueueByIdApi({ workspaceCode });
@@ -183,6 +207,7 @@ export const useApiQueue = () => {
     fbCampaign,
     cloneCampaigns,
     logType,
+    dataConfig,
   }: {
     workspaceCode: string;
     adAccountId: any;
@@ -190,6 +215,7 @@ export const useApiQueue = () => {
     fbCampaign: any;
     cloneCampaigns: any;
     logType: string;
+    dataConfig?: any; // Optional, if you need to pass additional data
   }) => {
     setIsLoading(true);
 
@@ -210,6 +236,7 @@ export const useApiQueue = () => {
         fbCampaign,
         campaigns: cloneCampaigns,
         logType,
+        dataConfig,
       });
 
       const response = await doCreateQueueFacebookApi({
@@ -218,6 +245,8 @@ export const useApiQueue = () => {
         originalAdAccountId,
         fbCampaign,
         campaigns: cloneCampaigns,
+        dataConfig,
+        creationType: logType,
       });
       if (response.result != "success") {
         throw new Error(response.error?.description);
@@ -337,6 +366,7 @@ export const useApiQueue = () => {
     doActionQueueGroup,
     runFacebookQueue,
     doCreateQueueFacebook,
+    getQueueGroup,
     doCreateQueueBulkFacebook,
     getStatsFacebookQueue,
   };

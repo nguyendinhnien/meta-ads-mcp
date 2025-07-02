@@ -276,6 +276,7 @@ export const Clone = ({
         fbCampaign,
         cloneCampaigns,
         logType: 'manage-campaign',
+        dataConfig: cloneCampaigns,
       });
       if (res.result === "success") {
         if (res.stats.total) {

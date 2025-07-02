@@ -40,7 +40,7 @@ import { EditGroupAd } from "./edit-group-ad";
 import { ButtonClearDrafts } from "./clear-drafts";
 
 import { useKeys } from "@/providers/keys-provider";
-import { AssetConfig, DataConfigCreator } from "@/lib/types";
+import { AssetConfig, DataConfigCreator, QueueGroupConfig } from "@/lib/types";
 import { useApiCampaign } from "@/lib/hooks/use-api-campaign";
 import { EditCampaign } from "./edit-campaign";
 import { EditAdset } from "./edit-adset";
@@ -86,7 +86,7 @@ function MainComponent() {
   const [groupAd, setGroupAd] = useState<any>(null);
   const [groupAdIndex, setGroupAdIndex] = useState<number>(-1);
   const [openCopyDialog, setOpenCopyDialog] = useState(false);
-  const { isLoading: isLoadingQueue, doCreateQueueFacebook } = useApiQueue();
+  const { isLoading: isLoadingQueue, doCreateQueueFacebook, getQueueGroup } = useApiQueue();
 
   const [restructureMode, setRestructureMode] = useState<string>(keys?.creator?.restructureMode ?? '');
 
@@ -148,6 +148,7 @@ function MainComponent() {
 
   const workspaceCode = params.get("workspaceCode") ?? "";
   const adAccountId = params.get("adAccountId") ?? "";
+  const idQueueGroup = parseInt(params.get("id") ?? "0");
 
 
   const workspace = keys.workspace;
@@ -238,11 +239,51 @@ function MainComponent() {
   const [viewCampaignId, setViewCampaignId] = useState(-1)
 
 
+
+
+  const [queueGroup, setQueueGroup] = useState<QueueGroupConfig | null>(null);
+
+  useEffect(() => {
+
+    if (idQueueGroup <= 0) return;
+
+    const fetchList = async () => {
+      const responseData = await getQueueGroup({
+        idQueueGroup
+      });
+      const queueGroup = responseData?.queueGroup;
+      if (queueGroup) {
+        setQueueGroup(queueGroup);
+      }
+
+      const dataConfig = responseData?.dataConfig;
+      setDataConfig(dataConfig);
+      if (dataConfig?.restructureMode) {
+        setRestructureMode(dataConfig.restructureMode);
+        setupRestructure(dataConfig.restructureMode);
+      } else {
+        setRestructureMode('');
+      }
+
+    };
+    fetchList();
+
+  }, [idQueueGroup]);
+
+
+
+
+
+
   const [inited, setInited] = useState(false);
   useEffect(() => {
     if (inited) return;
     setInited(true);
   }, [inited]);
+
+
+
+
 
   if (!inited) return;
   if (!workspace) return;
@@ -829,6 +870,7 @@ function MainComponent() {
         fbCampaign: [],
         cloneCampaigns,
         logType: 'creator',
+        dataConfig
       });
       if (res.result === "success") {
         if (res.stats.total) {
