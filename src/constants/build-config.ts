@@ -1,4 +1,4 @@
 export const FeaturesConst = {
-  approvalWorkflowDetail: false,
+  approvalWorkflowDetail: true,
   approvalWorkflowProgress: false,
 };
