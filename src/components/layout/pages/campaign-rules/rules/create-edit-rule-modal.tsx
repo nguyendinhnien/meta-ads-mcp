@@ -936,7 +936,8 @@ export default function CreateEditRuleModal({
                     </SelectTrigger>
                     <SelectContent>
                       {CreateRuleConst.campaignFilterMode
-                        .filter(mode => mode.value === "MANUAL" || mode.value === "FILTER")
+                        .filter(mode => mode.value === "MANUAL")
+                        //.filter(mode => mode.value === "MANUAL" || mode.value === "FILTER")
                         .map(mode => (
                           <SelectItem key={mode.value} value={mode.value}>
                             {mode.label}
