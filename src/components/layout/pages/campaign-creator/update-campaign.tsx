@@ -119,7 +119,10 @@ export const ButtonUpdateCampaignModal = forwardRef<ButtonUpdateCampaignModalRef
       setOpenGameSelect(false);
 
       const n = formatNameCampaign(temporaryName.split("|"));
-      const name = joinNameCampaign(n, 1) + game.appNameID + "|" + joinNameCampaign(n, 2) + "|" + joinNameCampaign(n, 4);
+
+      const appCodePadded = game.appNameID.toString().padStart(3, "0") ?? "";
+
+      const name = joinNameCampaign(n, 1) + appCodePadded + "|" + joinNameCampaign(n, 2) + "|" + joinNameCampaign(n, 4);
       setTemporaryName(name);
     }
   };

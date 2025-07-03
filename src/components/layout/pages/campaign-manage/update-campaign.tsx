@@ -135,9 +135,12 @@ export const ButtonUpdateCampaign = ({
 
     const nameParts = fullName.split("|") ?? [];
     const nameFormatted = formatNameCampaign(nameParts);
+
+    const appCodePadded = game?.appNameID.toString().padStart(3, "0") ?? "";
+
     const nameObj = {
       ...nameFormatted,
-      appCode: game?.appNameID,
+      appCode: appCodePadded,
     };
     setFullName(joinNameCampaign(nameObj, 3));
 
