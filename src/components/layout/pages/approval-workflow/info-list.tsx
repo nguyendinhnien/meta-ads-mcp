@@ -12,6 +12,7 @@ import { Marquee } from "@/components/magicui/marquee";
 import { EllipsisVerticalIcon, Loader2Icon, LogsIcon } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useApiQueue } from "@/lib/hooks/use-api-queue";
+import { FeaturesConst } from "@/constants/build-config";
 export interface InfoListRef {
   openModal: (open: boolean) => void;
 }
@@ -74,6 +75,7 @@ export const InfoList = ({
 
   useEffect(() => {
     if (idQueueGroupActive != group.idQueueGroup) return;
+    if (!FeaturesConst.approvalWorkflowProgress) return;
 
     fetchQueue();
 
@@ -147,7 +149,7 @@ export const InfoList = ({
 
       </div>
 
-      {idQueueGroupActive == group.idQueueGroup && group.statusApprovalWorkflow == 'approved' && <div className="relative w-full max-w-5xl mx-auto">
+      {FeaturesConst.approvalWorkflowProgress && idQueueGroupActive == group.idQueueGroup && group.statusApprovalWorkflow == 'approved' && <div className="relative w-full max-w-5xl mx-auto">
         <div className="relative flex-col w-full items-center justify-start overflow-hidden pt-4 rounded-t-xl rounded-b-xl">
           <span style={{ width: `${percent}%` }} className={cn("absolute top-0 left-0 p-0.5 text-center bg-secondary transition-all duration-300 ease-in-out text-[9px]")}>{percent}%</span>
 

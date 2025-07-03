@@ -31,6 +31,8 @@ import {
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useApiActivity } from "@/lib/hooks/use-api-activity";
 
+import { FeaturesConst } from "@/constants/build-config";
+
 
 export interface InfoModalRef {
   openModal: (open: boolean) => void;
@@ -232,7 +234,7 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent
-        className="min-h-8/10  mx-auto w-full sm:max-w-full p-0 md:max-w-9/10 lg:max-w-9/10 xl:max-w-9/10 flex flex-col items-start"
+        className="max-h-8/10  mx-auto w-full sm:max-w-full p-0 md:max-w-9/10 lg:max-w-9/10 xl:max-w-9/10 flex flex-col items-start"
       >
         <DialogHeader className="px-6 pt-6">
           <DialogTitle>Information</DialogTitle>
@@ -246,7 +248,7 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
             <InfoList workspaceCode={workspaceCode} idQueueGroupActive={group.idQueueGroup} countries={countries} group={group} games={games} />
           </div>
 
-          <div className="flex w-full flex-col gap-4 mt-3">
+          {FeaturesConst.approvalWorkflowDetail && <div className="flex w-full flex-col gap-4 mt-3">
             <Tabs defaultValue={defaultTab}>
               <TabsList>
                 <TabsTrigger value="detail">Detail</TabsTrigger>
@@ -593,7 +595,7 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
                 </div>
               </TabsContent>
             </Tabs>
-          </div>
+          </div>}
         </div>
         <DialogFooter className="pb-6 px-6 flex w-full justify-end items-center gap-2">
           {["approverL1", "approverL2"].includes(role) && group.statusApprovalWorkflow == 'new' && <>
