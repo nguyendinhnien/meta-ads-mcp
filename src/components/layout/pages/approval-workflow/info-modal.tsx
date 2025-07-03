@@ -247,7 +247,6 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
           <div className="bg-muted/50 flex flex-col gap-2 rounded-xl p-2 shadow-sm w-full">
             <InfoList workspaceCode={workspaceCode} idQueueGroupActive={group.idQueueGroup} countries={countries} group={group} games={games} />
           </div>
-
           {FeaturesConst.approvalWorkflowDetail && <div className="flex w-full flex-col gap-4 mt-3">
             <Tabs defaultValue={defaultTab}>
               <TabsList>
