@@ -29,6 +29,7 @@ import { format } from 'date-fns';
 import {
     Pagination,
     PaginationContent,
+    PaginationEllipsis,
     PaginationItem,
     PaginationLink,
     PaginationNext,
@@ -38,6 +39,43 @@ import { SlidersHorizontalIcon } from "lucide-react";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 
 const ITEMS_PER_PAGE = 20;
+
+// Helper function to generate smart pagination range
+const generatePaginationRange = (currentPage: number, totalPages: number, maxVisible: number = 7) => {
+    // If total pages is less than or equal to maxVisible, show all pages
+    if (totalPages <= maxVisible) {
+        return Array.from({ length: totalPages }, (_, i) => i + 1);
+    }
+
+    const sideWidth = Math.floor((maxVisible - 3) / 2); // Pages on each side of current page
+    const leftRange = Math.max(1, currentPage - sideWidth);
+    const rightRange = Math.min(totalPages, currentPage + sideWidth);
+
+    const range: (number | string)[] = [];
+
+    // Always include first page
+    if (leftRange > 1) {
+        range.push(1);
+        if (leftRange > 2) {
+            range.push('ellipsis-start');
+        }
+    }
+
+    // Add pages around current page
+    for (let i = leftRange; i <= rightRange; i++) {
+        range.push(i);
+    }
+
+    // Always include last page
+    if (rightRange < totalPages) {
+        if (rightRange < totalPages - 1) {
+            range.push('ellipsis-end');
+        }
+        range.push(totalPages);
+    }
+
+    return range;
+};
 
 // Định nghĩa các loại dữ liệu
 interface ExecutionResult {
@@ -472,16 +510,25 @@ export function ActionExecutionsSection() {
                                     <PaginationPrevious onClick={() => setCurrentPage(prev => prev - 1)} />
                                 </PaginationItem>
                             )}
-                            {Array.from({ length: Math.ceil(totalItems / itemsPerPage) }, (_, i) => i + 1).map(pageNum => (
-                                <PaginationItem key={pageNum}>
-                                    <PaginationLink
-                                        onClick={() => setCurrentPage(pageNum)}
-                                        isActive={currentPage === pageNum}
-                                    >
-                                        {pageNum}
-                                    </PaginationLink>
-                                </PaginationItem>
-                            ))}
+                            {generatePaginationRange(currentPage, Math.ceil(totalItems / itemsPerPage)).map((item, index) => {
+                                if (typeof item === 'string') {
+                                    return (
+                                        <PaginationItem key={`${item}-${index}`}>
+                                            <PaginationEllipsis />
+                                        </PaginationItem>
+                                    );
+                                }
+                                return (
+                                    <PaginationItem key={item}>
+                                        <PaginationLink
+                                            onClick={() => setCurrentPage(item)}
+                                            isActive={currentPage === item}
+                                        >
+                                            {item}
+                                        </PaginationLink>
+                                    </PaginationItem>
+                                );
+                            })}
                             {currentPage < Math.ceil(totalItems / itemsPerPage) && (
                                 <PaginationItem>
                                     <PaginationNext onClick={() => setCurrentPage(prev => prev + 1)} />
