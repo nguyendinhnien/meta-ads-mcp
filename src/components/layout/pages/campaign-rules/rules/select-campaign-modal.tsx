@@ -75,8 +75,8 @@ export default function SelectCampaignModal({
     search_name: "",
     platform: null as string | null,
     country: "",
-    is_active: null as boolean | null,
-    has_cbo: null as boolean | null,
+    is_active: true as boolean | null,
+    has_cbo: true as boolean | null,
   };
 
   const [filters, setFilters] = useState<{

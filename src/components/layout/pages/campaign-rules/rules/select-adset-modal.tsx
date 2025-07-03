@@ -71,7 +71,7 @@ export default function SelectAdsetModal({
         search_name: "",
         campaign_id: "",
         platform: null as string | null,
-        status: null as string | null,
+        status: "ACTIVE" as string | null,
     };
 
     const [filters, setFilters] = useState<{
