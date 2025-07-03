@@ -91,6 +91,7 @@ export const ListQueue = () => {
   const [listQueueGroup, setListQueueGroup] = useState<QueueGroupConfig[]>([]);
   const [totalPages, setTotalPages] = useState<number>(0);
   const [totalCount, setTotalCount] = useState<number>(0);
+  const [idQueueGroupActive, setIdQueueGroupActive] = useState<number>(0);
   const [openInfo, setOpenInfo] = useState<boolean>(false);
   const [selectedGroup, setSelectedGroup] = useState<QueueGroupConfig | null>(null);
   const [infoMessage, setInfoMessage] = useState<string>("");
@@ -174,6 +175,10 @@ export const ListQueue = () => {
         )
       );
       // fetchList();
+      if (action != 'reject') {
+        // Show progress queue
+        setIdQueueGroupActive(queueGroup.idQueueGroup);
+      }
 
       setAction("");
       setReason("");
@@ -290,7 +295,7 @@ export const ListQueue = () => {
       {listQueueGroup.map((g,) => (
         <div key={g.groupCode} className={cn("bg-muted/50 flex flex-col gap-2 rounded-xl p-2 shadow-sm")}>
 
-          <InfoList workspaceCode={workspaceCode} adAccountId={adAccountId} countries={countries} group={g} games={games} handleShowInfo={handleShowInfo} />
+          <InfoList idQueueGroupActive={0} workspaceCode={workspaceCode} adAccountId={adAccountId} countries={countries} group={g} games={games} handleShowInfo={handleShowInfo} />
 
           {false && <div className="flex flex-row items-center gap-2 p-0 py-2">
             <div className="w-[40px] text-right">{g.idQueueGroup}</div>

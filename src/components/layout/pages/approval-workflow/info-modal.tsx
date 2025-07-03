@@ -15,36 +15,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog"
-import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-  CommandDialog,
-} from "@/components/ui/command";
-import { Separator } from "@/components/ui/separator";
 
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn, formatCurrency, formatDateTime, formatNameCampaign } from "@/lib/utils";
-import { ActivityConfig, AppConfig, CountryConfig, GameConfig, PageConfig, QueueGroupConfig, UserConfig } from "@/lib/types";
-import { ArrowRightIcon, ChevronsUpDownIcon, PlusCircleIcon, SearchIcon, ThumbsDownIcon, XIcon } from "lucide-react";
+import { ActivityConfig, CountryConfig, GameConfig, QueueGroupConfig } from "@/lib/types";
+import { ArrowRightIcon, ThumbsDownIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
 import { InfoList } from "./info-list";
 import { viewItemChanged, viewDetails } from "../activities/list";
 import {
@@ -55,7 +30,8 @@ import {
 } from "@/components/ui/tabs"
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useApiActivity } from "@/lib/hooks/use-api-activity";
-import Link from "next/link";
+
+import { FeaturesConst } from "@/constants/build-config";
 
 
 export interface InfoModalRef {
@@ -108,7 +84,6 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
     fetchList();
 
   }, [group]);
-  console.log(activities);
 
   // Expose the openModal method to parent components
   useImperativeHandle(ref, () => ({
@@ -154,13 +129,17 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
       name: item?.name,
       status: item?.status ?? '',
       current_status: item?.current_status ?? '',
-      daily_budget: item?.daily_budget ?? 0,
-      old_budget: item?.old_budget ?? 0,
+      daily_budget: parseInt(item?.daily_budget ?? 0),
+      old_budget: parseInt(item?.old_budget ?? 0),
       totalAdsets: item?.adsets ? item.adsets.filter((adset: any) => !adset.zps_action.includes('no_change')).length : 0,
       totalAds: item?.adsets ? item.adsets.reduce((acc: any, adset: any) => {
         return acc + (adset?.ads ? adset.ads.filter((ad: any) => !ad.zps_action.includes('no_change')).length : 0);
       }, 0) : 0,
-      adsets: item?.adsets ?? [],
+      adsets: item?.adsets ? item?.adsets.map((adset: any) => ({
+        ...adset,
+        daily_budget: parseInt(adset?.daily_budget ?? 0),
+        old_budget: parseInt(adset?.old_budget ?? 0),
+      })) : [],
       saved_audiences: uniqueSummaryTa,
       zps_action: item?.zps_action,
       total_budget_adsets,
@@ -255,7 +234,7 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent
-        className="min-h-8/10  mx-auto w-full sm:max-w-full p-0 md:max-w-9/10 lg:max-w-9/10 xl:max-w-9/10 flex flex-col items-start"
+        className="max-h-8/10  mx-auto w-full sm:max-w-full p-0 md:max-w-9/10 lg:max-w-9/10 xl:max-w-9/10 flex flex-col items-start"
       >
         <DialogHeader className="px-6 pt-6">
           <DialogTitle>Information</DialogTitle>
@@ -266,10 +245,9 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
         <div className="flex flex-col items-start gap-2 px-4 overflow-auto w-full">
 
           <div className="bg-muted/50 flex flex-col gap-2 rounded-xl p-2 shadow-sm w-full">
-            <InfoList countries={countries} group={group} games={games} />
+            <InfoList workspaceCode={workspaceCode} idQueueGroupActive={group.idQueueGroup} countries={countries} group={group} games={games} />
           </div>
-
-          <div className="flex w-full flex-col gap-4 mt-3">
+          {FeaturesConst.approvalWorkflowDetail && <div className="flex w-full flex-col gap-4 mt-3">
             <Tabs defaultValue={defaultTab}>
               <TabsList>
                 <TabsTrigger value="detail">Detail</TabsTrigger>
@@ -289,6 +267,7 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
                             <tr>
                               <th className="border border-gray-300 text-left w-22 p-2">Country</th>
                               <th className="border border-gray-300 text-left w-22 p-2">App</th>
+                              <th className="border border-gray-300 text-left w-22 p-2">Platform</th>
                               <th className="border border-gray-300 text-left p-2">Campaign</th>
                               <th className="border border-gray-300 text-left p-2">Ad set</th>
                               <th className="border border-gray-300 text-left p-2">TA</th>
@@ -300,6 +279,7 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
                               <tr>
                                 <td className="border border-gray-300 p-2">{item?.country}</td>
                                 <td className="border border-gray-300 p-2">{item?.appName}</td>
+                                <td className="border border-gray-300 p-2">{showPlatform(item?.platform)}</td>
                                 <td className="border border-gray-300 p-2">
                                   {item?.name?.length > 30
                                     ? `${item.name.slice(0, 14)}...${item.name.slice(-13)}`
@@ -317,24 +297,22 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
                                 <td className="border border-gray-300 p-2"></td>
                                 <td className="border border-gray-300 p-2 text-right">
                                   {(item?.daily_budget > 0 && item?.old_budget > 0 && item?.daily_budget != item?.old_budget) && <div className="flex items-center justify-end">
-                                    <span className="pl-2 font-semibold">{formatCurrency(item.old_budget, false)}</span>
-                                    <span className={cn(item.daily_budget > item.daily_budget ? "text-red-500" : "text-green-500", "px-2")}><ArrowRightIcon size={20} /> </span>
-                                    <span className="font-semibold">{formatCurrency(item.daily_budget, false)}</span>
+                                    <span className="pl-2 font-semibold">{formatCurrency(item.old_budget, true)}</span>
+                                    <span className={cn(item.daily_budget < item.old_budget ? "text-red-500" : "text-green-500", "px-2")}><ArrowRightIcon size={20} /> </span>
+                                    <span className="font-semibold">{formatCurrency(item.daily_budget, true)}</span>
 
                                   </div>}
                                   {(item?.daily_budget > 0 && (!item?.old_budget || item?.old_budget == item?.daily_budget)) && <div>
-                                    <span className="font-semibold">{formatCurrency(item.daily_budget, false)}</span>
+                                    <span className="font-semibold">{formatCurrency(item.daily_budget, true)}</span>
                                   </div>}
-
                                 </td>
                               </tr>
                               {Array.isArray(item?.adsets) && item?.adsets.map((adset: any, adsetIndex: number) => (
                                 <tr key={`${indx}-${adsetIndex}`}>
                                   <td className="border-l border-gray-300 p-2" />
                                   <td className="border-gray-300 p-2" />
-                                  <td className="border-gray-300 p-2">
-
-                                  </td>
+                                  <td className="border-gray-300 p-2"></td>
+                                  <td className="border-gray-300 p-2"></td>
                                   <td className="border border-gray-300 p-2">
                                     <div className="flex items-center flex-nowrap">
                                     {adset.name?.length > 30
@@ -358,7 +336,25 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
                                     {adset?.saved_audience?.name?.length > 30
                                       ? `${adset?.saved_audience?.name.slice(0, 14)}...${adset?.saved_audience?.name.slice(-13)}`
                                       : adset?.saved_audience?.name}</td>
-                                  <td className="border border-gray-300 p-2 text-right">{adset.daily_budget > 0 && formatCurrency(adset.daily_budget)}</td>
+                                  <td className="border border-gray-300 p-2 text-right">
+
+                                    {/* {adset.daily_budget > 0 && formatCurrency(adset.daily_budget)} */}
+
+
+                                    {(adset?.daily_budget > 0 && adset?.old_budget > 0 && adset?.daily_budget != adset?.old_budget) && <div className="flex items-center justify-end">
+                                      <span className="pl-2 font-semibold">{formatCurrency(adset.old_budget, true)}</span>
+                                      <span className={cn(adset.daily_budget < adset.old_budget ? "text-red-500" : "text-green-500", "px-2")}><ArrowRightIcon size={20} /> </span>
+                                      <span className="font-semibold">{formatCurrency(adset.daily_budget, true)}</span>
+
+                                    </div>}
+                                    {(adset?.daily_budget > 0 && (!adset?.old_budget || adset?.old_budget == adset?.daily_budget)) && <div>
+                                      <span className="font-semibold">{formatCurrency(adset.daily_budget, true)}</span>
+                                    </div>}
+
+
+
+
+                                  </td>
                                 </tr>
                               ))}
                             </tbody>
@@ -388,6 +384,7 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
                             <tr>
                               <th className="border border-gray-300 p-2 text-left w-22">Country</th>
                               <th className="border border-gray-300 p-2 text-left w-22">App</th>
+                              <th className="border border-gray-300 text-left w-22 p-2">Platform</th>
                               <th className="border border-gray-300 p-2 text-left">Campaign</th>
                               <th className="border border-gray-300 p-2 text-left">TA</th>
                               <th className="border border-gray-300 p-2 text-right">Budget</th>
@@ -398,6 +395,7 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
                               <tr>
                                 <td className="border border-gray-300 p-2">{item?.country}</td>
                                 <td className="border border-gray-300 p-2">{item?.appName}</td>
+                                <td className="border border-gray-300 p-2">{showPlatform(item?.platform)}</td>
                                 <td className="border border-gray-300 p-2">
                                   {item?.name?.length > 50
                                     ? `${item.name.slice(0, 24)}...${item.name.slice(-23)}`
@@ -416,22 +414,22 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
 
                                   {/* For campaign budget level */}
                                   {(item?.daily_budget > 0 && item?.old_budget > 0 && item?.old_budget != item?.daily_budget) && <div className="flex items-center justify-end">
-                                    <span className="pl-2 font-semibold">{formatCurrency(item.old_budget, false)}</span>
-                                    <span className={cn(item.daily_budget > item.daily_budget ? "text-red-500" : "text-green-500", "px-2")}><ArrowRightIcon size={20} /> </span>
-                                    <span className="font-semibold">{formatCurrency(item.daily_budget, false)}</span>
+                                    <span className="pl-2 font-semibold">{formatCurrency(item.old_budget, true)}</span>
+                                    <span className={cn(item.daily_budget < item.old_budget ? "text-red-500" : "text-green-500", "px-2")}><ArrowRightIcon size={20} /> </span>
+                                    <span className="font-semibold">{formatCurrency(item.daily_budget, true)}</span>
                                   </div>}
                                   {(item?.daily_budget > 0 && (!item?.old_budget || item?.old_budget == item?.daily_budget)) && <div>
-                                    <span className="font-semibold">{formatCurrency(item.daily_budget, false)}</span>
+                                    <span className="font-semibold">{formatCurrency(item.daily_budget, true)}</span>
                                   </div>}
 
                                   {/* For adset budget level */}
                                   {(item?.total_budget_adsets > 0 && item?.total_old_budget_adsets > 0) && <div className="flex items-center justify-end">
-                                    <span className="pl-2 font-semibold">{formatCurrency(item.total_old_budget_adsets, false)}</span>
-                                    <span className={cn(item.total_budget_adsets > item.total_old_budget_adsets ? "text-red-500" : "text-green-500", "px-2")}><ArrowRightIcon size={20} /> </span>
-                                    <span className="font-semibold">{formatCurrency(item.total_budget_adsets, false)}</span>
+                                    <span className="pl-2 font-semibold">{formatCurrency(item.total_old_budget_adsets, true)}</span>
+                                    <span className={cn(item.total_budget_adsets < item.total_old_budget_adsets ? "text-red-500" : "text-green-500", "px-2")}><ArrowRightIcon size={20} /> </span>
+                                    <span className="font-semibold">{formatCurrency(item.total_budget_adsets, true)}</span>
                                   </div>}
                                   {(item?.total_budget_adsets > 0 && !item?.total_old_budget_adsets) && <div>
-                                    <span className="font-semibold">{formatCurrency(item.total_budget_adsets, false)}</span>
+                                    <span className="font-semibold">{formatCurrency(item.total_budget_adsets, true)}</span>
                                   </div>}
 
                                 </td>
@@ -463,6 +461,7 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
                             <tr>
                               <th className="border border-gray-300 p-2 text-left w-22">Country</th>
                               <th className="border border-gray-300 p-2 text-left w-22">App</th>
+                              <th className="border border-gray-300 p-2 text-left w-22">Platform</th>
                               <th className="border border-gray-300 p-2 text-left">Campaign</th>
                               <th className="border border-gray-300 p-2 text-right">Budget</th>
                             </tr>
@@ -472,6 +471,7 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
                               <tr>
                                 <td className="border border-gray-300 p-2">{item?.country}</td>
                                 <td className="border border-gray-300 p-2">{item?.appName}</td>
+                                <td className="border border-gray-300 p-2">{showPlatform(item?.platform)}</td>
                                 <td className="border border-gray-300 p-2">
                                   {item?.name?.length > 50
                                     ? `${item.name.slice(0, 24)}...${item.name.slice(-23)}`
@@ -489,22 +489,22 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
 
                                   {/* For campaign budget level */}
                                   {(item?.daily_budget > 0 && item?.old_budget > 0 && item?.old_budget != item?.daily_budget) && <div className="flex items-center justify-end">
-                                    <span className="pl-2 font-semibold">{formatCurrency(item.old_budget, false)}</span>
-                                    <span className={cn(item.daily_budget > item.daily_budget ? "text-red-500" : "text-green-500", "px-2")}><ArrowRightIcon size={20} /> </span>
-                                    <span className="font-semibold">{formatCurrency(item.daily_budget, false)}</span>
+                                    <span className="pl-2 font-semibold">{formatCurrency(item.old_budget, true)}</span>
+                                    <span className={cn(item.daily_budget < item.old_budget ? "text-red-500" : "text-green-500", "px-2")}><ArrowRightIcon size={20} /> </span>
+                                    <span className="font-semibold">{formatCurrency(item.daily_budget, true)}</span>
                                   </div>}
                                   {(item?.daily_budget > 0 && (!item?.old_budget || item?.old_budget == item?.daily_budget)) && <div>
-                                    <span className="font-semibold">{formatCurrency(item.daily_budget, false)}</span>
+                                    <span className="font-semibold">{formatCurrency(item.daily_budget, true)}</span>
                                   </div>}
 
                                   {/* For adset budget level */}
                                   {(item?.total_budget_adsets > 0 && item?.total_old_budget_adsets > 0) && <div className="flex items-center justify-end">
-                                    <span className="pl-2 font-semibold">{formatCurrency(item.total_old_budget_adsets, false)}</span>
-                                    <span className={cn(item.total_budget_adsets > item.total_old_budget_adsets ? "text-red-500" : "text-green-500", "px-2")}><ArrowRightIcon size={20} /> </span>
-                                    <span className="font-semibold">{formatCurrency(item.total_budget_adsets, false)}</span>
+                                    <span className="pl-2 font-semibold">{formatCurrency(item.total_old_budget_adsets, true)}</span>
+                                    <span className={cn(item.total_budget_adsets < item.total_old_budget_adsets ? "text-red-500" : "text-green-500", "px-2")}><ArrowRightIcon size={20} /> </span>
+                                    <span className="font-semibold">{formatCurrency(item.total_budget_adsets, true)}</span>
                                   </div>}
                                   {(item?.total_budget_adsets > 0 && !item?.total_old_budget_adsets) && <div>
-                                    <span className="font-semibold">{formatCurrency(item.total_budget_adsets, false)}</span>
+                                    <span className="font-semibold">{formatCurrency(item.total_budget_adsets, true)}</span>
                                   </div>}
 
                                 </td>
@@ -594,7 +594,7 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
                 </div>
               </TabsContent>
             </Tabs>
-          </div>
+          </div>}
         </div>
         <DialogFooter className="pb-6 px-6 flex w-full justify-end items-center gap-2">
           {["approverL1", "approverL2"].includes(role) && group.statusApprovalWorkflow == 'new' && <>
@@ -610,6 +610,17 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
     </Dialog>
   );
 });
+
+function showPlatform(platform: string) {
+  switch (platform) {
+    case 'AND':
+      return 'Android';
+    case 'IOS':
+      return 'iOS';
+    default:
+      return platform.charAt(0).toUpperCase() + platform.slice(1);
+  }
+}
 
 InfoModal.displayName = 'InfoModal';
 

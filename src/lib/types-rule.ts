@@ -284,6 +284,7 @@ export interface PendingActionDetail {
   budget_estimated: number | null;
   value_change: number | null;
   fail_reason: string | null;
+  block_enum: string | null;
   status_update: string | null;
 }
 
@@ -541,6 +542,14 @@ export interface RebalanceBudgetParams {
 export interface AggregatedMetricsParams {
   target_id: string;
   target_type: string;
+  report_date: string;
+  timeframe?: number | null;
+}
+
+export interface AggregatedMetricsGameParams {
+  app_name: string;
+  platform: string;
+  ip2_country_code: string;
   report_date: string;
   timeframe?: number | null;
 }

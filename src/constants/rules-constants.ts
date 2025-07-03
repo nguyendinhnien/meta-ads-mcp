@@ -112,14 +112,14 @@ export const CreateRuleConst = {
     typeTarget: [
         { value: "campaign", label: "Campaign" },
         { value: "adset", label: "Ad Set" },
-        { value: "ad", label: "Ad" }
+        { value: "ad", label: "Ad", disabled: false },
     ],
     actionType: [
         {
             label: "General",
             options: [
                 { value: "pause", label: "Pause" },
-                { value: "start", label: "Start" },
+                { value: "start", label: "Start", disabled: true },
                 { value: "delete", label: "Delete", disabled: true },
                 { value: "duplicate", label: "Duplicate", disabled: true },
             ]

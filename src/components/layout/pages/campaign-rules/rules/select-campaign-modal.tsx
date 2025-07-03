@@ -75,8 +75,8 @@ export default function SelectCampaignModal({
     search_name: "",
     platform: null as string | null,
     country: "",
-    is_active: null as boolean | null,
-    has_cbo: null as boolean | null,
+    is_active: true as boolean | null,
+    has_cbo: true as boolean | null,
   };
 
   const [filters, setFilters] = useState<{
@@ -442,7 +442,25 @@ export default function SelectCampaignModal({
                       </TableRow>
                     ) : (
                       data.items.map((campaign) => (
-                        <TableRow key={campaign.id}>
+                        <TableRow key={campaign.id}
+                          className={selectedCampaigns.some((a) => a.id === campaign.id) ? "bg-accent/30 cursor-pointer" : "cursor-pointer"}
+                          onClick={(e) => {
+                            // Prevent toggling if the click originated from the checkbox
+                            if (
+                              (e.target as HTMLElement).closest("button,input[type=checkbox],[role=checkbox]")
+                            ) {
+                              return;
+                            }
+
+                            // Prevent toggling if there's an active text selection
+                            const selection = window.getSelection();
+                            if (selection && selection.toString().length > 0) {
+                              return;
+                            }
+
+                            handleToggleSelection(campaign);
+                          }}
+                        >
                           <TableCell>
                             <div className="font-medium">{campaign.campaign_name}</div>
                             <div className="text-xs text-muted-foreground">ID: {campaign.id}</div>

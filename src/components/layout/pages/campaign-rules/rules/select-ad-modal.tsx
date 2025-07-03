@@ -1,20 +1,6 @@
-import { useState, useEffect, useCallback } from "react";
-import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
-import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
-import { Combobox, ComboboxOptions, ComboboxInput, ComboboxOption, ComboboxButton } from "@headlessui/react";
-import { useApiRule } from "@/lib/hooks/use-api-rule";
-import { SelectCampaignConst } from "@/constants/rules-constants";
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from "@/components/ui/table";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
 import {
     Pagination,
     PaginationContent,
@@ -23,7 +9,19 @@ import {
     PaginationNext,
     PaginationPrevious,
 } from "@/components/ui/pagination";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from "@/components/ui/table";
+import { useApiRule } from "@/lib/hooks/use-api-rule";
 import { Ad, PaginatedResponse, RuleTarget } from "@/lib/types-rule";
+import { useCallback, useEffect, useState } from "react";
 
 interface SelectAdModalProps {
     isOpen: boolean;
@@ -337,7 +335,25 @@ export default function SelectAdModal({
                                             </TableRow>
                                         ) : (
                                             data.items.map((ad) => (
-                                                <TableRow key={ad.id}>
+                                                <TableRow key={ad.id}
+                                                    className={selectedAds.some((a) => a.id === ad.id) ? "bg-accent/30 cursor-pointer" : "cursor-pointer"}
+                                                    onClick={(e) => {
+                                                        // Prevent toggling if the click originated from the checkbox
+                                                        if (
+                                                            (e.target as HTMLElement).closest("button,input[type=checkbox],[role=checkbox]")
+                                                        ) {
+                                                            return;
+                                                        }
+
+                                                        // Prevent toggling if there's an active text selection
+                                                        const selection = window.getSelection();
+                                                        if (selection && selection.toString().length > 0) {
+                                                            return;
+                                                        }
+
+                                                        handleToggleSelection(ad);
+                                                    }}
+                                                >
                                                     <TableCell>{ad.id}</TableCell>
                                                     <TableCell>{ad.name}</TableCell>
                                                     <TableCell>{ad.effective_status}</TableCell>
