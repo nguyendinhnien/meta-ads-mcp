@@ -20,7 +20,7 @@ import {
 import axiosInstance from "@/lib/axios-instance";
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
-import { format } from "path";
+import confetti from "canvas-confetti";
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -32,6 +32,10 @@ export const generateBaseApiUrl = () => {
 
 export const generateBaseOptimizerUrl = () => {
   return process.env.NEXT_PUBLIC_URL_OPTIMIZER_API + "/api/v1";
+};
+
+export const generateBaseApiTrackingUrl = () => {
+  return process.env.NEXT_PUBLIC_URL_OPTIMIZER_TRACKING_API + "/api/v1";
 };
 
 export const formatUser = (data: any) => {
@@ -61,6 +65,15 @@ export const formatUser = (data: any) => {
     ...(data.workspaces && {
       workspaces: data.workspaces ? data.workspaces.map(formatRoleWorkspace) : [],
     }),
+    ...(data.manage_games && {
+      manageGames: data.manage_games ?? [],
+    }),
+    ...(data.manage_pages && {
+      managePages: data.manage_pages ?? [],
+    }),
+    ...(data.manage_apps && {
+      manageApps: data.manage_apps ?? [],
+    }),
   };
 
   return obj as UserConfig;
@@ -80,13 +93,13 @@ export const formatApp = (data: any) => {
   }
   const obj = {
     appCode: data.app_code,
-    workspaceCode: data.workspace_code,
     platform: data.platform,
     name: data.name,
     applicationId: data.application_id,
     storeUrl: data.store_url,
     deepLink: data.deep_link,
     logoUrl: data.logo_url,
+    manageWorkspaces: data.manage_workspaces ?? [],
   };
 
   return obj as AppConfig;
@@ -94,18 +107,19 @@ export const formatApp = (data: any) => {
 export const formatPage = (data: any) => {
   const obj = {
     pageCode: data.page_code,
-    workspaceCode: data.workspace_code,
     pageId: data.page_id,
     instagramUserId: data.instagram_user_id,
     name: data.name,
     url: data.url,
     logoUrl: data.logo_url,
+    manageWorkspaces: data.manage_workspaces ?? [],
   };
 
   return obj as PageConfig;
 };
 export const formatActivity = (data: any) => {
   const obj = {
+    idActivity: data.id_activity,
     platform: data.platform,
     actCode: data.act_code,
     workspaceCode: data.workspace_code,
@@ -116,6 +130,14 @@ export const formatActivity = (data: any) => {
 
     activityDetails: data.activity_details,
     itemChanged: data.item_changed,
+
+    adAccountId: data.ad_account_id,
+    campaignId: data.campaign_id,
+    adsetId: data.adset_id,
+    adId: data.ad_id,
+    campaignName: data.campaign_name,
+    adsetName: data.adset_name,
+    adName: data.ad_name,
   };
 
   return obj as ActivityConfig;
@@ -141,7 +163,9 @@ export const formatGame = (data: any) => {
 };
 export const formatLimit = (data: any) => {
   const obj = {
+    name: data.name,
     code: data.code_limit,
+    note: data.note,
     maxValue: data.max_value,
   };
 
@@ -172,7 +196,10 @@ export const formatCampaign = (data: any) => {
     // Campaign Budget
     bidStrategy: data.bid_strategy,
     dailyBudget: parseFloat(data.daily_budget),
+    totalDailyBudget: parseFloat(data.total_daily_budget),
     totalAdsets: data.total_adsets,
+    startTime: data.start_time,
+    endTime: data.end_time,
   };
 
   return obj as CampaignConfig;
@@ -194,6 +221,7 @@ export const formatQueue = (data: any) => {
   }
   const obj = {
     idQueue: data.id_queue,
+    idQueueGroup: data.id_queue_group,
     groupCode: data.group_code,
     adAccountId: data.ad_account_id,
     runByOrder: data.run_by_order,
@@ -238,6 +266,9 @@ export const formatQueueGroup = (data: any) => {
     creatorUser: formatUser(data.creator_user),
     workflowUser: formatUser(data.workflow_user),
     queues: data.queues.map(formatQueue),
+    mainAction: data.main_action,
+    groupInformation: data.group_information,
+    approvalData: data.approval_data,
   };
 
   return obj as QueueGroupConfig;
@@ -251,6 +282,7 @@ export const formatAdAccount = (data: any) => {
     adAccountId: data.ad_account_id,
     adAccountName: data.ad_account_name,
     adAccountType: data.ad_account_type,
+    config: data.config,
     isActive: data.is_active,
   };
 
@@ -259,6 +291,7 @@ export const formatAdAccount = (data: any) => {
 export const formatFileAsset = (data: any) => {
   const obj = {
     fileCode: data.file_code,
+    originalName: data.origin_name,
     fileName: data.file_name,
     filePath: data.file_path,
     filePathFull: data.file_path_full,
@@ -297,6 +330,7 @@ export const formatAsset = (data: any) => {
       : [],
     tags: data.tags,
     status: data.status,
+    isShared: data.is_shared > 0,
   };
 
   return obj as AssetConfig;
@@ -327,7 +361,12 @@ export const formatWorkspace = (data: any) => {
     createdAt: data.created_at,
     updatedAt: data.updated_at,
     manageAdAccounts: data.manage_ad_accounts,
+    managePages: data.manage_pages,
+    manageApps: data.manage_apps,
+    manageGames: data.manage_games,
+    manageCountries: data.manage_countries,
     isActive: data.is_active == 1,
+    telegramId: data.telegram_id,
   };
 
   return obj as WorkspaceConfig;
@@ -402,7 +441,7 @@ export function formatCurrency(
 ): string {
   if (isNaN(amount)) return "";
 
-  amount = amount / 100;
+  amount = amount / 100; // Convert cents to dollars
 
   // If amount is an integer or has only .00, show no decimals
   const isWhole = Number.isInteger(amount) || (amount * 100) % 100 === 0;
@@ -416,10 +455,30 @@ export function formatCurrency(
     maximumFractionDigits: maxFrac,
   }).format(amount);
 }
-export const formatNumberWithThousandSeparator = (number: number) => {
+// create function show percent with 2 decimal
+export const formatPercent = (percent: number) => {
+  // if percent is not a number, return empty string
+  if (isNaN(percent)) return "";
+  // if percent is 0, return 0%
+  if (percent === 0) return "0%";
+  // format percent with 2 decimal
+  return new Intl.NumberFormat("en-US", {
+    style: "percent",
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(percent / 100);
+};
+
+export const formatNumberWithThousandSeparator = (number: number, showDecimal: boolean = false) => {
   // if number is not a number, return empty string
-  if (isNaN(number) || number == 0) return "";
-  return new Intl.NumberFormat("en-US").format(number);
+  if (isNaN(number) || number === 0) return "";
+  const isWhole = Number.isInteger(number) || (number * 100) % 100 === 0;
+  const minFrac = showDecimal && !isWhole ? 2 : 0;
+  const maxFrac = showDecimal && !isWhole ? 2 : 0;
+  return new Intl.NumberFormat("en-US", {
+    minimumFractionDigits: minFrac,
+    maximumFractionDigits: maxFrac,
+  }).format(number);
 };
 // format number with no decimal if decimal is 0
 // if decimal is not 0, show 2 decimal
@@ -436,16 +495,19 @@ export const formatNumber = (number: number, showDecimal: boolean = true) => {
 };
 
 // create function to show date time in format from 2025-02-05T13:49:34+0700
-export const formatDateTime = (dateTime: string) => {
+export const formatDateTime = (dateTime: string, onlyDate?: boolean) => {
   // if dateTime is not a string, return empty string
   if (typeof dateTime !== "string") return "";
+
+  // if dateTime is empty, return empty string
+  if (dateTime.trim() === "") return "N/A";
 
   // create new Date object from dateTime string
   const date = new Date(dateTime);
 
   // Giờ server là +7 nên cần trừ đi offset để lấy giờ đúng
-  const offset = new Date().getTimezoneOffset(); // Default giờ server là giờ VN
-  // const offset = 0; // Giờ server đã set về UTC
+  // const offset = new Date().getTimezoneOffset(); // Default giờ server là giờ VN
+  const offset = 0; // Giờ server đã set về +7
   date.setHours(date.getHours() - offset / 60);
 
   // Options for date formatting
@@ -460,8 +522,14 @@ export const formatDateTime = (dateTime: string) => {
     hour12: false,
   };
 
+  const dateTxt = date.toLocaleDateString("vi-VN", options);
+  if (onlyDate) {
+    // If onlyDate is true, return only date part
+    return dateTxt.split(" ")[1].trim();
+  }
+
   // return formatted date time
-  return date.toLocaleString("vi-VN", options);
+  return dateTxt;
 };
 
 export const parseCampaignFacebook = (
@@ -488,10 +556,10 @@ export const parseCampaignFacebook = (
 
   if (overwriteCampaign.zps_action == "create") {
   }
-  adsets = fbAdsets.map((adset: any) => {
+  adsets = (Array.isArray(fbAdsets) ? fbAdsets : []).map((adset: any) => {
     const zps_action = overwriteCampaign.zps_action == "create" ? "create" : "no_change";
 
-    const newAds = fbAds
+    const newAds = (Array.isArray(fbAds) ? fbAds : [])
       .filter((ad: any) => ad.adset_id === adset.id)
       .map((ad: any) => {
         return {
@@ -523,7 +591,7 @@ export const parseCampaignFacebook = (
   // Find country in first adsets
   // const firstCountryInAdsets = adsets[0]?.targeting?.geo_locations?.countries[0] ?? "";
   const firstCountry =
-    countries?.find((country: any) => country.code === nameFormatted.country.toLocaleLowerCase()) ??
+    countries?.find((country: any) => country.code === nameFormatted.country.toLocaleUpperCase()) ??
     {};
 
   const firstPageInAd = fbAds[0]?.creative?.object_story_spec ?? {};
@@ -828,4 +896,64 @@ export function randomString(length: number): string {
     result += chars.charAt(Math.floor(Math.random() * chars.length));
   }
   return result;
+}
+
+export const getRoleDisplayName = (role: string): string => {
+  const roleDisplayNames: Record<string, string> = {
+    operator: "Operator",
+    approverL1: "Approver L1",
+    approverL2: "Approver L2",
+  };
+  return roleDisplayNames[role] || role.charAt(0).toUpperCase() + role.slice(1);
+};
+
+export const getCurrentDomain = (): string => {
+  // Get current domain in a robust way
+  const currentDomain = typeof window !== "undefined" ? window.location.hostname : "";
+
+  // Extract main domain (handles localhost, IPs, and multi-level TLDs)
+  const getMainDomain = (hostname: string) => {
+    // Handle localhost and IP addresses
+    if (hostname === "localhost" || /^[\d.]+$/.test(hostname)) {
+      return hostname;
+    }
+    const parts = hostname.split(".");
+    if (parts.length <= 2) return hostname;
+    // Handle common multi-level TLDs (e.g., .co.uk, .com.vn)
+    const multiLevelTlds = ["com.vn"];
+    const lastTwo = parts.slice(-2).join(".");
+    if (multiLevelTlds.some((tld) => lastTwo.endsWith(tld))) {
+      return parts.slice(-3).join(".");
+    }
+    return lastTwo;
+  };
+  return getMainDomain(currentDomain);
+};
+
+export function fireworks() {
+  const duration = 3 * 1000;
+  const animationEnd = Date.now() + duration;
+  const defaults = { startVelocity: 30, spread: 360, ticks: 60, zIndex: 99 };
+
+  const randomInRange = (min: number, max: number) => Math.random() * (max - min) + min;
+
+  const interval = window.setInterval(() => {
+    const timeLeft = animationEnd - Date.now();
+
+    if (timeLeft <= 0) {
+      return clearInterval(interval);
+    }
+
+    const particleCount = 50 * (timeLeft / duration);
+    confetti({
+      ...defaults,
+      particleCount,
+      origin: { x: randomInRange(0.1, 0.3), y: Math.random() - 0.2 },
+    });
+    confetti({
+      ...defaults,
+      particleCount,
+      origin: { x: randomInRange(0.7, 0.9), y: Math.random() - 0.2 },
+    });
+  }, 250);
 }

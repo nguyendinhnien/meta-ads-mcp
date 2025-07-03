@@ -15,7 +15,7 @@ import { randomGameMetrics } from "@/lib/rule-util";
 import { Card, CardContent } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { toast } from "sonner";
-import { Check, ChevronsUpDown } from "lucide-react";
+import { CheckIcon, ChevronsUpDownIcon } from "lucide-react";
 import {
     Command,
     CommandEmpty,
@@ -60,7 +60,7 @@ export const MetricGamePage = () => {
                         setOpenAppSelect(false);
                     }}
                 >
-                    <Check
+                    <CheckIcon
                         className={cn(
                             "mr-2 h-4 w-4",
                             selectedApp === app ? "opacity-100" : "opacity-0"
@@ -161,7 +161,7 @@ export const MetricGamePage = () => {
                                         className="w-[200px] justify-between"
                                     >
                                         {selectedApp || "Select an app..."}
-                                        <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                                        <ChevronsUpDownIcon className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                                     </Button>
                                 </PopoverTrigger>
                                 <PopoverContent className="w-[200px] p-0">

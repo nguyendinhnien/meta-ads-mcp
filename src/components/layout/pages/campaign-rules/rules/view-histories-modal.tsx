@@ -1,11 +1,9 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
-import {
-  Sheet,
-  SheetContent,
-  SheetTitle,
-} from "@/components/ui/sheet";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import DatePickerWithRange from "@/components/custom/date-picker-with-range";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -13,16 +11,19 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import DatePickerWithRange from "@/components/custom/date-picker-with-range";
+import {
+  Sheet,
+  SheetContent,
+  SheetTitle,
+} from "@/components/ui/sheet";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useApiRule } from "@/lib/hooks/use-api-rule";
-import { RuleExecuteHistory } from "@/lib/types-rule";
-import { addDays, format } from "date-fns";
-import { DateRange } from "react-day-picker";
 import { convertTimeToGMT7 } from "@/lib/rule-util";
+import { RuleExecuteHistory } from "@/lib/types-rule";
+import { addDays, endOfDay, format, startOfDay } from "date-fns";
+import { useCallback, useEffect, useState } from "react";
+import { DateRange } from "react-day-picker";
+import { flushSync } from "react-dom";
 
 interface ViewHistoriesModalProps {
   isOpen: boolean;
@@ -48,6 +49,11 @@ const defaultFilters = {
   sort_direction: "desc" as "asc" | "desc",
 };
 
+const defaultTimeRange = {
+  from: addDays(startOfDay(new Date()), -7),
+  to: endOfDay(new Date()),
+};
+
 export function ViewHistoriesModal({
   isOpen,
   onClose,
@@ -61,19 +67,26 @@ export function ViewHistoriesModal({
   const [error, setError] = useState<string | null>(null);
 
   // Filter states
+  const [searchTrigger, setSearchTrigger] = useState(0);
   const [filters, setFilters] = useState(defaultFilters);
   const [tempFilters, setTempFilters] = useState(defaultFilters);
 
-  const [dateRange, setDateRange] = useState<DateRange>({
-    from: addDays(new Date(), -7),
-    to: new Date(),
-  });
-  const [tempDateRange, setTempDateRange] = useState<DateRange>({
-    from: addDays(new Date(), -7),
-    to: new Date(),
-  });
+  const [dateRange, setDateRange] = useState<DateRange>(defaultTimeRange);
+  const [tempDateRange, setTempDateRange] = useState<DateRange>(defaultTimeRange);
 
   const fetchHistories = useCallback(async () => {
+    console.log("Fetching histories with filters:", {
+      ruleId,
+      target_id: filters.target_id,
+      status: filters.status,
+      // execution_type: filters.execution_type,
+      from_date: dateRange.from?.toISOString(),
+      to_date: dateRange.to?.toISOString(),
+      page: filters.page,
+      page_size: filters.page_size,
+      sort_by: filters.sort_by,
+      sort_direction: filters.sort_direction,
+    });
     if (!isOpen || !ruleId) return;
 
     setIsLoading(true);
@@ -99,7 +112,7 @@ export function ViewHistoriesModal({
     } finally {
       setIsLoading(false);
     }
-  }, [ruleId, filters, dateRange, isOpen, getHistoriesByRule]);
+  }, [ruleId, searchTrigger, isOpen, getHistoriesByRule]);
 
   useEffect(() => {
     if (isOpen) {
@@ -113,19 +126,28 @@ export function ViewHistoriesModal({
     }
   }, [filters.page]);
 
+  useEffect(() => {
+    if (searchTrigger > 0) {
+      fetchHistories();
+    }
+  }, [searchTrigger, fetchHistories]);
+
   const handleSearch = () => {
-    setFilters(tempFilters);
-    setDateRange(tempDateRange);
-    setFilters(prev => ({ ...prev, page: 1 }));
-    fetchHistories();
+    flushSync(() => {
+      setFilters({ ...tempFilters, page: 1 });
+      setDateRange(tempDateRange);
+    });
+    setSearchTrigger(prev => prev + 1);
   };
 
   const handleClearFilters = () => {
-    setTempFilters(defaultFilters);
-    setTempDateRange({
-      from: addDays(new Date(), -7),
-      to: new Date(),
+    flushSync(() => {
+      setTempFilters(defaultFilters);
+      setTempDateRange(defaultTimeRange);
+      setFilters(defaultFilters);
+      setDateRange(defaultTimeRange);
     });
+    setSearchTrigger(prev => prev + 1);
   };
 
   const formatExecutionStatus = (status: string) => {
@@ -166,7 +188,7 @@ export function ViewHistoriesModal({
                     <Input
                       placeholder="Filter by target ID..."
                       value={tempFilters.target_id}
-                      onChange={(e) => setTempFilters(prev => ({ ...prev, target_id: e.target.value }))}
+                      onChange={(e) => setTempFilters(prev => ({ ...prev, target_id: e.target.value.trim() }))}
                     />
                   </div>
 
@@ -175,7 +197,7 @@ export function ViewHistoriesModal({
                     <Input
                       placeholder="Filter by status..."
                       value={tempFilters.status}
-                      onChange={(e) => setTempFilters(prev => ({ ...prev, status: e.target.value }))}
+                      onChange={(e) => setTempFilters(prev => ({ ...prev, status: e.target.value.trim() }))}
                     />
                   </div>
 
@@ -303,7 +325,10 @@ export function ViewHistoriesModal({
                       histories.map((history, index) => (
                         <TableRow key={index}>
                           <TableCell>{format(convertTimeToGMT7(history.triggered_at), 'yyyy-MM-dd HH:mm:ss')}</TableCell>
-                          <TableCell>{history.target_id}</TableCell>
+                          <TableCell>
+                            <div className="font-medium">{history.trigger_context?.target_name ?? ""}</div>
+                            <div className="text-xs text-muted-foreground">ID: {history.target_id}</div>
+                          </TableCell>
                           <TableCell>{formatExecutionStatus(history.status)}</TableCell>
                           <TableCell>
                             <pre className="whitespace-pre-wrap text-sm max-h-32 overflow-auto">

@@ -19,6 +19,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
+import { AppleIcon, GoogleIcon } from "@/components/custom/icons";
 import {
   Command,
   CommandEmpty,
@@ -32,7 +33,7 @@ import { Separator } from "@/components/ui/separator";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn, formatCurrency, formatNameCampaign, joinNameCampaign } from "@/lib/utils";
 import { AppConfig, CountryConfig, GameConfig, PageConfig } from "@/lib/types";
-import { Check, ChevronsUpDown, PlusCircleIcon, PlusIcon, SearchIcon, XIcon } from "lucide-react";
+import { CheckIcon, ChevronsUpDownIcon, PlusCircleIcon, PlusIcon, SearchIcon, XIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -49,9 +50,13 @@ interface ButtonUpdateCampaignModalProps {
   pages: PageConfig[];
   countries: CountryConfig[];
   games: GameConfig[];
+  userManageGames: string[];
+  userManageApps: string[];
+  userManagePages: string[];
   dataConfig: any;
   handleUpdateConfig: (dataConfig: any) => void;
   limitBudgetCampaignInput: number;
+  workspaceCode: string;
 }
 
 export const ButtonUpdateCampaignModal = forwardRef<ButtonUpdateCampaignModalRef, ButtonUpdateCampaignModalProps>(({
@@ -61,9 +66,13 @@ export const ButtonUpdateCampaignModal = forwardRef<ButtonUpdateCampaignModalRef
   pages,
   countries,
   games,
+  userManageGames,
+  userManageApps,
+  userManagePages,
   dataConfig,
   handleUpdateConfig,
   limitBudgetCampaignInput,
+  workspaceCode,
 }, ref) => {
 
   // const [open, setOpen] = useState(false);
@@ -292,6 +301,20 @@ export const ButtonUpdateCampaignModal = forwardRef<ButtonUpdateCampaignModalRef
     return 0;
   });
 
+  const filterApps = apps.filter((app: AppConfig) => {
+    const isManageWorkspace = app?.manageWorkspaces?.some((code: string) => {
+      return code === workspaceCode;
+    });
+    return isManageWorkspace;
+  });
+  const filterPages = pages.filter((page: PageConfig) => {
+    const isManageWorkspace = page?.manageWorkspaces?.some((code: string) => {
+      return code === workspaceCode;
+    });
+    return isManageWorkspace;
+  });
+
+
 
   const handleUpdate = () => {
     handleUpdateConfig({
@@ -377,7 +400,7 @@ export const ButtonUpdateCampaignModal = forwardRef<ButtonUpdateCampaignModalRef
                       ? `${countriesSelected.length} selected`
                       : "Select countries..."}
                   </div>
-                  <ChevronsUpDown className="opacity-50" />
+                  <ChevronsUpDownIcon className="opacity-50" />
                 </Button>
               </PopoverTrigger>
               <PopoverContent
@@ -498,7 +521,7 @@ export const ButtonUpdateCampaignModal = forwardRef<ButtonUpdateCampaignModalRef
                       ? `${budgetsSelected.length} selected`
                       : "Select budgets..."}
                   </div>
-                  <ChevronsUpDown className="opacity-50" />
+                  <ChevronsUpDownIcon className="opacity-50" />
                 </Button>
               </PopoverTrigger>
               <PopoverContent
@@ -572,7 +595,7 @@ export const ButtonUpdateCampaignModal = forwardRef<ButtonUpdateCampaignModalRef
                       ? `${gamesSelected.length} selected`
                       : "Select games..."}
                   </div>
-                  <ChevronsUpDown className="opacity-50" />
+                  <ChevronsUpDownIcon className="opacity-50" />
                 </Button>
               </PopoverTrigger>
               <PopoverContent
@@ -590,6 +613,7 @@ export const ButtonUpdateCampaignModal = forwardRef<ButtonUpdateCampaignModalRef
                           key={game.appNameID}
                           value={`${game.appNameID}-${game.appName}`}
                           onSelect={handleGamesSelect}
+
                         >
                           <div
                             className={cn(
@@ -603,7 +627,7 @@ export const ButtonUpdateCampaignModal = forwardRef<ButtonUpdateCampaignModalRef
                           >
                             {gamesSelected.some(
                               (item) => item.appNameID === game.appNameID,
-                            ) && <Check className="h-3 w-3" />}
+                            ) && <CheckIcon className="h-3 w-3" />}
                           </div>{" "}
 
                           {game.appNameID} - {game.appName}
@@ -652,7 +676,7 @@ export const ButtonUpdateCampaignModal = forwardRef<ButtonUpdateCampaignModalRef
                   className="col-span-3 w-full justify-between"
                 >
                   {gameSelected ? `${gameSelected.appName} (${gameSelected.appNameID})` : "Select game..."}
-                  <ChevronsUpDown className="opacity-50" />
+                  <ChevronsUpDownIcon className="opacity-50" />
                 </Button>
               </PopoverTrigger>
               <PopoverContent
@@ -670,9 +694,10 @@ export const ButtonUpdateCampaignModal = forwardRef<ButtonUpdateCampaignModalRef
                           key={game.appNameID}
                           value={`${game.appNameID}-${game.appName}`}
                           onSelect={handleGameSelect}
+                          disabled={!userManageGames.includes(game.appNameID)}
                         >
                           {game.appNameID} - {game.appName}
-                          <Check
+                          <CheckIcon
                             className={cn(
                               "ml-auto",
                               gameSelected?.appNameID === game.appNameID
@@ -702,8 +727,17 @@ export const ButtonUpdateCampaignModal = forwardRef<ButtonUpdateCampaignModalRef
                   role="combobox"
                   className="col-span-3 w-full justify-between"
                 >
-                  {appSelected ? `${appSelected.platform} - ${appSelected.name}` : "Select app..."}
-                  <ChevronsUpDown className="opacity-50" />
+                  {appSelected ? (
+                    <span className="flex items-center gap-2">
+                      {appSelected.platform === "iOS" ? (
+                        <AppleIcon size={18} />
+                      ) : appSelected.platform === "Android" ? (
+                        <GoogleIcon size={18} />
+                      ) : null}
+                      <span>{appSelected.name}</span>
+                    </span>
+                  ) : "Select app..."}
+                  <ChevronsUpDownIcon className="opacity-50" />
                 </Button>
               </PopoverTrigger>
               <PopoverContent
@@ -716,14 +750,28 @@ export const ButtonUpdateCampaignModal = forwardRef<ButtonUpdateCampaignModalRef
                   <CommandList>
                     <CommandEmpty>No app found.</CommandEmpty>
                     <CommandGroup>
-                      {apps.map((app) => (
+                      {filterApps.map((app) => (
                         <CommandItem
                           key={app.applicationId}
                           value={app.name}
                           onSelect={handleAppSelect}
+                          disabled={!userManageApps.includes(app.applicationId)}
                         >
-                          {app.platform} - {app.name}
-                          <Check
+
+
+                          <div className="flex items-center gap-2">
+                            {app.platform === "iOS" ? (
+                              <AppleIcon size={18} />
+                            ) : app.platform === "Android" ? (
+                              <GoogleIcon size={18} />
+                            ) : null}
+                            <span>{app.name}</span>
+                          </div>
+
+
+
+                          {/* {app.platform} - {app.name} */}
+                          <CheckIcon
                             className={cn(
                               "ml-auto",
                               appSelected?.applicationId === app.applicationId
@@ -755,7 +803,7 @@ export const ButtonUpdateCampaignModal = forwardRef<ButtonUpdateCampaignModalRef
                   className="col-span-3 w-full justify-between"
                 >
                   {pageSelected ? `${pageSelected.name}` : "Select page..."}
-                  <ChevronsUpDown className="opacity-50" />
+                  <ChevronsUpDownIcon className="opacity-50" />
                 </Button>
               </PopoverTrigger>
               <PopoverContent
@@ -768,14 +816,15 @@ export const ButtonUpdateCampaignModal = forwardRef<ButtonUpdateCampaignModalRef
                   <CommandList>
                     <CommandEmpty>No page found.</CommandEmpty>
                     <CommandGroup>
-                      {pages.map((page) => (
+                      {filterPages.map((page) => (
                         <CommandItem
                           key={page.pageId}
                           value={page.name}
                           onSelect={handlePageSelect}
+                          disabled={!userManagePages.includes(page.pageId)}
                         >
                           {page.name}
-                          <Check
+                          <CheckIcon
                             className={cn(
                               "ml-auto",
                               pageSelected?.pageId === page.pageId ? "opacity-100" : "opacity-0",

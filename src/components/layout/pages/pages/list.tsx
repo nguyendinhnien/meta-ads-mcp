@@ -27,7 +27,8 @@ import { EditIcon, TrashIcon } from "lucide-react";
 import { useRouter } from "next/navigation"; // For Client
 
 import { useApiPage } from "@/lib/hooks/use-api-page";
-import { PageConfig } from "@/lib/types";
+import { PageConfig, WorkspaceConfig } from "@/lib/types";
+import { useApiWorkspace } from "@/lib/hooks/use-api-workspace";
 
 export const ListPages = ({
   rand,
@@ -40,6 +41,9 @@ export const ListPages = ({
   const router = useRouter();
 
   const { isLoading, isError, getListPages, deletePage } = useApiPage();
+  const {
+    getListWorkspaces,
+  } = useApiWorkspace();
 
   const searchParams = useSearchParams();
   const [params, setParams] = useState(new URLSearchParams(searchParams));
@@ -48,7 +52,6 @@ export const ListPages = ({
     setParams(new URLSearchParams(searchParams));
   }, [searchParams]);
 
-  const workspaceCode = params.get("workspaceCode") ?? "";
   const page = parseInt(params.get("page") ?? "1");
   const search = params.get("search") ?? "";
   const from = params.get("from") ?? "";
@@ -58,7 +61,7 @@ export const ListPages = ({
   const [pageSelect, setPageSelect] = useState<PageConfig | undefined>();
   const [pages, setPages] = useState<PageConfig[]>([]);
   const [totalPages, setTotalPages] = useState<number>(0);
-
+  const [workspaces, setWorkspaces] = useState<WorkspaceConfig[]>([]);
   const [openCreatePage, setOpenCreatePage] = useState<boolean>(false);
   const [openDeletePage, setOpenDeletePage] = useState<boolean>(false);
 
@@ -77,7 +80,6 @@ export const ListPages = ({
     // delete page via api
     setOpenDeletePage(false);
     const payload = {
-      workspaceCode,
       pageCode: page.pageCode,
     };
 
@@ -95,11 +97,10 @@ export const ListPages = ({
   };
 
   useEffect(() => {
-    if (!userInfo || !workspaceCode) return;
+    if (!userInfo) return;
 
     const fetchList = async () => {
       const responseData = await getListPages({
-        workspaceCode,
         page,
         search,
         from,
@@ -117,12 +118,22 @@ export const ListPages = ({
     };
     fetchList();
 
+    const fetchWorkspaces = async () => {
+      const responseData = await getListWorkspaces({
+        limit: 99999,
+        isActive: 1
+      });
+      const workspaces = responseData?.workspaces ?? [];
+      setWorkspaces(workspaces);
+    };
+    fetchWorkspaces();
+
     // Collection logs
     collectLog({
       userCode: userInfo.userCode,
       log_action: "LIST_APP",
     });
-  }, [rand, page, search, from, to, workspaceCode]);
+  }, [rand, page, search, from, to]);
 
   const handlePage = (e: any, type: string) => {
     e.preventDefault();
@@ -141,6 +152,21 @@ export const ListPages = ({
     console.log(page);
   };
 
+  const handleAssignWorkspace = async (workspaceCode: string, userCode: string) => {
+    const payload = {
+      workspaceCode: workspaceCode,
+      userCode: userCode,
+    };
+    /* const response = await assignPageWorkspace({
+      ...payload,
+    });
+    if (response.result !== "success") {
+      toast.error("Failed to update page");
+    } else {
+      triggerRefresh();
+    } */
+  };
+
   return (
     <div className="bg-muted/30 mx-4 mb-4 flex min-h-[100vh] flex-1 flex-row gap-4 rounded-xl md:min-h-min">
       <div className="light:bg-white relative w-full rounded-xl p-4 shadow-md">
@@ -154,6 +180,7 @@ export const ListPages = ({
             <TableRow>
               <TableHead className="w-[60px]"></TableHead>
               <TableHead>Page</TableHead>
+              {/* <TableHead className="w-[200px]">Workspaces</TableHead> */}
               <TableHead className="w-[200px]">Page Id</TableHead>
               <TableHead className="w-[60px]"></TableHead>
             </TableRow>
@@ -188,6 +215,13 @@ export const ListPages = ({
                   {page.logoUrl != "" && <img src={page.logoUrl} className="w-10 rounded"></img>}
                 </TableCell>
                 <TableCell className="text-base font-bold">{page.name}</TableCell>
+                {/* <TableCell className="text-center text-base">
+                  <ManageWorkspaces
+                    handleAssignWorkspace={handleAssignWorkspace}
+                    workspaces={workspaces}
+                    page={page}
+                  />
+                </TableCell> */}
                 <TableCell className="text-base">{page.pageId}</TableCell>
                 <TableCell>
                   <div className="flex space-x-2">
@@ -228,7 +262,6 @@ export const ListPages = ({
       </div>
       <CreateUpdatePage
         triggerRefresh={triggerRefresh}
-        workspaceCode={workspaceCode}
         pageSelect={pageSelect}
         setPageSelect={setPageSelect}
         openCreatePage={openCreatePage}

@@ -19,6 +19,13 @@ let msalInstance: PublicClientApplication | null = null;
 if (typeof window !== "undefined") {
   msalInstance = new PublicClientApplication(msalConfig);
 }
+// Default to using the first account if no account is active on page load
+if (msalInstance && !msalInstance.getActiveAccount() && msalInstance.getAllAccounts().length > 0) {
+  // Account selection logic is app dependent. Adjust as needed for different use cases.
+  if (msalInstance.getActiveAccount()) {
+    msalInstance.setActiveAccount(msalInstance.getActiveAccount());
+  }
+}
 
 interface MsalAuthResult {
   success: boolean;

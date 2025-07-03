@@ -13,10 +13,9 @@ import {
   CommandItem,
   CommandList,
 } from "@/components/ui/command";
-import { Check, ChevronsUpDown, CopyIcon, EditIcon, TrashIcon, PlusIcon } from "lucide-react";
+import { CheckIcon, ChevronsUpDownIcon, CopyIcon, EditIcon, TrashIcon, PlusIcon, LayoutGridIcon, MoreHorizontalIcon } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Ad } from "@/components/layout/pages/campaign-manage/ad";
-import { LayoutGridIcon, MoreHorizontal } from "lucide-react";
 import { ButtonTargetingAdset } from "./targeting-adset";
 import { Separator } from "@/components/ui/separator";
 import { DialogSaveAsAdset } from "./save-as-adset";
@@ -93,6 +92,7 @@ export const Adset = ({
       const newAdset = {
         ...adsetSelect,
         targeting: savedAudience.targeting,
+        saved_audience: savedAudience,
       };
 
       handleUpdateAdset(indx, indx2, newAdset);
@@ -137,6 +137,8 @@ export const Adset = ({
   const handleUpdateAd = (indx3: number, ad: any) => {
     handleUpdateAdMain(indx, indx2, indx3, ad);
   };
+
+  console.log("Adset", adset);
 
   return (
     <div
@@ -192,7 +194,7 @@ export const Adset = ({
                     ? `${savedAudienceSelected.name}`
                     : "Change saved audience"}
                 </div>
-                <ChevronsUpDown className="opacity-50" />
+                <ChevronsUpDownIcon className="opacity-50" />
               </Button>
             </PopoverTrigger>
             <PopoverContent
@@ -214,9 +216,10 @@ export const Adset = ({
                         key={audience.id}
                         value={audience.name}
                         onSelect={handleSavedAudienceSelect}
+                        disabled={audience.active == 0}
                       >
                         {audience.name}
-                        <Check
+                        <CheckIcon
                           className={cn(
                             "ml-auto",
                             savedAudienceSelected?.id === audience.id ? "opacity-100" : "opacity-0",
@@ -233,7 +236,7 @@ export const Adset = ({
           <DropdownMenu open={open} onOpenChange={setOpen}>
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" size="sm">
-                <MoreHorizontal />
+                <MoreHorizontalIcon />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-[150px]">
@@ -249,10 +252,12 @@ export const Adset = ({
                 </DropdownMenuItem>
                 {/* )} */}
                 <Separator className="my-1" />
-                <DropdownMenuItem className="text-red-600" onClick={handleRemove}>
+                <DropdownMenuItem disabled={adset.id} className="text-red-600" onClick={handleRemove}>
                   <TrashIcon />
                   Remove
                 </DropdownMenuItem>
+
+
               </DropdownMenuGroup>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -316,7 +321,7 @@ export const Adset = ({
                 .join(", ") || "All"}
             </small>
           </div>
-          <div className="light:bg-white/70 absolute top-0 right-0 z-50 rounded">
+          <div className="dark:bg-white/10 bg-white/70 absolute top-0 right-0 z-10 rounded-full">
             <ButtonTargetingAdset adset={adset} />
           </div>
         </div>

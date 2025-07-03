@@ -1,6 +1,6 @@
 "use client";
 
-import { BadgeCheck, ChevronsUpDown, LogOut } from "lucide-react";
+import { BadgeCheckIcon, ChevronsUpDownIcon, LogOutIcon, SettingsIcon } from "lucide-react";
 
 import {
   DropdownMenu,
@@ -22,7 +22,8 @@ import { useEffect, useState, memo } from "react";
 
 import { useApiAuthentication } from "@/lib/hooks/use-api-authentication";
 import { useKeys } from "@/providers/keys-provider";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
+import Link from "next/link";
 /* interface UserProps {
   user: {
     name: string;
@@ -37,6 +38,19 @@ const NavUser = memo(() => {
   const { isMobile } = useSidebar();
   const { keys } = useKeys();
   const router = useRouter();
+
+  // const searchParams = useSearchParams();
+
+  /* const [params, setParams] = useState(new URLSearchParams(searchParams));
+  // Sync state with URL on external changes (e.g., browser back button)
+  useEffect(() => {
+    setParams(new URLSearchParams(searchParams));
+  }, [searchParams]);
+
+  const workspaceCode = params.get("workspaceCode") ?? "";
+  const adAccountId = params.get("adAccountId") ?? ""; */
+  // const workspaceCode = '';
+  // const adAccountId = '';
 
   // Set initial state
   const [inited, setInited] = useState(false);
@@ -68,16 +82,14 @@ const NavUser = memo(() => {
               className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
             >
               <Avatar className="h-8 w-8 rounded-lg">
-                {userInfo.avatar && (
-                  <AvatarImage src={userInfo.avatar ?? null} alt={userInfo.username} />
-                )}
+                <AvatarImage src={userInfo.avatar || "/apple-icon-60x60.png"} alt={userInfo.username} />
                 <AvatarFallback className="rounded-lg">A</AvatarFallback>
               </Avatar>
               <div className="grid flex-1 text-left text-sm leading-tight">
                 <span className="truncate font-semibold">{userInfo.username}</span>
                 <span className="truncate text-xs">{userInfo.email}</span>
               </div>
-              <ChevronsUpDown className="ml-auto size-4" />
+              <ChevronsUpDownIcon className="ml-auto size-4" />
             </SidebarMenuButton>
           </DropdownMenuTrigger>
           <DropdownMenuContent
@@ -89,7 +101,7 @@ const NavUser = memo(() => {
             <DropdownMenuLabel className="p-0 font-normal">
               <div className="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
                 <Avatar className="h-8 w-8 rounded-lg">
-                  <AvatarImage src={userInfo.avatar ?? null} alt={userInfo.username} />
+                  <AvatarImage src={userInfo.avatar || "/apple-icon-60x60.png"} alt={userInfo.username} />
                   <AvatarFallback className="rounded-lg">CN</AvatarFallback>
                 </Avatar>
                 <div className="grid flex-1 text-left text-sm leading-tight">
@@ -107,13 +119,21 @@ const NavUser = memo(() => {
             </DropdownMenuGroup>
             <DropdownMenuSeparator /> */}
             <DropdownMenuGroup>
-              <DropdownMenuItem disabled>
-                <BadgeCheck />
+              {/* <DropdownMenuItem disabled>
+                <BadgeCheckIcon />
                 Account
+              </DropdownMenuItem> */}
+              <DropdownMenuItem>
+                <Link
+                  href={`/profile/configuration`}
+                  className="flex flex-nowrap items-center gap-2"
+                >
+                  <SettingsIcon /> <span>Profile & Configuration</span>
+                </Link>
               </DropdownMenuItem>
               {userInfo.permission?.admin == 1 && (
                 <DropdownMenuItem onClick={() => handleGoToWorkspaces()}>
-                  <BadgeCheck />
+                  <BadgeCheckIcon />
                   Admin Panel
                 </DropdownMenuItem>
               )}
@@ -128,7 +148,7 @@ const NavUser = memo(() => {
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={() => handleSignOut()}>
-              <LogOut />
+              <LogOutIcon />
               Log out
             </DropdownMenuItem>
           </DropdownMenuContent>

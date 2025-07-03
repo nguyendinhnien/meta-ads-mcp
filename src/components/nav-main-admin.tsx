@@ -6,9 +6,11 @@ import {
   UsersIcon,
   ChevronRightIcon,
   type LucideIcon,
+  ChevronLeftCircleIcon,
 } from "lucide-react";
-import { useSearchParams } from "next/navigation";
+import { useSearchParams, usePathname } from "next/navigation";
 import Link from "next/link";
+import LoadingIndicator from "@/components/custom/loading-indicator";
 
 import {
   SidebarGroup,
@@ -29,14 +31,26 @@ import { cn } from "@/lib/utils";
 export function NavMainAdmin() {
   // const searchParams = useSearchParams();
   // const params = new URLSearchParams(searchParams.toString());
+  const pathname = usePathname();
 
   // get current url path, if contains /fb/apps or /fb/pages then show the sidebar
-  const isShowUser = window.location.pathname.includes("/admin/users");
-  const isShowWorkspace = window.location.pathname.includes("/admin/workspaces");
+  const isShowUser = pathname.includes("/admin/users");
+  const isShowWorkspace = pathname.includes("/admin/workspaces");
 
   return (
     <SidebarGroup>
+      <SidebarMenu>
+        <SidebarMenuItem>
+          <SidebarMenuButton tooltip="Back to Workspace" asChild>
+            <Link href={`/`}>
+              <ChevronLeftCircleIcon />
+              <span>Back to workspace</span>
+            </Link>
+          </SidebarMenuButton>
+        </SidebarMenuItem>
+      </SidebarMenu>
       <SidebarGroupLabel>Administrator</SidebarGroupLabel>
+
       <SidebarMenu>
         <Collapsible
           asChild
@@ -55,9 +69,9 @@ export function NavMainAdmin() {
             <CollapsibleContent>
               <SidebarMenuSub>
                 <SidebarMenuSubItem>
-                  <SidebarMenuSubButton asChild>
+                  <SidebarMenuSubButton asChild isActive={pathname.startsWith("/admin/workspaces")}>
                     <Link href={`/admin/workspaces`}>
-                      <span>List workspaces</span>
+                      <span>List workspaces</span> <LoadingIndicator />
                     </Link>
                   </SidebarMenuSubButton>
                 </SidebarMenuSubItem>
@@ -77,9 +91,9 @@ export function NavMainAdmin() {
             <CollapsibleContent>
               <SidebarMenuSub>
                 <SidebarMenuSubItem>
-                  <SidebarMenuSubButton asChild>
+                  <SidebarMenuSubButton asChild isActive={pathname.startsWith("/admin/users")}>
                     <Link href={`/admin/users`}>
-                      <span>List users</span>
+                      <span>List users</span> <LoadingIndicator />
                     </Link>
                   </SidebarMenuSubButton>
                 </SidebarMenuSubItem>
@@ -88,14 +102,119 @@ export function NavMainAdmin() {
           </SidebarMenuItem>
         </Collapsible>
 
-        <SidebarMenuItem>
+        <Collapsible asChild
+          // open={openTabs.includes(TABS.SETTINGS)}
+          // onOpenChange={open => handleOpenTab(TABS.SETTINGS)}
+          className="group/collapsible">
+          <SidebarMenuItem>
+            <CollapsibleTrigger asChild>
+              <SidebarMenuButton tooltip="Settings">
+                <Settings2Icon />
+                <span>Data</span>
+                <ChevronRightIcon className="ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" />
+              </SidebarMenuButton>
+            </CollapsibleTrigger>
+            <CollapsibleContent>
+              <SidebarMenuSub>
+                {/* <SidebarMenuSubItem>
+                  <SidebarMenuSubButton asChild isActive={pathname.startsWith("/fb/configuration")}>
+                    <Link
+                      href={`/fb/configuration?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
+                      className="flex flex-nowrap gap-2"
+                    >
+                      <span>Configurations</span> <LoadingIndicator />
+                    </Link>
+                  </SidebarMenuSubButton>
+                </SidebarMenuSubItem> */}
+                <SidebarMenuSubItem>
+                  <SidebarMenuSubButton asChild isActive={pathname.startsWith("/admin/apps")}>
+                    <Link
+                      href={`/admin/apps`}
+                    >
+                      <span>Apps</span> <LoadingIndicator />
+                    </Link>
+                  </SidebarMenuSubButton>
+                </SidebarMenuSubItem>
+                <SidebarMenuSubItem>
+                  <SidebarMenuSubButton asChild isActive={pathname.startsWith("/admin/pages")}>
+                    <Link
+                      href={`/admin/pages`}
+                    >
+                      <span>Pages</span> <LoadingIndicator />
+                    </Link>
+                  </SidebarMenuSubButton>
+                </SidebarMenuSubItem>
+                <SidebarMenuSubItem>
+                  <SidebarMenuSubButton asChild isActive={pathname.startsWith("/admin/ad-accounts")}>
+                    <Link
+                      href={`/admin/ad-accounts`}
+                    >
+                      <span>Ad Accounts</span> <LoadingIndicator />
+                    </Link>
+                  </SidebarMenuSubButton>
+                </SidebarMenuSubItem>
+              </SidebarMenuSub>
+            </CollapsibleContent>
+          </SidebarMenuItem>
+        </Collapsible>
+
+        <Collapsible asChild
+          // open={openTabs.includes(TABS.SETTINGS)}
+          // onOpenChange={open => handleOpenTab(TABS.SETTINGS)}
+          className="group/collapsible">
+          <SidebarMenuItem>
+            <CollapsibleTrigger asChild>
+              <SidebarMenuButton tooltip="Settings">
+                <Settings2Icon />
+                <span>Settings</span>
+                <ChevronRightIcon className="ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" />
+              </SidebarMenuButton>
+            </CollapsibleTrigger>
+            <CollapsibleContent>
+              <SidebarMenuSub>
+                <SidebarMenuSubItem>
+                  <SidebarMenuSubButton asChild isActive={pathname.startsWith("/admin/settings/general")}>
+                    <Link
+                      href={`/admin/settings/general`}
+                    // className="pointer-events-none opacity-20"
+                    >
+                      <span>General</span> <LoadingIndicator />
+                    </Link>
+                  </SidebarMenuSubButton>
+                </SidebarMenuSubItem>
+                <SidebarMenuSubItem>
+                  <SidebarMenuSubButton asChild isActive={pathname.startsWith("/admin/settings/limits")}>
+                    <Link
+                      href={`/admin/settings/limits`}
+                    >
+                      <span>Limits</span> <LoadingIndicator />
+                    </Link>
+                  </SidebarMenuSubButton>
+                </SidebarMenuSubItem>
+                {/* <SidebarMenuSubItem>
+                  <SidebarMenuSubButton asChild>
+                    <Link
+                      href={`/admin/settings/optimizer`}
+                    >
+                      <span>Optimizer</span> <LoadingIndicator />
+                    </Link>
+                  </SidebarMenuSubButton>
+                </SidebarMenuSubItem> */}
+
+
+              </SidebarMenuSub>
+            </CollapsibleContent>
+          </SidebarMenuItem>
+        </Collapsible>
+
+        {/* <SidebarMenuItem>
           <SidebarMenuButton tooltip="Settings" disabled>
             <Settings2Icon />
             <Link href={`/admin/configuration`}>
               <span>Configurations</span>
             </Link>
           </SidebarMenuButton>
-        </SidebarMenuItem>
+        </SidebarMenuItem> */}
 
         {/* {items.map((item) => (
           <Collapsible

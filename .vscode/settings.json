@@ -3,6 +3,7 @@
     "source.fixAll.eslint": "always"
   },
   "editor.formatOnSave": true,
+  "editor.formatOnSaveMode": "modifications",
   "eslint.validate": ["javascript", "javascriptreact", "typescript", "typescriptreact"],
   "editor.defaultFormatter": "esbenp.prettier-vscode",
   "[typescriptreact]": {
@@ -15,5 +16,11 @@
     "scminput": false,
     "php": false,
     "typescriptreact": true
-  }
+  },
+  "typescript.preferences.autoImportSpecifierExcludeRegexes": [
+    "@radix-ui",
+    "next/router",
+    "next/dist",
+    "^lucide-react/dist/lucide-react.suffixed$"
+  ]
 }

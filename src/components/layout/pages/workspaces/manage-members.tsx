@@ -9,9 +9,9 @@ import {
 } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { UserConfig, WorkspaceConfig } from "@/lib/types";
-import { Check, ChevronsUpDown } from "lucide-react";
+import { CheckIcon, ChevronsUpDownIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+import { cn, getRoleDisplayName } from "@/lib/utils";
 
 interface ManageMembersProps {
   role: string;
@@ -21,8 +21,9 @@ interface ManageMembersProps {
 }
 
 export const ManageMembers = ({ role, workspace, users, handleAssignUser }: ManageMembersProps) => {
+  const totalMembers = workspace.members.filter((m) => m.role === role && m.userCode).length;
 
-  const totalMembers = workspace.members.filter((m) => m.role === role).length;
+  const nameRole = getRoleDisplayName(role);
 
   return (
     <Popover>
@@ -30,10 +31,10 @@ export const ManageMembers = ({ role, workspace, users, handleAssignUser }: Mana
         <Button
           variant="outline"
           role="combobox"
-          className={cn("w-[120px] justify-between", false && "text-muted-foreground")}
+          className={cn("w-[140px] justify-between", false && "text-muted-foreground")}
         >
-          {totalMembers} {role == "leader" ? "leader" : "member"}{totalMembers > 1 ? "s" : ""}
-          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+          {totalMembers} {nameRole}
+          <ChevronsUpDownIcon className="ml-2 h-4 w-4 shrink-0 opacity-50" />
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-[200px] p-0">
@@ -49,7 +50,7 @@ export const ManageMembers = ({ role, workspace, users, handleAssignUser }: Mana
                   onSelect={() => handleAssignUser(workspace.workspaceCode, user.userCode, role)}
                 >
                   {user.username}
-                  <Check
+                  <CheckIcon
                     className={cn(
                       "ml-auto",
                       workspace.members.find((m) => m.role === role && m.userCode === user.userCode)

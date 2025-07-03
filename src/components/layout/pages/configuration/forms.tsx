@@ -3,84 +3,68 @@
 import { useKeys } from "@/providers/keys-provider";
 import { cn } from "@/lib/utils";
 import { useState } from "react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-  FormDescription,
-} from "@/components/ui/form";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { ThemeToggle } from "@/components/theme-toggle";
 import { ThemeSelector } from "@/components/custom/theme-selector";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useForm } from "react-hook-form";
-import { Save } from "lucide-react";
 import { toast } from "sonner";
 import { z } from "zod";
 
-import { useApiWorkspace } from "@/lib/hooks/use-api-workspace";
+import { useApiUser } from "@/lib/hooks/use-api-user";
 import { DialogListApps } from "./apps/list-apps";
 
-import { WorkspaceConfig } from "@/lib/types";
+import { UpdateProfileForm } from "./update-profile";
+import { ChangePasswordForm } from "./change-password";
+
+import { UserConfig } from "@/lib/types";
 
 const formSchema = z.object({
-  workspaceName: z.string().min(2, {
-    message: "Workspace name must be at least 2 characters.",
+  firstName: z.string().min(2, {
+    message: "First name must be at least 2 characters.",
   }),
-  accessToken: z.string(),
+  lastName: z.string().min(2, {
+    message: "Last name must be at least 2 characters.",
+  }),
 });
 
-export const ConfigurationForm = ({ workspace }: { workspace: WorkspaceConfig }) => {
+export const ConfigurationForms = ({ userInfo }: { userInfo?: UserConfig }) => {
   const { keys } = useKeys();
-  const { updateWorkspace, updateAccessTokenWorkspace } = useApiWorkspace();
+  const [view, setView] = useState("update_profile");
 
+  const handleChangeView = (value: string) => {
+    setView(value);
+  }
+
+  const { isLoading, isError, updateProfile } = useApiUser();
   const [emailNotifications, setEmailNotifications] = useState(false);
   const [weeklyReports, setWeeklyReports] = useState(false);
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      workspaceName: workspace.name,
-      accessToken: "",
+      firstName: userInfo?.firstName,
+      lastName: userInfo?.lastName,
     },
   });
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
-    const name = values.workspaceName;
-    const accessToken = values.accessToken;
+    const firstName = values.firstName;
+    const lastName = values.lastName;
 
-    // Update workspace name
-    const response = await updateWorkspace({
-      workspaceCode: workspace.workspaceCode,
-      name,
-    } as WorkspaceConfig);
+    // Update Profile
+    const response = await updateProfile({
+      userCode: userInfo?.userCode ?? "",
+      firstName, lastName
+    });
     if (response.result !== "success") {
-      toast.error("Failed to update workspace");
+      toast.error("Failed to update profile");
     } else {
-      toast.success("Updated workspace successfully");
-    }
-
-    // Update access token
-    if (accessToken != "") {
-      const response = await updateAccessTokenWorkspace({
-        workspaceCode: workspace.workspaceCode,
-        accessToken,
-      });
-      if (response.result !== "success") {
-        toast.error("Failed to update access token");
-      } else {
-        toast.success("Updated access token successfully");
-        form.setValue("accessToken", "");
-      }
+      toast.success("Updated profile successfully");
     }
   }
 
@@ -90,48 +74,39 @@ export const ConfigurationForm = ({ workspace }: { workspace: WorkspaceConfig })
         <Card className="col-span-2">
           <CardHeader>
             <CardTitle>General Settings</CardTitle>
-            <CardDescription>Manage your workspace information and preferences.</CardDescription>
+            <CardDescription>Manage your information and preferences.</CardDescription>
           </CardHeader>
-          <CardContent className={cn(false && "pointer-events-none opacity-20")}>
-            <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-                <FormField
-                  control={form.control}
-                  name="workspaceName"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Workspace Name</FormLabel>
-                      <FormControl>
-                        <Input {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="accessToken"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Access Token</FormLabel>
-                      <FormControl>
-                        <Textarea {...field} />
-                      </FormControl>
-                      <FormDescription>Ignore if you don&apos;t have to change</FormDescription>
-                      <FormMessage></FormMessage>
-                    </FormItem>
-                  )}
-                />
+          <CardContent className={cn("pointer-events-noneX opacity-20X")}>
 
-                <Button type="submit">
-                  <Save className="mr-2 h-4 w-4" />
-                  Save Changes
-                </Button>
-              </form>
-            </Form>
+
+            <Tabs value={view} onValueChange={handleChangeView} className="flex flex-col justify-start gap-2">
+              <div className="flex items-center justify-between">
+                <Label htmlFor="view-selector" className="sr-only">
+                  View
+                </Label>
+                <TabsList className="flex">
+                  <TabsTrigger value="update_profile">
+                    Update Profile
+                  </TabsTrigger>
+                  <TabsTrigger value="change_password">Change Password</TabsTrigger>
+                </TabsList>
+              </div>
+              <TabsContent value="update_profile" className="relative pt-2">
+                <UpdateProfileForm userInfo={userInfo} />
+              </TabsContent>
+              <TabsContent value="change_password" className="relative pt-2">
+                <ChangePasswordForm userInfo={userInfo} />
+              </TabsContent>
+
+            </Tabs>
+
+
+
+
+
           </CardContent>
         </Card>
-        <div className="space-y-4">
+        <div className="col-span-2 lg:col-span-1 space-y-4">
           <Card className="hidden">
             <CardHeader>
               <CardTitle>Managements</CardTitle>

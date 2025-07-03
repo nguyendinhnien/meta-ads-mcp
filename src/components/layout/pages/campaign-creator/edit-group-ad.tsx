@@ -10,12 +10,13 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "@/components/ui/sidebar";
 import { CaseSensitiveIcon } from "lucide-react";
-import { PlusCircle, X, Info } from "lucide-react";
+import { PlusCircleIcon, XIcon, InfoIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { callToActionTypes } from "@/lib/data";
+import { Textarea } from "@/components/ui/textarea";
 
 interface EditGroupAdProps {
   openEditGroupAd: boolean;
@@ -45,6 +46,7 @@ export const EditGroupAd = ({
   const [primaryTexts, setPrimaryTexts] = useState<string[]>(creativeBodies);
   const [headlines, setHeadlines] = useState<string[]>(creativeTitles);
   const [openSection, setOpenSection] = useState<number>(1);
+  const [name, setName] = useState(groupAd?.name || "");
 
   // Call to action
   const handleChangeCallToAction = (value: string) => {
@@ -104,6 +106,7 @@ export const EditGroupAd = ({
       titles: headlines,
       bodies: primaryTexts,
       callToAction,
+      name
     });
     setOpenEditGroupAd(false);
   };
@@ -141,13 +144,33 @@ export const EditGroupAd = ({
                 <div className="max-h-[65vh] overflow-auto p-4">
                   {/* Primary Text Section */}
                   <div className="mb-6 max-w-[400px]">
+
+
+
+                    <div className="mb-2 flex items-center justify-between">
+                      <div className="flex items-center">
+                        <span className="font-medium">Name Ad Group</span>
+                      </div>
+                      <span className="text-xs text-gray-500">This name is temporary</span>
+                    </div>
+                    <div className="mb-2 flex items-center">
+                      <Input
+                        value={name}
+                        onChange={(e) => setName(e.target.value)}
+                        placeholder="Name your ad group"
+                        className="flex-1"
+                      />
+                    </div>
+
+
+
                     <div className="mb-2 flex items-center justify-between">
                       <div className="flex items-center">
                         <span className="font-medium">Primary text</span>
                         <TooltipProvider>
                           <Tooltip>
                             <TooltipTrigger>
-                              <Info className="ml-1 h-4 w-4 text-gray-400" />
+                              <InfoIcon className="ml-1 h-4 w-4 text-gray-400" />
                             </TooltipTrigger>
                             <TooltipContent>
                               <p className="w-64">Add up to 5 primary text options for your ad</p>
@@ -158,14 +181,19 @@ export const EditGroupAd = ({
                       <span className="text-xs text-gray-500">{primaryTexts.length} of 5</span>
                     </div>
 
+
+
                     {primaryTexts.map((text, index) => (
                       <div key={`primary-${index}`} className="mb-2 flex items-center">
-                        <Input
+                        <Textarea rows={1} value={text} onChange={(e) => updatePrimaryText({ index, value: e.target.value })}
+                          placeholder={"Enter another option for primary text"}
+                          className="flex-1" />
+                        {/* <Input
                           value={text}
                           onChange={(e) => updatePrimaryText({ index, value: e.target.value })}
                           placeholder={"Enter another option for primary text"}
                           className="flex-1"
-                        />
+                        /> */}
                         {index >= 1 && (
                           <Button
                             variant="ghost"
@@ -173,7 +201,7 @@ export const EditGroupAd = ({
                             onClick={() => removePrimaryText(index)}
                             className="ml-2"
                           >
-                            <X className="h-4 w-4" />
+                            <XIcon className="h-4 w-4" />
                           </Button>
                         )}
                       </div>
@@ -181,7 +209,7 @@ export const EditGroupAd = ({
 
                     {primaryTexts.length < 5 && (
                       <Button variant="outline" className="mt-2" onClick={addPrimaryText}>
-                        <PlusCircle className="mr-2 h-4 w-4" />
+                        <PlusCircleIcon className="mr-2 h-4 w-4" />
                         Add text option
                       </Button>
                     )}
@@ -195,7 +223,7 @@ export const EditGroupAd = ({
                         <TooltipProvider>
                           <Tooltip>
                             <TooltipTrigger>
-                              <Info className="ml-1 h-4 w-4 text-gray-400" />
+                              <InfoIcon className="ml-1 h-4 w-4 text-gray-400" />
                             </TooltipTrigger>
                             <TooltipContent>
                               <p className="w-64">Add up to 5 headline options for your ad</p>
@@ -221,7 +249,7 @@ export const EditGroupAd = ({
                             onClick={() => removeHeadline(index)}
                             className="ml-2"
                           >
-                            <X className="h-4 w-4" />
+                            <XIcon className="h-4 w-4" />
                           </Button>
                         )}
                       </div>
@@ -229,7 +257,7 @@ export const EditGroupAd = ({
 
                     {headlines.length < 5 && (
                       <Button variant="outline" className="mt-2" onClick={addHeadline}>
-                        <PlusCircle className="mr-2 h-4 w-4" />
+                        <PlusCircleIcon className="mr-2 h-4 w-4" />
                         Add headline option
                       </Button>
                     )}
@@ -242,7 +270,7 @@ export const EditGroupAd = ({
                       <TooltipProvider>
                         <Tooltip>
                           <TooltipTrigger>
-                            <Info className="ml-1 h-4 w-4 text-gray-400" />
+                            <InfoIcon className="ml-1 h-4 w-4 text-gray-400" />
                           </TooltipTrigger>
                           <TooltipContent>
                             <p className="w-64">Select a call to action for your ad</p>

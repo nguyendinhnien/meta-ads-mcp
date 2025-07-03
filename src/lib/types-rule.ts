@@ -5,17 +5,24 @@ export interface RuleCondition {
   window_days?: number;
   aggregation?: string;
   game?: string | null;
+  group?: string | null;
 }
 
 export interface RuleAction {
   type: string;
-  params: IncreaseBudgetParams | DecreaseBudgetParams | Record<string, any> | null;
+  params:
+    | IncreaseBudgetParams
+    | DecreaseBudgetParams
+    | RebalanceBudgetParams
+    | Record<string, any>
+    | null;
   action_frequency: number | null;
 }
 
 export interface Rule {
   id: string;
   name: string;
+  format: string;
   description: string | null;
   conditions: RuleCondition[];
   actions: RuleAction[];
@@ -23,6 +30,8 @@ export interface Rule {
   version?: number;
   created_at: string;
   updated_at: string | null;
+  created_by: string;
+  updated_by: string | null;
 
   frequency: number;
   target: string;
@@ -42,6 +51,13 @@ export interface Rule {
 
   global_total_budget_cap?: number | null;
   global_total_budget_floor?: number | null;
+}
+
+export interface RuleTrigger {
+  status: string;
+  message: string | null;
+  rule_id: string;
+  evaluation_result: Record<string, any> | null;
 }
 
 export interface RuleToggle {
@@ -104,6 +120,7 @@ export interface RuleStats {
 }
 
 export interface RuleCreateInput {
+  format: string;
   name: string;
   description: string | null;
   conditions: RuleCondition[];
@@ -128,6 +145,8 @@ export interface RuleTargetFilterConfig {
   name_contains?: string[];
   platform_in?: string[];
   status_in?: string[];
+  app_code?: string[];
+  country_code?: string[];
   budget_min?: number | null;
   budget_max?: number | null;
 }
@@ -236,7 +255,7 @@ export interface TargetPending {
   target_name: string;
   target_type: string;
   date: string;
-  rules: RulePending[]
+  rules: RulePending[];
 }
 
 export interface RuleHasActionPendingData {
@@ -248,14 +267,31 @@ export interface RulePending {
   rule_id: string;
   rule_name: string;
   actions: ActionPending[];
-  pending_actions: PendingActionDetail[]
+  pending_actions: PendingActionDetail[];
+  relative_actions: PendingActionDetail[];
   //pending_action_ids: string[];
 }
 
 export interface PendingActionDetail {
   action_request_id: string;
   action_type: string;
+  action_status: string;
   remaining_time: number | null;
+  target_id: string | null;
+  target_name: string | null;
+  target_type: string | null;
+  budget_current: number | null;
+  budget_estimated: number | null;
+  value_change: number | null;
+  fail_reason: string | null;
+  block_enum: string | null;
+  status_update: string | null;
+}
+
+export interface ConflictingPendingActionsResponse {
+  target_id: string;
+  total_conflict_rules: number;
+  conflict_rules: RulePending[];
 }
 
 export interface ActionPending {
@@ -487,4 +523,37 @@ export interface DecreaseBudgetParams {
   floor?: number | string; // Use string temporarily if input type="number" causes issues with empty state
   limit_change_percent?: number | string;
   limit_change_value?: number | string;
+}
+
+// Rebalance budget action params
+export interface RebalanceBudgetParams {
+  value: number | string | null;
+  method: "percentage" | "value" | "shift";
+  cap?: number | string; // Use string temporarily if input type="number" causes issues with empty state
+  limit_change_percent?: number | string;
+  limit_change_value?: number | string;
+  dst_split_mode: "equal" | "weight";
+  dst_split_max_campaigns?: number;
+  dst_split_sort?: Record<string, string>; // map similiar RuleCondition, with additional field "order" and "limit"
+  dst_split_weight_map?: Record<number, number>; // Maps sort order index to percentage
+}
+
+// Aggregated Metrics API Types
+export interface AggregatedMetricsParams {
+  target_id: string;
+  target_type: string;
+  report_date: string;
+  timeframe?: number | null;
+}
+
+export interface AggregatedMetricsGameParams {
+  app_name: string;
+  platform: string;
+  ip2_country_code: string;
+  report_date: string;
+  timeframe?: number | null;
+}
+
+export interface AggregatedMetricsResponse {
+  metrics: Record<number, Record<string, number>>;
 }

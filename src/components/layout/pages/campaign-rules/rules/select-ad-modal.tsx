@@ -1,20 +1,6 @@
-import { useState, useEffect, useCallback } from "react";
-import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
-import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
-import { Combobox, ComboboxOptions, ComboboxInput, ComboboxOption, ComboboxButton } from "@headlessui/react";
-import { useApiRule } from "@/lib/hooks/use-api-rule";
-import { SelectCampaignConst } from "@/constants/rules-constants";
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from "@/components/ui/table";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
 import {
     Pagination,
     PaginationContent,
@@ -23,12 +9,25 @@ import {
     PaginationNext,
     PaginationPrevious,
 } from "@/components/ui/pagination";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from "@/components/ui/table";
+import { useApiRule } from "@/lib/hooks/use-api-rule";
 import { Ad, PaginatedResponse, RuleTarget } from "@/lib/types-rule";
+import { useCallback, useEffect, useState } from "react";
 
 interface SelectAdModalProps {
     isOpen: boolean;
     onClose: () => void;
     onSelect: (params: { addAds: string[]; removeAds: string[] }) => void;
+    onToggleAll: (params: { filters: any; isSelect: boolean }) => void;
     initialSelectedAds?: Ad[];
     ruleName: string;
     ruleId: string;
@@ -39,6 +38,7 @@ export default function SelectAdModal({
     isOpen,
     onClose,
     onSelect,
+    onToggleAll,
     initialSelectedAds,
     ruleName,
     ruleId,
@@ -46,12 +46,13 @@ export default function SelectAdModal({
 }: SelectAdModalProps) {
     const {
         getTargets,
-        getRuleMappings
+        getRuleMappings,
     } = useApiRule();
 
     const [selectedAds, setSelectedAds] = useState<Ad[]>([]);
     const [currentPage, setCurrentPage] = useState(1);
     const [isLoading, setIsLoading] = useState(false);
+    const [isBulkLoading, setIsBulkLoading] = useState(false);
     const [existingRuleAds, setExistingRuleAds] = useState<RuleTarget[]>([]);
     const [data, setData] = useState<PaginatedResponse<Ad>>({
         items: [],
@@ -171,6 +172,18 @@ export default function SelectAdModal({
         }
     };
 
+    const handleToggleAll = async (isSelect: boolean) => {
+        setIsBulkLoading(true);
+        const apiFilters = {
+            search_name: filters.search_name,
+            status: filters.status === true ? "ACTIVE" : filters.status === false ? "INACTIVE" : null
+        };
+        await onToggleAll({ filters: apiFilters, isSelect });
+        setIsBulkLoading(false);
+        handleClose();
+    };
+
+
     const handleClose = () => {
         setSelectedAds([]);
         setExistingRuleAds([]);
@@ -196,6 +209,19 @@ export default function SelectAdModal({
                             <SheetTitle className="text-xl font-bold">Select Ads of Rule: {ruleName}</SheetTitle>
                             <div className="flex gap-2">
                                 <Button variant="outline" onClick={handleClose}>Cancel</Button>
+                                <Button
+                                    variant="destructive"
+                                    onClick={() => handleToggleAll(false)}
+                                    disabled={isBulkLoading}
+                                >
+                                    {isBulkLoading ? "Loading..." : "Deselect All"}
+                                </Button>
+                                <Button
+                                    onClick={() => handleToggleAll(true)}
+                                    disabled={isBulkLoading}
+                                >
+                                    {isBulkLoading ? "Loading..." : "Select All"}
+                                </Button>
                                 <Button onClick={() => {
                                     const existingAdIds = existingRuleAds.map(ra => ra.target_id);
                                     const selectedAdIds = selectedAds.map(a => a.id);
@@ -293,7 +319,7 @@ export default function SelectAdModal({
                                                         checked={data.items.length > 0 && data.items.every(a => selectedAds.some(sa => sa.id === a.id))}
                                                         onCheckedChange={() => handleSelectAllPage()}
                                                     />
-                                                    <span>Select All</span>
+                                                    <span>Select Page</span>
                                                 </div>
                                             </TableHead>
                                         </TableRow>
@@ -309,7 +335,25 @@ export default function SelectAdModal({
                                             </TableRow>
                                         ) : (
                                             data.items.map((ad) => (
-                                                <TableRow key={ad.id}>
+                                                <TableRow key={ad.id}
+                                                    className={selectedAds.some((a) => a.id === ad.id) ? "bg-accent/30 cursor-pointer" : "cursor-pointer"}
+                                                    onClick={(e) => {
+                                                        // Prevent toggling if the click originated from the checkbox
+                                                        if (
+                                                            (e.target as HTMLElement).closest("button,input[type=checkbox],[role=checkbox]")
+                                                        ) {
+                                                            return;
+                                                        }
+
+                                                        // Prevent toggling if there's an active text selection
+                                                        const selection = window.getSelection();
+                                                        if (selection && selection.toString().length > 0) {
+                                                            return;
+                                                        }
+
+                                                        handleToggleSelection(ad);
+                                                    }}
+                                                >
                                                     <TableCell>{ad.id}</TableCell>
                                                     <TableCell>{ad.name}</TableCell>
                                                     <TableCell>{ad.effective_status}</TableCell>
@@ -367,4 +411,4 @@ export default function SelectAdModal({
             </SheetContent>
         </Sheet>
     );
-} 
+}

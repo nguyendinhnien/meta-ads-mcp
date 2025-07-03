@@ -24,12 +24,18 @@ export type UserConfig = {
     admin: number;
   };
   manageAdAccounts: Array<{ name: string; id: string }>;
+  manageGames: string[];
+  managePages: string[];
+  manageApps: string[];
   workspaces: Array<{ workspaceCode: string; role: string }>;
+  role: string;
 };
 
 export type LimitConfig = {
   code: string;
-  maxValue: string;
+  name: string;
+  note: string;
+  maxValue: number;
 };
 export type TaskConfig = {
   title: string;
@@ -47,6 +53,7 @@ export type CampaignConfig = {
   delivery: string; // unknown
   bidStrategy: string; // unknown
   dailyBudget: number;
+  totalDailyBudget: number;
   budget: number; // unknown
   reach: number; // unknown
   budgetRemain: number;
@@ -59,12 +66,15 @@ export type CampaignConfig = {
   adAccount: AdAccountConfig;
   insights: any;
   totalAdsets: number;
+  startTime: string;
+  endTime: string;
 };
 export type AdAccountConfig = {
   adAccountCode: string;
   adAccountId: string;
   adAccountName: string;
   adAccountType: string;
+  config: any;
   isActive: boolean;
 };
 export type NameCampaignConfig = {
@@ -91,6 +101,7 @@ export type AppConfig = {
   storeUrl: string;
   deepLink: string;
   logoUrl: string;
+  manageWorkspaces: string[];
 };
 export type PageConfig = {
   pageCode: string;
@@ -100,9 +111,11 @@ export type PageConfig = {
   name: string;
   url: string;
   logoUrl: string;
+  manageWorkspaces: string[];
 };
 export type ActivityConfig = {
   platform: string;
+  idActivity: number;
   actCode: string;
   workspaceCode: string;
   appId: string;
@@ -111,6 +124,13 @@ export type ActivityConfig = {
   user: UserConfig;
   activityDetails: any;
   itemChanged: any;
+  adAccountId: string;
+  campaignId: string;
+  adsetId: string;
+  adId: string;
+  campaignName: string;
+  adsetName: string;
+  adName: string;
 };
 export type TagConfig = {
   tag: string;
@@ -146,9 +166,13 @@ export type QueueGroupConfig = {
   creatorUser: UserConfig;
   workflowUser: UserConfig;
   queues: QueueConfig[];
+  mainAction: string;
+  groupInformation: any;
+  approvalData: any;
 };
 export type QueueConfig = {
   idQueue: number;
+  idQueueGroup: number;
   groupCode: string;
   adAccountId: string;
   runByOrder: number;
@@ -170,6 +194,7 @@ export type QueueConfig = {
 
 export type FileAssetConfig = {
   fileCode: string;
+  originalName: string;
   fileName: string;
   filePath: string;
   filePathFull: string;
@@ -211,6 +236,7 @@ export type AssetConfig = {
   creativeAction: string;
   status: string;
   tags: string[];
+  isShared: boolean;
 };
 export type PlacementConfig = {
   fileCode: string;
@@ -233,5 +259,10 @@ export type WorkspaceConfig = {
   updatedAt: number;
   isActive: boolean;
   manageAdAccounts: Array<{ name: string; id: string }>;
-  members: Array<{ userCode: string; role: string }>;
+  members: UserConfig[];
+  managePages: string[];
+  manageApps: string[];
+  manageGames: string[];
+  manageCountries: string[];
+  telegramId: string;
 };

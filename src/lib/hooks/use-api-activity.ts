@@ -11,29 +11,48 @@ export const useApiActivity = () => {
     workspaceCode,
     page,
     search,
+    member,
     appId,
     from,
     to,
     limit,
+    gameId,
+    type,
+    idQueueGroup,
+    orderBy,
+    orderType,
   }: {
     workspaceCode: string;
     page?: number;
     appId?: string;
     search?: string;
+    member?: string;
     from?: string;
     to?: string;
     limit?: number;
+    gameId?: string;
+    type?: string;
+    idQueueGroup?: number;
+    orderBy: string;
+    orderType: string;
   }) => {
     setIsLoading(true);
+    setIsError(false);
     try {
       const response = await getListActivitiesByIdApi({
         workspaceCode,
         page,
         search,
+        member,
         appId,
         from,
         to,
         limit,
+        gameId,
+        type,
+        idQueueGroup,
+        orderBy,
+        orderType,
       });
       if (response.result != "success") {
         throw new Error(response.errorMessage);

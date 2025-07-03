@@ -4,13 +4,13 @@ import { useEffect, useState, Suspense, useRef } from "react";
 import { useSearchParams } from "next/navigation";
 import { Header } from "./header";
 import { AppleIcon, GoogleIcon } from "@/components/custom/icons";
-import { Eye, Settings, Database, Lightbulb, Edit, PlusIcon, XIcon, Loader2Icon, CheckCircle2Icon, SlashIcon, EditIcon } from "lucide-react"
+import { EyeIcon, PlusIcon, XIcon, Loader2Icon, CheckCircle2Icon, SlashIcon, EditIcon, LightbulbIcon, SettingsIcon, DatabaseIcon } from "lucide-react"
 import { Switch } from "@/components/ui/switch"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Badge } from "@/components/ui/badge"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
-import { cn, formatCurrency, formatNameCampaign, joinNameCampaign, randomString } from "@/lib/utils"
+import { cn, formatCurrency, formatNameCampaign, getCurrentDomain, joinNameCampaign, randomString } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { ButtonUpdateCampaignModal, ButtonUpdateCampaignModalRef } from "./update-campaign";
 import { ButtonUpdateAdsetModal, ButtonUpdateAdsetModalRef } from "./update-adset";
@@ -40,7 +40,7 @@ import { EditGroupAd } from "./edit-group-ad";
 import { ButtonClearDrafts } from "./clear-drafts";
 
 import { useKeys } from "@/providers/keys-provider";
-import { AssetConfig, DataConfigCreator } from "@/lib/types";
+import { AssetConfig, DataConfigCreator, QueueGroupConfig } from "@/lib/types";
 import { useApiCampaign } from "@/lib/hooks/use-api-campaign";
 import { EditCampaign } from "./edit-campaign";
 import { EditAdset } from "./edit-adset";
@@ -86,7 +86,7 @@ function MainComponent() {
   const [groupAd, setGroupAd] = useState<any>(null);
   const [groupAdIndex, setGroupAdIndex] = useState<number>(-1);
   const [openCopyDialog, setOpenCopyDialog] = useState(false);
-  const { isLoading: isLoadingQueue, doCreateQueueFacebook } = useApiQueue();
+  const { isLoading: isLoadingQueue, doCreateQueueFacebook, getQueueGroup } = useApiQueue();
 
   const [restructureMode, setRestructureMode] = useState<string>(keys?.creator?.restructureMode ?? '');
 
@@ -148,15 +148,58 @@ function MainComponent() {
 
   const workspaceCode = params.get("workspaceCode") ?? "";
   const adAccountId = params.get("adAccountId") ?? "";
+  const idQueueGroup = parseInt(params.get("id") ?? "0");
 
 
   const workspace = keys.workspace;
-  // const userInfo = keys.userInfo;
+  const userInfo = keys.userInfo;
   const games = keys?.games ?? [];
-  const apps = keys?.apps ? keys.apps.filter((app) => app.workspaceCode === workspaceCode) : [];
-  const pages = keys?.pages ? keys.pages.filter((page) => page.workspaceCode === workspaceCode) : [];
+  // const apps = keys?.apps ? keys.apps.filter((app) => app.workspaceCode === workspaceCode) : [];
+  // const pages = keys?.pages ? keys.pages.filter((page) => page.workspaceCode === workspaceCode) : [];
+  const apps = keys?.apps ?? [];
+  const pages = keys?.pages ?? [];
 
   const countries = keys?.countries ?? [];
+
+  const filteredCountries =
+    countries.filter(
+      (country: any) =>
+        workspace?.manageCountries.includes(country.code)
+    );
+
+
+  const userManageGames = userInfo?.permission.admin ? workspace?.manageGames : userInfo?.manageGames ?? [];
+  const filteredGames =
+    Array.isArray(games) &&
+      Array.isArray(workspace?.manageGames)
+      // && Array.isArray(userManageGames)
+      ? games.filter(
+        (game: any) =>
+          workspace.manageGames.includes(game.appNameID)
+        // && userManageGames.includes(game.appNameID)
+      )
+      : [];
+
+
+  const userManageApps = userInfo?.permission.admin ? workspace?.manageApps : userInfo?.manageApps ?? [];
+
+  const filteredApps = Array.isArray(apps) && Array.isArray(workspace?.manageApps)
+    // && Array.isArray(userManageApps)
+    ? apps.filter((app: any) =>
+      workspace.manageApps.includes(app.applicationId)
+      // && userManageApps.includes(app.applicationId)
+    )
+    : [];
+
+  const userManagePages = userInfo?.permission.admin ? workspace?.managePages : userInfo?.managePages ?? [];
+
+  const filteredPages = Array.isArray(pages) && Array.isArray(workspace?.managePages)
+    // && Array.isArray(userManagePages)
+    ? pages.filter((page: any) =>
+      workspace.managePages.includes(page.pageId)
+      // && userManagePages.includes(page.pageId)
+    )
+    : [];
 
   // const adAccounts = userInfo?.manageAdAccounts;
 
@@ -196,11 +239,51 @@ function MainComponent() {
   const [viewCampaignId, setViewCampaignId] = useState(-1)
 
 
+
+
+  const [queueGroup, setQueueGroup] = useState<QueueGroupConfig | null>(null);
+
+  useEffect(() => {
+
+    if (idQueueGroup <= 0) return;
+
+    const fetchList = async () => {
+      const responseData = await getQueueGroup({
+        idQueueGroup
+      });
+      const queueGroup = responseData?.queueGroup;
+      if (queueGroup) {
+        setQueueGroup(queueGroup);
+      }
+
+      const dataConfig = responseData?.dataConfig;
+      setDataConfig(dataConfig);
+      if (dataConfig?.restructureMode) {
+        setRestructureMode(dataConfig.restructureMode);
+        setupRestructure(dataConfig.restructureMode);
+      } else {
+        setRestructureMode('');
+      }
+
+    };
+    fetchList();
+
+  }, [idQueueGroup]);
+
+
+
+
+
+
   const [inited, setInited] = useState(false);
   useEffect(() => {
     if (inited) return;
     setInited(true);
   }, [inited]);
+
+
+
+
 
   if (!inited) return;
   if (!workspace) return;
@@ -399,12 +482,24 @@ function MainComponent() {
     // saveSavedAsset((prev) => [...prev, asset]);
 
     const prevGroups = dataConfig.adGroupConfig?.groups ?? [];
-    let updatedGroups: { assets: string[], dataAssets: any[], titles: string[], bodies: string[], callToAction: string }[] = [];
+    let updatedGroups: { name: string; assets: string[], dataAssets: any[], titles: string[], bodies: string[], callToAction: string }[] = [];
 
+    const totalGroups = prevGroups.length;
 
 
     if (isNewGroup) {
-      updatedGroups = [...prevGroups, { assets: [asset.assetCode], dataAssets: [asset], titles: [], bodies: [], callToAction: "" }];
+
+      // Generate a unique name for the new Ad Group
+      const baseName = "Ad Group";
+      let name = `${baseName} #${totalGroups + 1}`;
+      let suffix = totalGroups + 1;
+      // Loop to ensure the name is unique among prevGroups
+      while (prevGroups.some((group: any) => group.name === name)) {
+        suffix += 1;
+        name = `${baseName} #${suffix}`;
+      }
+
+      updatedGroups = [...prevGroups, { name, assets: [asset.assetCode], dataAssets: [asset], titles: [], bodies: [], callToAction: "" }];
       setIsNewGroup(false);
       toast.success("Create new Ad Group and add asset successfully");
     } else if (prevGroups.length > 0) {
@@ -426,7 +521,7 @@ function MainComponent() {
       );
 
     } else {
-      updatedGroups = [{ assets: [asset.assetCode], dataAssets: [asset], titles: [], bodies: [], callToAction: "" }];
+      updatedGroups = [{ name: `Ad GroupAA #${totalGroups + 1}`, assets: [asset.assetCode], dataAssets: [asset], titles: [], bodies: [], callToAction: "" }];
       toast.success("Add asset successfully");
     }
 
@@ -443,7 +538,7 @@ function MainComponent() {
         // groups: updatedGroups,
       },
     };
-    newData.campaigns = generateCampaigns(restructureMode, newData);
+    newData.campaigns = generateCampaigns(restructureMode, newData) ?? [];
     setDataConfig(newData);
 
     // save to local storage
@@ -483,7 +578,7 @@ function MainComponent() {
         groups: updatedGroups,
       },
     };
-    newData.campaigns = generateCampaigns(restructureMode, newData);
+    newData.campaigns = generateCampaigns(restructureMode, newData) ?? [];
     setDataConfig(newData);
 
     // save to local storage
@@ -513,8 +608,9 @@ function MainComponent() {
         ),
       },
     };
-    newData.campaigns = generateCampaigns(restructureMode, newData);
+    newData.campaigns = generateCampaigns(restructureMode, newData) ?? [];
     setDataConfig(newData);
+
 
     // save to local storage
     setKeys((prev) => ({
@@ -522,6 +618,7 @@ function MainComponent() {
       creator: { ...newData }
     }));
   }
+
 
   const handleAdsetStatusChange = (index: number, checked: boolean) => {
     if (!dataConfig) return;
@@ -629,6 +726,11 @@ function MainComponent() {
       valid = false;
     }
 
+    if ((totalDailyBudget / 100) < totalAds) {
+      message = "Total daily budget must be greater than or equal to the number of ads.";
+      valid = false;
+    }
+
     // Check config Limits
     // Mỗi group campaign <= 20 campaign
     const limitCampaign = keys?.limits?.find(l => l.code === 'group_campaign')?.maxValue ?? 20;
@@ -726,6 +828,7 @@ function MainComponent() {
             ...(adset.daily_budget && { daily_budget: adset.daily_budget }),
             ...(adset.bid_strategy && { bid_strategy: "LOWEST_COST_WITHOUT_CAP" }),
             ...(adset.targeting && { targeting: adset.targeting }),
+            ...(adset.saved_audience && { saved_audience: adset.saved_audience }),
 
             ads: adset.adGroups.filter((adGroup: any) => adGroup.status == "ACTIVE").flatMap((adGroup: any) =>
               adGroup.assets.map((assetCode: string) => {
@@ -754,23 +857,31 @@ function MainComponent() {
 
   const cloneCampaigns = reFormatCampaigns();
 
-
   const handleCopyNow = async () => {
     // DEBUG: check values
     if (1 != 1) {
       console.log(cloneCampaigns);
     } else {
+
       const res = await doCreateQueueFacebook({
         workspaceCode,
         adAccountId: tempChangeAccountId,
         originalAdAccountId: tempChangeAccountId,
         fbCampaign: [],
         cloneCampaigns,
+        logType: 'creator',
+        dataConfig
       });
       if (res.result === "success") {
-        toast.success(
-          res.stats.total + " queues created successfully",
-        );
+        if (res.stats.total) {
+          toast.success(
+            res.stats.total + " queues created successfully." + (res.allowAutoApprove ? " Auto-approved" : " Waiting for approval (" + res.finalApproveRole + ")"),
+          );
+        } else {
+          toast.error("No queues created. Please check your selection.");
+        }
+
+
         setOpenCopyDialog(false);
         // if (action == "create") {
         // const url = `/fb/campaigns?workspaceCode=${workspaceCode}&adAccountId=${tempChangeAccountId}`;
@@ -797,9 +908,7 @@ function MainComponent() {
       return generateCampaignsNonRestructure(data);
     }
   }
-
   const generateCampaignsRestructure = (mode: string, data: any) => {
-
     if (mode == "A") {
       return generateCampaignsModeA(data);
     } else if (mode == "B") {
@@ -813,7 +922,6 @@ function MainComponent() {
   }
   const generateCampaignsModeA = (data: any) => {
 
-
     const campaignTemplates: any[] = [];
     const adsetTemplates: any[] = [];
     const adGroupTemplates: any[] = [];
@@ -826,9 +934,11 @@ function MainComponent() {
     const totalAdsetGroup = (data?.adsetConfig?.budgets?.length || 1) * (data?.adsetConfig?.savedAudiences?.length || 1);
     const totalAdGroups = data?.adGroupConfig?.groups?.length || 1;
     const totalCampaigns = (data?.countries?.length || 1) * (data?.budgets?.length || 1);
+    console.log("totalCampaigns", totalCampaigns);
 
     // Create Campaign Templates
     for (let i = 0; i < totalAdsetGroup; i++) {
+      // const budgetIndex = i >= data?.budgets?.length ? i % data?.budgets?.length : i;
       data?.countries.forEach((country: any) => {
 
         const newCampaign: any = {
@@ -839,30 +949,36 @@ function MainComponent() {
         };
 
         if (data?.budgets?.length > 0) {
-          data?.budgets.forEach((budget: any) => {
+          // let budgets = i % 2 == 0 ? data?.budgets : data?.budgets.reverse();
+          data?.budgets.forEach((budget: any, indx: number) => {
             newCampaign.daily_budget = budget;
             campaignTemplates.push({ ...newCampaign });
           });
+          /* newCampaign.daily_budget = data?.budgets[budgetIndex];
+          campaignTemplates.push({ ...newCampaign }); */
+
         } else {
           campaignTemplates.push({ ...newCampaign });
         }
 
       });
     }
+
     // Create Adset Templates
     if (data?.adsetConfig?.savedAudiences?.length > 0) {
-      data?.adsetConfig?.savedAudiences.forEach((audience: any) => {
+      data?.adsetConfig?.savedAudiences.forEach((audience: any, indx: number) => {
         const savedAudience = fbSavedAudiences.find((a: any) => a.id === audience.id);
         const adset: any = {
-          name: audience.name,
-          savedAudienceId: audience.id,
+          name: savedAudience.name,
+          savedAudienceId: savedAudience.id,
           ...(savedAudience && { targeting: savedAudience.targeting }),
           status: "ACTIVE",
           adGroups: [],
+          saved_audience: savedAudience,
         };
 
         if (data?.adsetConfig?.budgets?.length > 0) {
-          data?.adsetConfig?.budgets.forEach((budget: number) => {
+          data?.adsetConfig?.budgets.forEach((budget: number, indx2: number) => {
             adsetTemplates.push({
               ...adset,
               daily_budget: budget,
@@ -873,23 +989,32 @@ function MainComponent() {
             ...adset
           });
         }
-
-
       });
     }
     // Create AdGroup Templates
     if (data?.adGroupConfig?.groups?.length > 0) {
-      data?.adGroupConfig?.groups.forEach((group: any) => {
-        adGroupTemplates.push({ ...group, status: "ACTIVE" });
+      data?.adGroupConfig?.groups.forEach((group: any, index: number) => {
+        adGroupTemplates.push({ ...group, status: "ACTIVE", index });
       });
     }
-    console.log(campaignTemplates);
+
+    const pollAdsets = [];
+    // Create a new array where each adset from adsetTemplates is repeated totalCampaigns times
+    for (let indexAdset = 0; indexAdset < totalAdsetGroup; indexAdset++) {
+      const adset = adsetTemplates[indexAdset];
+      for (let i = 0; i < totalCampaigns; i++) {
+        pollAdsets.push(adset);
+      }
+    }
 
     let indexCampaign = 0;
+    let indexA = -1;
     for (let i = 0; i < totalCampaigns; i++) {
       for (let indexAdset = 0; indexAdset < totalAdsetGroup; indexAdset++) {
+        indexA++;
+        // const index = i >= totalAdsetGroup ? i - totalAdsetGroup : i;
 
-        console.log('------- #' + indexCampaign);
+        console.log('A ------- #' + indexCampaign);
         // Deep clone campaign to avoid object reuse across campaigns
         const campaign = JSON.parse(JSON.stringify(campaignTemplates[indexCampaign]));
         const n = formatNameCampaign(campaign.name.split("|"));
@@ -905,27 +1030,27 @@ function MainComponent() {
           if (!adGroupTemplates[indexAdGroup]) {
             continue;
           }
-          // console.log('Adset #' + (indexAdset + 1));
           // Deep clone adset to avoid object reuse across campaigns/adsets
-          const adset = JSON.parse(JSON.stringify(adsetTemplates[indexAdset]));
-          // console.log('#' + (indexAdset + 1) + ' Adset' + " " + adset.name + " $" + adset?.daily_budget);
-          // console.log('AdGroup #' + (indexAdGroup + 1));
+          // const adset = JSON.parse(JSON.stringify(adsetTemplates[indexAdset]));
+          const adset = JSON.parse(JSON.stringify(pollAdsets[indexA]));
           // Deep clone adGroup to avoid object reuse across adsets
           const adGroup = JSON.parse(JSON.stringify(adGroupTemplates[indexAdGroup]));
-          // console.log('#' + (indexAdGroup + 1) + ' AdGroup' + " assets: " + adGroup.assets.length);
-
           adset.adGroups.push(adGroup);
           campaign.adsets.push(adset);
         }
+
 
         newNameCampaigns.push(campaign);
       }
     }
 
+    // console.log(newNameCampaigns);
+
     return newNameCampaigns;
   }
   const generateCampaignsModeB = (data: any) => {
 
+    console.log("generateCampaignsModeB", data);
 
     const campaignTemplates: any[] = [];
     const adsetTemplates: any[] = [];
@@ -965,11 +1090,12 @@ function MainComponent() {
       data?.adsetConfig?.savedAudiences.forEach((audience: any) => {
         const savedAudience = fbSavedAudiences.find((a: any) => a.id === audience.id);
         const adset: any = {
-          name: audience.name,
-          savedAudienceId: audience.id,
+          name: savedAudience.name, // here
+          savedAudienceId: savedAudience.id,
           ...(savedAudience && { targeting: savedAudience.targeting }),
           status: "ACTIVE",
           adGroups: [],
+          saved_audience: savedAudience,
         };
 
         if (data?.adsetConfig?.budgets?.length > 0) {
@@ -990,16 +1116,19 @@ function MainComponent() {
     }
     // Create AdGroup Templates
     if (data?.adGroupConfig?.groups?.length > 0) {
-      data?.adGroupConfig?.groups.forEach((group: any) => {
-        adGroupTemplates.push({ ...group, status: "ACTIVE" });
+      data?.adGroupConfig?.groups.forEach((group: any, index: number) => {
+        adGroupTemplates.push({ ...group, status: "ACTIVE", index });
       });
     }
-    console.log(campaignTemplates);
+
+
+
+
 
     let indexCampaign = 0;
     for (let i = 0; i < totalCampaigns; i++) {
 
-      console.log('------- #' + indexCampaign);
+      console.log('B ------- #' + indexCampaign);
       // Deep clone campaign to avoid object reuse across campaigns
       const campaign = JSON.parse(JSON.stringify(campaignTemplates[indexCampaign]));
       const n = formatNameCampaign(campaign.name.split("|"));
@@ -1034,7 +1163,6 @@ function MainComponent() {
 
     }
 
-    console.log(newNameCampaigns);
 
     return newNameCampaigns;
   }
@@ -1081,11 +1209,12 @@ function MainComponent() {
       data?.adsetConfig?.savedAudiences.forEach((audience: any) => {
         const savedAudience = fbSavedAudiences.find((a: any) => a.id === audience.id);
         const adset: any = {
-          name: audience.name,
-          savedAudienceId: audience.id,
+          name: savedAudience.name,
+          savedAudienceId: savedAudience.id,
           ...(savedAudience && { targeting: savedAudience.targeting }),
           status: "ACTIVE",
           adGroups: [],
+          saved_audience: savedAudience,
         };
 
         if (data?.adsetConfig?.budgets?.length > 0) {
@@ -1168,19 +1297,20 @@ function MainComponent() {
         data?.adsetConfig?.savedAudiences.forEach((audience: any) => {
           const savedAudience = fbSavedAudiences.find((a: any) => a.id === audience.id);
           const adset: any = {
-            name: audience.name,
-            savedAudienceId: audience.id,
+            name: savedAudience.name,
+            savedAudienceId: savedAudience.id,
             ...(savedAudience && { targeting: savedAudience.targeting }),
             status: "ACTIVE",
             adGroups: [],
+            saved_audience: savedAudience,
             // ads: [],
           };
 
 
           // update ads from Group Ad
           if (data?.adGroupConfig?.groups?.length > 0) {
-            data?.adGroupConfig?.groups.forEach((group: any) => {
-              adset.adGroups.push({ ...group, status: "ACTIVE" });
+            data?.adGroupConfig?.groups.forEach((group: any, index: number) => {
+              adset.adGroups.push({ ...group, status: "ACTIVE", index });
               /* group.assets.forEach((assetCode: string) => {
                 adset.ads.push({
                   creative: { asset_code: assetCode },
@@ -1189,6 +1319,12 @@ function MainComponent() {
               }); */
             });
           }
+
+          /* if (data?.adGroupConfig?.groups?.length > 0) {
+            data?.adGroupConfig?.groups.forEach((group: any, index: number) => {
+              adGroupTemplates.push({ ...group, status: "ACTIVE", index });
+            });
+          } */
 
           if (data?.adsetConfig?.budgets?.length > 0) {
             data?.adsetConfig?.budgets.forEach((budget: number) => {
@@ -1230,7 +1366,6 @@ function MainComponent() {
     return newNameCampaigns;
   }
 
-
   return (
     <>
       {isLoading ? (
@@ -1242,23 +1377,75 @@ function MainComponent() {
               <Header />
 
               <div className="p-3 light:bg-gray-50">
+
+                {!validDataConfig() && <div className="w-full flex items-center justify-center mb-4 mt-10">
+                  <div className="min-w-[340px] max-w-[70%] rounded-lg shadow p-4 bg-secondary/30 text-center">
+                    <h1 className="text-2xl font-bold mb-4">Campaign Creator</h1>
+                    <p className="text-sm text-gray-500 mb-4">
+                      Create and manage your campaigns with ease. Use our intuitive interface to set up your campaigns quickly and efficiently.
+                    </p>
+                    <div className="flex items-center justify-center gap-2 m-2 p-4 rounded-lg mb-2">
+
+
+
+                      <Button
+                        disabled={isLoadingCampaign}
+                        variant="outline"
+                        size="sm"
+                        className={cn("flex items-center gap-2", "relative group")}
+                        // onClick={() => buttonUpdateCampaignModalRef.current?.openModal(true)}
+                        onClick={() => setOpenEditDefineCampaigns(true)}
+                      >
+                        {isLoadingCampaign ? <Loader2Icon className="h-4 w-4 animate-spin" /> : <LightbulbIcon className="w-4 h-4" />}
+                        Start by defining your campaigns
+
+                        {/* Sparkle effects */}
+                        <div className="absolute inset-0 group-hover:opacity-0 opacity-100 transition-opacity duration-300">
+                          <div className="absolute top-1 left-2 w-1 h-1 bg-yellow-400 rounded-full animate-ping"></div>
+                          <div
+                            className="absolute top-3 right-3 w-1 h-1 bg-blue-400 rounded-full animate-ping"
+                            style={{ animationDelay: "0.5s" }}
+                          ></div>
+                          <div
+                            className="absolute bottom-2 left-4 w-1 h-1 bg-purple-400 rounded-full animate-ping"
+                            style={{ animationDelay: "1s" }}
+                          ></div>
+                          <div
+                            className="absolute bottom-1 right-2 w-1 h-1 bg-pink-400 rounded-full animate-ping"
+                            style={{ animationDelay: "1.5s" }}
+                          ></div>
+                          <div
+                            className="absolute top-2 left-1/2 w-1 h-1 bg-green-400 rounded-full animate-ping"
+                            style={{ animationDelay: "0.3s" }}
+                          ></div>
+                        </div>
+
+                        {/* Shimmer effect */}
+                        <div className="absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-1000 bg-gradient-to-r from-transparent via-white/20 to-transparent"></div>
+
+
+                      </Button>
+                    </div>
+                  </div>
+                </div>}
+
                 <div className="grid grid-cols-1 lg:grid-cols-4 gap-3">
                   {/* Left sidebar */}
-                  <div className="light:bg-white rounded-lg shadow">
+                  <div className={cn("light:bg-white rounded-lg shadow ", !validDataConfig() && "hidden")}>
                     <h2 className="text-lg font-medium mb-4 px-4 pt-4">New Campaign{totalCampaigns > 1 ? "s" : ""} ({totalCampaigns})</h2>
                     <div className="">
                       {
                         !validDataConfig() && (
                           <div className="flex items-center gap-2 m-2 p-4 bg-red-50 text-red-800 rounded-lg mb-2">
-                            <Lightbulb className="h-5 w-5 text-red-600 mt-1 flex-shrink-0" />
+                            <LightbulbIcon className="h-5 w-5 text-red-600 mt-1 flex-shrink-0" />
                             <p className="text-sm ">
-                              Please click <Edit className="w-4 h-4 inline" /> to fill in all required fields before proceeding.
+                              Please click <EditIcon className="w-4 h-4 inline" /> to fill in all required fields before proceeding.
                             </p>
 
                           </div>
                         )
                       }
-                      <div onClick={() => setViewCampaignId(-1)} className={cn("px-4 py-1 mb-2 flex items-center justify-between cursor-pointer ", !selectedCampaign && "bg-secondary dark:bg-secondary/10 dark:rounded")}>
+                      <div onClick={() => setViewCampaignId(-1)} className={cn("px-4 py-1 mb-2 flex items-center justify-between cursor-pointer ", !selectedCampaign && "bg-card bg-secondary/50 dark:bg-secondary/10 dark:rounded")}>
 
                         <div className="flex items-center gap-2">
                           {/* <Database className="h-4 w-4 text-gray-500" /> */}
@@ -1272,19 +1459,23 @@ function MainComponent() {
                           // onClick={() => buttonUpdateCampaignModalRef.current?.openModal(true)}
                           onClick={() => setOpenEditDefineCampaigns(true)}
                         >
-                          {isLoadingCampaign ? <Loader2Icon className="h-4 w-4 animate-spin" /> : <Edit className="w-4 h-4" />}
+                          {isLoadingCampaign ? <Loader2Icon className="h-4 w-4 animate-spin" /> : <EditIcon className="w-4 h-4" />}
                         </Button>
                         {openEditDefineCampaigns && <ButtonUpdateCampaignModal
                           ref={buttonUpdateCampaignModalRef}
                           open={openEditDefineCampaigns}
                           setOpen={setOpenEditDefineCampaigns}
-                          countries={countries}
-                          games={games}
-                          apps={apps}
-                          pages={pages}
+                          countries={filteredCountries}
+                          games={filteredGames}
+                          userManageGames={userManageGames ?? []}
+                          userManageApps={userManageApps ?? []}
+                          userManagePages={userManagePages ?? []}
+                          apps={filteredApps}
+                          pages={filteredPages}
                           dataConfig={dataConfig}
                           handleUpdateConfig={handleUpdateConfig}
                           limitBudgetCampaignInput={limitBudgetCampaignInput}
+                          workspaceCode={workspaceCode}
                         />}
 
 
@@ -1292,7 +1483,7 @@ function MainComponent() {
                       <div className="text-xs color-grey-100 px-2 italic mb-2">{dataConfig?.temporaryName}</div>
 
                       {dataConfig?.campaigns?.map((camp, i) => (
-                        <div onClick={() => setViewCampaignId(i)} key={`campaign-bid-${i}`} className={cn("group cursor-pointer px-2 py-1 mb-2 flex items-center justify-between", i == viewCampaignId ? "bg-secondary dark:bg-secondary/10 dark:rounded" : "light:bg-white")}>
+                        <div onClick={() => setViewCampaignId(i)} key={`campaign-bid-${i}`} className={cn("group cursor-pointer px-2 py-1 mb-2 flex items-center justify-between", i == viewCampaignId ? "bg-card bg-secondary/50  dark:bg-secondary/10 dark:rounded" : "light:bg-white")}>
                           <div className="flex items-center gap-2 truncate mr-2">
                             {/* <span className="text-sm" dangerouslySetInnerHTML={{ __html: styleName(camp.name) }}></span> */}
                             <Badge variant="secondary">{camp.nameObj.country}</Badge>
@@ -1307,7 +1498,7 @@ function MainComponent() {
                               className="h-5 hidden group-hover:block"
                               onClick={(e) => handleOpenEditCampaign(e, i)}
                             >
-                              <Edit className="w-4 h-4" />
+                              <EditIcon className="w-4 h-4" />
                             </Button>
                             <Switch checked={camp.status == "ACTIVE"} onClick={(e) => handleUpdateStatus(e, camp, i)} />
                           </div>
@@ -1324,7 +1515,7 @@ function MainComponent() {
                         <CardHeader className="p-4 pb-2">
                           <div className="flex items-center justify-between gap-2">
                             <div className="flex items-center gap-2">
-                              <Eye className="h-8 w-8 bg-primary text-white p-1 rounded" />
+                              <EyeIcon className="h-8 w-8 bg-primary text-white p-1 rounded" />
                               <CardTitle>Campaign Variations</CardTitle>
                             </div>
                             <Select value={tempChangeAccountId} onValueChange={handleSelectAccount}>
@@ -1406,7 +1597,7 @@ function MainComponent() {
                         <CardHeader className="p-4 pb-2">
                           <div className="flex items-center justify-between gap-2">
                             <div className="w-full flex items-center gap-2">
-                              <Settings className="h-8 w-8 bg-primary text-white p-1 rounded" />
+                              <SettingsIcon className="h-8 w-8 bg-primary text-white p-1 rounded" />
                               <CardTitle >Configuration</CardTitle>
                             </div>
                             <Checkbox
@@ -1429,10 +1620,10 @@ function MainComponent() {
                             <div className="flex items-center gap-2 mb-0">
                               <ToggleGroup onValueChange={handleRestructureMode} size={"sm"} value={`${restructureMode}`} type="single" disabled={restructureMode == ''}>
                                 <ToggleGroupItem value="A" aria-label="Toggle bold" className={cn(restructureMode == 'A' && "font-bold")}>
-                                  Mode A
+                                  Split by Adset
                                 </ToggleGroupItem>
                                 <ToggleGroupItem value={`B`} aria-label="Toggle italic" className={cn(restructureMode == 'B' && "font-bold")}>
-                                  Mode B
+                                  Split by Ad Group
                                 </ToggleGroupItem>
                                 {/* <ToggleGroupItem value={`C`} aria-label="Toggle italic" className={cn(restructureMode == 'C' && "font-bold")}>
                                   Mode C
@@ -1471,15 +1662,15 @@ function MainComponent() {
                       <Card>
                         <CardHeader className="p-4 pb-2">
                           <div className="flex items-center gap-2">
-                            <Database className="h-8 w-8 bg-primary text-white p-1 rounded" />
+                            <DatabaseIcon className="h-8 w-8 bg-primary text-white p-1 rounded" />
                             <CardTitle>Ad Sets And Ads - Variations</CardTitle>
                           </div>
                         </CardHeader>
                         <CardContent className="p-4 pt-0">
                           <div className="space-y-4">
                             {selectedCampaign && <>
-                              <div className="flex items-start gap-2 bg-secondary/50 dark:bg-secondary/10 p-4 rounded-lg">
-                                <Lightbulb className="h-5 w-5 text-primary mt-1 flex-shrink-0" />
+                              <div className="flex items-start gap-2 bg-secondary/10 dark:bg-secondary/10 p-4 rounded-lg">
+                                <LightbulbIcon className="h-5 w-5 text-primary mt-1 flex-shrink-0" />
                                 <p className="text-sm">
                                   Here, you can toggle through different combinations of Ad Sets and Ads to customize your campaign. Turn off combinations you don&apos;t like and tailor your advertising strategy to perfection.
                                 </p>
@@ -1489,7 +1680,7 @@ function MainComponent() {
                             <Collapsible open={true}>
                               <CollapsibleTrigger className="flex items-center justify-between w-full p-3 light:bg-gray-50 rounded-md">
                                 <div className="flex items-center gap-2">
-                                  <Database className="h-4 w-4 text-primary" />
+                                  <DatabaseIcon className="h-4 w-4 text-primary" />
                                   <span className="font-medium">New Adset</span>
                                   {/* <span className="text-gray-500 text-sm">(Ad Set Variations: 1)</span> */}
                                 </div>
@@ -1511,7 +1702,7 @@ function MainComponent() {
                                             className={cn((dataConfig?.budgets?.length == 0 && dataConfig?.adsetConfig?.budgets?.length == 0) || (totalAdsets == 0) && "text-red-500")}
                                             onClick={() => setOpenEditDefineAdsets(true)}
                                           >
-                                            <Edit className="w-4 h-4" />
+                                            <EditIcon className="w-4 h-4" />
                                           </Button>
                                           {openEditDefineAdsets && <ButtonUpdateAdsetModal
                                             ref={buttonUpdateAdsetModalRef}
@@ -1519,9 +1710,9 @@ function MainComponent() {
                                             setOpen={setOpenEditDefineAdsets}
                                             savedAudiences={fbSavedAudiences}
                                             countries={countries}
-                                            games={games}
-                                            apps={apps}
-                                            pages={pages}
+                                            games={filteredGames}
+                                            apps={filteredApps}
+                                            pages={filteredPages}
                                             dataConfig={dataConfig}
                                             handleUpdateConfig={handleUpdateConfig}
                                             limitBudgetAdsetInput={limitBudgetAdsetInput}
@@ -1569,7 +1760,7 @@ function MainComponent() {
                                                 className="h-5 hidden group-hover:block"
                                                 onClick={(e) => handleOpenEditAdset(e, i)}
                                               >
-                                                <Edit className="w-4 h-4" />
+                                                <EditIcon className="w-4 h-4" />
                                               </Button>
                                             </div>
 
@@ -1597,7 +1788,8 @@ function MainComponent() {
                                                   <div className="flex items-center justify-between">
                                                     <div className="flex items-center gap-2">
                                                       <Switch checked={adGroup.status == "ACTIVE"} onCheckedChange={(checked) => handleAdGroupStatusChange(i, ii, checked)} />
-                                                      <span className="text-sm font-medium">New Ad Group #{ii + 1}</span>
+                                                      {/* <span className="text-sm font-medium">New Ad Group #{adGroup.index + 1}</span> */}
+                                                      <span className="text-sm font-medium">{adGroup.name}</span>
                                                     </div>
                                                   </div>
 
@@ -1652,7 +1844,8 @@ function MainComponent() {
                                           <div className="flex items-center justify-between">
                                             <div className="flex items-center">
                                               <Button size="sm" variant="ghost" onClick={() => handleShowEditGroupAd(i)}><EditIcon /></Button>
-                                              <span className="text-sm font-medium">Ad Group #{i + 1} ({adGroup?.assets?.length ?? 0})</span>
+                                              {/* <span className="text-sm font-medium">{adGroup.name}Ad Group #{i + 1} ({adGroup?.assets?.length ?? 0})</span> */}
+                                              <span className="text-sm font-medium">{adGroup.name}</span>
                                             </div>
                                             <Button
                                               variant="ghost"
@@ -1714,7 +1907,8 @@ function MainComponent() {
                                         <div key={`ad-${i}-${ii}`} className="border light:bg-white rounded-lg p-3 mb-3">
                                           <div className="flex items-center justify-between">
                                             <div className="flex items-center">
-                                              <span className="text-sm font-medium">New Ad Group #{i + 1}</span>
+                                              {/* <span className="text-sm font-medium">New Ad Group #{i + 1}</span> */}
+                                              <span className="text-sm font-medium">{adGroup.name}</span>
                                             </div>
                                           </div>
 
@@ -1780,17 +1974,8 @@ function MainComponent() {
                 </Breadcrumb>
 
               </div>
-              {validDataConfig() && <div className="flex items-end flex-col gap-2">
-                {/* <Button
-                  variant="default"
-                  onClick={handlePublish}
-                  disabled={!isValidPublish}
-                >
-                  {isLoadingCampaign ? <Loader2Icon className="h-4 w-4 animate-spin" /> : <><FlagTriangleRight className="w-4 h-4" /> Publish</>}
-                </Button>
-                {errorMessage && <div className="text-red-500 text-sm">{errorMessage}</div>} */}
 
-
+                {validDataConfig() && <div className="flex items-end flex-col gap-2">
                 <CreateQueue
                   openCopyDialog={openCopyDialog}
                   setOpenCopyDialog={setOpenCopyDialog}
@@ -1805,6 +1990,7 @@ function MainComponent() {
                 />
 
               </div>}
+
             </div>
           </div>
         </>

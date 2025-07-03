@@ -1,6 +1,6 @@
 "use client";
 
-import { AudioWaveform, File, FileImage, FolderArchive, Loader2Icon, UploadCloud, Video, X } from "lucide-react";
+import { AudioWaveformIcon, FileIcon, FileImageIcon, FolderArchiveIcon, Loader2Icon, UploadCloudIcon, VideoIcon, XIcon } from "lucide-react";
 import axios, { AxiosProgressEvent, CancelTokenSource } from "axios";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Progress } from "@/components/ui/progress";
@@ -70,34 +70,34 @@ export default function ImageUpload({ filesExist, onSave, multiple = true }: Ima
     const fileType = "fileType" in file ? file.fileType : file.type;
     if (fileType.includes(FileTypes.Image)) {
       return {
-        icon: <FileImage size={40} className={ImageColor.fillColor} />,
+        icon: <FileImageIcon size={40} className={ImageColor.fillColor} />,
         color: ImageColor.bgColor,
       };
     }
 
     if (fileType.includes(FileTypes.Pdf)) {
       return {
-        icon: <File size={40} className={PdfColor.fillColor} />,
+        icon: <FileIcon size={40} className={PdfColor.fillColor} />,
         color: PdfColor.bgColor,
       };
     }
 
     if (fileType.includes(FileTypes.Audio)) {
       return {
-        icon: <AudioWaveform size={40} className={AudioColor.fillColor} />,
+        icon: <AudioWaveformIcon size={40} className={AudioColor.fillColor} />,
         color: AudioColor.bgColor,
       };
     }
 
     if (fileType.includes(FileTypes.Video)) {
       return {
-        icon: <Video size={40} className={VideoColor.fillColor} />,
+        icon: <VideoIcon size={40} className={VideoColor.fillColor} />,
         color: VideoColor.bgColor,
       };
     }
 
     return {
-      icon: <FolderArchive size={40} className={OtherColor.fillColor} />,
+      icon: <FolderArchiveIcon size={40} className={OtherColor.fillColor} />,
       color: OtherColor.bgColor,
     };
   };
@@ -184,6 +184,7 @@ export default function ImageUpload({ filesExist, onSave, multiple = true }: Ima
         const formData = new FormData();
         formData.append("file", file);
 
+
         const cancelSource = axios.CancelToken.source();
         return uploadFile(
           formData,
@@ -217,7 +218,12 @@ export default function ImageUpload({ filesExist, onSave, multiple = true }: Ima
         onSave([...data]);
       } catch (error) {
         console.error("Error uploading files: ", error);
-        toast.error("Error uploading files");
+        // toast.error("Error uploading files");
+        toast.error(
+          (typeof error === "object" && error !== null && "response" in error && (error as any).response?.data?.message) ||
+          (typeof error === "object" && error !== null && "message" in error && (error as any).message) ||
+          "Error uploading files"
+        );
         setSaving(false);
         setError(true);
       }
@@ -242,7 +248,7 @@ export default function ImageUpload({ filesExist, onSave, multiple = true }: Ima
         >
           <div className="text-center">
             <div className="mx-auto max-w-min rounded-md border p-2">
-              <UploadCloud size={20} />
+              <UploadCloudIcon size={20} />
             </div>
 
             <p className="mt-2 text-sm text-gray-600">
@@ -300,7 +306,7 @@ export default function ImageUpload({ filesExist, onSave, multiple = true }: Ima
                       }}
                       className="hidden cursor-pointer items-center justify-center bg-red-500 px-2 text-white transition-all group-hover:flex"
                     >
-                      <X size={20} />
+                      <XIcon size={20} />
                     </button>
                   </div>
                 );
@@ -344,7 +350,7 @@ export default function ImageUpload({ filesExist, onSave, multiple = true }: Ima
                     onClick={() => removeFile(file.fileName)}
                     className="hidden items-center justify-center bg-red-500 px-2 text-white transition-all group-hover:flex"
                   >
-                    <X size={20} />
+                    <XIcon size={20} />
                   </button>
                 </div>
               );

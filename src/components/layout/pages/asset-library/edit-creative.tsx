@@ -12,14 +12,14 @@ import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "@/components/ui
 import { CaseSensitiveIcon, ImageIcon } from "lucide-react";
 import { useApiUpload } from "@/lib/hooks/use-api-upload";
 import { Card, CardContent } from "@/components/ui/card";
-import { PlusCircle, X, Info } from "lucide-react";
+import { PlusCircleIcon, XIcon, InfoIcon, ReplaceIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { AssetConfig } from "@/lib/types";
 import { useState, useRef } from "react";
-import { Replace } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { callToActionTypes } from "@/lib/data";
+import { Textarea } from "@/components/ui/textarea";
 
 interface EditCreativeProps {
   openEditCreative: boolean;
@@ -116,14 +116,16 @@ export const EditCreative = ({
   }
 
   const updateName = (value: string): void => {
-    setAssetName(value);
+    const assetName = value;
+    setAssetName(assetName);
     const newAssets = assets.map((asset) => {
       return {
         ...asset,
-        assetName: value,
+        assetName,
       };
     });
     setAssets(newAssets);
+
     saveAssets({
       creativeTitles: headlines,
       creativeBodies: primaryTexts,
@@ -303,7 +305,7 @@ export const EditCreative = ({
                           <TooltipProvider>
                             <Tooltip>
                               <TooltipTrigger>
-                                <Info className="ml-1 h-4 w-4 text-gray-400" />
+                                <InfoIcon className="ml-1 h-4 w-4 text-gray-400" />
                               </TooltipTrigger>
                               <TooltipContent>
                                 <p className="w-64">Add up to 5 primary text options for your ad</p>
@@ -316,12 +318,15 @@ export const EditCreative = ({
 
                       {primaryTexts.map((text, index) => (
                         <div key={`primary-${index}`} className="mb-2 flex items-center">
-                          <Input
+                          <Textarea rows={1} value={text} onChange={(e) => updatePrimaryText({ index, value: e.target.value })}
+                            placeholder={"Enter another option for primary text"}
+                            className="flex-1" />
+                          {/* <Input
                             value={text}
                             onChange={(e) => updatePrimaryText({ index, value: e.target.value })}
                             placeholder={"Enter another option for primary text"}
                             className="flex-1"
-                          />
+                          /> */}
                           {index >= 1 && (
                             <Button
                               variant="ghost"
@@ -329,7 +334,7 @@ export const EditCreative = ({
                               onClick={() => removePrimaryText(index)}
                               className="ml-2"
                             >
-                              <X className="h-4 w-4" />
+                              <XIcon className="h-4 w-4" />
                             </Button>
                           )}
                         </div>
@@ -337,7 +342,7 @@ export const EditCreative = ({
 
                       {primaryTexts.length < 5 && (
                         <Button variant="outline" className="mt-2" onClick={addPrimaryText}>
-                          <PlusCircle className="mr-2 h-4 w-4" />
+                          <PlusCircleIcon className="mr-2 h-4 w-4" />
                           Add text option
                         </Button>
                       )}
@@ -351,7 +356,7 @@ export const EditCreative = ({
                           <TooltipProvider>
                             <Tooltip>
                               <TooltipTrigger>
-                                <Info className="ml-1 h-4 w-4 text-gray-400" />
+                                <InfoIcon className="ml-1 h-4 w-4 text-gray-400" />
                               </TooltipTrigger>
                               <TooltipContent>
                                 <p className="w-64">Add up to 5 headline options for your ad</p>
@@ -377,7 +382,7 @@ export const EditCreative = ({
                               onClick={() => removeHeadline(index)}
                               className="ml-2"
                             >
-                              <X className="h-4 w-4" />
+                              <XIcon className="h-4 w-4" />
                             </Button>
                           )}
                         </div>
@@ -385,7 +390,7 @@ export const EditCreative = ({
 
                       {headlines.length < 5 && (
                         <Button variant="outline" className="mt-2" onClick={addHeadline}>
-                          <PlusCircle className="mr-2 h-4 w-4" />
+                          <PlusCircleIcon className="mr-2 h-4 w-4" />
                           Add headline option
                         </Button>
                       )}
@@ -398,7 +403,7 @@ export const EditCreative = ({
                         <TooltipProvider>
                           <Tooltip>
                             <TooltipTrigger>
-                              <Info className="ml-1 h-4 w-4 text-gray-400" />
+                              <InfoIcon className="ml-1 h-4 w-4 text-gray-400" />
                             </TooltipTrigger>
                             <TooltipContent>
                               <p className="w-64">Select a call to action for your ad</p>
@@ -487,7 +492,7 @@ export const EditCreative = ({
                                   onClick={(e) => handleUpload(e, asset, "1:1")}
                                   disabled={isLoading}
                                 >
-                                  <Replace className="h-4 w-4" />
+                                  <ReplaceIcon className="h-4 w-4" />
                                   <span>Replace</span>
                                 </Button>
                               </div>
@@ -536,7 +541,7 @@ export const EditCreative = ({
                                   onClick={(e) => handleUpload(e, asset, "9:16")}
                                   disabled={isLoading}
                                 >
-                                  <Replace className="h-4 w-4" />
+                                  <ReplaceIcon className="h-4 w-4" />
                                   <span>Replace</span>
                                 </Button>
                               </div>
@@ -585,7 +590,7 @@ export const EditCreative = ({
                                   onClick={(e) => handleUpload(e, asset, "1.91:1")}
                                   disabled={isLoading}
                                 >
-                                  <Replace className="h-4 w-4" />
+                                  <ReplaceIcon className="h-4 w-4" />
                                   <span>Replace</span>
                                 </Button>
                               </div>

@@ -184,7 +184,8 @@ function BoardComponent() {
         daily_budget: string;
       }
 
-      const total_daily_budget: number = (fbAdsetsData as AdSet[]).reduce(
+      const adsetsArray: AdSet[] = Array.isArray(fbAdsetsData) ? fbAdsetsData : [];
+      const total_daily_budget: number = adsetsArray.reduce(
         (acc: number, adset: AdSet): number => {
           return acc + parseInt(adset.daily_budget) / 100;
         },
@@ -214,7 +215,7 @@ function BoardComponent() {
       // create currentDate with format yyyy-mm-dd
       const formattedDate = currentDate.toISOString().split("T")[0];
 
-      setFbCampaign({ name: `A|116||AND|IN|479|xxx|${formattedDate}||BR||Default Name` });
+      setFbCampaign({ name: `A|116||AND|IN|0|xxx|${formattedDate}||BR||Default Name` });
 
       const fetchCampaignAndGatherData = async () => {
         // Get saved audiences
@@ -258,6 +259,7 @@ function BoardComponent() {
   };
 
   if (!inited || !userInfo) return;
+
 
   return (
     <>

@@ -113,14 +113,14 @@ export const ButtonUpdateAdset = ({
 
                   // Remove all non-digit characters except commas
                   const raw = e.target.value.replace(/,/g, "");
-                  let num = parseFloat(raw);
+                  let num = parseFloat(raw) * 100;
                   if (num > limitBudgetAdsetInput) {
                     num = limitBudgetAdsetInput;
                   }
 
                   setViewAdset({
                     ...viewAdset,
-                    daily_budget: num * 100, // USD to Cents
+                    daily_budget: num, // USD to Cents
                   })
                 }
                 }

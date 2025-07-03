@@ -32,7 +32,7 @@ function MainComponent() {
 
   const fetchList = useCallback(async () => {
     const fetchTags = async () => {
-      const responseData = await getUsers({ active: 1 });
+      const responseData = await getUsers({ active: 1, limit: 99999 });
       /* if (responseData.result !== "success") {
         toast.error("Failed to get users");
       } else {
@@ -67,7 +67,6 @@ function MainComponent() {
     );
   }
 
-  const isLoadingUI = false;
 
   const triggerRefresh = () => {
     setRand(Math.random());
@@ -75,14 +74,14 @@ function MainComponent() {
 
   return (
     <>
-      {isLoadingUI ? (
+      <Header triggerRefresh={triggerRefresh} />
+
+      {isLoading ? (
         <>
           <SkeletonLoading />
         </>
       ) : (
-        <>
-          <Header triggerRefresh={triggerRefresh} />
-
+          <>
           <ListWorkspaces users={users} rand={rand} triggerRefresh={triggerRefresh} />
         </>
       )}

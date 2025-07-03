@@ -9,7 +9,6 @@ import {
 } from "@/components/ui/table";
 import { useKeys } from "@/providers/keys-provider";
 import { useSearchParams } from "next/navigation";
-import { Button } from "@/components/ui/button";
 import { cn, collectLog, formatCurrency, formatDateTime } from "@/lib/utils";
 import { useState, useEffect } from "react";
 
@@ -20,11 +19,12 @@ import {
   PaginationNext,
   PaginationPrevious,
 } from "@/components/ui/pagination";
-import { EditIcon, TrashIcon } from "lucide-react";
 // import { useRouter } from "next/navigation"; // For Client
 
 import { useApiActivity } from "@/lib/hooks/use-api-activity";
 import { ActivityConfig, PageConfig } from "@/lib/types";
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
 
 export const ListActivities = ({
   rand,
@@ -34,7 +34,6 @@ export const ListActivities = ({
   triggerRefresh: () => void;
 }) => {
   const { keys } = useKeys();
-  // const router = useRouter();
 
   const { isLoading, isError, getListActivities, } = useApiActivity();
 
@@ -48,15 +47,21 @@ export const ListActivities = ({
   const workspaceCode = params.get("workspaceCode") ?? "";
   const page = parseInt(params.get("page") ?? "1");
   const search = params.get("search") ?? "";
+  const gameId = params.get("gameId") ?? "";
+  const type = params.get("type") ?? "";
+  const member = params.get("member") ?? "";
   const from = params.get("from") ?? "";
   const to = params.get("to") ?? "";
+  const idQueueGroup = parseInt(params.get("id_queue_group") ?? "0");
+
+  const limit = parseInt(params.get("limit") ?? "20");
   const userInfo = keys.userInfo;
 
-  const [pageSelect, setPageSelect] = useState<PageConfig | undefined>();
+  const orderBy = "created_time";
+  const orderType = "desc";
+
   const [activities, setActivities] = useState<ActivityConfig[]>([]);
   const [totalPages, setTotalPages] = useState<number>(0);
-
-  // const [items, setItems] = useState([1, 2, 3]);
 
   useEffect(() => {
     if (!userInfo || !workspaceCode) return;
@@ -66,8 +71,15 @@ export const ListActivities = ({
         workspaceCode,
         page,
         search,
+        member,
         from,
         to,
+        gameId,
+        type,
+        limit,
+        idQueueGroup,
+        orderBy,
+        orderType,
       });
       const activities = responseData?.activities ?? [];
       const totalPages = responseData?.totalPages ?? 0;
@@ -86,7 +98,7 @@ export const ListActivities = ({
       userCode: userInfo.userCode,
       log_action: "LIST_APP",
     });
-  }, [rand, page, search, from, to, workspaceCode]);
+  }, [rand, page, idQueueGroup, search, gameId, type, member, from, to, workspaceCode]);
 
   const handlePage = (e: any, type: string) => {
     e.preventDefault();
@@ -102,180 +114,71 @@ export const ListActivities = ({
   };
 
   const viewActivity = (activity: ActivityConfig) => {
-    if (['group_queue_approved', 'group_queue_rejected'].includes(activity.actionCode)) {
+    if (['submit_commands', 'submit_group_queue', 'group_queue_approved', 'group_queue_approved_l1', 'group_queue_approved_l2', 'group_queue_rejected'].includes(activity.actionCode)) {
       return (
-        <div className="text-sm">
+        <div>
           Group queue
         </div>
       );
-    } else if (['update_campaign', 'create_campaign'].includes(activity.actionCode)) {
+    } else if (['create_campaign'].includes(activity.actionCode)) {
       return (
-        <div className="text-sm">
-          Campaign
+        <div>
+          Campaign created
         </div>
       );
-    } else if (['update_adset', 'create_adset', 'delete_adset'].includes(activity.actionCode)) {
+    } else if (['update_campaign'].includes(activity.actionCode)) {
       return (
-        <div className="text-sm">
-          Ad set
+        <div>
+          Campaign updated
         </div>
       );
-    } else if (['update_ad', 'create_ad', 'delete_ad'].includes(activity.actionCode)) {
+    } else if (['create_adset'].includes(activity.actionCode)) {
       return (
-        <div className="text-sm">
-          Ad
+        <div>
+          Ad set created
+        </div>
+      );
+    } else if (['update_adset'].includes(activity.actionCode)) {
+      return (
+        <div>
+          Ad set updated
+        </div>
+      );
+    } else if (['delete_adset'].includes(activity.actionCode)) {
+      return (
+        <div>
+          Ad set deleted
+        </div>
+      );
+
+    } else if (['create_ad'].includes(activity.actionCode)) {
+      return (
+        <div>
+          Ad created
+        </div>
+      );
+    } else if (['update_ad'].includes(activity.actionCode)) {
+      return (
+        <div>
+          Ad updated
+        </div>
+      );
+    } else if (['delete_ad'].includes(activity.actionCode)) {
+      return (
+        <div>
+          Ad deleted
         </div>
       );
     } else {
       return (
-        <div className="text-sm">
+        <div>
           {activity.actionCode}
         </div>
       );
     }
   }
-  const viewDetails = (activity: ActivityConfig) => {
-    const txt = [];
-    const details = activity.activityDetails;
-    if (details?.old_data) {
-      if (details.old_data?.name) {
-        txt.push(
-          <>
-            Changed name from:{" "}
-            <span className="font-bold">{details.old_data.name}</span>
-          </>
-        );
-      }
-      if (details.old_data?.status) {
-        txt.push(
-          <>
-            Changed status from:{" "}
-            <span className="font-bold">{details.old_data.status}</span>
-          </>
-        );
-      }
-      if (details.old_data?.daily_budget) {
-        txt.push(
-          <>
-            Changed daily budget from:{" "}
-            <span className="font-bold">
-              {formatCurrency(details.old_data.daily_budget)}
-            </span>
-          </>
-        );
-      }
-      if (details?.name) {
-        txt.push(
-          <>
-            To:{" "}
-            <span className="font-bold">{details.name}</span>
-          </>
-        );
-      }
-      if (details?.status) {
-        txt.push(
-          <>
-            To:{" "}
-            <span className="font-bold">{details.status}</span>
-          </>
-        );
-      }
-      if (details?.daily_budget) {
-        txt.push(
-          <>
-            To:{" "}
-            <span className="font-bold">
-              {formatCurrency(details.daily_budget)}
-            </span>
-          </>
-        );
-      }
-    } else {
-      if (details?.name) {
-        txt.push(
-          <>
-            Name:{" "}
-            <span className="font-bold">{details.name}</span>
-          </>
-        );
-      }
-      if (details?.status) {
-        txt.push(
-          <>
-            Status:{" "}
-            <span className="font-bold">{details.status}</span>
-          </>
-        );
-      }
-      if (details?.daily_budget) {
-        txt.push(
-          <>
-            Daily budget:{" "}
-            <span className="font-bold">
-              {formatCurrency(details.daily_budget)}
-            </span>
-          </>
-        );
-      }
-    }
 
-    if (details?.action == "approved") {
-      txt.push(`Group queue approved`);
-    }
 
-    return (
-      <div className="text-sm">
-        {txt.map((item, index) => (
-          <div key={index} className="text-sm">
-            {item}
-          </div>
-        ))}
-      </div>
-    );
-  }
-
-  const viewItemChanged = (activity: ActivityConfig) => {
-
-    const txt = [];
-    const itemChanged = activity.itemChanged;
-    if (activity.actionCode && activity.actionCode.toLowerCase().includes("campaign")) {
-      if (itemChanged?.campaign_id) {
-        txt.push(
-          <>
-            Campaign ID:{" "}
-            <span className="font-bold">{itemChanged.campaign_id}</span>
-          </>
-        );
-      }
-    } else if (activity.actionCode && activity.actionCode.toLowerCase().includes("adset")) {
-      if (itemChanged?.adset_id) {
-        txt.push(
-          <>
-            Ad Set ID:{" "}
-            <span className="font-bold">{itemChanged.adset_id}</span>
-          </>
-        );
-      }
-    } else if (activity.actionCode && activity.actionCode.toLowerCase().includes("ad")) {
-      if (itemChanged?.ad_id) {
-        txt.push(
-          <>
-            Ad ID:{" "}
-            <span className="font-bold">{itemChanged.ad_id}</span>
-          </>
-        );
-      }
-    }
-    return (
-      <div className="text-sm">
-        {txt.map((item, index) => (
-          <div key={index} className="text-sm">
-            {item}
-          </div>
-        ))}
-      </div>
-    );
-  }
 
 
   return (
@@ -289,8 +192,9 @@ export const ListActivities = ({
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className="w-[200px]">Activity</TableHead>
-              <TableHead className="w-[300px]">Activity details</TableHead>
+              <TableHead className="w-[50px]"></TableHead>
+              <TableHead className="w-[150px]">Activity</TableHead>
+              <TableHead className="w-[200px]">Activity details</TableHead>
               <TableHead>Items changed</TableHead>
               <TableHead className="w-[140px]">Changed by</TableHead>
               <TableHead className="w-[160px]">Created at</TableHead>
@@ -299,14 +203,14 @@ export const ListActivities = ({
           <TableBody>
             {isError && (
               <TableRow>
-                <TableCell colSpan={4} className="p-10 text-center">
+                <TableCell colSpan={6} className="p-10 text-center">
                   Error fetching data
                 </TableCell>
               </TableRow>
             )}
             {isLoading && activities.length == 0 && (
               <TableRow>
-                <TableCell colSpan={4} className="p-10 py-30 text-center">
+                <TableCell colSpan={6} className="p-10 text-center">
                   Loading...
                 </TableCell>
               </TableRow>
@@ -314,7 +218,7 @@ export const ListActivities = ({
 
             {!isLoading && activities.length == 0 && (
               <TableRow>
-                <TableCell colSpan={4} className="p-10 text-center">
+                <TableCell colSpan={6} className="p-10 text-center">
                   No data found
                 </TableCell>
               </TableRow>
@@ -323,26 +227,27 @@ export const ListActivities = ({
             {activities.map((activity, index) => (
               <TableRow key={index}>
 
-                <TableCell className="">{viewActivity(activity)}</TableCell>
-                <TableCell className="text-base">
+                <TableCell >{(activity.idActivity)}</TableCell>
+                <TableCell >{viewActivity(activity)}</TableCell>
+                <TableCell >
                   {/* {JSON.stringify(activity.activityDetails)} */}
                   {viewDetails(activity)}
 
                 </TableCell>
-                <TableCell>
+                <TableCell >
                   {/* {JSON.stringify(activity.itemChanged)} */}
-                  {viewItemChanged(activity)}
+                  {viewItemChanged(workspaceCode, activity)}
                 </TableCell>
-                <TableCell>
+                <TableCell >
                   {activity.user?.username}
                 </TableCell>
-                <TableCell>
+                <TableCell >
                   {formatDateTime(activity.createdTime)}
                 </TableCell>
               </TableRow>
             ))}
             <TableRow>
-              <TableCell colSpan={4}>
+              <TableCell colSpan={6}>
                 <Pagination>
                   <PaginationContent>
                     <PaginationItem>
@@ -370,3 +275,219 @@ export const ListActivities = ({
     </div>
   );
 };
+
+
+export const viewItemChanged = (workspaceCode: string, activity: ActivityConfig) => {
+
+  const txt = [];
+  const itemChanged = activity.itemChanged;
+  const activityDetails = activity.activityDetails;
+  if (activity.actionCode && activity.actionCode.toLowerCase().includes("campaign")) {
+    if (itemChanged?.campaign_id) {
+      const url = `https://adsmanager.facebook.com/adsmanager/manage/campaigns/edit/standalone?act=${activity.adAccountId}&business_id=${process.env.NEXT_PUBLIC_BUSINESS_ID}&selected_campaign_ids=${itemChanged.campaign_id}&current_step=0`;
+      txt.push(
+        <>
+          <div>
+            <Button variant="link" className="p-0 h-0" asChild>
+              <Link href={url} target="_blank">
+                <span>{activityDetails.name ?? activity.campaignName}</span>
+              </Link>
+            </Button>
+
+          </div>
+          <div>
+            Campaign ID:{" "}
+            <span className="font-bold">{itemChanged.campaign_id}</span>
+          </div>
+        </>
+      );
+
+    }
+  } else if (activity.actionCode && activity.actionCode.toLowerCase().includes("adset")) {
+    if (itemChanged?.adset_id) {
+      const url = `https://adsmanager.facebook.com/adsmanager/manage/adsets/edit/standalone?act=${activity.adAccountId}&business_id=${process.env.NEXT_PUBLIC_BUSINESS_ID}&selected_adset_ids=${itemChanged.adset_id}&current_step=0`;
+      txt.push(
+        <>
+          <div>
+            <Button variant="link" className="p-0 h-0" asChild>
+              <Link href={url} target="_blank">
+                <span>{activityDetails.name ?? activity.adsetName}</span>
+              </Link>
+            </Button>
+          </div>
+          <div>
+            Ad Set ID:{" "}
+            <span className="font-bold">{itemChanged.adset_id}</span>
+          </div>
+        </>
+      );
+    }
+  } else if (activity.actionCode && activity.actionCode.toLowerCase().includes("ad")) {
+    if (itemChanged?.ad_id) {
+      const url = `https://adsmanager.facebook.com/adsmanager/manage/ads/edit/standalone?act=${activity.adAccountId}&business_id=${process.env.NEXT_PUBLIC_BUSINESS_ID}&selected_ad_ids=${itemChanged.ad_id}&current_step=0`;
+      txt.push(
+        <>
+          <div>
+            <Button variant="link" className="p-0 h-0" asChild>
+              <Link href={url} target="_blank">
+                <span>{activityDetails.name ?? activity.adName}</span>
+              </Link>
+            </Button>
+
+          </div>
+          <div>
+            Ad ID:{" "}
+            <span className="font-bold">{itemChanged.ad_id}</span>
+          </div>
+        </>
+      );
+    }
+  } else if (activity.actionCode && activity.actionCode.toLowerCase().includes("group_queue")) {
+    if (itemChanged?.id_queue_group) {
+      const url = `/fb/activities/?workspaceCode=${workspaceCode}&adAccountId=${activity.adAccountId}&id_queue_group=${itemChanged.id_queue_group}`;
+      txt.push(
+        <>
+          <div>
+            <Button variant="link" className="p-0 h-0" asChild>
+              <Link href={url} target="_blank">
+                <span>Group ID: {itemChanged.id_queue_group}</span>
+              </Link>
+            </Button>
+
+          </div>
+        </>
+      );
+    }
+  }
+  if (activityDetails?.rejected_reason) {
+    txt.push(
+      <>
+        <div>
+          Rejected reason:{" "}
+          <span className="font-bold">{activityDetails.rejected_reason}</span>
+        </div>
+      </>
+    );
+  }
+  return (
+    <div>
+      {txt.map((item, index) => (
+        <div key={index}>
+          {item}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export const viewDetails = (activity: ActivityConfig) => {
+    const txt = [];
+    const details = activity.activityDetails;
+    if (details?.old_data) {
+      if (details.old_data?.name) {
+        txt.push(
+          <>
+            Changed name from:{" "}
+            <span className="font-bold">{details.old_data.name}</span>
+          </>
+        );
+      }
+      if (details.old_data?.status) {
+        txt.push(
+          <>
+            From:{" "}
+            <span className="font-bold">{details.old_data.status}</span>
+          </>
+        );
+      }
+      if (details.old_data?.daily_budget) {
+        txt.push(
+          <>
+            From:{" "}
+            <span className="font-bold">
+              {formatCurrency(details.old_data.daily_budget)}
+            </span>
+          </>
+        );
+      }
+      if (details?.name) {
+        txt.push(
+          <>
+            — to{" "}
+            <span className="font-bold">{details.name}</span>
+          </>
+        );
+      }
+      if (details?.status) {
+        txt.push(
+          <>
+            — to{" "}
+            <span className="font-bold">{details.status}</span>
+          </>
+        );
+      }
+      if (details?.daily_budget) {
+        txt.push(
+          <>
+            — to{" "}
+            <span className="font-bold">
+              {formatCurrency(details.daily_budget)}
+            </span>
+          </>
+        );
+      }
+    } else {
+      if (activity.actionCode && activity.actionCode.toLowerCase().includes("create")) {
+        txt.push(`---`);
+      } else {
+        /* if (details?.name) {
+          txt.push(
+            <>
+              Name:{" "}
+              <span className="font-bold">{details.name}</span>
+            </>
+          );
+        } */
+        /* if (details?.status) {
+          txt.push(
+            <>
+              Status:{" "}
+              <span className="font-bold">{details.status}</span>
+            </>
+          );
+        } */
+        /* if (details?.daily_budget) {
+          txt.push(
+            <>
+              Daily budget:{" "}
+              <span className="font-bold">
+                {formatCurrency(details.daily_budget)}
+              </span>
+            </>
+          );
+        } */
+      }
+    }
+
+    if (activity.actionCode.toLowerCase().includes("approved_l1")) {
+      txt.push(`Group queue approved L1`);
+    } else if (activity.actionCode.toLowerCase().includes("approved_l2")) {
+      txt.push(`Group queue approved L2`);
+    } else if (activity.actionCode.toLowerCase().includes("approved")) {
+      txt.push(`Group queue approved`);
+    } else if (activity.actionCode.toLowerCase().includes("submit")) {
+      txt.push(`Group queue submitted`);
+    } else if (activity.actionCode.toLowerCase().includes("rejected")) {
+      txt.push(`Group queue rejected`);
+    }
+
+    return (
+      <div className="text-sm">
+        {txt.map((item, index) => (
+          <span key={index}>
+            {item}
+          </span>
+        ))}
+      </div>
+    );
+}

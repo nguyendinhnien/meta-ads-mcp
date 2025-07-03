@@ -1,0 +1,141 @@
+"use client";
+
+import {
+  Settings2Icon,
+} from "lucide-react";
+import Link from "next/link";
+
+import {
+  SidebarGroup,
+  SidebarGroupLabel,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+} from "@/components/ui/sidebar";
+
+export function NavMainUser() {
+  // const searchParams = useSearchParams();
+  // const params = new URLSearchParams(searchParams.toString());
+
+  // get current url path, if contains /fb/apps or /fb/pages then show the sidebar
+  // const isShowUser = window.location.pathname.includes("/admin/users");
+  // const isShowWorkspace = window.location.pathname.includes("/admin/workspaces");
+
+  return (
+    <SidebarGroup>
+      <SidebarGroupLabel>User</SidebarGroupLabel>
+      <SidebarMenu>
+        {/* <Collapsible
+          asChild
+          defaultOpen={isShowWorkspace}
+          disabled={false}
+          className="group/collapsible"
+        >
+          <SidebarMenuItem>
+            <CollapsibleTrigger asChild>
+              <SidebarMenuButton tooltip="Facebook Ad">
+                <Building2Icon />
+                <span>Workspaces</span>
+                <ChevronRightIcon className="ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" />
+              </SidebarMenuButton>
+            </CollapsibleTrigger>
+            <CollapsibleContent>
+              <SidebarMenuSub>
+                <SidebarMenuSubItem>
+                  <SidebarMenuSubButton asChild>
+                    <Link href={`/admin/workspaces`}>
+                      <span>List workspaces</span>
+                    </Link>
+                  </SidebarMenuSubButton>
+                </SidebarMenuSubItem>
+              </SidebarMenuSub>
+            </CollapsibleContent>
+          </SidebarMenuItem>
+        </Collapsible>
+        <Collapsible asChild defaultOpen={isShowUser} className="group/collapsible">
+          <SidebarMenuItem>
+            <CollapsibleTrigger asChild>
+              <SidebarMenuButton tooltip="Settings">
+                <UsersIcon />
+                <span>Users</span>
+                <ChevronRightIcon className="ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" />
+              </SidebarMenuButton>
+            </CollapsibleTrigger>
+            <CollapsibleContent>
+              <SidebarMenuSub>
+                <SidebarMenuSubItem>
+                  <SidebarMenuSubButton asChild>
+                    <Link href={`/admin/users`}>
+                      <span>List users</span>
+                    </Link>
+                  </SidebarMenuSubButton>
+                </SidebarMenuSubItem>
+              </SidebarMenuSub>
+            </CollapsibleContent>
+          </SidebarMenuItem>
+        </Collapsible> */}
+
+        <SidebarMenuItem>
+          <SidebarMenuButton tooltip="Settings" >
+            <Settings2Icon />
+            <Link href={`/profile/configuration`}>
+              <span>Configurations</span>
+            </Link>
+          </SidebarMenuButton>
+        </SidebarMenuItem>
+
+        {/* {items.map((item) => (
+          <Collapsible
+            key={item.title}
+            asChild
+            defaultOpen={item.isActive}
+            disabled={item.isDisabled}
+          >
+            <SidebarMenuItem>
+              <SidebarMenuButton asChild tooltip={item.title}>
+                <a
+                  href={item.url}
+                  className={cn(item.isDisabled && "pointer-events-none opacity-20")}
+                >
+                  <item.icon />
+                  <span>{item.title}</span>
+                </a>
+              </SidebarMenuButton>
+              {item.items?.length ? (
+                <>
+                  <CollapsibleTrigger asChild>
+                    <SidebarMenuAction
+                      className={cn(
+                        "data-[state=open]:rotate-90",
+                        item.isDisabled && "pointer-events-none opacity-20",
+                      )}
+                    >
+                      <ChevronRightIcon />
+                      <span className="sr-only">Toggle</span>
+                    </SidebarMenuAction>
+                  </CollapsibleTrigger>
+                  <CollapsibleContent>
+                    <SidebarMenuSub>
+                      {item.items?.map((subItem) => (
+                        <SidebarMenuSubItem key={subItem.title}>
+                          <SidebarMenuSubButton
+                            asChild
+                            className={cn(subItem.isDisabled && "pointer-events-none opacity-20")}
+                          >
+                            <a href={subItem.url}>
+                              <span>{subItem.title}</span>
+                            </a>
+                          </SidebarMenuSubButton>
+                        </SidebarMenuSubItem>
+                      ))}
+                    </SidebarMenuSub>
+                  </CollapsibleContent>
+                </>
+              ) : null}
+            </SidebarMenuItem>
+          </Collapsible>
+        ))} */}
+      </SidebarMenu>
+    </SidebarGroup>
+  );
+}

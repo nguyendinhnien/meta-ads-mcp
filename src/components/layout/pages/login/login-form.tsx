@@ -14,8 +14,8 @@ import { cn } from "@/lib/utils";
 import Image from "next/image";
 import { toast } from "sonner";
 import { z } from "zod";
-import { AuthenticatedTemplate, UnauthenticatedTemplate, useMsal } from '@azure/msal-react';
-import { EventType, EventMessage, PublicClientApplication } from '@azure/msal-browser';
+// import { AuthenticatedTemplate, UnauthenticatedTemplate, useMsal } from '@azure/msal-react';
+// import { EventType, EventMessage, PublicClientApplication } from '@azure/msal-browser';
 
 import {
   Form,
@@ -26,9 +26,9 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { useApiAuthentication } from "@/lib/hooks/use-api-authentication";
-import { useMsalAuth } from "@/lib/hooks/use-msal-auth";
-import { loginRequest } from "@/lib/msal-config";
-import { Loader2 } from "lucide-react";
+// import { useMsalAuth } from "@/lib/hooks/use-msal-auth";
+// import { loginRequest } from "@/lib/msal-config";
+import { Loader2Icon } from "lucide-react";
 
 const formSchema = z.object({
   username: z.string().min(2, "Username is required").max(255),
@@ -51,26 +51,26 @@ export function LoginFormComponent({ className, ...props }: React.ComponentProps
   const { isLoading, signIn, signInWithSocial, signOut } = useApiAuthentication();
 
   // Use our custom hook for MSAL authentication
-  const { instance } = useMsal();
+  /* const { instance } = useMsal();
   const {
     isAuthenticated,
     account,
     isInitialized,
     loginRedirect,
     loginPopup
-  } = useMsalAuth();
+  } = useMsalAuth(); */
 
-  const { msalInstance } = useMsalAuth();
+  // const { msalInstance } = useMsalAuth();
 
   // Handle Microsoft login through redirect flow
-  const handleLoginRedirect = async () => {
+  /* const handleLoginRedirect = async () => {
     try {
       await loginRedirect();
     } catch (error) {
       console.error("Login redirect failed:", error);
       toast.error("Login failed. Please try again.");
     }
-  };
+  }; */
 
   // get code in hash # in url
   const [code, setCode] = useState<string | null>(null);
@@ -98,7 +98,7 @@ export function LoginFormComponent({ className, ...props }: React.ComponentProps
   }, [code]); */
 
   // Handle Microsoft login through popup flow (alternative method)
-  const handleLoginPopup = async () => {
+  /* const handleLoginPopup = async () => {
     try {
       const result = await loginPopup();
       if (result.success && result.accessToken) {
@@ -117,7 +117,7 @@ export function LoginFormComponent({ className, ...props }: React.ComponentProps
       console.error("Login popup failed:", error);
       toast.error("Login failed. Please try again.");
     }
-  };
+  }; */
 
   // Track Microsoft login state
   const [isMicrosoftAuthenticating, setIsMicrosoftAuthenticating] = useState(false);
@@ -126,14 +126,20 @@ export function LoginFormComponent({ className, ...props }: React.ComponentProps
     // Clear any previous authentication on component mount
     signOut();
 
+  }, []);
+
+  /* useEffect(() => {
+    // Clear any previous authentication on component mount
+    signOut();
+
     // Check if we already have a Microsoft account authenticated and use it
     if (isInitialized && isAuthenticated && account) {
       handleMicrosoftAuth();
     }
-  }, [isInitialized, isAuthenticated, account]);
+  }, [isInitialized, isAuthenticated, account]); */
 
   // Handle Microsoft authentication with our API
-  const handleMicrosoftAuth = async () => {
+  /* const handleMicrosoftAuth = async () => {
     try {
       if (!account) return;
 
@@ -173,7 +179,7 @@ export function LoginFormComponent({ className, ...props }: React.ComponentProps
     } finally {
       setIsMicrosoftAuthenticating(false);
     }
-  };
+  }; */
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -197,7 +203,6 @@ export function LoginFormComponent({ className, ...props }: React.ComponentProps
 
   // Legacy auth handler for the MicrosoftLogin component
   const authHandler = async (err: any, data: any) => {
-    console.log(data);
 
     if (err) {
       console.error("Microsoft authentication error:", err);
@@ -209,6 +214,8 @@ export function LoginFormComponent({ className, ...props }: React.ComponentProps
       const resultSignIn = await signInWithSocial(data.accessToken, data.state ?? "", "microsoft");
       if (resultSignIn && resultSignIn.result === "success") {
         router.push(`/`);
+      } else {
+        toast.error("Sign in failed: Something wrong, please try again");
       }
     } else {
       toast.error("Sign in failed: No access token received");
@@ -275,7 +282,7 @@ export function LoginFormComponent({ className, ...props }: React.ComponentProps
                   <Input name="password" type="password" required /> */}
                       </div>
                       <Button disabled={isLoading} className="w-full">
-                        {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : "Login"}
+                        {isLoading ? <Loader2Icon className="mr-2 h-4 w-4 animate-spin" /> : "Login"}
                       </Button>
 
                       {/* <Button type="submit" className="w-full">
@@ -289,7 +296,7 @@ export function LoginFormComponent({ className, ...props }: React.ComponentProps
                     </>)}
                   <div className="flex flex-col items-center justify-center gap-4">
                     {/* Primary Microsoft login button using our custom hook */}
-                    <Button
+                    {/* <Button
                       onClick={handleLoginRedirect}
                       disabled={isLoading || isMicrosoftAuthenticating}
                       type="button"
@@ -297,7 +304,7 @@ export function LoginFormComponent({ className, ...props }: React.ComponentProps
                       className="w-80 relative overflow-hidden group hidden"
                     >
                       {isLoading || isMicrosoftAuthenticating ? (
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        <Loader2Icon className="mr-2 h-4 w-4 animate-spin" />
                       ) : (
                         <div className="flex items-center gap-2">
                           <Image
@@ -311,21 +318,23 @@ export function LoginFormComponent({ className, ...props }: React.ComponentProps
                         </div>
                       )}
                       <span className="absolute bottom-0 left-0 h-0.5 w-0 bg-primary transition-all duration-300 ease-in-out group-hover:w-full"></span>
-                    </Button>
+                    </Button> */}
 
                     {/* Fallback using MicrosoftLogin component for compatibility */}
                     <div>
                       <MicrosoftLogin
-                        // debug
-                        // forceRedirectStrategy
-                        prompt="login"
-                        graphScopes={["openid", "profile", "User.Read", "email"]}
+                        // debug={true}
+                        // forceRedirectStrategy={true}
+                        // prompt="login"
+                        // useLocalStorageCache
+                        // redirectUri="http://localhost:3000/login/"
+                        graphScopes={["user.read", "email"]}
                         clientId={process.env.NEXT_PUBLIC_MICROSOFT_OAUTH_APP_ID}
                         authCallback={authHandler}
                         tenantUrl={process.env.NEXT_PUBLIC_MICROSOFT_OAUTH_TENANT_URL}
                       >
                         <Button disabled={isLoading || isMicrosoftAuthenticating} type="button" variant="outline" className="w-80 relative overflow-hidden group">
-                          {isLoading || isMicrosoftAuthenticating ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Image
+                          {isLoading || isMicrosoftAuthenticating ? <Loader2Icon className="mr-2 h-4 w-4 animate-spin" /> : <Image
                             alt=""
                             src="/assets/images/microsoft_logo.svg"
                             width={24}

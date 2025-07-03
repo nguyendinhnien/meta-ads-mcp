@@ -9,7 +9,7 @@ import {
 } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { UserConfig, WorkspaceConfig } from "@/lib/types";
-import { Check, ChevronsUpDown } from "lucide-react";
+import { CheckIcon, ChevronsUpDownIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -29,7 +29,7 @@ export const ManageMembers = ({ workspace, users, handleAssignUser }: ManageMemb
           className={cn("w-[120px] justify-between", false && "text-muted-foreground")}
         >
           {workspace.totalMembers} member{workspace.totalMembers > 1 ? "s" : ""}
-          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+          <ChevronsUpDownIcon className="ml-2 h-4 w-4 shrink-0 opacity-50" />
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-[200px] p-0">
@@ -45,7 +45,7 @@ export const ManageMembers = ({ workspace, users, handleAssignUser }: ManageMemb
                   onSelect={() => handleAssignUser(workspace.workspaceCode, user.userCode)}
                 >
                   {user.username}
-                  <Check
+                  <CheckIcon
                     className={cn(
                       "ml-auto",
                       workspace.members.find((m) => m.userCode === user.userCode)

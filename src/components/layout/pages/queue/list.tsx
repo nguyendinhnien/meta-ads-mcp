@@ -40,7 +40,7 @@ import {
   PaginationPrevious,
 } from "@/components/ui/pagination";
 import { Separator } from "@/components/ui/separator";
-import { InfoIcon, ExternalLink, ChevronDownIcon, EditIcon, Edit2Icon, PowerIcon, PowerOffIcon, Loader2Icon, Trash2Icon } from "lucide-react";
+import { InfoIcon, ExternalLinkIcon, ChevronDownIcon, EditIcon, Edit2Icon, PowerIcon, PowerOffIcon, Loader2Icon, Trash2Icon, CloudUploadIcon, CloudDownloadIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -66,6 +66,8 @@ export const ListQueue = () => {
   const status = params.get("status") ?? "";
   const from = params.get("from") ?? "";
   const to = params.get("to") ?? "";
+  const id = parseInt(params.get("id") ?? "0");
+
   const userInfo = keys.userInfo;
 
   const [listQueue, setListQueue] = useState<QueueConfig[]>([]);
@@ -130,6 +132,7 @@ export const ListQueue = () => {
         from,
         to,
         status,
+        id,
         group: 1,
       });
       const listQueue = responseData?.queue ?? [];
@@ -142,7 +145,7 @@ export const ListQueue = () => {
     fetchList();
 
     return () => clearInterval(intervalId);
-  }, [adAccountId, page, search, from, to, status]);
+  }, [adAccountId, page, search, from, to, id, status]);
 
   const handlePage = (e: any, type: string) => {
     e.preventDefault();
@@ -156,10 +159,17 @@ export const ListQueue = () => {
     url.searchParams.set("page", newPage.toString());
     window.history.pushState({}, "", url.toString());
   };
-  const handleInfo = (queue: QueueConfig) => (e: any) => {
+  const handleInfoResponse = (queue: QueueConfig) => (e: any) => {
     e.preventDefault();
     setInfoMessage(
       `Response: ${JSON.stringify(queue.facebookResponse)}\n${queue.message ? `Message: ${queue.message}` : ""}`,
+    );
+    setOpenInfo(true);
+  };
+  const handleInfoRequest = (queue: QueueConfig) => (e: any) => {
+    e.preventDefault();
+    setInfoMessage(
+      `Request: ${JSON.stringify(queue.facebookPayload)}\n${queue.message ? `Message: ${queue.message}` : ""}`,
     );
     setOpenInfo(true);
   };
@@ -182,17 +192,17 @@ export const ListQueue = () => {
     }
   };
 
-  // create a group queue group by groupCode
+  // create a group queue group by idQueueGroup
   const listQueueGroupTmp = listQueue.reduce((acc: any, queue: QueueConfig) => {
-    if (!acc[queue.groupCode]) {
-      acc[queue.groupCode] = [];
+    if (!acc[queue.idQueueGroup]) {
+      acc[queue.idQueueGroup] = [];
     }
-    acc[queue.groupCode].push(queue);
+    acc[queue.idQueueGroup].push(queue);
     return acc;
   }, {});
   // convert object to array
   const listQueueGroup = Object.keys(listQueueGroupTmp).map((key) => ({
-    groupCode: key,
+    idQueueGroup: key,
     createdTime: listQueueGroupTmp[key][0].createdTime,
     adAccountId: listQueueGroupTmp[key][0].adAccountId,
     totalJobs: listQueueGroupTmp[key].length,
@@ -252,10 +262,14 @@ export const ListQueue = () => {
     setShowConfirmTurn("");
     setSelectedCampaignIds([]);
   }
+  // reverse the order of listQueueGroup
+  listQueueGroup.reverse();
 
   return (
     <div className="mx-4 mb-4 flex min-h-[100vh] flex-1 flex-col gap-4 rounded-xl md:min-h-min">
       <div className="flex gap-4 rounded-xl p-4 pb-0">
+        <div className="w-[50px] text-right">ID</div>
+        <Separator orientation="vertical" />
         <div className="w-[180px] text-right">Created Time</div>
         <Separator orientation="vertical" />
         <div className="w-14 text-center">Queues</div>
@@ -267,11 +281,14 @@ export const ListQueue = () => {
         </div>
       </div>
 
+      {!isLoading && listQueueGroup.length == 0 && <div className="p-10">No data found</div>}
       {listQueueGroup.map((g, index) => (
-        <div key={g.groupCode} className="bg-muted/50 flex flex-col gap-2 rounded-xl p-2 shadow-sm">
+        <div key={g.idQueueGroup} className="bg-muted/50 flex flex-col gap-2 rounded-xl p-4  shadow-sm">
           <Collapsible className="">
             <CollapsibleTrigger asChild>
               <div className="flex cursor-pointer flex-row items-center gap-4">
+                <div className="w-[50px] text-right">{g.idQueueGroup}</div>
+                <Separator orientation="vertical" />
                 <div className="w-[180px] text-right">{formatDateTime(g.createdTime)}</div>
                 <Separator orientation="vertical" />
                 <div className="w-14 text-center">{g.totalJobs}</div>
@@ -322,7 +339,7 @@ export const ListQueue = () => {
               </div>
             </CollapsibleTrigger>
             <CollapsibleContent className="px-6">
-              <div className="rounded-lg bg-muted/90 p-2">
+              <div className="rounded-lg bg-muted/90 p-2 mt-2">
                 <Table>
                   <TableHeader>
                     <TableRow>
@@ -371,16 +388,21 @@ export const ListQueue = () => {
                             {queue.status}
                           </Badge>
                         </TableCell>
-                        <TableCell className="flex items-center gap-2">
-                          <Button variant={"ghost"} onClick={handleInfo(queue)}>
-                            <InfoIcon />
+
+                        {userInfo?.permission.admin ? <TableCell className="flex items-center gap-2">
+                          <Button variant={"ghost"} onClick={handleInfoRequest(queue)}>
+                            <CloudUploadIcon />
+                          </Button>
+                          <Button variant={"ghost"} onClick={handleInfoResponse(queue)}>
+                            <CloudDownloadIcon />
                           </Button>
                           {queue.status == "done" && (
                             <Button variant={"ghost"} onClick={handleOpenLink(queue)}>
-                              <ExternalLink />
+                              <ExternalLinkIcon />
                             </Button>
                           )}
-                        </TableCell>
+                        </TableCell> : <TableCell className="flex items-center gap-2"></TableCell>}
+
                         <TableCell>
                           {queue.createdTime != queue.updatedTime &&
                             formatDateTime(queue.updatedTime)}
@@ -444,12 +466,12 @@ export const ListQueue = () => {
                   </Badge>
                 </TableCell>
                 <TableCell className="flex items-center gap-2">
-                  <Button variant={"ghost"} onClick={handleInfo(queue)}>
+                  <Button variant={"ghost"} onClick={handleInfoResponse(queue)}>
                     <InfoIcon />
                   </Button>
                   {queue.status == "done" && (
                     <Button variant={"ghost"} onClick={handleOpenLink(queue)}>
-                      <ExternalLink />
+                      <ExternalLinkIcon />
                     </Button>
                   )}
                 </TableCell>

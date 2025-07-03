@@ -1,8 +1,7 @@
 "use client";
 import { useEffect, useState, Suspense } from "react";
 
-import { useSearchParams } from "next/navigation";
-import { ConfigurationForm } from "./form";
+import { ConfigurationForms } from "./forms";
 import { Header } from "./header";
 
 import { useKeys } from "@/providers/keys-provider";
@@ -30,6 +29,7 @@ function MainComponent() {
   const { keys } = useKeys();
 
   const workspace = keys.workspace;
+  const userInfo = keys.userInfo;
 
   // const adAccounts = userInfo?.manageAdAccounts;
 
@@ -71,7 +71,7 @@ function MainComponent() {
       ) : (
         <>
           <Header />
-          <ConfigurationForm workspace={workspace} />
+          <ConfigurationForms userInfo={userInfo} />
         </>
       )}
     </>

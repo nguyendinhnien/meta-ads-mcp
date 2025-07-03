@@ -1,5 +1,4 @@
 import { formatApp } from "@/lib/utils";
-import { AppConfig } from "@/lib/types";
 import { useState } from "react";
 
 import { getListAppsByIdApi, createAppApi, updateAppApi, deleteAppApi } from "@/lib/api";
@@ -83,7 +82,7 @@ export const useApiApp = () => {
       app_code: app.appCode,
     };
     try {
-      const response = await deleteAppApi({ app: formatted });
+      const response = await deleteAppApi({ payload: formatted });
       if (response.result != "success") {
         if (response.error) {
           return {
@@ -109,14 +108,14 @@ export const useApiApp = () => {
   };
 
   const getListApps = async ({
-    workspaceCode,
+    // workspaceCode,
     page,
     search,
     from,
     to,
     limit,
   }: {
-    workspaceCode: string;
+    // workspaceCode: string;
     page?: number;
     search?: string;
     from?: string;
@@ -126,7 +125,7 @@ export const useApiApp = () => {
     setIsLoading(true);
     try {
       const response = await getListAppsByIdApi({
-        workspaceCode,
+        // workspaceCode,
         page,
         search,
         from,

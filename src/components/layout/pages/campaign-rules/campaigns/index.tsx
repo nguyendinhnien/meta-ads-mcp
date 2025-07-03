@@ -1,17 +1,11 @@
 /* eslint-disable react/no-unescaped-entities */
 "use client";
 
-import React, { useEffect, useState, useRef } from 'react';
-import { useApiRule } from '@/lib/hooks/use-api-rule';
 import { Button } from '@/components/ui/button';
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table';
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
     Pagination,
     PaginationContent,
@@ -20,11 +14,6 @@ import {
     PaginationNext,
     PaginationPrevious,
 } from '@/components/ui/pagination';
-import { ChevronDownIcon, ChevronRightIcon, RefreshCw, SlidersHorizontal, Check, XCircle } from 'lucide-react';
-import { toast } from 'sonner';
-import { formatCurrency } from '@/lib/utils';
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
     Select,
     SelectContent,
@@ -32,8 +21,22 @@ import {
     SelectTrigger,
     SelectValue,
 } from "@/components/ui/select";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@/components/ui/table';
+import { useApiRule } from '@/lib/hooks/use-api-rule';
+import { formatCurrency } from '@/lib/utils';
+import { useKeys } from '@/providers/keys-provider';
+import { CheckIcon, ChevronDownIcon, ChevronRightIcon, RefreshCwIcon, SlidersHorizontalIcon, XCircleIcon } from 'lucide-react';
+import { useSearchParams } from 'next/navigation';
+import React, { useEffect, useRef, useState } from 'react';
+import { toast } from 'sonner';
+import { CountrySelector } from "@/components/custom/country-selector";
 
 const ITEMS_PER_PAGE = 20;
 
@@ -328,6 +331,28 @@ export default function ManageCampaigns() {
         }
     };
 
+    const { keys } = useKeys();
+    const searchParams = useSearchParams();
+    const [params, setParams] = useState(new URLSearchParams(searchParams));
+    const countries = keys.countries;
+    const workspace = keys.workspace;
+    const [country, setCountry] = useState<string>("all");
+    const filteredCountries =
+        Array.isArray(countries) &&
+            Array.isArray(workspace?.manageCountries)
+            ? countries.filter(
+                (country: any) =>
+                    workspace.manageCountries.includes(country.code)
+            ).sort((a: any, b: any) => a.code.localeCompare(b.code))
+            : [];
+    const handleChangeCountry = (country: string) => {
+        // change state address bar
+        const url = new URL(window.location.href);
+        url.searchParams.set("country", country);
+        window.history.pushState({}, "", url.toString());
+        setCountry(country);
+        handleFilterChange('country', country)
+    };
 
     return (
         <div className="container mx-auto py-6 pl-6 pr-6">
@@ -335,7 +360,7 @@ export default function ManageCampaigns() {
                 <h1 className="text-2xl font-bold">Campaigns</h1>
                 <div className="flex items-center gap-2">
                     <Button variant="outline" onClick={() => setIsFiltersOpen(!isFiltersOpen)}>
-                        <SlidersHorizontal className="mr-2 h-4 w-4" />
+                        <SlidersHorizontalIcon className="mr-2 h-4 w-4" />
                         Filters
                     </Button>
                     <Button
@@ -346,25 +371,25 @@ export default function ManageCampaigns() {
                     >
                         {syncStatus === 'syncing' && (
                             <>
-                                <RefreshCw className="mr-2 h-4 w-4 animate-spin" />
+                                <RefreshCwIcon className="mr-2 h-4 w-4 animate-spin" />
                                 Syncing...
                             </>
                         )}
                         {syncStatus === 'synced' && (
                             <>
-                                <Check className="mr-2 h-4 w-4 text-green-500" />
+                                <CheckIcon className="mr-2 h-4 w-4 text-green-500" />
                                 Synced
                             </>
                         )}
                         {syncStatus === 'error' && (
                             <>
-                                <XCircle className="mr-2 h-4 w-4 text-red-500" />
+                                <XCircleIcon className="mr-2 h-4 w-4 text-red-500" />
                                 Sync Failed
                             </>
                         )}
                         {syncStatus === 'idle' && (isLoadingCampaigns ? (
                             <>
-                                <RefreshCw className="mr-2 h-4 w-4 animate-spin" />
+                                <RefreshCwIcon className="mr-2 h-4 w-4 animate-spin" />
                                 Loading...
                             </>
                         ) : (
@@ -406,7 +431,7 @@ export default function ManageCampaigns() {
                                 </div>
                                 <div>
                                     <Label htmlFor="objective">Objective</Label>
-                                    <Select value={filters.objective} onValueChange={(value) => handleFilterChange('objective', value)}>
+                                    <Select disabled={true} value={filters.objective} onValueChange={(value) => handleFilterChange('objective', value)}>
                                         <SelectTrigger id="objective">
                                             <SelectValue placeholder="Select Objective" />
                                         </SelectTrigger>
@@ -417,13 +442,12 @@ export default function ManageCampaigns() {
                                         </SelectContent>
                                     </Select>
                                 </div>
-                                <div>
-                                    <Label htmlFor="country">Country Code</Label>
-                                    <Input
-                                        id="country"
-                                        placeholder="Enter country code (e.g., US)"
-                                        value={filters.country}
-                                        onChange={(e) => handleFilterChange('country', e.target.value)}
+                                <div className="space-y-2">
+                                    <Label className="text-sm font-medium block w-full mb-1">Country</Label>
+                                    <CountrySelector
+                                        countries={filteredCountries}
+                                        handleChangeCountry={handleChangeCountry}
+                                        defaultCountry={country}
                                     />
                                 </div>
                                 <div>
@@ -479,7 +503,6 @@ export default function ManageCampaigns() {
                             <TableHead>App Code</TableHead>
                             <TableHead>Country</TableHead>
                             <TableHead className="text-right">Daily Budget</TableHead>
-                            <TableHead className="text-right">Budget Remaining</TableHead>
                         </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -496,7 +519,7 @@ export default function ManageCampaigns() {
                                         <TableCell>
                                             <Button variant="ghost" size="icon" onClick={() => handleToggleAdsets(campaign.id)}>
                                                 {expandedCampaigns[campaign.id]?.isLoading ? (
-                                                    <RefreshCw className="h-4 w-4 animate-spin" />
+                                                    <RefreshCwIcon className="h-4 w-4 animate-spin" />
                                                 ) : expandedCampaigns[campaign.id] ? (
                                                     <ChevronDownIcon className="h-4 w-4" />
                                                 ) : (
@@ -504,7 +527,10 @@ export default function ManageCampaigns() {
                                                 )}
                                             </Button>
                                         </TableCell>
-                                        <TableCell className="font-medium">{campaign.campaign_name}</TableCell>
+                                        <TableCell>
+                                            <div className="font-medium">{campaign.campaign_name}</div>
+                                            <div className="text-xs text-muted-foreground">ID: {campaign.id}</div>
+                                        </TableCell>
                                         <TableCell>{campaign.platform}</TableCell>
                                         <TableCell>{campaign.status}</TableCell>
                                         <TableCell>{campaign.app_code}</TableCell>
@@ -516,7 +542,6 @@ export default function ManageCampaigns() {
                                                 {formatCurrency(Number(campaign.daily_budget * 100))}
                                             </span>
                                         </TableCell>
-                                        <TableCell className="text-right">{formatCurrency(Number(campaign.budget_remaining * 100))}</TableCell>
                                     </TableRow>
                                     {expandedCampaigns[campaign.id] && (
                                         <TableRow key={`${campaign.id}-adsets`} className="bg-muted/20 hover:bg-muted/30">
@@ -536,10 +561,7 @@ export default function ManageCampaigns() {
                                                                     <TableRow>
                                                                         <TableHead>Adset Name</TableHead>
                                                                         <TableHead>Status</TableHead>
-                                                                        <TableHead>Effective Status</TableHead>
-                                                                        <TableHead className="text-right">Daily Budget</TableHead>
-                                                                        <TableHead className="text-right">Lifetime Budget</TableHead>
-                                                                        <TableHead className="text-right">Budget Remaining</TableHead>
+                                                                        <TableHead className="text-left">Daily Budget</TableHead>
                                                                     </TableRow>
                                                                 </TableHeader>
                                                                 <TableBody>
@@ -547,10 +569,11 @@ export default function ManageCampaigns() {
                                                                         <TableRow key={adset.id}>
                                                                             <TableCell className="font-medium">{adset.name}</TableCell>
                                                                             <TableCell>{adset.status}</TableCell>
-                                                                            <TableCell>{adset.effective_status}</TableCell>
-                                                                            <TableCell className="text-right">{formatCurrency(Number(adset.daily_budget * 100))}</TableCell>
-                                                                            <TableCell className="text-right">{formatCurrency(Number(adset.lifetime_budget * 100))}</TableCell>
-                                                                            <TableCell className="text-right">{formatCurrency(Number(adset.budget_remaining * 100))}</TableCell>
+                                                                            <TableCell className="text-left">
+                                                                                <span className={`${adset.daily_budget > 0 ? "border border-green-500 dark:border-green-400 rounded px-2 py-1" : ""}`}>
+                                                                                    {formatCurrency(Number(adset.daily_budget * 100))}
+                                                                                </span>
+                                                                            </TableCell>
                                                                         </TableRow>
                                                                     ))}
                                                                 </TableBody>

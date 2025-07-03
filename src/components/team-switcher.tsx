@@ -5,7 +5,6 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
-  DropdownMenuShortcut,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
@@ -17,14 +16,13 @@ import {
 import { useApiWorkspace } from "@/lib/hooks/use-api-workspace";
 import { useKeys } from "@/providers/keys-provider";
 import { useSearchParams } from "next/navigation";
-import { ChevronsUpDown } from "lucide-react";
+import { ChevronsUpDownIcon } from "lucide-react";
 import { WorkspaceConfig } from "@/lib/types";
 import { useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
 import Image from "next/image";
 import { toast } from "sonner";
 import * as React from "react";
-import Link from "next/link";
 
 const TeamSwitcher = () => {
   const router = useRouter();
@@ -50,7 +48,7 @@ const TeamSwitcher = () => {
 
   useEffect(() => {
     const fetchList = async () => {
-      const responseData = await getListWorkspaces({});
+      const responseData = await getListWorkspaces({ position: "team", limit: 9999 });
       const listWorkspace = responseData?.workspaces
         ? responseData?.workspaces.filter((workspace: WorkspaceConfig) => workspace.isActive)
         : [];
@@ -88,6 +86,10 @@ const TeamSwitcher = () => {
             ...prevKeys,
             workspace,
           }));
+        } else {
+          toast.error("No workspace found");
+          const url = `/`;
+          router.push(url);
         }
       }
     };
@@ -137,7 +139,7 @@ const TeamSwitcher = () => {
                   ></Image>
                 </div>
                 <div className="grid flex-1 text-left text-sm leading-tight">
-                  <span className="truncate font-semibold">{`${process.env.NEXT_PUBLIC_ENVIRONMENT != "production" ? "QC-" : ""}UA-Booster`}</span>
+                  <span className="truncate font-semibold">{`${process.env.NEXT_PUBLIC_ENVIRONMENT != "production" ? process.env.NEXT_PUBLIC_ENVIRONMENT + "-" : ""}UA-Booster`}</span>
                   <span className="truncate text-xs">{activeWorkspace.name}</span>
                 </div>
 
@@ -150,7 +152,7 @@ const TeamSwitcher = () => {
                 </span>
                 <span className="truncate text-xs">{activeWorkspace.plan}</span>
               </div> */}
-                <ChevronsUpDown className="ml-auto" />
+                <ChevronsUpDownIcon className="ml-auto" />
               </SidebarMenuButton>
             ) : (
               <SidebarMenuButton
@@ -166,10 +168,10 @@ const TeamSwitcher = () => {
                   ></Image>
                 </div>
                 <div className="grid flex-1 text-left text-sm leading-tight">
-                  <span className="truncate font-semibold">{`${process.env.NEXT_PUBLIC_ENVIRONMENT != "production" ? "QC-" : ""}UA-Booster`}</span>
+                    <span className="truncate font-semibold">{`${process.env.NEXT_PUBLIC_ENVIRONMENT != "production" ? process.env.NEXT_PUBLIC_ENVIRONMENT + "-" : ""}UA-Booster`}</span>
                   <span className="truncate text-xs">Loading...</span>
                 </div>
-                <ChevronsUpDown className="ml-auto" />
+                <ChevronsUpDownIcon className="ml-auto" />
               </SidebarMenuButton>
             )}
           </DropdownMenuTrigger>

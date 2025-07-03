@@ -38,11 +38,12 @@ import {
 } from "@/components/ui/table";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn, formatCurrency, formatNameCampaign, joinNameCampaign } from "@/lib/utils";
-import { AppConfig, CountryConfig, PageConfig } from "@/lib/types";
-import { Check, ChevronsUpDown } from "lucide-react";
+import { AppConfig, CountryConfig, GameConfig, PageConfig } from "@/lib/types";
+import { CheckIcon, ChevronsUpDownIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { name } from "node_modules/@azure/msal-browser/dist/packageMetadata";
 
 export const ButtonUpdateCampaign = ({
   limitBudgetCampaignInput,
@@ -52,10 +53,12 @@ export const ButtonUpdateCampaign = ({
   handleUpdateCampaign,
   apps,
   pages,
+  games,
   countries,
   action,
   open,
   setOpen,
+  workspaceCode,
 }: {
   limitBudgetCampaignInput: number;
   limitBudgetAdsetInput: number;
@@ -64,10 +67,12 @@ export const ButtonUpdateCampaign = ({
   handleUpdateCampaign: (indx: number, campaign: any) => void;
   apps: AppConfig[];
   pages: PageConfig[];
+  games: GameConfig[];
   countries: CountryConfig[];
   action: "copy" | "create" | "edit";
   open: boolean;
   setOpen: (open: boolean) => void;
+  workspaceCode: string;
 }) => {
   const [viewCampaign, setViewCampaign] = useState(campaign);
 
@@ -85,14 +90,19 @@ export const ButtonUpdateCampaign = ({
     campaign?.daily_budget > 0 ? "on" : "off",
   );
 
+
   // delete nameObj.note;
   // delete nameObj.appCode;
+  // console.log(nameObj)
+  const foundGame = games.find((game) => game.appNameID === campaign?.nameObj?.appCode);
+  const foundCountry = countries.find((country) => country.code === campaign?.nameObj?.country);
 
   const [appSelected, setAppSelected] = useState(campaign?.storeAppInfo ?? null);
   const [pageSelected, setPageSelected] = useState(campaign?.pageInfo ?? null);
-  const [countrySelected, setCountrySelected] = useState(campaign?.country ?? {});
+  const [gameSelected, setGameSelected] = useState(foundGame ?? null);
+  const [countrySelected, setCountrySelected] = useState<{ code: string, name: string } | null>(foundCountry ?? null);
   const handleUpdate = () => {
-    const viewCampaign = updateViewCampaign(appSelected, countrySelected, pageSelected);
+    const viewCampaign = updateViewCampaign(appSelected, countrySelected, pageSelected, gameSelected);
 
     handleUpdateCampaign(indx, viewCampaign);
     setOpen(false);
@@ -107,6 +117,7 @@ export const ButtonUpdateCampaign = ({
   ); */
 
   const [openAppSelect, setOpenAppSelect] = useState(false);
+  const [openGameSelect, setOpenGameSelect] = useState(false);
   const [openPageSelect, setOpenPageSelect] = useState(false);
   const [openCountrySelect, setOpenCountrySelect] = useState(false);
 
@@ -115,17 +126,32 @@ export const ButtonUpdateCampaign = ({
     setAppSelected(app);
     setOpenAppSelect(false);
 
-    updateViewCampaign(app, countrySelected, pageSelected);
+    updateViewCampaign(app, countrySelected, pageSelected, gameSelected);
+  };
+  const handleGameSelect = (currentValue: string) => {
+    const game = games.find((game) => game.appName === currentValue);
+    setGameSelected(game ?? null);
+    setOpenGameSelect(false);
+
+    const nameParts = fullName.split("|") ?? [];
+    const nameFormatted = formatNameCampaign(nameParts);
+    const nameObj = {
+      ...nameFormatted,
+      appCode: game?.appNameID,
+    };
+    setFullName(joinNameCampaign(nameObj, 3));
+
+    updateViewCampaign(appSelected, countrySelected, pageSelected, game);
   };
   const handlePageSelect = (currentValue: string) => {
     const page = pages.find((page) => page.name === currentValue);
     setPageSelected(page);
     setOpenPageSelect(false);
 
-    updateViewCampaign(appSelected, countrySelected, page);
+    updateViewCampaign(appSelected, countrySelected, page, gameSelected);
   };
 
-  const updateViewCampaign = (appSelected: any, countrySelected: any, pageSelected: any) => {
+  const updateViewCampaign = (appSelected: any, countrySelected: any, pageSelected: any, gameSelected: any) => {
     const nameParts = fullName.split("|") ?? [];
     const nameFormatted = formatNameCampaign(nameParts);
 
@@ -134,7 +160,8 @@ export const ButtonUpdateCampaign = ({
       ...(countrySelected && { country: countrySelected?.code.toUpperCase() }),
       ...(appSelected && { platform: appSelected?.platform == "iOS" ? "IOS" : "AND" }),
       note: note,
-      appCode: nameFormatted.appCode != appCode ? nameFormatted.appCode : appCode,
+      // appCode: nameFormatted.appCode != appCode ? nameFormatted.appCode : appCode,
+      appCode: gameSelected?.appNameID,
     };
 
     let newCampaign = {
@@ -194,10 +221,12 @@ export const ButtonUpdateCampaign = ({
 
   const handleCountrySelect = (currentValue: string) => {
     const country = countries.find((country) => country.name === currentValue);
-    setCountrySelected(country);
-    setOpenCountrySelect(false);
+    if (country) {
+      setCountrySelected(country);
+      setOpenCountrySelect(false);
 
-    updateViewCampaign(appSelected, country, pageSelected);
+      updateViewCampaign(appSelected, country, pageSelected, gameSelected);
+    }
   };
 
   const handleChangeName = (e: any) => {
@@ -242,14 +271,14 @@ export const ButtonUpdateCampaign = ({
     const adset = viewCampaign.adsets[index];
     if (adset) {
       const zps_action = adset.zps_action === "create_adset" ? "create_adset" : "update_adset";
-
+      value = value * 100; // USD to Cents
       if (value > limitBudgetAdsetInput) {
         value = limitBudgetAdsetInput;
       }
 
       const updatedAdset = {
         ...adset,
-        daily_budget: value * 100, // USD to Cents
+        daily_budget: value, // USD to Cents
         zps_action,
       };
       viewCampaign.adsets[index] = updatedAdset;
@@ -261,16 +290,28 @@ export const ButtonUpdateCampaign = ({
   const handleChangeCampaignBudget = (e: any) => {
     let value = parseFloat(e.target.value);
     if (isNaN(value)) {
-      return;
-    }
-    if (value > limitBudgetCampaignInput) {
-      value = limitBudgetCampaignInput;
+      value = 0;
+    } else {
+      value = value * 100;  // USD to Cents
     }
 
-    value = value * 100;  // USD to Cents
-    if (value < viewCampaign.adsets.length * 100) {
+    /* if (value > limitBudgetCampaignInput) {
+      value = limitBudgetCampaignInput;
+    } */
+    /* if (value > limitBudgetCampaignInput) {
+      setAllowSave(false);
+    } else if (value < viewCampaign.adsets.length * 100) {
+      setAllowSave(false);
+    } else {
+      setAllowSave(true);
+    } */
+
+
+
+
+    /* if (value < viewCampaign.adsets.length * 100) {
       value = viewCampaign.adsets.length * 100;
-    }
+    } */
 
     const updatedCampaign = {
       ...viewCampaign,
@@ -322,11 +363,54 @@ export const ButtonUpdateCampaign = ({
   };
   useEffect(() => {
     if (campaignStrategy === "off") {
-      checkAdsetBudget();
+      // checkAdsetBudget();
     } else if (campaignStrategy === "on") {
-      checkCampaignBudget();
+      // checkCampaignBudget();
     }
   }, [dailyBudget, campaignStrategy, viewCampaign.adsets]);
+
+  /* const filterApps = apps.filter((app: AppConfig) => {
+    const isManageWorkspace = app?.manageWorkspaces?.some((code: string) => {
+      return code === workspaceCode;
+    });
+    return isManageWorkspace;
+  });
+  const filterPages = pages.filter((page: PageConfig) => {
+    const isManageWorkspace = page?.manageWorkspaces?.some((code: string) => {
+      return code === workspaceCode;
+    });
+    return isManageWorkspace;
+  }); */
+
+  const allowSaveCampaign = () => {
+    let allow = true;
+    let message = "";
+
+    if (campaignStrategy == "on") {
+      if (limitBudgetCampaignInput < dailyBudget) {
+        message = `Campaign budget must be less than ${formatCurrency(limitBudgetCampaignInput)}`;
+        allow = false;
+      } else if (dailyBudget < viewCampaign.adsets.length * 100) {
+        allow = false;
+        message = `Campaign budget must be at least ${formatCurrency(viewCampaign.adsets.length * 100)}`;
+      } else if (dailyBudget < 100) {
+        allow = false;
+        message = `Campaign budget must be at least ${formatCurrency(100)}`;
+      }
+    } else {
+      const adsetBudgetMin = viewCampaign.adsets.length * 100;
+      if (totalAdsetBudget < adsetBudgetMin) {
+        allow = false;
+        message = `Adset budget must be at least ${formatCurrency(adsetBudgetMin)}`;
+      } else if (limitBudgetCampaignInput < totalAdsetBudget) {
+        allow = false;
+        message = `Adset budget must be less than ${formatCurrency(limitBudgetCampaignInput)}`;
+      }
+    }
+
+    return { allow, message };
+  }
+
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -359,12 +443,13 @@ export const ButtonUpdateCampaign = ({
               <Input
                 disabled={action !== "create"}
                 id="name"
-                defaultValue={fullName}
+                value={fullName}
                 className="col-span-3"
-                onKeyUp={handleChangeName}
+                onChange={handleChangeName}
               />
             ) : (
-              <div className="col-span-3 flex items-center gap-2">
+              <>
+                {/* <div className="col-span-3 flex items-center gap-2">
                 {joinNameCampaign(nameObj, 1)}|{" "}
                 <Input
                   id="appCode"
@@ -373,7 +458,11 @@ export const ButtonUpdateCampaign = ({
                   onChange={(e) => handleSetAppCode(e.target.value)}
                 />{" "}
                 |{joinNameCampaign(nameObj, 2)}
-              </div>
+              </div> */}
+                <div className="col-span-3 flex items-center gap-2">
+                  {fullName}
+                </div>
+              </>
             )}
           </div>
           <div className="grid grid-cols-4 items-center gap-4">
@@ -394,8 +483,8 @@ export const ButtonUpdateCampaign = ({
                   role="combobox"
                   className="col-span-1 w-full justify-between"
                 >
-                  {countrySelected ? `${countrySelected.name}` : "Select country..."}
-                  <ChevronsUpDown className="opacity-50" />
+                  {countrySelected ? `${countrySelected?.name}` : "Select country..."}
+                  <ChevronsUpDownIcon className="opacity-50" />
                 </Button>
               </PopoverTrigger>
               <PopoverContent
@@ -415,10 +504,62 @@ export const ButtonUpdateCampaign = ({
                           onSelect={handleCountrySelect}
                         >
                           {country.name}
-                          <Check
+                          <CheckIcon
                             className={cn(
                               "ml-auto",
-                              countrySelected.code === country.code ? "opacity-100" : "opacity-0",
+                              countrySelected?.code === country.code ? "opacity-100" : "opacity-0",
+                            )}
+                          />
+                        </CommandItem>
+                      ))}
+                    </CommandGroup>
+                  </CommandList>
+                </Command>
+              </PopoverContent>
+            </Popover>
+          </div>
+          <div className="grid grid-cols-4 items-center gap-4">
+            <Label
+              htmlFor="game"
+              className={cn("text-right", !gameSelected && "text-red-500")}
+            >
+              Game
+            </Label>
+            <Popover open={openGameSelect} onOpenChange={setOpenGameSelect}>
+              <PopoverTrigger asChild>
+                <Button
+                  disabled={action == "edit" && campaign.storeAppInfo}
+                  variant="outline"
+                  role="combobox"
+                  className="col-span-3 w-full justify-between"
+                >
+                  {gameSelected ? `${gameSelected.appName} #${gameSelected.appNameID}` : "Select game..."}
+                  <ChevronsUpDownIcon className="opacity-50" />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent
+                onOpenAutoFocus={(e) => e.preventDefault()}
+                className="p-0"
+                style={{ pointerEvents: "auto" }}
+              >
+                <Command>
+                  <CommandInput style={{ pointerEvents: "auto" }} placeholder="Search game..." />
+                  <CommandList>
+                    <CommandEmpty>No game found.</CommandEmpty>
+                    <CommandGroup>
+                      {games.map((game) => (
+                        <CommandItem
+                          key={game.appNameID}
+                          value={game.appName}
+                          onSelect={handleGameSelect}
+                        >
+                          {game.appName} #{game.appNameID}
+                          <CheckIcon
+                            className={cn(
+                              "ml-auto",
+                              gameSelected?.appNameID === game.appNameID
+                                ? "opacity-100"
+                                : "opacity-0",
                             )}
                           />
                         </CommandItem>
@@ -432,7 +573,7 @@ export const ButtonUpdateCampaign = ({
           <div className="grid grid-cols-4 items-center gap-4">
             <Label
               htmlFor="app"
-              className={cn("text-right", !campaign.storeAppInfo && "text-red-500")}
+              className={cn("text-right", !appSelected && "text-red-500")}
             >
               App
             </Label>
@@ -445,7 +586,7 @@ export const ButtonUpdateCampaign = ({
                   className="col-span-3 w-full justify-between"
                 >
                   {appSelected ? `${appSelected.platform} - ${appSelected.name}` : "Select app..."}
-                  <ChevronsUpDown className="opacity-50" />
+                  <ChevronsUpDownIcon className="opacity-50" />
                 </Button>
               </PopoverTrigger>
               <PopoverContent
@@ -465,7 +606,7 @@ export const ButtonUpdateCampaign = ({
                           onSelect={handleAppSelect}
                         >
                           {app.platform} - {app.name}
-                          <Check
+                          <CheckIcon
                             className={cn(
                               "ml-auto",
                               appSelected?.applicationId === app.applicationId
@@ -484,20 +625,20 @@ export const ButtonUpdateCampaign = ({
           <div className="grid grid-cols-4 items-center gap-4">
             <Label
               htmlFor="page"
-              className={cn("text-right", !campaign.pageInfo && "text-red-500")}
+              className={cn("text-right", !pageSelected && "text-red-500")}
             >
               Page
             </Label>
             <Popover open={openPageSelect} onOpenChange={setOpenPageSelect}>
               <PopoverTrigger asChild>
                 <Button
-                  disabled={action == "edit"}
+                  disabled={action == "edit" && campaign.pageInfo}
                   variant="outline"
                   role="combobox"
                   className="col-span-3 w-full justify-between"
                 >
                   {pageSelected ? `${pageSelected.name}` : "Select page..."}
-                  <ChevronsUpDown className="opacity-50" />
+                  <ChevronsUpDownIcon className="opacity-50" />
                 </Button>
               </PopoverTrigger>
               <PopoverContent
@@ -506,7 +647,7 @@ export const ButtonUpdateCampaign = ({
                 style={{ pointerEvents: "auto" }}
               >
                 <Command>
-                  <CommandInput style={{ pointerEvents: "auto" }} placeholder="Search app..." />
+                  <CommandInput style={{ pointerEvents: "auto" }} placeholder="Search page..." />
                   <CommandList>
                     <CommandEmpty>No page found.</CommandEmpty>
                     <CommandGroup>
@@ -517,7 +658,7 @@ export const ButtonUpdateCampaign = ({
                           onSelect={handlePageSelect}
                         >
                           {page.name}
-                          <Check
+                          <CheckIcon
                             className={cn(
                               "ml-auto",
                               pageSelected?.pageId === page.pageId ? "opacity-100" : "opacity-0",
@@ -531,7 +672,7 @@ export const ButtonUpdateCampaign = ({
               </PopoverContent>
             </Popover>
           </div>
-          <Separator className="my-2" />
+          {/* <Separator className="my-2" /> */}
 
           <div className="flex w-full flex-col items-center justify-center">
             <Card>
@@ -542,8 +683,7 @@ export const ButtonUpdateCampaign = ({
                   within a 2-hour window. */}
                   {action == "edit" && (
                     <p className="text-sm text-gray-600">
-                      Note: You cannot change Budget Strategy on UA-Booster, because Facebook limits
-                      each change within a 2-hour window. You could update in Facebook Ads Manager.
+                      Note: You cannot change Budget Strategy on UA-Booster
                     </p>
                   )}
                 </CardDescription>
@@ -555,30 +695,31 @@ export const ButtonUpdateCampaign = ({
                   className="space-y-4"
                 >
                   <div className="flex items-start space-x-3">
-                    <RadioGroupItem value="on" id="campaignBudgetOn" disabled={action == "edit"} />
+                    <RadioGroupItem disabled={action == "edit"} value="on" id="campaignBudgetOn" />
                     <div className="grid gap-1.5">
                       <Label htmlFor="campaignBudgetOn" className="font-semibold">
                         Campaign Budget
                       </Label>
-                      <p className="text-sm text-gray-600">
+                      {/* <p className="text-sm text-gray-600">
                         Automatically distribute your budget to the best opportunities across your
                         campaign. Also known as Advantage campaign budget.
-                      </p>
+                      </p> */}
                       <div className="flex items-center gap-4">
                         <Label htmlFor="daily_budget">Daily Budget ($) </Label>
                         <Input
                           className="w-30"
                           type="number"
                           id="daily_budget"
-                          value={
+                          defaultValue={
                             typeof viewCampaign?.daily_budget === "number" && !isNaN(viewCampaign.daily_budget)
                               ? viewCampaign.daily_budget / 100
                               : ""
                           }
                           onChange={(e) => handleChangeCampaignBudget(e)}
                           disabled={campaignStrategy === "off"}
-                          min={viewCampaign.adsets.length}
+                          // min={viewCampaign.adsets.length}
                         />
+
                       </div>
                     </div>
                   </div>
@@ -666,8 +807,9 @@ export const ButtonUpdateCampaign = ({
             </Card>
           </div>
         </div>
-        <DialogFooter>
-          <Button disabled={!allowSave} onClick={handleUpdate}>
+        <DialogFooter className="items-center">
+          <span className="text-sm text-red-500">{allowSaveCampaign().message}</span>
+          <Button disabled={!allowSaveCampaign().allow} onClick={handleUpdate}>
             Save changes
           </Button>
         </DialogFooter>

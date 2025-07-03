@@ -26,10 +26,10 @@ function MainComponent() {
   }, [searchParams]);
   const { keys } = useKeys();
 
-  const userInfo = keys.userInfo;
+  // const userInfo = keys.userInfo;
 
   // const adAccounts = userInfo?.manageAdAccounts;
-  const workspace = keys.workspace;
+  /* const workspace = keys.workspace;
   const adAccounts = workspace?.manageAdAccounts;
 
   const defaultId = adAccounts?.[0] ? adAccounts?.[0].id : "";
@@ -48,7 +48,7 @@ function MainComponent() {
     const url = new URL(window.location.href);
     url.searchParams.set("workspaceCode", workspaceCode);
     window.history.pushState({}, "", url.toString());
-  }, [workspaceCode]);
+  }, [workspaceCode]); */
 
   const [rand, setRand] = useState(0);
 
@@ -59,7 +59,6 @@ function MainComponent() {
   }, [inited]);
 
   if (!inited) return;
-  if (!workspaceCode) return;
 
   const isLoading = false;
 

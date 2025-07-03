@@ -6,19 +6,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "@/components/ui/sidebar";
 import { CaseSensitiveIcon, ImageIcon, Loader2Icon } from "lucide-react";
-import { useApiUpload } from "@/lib/hooks/use-api-upload";
-import { Card, CardContent } from "@/components/ui/card";
-import { PlusCircle, X, Info } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { AssetConfig } from "@/lib/types";
 import { useState, useEffect, useRef } from "react";
-import { Replace } from "lucide-react";
-import { cn, formatCurrency, formatNameCampaign, formatNumber, joinNameCampaign } from "@/lib/utils";
+import { cn, formatNameCampaign, formatNumber, joinNameCampaign } from "@/lib/utils";
 import { useApiCampaign } from "@/lib/hooks/use-api-campaign";
 import { CampaignConfig, NameCampaignConfig } from "@/lib/types";
 import {
@@ -29,7 +23,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { parse } from "path";
 
 
 interface BulkEditProps {
@@ -78,6 +71,8 @@ export const BulkEdit = ({
   const [campaigns, setCampaigns] = useState<CampaignConfig[]>([]);
   const [updateNameCampaigns, setUpdateNameCampaigns] = useState<any[]>([]);
   const [updateBudgetCampaigns, setUpdateBudgetCampaigns] = useState<any[]>([]);
+  const [allowSave, setAllowSave] = useState<boolean>(false);
+  const [allowSaveBudget, setAllowSaveBudget] = useState<boolean>(false);
 
   useEffect(() => {
     if (!adAccountId || !workspaceCode || !selectedCampaignIds.length) return;
@@ -91,6 +86,7 @@ export const BulkEdit = ({
       });
       const campaigns = responseData?.campaigns ?? [];
       setCampaigns(campaigns.filter((campaign: CampaignConfig) => campaign.isActive));
+      setUpdateNameCampaigns(campaigns.filter((campaign: CampaignConfig) => campaign.isActive));
     };
     fetchCampaigns();
 
@@ -105,10 +101,17 @@ export const BulkEdit = ({
         old_name: campaign.oldCampaignName,
       }))
     };
-    handleUpdateBulkEdit("campaign", "change_name", payload)
+
+    handleUpdateBulkEdit("campaign", "change_name", payload);
   };
 
   const handleUpdateName = (nameObjOrigin: NameCampaignConfig, note: string, id: string) => {
+
+    if (note == '') {
+      setAllowSave(false);
+    } else {
+      setAllowSave(true);
+    }
 
     const nameObj = {
       ...nameObjOrigin,
@@ -123,6 +126,7 @@ export const BulkEdit = ({
       return;
     }
 
+
     const newCampaigns = updateNameCampaigns.map((campaign) => {
       if (campaign.campaignPlatformId === id) {
         return {
@@ -133,7 +137,10 @@ export const BulkEdit = ({
       }
       return campaign;
     });
+
     setUpdateNameCampaigns(newCampaigns);
+
+
   };
 
 
@@ -169,6 +176,7 @@ export const BulkEdit = ({
       };
     });
     setUpdateBudgetCampaigns(newCampaigns);
+    setAllowSaveBudget(true);
   };
 
   const isHaveCampaignsDailyBudget = campaigns.filter((campaign) => campaign.dailyBudget > 0).length > 0;
@@ -194,6 +202,12 @@ export const BulkEdit = ({
       val = limitBudgetCampaignInput;
     }
 
+    if (val == 0) {
+      setAllowSaveBudget(false);
+    } else {
+      setAllowSaveBudget(true);
+    }
+
     const dailyBudget = val * 100;
 
     // find campaign by id
@@ -216,6 +230,8 @@ export const BulkEdit = ({
     });
 
     setUpdateBudgetCampaigns(newCampaigns);
+
+
   };
 
   const handleUpdateAdjustBudget = () => {
@@ -229,6 +245,10 @@ export const BulkEdit = ({
     handleUpdateBulkEdit("campaign", "change_budget", payload)
   };
 
+  const handleChangeTab = (section: string) => {
+    setOpenBulkSection(section);
+  }
+
   return (
     <div className="relative h-full w-full">
       <Dialog open={openBulkSection != ""} onOpenChange={(open) => setOpenBulkSection(open ? openBulkSection : "")}>
@@ -240,7 +260,7 @@ export const BulkEdit = ({
                 <SidebarMenu>
                   <SidebarMenuItem>
                     <SidebarMenuButton asChild isActive={openBulkSection === "name"}>
-                      <a href="#" onClick={() => setOpenBulkSection("name")}>
+                      <a href="#" onClick={() => handleChangeTab("name")} className={cn(openBulkSection !== "name" && "pointer-events-none opacity-30")}>
                         <CaseSensitiveIcon />
                         <span>Name</span>
                       </a>
@@ -248,7 +268,7 @@ export const BulkEdit = ({
                   </SidebarMenuItem>
                   <SidebarMenuItem>
                     <SidebarMenuButton asChild isActive={openBulkSection === "budget"}>
-                      <a href="#" onClick={() => setOpenBulkSection("budget")}>
+                      <a href="#" onClick={() => handleChangeTab("budget")} className={cn(openBulkSection !== "budget" && "pointer-events-none opacity-30")}>
                         <ImageIcon />
                         <span>Campaign Budget</span>
                       </a>
@@ -319,8 +339,8 @@ export const BulkEdit = ({
                   <Button onClick={() => setOpenBulkSection("")} variant="outline">
                     Cancel
                   </Button>
-                  <Button className="w-[90px]" disabled={isLoadingCampaign || isLoadingQueue} variant="default" onClick={handleUpdateEditName}>
-                    {isLoadingQueue || isLoadingCampaign ? <Loader2Icon className="h-5 w-5 animate-spin" /> : <span>Save</span>}
+                  <Button className="w-[120px]" disabled={isLoadingCampaign || isLoadingQueue || !allowSave} variant="default" onClick={handleUpdateEditName}>
+                    {isLoadingQueue || isLoadingCampaign ? <Loader2Icon className="h-5 w-5 animate-spin" /> : <span>Change Name</span>}
                   </Button>
                 </div>
               </div>
@@ -469,10 +489,10 @@ export const BulkEdit = ({
                   <Button onClick={() => setOpenBulkSection("")} variant="outline">
                     Cancel
                   </Button>
-                  <Button className="w-[90px]" variant="default" disabled={isLoadingCampaign || !isHaveCampaignsDailyBudget || isLoadingQueue}
+                  <Button className="w-[120px]" variant="default" disabled={isLoadingCampaign || !isHaveCampaignsDailyBudget || isLoadingQueue || !allowSaveBudget}
                     onClick={() => handleUpdateAdjustBudget()}
                   >
-                    {isLoadingQueue || isLoadingCampaign ? <Loader2Icon className="h-5 w-5 animate-spin" /> : <span>Save</span>}
+                    {isLoadingQueue || isLoadingCampaign ? <Loader2Icon className="h-5 w-5 animate-spin" /> : <span>Update Budget</span>}
                   </Button>
                 </div>
               </div>

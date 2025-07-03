@@ -13,7 +13,7 @@ export const useApiAsset = () => {
   const createAsset = async (workspaceCode: string, file: FileAssetConfig, adAccountId: string) => {
     setIsLoading(true);
     const formattedAsset = {
-      asset_name: file.fileName,
+      asset_name: file.originalName,
       file_code: file.fileCode,
       asset_type: file.fileType,
       ad_account_id: adAccountId,
@@ -51,6 +51,7 @@ export const useApiAsset = () => {
       creative_titles: asset.creativeTitles,
       creative_bodies: asset.creativeBodies,
       creative_placements: convertCamelToSnake(asset.creativePlacements),
+      is_shared: asset.isShared ? 1 : 0,
     };
     try {
       const response = await updateAssetApi({ workspaceCode, asset: formattedAsset });
@@ -107,6 +108,7 @@ export const useApiAsset = () => {
     tag,
     adAccountId,
     includeStatus,
+    view,
   }: {
     workspaceCode: string;
     adAccountId: string;
@@ -116,6 +118,7 @@ export const useApiAsset = () => {
     to?: string;
     tag?: string;
     includeStatus?: string;
+    view?: string;
   }) => {
     setIsLoading(true);
     try {
@@ -128,6 +131,7 @@ export const useApiAsset = () => {
         tag,
         includeStatus,
         adAccountId,
+        view,
       });
       if (response.result != "success") {
         toast.error(response.error.description);
