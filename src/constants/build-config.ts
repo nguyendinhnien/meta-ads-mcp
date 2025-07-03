@@ -8,4 +8,8 @@ export const FeaturesBuildConst = {
     approvalWorkflowDetail: true,
     approvalWorkflowProgress: false,
   },
+  "1.2": {
+    approvalWorkflowDetail: true,
+    approvalWorkflowProgress: false,
+  },
 };
