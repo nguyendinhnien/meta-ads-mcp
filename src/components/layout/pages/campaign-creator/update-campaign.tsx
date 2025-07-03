@@ -120,7 +120,8 @@ export const ButtonUpdateCampaignModal = forwardRef<ButtonUpdateCampaignModalRef
 
       const n = formatNameCampaign(temporaryName.split("|"));
 
-      const appCodePadded = game.appNameID.toString().padStart(3, "0") ?? "";
+      // const appCodePadded = game.appNameID.toString().padStart(3, "0") ?? "";
+      const appCodePadded = game.appNameID;
 
       const name = joinNameCampaign(n, 1) + appCodePadded + "|" + joinNameCampaign(n, 2) + "|" + joinNameCampaign(n, 4);
       setTemporaryName(name);
