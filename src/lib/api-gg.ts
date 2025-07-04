@@ -78,9 +78,9 @@ export async function updateGGCampaignApi({
   }
 }
 
-export async function createGGCampaignApi(campaigns: GoogleCampaignData[]) {
+export async function createGGCampaignApi(data: { [key: string]: GoogleCampaignData[] }) {
   const url = generateBaseApiUrl() + `/v1/gg/campaigns`;
-  const fields = convertKeysToSnakeCase(campaigns);
+  const fields = convertKeysToSnakeCase(data);
   console.log(fields);
   try {
     const response = await axiosInstance.post(url, fields, {

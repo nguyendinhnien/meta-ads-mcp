@@ -158,10 +158,10 @@ export const useApiGGCampaign = () => {
     }
   };
 
-  const createGGCampaign = async (campaigns: GoogleCampaignData[]) => {
+  const createGGCampaign = async (data: { [key: string]: GoogleCampaignData[] }) => {
     setIsLoading(true);
     try {
-      const response = await createGGCampaignApi(campaigns);
+      const response = await createGGCampaignApi(data);
       return response;
     } catch (error) {
       setIsError(true);

@@ -141,26 +141,27 @@ export const PopupCampaign = ({
   const handleUpdate = () => {
     const createCampaign = async () => {
       // const responseData = await createGGCampaign2(generalInfo, listAdGroupsInfo);
-      const responseData = await createGGCampaign([{
-        customerId: "3655003729",
-        id: "-1",
-        name: generalInfo.fullCampaignName,
-        status: generalInfo.status,
-        campaignBudget: {
+      const responseData = await createGGCampaign({
+        "3655003729": [{
           id: "-1",
           name: generalInfo.fullCampaignName,
-          amountMicros: "" + generalInfo.dailyBudget * 1000000,
-        },
-        appId: generalInfo.packageName,
-        appStore: GoogleCampaignPlatform.GOOGLE,
-        targetCpaMicros: "" + generalInfo.targetCPA * 1000000,
-        criteria: {
-          locations: generalInfo.locations.positives,
-          locationExcepts: generalInfo.locations.negatives,
-          languages: generalInfo.languages.positives,
-        },
-        adGroups: listAdGroupsInfo,
-      }]);
+          status: generalInfo.status,
+          campaignBudget: {
+            id: "-1",
+            name: generalInfo.fullCampaignName,
+            amountMicros: "" + generalInfo.dailyBudget * 1000000,
+          },
+          appId: generalInfo.packageName,
+          appStore: GoogleCampaignPlatform.GOOGLE,
+          targetCpaMicros: "" + generalInfo.targetCPA * 1000000,
+          criteria: {
+            locations: generalInfo.locations.positives,
+            locationExcepts: generalInfo.locations.negatives,
+            languages: generalInfo.languages.positives,
+          },
+          adGroups: listAdGroupsInfo,
+        }]
+      });
       console.log(responseData);
       setOpen(false);
       refreshCampaignList();

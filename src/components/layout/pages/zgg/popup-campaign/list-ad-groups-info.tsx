@@ -76,7 +76,7 @@ export const ListAdGroupsInfo = ({
                             <div key={index}>
                                 <SelectItem value={index + ""}>
                                     <CircleIcon
-                                        className={"text-" + (adGroup.status == "PAUSED" ? "yellow" : "green") + "-500 w-2 h-2 fill-current"}
+                                        className={"text-" + (adGroup.status == "PAUSED" ? "yellow" : (adGroup.status == "ENABLED") ? "green" : "gray") + "-500 w-2 h-2 fill-current"}
                                         style={{ width: '0.5rem', height: '0.5rem' }}
                                     />
                                     {adGroup.name === "" ? "(new)" : adGroup.name} / {adGroup.ad.headlines.filter(headline => headline !== "").length + " headlines"} - {adGroup.ad.descriptions.filter(descrition => descrition !== "").length + " descriptions"}

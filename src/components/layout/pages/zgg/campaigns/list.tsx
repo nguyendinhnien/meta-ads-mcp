@@ -190,7 +190,7 @@ export const ListCampaigns = () => {
       log_action: "LIST_CAMPAIGN",
       adAccountId,
     });
-  }, []); // use once
+  }, [page, limit]); // use once
   // }, [adAccountId, country, gameId, page, search, from, to, workspaceCode, limit, userInfo]);
 
 
@@ -323,7 +323,7 @@ export const ListCampaigns = () => {
 
                       <div className="flex items-center space-x-2">
                         <CircleIcon
-                          className={"text-" + (campaign.status == "PAUSED" ? "yellow" : "green") + "-500 w-2 h-2 fill-current"}
+                          className={"text-" + (campaign.status == "PAUSED" ? "yellow" : (campaign.status == "ENABLED") ? "green" : "gray") + "-500 w-2 h-2 fill-current"}
                           style={{ width: '0.5rem', height: '0.5rem' }}
                         />
                         <span>{campaign.campaignName}</span>

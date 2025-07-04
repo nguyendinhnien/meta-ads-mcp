@@ -109,7 +109,7 @@ function MainComponent() {
         <>
           <Header />
           <Separator className="my-2" />
-          <Tabs value={view} onValueChange={handleChangeView} className="w-fullX mt-2 flex flex-col justify-start gap-2">
+          {/* <Tabs value={view} onValueChange={handleChangeView} className="w-fullX mt-2 flex flex-col justify-start gap-2">
             <div className="flex items-center justify-between px-4">
               <TabsList className="hidden lg:flex">
                 <TabsTrigger value="list">List Campaigns</TabsTrigger>
@@ -133,10 +133,10 @@ function MainComponent() {
             <TabsContent value="overview" className="relative">
               <OverviewCampaigns handleChangeView={handleChangeView} />
             </TabsContent>
-            <TabsContent value="list" className="relative w-[calc(100vw-17rem)]">
-              <ListCampaigns />
-            </TabsContent>
-          </Tabs>
+            <TabsContent value="list" className="relative w-[calc(100vw-17rem)]"> */}
+          <ListCampaigns />
+          {/* </TabsContent>
+          </Tabs> */}
         </>
       )}
     </>

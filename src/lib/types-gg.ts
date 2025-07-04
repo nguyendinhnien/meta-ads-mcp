@@ -53,7 +53,6 @@ export interface GoogleCampaignBudgetData {
 }
 
 export interface GoogleCampaignData {
-  customerId: string,
   id: string,
   name: string,
   status: GoogleStatus,
