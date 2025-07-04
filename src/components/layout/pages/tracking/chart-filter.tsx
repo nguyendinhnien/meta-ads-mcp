@@ -52,7 +52,7 @@ export const ChartFilter = ({ defaultMetric = "cpm", chartId = "default" }: { de
     const [annotations, setAnnotations] = useState<Annotation[]>([]);
     const [selectedTooltipKey, setSelectedTooltipKey] = useState<string | null>(null);
     const [visibleCampaigns, setVisibleCampaigns] = useState<Record<string, boolean>>({});
-    const [popupInfo, setPopupInfo] = useState<{ x: number; y: number; payload: any } | null>(null);
+    const [popupInfo, setPopupInfo] = useState<{ x: number; y: number; payload: any; type: string } | null>(null);
     const chartContainerRef = useRef<HTMLDivElement>(null);
 
     const { setRefreshFunction } = useChartContext();
@@ -168,8 +168,6 @@ export const ChartFilter = ({ defaultMetric = "cpm", chartId = "default" }: { de
             const fromDate = filters.date?.from ? format(filters.date.from, "yyyy-MM-dd") : format(defaultFromDate, "yyyy-MM-dd");
             const toDate = filters.date?.to ? format(filters.date.to, "yyyy-MM-dd") : format(new Date(), "yyyy-MM-dd");
 
-            console.log("Fetching data from API with filters:", selectedMetric, selectedCampaigns, JSON.stringify(filters));
-
             const response = await getTrackingChartApi({
                 startDate: fromDate,
                 endDate: toDate,
@@ -195,8 +193,6 @@ export const ChartFilter = ({ defaultMetric = "cpm", chartId = "default" }: { de
         try {
             const fromDate = filters.date?.from ? format(filters.date.from, "yyyy-MM-dd") : format(defaultFromDate, "yyyy-MM-dd");
             const toDate = filters.date?.to ? format(filters.date.to, "yyyy-MM-dd") : format(new Date(), "yyyy-MM-dd");
-
-            console.log("Fetching activity from API with filters:", fromDate, toDate);
 
             const response = await getLogActivitiesApi({
                 startDate: fromDate,
@@ -244,10 +240,8 @@ export const ChartFilter = ({ defaultMetric = "cpm", chartId = "default" }: { de
                 const dataActivity = activityResponse?.activities || [];
                 if (dataActivity && Array.isArray(dataActivity)) {
                     setActivityData(dataActivity);
-                    console.log("Activity data loaded:", dataActivity);
                 } else {
                     setActivityData([]);
-                    console.log("No activity data found");
                 }
 
                 const getId = (campaign: any) => getTargetId(campaign);
@@ -295,16 +289,12 @@ export const ChartFilter = ({ defaultMetric = "cpm", chartId = "default" }: { de
                     const dateActivities = dataActivity.filter((activity: any) => {
                         const activityDate = activity.created_time?.split(' ')[0] || activity.created_time;
                         const matches = activityDate === date;
-                        if (matches) {
-                            console.log(`Activity matched for date ${date}:`, activity);
-                        }
                         return matches;
                     });
 
                     if (dateActivities.length > 0) {
                         result.hasActivity = true;
                         result.activities = dateActivities;
-                        console.log(`Added ${dateActivities.length} activities for date ${date}`);
                     }
 
                     response.series.forEach((campaign: any) => {
@@ -343,7 +333,6 @@ export const ChartFilter = ({ defaultMetric = "cpm", chartId = "default" }: { de
                     return result;
                 });
 
-                console.log("Processed chart data:", newChartData);
                 // Force a new array reference to trigger re-render
                 setChartData([...newChartData]);
             } catch (error) {
@@ -392,10 +381,8 @@ export const ChartFilter = ({ defaultMetric = "cpm", chartId = "default" }: { de
             const dataActivity = activityResponse?.activities || [];
             if (dataActivity && Array.isArray(dataActivity)) {
                 setActivityData(dataActivity);
-                console.log("Activity data loaded:", dataActivity);
             } else {
                 setActivityData([]);
-                console.log("No activity data found");
             }
 
             const getId = (campaign: any) => getTargetId(campaign);
@@ -443,16 +430,12 @@ export const ChartFilter = ({ defaultMetric = "cpm", chartId = "default" }: { de
                 const dateActivities = dataActivity.filter((activity: any) => {
                     const activityDate = activity.created_time?.split(' ')[0] || activity.created_time;
                     const matches = activityDate === date;
-                    if (matches) {
-                        console.log(`Activity matched for date ${date}:`, activity);
-                    }
                     return matches;
                 });
 
                 if (dateActivities.length > 0) {
                     result.hasActivity = true;
                     result.activities = dateActivities;
-                    console.log(`Added ${dateActivities.length} activities for date ${date}`);
                 }
 
                 response.series.forEach((campaign: any) => {
@@ -491,11 +474,9 @@ export const ChartFilter = ({ defaultMetric = "cpm", chartId = "default" }: { de
                 return result;
             });
 
-            console.log("Processed chart data:", newChartData);
             // Force a new array reference to trigger re-render
             setChartData([...newChartData]);
 
-            console.warn("Chart & activity data updated successfully", dataActivity);
             toast.dismiss(loadingToast);
             toast.success("Chart & activity data updated successfully");
 
@@ -509,7 +490,6 @@ export const ChartFilter = ({ defaultMetric = "cpm", chartId = "default" }: { de
 
     // Register the refresh function
     useEffect(() => {
-        console.log("Registering chart refresh function for chartId:", chartId);
         setRefreshFunction(chartId, refreshFunction);
 
         // Optional: Clean up on unmount
@@ -517,15 +497,6 @@ export const ChartFilter = ({ defaultMetric = "cpm", chartId = "default" }: { de
             setRefreshFunction(chartId, async () => { });
         };
     }, [refreshFunction, setRefreshFunction, chartId]);
-
-    // Function to toggle tooltip visibility
-    const toggleTooltip = (tooltipKey: string) => {
-        if (selectedTooltipKey === tooltipKey) {
-            setSelectedTooltipKey(null);
-        } else {
-            setSelectedTooltipKey(tooltipKey);
-        }
-    };
 
     // Create a color map for campaigns
     const generateColor = (index: number) => {
@@ -557,131 +528,45 @@ export const ChartFilter = ({ defaultMetric = "cpm", chartId = "default" }: { de
     // Get the configuration of the current metric
     const currentMetric = metricConfigs[selectedMetric] || metricConfigs.impressions;
 
-    // Custom formatter for tooltip
-    const CustomTooltip = ({ active, payload, label }: any) => {
-        if (active && payload && payload.length) {
-            // Get the data point to check for activities
-            const dataPoint = payload[0]?.payload;
-            const hasActivity = dataPoint?.hasActivity;
-            const activities = dataPoint?.activities || [];
-
-            return (
-                <div className="p-3 bg-white dark:bg-black border rounded shadow-lg max-w-2xl">
-                    <p className="text-sm font-semibold mb-2 border-b pb-1">{label}</p>
-
-                    <div className={hasActivity && activities.length > 0 && showAllActivity ? "grid grid-cols-2 gap-4" : ""}>
-                        {/* Activities Column */}
-                        {hasActivity && activities.length > 0 && showAllActivity && (
-                            <div className="p-2 bg-blue-50 dark:bg-blue-900/20 rounded border border-blue-200 dark:border-blue-700">
-                                <div className="text-xs font-semibold text-blue-700 dark:text-blue-300 mb-1 flex items-center">
-                                    <AlertCircleIcon size={12} className="mr-1" />
-                                    Activities ({activities.length})
-                                </div>
-                                <div className="space-y-2">
-                                    {activities.map((activity: any, index: number) => (
-                                        <div key={index} className="text-xs text-blue-600 dark:text-blue-400 pl-2 border-l-2 border-blue-300">
-                                            <div className="whitespace-pre-line">
-                                                {formatActivityDetails(activity.activity_details, activity)}
-                                            </div>
-                                        </div>
-                                    ))}
-                                </div>
-                            </div>
-                        )}
-
-                        {/* Chart Data Column */}
-                        <div className={hasActivity && activities.length > 0 && showAllActivity ? "" : "w-full"}>
-                            {payload.map((entry: any, index: number) => {
-                            // Ignore annotation helper fields in tooltip display but use their data
-                                if (entry.dataKey.includes('_hasAnnotation') || entry.dataKey.includes('_annotations') || entry.dataKey === 'hasActivity' || entry.dataKey === 'activities') {
-                                    return null;
-                                }
-
-                                // Find campaign and get its name
-                                const campaign = seriesData.find((s: any) => getTargetId(s) === entry.dataKey);
-                                const campaignName = campaign ? getTargetName(campaign) : entry.dataKey;
-
-                                // Check if this point has annotations
-                                const hasAnnotation = payload.find((p: any) =>
-                                    p.dataKey === `${entry.dataKey}_hasAnnotation` && p.value === true);
-
-                                // Get annotation data
-                                const annotationData = payload.find((p: any) =>
-                                    p.dataKey === `${entry.dataKey}_annotations`);
-
-                                return (
-                                    <div key={`item-${index}`} className="mb-2 last:mb-0">
-                                        <div className="flex items-center">
-                                            <div
-                                                className="w-3 h-3 rounded-full mr-2"
-                                                style={{ backgroundColor: entry.color }}
-                                            />
-                                            <span className="text-sm font-medium">{campaignName}:</span>
-                                            <span className="text-sm ml-1 font-medium">
-                                                {typeof entry.value === 'number' ? currentMetric.formatter(entry.value) : 'N/A'}
-                                            </span>
-                                            {hasAnnotation && (
-                                                <InfoIcon size={14} className="ml-1 text-blue-500" />
-                                            )}
-                                        </div>
-
-                                        {hasAnnotation && annotationData && annotationData.value && (
-                                            <div className="ml-5 mt-2 text-xs">
-                                                <div className="p-2 bg-blue-50 dark:bg-gray-900/30 rounded border border-blue-100 dark:border-gray-200">
-                                                    {Array.isArray(annotationData.value) && (
-                                                        <div>
-                                                            <div className="font-semibold mb-1 text-gray-700 dark:text-gray-300">
-                                                                {annotationData.value.length > 0 ? `${annotationData.value.length} changes:` : 'No changes'}
-                                                            </div>
-                                                            {annotationData.value.map((anno: any, i: number) => (
-                                                                <div key={i} className="mb-1 last:mb-0 pl-2 border-l-2 border-blue-300">
-                                                                    {anno.description}
-                                                                </div>
-                                                            ))}
-                                                        </div>
-                                                    )}
-                                                </div>
-                                            </div>
-                                        )}
-                                    </div>
-                                );
-                            })}
-                        </div>
-                    </div>
-                </div>
-            );
-        }
-        return null;
-    };
-
     // Create custom dot for rendering annotation points with tooltips
     const CustomizedDot = (props: any) => {
         const { cx, cy, payload, dataKey, stroke } = props;
 
-        // Check if this point has an annotation
-        const hasAnnotation = payload[`${dataKey}_hasAnnotation`];
-        const annotations = payload[`${dataKey}_annotations`];
-
-        // Check if this date has activities
-        const hasActivity = payload.hasActivity;
-
-        // If this is not the actual data point (but an annotation helper field), don't render anything
+        // Check if this is a helper field, skip rendering
         if (typeof dataKey !== "string" || dataKey.includes('_hasAnnotation') || dataKey.includes('_annotations')) {
             return null;
         }
 
+        // Check for annotation and activity
+        const hasAnnotation = payload[`${dataKey}_hasAnnotation`];
+        const annotations = payload[`${dataKey}_annotations`];
+        const hasActivity = payload.hasActivity;
+        const metricValue = typeof payload[dataKey] === 'number' && !isNaN(payload[dataKey]);
         const tooltipKey = `${dataKey}_${payload.date}`;
 
-        // On click, show popup at this position
-        const handleDotClick = (e: React.MouseEvent) => {
-            e.stopPropagation();
-            setPopupInfo({ x: cx, y: cy, payload });
-        };
+        // Show activity dot (only if not showing metric dot)
+        if (showAllActivity && hasActivity) {
+            return (
+                <circle
+                    cx={cx}
+                    cy={cy}
+                    r={4}
+                    fill="#ef4444"
+                    stroke={stroke}
+                    strokeWidth={1}
+                    onClick={e => {
+                        e.stopPropagation();
+                        setPopupInfo({ x: cx, y: cy, payload, type: 'activity' });
+                    }}
+                    style={{ cursor: 'pointer' }}
+                />
+            );
+        }
 
-        // If showing all dots or this point has an annotation or activity, render a dot
-        if (showAllDots || hasAnnotation || (hasActivity && showAllActivity)) {
-            // Nếu có annotation và hiển thị tooltip (do Show All Changes hoặc đã click)
-            if (hasAnnotation && (showAllDots || selectedTooltipKey === tooltipKey)) {
+        // Show metric dot (with annotation if present)
+        if (showAllDots && metricValue) {
+            // If annotation, show special dot
+            if (hasAnnotation) {
                 return (
                     <g>
                         <circle
@@ -691,7 +576,10 @@ export const ChartFilter = ({ defaultMetric = "cpm", chartId = "default" }: { de
                             fill="#fff"
                             stroke={stroke}
                             strokeWidth={2}
-                            onClick={handleDotClick}
+                            onClick={e => {
+                                e.stopPropagation();
+                                setPopupInfo({ x: cx, y: cy, payload, type: 'metric' });
+                            }}
                             style={{ cursor: 'pointer' }}
                         />
                         {(showAllDots || selectedTooltipKey === tooltipKey) && (
@@ -716,7 +604,6 @@ export const ChartFilter = ({ defaultMetric = "cpm", chartId = "default" }: { de
                                     }}
                                     className="dark:bg-gray-800 dark:border-gray-700 dark:text-gray-700"
                                 >
-                                    {/* <div className="font-semibold text-xs mb-1 truncate">{campaignName}</div> */}
                                     {annotations && annotations.length > 0 && (
                                         <div className="text-xs max-h-20 overflow-y-auto">
                                             {annotations.map((anno: any, i: number) => (
@@ -732,39 +619,25 @@ export const ChartFilter = ({ defaultMetric = "cpm", chartId = "default" }: { de
                     </g>
                 );
             }
-
-            // Determine dot size and style based on what's present
-            let dotSize = 3;
-            let fillColor = stroke;
-            let strokeColor = stroke;
-            let strokeWidth = 0;
-
-            if (hasAnnotation) {
-                dotSize = 5;
-                fillColor = "#fff";
-                strokeColor = stroke;
-                strokeWidth = 2;
-            } else if (hasActivity) {
-                dotSize = 4;
-                fillColor = "#ef4444"; // Red for activities
-                strokeColor = stroke;
-                strokeWidth = 1;
-            }
-
+            // Normal metric dot
             return (
                 <circle
                     cx={cx}
                     cy={cy}
-                    r={dotSize}
-                    fill={fillColor}
-                    stroke={strokeColor}
-                    strokeWidth={strokeWidth}
-                    onClick={handleDotClick}
+                    r={4}
+                    fill={stroke}
+                    stroke="#fff"
+                    strokeWidth={1}
+                    onClick={e => {
+                        e.stopPropagation();
+                        setPopupInfo({ x: cx, y: cy, payload, type: 'metric' });
+                    }}
                     style={{ cursor: 'pointer' }}
                 />
             );
         }
 
+        // No dot to show
         return null;
     };
 
@@ -903,7 +776,6 @@ export const ChartFilter = ({ defaultMetric = "cpm", chartId = "default" }: { de
         try {
             // Update metric state first
             await new Promise<void>(resolve => {
-                console.log("Changing metric to:", value);
                 setSelectedMetric(value);
                 requestAnimationFrame(() => resolve());
             });
@@ -1005,16 +877,12 @@ export const ChartFilter = ({ defaultMetric = "cpm", chartId = "default" }: { de
             const dateActivities = dataActivity.filter((activity: any) => {
                 const activityDate = activity.created_time?.split(' ')[0] || activity.created_time;
                 const matches = activityDate === date;
-                if (matches) {
-                    console.log(`Activity matched for date ${date}:`, activity);
-                }
                 return matches;
             });
 
             if (dateActivities.length > 0) {
                 result.hasActivity = true;
                 result.activities = dateActivities;
-                console.log(`Added ${dateActivities.length} activities for date ${date}`);
             }
 
             response.series.forEach((campaign: any) => {
@@ -1187,18 +1055,6 @@ export const ChartFilter = ({ defaultMetric = "cpm", chartId = "default" }: { de
         });
     }, [activityData, chartData]);
 
-    const ActivityTooltip = ({ active, payload, label }: any) => {
-        if (!active || !payload?.length) return null;
-
-        const activity = payload[0].payload;
-        return (
-            <div className="custom-tooltip">
-                <p>{`Date: ${label}`}</p>
-                <p>{`Details: ${activity.details}`}</p>
-            </div>
-        );
-    };
-
     // Handler for mouse move to track the closest data point
     const handleChartMouseMove = (state: any) => {
         if (!state || !state.activeLabel || typeof state.chartX !== 'number' || typeof state.chartY !== 'number') return;
@@ -1216,6 +1072,7 @@ export const ChartFilter = ({ defaultMetric = "cpm", chartId = "default" }: { de
             x: lastActiveX,
             y: lastActiveY,
             payload: chartData[idx],
+            type: 'metric',
         });
     };
 
@@ -1265,10 +1122,10 @@ export const ChartFilter = ({ defaultMetric = "cpm", chartId = "default" }: { de
                                         checked={showAllDots}
                                         onChange={(e) => setShowAllDots(e.target.checked)}
                                     />
-                                    <span className="ml-2">Show all changes</span>
+                                    <span className="ml-2">Show Metric marks</span>
                                 </label>
                                 <div className="text-xs text-gray-500 dark:text-gray-400 ml-6">
-                                    Shows tooltips for all annotation points
+                                    Shows marks for all metrics points
                                 </div>
                             </div>
                             <div className="flex flex-col">
@@ -1280,10 +1137,10 @@ export const ChartFilter = ({ defaultMetric = "cpm", chartId = "default" }: { de
                                         checked={showAllActivity}
                                         onChange={(e) => setShowAllActivity(e.target.checked)}
                                     />
-                                    <span className="ml-2">Show all activity</span>
+                                    <span className="ml-2">Show Activity marks</span>
                                 </label>
                                 <div className="text-xs text-gray-500 dark:text-gray-400 ml-6">
-                                    Shows activity dots and tooltips
+                                    Shows marks for all activity points
                                 </div>
                             </div>
                         </div>
@@ -1500,9 +1357,9 @@ export const ChartFilter = ({ defaultMetric = "cpm", chartId = "default" }: { de
                                         <p className="text-sm font-semibold mb-2 border-b pb-1">
                                             {popupInfo.payload.formattedDate || popupInfo.payload.date}
                                         </p>
-                                        {popupInfo.payload.hasActivity && popupInfo.payload.activities && popupInfo.payload.activities.length > 0 ? (
-                                            <div className="flex gap-4">
-                                                {/* Activities Column */}
+                                        <div className="flex gap-4">
+                                            {/* Activities Column */}
+                                            {showAllActivity && popupInfo.payload.hasActivity && popupInfo.payload.activities && popupInfo.payload.activities.length > 0 && (
                                                 <div className="flex-1 min-w-0 border-r pr-4">
                                                     <div className="font-semibold mb-2 text-blue-700">Activities</div>
                                                     <div className="space-y-2">
@@ -1513,7 +1370,9 @@ export const ChartFilter = ({ defaultMetric = "cpm", chartId = "default" }: { de
                                                         ))}
                                                     </div>
                                                 </div>
-                                                {/* Campaign Data Column */}
+                                            )}
+                                            {/* Metric Column */}
+                                            {showAllDots && (
                                                 <div className="flex-1 min-w-0 pl-4">
                                                     <div className="font-semibold mb-2 text-gray-700">Metric</div>
                                                     <div className="space-y-2">
@@ -1531,24 +1390,12 @@ export const ChartFilter = ({ defaultMetric = "cpm", chartId = "default" }: { de
                                                         })}
                                                     </div>
                                                 </div>
-                                            </div>
-                                        ) : (
-                                            // No activities, just show campaign data
-                                            <div className="space-y-2">
-                                                {seriesData.map((campaign: any, index: number) => {
-                                                    const id = getTargetId(campaign);
-                                                    if (typeof popupInfo.payload[id] === 'undefined') return null;
-                                                    const campaignColor = generateColor(index);
-                                                    return (
-                                                        <div key={id} className="flex items-center gap-2 bg-gray-50 rounded px-2 py-1">
-                                                            <div className="w-1.5 h-5 rounded bg-gray-300 mr-2" style={{ background: campaignColor }} />
-                                                            <span className="text-xs text-gray-700 break-words whitespace-pre-line" style={{ maxWidth: 400 }}>{getTargetName(campaign)}</span>
-                                                            <span className="ml-auto font-bold text-right text-sm min-w-[60px]">{currentMetric.formatter(popupInfo.payload[id])}</span>
-                                                        </div>
-                                                    );
-                                                })}
-                                            </div>
-                                        )}
+                                            )}
+                                            {/* If both columns are hidden, show nothing */}
+                                            {!showAllActivity && !showAllDots && (
+                                                <div className="flex-1 text-center text-gray-400">No data to display</div>
+                                            )}
+                                        </div>
                                     </div>
                                 </div>
                             );
