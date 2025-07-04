@@ -25,7 +25,6 @@ import {
   PaginationNext,
   PaginationPrevious,
 } from "@/components/ui/pagination";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import {
   Table,
@@ -38,9 +37,11 @@ import {
 import { useApiRule } from "@/lib/hooks/use-api-rule";
 import { DecreaseBudgetParams, IncreaseBudgetParams, PaginatedResponse, RebalanceBudgetParams, Rule, RuleAction } from "@/lib/types-rule";
 
-import { useEffect, useState } from "react";
+import { RuleFilter, RuleFilters, createDefaultFilters } from "@/components/custom/campaign-rules/rule-filter";
+import { getRuleOptions } from "@/lib/campaign-rules";
+import { CopyIcon, PencilIcon, PlayIcon, SlidersHorizontalIcon, Trash2Icon } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { PencilIcon, CopyIcon, PlayIcon, Trash2Icon } from "lucide-react";
 import CreateEditRuleModal from "./create-edit-rule-modal";
 import SelectAdModal from "./select-ad-modal";
 import SelectAdsetModal from "./select-adset-modal";
@@ -53,7 +54,6 @@ export default function ManageRules() {
   const { getRules, updateRuleStatus, deleteRule, updateRuleMappings, updateRuleMappingsByFilter, triggerRule } = useApiRule();
   const [data, setData] = useState<PaginatedResponse<Rule>>({ items: [], metadata: { page: 1, page_size: 20, total: 0, pages: 0, has_next: false, has_prev: false } });
   const [isLoading, setIsLoading] = useState(true);
-  const [searchQuery, setSearchQuery] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedRule, setSelectedRule] = useState<Rule | undefined>();
@@ -69,24 +69,27 @@ export default function ManageRules() {
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [ruleToDelete, setRuleToDelete] = useState<Rule | null>(null);
 
-  // State for filters
-  const [filters, setFilters] = useState({
-    target: 'all',
-    status: 'all',
-    createdBy: 'all',
-    updatedBy: 'all'
-  });
+  // State for filter visibility toggle
+  const [showFilters, setShowFilters] = useState(true);
+
+  // State for new reusable filter component
+  const [ruleFilters, setRuleFilters] = useState<RuleFilters>(createDefaultFilters);
 
   useEffect(() => {
     const fetchRules = async () => {
       setIsLoading(true);
       try {
-        // Build filters object
+        // Build filters object for multi-select arrays
         const activeFilters: Record<string, any> = {};
-        if (filters.target !== 'all') activeFilters.target = filters.target;
-        if (filters.status !== 'all') activeFilters.enabled = filters.status === 'enabled';
-        if (filters.createdBy !== 'all') activeFilters.created_by = filters.createdBy;
-        if (filters.updatedBy !== 'all') activeFilters.updated_by = filters.updatedBy;
+        if (ruleFilters.target.length > 0) activeFilters.target = ruleFilters.target;
+        if (ruleFilters.status.length > 0) {
+          // Handle status filter - convert to boolean if needed
+          activeFilters.enabled = ruleFilters.status.includes('enabled');
+        }
+        if (ruleFilters.createdBy.length > 0) activeFilters.created_by = ruleFilters.createdBy;
+        if (ruleFilters.updatedBy.length > 0) activeFilters.updated_by = ruleFilters.updatedBy;
+        if (ruleFilters.game.length > 0) activeFilters.game = ruleFilters.game;
+        if (ruleFilters.campaign.length > 0) activeFilters.campaign = ruleFilters.campaign;
 
         const response = await getRules({
           enabled_only: false,
@@ -94,7 +97,7 @@ export default function ManageRules() {
           page_size: ITEMS_PER_PAGE,
           sort_by: "created_at",
           sort_order: "desc",
-          search: searchQuery || undefined,
+          search: ruleFilters.ruleName || undefined,
           filters: Object.keys(activeFilters).length > 0 ? JSON.stringify(activeFilters) : undefined
         });
         setData(response);
@@ -107,9 +110,9 @@ export default function ManageRules() {
     };
 
     // Add a small delay when searching to prevent too many API calls
-    const timeoutId = setTimeout(fetchRules, searchQuery ? 300 : 0);
+    const timeoutId = setTimeout(fetchRules, ruleFilters.ruleName ? 300 : 0);
     return () => clearTimeout(timeoutId);
-  }, [currentPage, searchQuery, filters]);
+  }, [currentPage, ruleFilters]);
 
   const toggleStatus = async (rule: Rule) => {
     try {
@@ -172,50 +175,66 @@ export default function ManageRules() {
     setSelectedRule(undefined);
   };
 
-  // Reset to first page when search query changes
-  useEffect(() => {
-    if (searchQuery && currentPage !== 1) {
-      setCurrentPage(1);
-    }
-  }, [searchQuery]);
-
   // Server handles filtering, no client-side filtering needed
 
   // Get unique values for filter options
-  const getUniqueCreatedBy = () => {
+  const getFilterCreatedBy = () => {
     const unique = [...new Set(data.items.map(rule => rule.created_by))].filter(Boolean) as string[];
     return unique.sort();
   };
 
-  const getUniqueUpdatedBy = () => {
+  const getFilterUpdatedBy = () => {
     const unique = [...new Set(data.items.map(rule => rule.updated_by))].filter(Boolean) as string[];
     return unique.sort();
   };
 
-  // Check if any filters are active
-  const hasActiveFilters = Object.values(filters).some(value => value !== 'all');
+  const getFilterTargetOptions = () => {
+    return getRuleOptions('typeTarget');
+  }
 
-  // Reset to first page when filters change
-  useEffect(() => {
-    if (hasActiveFilters && currentPage !== 1) {
-      setCurrentPage(1);
-    }
-  }, [filters]);
+  const getFilterStatusOptions = () => {
+    return [
+      { value: 'enabled', label: 'Enabled' },
+      { value: 'disabled', label: 'Disabled' }
+    ];
+  }
+
+  // Helper functions for data extraction
+  const getFilterGames = () => {
+    // Extract games from rule conditions or mappings - simplified for now
+    const unique = [...new Set(data.items.flatMap(rule =>
+      // Extract from rule data - this would depend on your actual data structure
+      []
+    ))].filter(Boolean) as string[];
+    return unique.sort();
+  };
+
+  const getFilterCampaigns = () => {
+    // Extract campaigns from rule mappings or related data - simplified for now
+    const unique = [...new Set(data.items.flatMap(rule =>
+      // Extract from rule data - this would depend on your actual data structure
+      []
+    ))].filter(Boolean) as string[];
+    return unique.sort();
+  };
+
+  // Check if any filters are active (check array lengths)
+  const hasActiveFilters = () => {
+    return ruleFilters.ruleName.length > 0 ||
+      Object.entries(ruleFilters)
+        .filter(([key]) => key !== 'ruleName')
+        .some(([, value]) => Array.isArray(value) && value.length > 0);
+  };
+
+  // Handle filter changes from the reusable component
+  const handleFiltersChange = useCallback((newFilters: RuleFilters) => {
+    setRuleFilters(newFilters);
+    setCurrentPage(1); // Reset to first page when filters change
+  }, []);
 
   // Server handles filtering and pagination
   const currentItems = data.items;
   const totalPages = data.metadata.pages;
-
-  // Clear all filters
-  const clearFilters = () => {
-    setFilters({
-      target: 'all',
-      status: 'all',
-      createdBy: 'all',
-      updatedBy: 'all'
-    });
-    setCurrentPage(1); // Reset to first page when clearing filters
-  };
 
   const formatFrequency = (minutes: number): string => {
     if (minutes < 60) {
@@ -250,7 +269,7 @@ export default function ManageRules() {
   const handleRun = async (rule: Rule) => {
     try {
       if (rule.enabled) {
-      const triggerData = await triggerRule(rule.id);
+        const triggerData = await triggerRule(rule.id);
         toast.success(`Trigger rule ${rule.name} success ${triggerData.message}`);
       } else {
         toast.error(`Rule ${rule.name} is disabled. Please enable it before triggering.`);
@@ -349,81 +368,36 @@ export default function ManageRules() {
     <TooltipProvider>
       <div className="container mx-auto py-6 pl-6 pr-6">
         <div className="mb-6 space-y-4">
+          {/* Header with Filter Toggle */}
           <div className="flex justify-between items-center">
             <h1 className="text-2xl font-bold">Campaign Rules</h1>
             <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                onClick={() => setShowFilters(!showFilters)}
+              >
+                <SlidersHorizontalIcon className="mr-2 h-4 w-4" />
+                Filters
+              </Button>
               <Button onClick={handleCreate}>+ Create Rule</Button>
             </div>
           </div>
 
-          <div className="flex flex-wrap gap-4 items-end">
-            <div className="flex-1 min-w-[150px]">
-              <label className="text-sm font-medium mb-2 block">Target</label>
-              <Select value={filters.target} onValueChange={(value) => setFilters(prev => ({ ...prev, target: value }))}>
-                <SelectTrigger>
-                  <SelectValue placeholder="All Targets" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Targets</SelectItem>
-                  <SelectItem value="campaign">Campaign</SelectItem>
-                  <SelectItem value="adset">Adset</SelectItem>
-                  <SelectItem value="ad">Ad</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="flex-1 min-w-[150px]">
-              <label className="text-sm font-medium mb-2 block">Status</label>
-              <Select value={filters.status} onValueChange={(value) => setFilters(prev => ({ ...prev, status: value }))}>
-                <SelectTrigger>
-                  <SelectValue placeholder="All Status" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Status</SelectItem>
-                  <SelectItem value="enabled">Enabled</SelectItem>
-                  <SelectItem value="disabled">Disabled</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="flex-1 min-w-[150px]">
-              <label className="text-sm font-medium mb-2 block">Created By</label>
-              <Select value={filters.createdBy} onValueChange={(value) => setFilters(prev => ({ ...prev, createdBy: value }))}>
-                <SelectTrigger>
-                  <SelectValue placeholder="All Creators" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Creators</SelectItem>
-                  {getUniqueCreatedBy().map(creator => (
-                    <SelectItem key={creator} value={creator}>{creator}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="flex-1 min-w-[150px]">
-              <label className="text-sm font-medium mb-2 block">Updated By</label>
-              <Select value={filters.updatedBy} onValueChange={(value) => setFilters(prev => ({ ...prev, updatedBy: value }))}>
-                <SelectTrigger>
-                  <SelectValue placeholder="All Updaters" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Updaters</SelectItem>
-                  {getUniqueUpdatedBy().map(updater => (
-                    <SelectItem key={updater} value={updater}>{updater}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="flex gap-2">
-              {hasActiveFilters && (
-                <Button variant="outline" onClick={clearFilters}>
-                  Clear Filters
-                </Button>
-              )}
-            </div>
-          </div>
+          <RuleFilter
+            filters={ruleFilters}
+            onFiltersChange={handleFiltersChange}
+            enabledFilters={['ruleName', 'target', 'status', 'createdBy', 'updatedBy', 'game', 'campaign']}
+            filterOptions={{
+              createdByOptions: getFilterCreatedBy(),
+              updatedByOptions: getFilterUpdatedBy(),
+              gameOptions: getFilterGames(),
+              campaignOptions: getFilterCampaigns(),
+              targetOptions: getFilterTargetOptions(),
+              statusOptions: getFilterStatusOptions(),
+            }}
+            isVisible={showFilters}
+            onToggleVisibility={() => setShowFilters(!showFilters)}
+          />
         </div>
 
         {/* {error && (
@@ -459,7 +433,7 @@ export default function ManageRules() {
               ) : currentItems.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={11} className="text-center py-8">
-                    {hasActiveFilters ? 'No rules match the current filters' : 'No rules found'}
+                    {hasActiveFilters() ? 'No rules match the current filters' : 'No rules found'}
                   </TableCell>
                 </TableRow>
               ) : (
@@ -632,7 +606,7 @@ export default function ManageRules() {
 
         <div className="mt-2 text-center text-sm text-muted-foreground">
           Showing {((currentPage - 1) * ITEMS_PER_PAGE) + 1} to {Math.min(currentPage * ITEMS_PER_PAGE, data.metadata.total)} of {data.metadata.total} entries
-          {hasActiveFilters && <span className="text-blue-600"> (filtered)</span>}
+          {hasActiveFilters() && <span className="text-blue-600"> (filtered)</span>}
         </div>
 
         <CreateEditRuleModal
