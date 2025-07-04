@@ -100,6 +100,12 @@ interface MultiSelectProps
   maxCount?: number;
 
   /**
+   * If true, the selected items will not wrap to the next line.
+   * Optional, defaults to false.
+   */
+  nowrap?: boolean;
+
+  /**
    * The modality of the popover. When set to true, interaction with outside elements
    * will be disabled and only popover content will be visible to screen readers.
    * Optional, defaults to false.
@@ -132,6 +138,7 @@ export const MultiSelect = React.forwardRef<
       placeholder = "Select options",
       animation = 0,
       maxCount = 3,
+      nowrap = false,
       modalPopover = false,
       asChild = false,
       className,
@@ -208,7 +215,7 @@ export const MultiSelect = React.forwardRef<
           >
             {selectedValues.length > 0 ? (
               <div className="flex justify-between items-center w-full">
-                <div className="flex flex-wrap items-center">
+                <div className={nowrap ? "flex flex-nowrap overflow-hidden items-center" : "flex flex-wrap items-center"}>
                   {selectedValues.slice(0, maxCount).map((value) => {
                     const option = options.find((o) => o.value === value);
                     const IconComponent = option?.icon;
