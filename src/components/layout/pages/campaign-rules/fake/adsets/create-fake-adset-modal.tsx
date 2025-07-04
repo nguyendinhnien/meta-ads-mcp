@@ -1,9 +1,5 @@
 "use client";
-import { forwardRef, useImperativeHandle, useState, useRef, useEffect } from "react";
-import { useApiRule } from "@/lib/hooks/use-api-rule";
-import { FakeAdset, TargetMetrics, FakeCampaign, PaginatedResponse } from "@/lib/types-rule";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import {
     Dialog,
     DialogContent,
@@ -12,7 +8,7 @@ import {
     DialogHeader,
     DialogTitle,
 } from "@/components/ui/dialog";
-import { toast } from "sonner";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
     Select,
@@ -21,7 +17,13 @@ import {
     SelectTrigger,
     SelectValue,
 } from "@/components/ui/select";
+import { useApiRule } from "@/lib/hooks/use-api-rule";
 import { calculateDerivedMetrics, generateRandomTargetMetrics } from "@/lib/rule-util";
+import { FakeAdset, FakeCampaign, TargetMetrics } from "@/lib/types-rule";
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
+import { ExternalToast, toast } from "sonner";
+
+const toastOptions: ExternalToast = { position: "bottom-left" };
 
 export interface CreateFakeAdsetModalRef {
     openModal: () => void;
@@ -149,19 +151,19 @@ export const CreateFakeAdsetModal = forwardRef<CreateFakeAdsetModalRef, CreateFa
 
                 if (mode === 'create' || mode === 'clone') {
                     await createFakeAdsets(updatedFormData as FakeAdset);
-                    toast.success('Ad set created successfully');
+                    toast.success('Ad set created successfully', toastOptions);
                 } else {
                     if (!formData.id) {
                         throw new Error('Ad set ID is required for editing');
                     }
                     await updateFakeAdset(formData.id, updatedFormData as FakeAdset);
-                    toast.success('Ad set updated successfully');
+                    toast.success('Ad set updated successfully', toastOptions);
                 }
                 setIsOpen(false);
                 onSuccess?.();
             } catch (error) {
                 console.error('Failed to save ad set:', error);
-                toast.error('Failed to save ad set');
+                toast.error('Failed to save ad set', toastOptions);
             } finally {
                 setIsLoading(false);
             }
@@ -239,14 +241,14 @@ export const CreateFakeAdsetModal = forwardRef<CreateFakeAdsetModalRef, CreateFa
                 // Validate date format (YYYY-MM-DD)
                 const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
                 if (!dateRegex.test(value)) {
-                    toast.error('Invalid date format. Please use YYYY-MM-DD');
+                    toast.error('Invalid date format. Please use YYYY-MM-DD', toastOptions);
                     return;
                 }
 
                 // Parse the date to validate it's a real date
                 const date = new Date(value);
                 if (isNaN(date.getTime())) {
-                    toast.error('Invalid date. Please enter a valid date');
+                    toast.error('Invalid date. Please enter a valid date', toastOptions);
                     return;
                 }
 
@@ -254,7 +256,7 @@ export const CreateFakeAdsetModal = forwardRef<CreateFakeAdsetModalRef, CreateFa
                 const today = new Date();
                 today.setHours(0, 0, 0, 0);
                 if (date > today) {
-                    toast.error('Cannot set metrics date in the future');
+                    toast.error('Cannot set metrics date in the future', toastOptions);
                     return;
                 }
 
@@ -279,7 +281,7 @@ export const CreateFakeAdsetModal = forwardRef<CreateFakeAdsetModalRef, CreateFa
                     };
                 });
             } catch (error) {
-                toast.error('Failed to set metrics date');
+                toast.error('Failed to set metrics date', toastOptions);
             }
         };
 
@@ -332,7 +334,7 @@ export const CreateFakeAdsetModal = forwardRef<CreateFakeAdsetModalRef, CreateFa
                 setCampaignsPage(page);
             } catch (error) {
                 console.error('Failed to fetch campaigns:', error);
-                toast.error('Failed to load campaigns');
+                toast.error('Failed to load campaigns', toastOptions);
             } finally {
                 setIsLoadingCampaigns(false);
             }
@@ -696,4 +698,4 @@ export const CreateFakeAdsetModal = forwardRef<CreateFakeAdsetModalRef, CreateFa
 CreateFakeAdsetModal.displayName = 'CreateFakeAdsetModal';
 
 // Removed default export if this is the intended named export
-// export default CreateFakeAdsetModal; // Remove or comment out if not needed 
+// export default CreateFakeAdsetModal; // Remove or comment out if not needed

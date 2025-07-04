@@ -20,7 +20,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { useApiRule } from "@/lib/hooks/use-api-rule";
 import { convertTimeToGMT7 } from "@/lib/rule-util";
 import { RuleExecuteHistory } from "@/lib/types-rule";
-import { addDays, format } from "date-fns";
+import { addDays, endOfDay, format, startOfDay } from "date-fns";
 import { useCallback, useEffect, useState } from "react";
 import { DateRange } from "react-day-picker";
 import { flushSync } from "react-dom";
@@ -50,8 +50,8 @@ const defaultFilters = {
 };
 
 const defaultTimeRange = {
-  from: addDays(new Date(), -7),
-  to: new Date(),
+  from: addDays(startOfDay(new Date()), -7),
+  to: endOfDay(new Date()),
 };
 
 export function ViewHistoriesModal({
@@ -71,16 +71,22 @@ export function ViewHistoriesModal({
   const [filters, setFilters] = useState(defaultFilters);
   const [tempFilters, setTempFilters] = useState(defaultFilters);
 
-  const [dateRange, setDateRange] = useState<DateRange>({
-    from: addDays(new Date(), -7),
-    to: new Date(),
-  });
-  const [tempDateRange, setTempDateRange] = useState<DateRange>({
-    from: addDays(new Date(), -7),
-    to: new Date(),
-  });
+  const [dateRange, setDateRange] = useState<DateRange>(defaultTimeRange);
+  const [tempDateRange, setTempDateRange] = useState<DateRange>(defaultTimeRange);
 
   const fetchHistories = useCallback(async () => {
+    console.log("Fetching histories with filters:", {
+      ruleId,
+      target_id: filters.target_id,
+      status: filters.status,
+      // execution_type: filters.execution_type,
+      from_date: dateRange.from?.toISOString(),
+      to_date: dateRange.to?.toISOString(),
+      page: filters.page,
+      page_size: filters.page_size,
+      sort_by: filters.sort_by,
+      sort_direction: filters.sort_direction,
+    });
     if (!isOpen || !ruleId) return;
 
     setIsLoading(true);
@@ -319,7 +325,10 @@ export function ViewHistoriesModal({
                       histories.map((history, index) => (
                         <TableRow key={index}>
                           <TableCell>{format(convertTimeToGMT7(history.triggered_at), 'yyyy-MM-dd HH:mm:ss')}</TableCell>
-                          <TableCell>{history.target_id}</TableCell>
+                          <TableCell>
+                            <div className="font-medium">{history.trigger_context?.target_name ?? ""}</div>
+                            <div className="text-xs text-muted-foreground">ID: {history.target_id}</div>
+                          </TableCell>
                           <TableCell>{formatExecutionStatus(history.status)}</TableCell>
                           <TableCell>
                             <pre className="whitespace-pre-wrap text-sm max-h-32 overflow-auto">

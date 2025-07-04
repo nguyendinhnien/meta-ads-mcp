@@ -10,6 +10,7 @@ import {
   DialogTrigger,
   DialogClose,
 } from "@/components/ui/dialog";
+import { AppleIcon, GoogleIcon } from "@/components/custom/icons";
 import {
   Command,
   CommandEmpty,
@@ -122,7 +123,7 @@ export const ButtonUpdateCampaign = ({
   const [openCountrySelect, setOpenCountrySelect] = useState(false);
 
   const handleAppSelect = (currentValue: string) => {
-    const app = apps.find((app) => app.name === currentValue);
+    const app = apps.find((app) => `${app.name} - ${app.platform}` === currentValue);
     setAppSelected(app);
     setOpenAppSelect(false);
 
@@ -135,9 +136,13 @@ export const ButtonUpdateCampaign = ({
 
     const nameParts = fullName.split("|") ?? [];
     const nameFormatted = formatNameCampaign(nameParts);
+
+    // const appCodePadded = game?.appNameID.toString().padStart(3, "0") ?? "";
+    const appCodePadded = game?.appNameID;
+
     const nameObj = {
       ...nameFormatted,
-      appCode: game?.appNameID,
+      appCode: appCodePadded,
     };
     setFullName(joinNameCampaign(nameObj, 3));
 
@@ -585,7 +590,18 @@ export const ButtonUpdateCampaign = ({
                   role="combobox"
                   className="col-span-3 w-full justify-between"
                 >
-                  {appSelected ? `${appSelected.platform} - ${appSelected.name}` : "Select app..."}
+                  {appSelected ? (
+                    <span className="flex items-center gap-2">
+                      {appSelected.platform === "iOS" ? (
+                        <AppleIcon size={18} />
+                      ) : appSelected.platform === "Android" ? (
+                        <GoogleIcon size={18} />
+                      ) : null}
+                      <span>{appSelected.name}</span>
+                    </span>
+                  ) : "Select app..."}
+
+                  {/* {appSelected ? `${appSelected.platform} - ${appSelected.name}` : "Select app..."} */}
                   <ChevronsUpDownIcon className="opacity-50" />
                 </Button>
               </PopoverTrigger>
@@ -601,15 +617,22 @@ export const ButtonUpdateCampaign = ({
                     <CommandGroup>
                       {apps.map((app) => (
                         <CommandItem
-                          key={app.applicationId}
-                          value={app.name}
+                          key={app.appCode}
+                          value={`${app.name} - ${app.platform}`}
                           onSelect={handleAppSelect}
                         >
-                          {app.platform} - {app.name}
+                          <div className="flex items-center gap-2">
+                            {app.platform === "iOS" ? (
+                              <AppleIcon size={18} />
+                            ) : app.platform === "Android" ? (
+                              <GoogleIcon size={18} />
+                            ) : null}
+                            <span>{app.name}</span>
+                          </div>
                           <CheckIcon
                             className={cn(
                               "ml-auto",
-                              appSelected?.applicationId === app.applicationId
+                              appSelected?.appCode === app.appCode
                                 ? "opacity-100"
                                 : "opacity-0",
                             )}

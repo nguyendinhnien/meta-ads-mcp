@@ -315,7 +315,7 @@ export const CreateUpdateWorkspace = ({
   const handleAppsSelect = (currentValue: string) => {
     const app = apps.find(
       (app) =>
-        `${app.name}-${app.applicationId}` === currentValue,
+        `${app.name}-${app.applicationId}-${app.appCode}` === currentValue,
     );
     if (app) {
       const exists = appsSelected.some(
@@ -785,8 +785,8 @@ export const CreateUpdateWorkspace = ({
                       <CommandGroup>
                         {sortApps.map((app) => (
                           <CommandItem
-                            key={`apps-${app.applicationId}`}
-                            value={`${app.name}-${app.applicationId}`}
+                            key={`apps-${app.appCode}`}
+                            value={`${app.name}-${app.applicationId}-${app.appCode}`}
                             onSelect={handleAppsSelect}
                             className="flex items-center justify-between"
                           >

@@ -81,6 +81,7 @@ export const GalleryAsset = ({
   const to = params.get("to") ?? "";
   const rand = params.get("rand") ?? "";
   const includeStatus = isBrowser ? "done,new" : "";
+  const view = searchParams.get("view") ?? "shared";
   const userInfo = keys.userInfo;
 
   // const [tags, setTags] = useState<TagConfig[]>([]);
@@ -106,6 +107,7 @@ export const GalleryAsset = ({
       tag,
       includeStatus,
       adAccountId,
+      view,
     });
     const listAsset = responseData?.assets ?? [];
     const totalPages = responseData?.totalPages ?? 0;
@@ -131,6 +133,7 @@ export const GalleryAsset = ({
     adAccountId,
     getListAssets,
     getListTags,
+    view,
   ]);
 
   useEffect(() => {
@@ -143,7 +146,7 @@ export const GalleryAsset = ({
       userCode: userInfo.userCode,
       log_action: "LIST_ASSET",
     });
-  }, [workspaceCode, page, search, from, to, tag, includeStatus, adAccountId, rand]);
+  }, [workspaceCode, page, search, from, to, tag, includeStatus, adAccountId, view, rand]);
 
   const handlePage = (e: any, type: string) => {
     e.preventDefault();
@@ -168,6 +171,19 @@ export const GalleryAsset = ({
 
     // remove asset from listAsset
     setListAsset((prevList) => prevList.filter((item) => item.assetCode !== asset.assetCode));
+
+    // fetchList(); // updated to directly call fetchList after removal
+  };
+
+  const handleApplyChangeShared = async (asset: AssetConfig) => {
+    await updateAsset(workspaceCode, asset);
+
+    // update asset in listAsset
+    setListAsset((prevList) =>
+      prevList.map((item) =>
+        item.assetCode === asset.assetCode ? { ...item, isShared: asset.isShared } : item
+      )
+    );
 
     // fetchList(); // updated to directly call fetchList after removal
   };
@@ -410,10 +426,12 @@ export const GalleryAsset = ({
                     className="w-full"
                     handleOpenEditCreativeModal={handleOpenEditCreativeModal}
                     handleRemove={handleRemove}
+                    handleApplyChangeShared={handleApplyChangeShared}
                     handleApplyTag={handleApplyTag}
                     handleOpenCreateTagModal={handleOpenCreateTagModal}
                     handleAddAd={handleAddAd}
                     assetSelect={assetSelected}
+                    view={view}
                   />
                 ))}
             </div>

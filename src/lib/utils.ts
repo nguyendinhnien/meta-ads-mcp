@@ -20,7 +20,7 @@ import {
 import axiosInstance from "@/lib/axios-instance";
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
-import { format } from "path";
+import confetti from "canvas-confetti";
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -330,6 +330,7 @@ export const formatAsset = (data: any) => {
       : [],
     tags: data.tags,
     status: data.status,
+    isShared: data.is_shared > 0,
   };
 
   return obj as AssetConfig;
@@ -854,6 +855,9 @@ export const joinNameCampaign = (objName: any, type: number) => {
   if (type === 1) {
     return name;
   }
+  // Ensure appCode is always 3 digits, padded with leading zeros if necessary
+  /* const appCodePadded = objName.appCode?.toString().padStart(3, "0") ?? "";
+  name += appCodePadded + "|"; */
   name += objName.appCode + "|";
 
   let name2 = objName.targetCode + "|" + objName.date + "|" + objName.isYoutube + "|";
@@ -928,3 +932,31 @@ export const getCurrentDomain = (): string => {
   };
   return getMainDomain(currentDomain);
 };
+
+export function fireworks() {
+  const duration = 3 * 1000;
+  const animationEnd = Date.now() + duration;
+  const defaults = { startVelocity: 30, spread: 360, ticks: 60, zIndex: 99 };
+
+  const randomInRange = (min: number, max: number) => Math.random() * (max - min) + min;
+
+  const interval = window.setInterval(() => {
+    const timeLeft = animationEnd - Date.now();
+
+    if (timeLeft <= 0) {
+      return clearInterval(interval);
+    }
+
+    const particleCount = 50 * (timeLeft / duration);
+    confetti({
+      ...defaults,
+      particleCount,
+      origin: { x: randomInRange(0.1, 0.3), y: Math.random() - 0.2 },
+    });
+    confetti({
+      ...defaults,
+      particleCount,
+      origin: { x: randomInRange(0.7, 0.9), y: Math.random() - 0.2 },
+    });
+  }, 250);
+}

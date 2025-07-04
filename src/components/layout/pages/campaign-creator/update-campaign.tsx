@@ -105,7 +105,7 @@ export const ButtonUpdateCampaignModal = forwardRef<ButtonUpdateCampaignModalRef
   const [openBudgetsSelect, setOpenBudgetsSelect] = useState(false);
 
   const handleAppSelect = (currentValue: string) => {
-    const app = apps.find((app) => app.name === currentValue);
+    const app = apps.find((app) => `${app.name} - ${app.platform}` === currentValue);
     if (app) {
       setAppSelected(app);
       setOpenAppSelect(false);
@@ -119,7 +119,11 @@ export const ButtonUpdateCampaignModal = forwardRef<ButtonUpdateCampaignModalRef
       setOpenGameSelect(false);
 
       const n = formatNameCampaign(temporaryName.split("|"));
-      const name = joinNameCampaign(n, 1) + game.appNameID + "|" + joinNameCampaign(n, 2) + "|" + joinNameCampaign(n, 4);
+
+      // const appCodePadded = game.appNameID.toString().padStart(3, "0") ?? "";
+      const appCodePadded = game.appNameID;
+
+      const name = joinNameCampaign(n, 1) + appCodePadded + "|" + joinNameCampaign(n, 2) + "|" + joinNameCampaign(n, 4);
       setTemporaryName(name);
     }
   };
@@ -307,6 +311,7 @@ export const ButtonUpdateCampaignModal = forwardRef<ButtonUpdateCampaignModalRef
     });
     return isManageWorkspace;
   });
+
   const filterPages = pages.filter((page: PageConfig) => {
     const isManageWorkspace = page?.manageWorkspaces?.some((code: string) => {
       return code === workspaceCode;
@@ -752,13 +757,11 @@ export const ButtonUpdateCampaignModal = forwardRef<ButtonUpdateCampaignModalRef
                     <CommandGroup>
                       {filterApps.map((app) => (
                         <CommandItem
-                          key={app.applicationId}
-                          value={app.name}
+                          key={app.appCode}
+                          value={`${app.name} - ${app.platform}`}
                           onSelect={handleAppSelect}
                           disabled={!userManageApps.includes(app.applicationId)}
                         >
-
-
                           <div className="flex items-center gap-2">
                             {app.platform === "iOS" ? (
                               <AppleIcon size={18} />
@@ -774,7 +777,7 @@ export const ButtonUpdateCampaignModal = forwardRef<ButtonUpdateCampaignModalRef
                           <CheckIcon
                             className={cn(
                               "ml-auto",
-                              appSelected?.applicationId === app.applicationId
+                              appSelected?.appCode === app.appCode
                                 ? "opacity-100"
                                 : "opacity-0",
                             )}

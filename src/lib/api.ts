@@ -379,8 +379,8 @@ export async function getListQueueByIdApi({
   from?: string;
   to?: string;
   status?: string;
-  group: number;
-  id: number;
+  group?: number;
+  id?: number;
 }) {
   const url = generateBaseApiUrl() + `/v1/queue/facebook/`;
 
@@ -471,6 +471,26 @@ export async function getListQueueGroupApi({
     throw error;
   }
 }
+export async function getQueueGroupApi({ idQueueGroup }: { idQueueGroup: number }) {
+  const url = generateBaseApiUrl() + `/v1/queue/facebook/group/${idQueueGroup}`;
+
+  const query = qs.stringify({});
+
+  try {
+    const response = await axiosInstance.get(`${url}?${query}`, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("getListQueueGroupApi Error:", error);
+    throw error;
+  }
+}
 export async function getListAssetsApi({
   workspaceCode,
   adAccountId,
@@ -480,6 +500,7 @@ export async function getListAssetsApi({
   to,
   tag,
   includeStatus,
+  view,
 }: {
   workspaceCode: string;
   adAccountId: string;
@@ -489,6 +510,7 @@ export async function getListAssetsApi({
   to?: string;
   tag?: string;
   includeStatus?: string;
+  view?: string;
 }) {
   const url = generateBaseApiUrl() + `/v1/assets/`;
 
@@ -502,6 +524,7 @@ export async function getListAssetsApi({
     to,
     tag,
     include_status: includeStatus,
+    view,
   };
   const query = qs.stringify(fields);
 
@@ -978,12 +1001,16 @@ export async function doCreateQueueFacebookApi({
   originalAdAccountId,
   fbCampaign,
   campaigns,
+  dataConfig,
+  creationType,
 }: {
   workspaceCode: string;
   adAccountId: any;
   originalAdAccountId: any;
   fbCampaign: any;
   campaigns: any;
+  dataConfig?: any;
+  creationType: string;
 }) {
   const url = generateBaseApiUrl() + "/v1/queue/facebook/";
   const fields = {
@@ -992,6 +1019,8 @@ export async function doCreateQueueFacebookApi({
     original_ad_account_id: originalAdAccountId,
     campaigns,
     fb_campaign: fbCampaign,
+    data_config: dataConfig,
+    creation_type: creationType,
   };
 
   try {
@@ -1016,6 +1045,7 @@ export async function doCreateQueueFacebookLogApi({
   campaigns,
   payload,
   logType,
+  dataConfig,
 }: {
   workspaceCode: string;
   adAccountId: any;
@@ -1024,6 +1054,7 @@ export async function doCreateQueueFacebookLogApi({
   campaigns?: any;
   payload?: any;
   logType: string;
+  dataConfig?: any;
 }) {
   const url = generateBaseApiUrl() + "/v1/queue/facebook/log/";
   const fields = {
@@ -1034,6 +1065,7 @@ export async function doCreateQueueFacebookLogApi({
     fb_campaign: fbCampaign,
     payload,
     log_type: logType,
+    data_config: dataConfig,
   };
 
   try {
