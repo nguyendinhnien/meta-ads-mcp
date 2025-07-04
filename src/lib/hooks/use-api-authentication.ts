@@ -246,6 +246,7 @@ import {
       removeCookie(access_token_name, { path: "/" });
       // remove property userInfo from keys
       delete keys?.userInfo;
+      delete keys?.creator;
       setKeys(keys);
     };
 

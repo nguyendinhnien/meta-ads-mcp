@@ -18,7 +18,7 @@ import {
 
 import { cn, formatCurrency, formatDateTime, formatNameCampaign } from "@/lib/utils";
 import { ActivityConfig, CountryConfig, GameConfig, QueueGroupConfig } from "@/lib/types";
-import { ArrowRightIcon, ThumbsDownIcon } from "lucide-react";
+import { ArrowRightIcon, ExternalLinkIcon, ThumbsDownIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { InfoList } from "./info-list";
 import { viewItemChanged, viewDetails } from "../activities/list";
@@ -32,6 +32,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { useApiActivity } from "@/lib/hooks/use-api-activity";
 
 import { FeaturesConst } from "@/constants/build-config";
+import { toast } from "sonner";
 
 
 export interface InfoModalRef {
@@ -84,6 +85,25 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
     fetchList();
 
   }, [group]);
+
+  const handleClone = async (e: React.MouseEvent, group: QueueGroupConfig) => {
+    e.preventDefault();
+    e.stopPropagation();
+    let url;
+    if (group.creationType == 'manage-campaign') {
+      url = `${process.env.NEXT_PUBLIC_BUILD ?? ''}/fb/campaign-manage/?action=create&workspaceCode=${workspaceCode}&adAccountId=${group.adAccountId}&id=${group.idQueueGroup}`;
+    } else if (group.creationType == 'creator') {
+      url = `${process.env.NEXT_PUBLIC_BUILD ?? ''}/fb/campaign-creator/?workspaceCode=${workspaceCode}&adAccountId=${group.adAccountId}&id=${group.idQueueGroup}`;
+    }
+
+    if (url) {
+      // open new tab with url
+      window.open(url, '_blank');
+    } else {
+      toast.error("Cannot clone this workflow, please contact support.");
+    }
+
+  }
 
   // Expose the openModal method to parent components
   useImperativeHandle(ref, () => ({
@@ -253,7 +273,7 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
                 <TabsTrigger value="detail">Detail</TabsTrigger>
                 <TabsTrigger value="level-1">Level 1</TabsTrigger>
                 <TabsTrigger value="level-2">Level 2</TabsTrigger>
-                {/* <TabsTrigger value="history">History</TabsTrigger> */}
+                {FeaturesConst.approvalWorkflowHistory && <TabsTrigger value="history">History</TabsTrigger>}
               </TabsList>
               <TabsContent value="detail">
                 <div className="p-2X">
@@ -361,7 +381,7 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
                           ))}
                           <tfoot>
                             <tr className="border-t">
-                              <th colSpan={5}></th>
+                              <th colSpan={6}></th>
                               <th className="border border-gray-300 p-2 text-right">{formatCurrency(totalBudget ?? 0)}</th>
                             </tr>
                           </tfoot>
@@ -438,7 +458,7 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
                           ))}
                           {groupAppsArray.length > 1 && <tfoot>
                             <tr className="border-t">
-                              <th colSpan={4}></th>
+                              <th colSpan={5}></th>
                               <th className="border border-gray-300 p-2 text-right">{formatCurrency(group.totalBudget ?? 0)}</th>
                             </tr>
                           </tfoot>}
@@ -513,7 +533,7 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
                           ))}
                           {groupAppsArray.length > 1 && <tfoot>
                             <tr className="border-t">
-                              <th colSpan={3}></th>
+                              <th colSpan={4}></th>
                               <th className="border border-gray-300 p-2 text-right">{formatCurrency(group.totalBudget ?? 0)}</th>
                             </tr>
                           </tfoot>}
@@ -596,7 +616,11 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
             </Tabs>
           </div>}
         </div>
-        <DialogFooter className="pb-6 px-6 flex w-full justify-end items-center gap-2">
+        <DialogFooter className="pb-6 px-6 flex justify-between w-full">
+          {FeaturesConst.cloneWorkflow && group.typeQueue == 'booster' && <div className="flex w-full justify-start items-center gap-2">
+            <Button disabled={isSaving} variant={"outline"} onClick={(e) => handleClone(e, group)}>Clone this workflow <ExternalLinkIcon /></Button>
+          </div>}
+          <div className="flex w-full justify-end items-center gap-2">
           {["approverL1", "approverL2"].includes(role) && group.statusApprovalWorkflow == 'new' && <>
             <Button disabled={isSaving} variant={"default"} onClick={(e) => handleAction(e, group, 'approve-l1')}>Approve L1</Button>
             <Button disabled={isSaving} variant={"destructive"} onClick={(e) => handleAction(e, group, 'reject')}><ThumbsDownIcon /></Button>
@@ -605,6 +629,7 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
             <Button disabled={isSaving} variant={"default"} onClick={(e) => handleAction(e, group, 'approve-l2')}>Approve L2</Button>
             <Button disabled={isSaving} variant={"destructive"} onClick={(e) => handleAction(e, group, 'reject')}><ThumbsDownIcon /></Button>
           </>}
+          </div>
         </DialogFooter>
       </DialogContent>
     </Dialog>

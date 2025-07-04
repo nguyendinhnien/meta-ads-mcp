@@ -269,6 +269,7 @@ export const formatQueueGroup = (data: any) => {
     mainAction: data.main_action,
     groupInformation: data.group_information,
     approvalData: data.approval_data,
+    creationType: data.creation_type,
   };
 
   return obj as QueueGroupConfig;
@@ -855,6 +856,9 @@ export const joinNameCampaign = (objName: any, type: number) => {
   if (type === 1) {
     return name;
   }
+  // Ensure appCode is always 3 digits, padded with leading zeros if necessary
+  /* const appCodePadded = objName.appCode?.toString().padStart(3, "0") ?? "";
+  name += appCodePadded + "|"; */
   name += objName.appCode + "|";
 
   let name2 = objName.targetCode + "|" + objName.date + "|" + objName.isYoutube + "|";

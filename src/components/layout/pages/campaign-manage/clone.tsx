@@ -18,15 +18,15 @@ import {
 // import { convertCampaignToFacebookPayload } from "@/lib/utils";
 import { TrashIcon, Loader2Icon, PlusIcon, EditIcon } from "lucide-react";
 import { Adset } from "@/components/layout/pages/campaign-manage/adset";
-import { CampaignConfig, UserConfig, AssetConfig, AppConfig } from "@/lib/types";
+import { CampaignConfig, UserConfig, AssetConfig, AppConfig, QueueGroupConfig } from "@/lib/types";
 import { Card, CardHeader, CardContent } from "@/components/ui/card";
 import { ButtonUpdateCampaign } from "./update-campaign";
 import { useApiQueue } from "@/lib/hooks/use-api-queue";
 import { useKeys } from "@/providers/keys-provider";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { AppleIcon, GoogleIcon } from "@/components/custom/icons";
@@ -72,8 +72,50 @@ export const Clone = ({
 }) => {
   const router = useRouter();
   const { keys } = useKeys();
-  // const { isLoading, doCreateQueueFacebook } = useApiCampaign();
-  const { isLoading: isLoadingQueue, doCreateQueueFacebook } = useApiQueue();
+
+  const [cloneCampaigns, setCloneCampaigns] = useState<any[]>([]);
+
+  // Start clone from workflow
+  const searchParams = useSearchParams();
+
+  const [params, setParams] = useState(new URLSearchParams(searchParams));
+  // Sync state with URL on external changes (e.g., browser back button)
+  useEffect(() => {
+    setParams(new URLSearchParams(searchParams));
+  }, [searchParams]);
+  const idQueueGroup = parseInt(params.get("id") ?? "0");
+
+  const [queueGroup, setQueueGroup] = useState<QueueGroupConfig | null>(null);
+
+  useEffect(() => {
+
+    if (idQueueGroup <= 0) return;
+
+    const fetchList = async () => {
+      const responseData = await getQueueGroup({
+        idQueueGroup
+      });
+      const queueGroup = responseData?.queueGroup;
+      if (queueGroup) {
+        setQueueGroup(queueGroup);
+      }
+
+      const dataConfig = responseData?.dataConfig;
+      if (dataConfig && Array.isArray(dataConfig)) {
+        setCloneCampaigns(dataConfig);
+      } else {
+        setCloneCampaigns([]);
+      }
+
+    };
+    fetchList();
+
+  }, [idQueueGroup]);
+
+
+
+
+  const { isLoading: isLoadingQueue, doCreateQueueFacebook, getQueueGroup } = useApiQueue();
   const [openCopyDialog, setOpenCopyDialog] = useState(false);
   const [openChangeAccountDialog, setOpenChangeAccountDialog] = useState(false);
   const [tempChangeAccountId, setTempChangeAccountId] = useState(campaign.adAccountId);
@@ -163,7 +205,6 @@ export const Clone = ({
     setTempChangeAccountId(adAccountIdClone);
   };
 
-  const [cloneCampaigns, setCloneCampaigns] = useState<any[]>([]);
 
   const handleAddCampaign = () => {
     // Campaign
@@ -563,6 +604,46 @@ export const Clone = ({
     // setIndexAdset(-1);
   };
 
+
+  const handleAddAds = (assets: AssetConfig[]) => {
+    const newCampaigns = [...cloneCampaigns];
+    const selectCampaign = newCampaigns[indexCampaign];
+    const selectAdset = selectCampaign.adsets[indexAdset];
+
+
+
+    const ads = assets.map((asset: AssetConfig) => {
+      return {
+        // name: "Ad " + (selectAdset.ads.length + 1),
+        // name: asset.assetName + " " + (selectAdset.ads.length + 1),
+        name: asset.assetName,
+        creative: {
+          asset_code: asset.assetCode,
+          thumbnail_url: asset.videoThumbnailPathFull || asset.filePathFull,
+          zps_action: "create_creative",
+        },
+        zps_action: "create_ad",
+        // id: selectAdset.id ?? "",
+      }
+    })
+
+    const updatedAdset = {
+      ...selectAdset,
+      ads: [...selectAdset.ads, ...ads],
+    };
+
+    setCloneCampaigns((campaigns) => {
+      const updatedCampaigns = [...campaigns];
+      updatedCampaigns[indexCampaign] = {
+        ...updatedCampaigns[indexCampaign],
+        adsets: updatedCampaigns[indexCampaign].adsets.map((adset: any, idx: number) =>
+          idx === indexAdset ? updatedAdset : adset,
+        ),
+      };
+      return updatedCampaigns;
+    });
+  }
+
   const handleOpenBrowser = (indx: number, indx2: number, open: boolean) => {
     setOpenAssetBrowser(open);
     setIndexCampaign(indx);
@@ -716,6 +797,8 @@ export const Clone = ({
       create: "Create Campaign(s)",
       edit: "Edit Campaign",
     }[action] || "Clone Campaign(s)";
+
+
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-6 p-6">
@@ -1066,6 +1149,7 @@ export const Clone = ({
         setOpen={setOpenAssetBrowser}
         handleAddAd={handleAddAd}
         selectAdset={cloneCampaigns[indexCampaign]?.adsets[indexAdset]}
+        handleAddAds={handleAddAds}
       />
     </div>
   );
