@@ -30,7 +30,7 @@ import {
   PaginationNext,
   PaginationPrevious,
 } from "@/components/ui/pagination";
-import { EditIcon, EllipsisVerticalIcon, FileKey2Icon, TrashIcon, Users2Icon } from "lucide-react";
+import { EditIcon, EllipsisVerticalIcon, FileKey2Icon, KeyIcon, TrashIcon, Users2Icon } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { useRouter } from "next/navigation"; // For Client
 
@@ -38,6 +38,7 @@ import { useApiWorkspace } from "@/lib/hooks/use-api-workspace";
 import { UserConfig, WorkspaceConfig } from "@/lib/types";
 
 import { ManageMembers } from "./manage-members";
+import { CheckPageAppModal } from "./modal-check";
 
 export const ListWorkspaces = ({
   rand,
@@ -96,6 +97,9 @@ export const ListWorkspaces = ({
   const handleEditAccessToken = (workspace: WorkspaceConfig) => {
     setWorkspaceSelect(workspace);
     setOpenUpdateAccessToken(true);
+  };
+  const handleOpenCheck = (workspace: WorkspaceConfig | undefined) => {
+    setWorkspaceSelect(workspace);
   };
   const handleConfirmDelete = (workspace: WorkspaceConfig) => {
     setWorkspaceSelect(workspace);
@@ -285,6 +289,10 @@ export const ListWorkspaces = ({
                     </DropdownMenuTrigger>
                     <DropdownMenuContent className="w-56">
                       <DropdownMenuGroup>
+                        <DropdownMenuItem onClick={() => handleOpenCheck(workspace)}>
+                          <KeyIcon />
+                          <span>Check Permission</span>
+                        </DropdownMenuItem>
                         <DropdownMenuItem onClick={() => handleEditAccessToken(workspace)}>
                           <FileKey2Icon />
                           <span>Change Access Token</span>
@@ -376,6 +384,7 @@ export const ListWorkspaces = ({
         }}
         isLoading={isLoading}
       />
+      {workspaceSelect && <CheckPageAppModal apps={apps} pages={pages} workspaceSelect={workspaceSelect} handleOpenCheck={handleOpenCheck} />}
     </div>
   );
 };
