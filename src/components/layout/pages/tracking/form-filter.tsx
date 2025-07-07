@@ -989,7 +989,7 @@ export const FormFilter = () => {
                                                     >
                                                         <TableCell
                                                             className="text-gray-700 dark:text-gray-100 text-base cursor-pointer"
-                                                            onClick={() => handViewCampaignDetail(campaign.campaign_id)}
+                                                            // onClick={() => handViewCampaignDetail(campaign.campaign_id)}
                                                         >
                                                             {campaign.campaign_name ? campaign.campaign_name : "-"}
                                                         </TableCell>
