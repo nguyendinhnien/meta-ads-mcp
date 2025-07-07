@@ -8,6 +8,7 @@ export const FeaturesBuildConst = {
     cloneWorkflow: false,
     libraryShared: false,
     checkPermissionAppPage: false,
+    retryQueueGroup: false,
   },
   "1.2": {
     approvalWorkflowDetail: true,
@@ -16,6 +17,7 @@ export const FeaturesBuildConst = {
     cloneWorkflow: true,
     libraryShared: true,
     checkPermissionAppPage: true,
+    retryQueueGroup: true,
   },
 };
 

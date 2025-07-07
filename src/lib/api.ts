@@ -1864,6 +1864,34 @@ export async function doActionQueueGroupApi({
   }
 }
 
+export async function doGroupQueueRetryFacebookApi({
+  workspaceCode,
+  idQueueGroup,
+}: {
+  workspaceCode: string;
+  idQueueGroup: number;
+}) {
+  const url = generateBaseApiUrl() + "/v1/queue/facebook/group/retry/";
+  const fields = {
+    id_queue_group: idQueueGroup,
+    workspace_code: workspaceCode,
+  };
+
+  try {
+    const response = await axiosInstance.post(url, fields, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("updateAssetApi Error:", error);
+    throw error;
+  }
+}
+
 export async function enableSystemApi({ payload }: { payload: any }) {
   const url = generateBaseApiUrl() + `/v1/admin/enable-system`;
   const fields = {
