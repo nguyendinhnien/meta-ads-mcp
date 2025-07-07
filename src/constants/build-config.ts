@@ -1,9 +1,9 @@
 export const FeaturesConst = {
   approvalWorkflowDetail: true,
-  approvalWorkflowProgress: true,
-  approvalWorkflowHistory: true,
-  cloneWorkflow: true,
-  libraryShared: true,
+  approvalWorkflowProgress: false,
+  approvalWorkflowHistory: false,
+  cloneWorkflow: false,
+  libraryShared: false,
 };
 
 export const FeaturesBuildConst = {
