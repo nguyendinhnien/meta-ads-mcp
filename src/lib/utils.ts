@@ -269,6 +269,7 @@ export const formatQueueGroup = (data: any) => {
     mainAction: data.main_action,
     groupInformation: data.group_information,
     approvalData: data.approval_data,
+    creationType: data.creation_type,
   };
 
   return obj as QueueGroupConfig;
