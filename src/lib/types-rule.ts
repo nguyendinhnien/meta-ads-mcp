@@ -1,3 +1,36 @@
+export interface GeneralFilter {
+  // Optional filter fields (all support array-based values)
+  ruleNamesOrIds?: string[];
+  format?: string[];
+  executionType?: string[];
+  filterMode?: string[];
+  target?: string[];
+  enabled?: boolean[]; // Important: should be array of booleans to match backend logic
+  createdBy?: string[];
+  updatedBy?: string[];
+
+  // Campaign filters
+  campaignNamesOrIds?: string[];
+  productName?: string[];
+  productCode?: string[];
+  platform?: string[];
+  campaignType?: string[];
+  appCode?: string[];
+  countryCode?: string[];
+  isActive?: boolean[];
+  isCampaignBudget?: boolean[];
+  status?: string[];
+  // Optional duplication of 'enabled' if reused (can remove if unified)
+  // enabled?: boolean[];
+
+  // Adset filters
+  adsetNamesOrIds?: string[];
+  campaignId?: string[];
+  // status?: string[];  // Already declared above for campaign
+
+  [key: string]: string[] | boolean[] | undefined; // Support dynamic filters (optional)
+}
+
 export interface RuleCondition {
   metric: string;
   operator: string;

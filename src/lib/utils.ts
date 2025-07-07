@@ -30,8 +30,8 @@ export const generateBaseApiUrl = () => {
   return process.env.NEXT_PUBLIC_URL_API;
 };
 
-export const generateBaseOptimizerUrl = () => {
-  return process.env.NEXT_PUBLIC_URL_OPTIMIZER_API + "/api/v1";
+export const generateBaseOptimizerUrl = (version: "v1" | "v2" = "v1") => {
+  return `${process.env.NEXT_PUBLIC_URL_OPTIMIZER_API}/api/${version}`;
 };
 
 export const generateBaseApiTrackingUrl = () => {

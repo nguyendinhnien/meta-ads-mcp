@@ -35,12 +35,12 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useApiRule } from "@/lib/hooks/use-api-rule";
-import { DecreaseBudgetParams, IncreaseBudgetParams, PaginatedResponse, RebalanceBudgetParams, Rule, RuleAction } from "@/lib/types-rule";
+import { DecreaseBudgetParams, GeneralFilter, IncreaseBudgetParams, PaginatedResponse, RebalanceBudgetParams, Rule, RuleAction } from "@/lib/types-rule";
 
 import { RuleFilter, RuleFilters, createDefaultFilters } from "@/components/custom/campaign-rules/rule-filter";
 import { getRuleOptions } from "@/lib/campaign-rules";
 import { CopyIcon, PencilIcon, PlayIcon, SlidersHorizontalIcon, Trash2Icon } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import CreateEditRuleModal from "./create-edit-rule-modal";
 import SelectAdModal from "./select-ad-modal";
@@ -80,25 +80,25 @@ export default function ManageRules() {
       setIsLoading(true);
       try {
         // Build filters object for multi-select arrays
-        const activeFilters: Record<string, any> = {};
+        const activeFilters: GeneralFilter = {};
+        if (ruleFilters.ruleName && ruleFilters.ruleName.length > 0) {
+          activeFilters.ruleNamesOrIds = [ruleFilters.ruleName];
+        }
         if (ruleFilters.target.length > 0) activeFilters.target = ruleFilters.target;
         if (ruleFilters.status.length > 0) {
-          // Handle status filter - convert to boolean if needed
-          activeFilters.enabled = ruleFilters.status.includes('enabled');
+          activeFilters.enabled = ruleFilters.status.map(status => status === 'enabled');
         }
         if (ruleFilters.createdBy.length > 0) activeFilters.created_by = ruleFilters.createdBy;
         if (ruleFilters.updatedBy.length > 0) activeFilters.updated_by = ruleFilters.updatedBy;
-        if (ruleFilters.game.length > 0) activeFilters.game = ruleFilters.game;
-        if (ruleFilters.campaign.length > 0) activeFilters.campaign = ruleFilters.campaign;
+        //if (ruleFilters.game.length > 0) activeFilters.game = ruleFilters.game;
+        //if (ruleFilters.campaign.length > 0) activeFilters.campaign = ruleFilters.campaign;
 
         const response = await getRules({
-          enabled_only: false,
           page: currentPage,
           page_size: ITEMS_PER_PAGE,
           sort_by: "created_at",
           sort_order: "desc",
-          search: ruleFilters.ruleName || undefined,
-          filters: Object.keys(activeFilters).length > 0 ? JSON.stringify(activeFilters) : undefined
+          filters: activeFilters
         });
         setData(response);
       } catch (error) {

@@ -15,6 +15,7 @@ import {
   FakeMetrics,
   GameMetrics,
   GameMetricsConverted,
+  GeneralFilter,
   PaginatedResponse,
   Rule,
   RuleCreateInput,
@@ -32,17 +33,21 @@ import axiosInstance from "@/lib/axios-instance";
 import { useCallback, useMemo } from "react";
 
 export const useApiRule = () => {
-  const getRules = useCallback(
+  const getRulesV2 = useCallback(
     async (params: {
-      enabled_only?: boolean;
       page?: number;
       page_size?: number;
       sort_by?: string;
       sort_order?: "asc" | "desc";
-      search?: string;
-      filters?: string;
+      filters?: GeneralFilter;
     }): Promise<PaginatedResponse<Rule>> => {
-      const response = await axiosInstance.get(`${generateBaseOptimizerUrl()}/rules`, { params });
+      const queryParams: any = {
+        ...params,
+        filters: params.filters ? JSON.stringify(params.filters) : undefined,
+      };
+      const response = await axiosInstance.get(`${generateBaseOptimizerUrl("v2")}/rules`, {
+        params: queryParams,
+      });
       console.log("Response from getRules:", response.data);
       return response.data;
     },
@@ -641,7 +646,7 @@ export const useApiRule = () => {
   );
 
   return {
-    getRules,
+    getRules: getRulesV2,
     triggerRule,
     createRule,
     updateRule,
