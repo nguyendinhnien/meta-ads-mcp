@@ -1,4 +1,8 @@
-import { generateBaseApiTrackingUrl, generateBaseApiUrl, generateBaseOptimizerUrl } from "@/lib/utils";
+import {
+  generateBaseApiTrackingUrl,
+  generateBaseApiUrl,
+  generateBaseOptimizerUrl,
+} from "@/lib/utils";
 import axiosInstance from "@/lib/axios-instance";
 import axios from "axios";
 import qs from "qs";
@@ -1679,7 +1683,7 @@ export async function getTrackingChartApi({
 }) {
   const url = generateBaseApiTrackingUrl() + `/tracking/chart`;
 
-  console.log("getTrackingChartApi", {entityTypes});
+  console.log("getTrackingChartApi", { entityTypes });
 
   const fields = {
     start_date: startDate,
@@ -1898,6 +1902,36 @@ export async function updateLimitsApi({ payload }: { payload: any }) {
     return data;
   } catch (error) {
     console.error("updateUserApi Error:", error);
+    throw error;
+  }
+}
+
+export async function getCheckAppPageApi({
+  workspaceCode,
+  adAccountId,
+  type,
+  id,
+}: {
+  workspaceCode: string;
+  adAccountId: string;
+  type: string;
+  id: string;
+}) {
+  const url =
+    generateBaseApiUrl() + `/v1/facebook/check/${type}/${workspaceCode}/${adAccountId}/${id}`;
+
+  try {
+    const response = await axiosInstance.get(`${url}`, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("getCheckAppPageApi Error:", error);
     throw error;
   }
 }
