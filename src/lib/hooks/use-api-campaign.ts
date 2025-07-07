@@ -12,6 +12,7 @@ import {
   getFbSavedAudiencesApi,
   doSyncCampaignApi,
   getGeneralDataApi,
+  getCheckAppPageApi,
 } from "@/lib/api";
 import {
   formatApp,
@@ -359,6 +360,53 @@ export const useApiCampaign = () => {
     }
   };
 
+  const getCheckAppPage = async ({
+    workspaceCode,
+    adAccountId,
+    type,
+    id,
+  }: {
+    workspaceCode: string;
+    adAccountId: string;
+    type: string;
+    id: string;
+  }) => {
+    setIsLoading(true);
+    try {
+      const response = await getCheckAppPageApi({ workspaceCode, adAccountId, type, id });
+      console.log("getCheckAppPageApi", response);
+      if (response.result != "success") {
+        let message = response?.error?.description || "Failed to check " + type;
+        if (response?.data?.error?.error_user_msg) {
+          message = response.data.error.error_user_msg || message;
+        }
+
+        return {
+          result: "failed",
+          data: {
+            message: message,
+          },
+        };
+      }
+      return {
+        result: response.result,
+        data: response.data,
+      };
+    } catch (error) {
+      setIsError(true);
+      console.error("Error fetch:", error);
+      return {
+        result: "failed",
+        data: {
+          message: "Failed to check app or page",
+        },
+      };
+      // toast.error("Failed to fetch");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   return {
     isLoading,
     isError,
@@ -371,5 +419,6 @@ export const useApiCampaign = () => {
     getFbAudiences,
     getFbSavedAudiences,
     doSyncCampaign,
+    getCheckAppPage,
   };
 };
