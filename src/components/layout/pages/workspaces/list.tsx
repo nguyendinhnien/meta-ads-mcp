@@ -39,6 +39,7 @@ import { UserConfig, WorkspaceConfig } from "@/lib/types";
 
 import { ManageMembers } from "./manage-members";
 import { CheckPageAppModal } from "./modal-check";
+import { FeaturesConst } from "@/constants/build-config";
 
 export const ListWorkspaces = ({
   rand,
@@ -289,10 +290,10 @@ export const ListWorkspaces = ({
                     </DropdownMenuTrigger>
                     <DropdownMenuContent className="w-56">
                       <DropdownMenuGroup>
-                        <DropdownMenuItem onClick={() => handleOpenCheck(workspace)}>
+                        {FeaturesConst.checkPermissionAppPage && <DropdownMenuItem onClick={() => handleOpenCheck(workspace)}>
                           <KeyIcon />
                           <span>Check Permission</span>
-                        </DropdownMenuItem>
+                        </DropdownMenuItem>}
                         <DropdownMenuItem onClick={() => handleEditAccessToken(workspace)}>
                           <FileKey2Icon />
                           <span>Change Access Token</span>
