@@ -116,6 +116,11 @@ export const GalleryAsset = ({
       adAccountId,
       view: FeaturesConst.libraryShared ? view : "shared",
     });
+    if (responseData?.error) {
+      // Force logout if error
+      document.location.href = "/login";
+      return;
+    }
     const listAsset = responseData?.assets ?? [];
     const totalPages = responseData?.totalPages ?? 0;
     setListAssetSelected([]);

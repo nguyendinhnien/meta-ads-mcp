@@ -22,6 +22,8 @@ import {
   SidebarMenuSubItem,
 } from "@/components/ui/sidebar";
 import { cn } from "@/lib/utils";
+import { UserConfig } from "@/lib/types";
+import { FeaturesConst } from "@/constants/build-config";
 
 function loadTabs() {
   if (typeof window !== "undefined") {
@@ -51,6 +53,7 @@ function getActiveTab(path: string) {
     path.includes("/fb/approval-workflow") ||
     path.includes("/fb/asset-library") ||
     path.includes("/fb/activities") ||
+    path.includes("/fb/users") ||
     path.includes("/fb/campaign-creator")
   ) return TABS.FACEBOOK;
   if (path.includes("/campaign-rules")) return TABS.RULES;
@@ -59,7 +62,7 @@ function getActiveTab(path: string) {
   return "";
 }
 
-export function NavMain() {
+export const NavMain = ({ userInfo }: { userInfo?: UserConfig }) => {
   const searchParams = useSearchParams();
   const [params, setParams] = useState(new URLSearchParams(searchParams));
   // Sync state with URL on external changes (e.g., browser back button)
@@ -83,6 +86,9 @@ export function NavMain() {
       prev.includes(tab) ? prev.filter(t => t !== tab) : [...prev, tab]
     );
   };
+
+  const role = userInfo?.workspaces?.find((w) => w.workspaceCode == workspaceCode)?.role ?? "";
+  const allowManageUsers = (userInfo && userInfo?.permission?.admin > 0) || role == "approverL1" || role == "approverL2";
 
   return (
     <SidebarGroup>
@@ -172,6 +178,19 @@ export function NavMain() {
                     </div>
                   </SidebarMenuSubButton>
                 </SidebarMenuSubItem>
+                {FeaturesConst.workspaceUsers && allowManageUsers && (
+                  <SidebarMenuSubItem>
+                    <SidebarMenuSubButton asChild isActive={pathname.startsWith("/fb/users")}>
+                      <Link
+                        href={`/fb/users?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
+                        className="flex flex-nowrap gap-2"
+                      >
+                        <span>Users</span> <LoadingIndicator />
+                      </Link>
+                    </SidebarMenuSubButton>
+                  </SidebarMenuSubItem>
+                )}
+
               </SidebarMenuSub>
             </CollapsibleContent>
           </SidebarMenuItem>

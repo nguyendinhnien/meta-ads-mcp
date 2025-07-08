@@ -206,7 +206,14 @@ import {
 
         // Get sid
         if (res.result == "success") {
-          setCookie(access_token_name, res.access_token, { path: "/" });
+          const mainDomain = getCurrentDomain();
+
+          setCookie(access_token_name, res.access_token, {
+            path: "/",
+            ...(mainDomain !== "localhost" && !/^[\d.]+$/.test(mainDomain)
+              ? { domain: "." + mainDomain }
+              : {}),
+          });
           const decoded = jwt.decode(res.access_token);
           const user = {
             ...(typeof decoded === "object" && decoded !== null ? decoded : {}),
@@ -243,7 +250,14 @@ import {
     };
 
     const signOut = () => {
-      removeCookie(access_token_name, { path: "/" });
+      const mainDomain = getCurrentDomain();
+
+      removeCookie(access_token_name, {
+        path: "/",
+        ...(mainDomain !== "localhost" && !/^[\d.]+$/.test(mainDomain)
+          ? { domain: "." + mainDomain }
+          : {}),
+      });
       // remove property userInfo from keys
       delete keys?.userInfo;
       delete keys?.creator;

@@ -79,6 +79,11 @@ export const OverviewCampaigns = ({ handleChangeView }: { handleChangeView: (val
         from,
         to,
       });
+      if (responseData?.error) {
+        // Force logout if error
+        document.location.href = "/login";
+        return;
+      }
       const overviewData = responseData?.records ?? [];
       setOverviewData(overviewData);
     };

@@ -213,7 +213,8 @@ const ReviewQueue = ({
           {getAction(queue.action).label}
         </figcaption>
         <p className="text-xs font-medium dark:text-white/40"><Badge className={cn(queue.status == "done" ? "bg-blue-500" : "bg-red-500")}>
-          {queue.status != 'done' && statusApprovalWorkflow === 'approved' && <Loader2Icon className="mr-1 inline-block h-4 w-4 animate-spin" />} {queue.status}
+          {queue.status == 'running' && <Loader2Icon className="mr-1 inline-block h-4 w-4 animate-spin" />}
+          {queue.status}
         </Badge></p>
       </div>
     </figure>

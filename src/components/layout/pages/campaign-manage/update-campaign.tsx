@@ -123,14 +123,14 @@ export const ButtonUpdateCampaign = ({
   const [openCountrySelect, setOpenCountrySelect] = useState(false);
 
   const handleAppSelect = (currentValue: string) => {
-    const app = apps.find((app) => `${app.name} - ${app.platform}` === currentValue);
+    const app = apps.find((app) => `${app.name}-${app.appCode}` === currentValue);
     setAppSelected(app);
     setOpenAppSelect(false);
 
     updateViewCampaign(app, countrySelected, pageSelected, gameSelected);
   };
   const handleGameSelect = (currentValue: string) => {
-    const game = games.find((game) => game.appName === currentValue);
+    const game = games.find((game) => `${game.appName}-${game.appNameID}` === currentValue);
     setGameSelected(game ?? null);
     setOpenGameSelect(false);
 
@@ -547,7 +547,10 @@ export const ButtonUpdateCampaign = ({
                 className="p-0"
                 style={{ pointerEvents: "auto" }}
               >
-                <Command>
+                <Command filter={(value: string, search: string) => {
+                  if (value.toLowerCase().includes(search.toLowerCase())) return 1;
+                  return 0;
+                }}>
                   <CommandInput style={{ pointerEvents: "auto" }} placeholder="Search game..." />
                   <CommandList>
                     <CommandEmpty>No game found.</CommandEmpty>
@@ -555,10 +558,10 @@ export const ButtonUpdateCampaign = ({
                       {games.map((game) => (
                         <CommandItem
                           key={game.appNameID}
-                          value={game.appName}
+                          value={`${game.appName}-${game.appNameID}`}
                           onSelect={handleGameSelect}
                         >
-                          {game.appName} #{game.appNameID}
+                          {game.appNameID} - {game.appName}
                           <CheckIcon
                             className={cn(
                               "ml-auto",
@@ -610,7 +613,10 @@ export const ButtonUpdateCampaign = ({
                 className="p-0"
                 style={{ pointerEvents: "auto" }}
               >
-                <Command>
+                <Command filter={(value: string, search: string) => {
+                  if (value.toLowerCase().includes(search.toLowerCase())) return 1;
+                  return 0;
+                }}>
                   <CommandInput style={{ pointerEvents: "auto" }} placeholder="Search app..." />
                   <CommandList>
                     <CommandEmpty>No app found.</CommandEmpty>
@@ -618,7 +624,7 @@ export const ButtonUpdateCampaign = ({
                       {apps.map((app) => (
                         <CommandItem
                           key={app.appCode}
-                          value={`${app.name} - ${app.platform}`}
+                          value={`${app.name}-${app.appCode}`}
                           onSelect={handleAppSelect}
                         >
                           <div className="flex items-center gap-2">

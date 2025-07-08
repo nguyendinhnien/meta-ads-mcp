@@ -16,10 +16,11 @@ export default function RootLayout({
   const router = useRouter();
   const { getUserInfo } = useApiAuthentication();
 
+  const userInfo = keys?.userInfo;
+
   useEffect(() => {
     // Redirect if not authenticated
-    const userInfo = keys?.userInfo;
-    if (!userInfo) {
+    if (!keys?.userInfo) {
       router.push("/login");
     }
   }, [router, keys]);
@@ -41,7 +42,7 @@ export default function RootLayout({
   return (
     <>
       <SidebarProvider>
-        <AppSidebar />
+        <AppSidebar userInfo={userInfo} />
         <SidebarInset>{children}</SidebarInset>
       </SidebarProvider>
     </>

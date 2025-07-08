@@ -81,6 +81,11 @@ export const ListActivities = ({
         orderBy,
         orderType,
       });
+      if (responseData?.error) {
+        // Force logout if error
+        document.location.href = "/login";
+        return;
+      }
       const activities = responseData?.activities ?? [];
       const totalPages = responseData?.totalPages ?? 0;
 

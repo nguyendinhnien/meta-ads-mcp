@@ -148,7 +148,9 @@ export const useApiAsset = () => {
     } catch (error) {
       setIsError(true);
       console.error("Error fetch:", error);
-      return {};
+      return {
+        error: "Failed to fetch assets",
+      };
       // toast.error("Failed to fetch");
     } finally {
       setIsLoading(false);

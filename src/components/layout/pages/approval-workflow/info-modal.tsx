@@ -351,6 +351,14 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
                                         </div>
                                       ))
                                     }
+
+                                    {
+                                      (adset?.current_status && adset?.status) && <div className="flex items-center justify-start">
+                                        <span className="font-semibold">{adset.current_status}</span>
+                                        <span className={cn("text-green-500", "px-2")}><ArrowRightIcon size={20} /> </span>
+                                        <span className="font-semibold">{adset.status}</span>
+                                      </div>
+                                    }
                                   </td>
                                   <td className="border border-gray-300 p-2">
                                     {adset?.saved_audience?.name?.length > 30
@@ -451,6 +459,8 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
                                   {(item?.total_budget_adsets > 0 && !item?.total_old_budget_adsets) && <div>
                                     <span className="font-semibold">{formatCurrency(item.total_budget_adsets, true)}</span>
                                   </div>}
+
+
 
                                 </td>
                               </tr>

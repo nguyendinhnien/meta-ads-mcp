@@ -87,7 +87,9 @@ export const useApiCampaign = () => {
     } catch (error) {
       setIsError(true);
       console.error("Error fetch:", error);
-      return {};
+      return {
+        error: "Failed to fetch campaigns",
+      };
       // toast.error("Failed to fetch");
     } finally {
       setIsLoading(false);
@@ -145,7 +147,9 @@ export const useApiCampaign = () => {
     } catch (error) {
       setIsError(true);
       console.error("Error fetch:", error);
-      return {};
+      return {
+        error: "Failed to fetch overview campaigns",
+      };
       // toast.error("Failed to fetch");
     } finally {
       setIsLoading(false);

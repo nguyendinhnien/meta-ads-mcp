@@ -69,7 +69,9 @@ export const useApiQueue = () => {
     } catch (error) {
       setIsError(true);
       console.error("Error fetch:", error);
-      return {};
+      return {
+        error: "Failed to fetch queues",
+      };
       // toast.error("Failed to fetch");
     } finally {
       setIsLoading(false);
@@ -129,7 +131,9 @@ export const useApiQueue = () => {
     } catch (error) {
       setIsError(true);
       console.error("Error fetch:", error);
-      return {};
+      return {
+        error: "Failed to fetch queue groups",
+      };
       // toast.error("Failed to fetch");
     } finally {
       setIsLoading(false);
