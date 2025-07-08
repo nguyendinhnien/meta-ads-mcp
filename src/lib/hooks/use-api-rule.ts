@@ -62,7 +62,7 @@ export const useApiRule = () => {
   }, []);
 
   const createRule = useCallback(async (data: RuleCreateInput): Promise<Rule> => {
-    const response = await axiosInstance.post(`${generateBaseOptimizerUrl()}/rules`, data);
+    const response = await axiosInstance.post(`${generateBaseOptimizerUrl("v2")}/rules`, data);
     return response.data;
   }, []);
 

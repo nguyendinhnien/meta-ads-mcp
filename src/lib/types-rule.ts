@@ -172,6 +172,8 @@ export interface RuleCreateInput {
 
   global_total_budget_cap?: number | null;
   global_total_budget_floor?: number | null;
+
+  clone_target_from ?: string | null; // ID of rule to clone target from
 }
 
 export interface RuleTargetFilterConfig {

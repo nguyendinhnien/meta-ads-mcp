@@ -171,6 +171,7 @@ export default function CreateEditRuleModal({
           filter_exclude: initialData.filter_exclude,
           global_total_budget_cap: initialData.global_total_budget_cap ?? null,
           global_total_budget_floor: initialData.global_total_budget_floor ?? null,
+          clone_target_from: mode === "clone" ? initialData.id ?? null : null,
         };
         setFormData(initialFormData);
         setTypeScheduleGrid(initialData.schedule_config ? 'CUSTOM' : 'DEFAULT');
@@ -646,6 +647,10 @@ export default function CreateEditRuleModal({
 
     if (payload.description === "") {
       payload.description = null;
+    }
+
+    if (mode === 'clone') {
+      payload.clone_target_from = initialData?.id || null;
     }
 
     try {
@@ -1218,6 +1223,23 @@ export default function CreateEditRuleModal({
                   <p className="text-red-500 text-sm mt-2 col-span-full">{validationErrors.form}</p>
                 )}
               </div>
+              {mode === 'clone' && (
+                <div className="flex items-center space-x-2 mt-2">
+                  <Checkbox
+                    id="clone-targets"
+                    checked={!!formData.clone_target_from}
+                    onCheckedChange={(checked) =>
+                      setFormData(prev => ({
+                        ...prev,
+                        clone_target_from: checked ? (initialData?.id || null) : null
+                      }))
+                    }
+                  />
+                  <Label htmlFor="clone-targets" className="text-sm font-medium">
+                    Clone Targets
+                  </Label>
+                </div>
+              )}
             </CardContent>
           </Card>
         </div >
