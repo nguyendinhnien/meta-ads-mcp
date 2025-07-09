@@ -167,6 +167,11 @@ export const ListCampaigns = () => {
         from,
         to,
       });
+      if (responseData?.error) {
+        // Force logout if error
+        document.location.href = "/login";
+        return;
+      }
       const campaigns = responseData?.campaigns ?? [];
       const ids = responseData?.ids ?? [];
       const totalPages = responseData?.totalPages ?? 0;

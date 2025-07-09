@@ -122,6 +122,11 @@ export const ListQueue = () => {
       member,
       action: actionParam,
     });
+    if (responseData?.error) {
+      // Force logout if error
+      document.location.href = "/login";
+      return;
+    }
     const listQueueGroup = responseData?.queueGroup ?? [];
     const totalPages = responseData?.totalPages ?? 0;
     const totalCount = responseData?.totalCount ?? 0;
