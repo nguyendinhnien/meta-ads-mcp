@@ -66,7 +66,9 @@ export const useApiActivity = () => {
     } catch (error) {
       setIsError(true);
       console.error("Error fetch:", error);
-      return {};
+      return {
+        error: "Failed to fetch activities",
+      };
       // toast.error("Failed to fetch");
     } finally {
       setIsLoading(false);

@@ -97,6 +97,7 @@ export const GalleryAsset = ({
   const [openInfo, setOpenInfo] = useState<boolean>(false);
   const [openEditCreative, setOpenEditCreative] = useState<boolean>(false);
   const [openCreateTag, setOpenCreateTag] = useState<boolean>(false);
+  const [currentRandom, setCurrentRandom] = useState<string>('');
 
   const [assetsEdit, setAssetsEdit] = useState<AssetConfig[]>([]);
   const [assetSelect, setAssetSelect] = useState<AssetConfig | null>(null);
@@ -116,6 +117,11 @@ export const GalleryAsset = ({
       adAccountId,
       view: FeaturesConst.libraryShared ? view : "shared",
     });
+    if (responseData?.error) {
+      // Force logout if error
+      document.location.href = "/login";
+      return;
+    }
     const listAsset = responseData?.assets ?? [];
     const totalPages = responseData?.totalPages ?? 0;
     setListAssetSelected([]);
@@ -146,6 +152,12 @@ export const GalleryAsset = ({
   useEffect(() => {
     if (!userInfo) return;
 
+    /* let force = 0;
+    if (currentRandom !== rand) {
+      setCurrentRandom(rand);
+      force = 1;
+    } */
+
     fetchList();
 
     // Collection logs
@@ -153,6 +165,13 @@ export const GalleryAsset = ({
       userCode: userInfo.userCode,
       log_action: "LIST_ASSET",
     });
+
+    const interval = setInterval(async () => {
+      await fetchList();
+    }, 10000);
+    return () => clearInterval(interval);
+
+
   }, [workspaceCode, page, search, from, to, tag, includeStatus, adAccountId, view, rand]);
 
   const handlePage = (e: any, type: string) => {
@@ -395,6 +414,8 @@ export const GalleryAsset = ({
       handleClose(false);
     }
   }
+
+  console.log(listAsset);
 
   return (
     <>

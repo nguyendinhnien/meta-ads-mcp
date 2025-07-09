@@ -186,7 +186,7 @@ function MainComponent() {
   const filteredApps = Array.isArray(apps) && Array.isArray(workspace?.manageApps)
     // && Array.isArray(userManageApps)
     ? apps.filter((app: any) =>
-      workspace.manageApps.includes(app.applicationId)
+      (workspace.manageApps.includes(app.applicationId) || workspace.manageApps.includes(app.appCode))
       // && userManageApps.includes(app.applicationId)
     )
     : [];
