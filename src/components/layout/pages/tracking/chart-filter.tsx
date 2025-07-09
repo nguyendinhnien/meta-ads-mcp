@@ -361,6 +361,11 @@ export const ChartFilter = ({ defaultMetric = "cpm", chartId = "default" }: { de
         };
     }, [refreshFunction, setRefreshFunction, chartId]);
 
+    // Close popup when metric changes
+    useEffect(() => {
+        setPopupInfo(null);
+    }, [selectedMetric]);
+
     // Create a color map for campaigns
     const generateColor = (index: number) => {
         const colors = [
