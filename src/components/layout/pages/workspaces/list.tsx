@@ -87,6 +87,7 @@ export const ListWorkspaces = ({
   const [openCreateWorkspace, setOpenCreateWorkspace] = useState<boolean>(false);
   const [openUpdateAccessToken, setOpenUpdateAccessToken] = useState<boolean>(false);
   const [openDeleteWorkspace, setOpenDeleteWorkspace] = useState<boolean>(false);
+  const [openCheckWorkspace, setOpenCheckWorkspace] = useState<boolean>(false);
 
   // const [items, setItems] = useState([1, 2, 3]);
 
@@ -101,6 +102,11 @@ export const ListWorkspaces = ({
   };
   const handleOpenCheck = (workspace: WorkspaceConfig | undefined) => {
     setWorkspaceSelect(workspace);
+    if (workspace) {
+      setOpenCheckWorkspace(true);
+    } else {
+      setOpenCheckWorkspace(false);
+    }
   };
   const handleConfirmDelete = (workspace: WorkspaceConfig) => {
     setWorkspaceSelect(workspace);
@@ -385,7 +391,7 @@ export const ListWorkspaces = ({
         }}
         isLoading={isLoading}
       />
-      {workspaceSelect && <CheckPageAppModal apps={apps} pages={pages} workspaceSelect={workspaceSelect} handleOpenCheck={handleOpenCheck} />}
+      {workspaceSelect && openCheckWorkspace && <CheckPageAppModal apps={apps} pages={pages} workspaceSelect={workspaceSelect} handleOpenCheck={handleOpenCheck} />}
     </div>
   );
 };

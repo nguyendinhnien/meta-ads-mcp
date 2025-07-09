@@ -344,6 +344,26 @@ export async function updateUserApi({ payload }: { payload: any }) {
     throw error;
   }
 }
+export async function updateUserPermissionApi({ payload }: { payload: any }) {
+  const url = generateBaseApiUrl() + `/v1/users/permission/${payload.user_code}`;
+  const fields = {
+    ...payload,
+  };
+
+  try {
+    const response = await axiosInstance.put(url, fields, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("updateUserApi Error:", error);
+    throw error;
+  }
+}
 export async function updateProfileApi({ payload }: { payload: any }) {
   const url = generateBaseApiUrl() + `/v1/users/profile`;
   const fields = {
@@ -505,6 +525,7 @@ export async function getListAssetsApi({
   tag,
   includeStatus,
   view,
+  force,
 }: {
   workspaceCode: string;
   adAccountId: string;
@@ -515,6 +536,7 @@ export async function getListAssetsApi({
   tag?: string;
   includeStatus?: string;
   view?: string;
+  force?: number; // Force refresh
 }) {
   const url = generateBaseApiUrl() + `/v1/assets/`;
 
@@ -529,6 +551,7 @@ export async function getListAssetsApi({
     tag,
     include_status: includeStatus,
     view,
+    force,
   };
   const query = qs.stringify(fields);
 
@@ -1851,6 +1874,34 @@ export async function doActionQueueGroupApi({
 
   try {
     const response = await axiosInstance.put(url, fields, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("updateAssetApi Error:", error);
+    throw error;
+  }
+}
+
+export async function doGroupQueueRetryFacebookApi({
+  workspaceCode,
+  idQueueGroup,
+}: {
+  workspaceCode: string;
+  idQueueGroup: number;
+}) {
+  const url = generateBaseApiUrl() + "/v1/queue/facebook/group/retry/";
+  const fields = {
+    id_queue_group: idQueueGroup,
+    workspace_code: workspaceCode,
+  };
+
+  try {
+    const response = await axiosInstance.post(url, fields, {
       headers: {
         "Content-Type": "application/json",
       },
