@@ -179,7 +179,16 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
   });
 
   const totalBudget = groupAppsArray?.reduce((acc: number, item: any) => {
-    return acc + (item?.daily_budget ?? 0);
+
+    // check item?.adsets is array have daily_budget
+    let totalAdsetBudget = 0;
+    if (Array.isArray(item?.adsets) && item?.adsets.length > 0) {
+      totalAdsetBudget = item.adsets.reduce((adsetAcc: number, adset: any) => {
+        return adsetAcc + (adset?.daily_budget ?? 0);
+      }, 0);
+    }
+
+    return acc + (item?.daily_budget ?? 0) + totalAdsetBudget;
   }, 0);
 
 
@@ -306,7 +315,7 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
                                     : item?.name}
                                   <br />
                                   {
-                                    (item?.current_status && item?.status) && <div className="flex items-center justify-start">
+                                    (item?.current_status && item?.status && item?.current_status != item?.status) && <div className="flex items-center justify-start">
                                       <span className="font-semibold">{item.current_status}</span>
                                       <span className={cn("text-green-500", "px-2")}><ArrowRightIcon size={20} /> </span>
                                       <span className="font-semibold">{item.status}</span>
@@ -353,7 +362,7 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
                                     }
 
                                     {
-                                      (adset?.current_status && adset?.status) && <div className="flex items-center justify-start">
+                                      (adset?.current_status && adset?.status && adset?.current_status != adset?.status) && <div className="flex items-center justify-start">
                                         <span className="font-semibold">{adset.current_status}</span>
                                         <span className={cn("text-green-500", "px-2")}><ArrowRightIcon size={20} /> </span>
                                         <span className="font-semibold">{adset.status}</span>
@@ -430,7 +439,7 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
                                     : item?.name}
                                   <br />
                                   {
-                                    (item?.current_status && item?.status) && <div className="flex items-center justify-start">
+                                    (item?.current_status && item?.status && item?.current_status != item?.status) && <div className="flex items-center justify-start">
                                       <span className="font-semibold">{item.current_status}</span>
                                       <span className={cn("text-green-500", "px-2")}><ArrowRightIcon size={20} /> </span>
                                       <span className="font-semibold">{item.status}</span>
@@ -508,7 +517,7 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
                                     : item?.name}
                                   <br />
                                   {
-                                    (item?.current_status && item?.status) && <div className="flex items-center justify-start">
+                                    (item?.current_status && item?.status && item?.current_status != item?.status) && <div className="flex items-center justify-start">
                                       <span className="font-semibold">{item.current_status}</span>
                                       <span className={cn("text-green-500", "px-2")}><ArrowRightIcon size={20} /> </span>
                                       <span className="font-semibold">{item.status}</span>

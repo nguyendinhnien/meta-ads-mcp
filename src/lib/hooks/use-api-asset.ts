@@ -111,6 +111,7 @@ export const useApiAsset = () => {
     adAccountId,
     includeStatus,
     view,
+    force,
   }: {
     workspaceCode: string;
     adAccountId: string;
@@ -121,6 +122,7 @@ export const useApiAsset = () => {
     tag?: string;
     includeStatus?: string;
     view?: string;
+    force?: number; // Force refresh
   }) => {
     setIsLoading(true);
     try {
@@ -134,6 +136,7 @@ export const useApiAsset = () => {
         includeStatus,
         adAccountId,
         view,
+        force,
       });
       if (response.result != "success") {
         toast.error(response.error.description);
