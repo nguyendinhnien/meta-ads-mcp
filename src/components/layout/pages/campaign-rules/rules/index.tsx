@@ -77,6 +77,10 @@ export default function ManageRules() {
     updatedBy: 'all'
   });
 
+  // State for show target popup
+  const [attachedTargets, setAttachedTargets] = useState([]);
+  const [targetFilter, setTargetFilter] = useState("");
+
   useEffect(() => {
     const fetchRules = async () => {
       setIsLoading(true);
@@ -345,6 +349,17 @@ export default function ManageRules() {
     }
   };
 
+  const handleShowTarget = async (rule: Rule) => {
+    setSelectedRuleForTarget(rule);
+    if (rule.target === 'adset') {
+      setIsAdsetModalOpen(true);
+    } else if (rule.target === 'ad') {
+      setIsAdModalOpen(true);
+    } else {
+      setIsCampaignModalOpen(true);
+    }
+  };
+
   return (
     <TooltipProvider>
       <div className="container mx-auto py-6 pl-6 pr-6">
@@ -487,17 +502,24 @@ export default function ManageRules() {
                           className="w-full center"
                           variant="outline"
                           size="sm"
-                          onClick={() => handleUpdateTarget(rule)}
-                          disabled={rule.filter_mode === "FILTER"}
-                          aria-disabled={rule.filter_mode === "FILTER"}
-                          tabIndex={rule.filter_mode === "FILTER" ? -1 : 0}
+                          onClick={() =>
+                            rule.filter_mode === "FILTER"
+                              ? handleShowTarget(rule)
+                              : handleUpdateTarget(rule)
+                          }
+                          disabled={false}
+                          tabIndex={0}
                           title={
                             rule.filter_mode === "FILTER"
+                              ? undefined
+                              : rule.filter_mode === "FILTER"
                               ? "Update target is disabled when filter mode is FILTER"
                               : undefined
                           }
                         >
-                          Update target {rule.target}
+                          {rule.filter_mode === "FILTER"
+                            ? `Show target ${rule.target}`
+                            : `Update target ${rule.target}`}
                         </Button>
                       </div>
                     </TableCell>
@@ -666,8 +688,7 @@ export default function ManageRules() {
                 selectedRuleForTarget.id,
                 addCampaigns,
                 removeCampaigns
-              );
-              // Update the rule in the local state
+              ); 
               setData(prev => ({
                 ...prev,
                 items: prev.items.map(item =>
@@ -860,3 +881,4 @@ export default function ManageRules() {
     </TooltipProvider>
   );
 }
+
