@@ -1,14 +1,26 @@
 "use client";
-import { useEffect, useState, useCallback } from "react";
-import { DateRange } from "react-day-picker";
+import DatePickerWithRange from "@/components/custom/date-picker-with-range";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Button } from "@/components/ui/button";
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import DatePickerWithRange from "@/components/custom/date-picker-with-range";
-import { RuleHistory } from "@/lib/types-rule";
-import { useApiRule } from "@/lib/hooks/use-api-rule";
-import { convertTimeToGMT7 } from "@/lib/rule-util";
+import {
+  Pagination,
+  PaginationContent,
+  PaginationEllipsis,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
+} from "@/components/ui/pagination";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   Table,
   TableBody,
@@ -17,25 +29,14 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { addDays } from "date-fns";
-import { format } from 'date-fns';
-import {
-  Pagination,
-  PaginationContent,
-  PaginationItem,
-  PaginationLink,
-  PaginationNext,
-  PaginationPrevious,
-} from "@/components/ui/pagination";
+import { useApiRule } from "@/lib/hooks/use-api-rule";
+import { convertTimeToGMT7 } from "@/lib/rule-util";
+import { RuleHistory } from "@/lib/types-rule";
+import { generatePaginationRange } from "@/lib/utils";
+import { addDays, format } from "date-fns";
 import { SlidersHorizontalIcon } from "lucide-react";
-import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { useCallback, useEffect, useState } from "react";
+import { DateRange } from "react-day-picker";
 
 const ITEMS_PER_PAGE = 20; // Adjusted for consistency, was 50
 
@@ -365,16 +366,25 @@ export function HistoriesSection() {
                   <PaginationPrevious onClick={() => setCurrentPage(prev => prev - 1)} />
                 </PaginationItem>
               )}
-              {Array.from({ length: Math.ceil(totalItems / ITEMS_PER_PAGE) }, (_, i) => i + 1).map(pageNum => (
-                <PaginationItem key={pageNum}>
-                  <PaginationLink
-                    onClick={() => setCurrentPage(pageNum)}
-                    isActive={currentPage === pageNum}
-                  >
-                    {pageNum}
-                  </PaginationLink>
-                </PaginationItem>
-              ))}
+              {generatePaginationRange(currentPage, Math.ceil(totalItems / ITEMS_PER_PAGE)).map((item, index) => {
+                if (typeof item === 'string') {
+                  return (
+                    <PaginationItem key={`${item}-${index}`}>
+                      <PaginationEllipsis />
+                    </PaginationItem>
+                  );
+                }
+                return (
+                  <PaginationItem key={item}>
+                    <PaginationLink
+                      onClick={() => setCurrentPage(item)}
+                      isActive={currentPage === item}
+                    >
+                      {item}
+                    </PaginationLink>
+                  </PaginationItem>
+                );
+              })}
               {currentPage < Math.ceil(totalItems / ITEMS_PER_PAGE) && (
                 <PaginationItem>
                   <PaginationNext onClick={() => setCurrentPage(prev => prev + 1)} />

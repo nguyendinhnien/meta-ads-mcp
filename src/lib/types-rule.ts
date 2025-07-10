@@ -1,4 +1,8 @@
 export interface GeneralFilter {
+  [key: string]: any[] | any | null; // Support dynamic filters (optional)
+}
+
+export interface RuleFilter extends GeneralFilter {
   // Optional filter fields (all support array-based values)
   ruleNamesOrIds?: string[];
   format?: string[];
@@ -8,27 +12,36 @@ export interface GeneralFilter {
   enabled?: boolean[]; // Important: should be array of booleans to match backend logic
   createdBy?: string[];
   updatedBy?: string[];
+  appCode?: string[];
+  campaignId?: string[];
+}
 
-  // Campaign filters
+export interface CampaignFilter extends GeneralFilter {
   campaignNamesOrIds?: string[];
-  productName?: string[];
-  productCode?: string[];
   platform?: string[];
-  campaignType?: string[];
   appCode?: string[];
   countryCode?: string[];
-  isActive?: boolean[];
-  isCampaignBudget?: boolean[];
   status?: string[];
-  // Optional duplication of 'enabled' if reused (can remove if unified)
-  // enabled?: boolean[];
+  isActive?: boolean | null; // Use boolean | null to allow for "all" state
+  hasCbo?: boolean | null;
+}
 
-  // Adset filters
+export interface AdsetFilter extends GeneralFilter {
+  platform?: string[];
+  appCode?: string[];
+  campaignNamesOrIds?: string[];
   adsetNamesOrIds?: string[];
-  campaignId?: string[];
-  // status?: string[];  // Already declared above for campaign
+  status?: string[];
+}
 
-  [key: string]: string[] | boolean[] | undefined; // Support dynamic filters (optional)
+export interface ExecutionFilter extends GeneralFilter {
+  actionType?: string[];
+  status?: string[];
+  targetType?: string[];
+  ruleNamesOrIds?: string[];
+  target_id?: string[];
+  dateBefore?: string;
+  dateAfter?: string;
 }
 
 export interface RuleCondition {
@@ -173,7 +186,7 @@ export interface RuleCreateInput {
   global_total_budget_cap?: number | null;
   global_total_budget_floor?: number | null;
 
-  clone_target_from ?: string | null; // ID of rule to clone target from
+  clone_target_from?: string | null; // ID of rule to clone target from
 }
 
 export interface RuleTargetFilterConfig {
@@ -191,6 +204,8 @@ export interface Target {
   campaign_id: string;
   account_id: string;
   status: string;
+  campaign_name: string;
+  campaign_app_code: string;
 }
 
 export interface AdSet extends Target {
@@ -289,6 +304,9 @@ export interface TargetPending {
   target_id: string;
   target_name: string;
   target_type: string;
+  target_parent_id: string | null;
+  target_parent_name: string | null;
+  target_parent_type: string | null;
   date: string;
   rules: RulePending[];
 }
@@ -315,6 +333,9 @@ export interface PendingActionDetail {
   target_id: string | null;
   target_name: string | null;
   target_type: string | null;
+  target_parent_id: string | null;
+  target_parent_name: string | null;
+  target_parent_type: string | null;
   budget_current: number | null;
   budget_estimated: number | null;
   value_change: number | null;

@@ -145,8 +145,11 @@ export default function QueueActions() {
                     targetsData[key] = {
                         target_id: target.target_id,
                         target_name: target.target_name,
-                        date: formatDate,
                         target_type: target.target_type,
+                        target_parent_id: target.target_parent_id,
+                        target_parent_name: target.target_parent_name,
+                        target_parent_type: target.target_parent_type,
+                        date: formatDate,
                         rules: target.rules,
                     };
                 }
@@ -157,8 +160,11 @@ export default function QueueActions() {
         const finalData: TargetPending[] = Object.values(targetsData).map(target => ({
             target_name: target.target_name,
             target_id: target.target_id,
-            date: target.date,
             target_type: target.target_type ? target.target_type : "campaign",
+            target_parent_id: target.target_parent_id,
+            target_parent_name: target.target_parent_name,
+            target_parent_type: target.target_parent_type,
+            date: target.date,
             rules: target.rules
         }));
 
@@ -539,6 +545,9 @@ export default function QueueActions() {
                                     }
                                 })()}
                             </TableHead>
+                            {(targetType !== "campaign") && (
+                                <TableHead>Campaign</TableHead>
+                            )}
                             <TableHead>Requested At</TableHead>
                             <TableHead>Remain time</TableHead>
                             <TableHead></TableHead>
@@ -551,6 +560,13 @@ export default function QueueActions() {
                                     <div className="font-medium">{row.target_name}</div>
                                     <div className="text-xs text-muted-foreground">ID: {row.target_id}</div>
                                 </TableCell>
+                                {/* Show campaign name and ID only if targetType is not campaign */}
+                                {(targetType !== "campaign") && (
+                                    <TableCell>
+                                        <div className="font-medium">{row.target_parent_name}</div>
+                                        <div className="text-xs text-muted-foreground">ID: {row.target_parent_id}</div>
+                                    </TableCell>
+                                )}
                                 <TableCell>{row.date}</TableCell>
                                 <TableCell>
                                     {row.rules.length > 0 && row.rules[0].pending_actions.length > 0
@@ -584,7 +600,18 @@ export default function QueueActions() {
                 <DialogContent className="w-full max-w-[90vw] lg:max-w-[80vw] max-h-[85vh] overflow-y-auto p-6 dark:border-gray-500">
                     <DialogHeader>
                         <DialogTitle>
-                            Campaign Action Details
+                            {(() => {
+                                switch (selected?.target_type) {
+                                    case "campaign":
+                                        return "Campaign";
+                                    case "adset":
+                                        return "Ad Set";
+                                    case "ad":
+                                        return "Ad";
+                                    default:
+                                        return "Target";
+                                }
+                            })()} Action Details
                             {isRefreshingData && (
                                 <div className="flex items-center gap-1 text-sm text-muted-foreground">
                                     <div className="w-3 h-3 border border-current border-t-transparent rounded-full animate-spin"></div>
@@ -660,6 +687,9 @@ export default function QueueActions() {
                                                                                 <TableRow>
                                                                                     <TableHead>Target Type</TableHead>
                                                                                     <TableHead>Target Name</TableHead>
+                                                                                    {(targetType !== "campaign") && (
+                                                                                        <TableHead>Campaign Name</TableHead>
+                                                                                    )}
                                                                                     <TableHead>Current State</TableHead>
                                                                                     <TableHead>New State</TableHead>
                                                                                     <TableHead>Value Change</TableHead>
@@ -673,6 +703,9 @@ export default function QueueActions() {
                                                                                     >
                                                                                         <TableCell>{relativeAction.target_type}</TableCell>
                                                                                         <TableCell>{relativeAction.target_name}</TableCell>
+                                                                                        {(targetType !== "campaign") && (
+                                                                                            <TableCell>{relativeAction.target_parent_name}</TableCell>
+                                                                                        )}
                                                                                         <TableCell>{relativeAction.budget_current}</TableCell>
                                                                                         <TableCell>{relativeAction.budget_estimated} {relativeAction.status_update && `(${relativeAction.status_update})`}</TableCell>
                                                                                         <TableCell>{relativeAction.value_change}</TableCell>
@@ -718,6 +751,9 @@ export default function QueueActions() {
                                                                                 <TableRow>
                                                                                     <TableHead>Target Type</TableHead>
                                                                                     <TableHead>Target Name</TableHead>
+                                                                                    {(targetType !== "campaign") && (
+                                                                                        <TableHead>Campaign Name</TableHead>
+                                                                                    )}
                                                                                     <TableHead>Current State</TableHead>
                                                                                     <TableHead>New State</TableHead>
                                                                                     <TableHead>Value Change</TableHead>
@@ -731,6 +767,9 @@ export default function QueueActions() {
                                                                                     >
                                                                                         <TableCell>{pendingAction.target_type}</TableCell>
                                                                                         <TableCell>{pendingAction.target_name}</TableCell>
+                                                                                        {(targetType !== "campaign") && (
+                                                                                            <TableCell>{pendingAction.target_parent_name}</TableCell>
+                                                                                        )}
                                                                                         <TableCell>{pendingAction.budget_current}</TableCell>
                                                                                         <TableCell>{pendingAction.budget_estimated} {pendingAction.status_update && `(${pendingAction.status_update})`}</TableCell>
                                                                                         <TableCell>{pendingAction.value_change}</TableCell>

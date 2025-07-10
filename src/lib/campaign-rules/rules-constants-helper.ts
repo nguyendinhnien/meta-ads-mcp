@@ -1,4 +1,4 @@
-import { SelectCampaignConst, CreateRuleConst } from '@/constants/rules-constants'
+import { CreateRuleConst, SelectCampaignConst } from '@/constants/rules-constants'
 
 // Type definitions for better TypeScript support
 export type SimpleRuleKey = keyof typeof SelectCampaignConst
@@ -144,6 +144,16 @@ export function getEnabledOptions(key: RuleConstantKey): any[] {
   
   // Handle value/label objects
   return options.filter((item: any) => !item.disabled)
+}
+
+/**
+ * Get only enabled options (non-disabled)
+ * @param key - The rule constant key
+ * @returns Array of enabled options keys
+ */
+export function getEnabledOptionsKey(key: RuleConstantKey): any[] {
+  const options = getEnabledOptions(key)
+  return options.map(item => item.value)
 }
 
 /**
@@ -371,4 +381,5 @@ export function getRuleStats(): {
 }
 
 // Export all constants for direct access if needed
-export { SelectCampaignConst, CreateRuleConst }
+export { CreateRuleConst, SelectCampaignConst }
+

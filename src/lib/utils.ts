@@ -1,26 +1,26 @@
-import {
-  CampaignConfig,
-  UserConfig,
-  AdAccountConfig,
-  NameCampaignConfig,
-  AppConfig,
-  CountryConfig,
-  GameConfig,
-  QueueConfig,
-  AssetConfig,
-  FileAssetConfig,
-  PlacementConfig,
-  WorkspaceConfig,
-  PageConfig,
-  ActivityConfig,
-  TagConfig,
-  QueueGroupConfig,
-  LimitConfig,
-} from "@/lib/types";
 import axiosInstance from "@/lib/axios-instance";
+import {
+  ActivityConfig,
+  AdAccountConfig,
+  AppConfig,
+  AssetConfig,
+  CampaignConfig,
+  CountryConfig,
+  FileAssetConfig,
+  GameConfig,
+  LimitConfig,
+  NameCampaignConfig,
+  PageConfig,
+  PlacementConfig,
+  QueueConfig,
+  QueueGroupConfig,
+  TagConfig,
+  UserConfig,
+  WorkspaceConfig,
+} from "@/lib/types";
+import confetti from "canvas-confetti";
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
-import confetti from "canvas-confetti";
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -959,4 +959,49 @@ export function fireworks() {
       origin: { x: randomInRange(0.7, 0.9), y: Math.random() - 0.2 },
     });
   }, 250);
+}
+
+export function getGameNameByCode(games: GameConfig[], appNameID: string): string | undefined {
+  return games.find((game) => game.appNameID === appNameID)?.appName;
+}
+
+// Helper function to generate smart pagination range
+export function generatePaginationRange(
+  currentPage: number,
+  totalPages: number,
+  maxVisible: number = 7,
+): (number | string)[] {
+  // If total pages is less than or equal to maxVisible, show all pages
+  if (totalPages <= maxVisible) {
+    return Array.from({ length: totalPages }, (_, i) => i + 1);
+  }
+
+  const sideWidth = Math.floor((maxVisible - 3) / 2); // Pages on each side of current page
+  const leftRange = Math.max(1, currentPage - sideWidth);
+  const rightRange = Math.min(totalPages, currentPage + sideWidth);
+
+  const range: (number | string)[] = [];
+
+  // Always include first page
+  if (leftRange > 1) {
+    range.push(1);
+    if (leftRange > 2) {
+      range.push("ellipsis-start");
+    }
+  }
+
+  // Add pages around current page
+  for (let i = leftRange; i <= rightRange; i++) {
+    range.push(i);
+  }
+
+  // Always include last page
+  if (rightRange < totalPages) {
+    if (rightRange < totalPages - 1) {
+      range.push("ellipsis-end");
+    }
+    range.push(totalPages);
+  }
+
+  return range;
 }

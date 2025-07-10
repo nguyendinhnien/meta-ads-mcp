@@ -37,8 +37,9 @@ import {
 import { useApiRule } from "@/lib/hooks/use-api-rule";
 import { DecreaseBudgetParams, GeneralFilter, IncreaseBudgetParams, PaginatedResponse, RebalanceBudgetParams, Rule, RuleAction } from "@/lib/types-rule";
 
-import { RuleFilter, RuleFilters, createDefaultFilters } from "@/components/custom/campaign-rules/rule-filter";
-import { getRuleOptions } from "@/lib/campaign-rules";
+import { OptimizerFilterType, OptimizerFilter, OptimizerFilterOptions, OptimizerFilters, createDefaultFilters } from "@/components/custom/campaign-rules/rule-filter";
+import { getEnabledOptions } from "@/lib/campaign-rules";
+import { useKeys } from "@/providers/keys-provider";
 import { CopyIcon, PencilIcon, PlayIcon, SlidersHorizontalIcon, Trash2Icon } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -51,6 +52,10 @@ import { ViewHistoriesModal } from "./view-histories-modal";
 const ITEMS_PER_PAGE = 50;
 
 export default function ManageRules() {
+
+  const { keys } = useKeys();
+  const games = keys.games || [];
+
   const { getRules, updateRuleStatus, deleteRule, updateRuleMappings, updateRuleMappingsByFilter, triggerRule } = useApiRule();
   const [data, setData] = useState<PaginatedResponse<Rule>>({ items: [], metadata: { page: 1, page_size: 20, total: 0, pages: 0, has_next: false, has_prev: false } });
   const [isLoading, setIsLoading] = useState(true);
@@ -73,7 +78,7 @@ export default function ManageRules() {
   const [showFilters, setShowFilters] = useState(true);
 
   // State for new reusable filter component
-  const [ruleFilters, setRuleFilters] = useState<RuleFilters>(createDefaultFilters);
+  const [ruleFilters, setRuleFilters] = useState<OptimizerFilters>(createDefaultFilters);
 
   useEffect(() => {
     const fetchRules = async () => {
@@ -176,21 +181,16 @@ export default function ManageRules() {
   };
 
   // Server handles filtering, no client-side filtering needed
-
   // Get unique values for filter options
   const getFilterCreatedBy = () => {
     const unique = [...new Set(data.items.map(rule => rule.created_by))].filter(Boolean) as string[];
-    return unique.sort();
+    return unique.sort().map(user => ({ value: user, label: user }));
   };
 
   const getFilterUpdatedBy = () => {
     const unique = [...new Set(data.items.map(rule => rule.updated_by))].filter(Boolean) as string[];
-    return unique.sort();
+    return unique.sort().map(user => ({ value: user, label: user }));
   };
-
-  const getFilterTargetOptions = () => {
-    return getRuleOptions('typeTarget');
-  }
 
   const getFilterStatusOptions = () => {
     return [
@@ -199,24 +199,21 @@ export default function ManageRules() {
     ];
   }
 
-  // Helper functions for data extraction
-  const getFilterGames = () => {
-    // Extract games from rule conditions or mappings - simplified for now
-    const unique = [...new Set(data.items.flatMap(rule =>
-      // Extract from rule data - this would depend on your actual data structure
-      []
-    ))].filter(Boolean) as string[];
-    return unique.sort();
+  const filterOptions: OptimizerFilterOptions = {
+    gameOptions: games.map(game => ({
+      value: game.appNameID,
+      label: `${game.appNameID} (${game.appName})`
+    })),
+    targetOptions: getEnabledOptions('typeTarget'),
+    statusOptions: getFilterStatusOptions(),
+    createdByOptions: getFilterCreatedBy(),
+    updatedByOptions: getFilterUpdatedBy(),
+    campaignOptions: [],
   };
 
-  const getFilterCampaigns = () => {
-    // Extract campaigns from rule mappings or related data - simplified for now
-    const unique = [...new Set(data.items.flatMap(rule =>
-      // Extract from rule data - this would depend on your actual data structure
-      []
-    ))].filter(Boolean) as string[];
-    return unique.sort();
-  };
+  const enabledFilters: OptimizerFilterType[] = [
+    'ruleName', 'target', 'status', 'createdBy', 'updatedBy', 'game', 'campaign'
+  ];
 
   // Check if any filters are active (check array lengths)
   const hasActiveFilters = () => {
@@ -227,7 +224,7 @@ export default function ManageRules() {
   };
 
   // Handle filter changes from the reusable component
-  const handleFiltersChange = useCallback((newFilters: RuleFilters) => {
+  const handleFiltersChange = useCallback((newFilters: OptimizerFilters) => {
     setRuleFilters(newFilters);
     setCurrentPage(1); // Reset to first page when filters change
   }, []);
@@ -383,18 +380,11 @@ export default function ManageRules() {
             </div>
           </div>
 
-          <RuleFilter
+          <OptimizerFilter
             filters={ruleFilters}
             onFiltersChange={handleFiltersChange}
-            enabledFilters={['ruleName', 'target', 'status', 'createdBy', 'updatedBy', 'game', 'campaign']}
-            filterOptions={{
-              createdByOptions: getFilterCreatedBy(),
-              updatedByOptions: getFilterUpdatedBy(),
-              gameOptions: getFilterGames(),
-              campaignOptions: getFilterCampaigns(),
-              targetOptions: getFilterTargetOptions(),
-              statusOptions: getFilterStatusOptions(),
-            }}
+            enabledFilters={enabledFilters}
+            filterOptions={filterOptions}
             isVisible={showFilters}
             onToggleVisibility={() => setShowFilters(!showFilters)}
           />

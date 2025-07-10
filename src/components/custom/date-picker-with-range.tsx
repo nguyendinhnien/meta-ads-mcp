@@ -45,6 +45,7 @@ export default function DatePickerWithRange({
             variant={"outline"}
             className={cn(
               "w-[240px] justify-start text-left font-normal",
+              className,
               !date && "text-muted-foreground",
             )}
           >
