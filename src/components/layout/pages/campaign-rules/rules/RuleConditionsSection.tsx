@@ -85,6 +85,39 @@ const isGroupOperation = (operatorValue: string): boolean => {
   return GROUP_COMPARISON_OPERATORS.includes(operatorValue);
 }
 
+const isPercentageMetric = (metric: string): boolean => {
+  if (!metric || typeof metric !== 'string') {
+    return false;
+  }
+
+  // Convert to lowercase for case-insensitive matching
+  const lowerMetric = metric.toLowerCase();
+
+  if (lowerMetric === 'cti' || lowerMetric === 'ctr') {
+    return true;
+  }
+
+  // Check for rr pattern (rr followed by numbers)
+  const rrPattern = /^rr\d+$/;
+  if (rrPattern.test(lowerMetric)) {
+    return true;
+  }
+
+  // Check for roas pattern (roas followed by numbers)
+  const roasPattern = /^roas\d+$/;
+  if (roasPattern.test(lowerMetric)) {
+    return true;
+  }
+
+  // Check for cv pattern (cv followed by numbers)
+  const cvPattern = /^cv\d+$/;
+  if (cvPattern.test(lowerMetric)) {
+    return true;
+  }
+
+  return false;
+}
+
 export function RuleConditionsSection({
   appList,
   formData,

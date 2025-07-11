@@ -30,8 +30,8 @@ export const generateBaseApiUrl = () => {
   return process.env.NEXT_PUBLIC_URL_API;
 };
 
-export const generateBaseOptimizerUrl = () => {
-  return process.env.NEXT_PUBLIC_URL_OPTIMIZER_API + "/api/v1";
+export const generateBaseOptimizerUrl = (version: "v1" | "v2" = "v1") => {
+  return `${process.env.NEXT_PUBLIC_URL_OPTIMIZER_API}/api/${version}`;
 };
 
 export const generateBaseApiTrackingUrl = () => {
@@ -966,4 +966,49 @@ export function fireworks() {
       origin: { x: randomInRange(0.7, 0.9), y: Math.random() - 0.2 },
     });
   }, 250);
+}
+
+export function getGameNameByCode(games: GameConfig[], appNameID: string): string | undefined {
+  return games.find((game) => game.appNameID === appNameID)?.appName;
+}
+
+// Helper function to generate smart pagination range
+export function generatePaginationRange(
+  currentPage: number,
+  totalPages: number,
+  maxVisible: number = 7,
+): (number | string)[] {
+  // If total pages is less than or equal to maxVisible, show all pages
+  if (totalPages <= maxVisible) {
+    return Array.from({ length: totalPages }, (_, i) => i + 1);
+  }
+
+  const sideWidth = Math.floor((maxVisible - 3) / 2); // Pages on each side of current page
+  const leftRange = Math.max(1, currentPage - sideWidth);
+  const rightRange = Math.min(totalPages, currentPage + sideWidth);
+
+  const range: (number | string)[] = [];
+
+  // Always include first page
+  if (leftRange > 1) {
+    range.push(1);
+    if (leftRange > 2) {
+      range.push("ellipsis-start");
+    }
+  }
+
+  // Add pages around current page
+  for (let i = leftRange; i <= rightRange; i++) {
+    range.push(i);
+  }
+
+  // Always include last page
+  if (rightRange < totalPages) {
+    if (rightRange < totalPages - 1) {
+      range.push("ellipsis-end");
+    }
+    range.push(totalPages);
+  }
+
+  return range;
 }
