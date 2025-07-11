@@ -843,6 +843,7 @@ export const formatNameCampaign = (parts: string[]) => {
   return obj as NameCampaignConfig;
 };
 export const truncateName = (name: string, length: number = 80) => {
+  if (!name) return "";
   if (name.length > length) {
     return `${name.slice(0, length / 2 - 1)}...${name.slice(-length / 2 + 1)}`;
   } else return name;

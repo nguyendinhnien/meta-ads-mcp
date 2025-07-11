@@ -276,9 +276,9 @@ export const ListQueue = () => {
       <div className="flex gap-2 rounded-xl p-2 pb-0">
         <div className="w-[40px] text-right">ID</div>
         <Separator orientation="vertical" />
-        <div className="w-[180px] text-right">Created Time</div>
+        <div className="w-[160px] text-right">Created Time</div>
         <Separator orientation="vertical" />
-        <div className="w-[180px]">Action ({totalCount})</div>
+        <div className="w-[160px]">Action ({totalCount})</div>
         <Separator orientation="vertical" />
         {/* <div className="max-w-full overflow-hidden text-ellipsis whitespace-nowrap">
           Info
@@ -494,7 +494,7 @@ export const ListQueue = () => {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>}
-      {selectedGroup && games && games.length > 0 && countries && <InfoModal workspaceCode={workspaceCode} countries={countries} isSaving={isSaving} handleAction={handleAction} role={role} games={games} group={selectedGroup} open={openInfo} setOpen={setOpenInfo} />}
+      {selectedGroup && games && games.length > 0 && countries && <InfoModal workspaceCode={workspaceCode} countries={countries} isSaving={isSaving} handleAction={handleAction} role={role} games={games} group={selectedGroup} open={openInfo} setOpen={setOpenInfo} userInfo={userInfo} />}
     </div>
   );
 
