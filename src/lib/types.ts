@@ -161,6 +161,7 @@ export type QueueGroupConfig = {
   totalAd: number;
   status: string;
   statusApprovalWorkflow: string;
+  finalApproveRole: string;
   workflowUpdatedAt: string;
   rejectedReason: string;
   creatorUser: UserConfig;

@@ -100,7 +100,9 @@ export const useApiUser = () => {
       ...(payload.manageGames != "" ? { manage_games: payload.manageGames } : { manage_games: [] }),
       ...(payload.managePages != "" ? { manage_pages: payload.managePages } : { manage_pages: [] }),
       ...(payload.manageApps != "" ? { manage_apps: payload.manageApps } : { manage_apps: [] }),
-      ...(payload.role != undefined ? { admin: payload.role == "admin" ? 1 : 0 } : {}),
+      ...(payload.role != undefined
+        ? { permission: { admin: payload.role == "admin" ? 1 : 0 } }
+        : {}),
       // permission: { admin: payload.role == "admin" ? 1 : 0 },
     };
     try {

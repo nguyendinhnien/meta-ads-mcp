@@ -21,6 +21,7 @@ export const useApiActivity = () => {
     idQueueGroup,
     orderBy,
     orderType,
+    showType,
   }: {
     workspaceCode: string;
     page?: number;
@@ -35,6 +36,7 @@ export const useApiActivity = () => {
     idQueueGroup?: number;
     orderBy: string;
     orderType: string;
+    showType: string;
   }) => {
     setIsLoading(true);
     setIsError(false);
@@ -53,6 +55,7 @@ export const useApiActivity = () => {
         idQueueGroup,
         orderBy,
         orderType,
+        showType,
       });
       if (response.result != "success") {
         throw new Error(response.errorMessage);

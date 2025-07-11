@@ -56,7 +56,7 @@ export const InfoGroup = ({ group, games, countries }: { group: QueueGroupConfig
             <div>
               {group.groupInformation?.total_budget > 0 && group.groupInformation?.total_old_budget > 0 && <div className="flex items-center">Budget:
                 <span className="pl-2 font-semibold">{formatCurrency(group.groupInformation?.total_old_budget, false)}</span>
-                <span className={cn(group.groupInformation?.total_budget > group.groupInformation?.total_old_budget ? "text-red-500" : "text-green-500", "px-2")}><ArrowRightIcon size={20} /> </span>
+                <span className={cn(group.groupInformation?.total_budget < group.groupInformation?.total_old_budget ? "text-red-500" : "text-green-500", "px-2")}><ArrowRightIcon size={20} /> </span>
                 <span className="font-semibold">{formatCurrency(group.groupInformation?.total_budget, false)}</span>
               </div>}
               {group.groupInformation?.total_budget > 0 && group.groupInformation?.total_old_budget == 0 && <div className="flex items-center">Budget:
