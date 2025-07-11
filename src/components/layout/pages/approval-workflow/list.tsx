@@ -122,6 +122,11 @@ export const ListQueue = () => {
       member,
       action: actionParam,
     });
+    if (responseData?.error) {
+      // Force logout if error
+      document.location.href = "/login";
+      return;
+    }
     const listQueueGroup = responseData?.queueGroup ?? [];
     const totalPages = responseData?.totalPages ?? 0;
     const totalCount = responseData?.totalCount ?? 0;
@@ -271,9 +276,9 @@ export const ListQueue = () => {
       <div className="flex gap-2 rounded-xl p-2 pb-0">
         <div className="w-[40px] text-right">ID</div>
         <Separator orientation="vertical" />
-        <div className="w-[180px] text-right">Created Time</div>
+        <div className="w-[160px] text-right">Created Time</div>
         <Separator orientation="vertical" />
-        <div className="w-[180px]">Action ({totalCount})</div>
+        <div className="w-[160px]">Action ({totalCount})</div>
         <Separator orientation="vertical" />
         {/* <div className="max-w-full overflow-hidden text-ellipsis whitespace-nowrap">
           Info

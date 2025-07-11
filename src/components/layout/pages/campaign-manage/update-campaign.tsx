@@ -10,6 +10,7 @@ import {
   DialogTrigger,
   DialogClose,
 } from "@/components/ui/dialog";
+import { AppleIcon, GoogleIcon } from "@/components/custom/icons";
 import {
   Command,
   CommandEmpty,
@@ -122,22 +123,26 @@ export const ButtonUpdateCampaign = ({
   const [openCountrySelect, setOpenCountrySelect] = useState(false);
 
   const handleAppSelect = (currentValue: string) => {
-    const app = apps.find((app) => app.name === currentValue);
+    const app = apps.find((app) => `${app.name}-${app.appCode}` === currentValue);
     setAppSelected(app);
     setOpenAppSelect(false);
 
     updateViewCampaign(app, countrySelected, pageSelected, gameSelected);
   };
   const handleGameSelect = (currentValue: string) => {
-    const game = games.find((game) => game.appName === currentValue);
+    const game = games.find((game) => `${game.appName}-${game.appNameID}` === currentValue);
     setGameSelected(game ?? null);
     setOpenGameSelect(false);
 
     const nameParts = fullName.split("|") ?? [];
     const nameFormatted = formatNameCampaign(nameParts);
+
+    // const appCodePadded = game?.appNameID.toString().padStart(3, "0") ?? "";
+    const appCodePadded = game?.appNameID;
+
     const nameObj = {
       ...nameFormatted,
-      appCode: game?.appNameID,
+      appCode: appCodePadded,
     };
     setFullName(joinNameCampaign(nameObj, 3));
 
@@ -542,7 +547,10 @@ export const ButtonUpdateCampaign = ({
                 className="p-0"
                 style={{ pointerEvents: "auto" }}
               >
-                <Command>
+                <Command filter={(value: string, search: string) => {
+                  if (value.toLowerCase().includes(search.toLowerCase())) return 1;
+                  return 0;
+                }}>
                   <CommandInput style={{ pointerEvents: "auto" }} placeholder="Search game..." />
                   <CommandList>
                     <CommandEmpty>No game found.</CommandEmpty>
@@ -550,10 +558,10 @@ export const ButtonUpdateCampaign = ({
                       {games.map((game) => (
                         <CommandItem
                           key={game.appNameID}
-                          value={game.appName}
+                          value={`${game.appName}-${game.appNameID}`}
                           onSelect={handleGameSelect}
                         >
-                          {game.appName} #{game.appNameID}
+                          {game.appNameID} - {game.appName}
                           <CheckIcon
                             className={cn(
                               "ml-auto",
@@ -585,7 +593,18 @@ export const ButtonUpdateCampaign = ({
                   role="combobox"
                   className="col-span-3 w-full justify-between"
                 >
-                  {appSelected ? `${appSelected.platform} - ${appSelected.name}` : "Select app..."}
+                  {appSelected ? (
+                    <span className="flex items-center gap-2">
+                      {appSelected.platform === "iOS" ? (
+                        <AppleIcon size={18} />
+                      ) : appSelected.platform === "Android" ? (
+                        <GoogleIcon size={18} />
+                      ) : null}
+                      <span>{appSelected.name}</span>
+                    </span>
+                  ) : "Select app..."}
+
+                  {/* {appSelected ? `${appSelected.platform} - ${appSelected.name}` : "Select app..."} */}
                   <ChevronsUpDownIcon className="opacity-50" />
                 </Button>
               </PopoverTrigger>
@@ -594,22 +613,32 @@ export const ButtonUpdateCampaign = ({
                 className="p-0"
                 style={{ pointerEvents: "auto" }}
               >
-                <Command>
+                <Command filter={(value: string, search: string) => {
+                  if (value.toLowerCase().includes(search.toLowerCase())) return 1;
+                  return 0;
+                }}>
                   <CommandInput style={{ pointerEvents: "auto" }} placeholder="Search app..." />
                   <CommandList>
                     <CommandEmpty>No app found.</CommandEmpty>
                     <CommandGroup>
                       {apps.map((app) => (
                         <CommandItem
-                          key={app.applicationId}
-                          value={app.name}
+                          key={app.appCode}
+                          value={`${app.name}-${app.appCode}`}
                           onSelect={handleAppSelect}
                         >
-                          {app.platform} - {app.name}
+                          <div className="flex items-center gap-2">
+                            {app.platform === "iOS" ? (
+                              <AppleIcon size={18} />
+                            ) : app.platform === "Android" ? (
+                              <GoogleIcon size={18} />
+                            ) : null}
+                            <span>{app.name}</span>
+                          </div>
                           <CheckIcon
                             className={cn(
                               "ml-auto",
-                              appSelected?.applicationId === app.applicationId
+                              appSelected?.appCode === app.appCode
                                 ? "opacity-100"
                                 : "opacity-0",
                             )}

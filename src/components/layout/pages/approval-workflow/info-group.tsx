@@ -37,29 +37,34 @@ export const InfoGroup = ({ group, games, countries }: { group: QueueGroupConfig
         {textApproval}
       </div>}
       {group.groupInformation ? <>
-        <div className="flex items-start justify-start gap-8 text-sm">
-          <div>
+        <div className="flex items-start justify-start gap-4 text-sm">
+          <div className="w-[150px]">
             <div>Game: <span className="font-semibold">{gamesInGroup?.map((g) => g.appName).join(", ")}</span></div>
             <div>Country: <span className="font-semibold">{nameCountries}</span></div>
             <div>Platform: <span className="font-semibold">{platform}</span></div>
           </div>
-          <div>
+          <div className="w-[100px]">
             <div>Campaign: <span className="font-semibold">{group.groupInformation?.total_campaigns}</span></div>
             {group.groupInformation?.total_adsets > 0 && <div>Ad set: <span className="font-semibold">{group.groupInformation?.total_adsets}</span></div>}
             {group.groupInformation?.total_ads > 0 && <div>Ad: <span className="font-semibold">{group.groupInformation?.total_ads}</span></div>}
           </div>
-          {group.mainAction.includes("create") &&
+          {/* {group.mainAction.includes("create") &&
             <div>
               {group.groupInformation?.total_budget > 0 && <div>Budget: <span className="font-semibold">{formatCurrency(group.groupInformation?.total_budget, false)}</span></div>}
-            </div>}
-          {group.mainAction.includes("update") &&
+            </div>} */}
+          {(group.mainAction.includes("update") || true) &&
             <div>
-              {group.groupInformation?.total_budget > 0 && group.groupInformation?.total_old_budget > 0 && <div className="flex items-center">Budget:
+              {group.groupInformation?.total_budget != group.groupInformation?.total_old_budget && group.groupInformation?.total_budget > 0 && group.groupInformation?.total_old_budget > 0 && <div className="flex items-center">Budget:
                 <span className="pl-2 font-semibold">{formatCurrency(group.groupInformation?.total_old_budget, false)}</span>
-                <span className={cn(group.groupInformation?.total_budget > group.groupInformation?.total_old_budget ? "text-red-500" : "text-green-500", "px-2")}><ArrowRightIcon size={20} /> </span>
+                <span className={cn(group.groupInformation?.total_budget < group.groupInformation?.total_old_budget ? "text-red-500" : "text-green-600", "px-2")}><ArrowRightIcon size={20} /> </span>
                 <span className="font-semibold">{formatCurrency(group.groupInformation?.total_budget, false)}</span>
+                <span className="pl-2">(<span className={cn(group.groupInformation?.total_budget < group.groupInformation?.total_old_budget ? "text-red-500" : "text-green-600")}>{group.groupInformation?.total_budget > group.groupInformation?.total_old_budget ? '+' : ''}{formatCurrency(group.groupInformation?.total_budget - group.groupInformation?.total_old_budget, false)}</span>)</span>
               </div>}
-              {group.groupInformation?.total_budget > 0 && group.groupInformation?.total_old_budget == 0 && <div className="flex items-center">Budget:
+              {(
+                group.groupInformation?.total_budget > 0 && group.groupInformation?.total_old_budget == 0
+                || group.groupInformation?.total_budget == group.groupInformation?.total_old_budget
+
+              ) && <div className="flex items-center">Budget:
                 <span className="pl-2 font-semibold">{formatCurrency(group.groupInformation?.total_budget, false)}</span>
               </div>}
             </div>}

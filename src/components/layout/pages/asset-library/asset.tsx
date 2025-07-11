@@ -29,6 +29,7 @@ import {
 } from "@/components/ui/command";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch"
+import { FeaturesConst } from "@/constants/build-config";
 
 
 interface AssetComponentProps extends React.HTMLAttributes<HTMLDivElement> {
@@ -40,10 +41,12 @@ interface AssetComponentProps extends React.HTMLAttributes<HTMLDivElement> {
   handleApplyTag: (asset: AssetConfig, tag: TagConfig) => void;
   handleOpenCreateTagModal: (asset: AssetConfig) => void;
   handleAddAd?: (asset: AssetConfig) => void;
+  handleSelectAd?: (asset: AssetConfig) => void;
   assetSelect?: (asset: AssetConfig, isSelected: boolean) => void;
   selected?: boolean;
   asset_selected?: boolean;
   view?: string;
+  assetsSelected?: AssetConfig[];
 }
 
 export function AssetComponent({
@@ -60,6 +63,8 @@ export function AssetComponent({
   selected,
   asset_selected,
   view,
+  assetsSelected,
+  handleSelectAd,
   ...props
 }: AssetComponentProps) {
   /* const handleOpenEditCreativeModal = (
@@ -99,8 +104,10 @@ export function AssetComponent({
       assetSelect(asset, !test_select);
       return;
     }
-    if (handleAddAd) {
-      handleAddAd(asset);
+    if (handleAddAd && handleSelectAd) {
+      // handleAddAd(asset);
+      handleSelectAd(asset);
+
     } else {
       handleOpenEditCreativeModal(asset);
     }
@@ -134,7 +141,7 @@ export function AssetComponent({
           className={cn(
             "grow",
             asset.status != "done" && "blur-xs pointer-events-none",
-            selected && "border-5 border-blue-500",
+            // selected && "border-5 border-blue-500",
           )}
           href="#"
           onClick={(e) => handleClick(e, asset)}
@@ -185,14 +192,14 @@ export function AssetComponent({
             </div>
           )}
         </a>
-        {selected && (
+        {assetsSelected && assetsSelected?.find((as: AssetConfig) => asset.assetCode == as.assetCode) && (
           <div className="absolute top-2 right-2 rounded-full border bg-white p-1 text-blue-500">
             <CircleCheckBigIcon />
           </div>
         )}
-        {/* {view == 'personal' && <div className="absolute bottom-2 right-2 rounded-xl bg-white/30 p-1 h-[30px]">
+        {FeaturesConst.libraryShared && view == 'personal' && <div className="absolute bottom-2 right-2 rounded-xl bg-white/30 p-1 h-[30px]">
           <Switch checked={asset.isShared} onCheckedChange={(checked) => handleChangeShared(asset, checked)} />
-        </div>} */}
+        </div>}
         {(
           <div className="absolute top-2 left-2 z-10">
             <input

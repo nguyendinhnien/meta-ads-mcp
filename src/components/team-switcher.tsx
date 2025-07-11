@@ -117,7 +117,8 @@ const TeamSwitcher = () => {
     }));
 
     const url = `/?workspaceCode=${workspaceCode}`;
-    router.push(url);
+    document.location.href = url;
+    // router.push(url);
   };
 
   return (

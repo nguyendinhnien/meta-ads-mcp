@@ -177,21 +177,21 @@ export const ListUsers = ({
               <TableHead>User</TableHead>
               <TableHead className="w-[100px] text-center">Games</TableHead>
               <TableHead className="w-[150px] text-center"></TableHead>
-              <TableHead className="w-[150px] text-center"></TableHead>
+              {/* <TableHead className="w-[150px] text-center"></TableHead> */}
               <TableHead className="w-[60px]"></TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {isError && (
               <TableRow>
-                <TableCell colSpan={6} className="p-10 text-center">
+                <TableCell colSpan={5} className="p-10 text-center">
                   Error fetching data
                 </TableCell>
               </TableRow>
             )}
             {isLoading && users.length == 0 && (
               <TableRow>
-                <TableCell colSpan={6} className="p-10 py-30 text-center">
+                <TableCell colSpan={5} className="p-10 py-30 text-center">
                   Loading...
                 </TableCell>
               </TableRow>
@@ -199,7 +199,7 @@ export const ListUsers = ({
 
             {!isLoading && users.length == 0 && (
               <TableRow>
-                <TableCell colSpan={6} className="p-10 text-center">
+                <TableCell colSpan={5} className="p-10 text-center">
                   No data found
                 </TableCell>
               </TableRow>
@@ -223,10 +223,9 @@ export const ListUsers = ({
                     {user.permission.admin ? "Admin" : "Member"}
                   </Badge>
                 </TableCell>
-                <TableCell className="text-center text-base">
-                  {user.username}
-                  {/* <ManageMembers handleAssignUser={handleAssignUser} users={users} user={user} /> */}
-                </TableCell>
+                {/* <TableCell className="text-center text-base">
+                  <ManageMembers handleAssignUser={handleAssignUser} users={users} user={user} />
+                </TableCell> */}
                 <TableCell>
                   <div className="flex space-x-2">
                     <Button onClick={() => handleEdit(user)} variant="outline" size="sm">
@@ -245,7 +244,7 @@ export const ListUsers = ({
               </TableRow>
             ))}
             <TableRow>
-              <TableCell colSpan={6}>
+              <TableCell colSpan={5}>
                 <Pagination>
                   <PaginationContent>
                     <PaginationItem>

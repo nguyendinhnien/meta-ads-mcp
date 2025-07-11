@@ -21,6 +21,7 @@ export const useApiActivity = () => {
     idQueueGroup,
     orderBy,
     orderType,
+    showType,
   }: {
     workspaceCode: string;
     page?: number;
@@ -33,6 +34,7 @@ export const useApiActivity = () => {
     gameId?: string;
     type?: string;
     idQueueGroup?: number;
+    showType?: string;
     orderBy: string;
     orderType: string;
   }) => {
@@ -53,6 +55,7 @@ export const useApiActivity = () => {
         idQueueGroup,
         orderBy,
         orderType,
+        showType,
       });
       if (response.result != "success") {
         throw new Error(response.errorMessage);
@@ -66,7 +69,9 @@ export const useApiActivity = () => {
     } catch (error) {
       setIsError(true);
       console.error("Error fetch:", error);
-      return {};
+      return {
+        error: "Failed to fetch activities",
+      };
       // toast.error("Failed to fetch");
     } finally {
       setIsLoading(false);

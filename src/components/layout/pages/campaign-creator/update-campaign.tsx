@@ -105,7 +105,7 @@ export const ButtonUpdateCampaignModal = forwardRef<ButtonUpdateCampaignModalRef
   const [openBudgetsSelect, setOpenBudgetsSelect] = useState(false);
 
   const handleAppSelect = (currentValue: string) => {
-    const app = apps.find((app) => app.name === currentValue);
+    const app = apps.find((app) => `${app.name} - ${app.platform} - ${app.appCode}` === currentValue);
     if (app) {
       setAppSelected(app);
       setOpenAppSelect(false);
@@ -119,13 +119,17 @@ export const ButtonUpdateCampaignModal = forwardRef<ButtonUpdateCampaignModalRef
       setOpenGameSelect(false);
 
       const n = formatNameCampaign(temporaryName.split("|"));
-      const name = joinNameCampaign(n, 1) + game.appNameID + "|" + joinNameCampaign(n, 2) + "|" + joinNameCampaign(n, 4);
+
+      // const appCodePadded = game.appNameID.toString().padStart(3, "0") ?? "";
+      const appCodePadded = game.appNameID;
+
+      const name = joinNameCampaign(n, 1) + appCodePadded + "|" + joinNameCampaign(n, 2) + "|" + joinNameCampaign(n, 4);
       setTemporaryName(name);
     }
   };
 
   const handlePageSelect = (currentValue: string) => {
-    const page = pages.find((page) => page.name === currentValue);
+    const page = pages.find((page) => `${page.name}-${page.pageId}` === currentValue);
     setPageSelected(page);
     setOpenPageSelect(false);
   };
@@ -307,6 +311,7 @@ export const ButtonUpdateCampaignModal = forwardRef<ButtonUpdateCampaignModalRef
     });
     return isManageWorkspace;
   });
+
   const filterPages = pages.filter((page: PageConfig) => {
     const isManageWorkspace = page?.manageWorkspaces?.some((code: string) => {
       return code === workspaceCode;
@@ -684,7 +689,10 @@ export const ButtonUpdateCampaignModal = forwardRef<ButtonUpdateCampaignModalRef
                 className="p-0"
                 style={{ pointerEvents: "auto" }}
               >
-                <Command>
+                <Command filter={(value: string, search: string) => {
+                  if (value.toLowerCase().includes(search.toLowerCase())) return 1;
+                  return 0;
+                }}>
                   <CommandInput style={{ pointerEvents: "auto" }} placeholder="Search app..." />
                   <CommandList>
                     <CommandEmpty>No game found.</CommandEmpty>
@@ -745,20 +753,21 @@ export const ButtonUpdateCampaignModal = forwardRef<ButtonUpdateCampaignModalRef
                 className="p-0"
                 style={{ pointerEvents: "auto" }}
               >
-                <Command>
+                <Command filter={(value: string, search: string) => {
+                  if (value.toLowerCase().includes(search.toLowerCase())) return 1;
+                  return 0;
+                }}>
                   <CommandInput style={{ pointerEvents: "auto" }} placeholder="Search app..." />
                   <CommandList>
                     <CommandEmpty>No app found.</CommandEmpty>
                     <CommandGroup>
                       {filterApps.map((app) => (
                         <CommandItem
-                          key={app.applicationId}
-                          value={app.name}
+                          key={app.appCode}
+                          value={`${app.name} - ${app.platform} - ${app.appCode}`}
                           onSelect={handleAppSelect}
-                          disabled={!userManageApps.includes(app.applicationId)}
+                          disabled={!userManageApps.includes(app.applicationId) && !userManageApps.includes(app.appCode)}
                         >
-
-
                           <div className="flex items-center gap-2">
                             {app.platform === "iOS" ? (
                               <AppleIcon size={18} />
@@ -774,7 +783,7 @@ export const ButtonUpdateCampaignModal = forwardRef<ButtonUpdateCampaignModalRef
                           <CheckIcon
                             className={cn(
                               "ml-auto",
-                              appSelected?.applicationId === app.applicationId
+                              appSelected?.appCode === app.appCode
                                 ? "opacity-100"
                                 : "opacity-0",
                             )}
@@ -811,7 +820,10 @@ export const ButtonUpdateCampaignModal = forwardRef<ButtonUpdateCampaignModalRef
                 className="p-0"
                 style={{ pointerEvents: "auto" }}
               >
-                <Command>
+                <Command filter={(value: string, search: string) => {
+                  if (value.toLowerCase().includes(search.toLowerCase())) return 1;
+                  return 0;
+                }}>
                   <CommandInput style={{ pointerEvents: "auto" }} placeholder="Search app..." />
                   <CommandList>
                     <CommandEmpty>No page found.</CommandEmpty>
@@ -819,7 +831,7 @@ export const ButtonUpdateCampaignModal = forwardRef<ButtonUpdateCampaignModalRef
                       {filterPages.map((page) => (
                         <CommandItem
                           key={page.pageId}
-                          value={page.name}
+                          value={`${page.name}-${page.pageId}`}
                           onSelect={handlePageSelect}
                           disabled={!userManagePages.includes(page.pageId)}
                         >

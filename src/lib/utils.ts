@@ -261,6 +261,7 @@ export const formatQueueGroup = (data: any) => {
     totalAd: data.total_ad,
     status: data.status,
     statusApprovalWorkflow: data.status_approval_workflow,
+    finalApproveRole: data.final_approve_role,
     workflowUpdatedAt: data.workflow_updated_at,
     rejectedReason: data.rejected_reason,
     creatorUser: formatUser(data.creator_user),
@@ -269,6 +270,7 @@ export const formatQueueGroup = (data: any) => {
     mainAction: data.main_action,
     groupInformation: data.group_information,
     approvalData: data.approval_data,
+    creationType: data.creation_type,
   };
 
   return obj as QueueGroupConfig;
@@ -840,6 +842,12 @@ export const formatNameCampaign = (parts: string[]) => {
 
   return obj as NameCampaignConfig;
 };
+export const truncateName = (name: string, length: number = 80) => {
+  if (!name) return "";
+  if (name.length > length) {
+    return `${name.slice(0, length / 2 - 1)}...${name.slice(-length / 2 + 1)}`;
+  } else return name;
+};
 export const joinNameCampaign = (objName: any, type: number) => {
   let name =
     objName.projectName +
@@ -855,6 +863,9 @@ export const joinNameCampaign = (objName: any, type: number) => {
   if (type === 1) {
     return name;
   }
+  // Ensure appCode is always 3 digits, padded with leading zeros if necessary
+  /* const appCodePadded = objName.appCode?.toString().padStart(3, "0") ?? "";
+  name += appCodePadded + "|"; */
   name += objName.appCode + "|";
 
   let name2 = objName.targetCode + "|" + objName.date + "|" + objName.isYoutube + "|";
