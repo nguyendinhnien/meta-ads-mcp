@@ -1,3 +1,4 @@
+import axiosInstance from "@/lib/axios-instance";
 import {
   ActionPendingData,
   Ad,
@@ -29,10 +30,9 @@ import {
   RuleTrigger,
   TargetHasActionPendingData,
 } from "@/lib/types-rule";
-import { getEnabledOptionsKey } from "../campaign-rules";
 import { generateBaseOptimizerUrl } from "@/lib/utils";
-import axiosInstance from "@/lib/axios-instance";
 import { useCallback, useMemo } from "react";
+import { getEnabledOptionsKey } from "../campaign-rules";
 
 export const useApiRule = () => {
   const getRulesV2 = useCallback(
@@ -64,7 +64,7 @@ export const useApiRule = () => {
   }, []);
 
   const createRule = useCallback(async (data: RuleCreateInput): Promise<Rule> => {
-    const response = await axiosInstance.post(`${generateBaseOptimizerUrl("v2")}/rules`, data);
+    const response = await axiosInstance.post(`${generateBaseOptimizerUrl("v1")}/rules`, data);
     return response.data;
   }, []);
 
@@ -310,18 +310,17 @@ export const useApiRule = () => {
   const getTargetHasActionPending = useCallback(
     async (params: {
       target_type: string;
-      request_date_from?: string;
-      request_date_to?: string;
-      app_code?: string;
-      platform?: string;
-      country_code?: string;
-      name_contains?: string;
+      filters?: GeneralFilter;
       page?: number;
       size?: number;
     }): Promise<PaginatedResponse<TargetHasActionPendingData>> => {
+      const queryParams: any = {
+        ...params,
+        filters: params.filters ? JSON.stringify(params.filters) : undefined,
+      };
       const response = await axiosInstance.get(
-        `${generateBaseOptimizerUrl()}/actions/pending/by-target`,
-        { params },
+        `${generateBaseOptimizerUrl("v2")}/actions/pending/by-target`,
+        { params: queryParams },
       );
       return response.data;
     },

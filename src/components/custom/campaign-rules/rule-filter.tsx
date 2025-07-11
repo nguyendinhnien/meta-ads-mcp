@@ -10,8 +10,7 @@ import {
 import { SlidersHorizontalIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { DateRange } from "react-day-picker";
-import DatePickerWithRange from "../date-picker-with-range";
-import { FilterOption, MultipleItemSelector, SingleItemSelector, TextFillSelector } from "./filter-selector";
+import { FilterConfig, FilterOption, FilterRenderer } from "./filter-selector";
 
 // Filter types
 export interface OptimizerFilters {
@@ -20,6 +19,7 @@ export interface OptimizerFilters {
     adsetName: string;
     targetName: string;
     target: string[];
+    targetSingle?: string;
     status: string[];
     createdBy: string[];
     updatedBy: string[];
@@ -41,6 +41,7 @@ export type OptimizerFilterType =
     | 'platform'
     | 'countryCode'
     | 'target'
+    | 'targetSingle'
     | 'status'
     | 'createdBy'
     | 'updatedBy'
@@ -59,22 +60,17 @@ export interface OptimizerFilterOptions {
     gameOptions?: FilterOption[];
     campaignOptions?: FilterOption[];
     targetOptions?: FilterOption[];
+    targetSingleOptions?: FilterOption[];
     statusOptions?: FilterOption[];
     platformOptions?: FilterOption[];
     countryCodeOptions?: FilterOption[];
     actionTypeOptions?: FilterOption[];
     sortByOptions?: FilterOption[];
     sortOrderOptions?: FilterOption[];
+    [key: string]: FilterOption[] | undefined;
 }
 
-// Filter configuration for MultiSelect filters
-interface FilterConfig {
-    label: string;
-    placeholder: string;
-    optionsKey: keyof OptimizerFilterOptions;
-    type: 'input' | 'multiselect' | 'select' | 'daterange';
-}
-
+// Filter configuration
 const FILTER_CONFIGS: Record<OptimizerFilterType, FilterConfig> = {
     ruleName: {
         label: 'Rule Name/ID',
@@ -99,6 +95,12 @@ const FILTER_CONFIGS: Record<OptimizerFilterType, FilterConfig> = {
         placeholder: 'Search by target ID...',
         optionsKey: 'emptyOptions', // Not used for input type
         type: 'input'
+    },
+    targetSingle: {
+        label: 'Target',
+        placeholder: 'Select targets',
+        optionsKey: 'targetSingleOptions',
+        type: 'select'
     },
     target: {
         label: 'Target',
@@ -140,7 +142,7 @@ const FILTER_CONFIGS: Record<OptimizerFilterType, FilterConfig> = {
         label: 'Platform',
         placeholder: 'Select platforms',
         optionsKey: 'platformOptions',
-        type: 'multiselect'
+        type: 'select'
     },
     countryCode: {
         label: 'Country Code',
@@ -257,8 +259,7 @@ export function OptimizerFilter({
     }, [localFilters.ruleName, filters.ruleName, onFiltersChange, searchDebounceMs]);
 
     // Handle filter changes
-    const handleFilterChange = (filterType: keyof OptimizerFilters, value: string | string[] | DateRange) => {
-        console.log(`Filter changed: ${filterType}`, value);
+    const handleFilterChange = (filterType: string, value: string | string[] | DateRange) => {
         const newFilters = {
             ...localFilters,
             [filterType]: value
@@ -266,7 +267,8 @@ export function OptimizerFilter({
         setLocalFilters(newFilters);
 
         // For non-search filters, update immediately
-        if (filterType !== 'ruleName') {
+        const config = FILTER_CONFIGS[filterType as OptimizerFilterType];
+        if (config && config.type !== 'input') {
             onFiltersChange(newFilters);
         }
     };
@@ -285,71 +287,17 @@ export function OptimizerFilter({
         onSearch?.();
     };
 
-    // Check if any filters are active
-    const hasActiveFilters = () => {
-        return localFilters.ruleName.length > 0 ||
-            Object.entries(localFilters)
-                .filter(([key]) => key !== 'ruleName' && key !== 'dateRange')
-                .some(([, value]) => Array.isArray(value) && value.length > 0) ||
-            (localFilters.dateRange.from !== undefined || localFilters.dateRange.to !== undefined);
-    };
-
     const renderFilterField = (filterType: OptimizerFilterType) => {
         const config = FILTER_CONFIGS[filterType];
         if (!config) return null;
 
-        switch (config.type) {
-            case 'input':
-                return (
-                    <TextFillSelector
-                        filterType={filterType}
-                        filterLabel={config.label}
-                        placeholder={config.placeholder}
-                        value={localFilters[filterType] as string}
-                        onChange={(value) => handleFilterChange(filterType, value)}
-                    />
-                );
-            case 'multiselect':
-                const availableOptions = filterOptions[config.optionsKey] || [];
-                return (
-                    <MultipleItemSelector
-                        filterType={filterType}
-                        filterLabel={config.label}
-                        placeholder={config.placeholder}
-                        value={localFilters[filterType] as string[]}
-                        onChange={(value) => handleFilterChange(filterType, value)}
-                        options={availableOptions}
-                    />
-                );
-            case 'select':
-                return (
-                    <SingleItemSelector
-                        filterType={filterType}
-                        filterLabel={config.label}
-                        placeholder={config.placeholder}
-                        value={Array.isArray(localFilters[filterType])
-                            ? (localFilters[filterType] as string[])[0] || "*"
-                            : localFilters[filterType] as string || "*"}
-                        options={filterOptions[config.optionsKey] || []}
-                        onChange={(value) => handleFilterChange(filterType, value)}
-                    />
-                );
-            case 'daterange':
-                return (
-                    <div className="w-full">
-                        <label className="block text-sm font-medium text-foreground mb-1">
-                            {config.label}
-                        </label>
-                        <DatePickerWithRange
-                            className="w-full"
-                            dateDefault={localFilters.dateRange}
-                            handleDate={(date) => handleFilterChange(filterType, date || { from: undefined, to: undefined })}
-                        />
-                    </div>
-                );
-            default:
-                return null;
-        }
+        return <FilterRenderer
+            config={config}
+            filterType={filterType}
+            filterValue={localFilters[filterType]}
+            filterOptions={filterOptions[config.optionsKey] || []}
+            onFilterChange={handleFilterChange}
+        />;
     };
 
     return (
@@ -391,7 +339,6 @@ export function OptimizerFilter({
                             <Button
                                 variant="outline"
                                 onClick={clearFilters}
-                                disabled={!hasActiveFilters()}
                             >
                                 Clear
                             </Button>

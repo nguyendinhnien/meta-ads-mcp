@@ -112,7 +112,6 @@ export default function SelectAdsetModal({
     // Handle filter changes
     const handleFiltersChange = (newFilters: TargetFilters) => {
         setTargetFilters(newFilters);
-        setCurrentPage(1); // Reset to first page when filters change
     };
 
     function toAdsetFilter(filters: TargetFilters): AdsetFilter {
@@ -124,26 +123,6 @@ export default function SelectAdsetModal({
             status: filters.status || null,
         };
     }
-
-    const fetchAdsets = useCallback(async () => {
-        if (!isOpen) return;
-        setIsLoading(true);
-        try {
-            const response = await getTargets(targetType, {
-                page: currentPage,
-                page_size: 20,
-                sort_by: "created_at",
-                sort_order: "desc",
-                rule_id: ruleId,
-                filters: toAdsetFilter(targetFilter),
-            });
-            setData(response as PaginatedResponse<AdSet>);
-        } catch (error) {
-            console.error("Error fetching adsets:", error);
-        } finally {
-            setIsLoading(false);
-        }
-    }, [currentPage, isOpen, targetFilter, getTargets]);
 
     const fetchRuleAdsets = useCallback(async () => {
         if (!isOpen) return;
@@ -172,14 +151,27 @@ export default function SelectAdsetModal({
 
     // Handle pagination and filter changes
     useEffect(() => {
-        if (!isOpen) {
-            setCurrentPage(1);
-            return;
-        }
-        if (isOpen && currentPage >= 1) {
-            fetchAdsets();
-        }
-    }, [currentPage, isOpen]);
+        const fetchData = async () => {
+            if (!isOpen) return;
+            setIsLoading(true);
+            try {
+                const response = await getTargets(targetType, {
+                    page: currentPage,
+                    page_size: 20,
+                    sort_by: "created_at",
+                    sort_order: "desc",
+                    rule_id: ruleId,
+                    filters: toAdsetFilter(targetFilter),
+                });
+                setData(response as PaginatedResponse<AdSet>);
+            } catch (error) {
+                console.error("Error fetching campaigns:", error);
+            } finally {
+                setIsLoading(false);
+            }
+        };
+        fetchData();
+    }, [currentPage, isOpen, targetFilter, ruleId, targetType]);
 
     useEffect(() => {
         if (isOpen) {
@@ -293,12 +285,9 @@ export default function SelectAdsetModal({
                             searchDebounceMs={300}
                             onSearch={() => {
                                 if (currentPage !== 1) setCurrentPage(1);
-                                fetchAdsets();
                             }}
                             onClear={() => {
-                                setTargetFilters(createDefaultFilters());
                                 setCurrentPage(1);
-                                fetchAdsets();
                             }}
                             className="w-[300px] border-r px-8 py-6 space-y-6 overflow-y-auto bg-card"
                         />

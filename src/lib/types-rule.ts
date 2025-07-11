@@ -44,6 +44,17 @@ export interface ExecutionFilter extends GeneralFilter {
   dateAfter?: string;
 }
 
+export interface QueueActionFilter extends GeneralFilter {
+  target_type?: string[];
+  dateBefore?: string;
+  dateAfter?: string;
+  platform?: string[];
+  app_code?: string[];
+  country_code?: string[];
+  campaign_names_or_ids?: string[];
+  adset_names_or_ids?: string[]
+}
+
 export interface RuleCondition {
   metric: string;
   operator: string;

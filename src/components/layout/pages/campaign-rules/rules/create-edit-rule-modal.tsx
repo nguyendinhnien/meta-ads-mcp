@@ -1223,7 +1223,7 @@ export default function CreateEditRuleModal({
                   <p className="text-red-500 text-sm mt-2 col-span-full">{validationErrors.form}</p>
                 )}
               </div>
-              {mode === 'clone' && (
+              {mode === 'clone' && false && (
                 <div className="flex items-center space-x-2 mt-2">
                   <Checkbox
                     id="clone-targets"

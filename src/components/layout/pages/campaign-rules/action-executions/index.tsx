@@ -185,7 +185,6 @@ export function ActionExecutionsSection() {
     // Handle filter changes from the reusable component
     const handleFiltersChange = useCallback((newFilters: OptimizerFilters) => {
         setRuleFilters(newFilters);
-        setCurrentPage(1); // Reset to first page when filters change
     }, []);
 
     // Fetch action executions when component mounts or filters change

@@ -2,7 +2,7 @@
 
 import { Button } from "@/components/ui/button";
 import { useEffect, useState } from "react";
-import { FilterOption, MultipleItemSelector, SingleItemSelector, TextFillSelector } from "./filter-selector";
+import { FilterConfig, FilterOption, FilterRenderer } from "./filter-selector";
 
 // Filter types
 export interface TargetFilters {
@@ -47,14 +47,7 @@ export interface FilterOptions {
     countryCodeOptions?: FilterOption[];
     isActiveOptions?: FilterOption[];
     hasCboOptions?: FilterOption[];
-}
-
-// Filter configuration for different filter types
-interface FilterConfig {
-    label: string;
-    placeholder: string;
-    optionsKey: keyof FilterOptions;
-    type: 'input' | 'multiselect' | 'select';
+    [key: string]: FilterOption[] | undefined;
 }
 
 const FILTER_CONFIGS: Record<TargetFilterType, FilterConfig> = {
@@ -207,20 +200,17 @@ export function TargetFilter({
     }, [localFilters, filters, onFiltersChange, searchDebounceMs]);
 
     // Handle filter changes
-    const handleFilterChange = (filterType: keyof TargetFilters, value: any | any[]) => {
-        console.log(`Filter changed: ${filterType} =`, value);
+    const handleFilterChange = (filterType: string, value: any | any[]) => {
         const newFilters = {
             ...localFilters,
             [filterType]: value
         };
         setLocalFilters(newFilters);
 
-        console.log("Updated local filters:", newFilters);
-
         // For select and multiselect filters, update immediately
         const config = FILTER_CONFIGS[filterType as TargetFilterType];
         if (config && config.type !== 'input') {
-            onFiltersChange(newFilters);
+            //onFiltersChange(newFilters);
         }
     };
 
@@ -243,45 +233,13 @@ export function TargetFilter({
         const config = FILTER_CONFIGS[filterType];
         if (!config) return null;
 
-        switch (config.type) {
-            case 'input':
-                return (
-                    <TextFillSelector
-                        filterType={filterType}
-                        filterLabel={config.label}
-                        placeholder={config.placeholder}
-                        value={localFilters[filterType] as string}
-                        onChange={(value) => handleFilterChange(filterType, value)}
-                    />
-                );
-            case 'multiselect':
-                const availableOptions = filterOptions[config.optionsKey] || [];
-                return (
-                    <MultipleItemSelector
-                        filterType={filterType}
-                        filterLabel={config.label}
-                        placeholder={config.placeholder}
-                        value={localFilters[filterType] as string[]}
-                        onChange={(value) => handleFilterChange(filterType, value)}
-                        options={availableOptions}
-                    />
-                );
-            case 'select':
-                return (
-                    <SingleItemSelector
-                        filterType={filterType}
-                        filterLabel={config.label}
-                        placeholder={config.placeholder}
-                        value={Array.isArray(localFilters[filterType])
-                            ? (localFilters[filterType])[0]
-                            : localFilters[filterType]}
-                        options={filterOptions[config.optionsKey] || []}
-                        onChange={(value) => handleFilterChange(filterType, value)}
-                    />
-                );
-            default:
-                return null;
-        }
+        return <FilterRenderer
+            config={config}
+            filterType={filterType}
+            filterValue={localFilters[filterType]}
+            filterOptions={filterOptions[config.optionsKey] || []}
+            onFilterChange={handleFilterChange}
+        />;
     };
 
     return (

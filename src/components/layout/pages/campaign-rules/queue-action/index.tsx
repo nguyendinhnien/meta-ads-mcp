@@ -1,9 +1,6 @@
 "use client";
-import { CountrySelector } from "@/components/custom/country-selector";
-import DatePickerWithRange from "@/components/custom/date-picker-with-range";
-import { GameSelector } from "@/components/custom/game-selector";
+import { createDefaultFilters, OptimizerFilter, OptimizerFilterOptions, OptimizerFilters, OptimizerFilterType } from "@/components/custom/campaign-rules/rule-filter";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import {
     Dialog,
     DialogClose,
@@ -13,8 +10,6 @@ import {
     DialogHeader,
     DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
     Pagination,
     PaginationContent,
@@ -24,13 +19,6 @@ import {
     PaginationPrevious,
 } from "@/components/ui/pagination";
 import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from "@/components/ui/select";
-import {
     Table,
     TableBody,
     TableCell,
@@ -38,25 +26,21 @@ import {
     TableHeader,
     TableRow,
 } from "@/components/ui/table";
-import { CreateRuleConst } from "@/constants/rules-constants";
+import { getEnabledOptions } from "@/lib/campaign-rules";
 import { useApiRule } from "@/lib/hooks/use-api-rule";
-import type { PaginatedResponse, PendingActionDetail, RuleHasActionPendingData, RulePending, TargetHasActionPendingData, TargetPending } from "@/lib/types-rule";
+import type { PaginatedResponse, PendingActionDetail, QueueActionFilter, RuleHasActionPendingData, RulePending, TargetHasActionPendingData, TargetPending } from "@/lib/types-rule";
 import { useKeys } from "@/providers/keys-provider";
-import { addDays } from "date-fns";
-import { Trash2Icon } from "lucide-react";
-import { useSearchParams } from "next/navigation";
+import { addDays, format } from "date-fns";
+import { SlidersHorizontalIcon, Trash2Icon } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { DateRange } from "react-day-picker";
 import { toast } from "sonner";
 import { CannotApproveDialog } from "./dialog/cannot-approve-dialog";
 import { ConflictDialog } from './dialog/conflict-dialog';
 
-
-
 export default function QueueActions() {
     const { keys } = useKeys();
-    const games = keys.games;
-    const countries = keys.countries;
+    const games = keys.games || [];
+    const countries = keys.countries || [];
     const workspace = keys.workspace;
     const filteredCountries =
         Array.isArray(countries) &&
@@ -73,20 +57,10 @@ export default function QueueActions() {
     const [open, setOpen] = useState(false);
     const [isLoading, setIsLoading] = useState(true);
 
-    // Filter states
-    const [gameIdSelected, setGameIdSelected] = useState<string>("");
-    const [platform, setPlatform] = useState<string>("all");
-    const [country, setCountry] = useState<string>("all");
-    const [nameContains, setNameContains] = useState<string>("");
-
     const [page, setPage] = useState(1);
     const [size, setSize] = useState(100);
     const [targetType, setTargetType] = useState("campaign");
 
-    const [requestedDateRange, setRequestedDateRange] = useState<DateRange>({
-        from: addDays(new Date(), -7),
-        to: new Date(),
-    });
 
     const [data, setData] = useState<PaginatedResponse<TargetHasActionPendingData>>({
         items: [],
@@ -112,15 +86,55 @@ export default function QueueActions() {
         }
     });
 
-    const searchParams = useSearchParams();
-    const [params, setParams] = useState(new URLSearchParams(searchParams));
-    // Sync state with URL on external changes (e.g., browser back button)
-    useEffect(() => {
-        setParams(new URLSearchParams(searchParams));
-    }, [searchParams]);
-    const workspaceCode = params.get("workspaceCode") ?? "";
-    const adAccountId = params.get("adAccountId") ?? "";
-    const gameId = params.get("gameId") ?? "";
+    // Initialize filters with default values
+    const initialFilters: Partial<OptimizerFilters> = {
+        dateRange: {
+            from: addDays(new Date(), -7),
+            to: new Date()
+        },
+        targetSingle: "campaign",
+    }
+    const [isFiltersOpen, setIsFiltersOpen] = useState(true);
+    const [ruleFilters, setRuleFilters] = useState<OptimizerFilters>(createDefaultFilters(initialFilters));
+
+    function toQueueActionFilter(filters: OptimizerFilters): QueueActionFilter {
+        const requestedAfter = filters.dateRange.from ? format(filters.dateRange.from, 'yyyy-MM-dd') : undefined;
+        const requestedBefore = filters.dateRange.to ? format(filters.dateRange.to, 'yyyy-MM-dd') : undefined;
+        return {
+            target_type: [],
+            dateAfter: requestedAfter,
+            dateBefore: requestedBefore,
+            platform: filters.platform,
+            app_code: filters.game,
+            country_code: filters.countryCode,
+            campaign_names_or_ids: [filters.campaignName],
+            adset_names_or_ids: [filters.adsetName],
+        };
+    }
+
+    const filterOptions: OptimizerFilterOptions = {
+        targetSingleOptions: getEnabledOptions('typeTarget'),
+        gameOptions: games.map(game => ({
+            value: game.appNameID,
+            label: `${game.appNameID} (${game.appName})`
+        })),
+        platformOptions: getEnabledOptions("platformsDevice"),
+        countryCodeOptions: filteredCountries.map((country: any) => ({
+            value: country.code,
+            label: `${country.code.toUpperCase()} - ${country.name}`
+        })),
+    };
+
+    const enabledFilters: OptimizerFilterType[] = [
+        'targetSingle', 'targetName', 'ruleName', 'dateRange', 'game', 'platform', 'countryCode',
+        'campaignName',
+        ...(targetType === "adset" ? ['adsetName'] as OptimizerFilterType[] : [])
+    ];
+
+    // Handle filter changes from the reusable component
+    const handleFiltersChange = useCallback((newFilters: OptimizerFilters) => {
+        setRuleFilters(newFilters);
+    }, []);
 
     // Track if a fetch is in progress to prevent duplicate calls
     const isFetchingRef = useRef(false);
@@ -182,7 +196,6 @@ export default function QueueActions() {
                     target_type: targetType,
                 }
             );
-            console.log("fetchRuleHasActionPending", targetId, targetType, response);
 
             setRulesOfTarget(response.items);
         } catch (error) {
@@ -193,10 +206,7 @@ export default function QueueActions() {
     }, [selected, postActionPending]);
 
     const fetchActionPending = useCallback(async () => {
-        const formatDate = (date: Date | undefined) => {
-            if (!date) return "undefined";
-            return date.toISOString().split('T')[0]; // Returns YYYY-MM-DD format
-        };
+        console.log("Fetching action pending with filters:", ruleFilters);
 
         // Prevent duplicate calls
         if (isFetchingRef.current) return;
@@ -205,16 +215,16 @@ export default function QueueActions() {
         setIsLoading(true);
 
         try {
+            const filterTtargetType = ruleFilters.targetSingle || "campaign";
+            if (filterTtargetType !== targetType) {
+                setTargetType(filterTtargetType);
+            }
+
             const response = await getTargetHasActionPending({
-                target_type: targetType,
-                app_code: gameIdSelected,
-                platform: platform === "all" ? undefined : platform,
-                country_code: country === "all" ? undefined : country,
-                name_contains: nameContains === "" ? undefined : nameContains,
-                request_date_from: formatDate(requestedDateRange.from),
-                request_date_to: formatDate(requestedDateRange.to),
-                page,
-                size,
+                page: page,
+                size: size,
+                target_type: filterTtargetType,
+                filters: toQueueActionFilter(ruleFilters),
             });
             const convertData = convertResponseData(response);
             setDataConvert(convertData);
@@ -226,7 +236,7 @@ export default function QueueActions() {
             isFetchingRef.current = false;
             initialFetchDoneRef.current = true;
         }
-    }, [page, size, requestedDateRange, targetType, gameIdSelected, platform, country, nameContains]);
+    }, [page, size, ruleFilters]);
 
     // Only fetch data on initial mount
     useEffect(() => {
@@ -235,55 +245,6 @@ export default function QueueActions() {
         }
     }, [fetchActionPending]);
 
-    const handleSearch = () => {
-        // Only reset page if we're not already on page 1
-        if (page !== 1) {
-            setPage(1); // This will trigger a fetch due to the dependency array
-        } else {
-            // If we're already on page 1, manually trigger the fetch
-            fetchActionPending();
-        }
-    };
-
-    const handleClearFilters = () => {
-        setGameIdSelected("");
-        setPlatform("all");
-        setTargetType("campaign");
-        setRequestedDateRange({
-            from: addDays(new Date(), -7),
-            to: new Date(),
-        });
-
-        // Reset page last to trigger a fetch with the new filters
-        setPage(1);
-
-        // If we're already on page 1, manually trigger the fetch
-        // since changing page won't trigger the useEffect
-        if (page === 1) {
-            // Use setTimeout to ensure all state updates have been applied
-            setTimeout(() => fetchActionPending(), 0);
-        }
-    };
-
-    const handleChangeGame = (gameId: string) => {
-        const url = new URL(window.location.href);
-        url.searchParams.set("gameId", gameId);
-        window.history.pushState({}, "", url.toString());
-        setGameIdSelected(gameId)
-    }
-
-    const handleChangeCountry = (country: string) => {
-        const url = new URL(window.location.href);
-        url.searchParams.set("country", country);
-        window.history.pushState({}, "", url.toString());
-        setCountry(country)
-    };
-
-    const handleChangeTarget = (val: string) => {
-        console.log("handleChangeTarget", val);
-        setTargetType(val);
-        console.log("targetType", targetType);
-    };
 
     const formatTimeRemaining = (seconds: number | null): string => {
         if (seconds === null) return "--";
@@ -416,116 +377,31 @@ export default function QueueActions() {
 
     return (
         <div className="container mx-auto py-6 pl-6 pr-6">
-            <Card className="mb-6">
-                <CardContent className="pt-6">
-                    <div className="space-y-6">
-                        {/* Main Filters */}
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                            <div className="space-y-2">
-                                <Label className="text-sm font-medium">Target Type</Label>
-                                <Select value={targetType} onValueChange={handleChangeTarget}>
-                                    <SelectTrigger className="w-full">
-                                        <SelectValue placeholder="Select target type" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {CreateRuleConst.typeTarget.map((type) => (
-                                            <SelectItem key={type.value} value={type.value}>
-                                                {type.label}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                            </div>
-                            <div className="space-y-2">
-                                <Label className="text-sm font-medium">Requested Date Range</Label>
-                                <DatePickerWithRange
-                                    dateDefault={requestedDateRange}
-                                    handleDate={(date) => setRequestedDateRange(date || { from: undefined, to: undefined })}
-                                />
-                            </div>
-                            <div className="space-y-2">
-                                <Label className="text-sm font-medium block w-full mb-0 mt-1">App</Label>
-                                <GameSelector games={games} handleChangeGame={handleChangeGame} defaultGameId={gameId} />
-                            </div>
-                            <div className="space-y-2">
-                                <Label className="text-sm font-medium block w-full mb-0 mt-1">Platform</Label>
-                                <Select value={platform} onValueChange={setPlatform}>
-                                    <SelectTrigger className="dark:bg-input/40 dark:border-input">
-                                        <SelectValue placeholder="Select platform" />
-                                    </SelectTrigger>
-                                    <SelectContent className="dark:bg-background dark:border-input">
-                                        <SelectItem value="ios" className="dark:text-foreground dark:focus:bg-accent/50">IOS</SelectItem>
-                                        <SelectItem value="and" className="dark:text-foreground dark:focus:bg-accent/50">AND</SelectItem>
-                                        <SelectItem value="all" className="dark:text-foreground dark:focus:bg-accent/50">All</SelectItem>
-                                    </SelectContent>
-                                </Select>
-                            </div>
-                            <div className="space-y-2">
-                                <Label className="text-sm font-medium block w-full mb-0 mt-1">Country</Label>
-                                <CountrySelector
-                                    countries={filteredCountries}
-                                    handleChangeCountry={handleChangeCountry}
-                                    defaultCountry={country}
-                                />
-                            </div>
-                            <div className="space-y-2">
-                                <Label className="text-sm font-medium">Search name target</Label>
-                                <Input
-                                    placeholder="Search campaigns..."
-                                    className="w-full"
-                                    onChange={(e) => {
-                                        setNameContains(e.target.value);
-                                    }}
-                                />
-                            </div>
 
-                            {/* <div className="space-y-2">
-                                <Label className="text-sm font-medium">Action Type</Label>
-                                <Input
-                                    placeholder="Filter by action type..."
-                                    value={actionType}
-                                    onChange={(e) => setActionType(e.target.value)}
-                                    className="w-full"
-                                />
-                            </div>
-                            <div className="space-y-2">
-                                <Label className="text-sm font-medium">Target ID</Label>
-                                <Input
-                                    placeholder="Filter by target ID..."
-                                    value={targetId}
-                                    onChange={(e) => setTargetId(e.target.value)}
-                                    className="w-full"
-                                />
-                            </div>
-                            <div className="space-y-2">
-                                <Label className="text-sm font-medium">Rule ID</Label>
-                                <Input
-                                    placeholder="Filter by rule ID..."
-                                    value={ruleId}
-                                    onChange={(e) => setRuleId(e.target.value)}
-                                    className="w-full"
-                                />
-                            </div> */}
-                        </div>
-                        {/* Action Buttons */}
-                        <div className="flex justify-start gap-3 pt-2">
-                            <Button
-                                variant="outline"
-                                onClick={handleClearFilters}
-                                className="min-w-[100px]"
-                            >
-                                Clear Filters
-                            </Button>
-                            <Button
-                                onClick={handleSearch}
-                                className="min-w-[100px]"
-                            >
-                                Search
-                            </Button>
-                        </div>
-                    </div>
-                </CardContent>
-            </Card>
+            <div className="mb-6 flex justify-between items-center">
+                <h1 className="text-2xl font-bold">Queue Actions</h1>
+                <Button variant="outline" onClick={() => setIsFiltersOpen(!isFiltersOpen)}>
+                    <SlidersHorizontalIcon className="mr-2 h-4 w-4" />
+                    Filters
+                </Button>
+            </div>
+            <OptimizerFilter
+                filters={ruleFilters}
+                onFiltersChange={handleFiltersChange}
+                enabledFilters={enabledFilters}
+                filterOptions={filterOptions}
+                isVisible={isFiltersOpen}
+                onToggleVisibility={() => setIsFiltersOpen(!isFiltersOpen)}
+                onSearch={() => {
+                    if (page !== 1) setPage(1);
+                    fetchActionPending();
+                }}
+                onClear={() => {
+                    setRuleFilters(createDefaultFilters());
+                    setPage(1);
+                    fetchActionPending();
+                }}
+            />
 
             <div className="rounded-md border">
                 <Table>

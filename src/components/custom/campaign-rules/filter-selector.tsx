@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { CheckIcon, ChevronDownIcon, SearchIcon, XIcon } from 'lucide-react';
+import DatePickerWithRange from "../date-picker-with-range";
 
 export type FilterOption = {
     value: any;
@@ -12,11 +13,22 @@ export type FilterOption = {
     icon?: React.ComponentType<{ className?: string }>
 };
 
+export interface FilterConfig {
+    type: 'input' | 'multiselect' | 'select' | 'daterange';
+    label: string;
+    placeholder: string;
+    optionsKey: string;
+}
+
+interface FilterOptions {
+    [key: string]: FilterOption[];
+}
+
 // Text Fill Selector Component
 export const TextFillSelector = ({ filterType, filterLabel, placeholder, value, onChange }: {
     filterType: string;
     filterLabel: string;
-    placeholder: string;
+    placeholder?: string;
     value?: string;
     onChange: (value: string) => void;
 }) => (
@@ -39,7 +51,7 @@ export const TextFillSelector = ({ filterType, filterLabel, placeholder, value, 
 export const SingleItemSelector = ({ filterType, filterLabel, placeholder, value, onChange, options = [] }: {
     filterType: string;
     filterLabel: string;
-    placeholder: string;
+    placeholder?: string;
     value?: any;
     onChange: (value: any) => void;
     options: FilterOption[];
@@ -118,7 +130,7 @@ export const SingleItemSelector = ({ filterType, filterLabel, placeholder, value
 export const MultipleItemSelector = ({ filterType, filterLabel, placeholder, value = [], onChange, options = [] }: {
     filterType: string;
     filterLabel: string;
-    placeholder: string;
+    placeholder?: string;
     value?: any[];
     onChange: (value: any[]) => void;
     options: FilterOption[];
@@ -225,4 +237,76 @@ export const normalizeOptions = (options: string[] | FilterOption[]): FilterOpti
         }
         return option;
     });
+};
+
+interface FilterRendererProps {
+    config: FilterConfig;
+    filterType: string;
+    filterValue: any;
+    filterOptions: FilterOption[];
+    onFilterChange: (filterType: string, value: any) => void;
+}
+
+export const FilterRenderer: React.FC<FilterRendererProps> = ({
+    config,
+    filterType,
+    filterValue,
+    filterOptions,
+    onFilterChange,
+}) => {
+    switch (config.type) {
+        case 'input':
+            return (
+                <TextFillSelector
+                    filterType={filterType}
+                    filterLabel={config.label}
+                    placeholder={config.placeholder}
+                    value={filterValue as string}
+                    onChange={(value) => onFilterChange(filterType, value)}
+                />
+            );
+
+        case 'multiselect':
+            return (
+                <MultipleItemSelector
+                    filterType={filterType}
+                    filterLabel={config.label}
+                    placeholder={config.placeholder}
+                    value={filterValue as string[]}
+                    onChange={(value) => onFilterChange(filterType, value)}
+                    options={filterOptions}
+                />
+            );
+
+        case 'select':
+            return (
+                <SingleItemSelector
+                    filterType={filterType}
+                    filterLabel={config.label}
+                    placeholder={config.placeholder}
+                    value={Array.isArray(filterValue)
+                        ? (filterValue as any[])[0]
+                        : filterValue}
+                    options={filterOptions}
+                    onChange={(value) => onFilterChange(filterType, value)}
+                />
+            );
+
+        case 'daterange':
+            return (
+                <div className="w-full">
+                    <label className="block text-sm font-medium text-foreground mb-1">
+                        {config.label}
+                    </label>
+                    <DatePickerWithRange
+                        className="w-full"
+                        dateDefault={filterValue}
+                        handleDate={(date) => onFilterChange(filterType, date || { from: undefined, to: undefined })}
+                    />
+                </div>
+            );
+
+        default:
+            return null;
+    }
 };

@@ -121,7 +121,6 @@ export default function SelectCampaignModal({
   // Handle filter changes
   const handleFiltersChange = (newFilters: TargetFilters) => {
     setTargetFilters(newFilters);
-    setCurrentPage(1); // Reset to first page when filters change
   };
 
   function toCampaignFilter(filters: TargetFilters): CampaignFilter {
@@ -134,26 +133,6 @@ export default function SelectCampaignModal({
       hasCbo: filters.hasCbo,
     };
   }
-
-  const fetchCampaigns = useCallback(async () => {
-    if (!isOpen) return;
-    setIsLoading(true);
-    try {
-      const response = await getTargets(targetType, {
-        page: currentPage,
-        page_size: 20,
-        sort_by: "created_at",
-        sort_order: "desc",
-        rule_id: ruleId,
-        filters: toCampaignFilter(targetFilter),
-      });
-      setData(response as PaginatedResponse<Campaign>);
-    } catch (error) {
-      console.error("Error fetching campaigns:", error);
-    } finally {
-      setIsLoading(false);
-    }
-  }, [currentPage, isOpen, getTargets, targetFilter]);
 
   const fetchRuleCampaigns = useCallback(async () => {
     if (!isOpen) return;
@@ -182,14 +161,28 @@ export default function SelectCampaignModal({
 
   // Handle pagination and filter changes
   useEffect(() => {
-    if (!isOpen) {
-      setCurrentPage(1);
-      return;
-    }
-    if (isOpen && currentPage >= 1) {
-      fetchCampaigns();
-    }
-  }, [currentPage, isOpen]);
+    const fetchData = async () => {
+
+      if (!isOpen) return;
+      setIsLoading(true);
+      try {
+        const response = await getTargets(targetType, {
+          page: currentPage,
+          page_size: 20,
+          sort_by: "created_at",
+          sort_order: "desc",
+          rule_id: ruleId,
+          filters: toCampaignFilter(targetFilter),
+        });
+        setData(response as PaginatedResponse<Campaign>);
+      } catch (error) {
+        console.error("Error fetching campaigns:", error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    fetchData();
+  }, [currentPage, isOpen, ruleId, targetFilter, targetType]);
 
   useEffect(() => {
     if (isOpen) {
@@ -237,16 +230,6 @@ export default function SelectCampaignModal({
     setCurrentPage(1);
     setTargetFilters(createDefaultFilters(initialFilters));
     onClose();
-  };
-
-
-  const handleChangeCountry = (country: string) => {
-    // change state address bar
-    const url = new URL(window.location.href);
-    url.searchParams.set("country", country);
-    window.history.pushState({}, "", url.toString());
-    //setCountry(country);
-    //setFilters(prev => ({ ...prev, country: country ? country : "" }))
   };
 
   return (
@@ -313,12 +296,9 @@ export default function SelectCampaignModal({
               searchDebounceMs={300}
               onSearch={() => {
                 if (currentPage !== 1) setCurrentPage(1);
-                fetchCampaigns();
               }}
               onClear={() => {
-                setTargetFilters(createDefaultFilters());
                 setCurrentPage(1);
-                fetchCampaigns();
               }}
               className="w-[300px] border-r px-8 py-6 space-y-6 overflow-y-auto bg-card"
             />
