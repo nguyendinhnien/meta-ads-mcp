@@ -1,6 +1,7 @@
 /* eslint-disable react/no-unescaped-entities */
 "use client";
 
+import { CountrySelector } from "@/components/custom/country-selector";
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible";
@@ -36,7 +37,6 @@ import { CheckIcon, ChevronDownIcon, ChevronRightIcon, RefreshCwIcon, SlidersHor
 import { useSearchParams } from 'next/navigation';
 import React, { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { CountrySelector } from "@/components/custom/country-selector";
 
 const ITEMS_PER_PAGE = 20;
 
@@ -136,7 +136,7 @@ const initialFilters: CampaignFiltersState = {
 };
 
 export default function ManageCampaigns() {
-    const { getTargets, triggerOptimizerSync } = useApiRule();
+    const { getTargetsV1, triggerOptimizerSync } = useApiRule();
     const [campaignsData, setCampaignsData] = useState<PaginatedCampaignsResponse | null>(null);
     const [isLoadingCampaigns, setIsLoadingCampaigns] = useState(true);
     const [campaignsError, setCampaignsError] = useState<string | null>(null);
@@ -170,7 +170,7 @@ export default function ManageCampaigns() {
             if (appliedFilters.is_active !== 'all') apiParams.is_active = appliedFilters.is_active === 'true';
             if (appliedFilters.has_cbo !== 'all') apiParams.has_cbo = appliedFilters.has_cbo === 'true';
 
-            const response = await getTargets('campaign', apiParams) as unknown as PaginatedCampaignsResponse;
+            const response = await getTargetsV1('campaign', apiParams) as unknown as PaginatedCampaignsResponse;
             setCampaignsData(response);
         } catch (error) {
             console.error('Failed to fetch campaigns:', error);
@@ -255,7 +255,7 @@ export default function ManageCampaigns() {
             }));
 
             try {
-                const response = await getTargets('adset', {
+                const response = await getTargetsV1('adset', {
                     campaign_id: campaignId,
                     page: 1,
                     page_size: ITEMS_PER_PAGE,
@@ -302,7 +302,7 @@ export default function ManageCampaigns() {
         }));
 
         try {
-            const response = await getTargets('adset', {
+            const response = await getTargetsV1('adset', {
                 campaign_id: campaignId,
                 page: page,
                 page_size: ITEMS_PER_PAGE,

@@ -126,6 +126,34 @@ export const useApiRule = () => {
     [],
   );
 
+  const getTargetsV1 = useCallback(
+    async (
+      type_target: string,
+      params: {
+        page?: number;
+        page_size?: number;
+        sort_by?: string;
+        sort_order?: string;
+        search_name?: string | null;
+        platform?: string | null;
+        campaign_type?: string | null;
+        campaign_id?: string | null;
+        country?: string | null;
+        is_active?: boolean | null;
+        has_cbo?: boolean | null;
+        status?: string | null | undefined;
+        rule_id?: string | null;
+      },
+    ): Promise<PaginatedResponse<Campaign | AdSet | Ad>> => {
+      const response = await axiosInstance.get(getUriMapping("v1", type_target), {
+        params: params,
+      });
+      console.log("Response from getTargets:", response.data);
+      return response.data;
+    },
+    [getUriMapping],
+  );
+
   const getTargets = useCallback(
     async (
       type_target: string,
@@ -639,6 +667,7 @@ export const useApiRule = () => {
     updateRuleMappings,
     updateRuleMappingsByFilter,
     getTargets,
+    getTargetsV1,
     getTargetById,
     getTargetMetricsById,
     getHistoriesByRule,
