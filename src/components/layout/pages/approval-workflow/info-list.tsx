@@ -110,6 +110,34 @@ export const InfoList = ({
     window.open(url, "_blank");
   };
 
+  const showFinalRole = (g: QueueGroupConfig) => {
+
+    if (g.statusApprovalWorkflow == "new") {
+      if (g.finalApproveRole == "approverL1") {
+        return "Pending Review Lv1";
+      } else if (g.finalApproveRole == "approverL2") {
+        return "Pending Review Lv2";
+      } else {
+        return "Auto";
+      }
+    } else if (g.statusApprovalWorkflow == "approved-l1" && g.finalApproveRole == "approverL1") {
+      return "Approved";
+    } else if (g.statusApprovalWorkflow == "approved-l1" && g.finalApproveRole == "approverL2") {
+      return "Pending Review Lv2";
+    } else if (g.statusApprovalWorkflow == "approved") {
+      if (g.finalApproveRole == "approverL1") {
+        return "Approved Lv1";
+      } else if (g.finalApproveRole == "approverL2") {
+        return "Approved Lv2";
+      } else {
+        return "Auto Approved";
+      }
+    } else if (g.statusApprovalWorkflow == "rejected") {
+      return "Rejected";
+    }
+    return "Auto";
+  }
+
   return (
     <>
       <div
@@ -122,9 +150,10 @@ export const InfoList = ({
           <span className="text-sm text-muted-foreground">
             {formatDateTime(group.createdTime)}</span><br />
           <Badge className={cn(colorApprovalStatus(group.statusApprovalWorkflow))}>
-            {group.statusApprovalWorkflow}
+            {showFinalRole(group)}
           </Badge><br />
           {group.typeQueue}
+
         </div>
         <Separator orientation="vertical" />
         <div className="w-[180px]">
