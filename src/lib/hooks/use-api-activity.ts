@@ -34,9 +34,9 @@ export const useApiActivity = () => {
     gameId?: string;
     type?: string;
     idQueueGroup?: number;
+    showType?: string;
     orderBy: string;
     orderType: string;
-    showType: string;
   }) => {
     setIsLoading(true);
     setIsError(false);
