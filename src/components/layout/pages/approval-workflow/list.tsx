@@ -494,7 +494,7 @@ export const ListQueue = () => {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>}
-      {selectedGroup && games && games.length > 0 && countries && <InfoModal workspaceCode={workspaceCode} countries={countries} isSaving={isSaving} handleAction={handleAction} role={role} games={games} group={selectedGroup} open={openInfo} setOpen={setOpenInfo} />}
+      {selectedGroup && games && games.length > 0 && countries && <InfoModal workspaceCode={workspaceCode} countries={countries} isSaving={isSaving} handleAction={handleAction} role={role} games={games} group={selectedGroup} open={openInfo} setOpen={setOpenInfo} userInfo={userInfo} />}
     </div>
   );
 

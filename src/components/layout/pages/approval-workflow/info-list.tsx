@@ -99,6 +99,8 @@ export const InfoList = ({
       return "bg-blue-500";
     } else if (statusApprovalWorkflow == "rejected") {
       return "bg-red-500";
+    } else if (statusApprovalWorkflow == "cancelled") {
+      return "bg-red-500";
     } else {
       return "bg-gray-500";
     }
@@ -134,6 +136,8 @@ export const InfoList = ({
       }
     } else if (g.statusApprovalWorkflow == "rejected") {
       return "Rejected";
+    } else if (g.statusApprovalWorkflow == "cancelled") {
+      return "Cancelled";
     }
     return "Auto";
   }

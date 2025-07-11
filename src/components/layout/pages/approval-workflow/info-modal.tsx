@@ -17,8 +17,8 @@ import {
 } from "@/components/ui/dialog";
 
 import { cn, formatCurrency, formatDateTime, formatNameCampaign, truncateName } from "@/lib/utils";
-import { ActivityConfig, CountryConfig, GameConfig, QueueGroupConfig } from "@/lib/types";
-import { ArrowRightIcon, ExternalLinkIcon, ThumbsDownIcon } from "lucide-react";
+import { ActivityConfig, CountryConfig, GameConfig, QueueGroupConfig, UserConfig } from "@/lib/types";
+import { ArrowRightIcon, ExternalLinkIcon, ThumbsDownIcon, ThumbsUpIcon, Trash2Icon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { InfoList } from "./info-list";
 import { viewItemChanged, viewDetails } from "../activities/list";
@@ -49,6 +49,7 @@ interface InfoModalProps {
   handleAction: (e: React.MouseEvent, group: QueueGroupConfig, action: string) => void;
   isSaving: boolean;
   workspaceCode: string;
+  userInfo?: UserConfig
 }
 
 export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
@@ -61,6 +62,7 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
   handleAction,
   isSaving,
   workspaceCode,
+  userInfo
 }, ref) => {
 
   // Get history
@@ -198,7 +200,7 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
 
 
   const viewActivity = (activity: ActivityConfig) => {
-    if (['submit_commands', 'submit_group_queue', 'group_queue_approved', 'group_queue_approved_l1', 'group_queue_approved_l2', 'group_queue_rejected'].includes(activity.actionCode)) {
+    if (['submit_commands', 'submit_group_queue', 'group_queue_cancelled', 'group_queue_approved', 'group_queue_approved_l1', 'group_queue_approved_l2', 'group_queue_rejected'].includes(activity.actionCode)) {
       return (
         <div>
           Group queue
@@ -315,7 +317,7 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
               </TabsList>
               <TabsContent value="detail">
                 <div className="p-2X">
-                  <ScrollArea className="max-h-[400px] rounded-md border">
+                  <div className="rounded-md border">
                     <div className="p-0">
                       <div className="p-4">
                         {/* <h3 className="mb-3 text-base font-semibold"><span className="uppercase ml-2 text-green-600">Test Truco</span></h3> */}
@@ -446,12 +448,12 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
                       </div>
                       {/* {index < appNames.length - 1 && <Separator />} */}
                     </div>
-                  </ScrollArea>
+                  </div>
                 </div>
               </TabsContent>
               <TabsContent value="level-1">
                 <div className="p-2X">
-                  <ScrollArea className="max-h-[400px] rounded-md border">
+                  <div className="rounded-md border">
                     <div className="p-0">
                       <div className="p-4">
                         {/* <h3 className="mb-3 text-base font-semibold"><span className="uppercase ml-2 text-green-600">Test Truco</span></h3> */}
@@ -522,12 +524,12 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
                       </div>
                       {/* {index < appNames.length - 1 && <Separator />} */}
                     </div>
-                  </ScrollArea>
+                  </div>
                 </div>
               </TabsContent>
               <TabsContent value="level-2">
                 <div className="p-2X">
-                  <ScrollArea className="max-h-[400px] rounded-md border">
+                  <div className="rounded-md border">
                     <div className="p-0">
                       <div className="p-4">
                         {/* <h3 className="mb-3 text-base font-semibold"><span className="uppercase ml-2 text-green-600">Test Truco</span></h3> */}
@@ -597,7 +599,7 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
                       </div>
                       {/* {index < appNames.length - 1 && <Separator />} */}
                     </div>
-                  </ScrollArea>
+                  </div>
                 </div>
               </TabsContent>
               <TabsContent value="history">
@@ -677,12 +679,13 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
             <Button disabled={isSaving} variant={"outline"} onClick={(e) => handleClone(e, group)}>Clone this workflow <ExternalLinkIcon /></Button>
           </div>}
           <div className="flex w-full justify-end items-center gap-2">
+            {userInfo?.userCode == group?.creatorUser?.userCode && group.statusApprovalWorkflow == 'new' && <><Button disabled={isSaving} variant={"destructive"} onClick={(e) => handleAction(e, group, 'cancel')}><Trash2Icon /> Cancel</Button></>}
             {["approverL1", "approverL2"].includes(role) && group.statusApprovalWorkflow == 'new' && <>
-              <Button disabled={isSaving} variant={"default"} onClick={(e) => handleAction(e, group, 'approve-l1')}>Approve L1</Button>
+              <Button disabled={isSaving} variant={"default"} onClick={(e) => handleAction(e, group, 'approve-l1')}><ThumbsUpIcon /> Approve L1</Button>
               <Button disabled={isSaving} variant={"destructive"} onClick={(e) => handleAction(e, group, 'reject')}><ThumbsDownIcon /></Button>
             </>}
             {role == "approverL2" && group.statusApprovalWorkflow == 'approved-l1' && <>
-              <Button disabled={isSaving} variant={"default"} onClick={(e) => handleAction(e, group, 'approve-l2')}>Approve L2</Button>
+              <Button disabled={isSaving} variant={"default"} onClick={(e) => handleAction(e, group, 'approve-l2')}><ThumbsUpIcon /> Approve L2</Button>
               <Button disabled={isSaving} variant={"destructive"} onClick={(e) => handleAction(e, group, 'reject')}><ThumbsDownIcon /></Button>
             </>}
           </div>
