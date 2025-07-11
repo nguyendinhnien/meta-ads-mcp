@@ -119,7 +119,7 @@ export const ListActivities = ({
   };
 
   const viewActivity = (activity: ActivityConfig) => {
-    if (['submit_commands', 'submit_group_queue', 'group_queue_approved', 'group_queue_approved_l1', 'group_queue_approved_l2', 'group_queue_rejected'].includes(activity.actionCode)) {
+    if (['submit_commands', 'submit_group_queue', 'group_queue_cancelled', 'group_queue_approved', 'group_queue_approved_l1', 'group_queue_approved_l2', 'group_queue_rejected'].includes(activity.actionCode)) {
       return (
         <div>
           Group queue
@@ -484,6 +484,8 @@ export const viewDetails = (activity: ActivityConfig) => {
       txt.push(`Group queue submitted`);
     } else if (activity.actionCode.toLowerCase().includes("rejected")) {
       txt.push(`Group queue rejected`);
+    } else if (activity.actionCode.toLowerCase().includes("cancelled")) {
+      txt.push(`Group queue cancelled`);
     }
 
     return (
