@@ -573,36 +573,49 @@ export const ChartFilter = ({ defaultMetric = "cpm", chartId = "default" }: { de
         );
     };
 
-    // Custom legend component to explain dot styles
-    const ChartLegend = () => {
-        const hasAnnotations = annotations && annotations.length > 0;
-        const hasActivities = activityData && activityData.length > 0;
-
-        if (!hasAnnotations && !hasActivities) return null;
-
-        return (
-            <div className="mt-4 flex flex-wrap gap-4 text-xs text-gray-600 dark:text-gray-400">
-                {hasAnnotations && (
-                    <div className="flex items-center">
-                        <div className="w-3 h-3 rounded-full mr-2 border-2 border-gray-400 bg-white"></div>
-                        <span>Rule changes</span>
+    // Custom scrollable legend component
+    const CustomLegend = ({ seriesData, visibleCampaigns, generateColor, getTargetName }: {
+        seriesData: any[];
+        visibleCampaigns: Record<string, boolean>;
+        generateColor: (index: number) => string;
+        getTargetName: (campaign: any) => string;
+    }) => (
+        <div
+            style={{
+                height: 400,
+                overflowY: 'auto',
+                border: '1px solid #eee',
+                borderRadius: 4,
+                padding: 8,
+                background: 'transparent',
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center', // centers content horizontally
+            }}
+        >
+            {seriesData
+                .filter((campaign, idx) => visibleCampaigns[getTargetId(campaign)])
+                .map((campaign, idx) => (
+                    <div key={getTargetId(campaign)} style={{ display: 'flex', alignItems: 'center', marginBottom: 6 }}>
+                        <span style={{
+                            display: 'inline-block',
+                            width: 18,
+                            height: 6,
+                            background: generateColor(idx),
+                            borderRadius: 2,
+                            marginRight: 8
+                        }} />
+                        <span style={{ fontSize: 15 }}>
+                            {getTargetName(campaign)
+                                .split(/\r?\n/)
+                                .map((line, idx) => (
+                                    <span key={idx} style={{ display: 'block' }}>{line}</span>
+                                ))}
+                        </span>
                     </div>
-                )}
-                {hasActivities && showAllActivity && (
-                    <div className="flex items-center">
-                        <div className="w-3 h-3 rounded-full mr-2 bg-red-500"></div>
-                        <span>Activities</span>
-                    </div>
-                )}
-                {showAllDots && (
-                    <div className="flex items-center">
-                        <div className="w-3 h-3 rounded-full mr-2 bg-gray-400"></div>
-                        <span>All data points</span>
-                    </div>
-                )}
-            </div>
-        );
-    };
+                ))}
+        </div>
+    );
 
     // Add these state variables at the top of your component
     const [minChartHeight, setMinChartHeight] = useState(320);
@@ -1059,9 +1072,9 @@ export const ChartFilter = ({ defaultMetric = "cpm", chartId = "default" }: { de
                     ref={chartContainerRef}
                     className={cn(
                         "transition-all duration-300 ease-in-out",
-                        "min-h-[320px] w-full"
+                        "min-h-[400px] w-full"
                     )}
-                    style={{ height: `${getChartHeight()}px` }}
+                    style={{ height: '400px' }}
                     onClick={() => setPopupInfo(null)} // close popup on chart background click
                 >
                     {chartData.length > 0 ? (
@@ -1080,7 +1093,7 @@ export const ChartFilter = ({ defaultMetric = "cpm", chartId = "default" }: { de
                                     }
                                     width={60}
                                 />
-                                <Legend />
+                                {/* Remove <Legend /> from here */}
 
                                 {/* Campaign Lines */}
                                 {seriesData.map((campaign, index) => {
@@ -1270,14 +1283,17 @@ export const ChartFilter = ({ defaultMetric = "cpm", chartId = "default" }: { de
                         })()
                     )}
                 </div>
-
-                {/* Optional: Add a resize handle for manual height adjustment */}
-                <div className="relative w-full h-2 cursor-ns-resize group">
-                    <div className="absolute inset-x-0 h-1 bg-gray-200 dark:bg-gray-700 group-hover:bg-gray-300 dark:group-hover:bg-gray-600 transition-colors" />
+                {/* Custom scrollable legend below the chart */}
+                <div className="mt-4">
+                    <CustomLegend
+                        seriesData={seriesData}
+                        visibleCampaigns={visibleCampaigns}
+                        generateColor={generateColor}
+                        getTargetName={getTargetName}
+                    />
                 </div>
 
                 <AllAnnotationsList />
-                <ChartLegend />
             </div>
         </div>
     );
