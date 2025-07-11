@@ -146,7 +146,7 @@ export const InfoList = ({
       >
         <div className="w-[40px] text-right">{group.idQueueGroup}</div>
         <Separator orientation="vertical" className="" />
-        <div className="w-[180px] text-right">
+        <div className="w-[160px] text-right">
           <span className="text-sm text-muted-foreground">
             {formatDateTime(group.createdTime)}</span><br />
           <Badge className={cn(colorApprovalStatus(group.statusApprovalWorkflow))}>
@@ -156,7 +156,7 @@ export const InfoList = ({
 
         </div>
         <Separator orientation="vertical" />
-        <div className="w-[180px]">
+        <div className="w-[160px]">
           {/* {group.workflowUser && <>{formatDateTime(group.workflowUpdatedAt)}<br />{group.workflowUser.username}</>} */}
           {getMainAction(group.mainAction).label}<br />
           <span className="text-sm text-muted-foreground">By: {group.creatorUser && group.creatorUser.username}</span>
