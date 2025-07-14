@@ -171,7 +171,12 @@ export default function SelectCampaignModal({
       try {
         let response;
         if (filterMode === 'FILTER') {
-          response = await getTargetsByFilter(targetType, { rule_id: ruleId });
+          response = await getTargetsByFilter(targetType, {
+            page: currentPage,
+            page_size: 20,
+            sort_by: "created_at",
+            sort_order: "desc",
+          }, ruleId);
         } else {
           response = await getTargets(targetType, {
             page: currentPage,
@@ -326,6 +331,7 @@ export default function SelectCampaignModal({
                       <TableHead>Country</TableHead>
                       <TableHead>Status</TableHead>
                       <TableHead>Created At</TableHead>
+                      {/* Only show checkbox cell if filterMode !== 'FILTER' */}
                       {filterMode !== 'FILTER' && (
                         <TableHead>
                           <div className="flex items-center gap-2">

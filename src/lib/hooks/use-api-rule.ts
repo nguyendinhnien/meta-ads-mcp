@@ -186,21 +186,22 @@ export const useApiRule = () => {
     async (
       type_target: string,
       params: {
-        rule_id?: string
+        page?: number;
+        page_size?: number;
+        sort_by?: string;
+        sort_order?: string;
       },
+      rule_id: string
     ): Promise<PaginatedResponse<Campaign | AdSet | Ad>> => {
       if (!(getEnabledOptionsKey("typeTarget") as string[]).includes(type_target)) {
         throw new Error("Invalid target type");
       }
-
-      const queryParams: any = {
-        ...params,
-      };
-
-      const response = await axiosInstance.get(getUriMapping("v2", type_target), {
-        params: queryParams,
+      if (!rule_id) throw new Error("rule_id is required for getTargetsByFilter");
+      const url = `${generateBaseOptimizerUrl("v2")}/campaigns/${rule_id}`;
+      const response = await axiosInstance.get(url, {
+        params,
       });
-      console.log("Response from getTargets:", response.data);
+      console.log("Response from getTargetsByFilter:", response.data);
       return response.data;
     },
     [getUriMapping],
