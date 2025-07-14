@@ -160,7 +160,6 @@ export const CreateUpdateUser = ({
         if (response.error) {
           toast.error(response.error);
         } else {
-          console.log(response);
           toast.error("Failed to update user");
         }
       } else {

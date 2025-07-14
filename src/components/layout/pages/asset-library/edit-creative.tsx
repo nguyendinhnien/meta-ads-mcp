@@ -500,6 +500,7 @@ export const EditCreative = ({
 
                     {assets.map((asset) => {
                       const { creativePlacements } = asset;
+                      console.log(asset.creativePlacements);
                       const square = creativePlacements.find(
                         (placement) => placement.placement === "1:1",
                       );
@@ -549,6 +550,7 @@ export const EditCreative = ({
                                     alt="Square format preview"
                                     className="h-full w-full object-contain"
                                   />
+
                                 )}
                               </div>
 

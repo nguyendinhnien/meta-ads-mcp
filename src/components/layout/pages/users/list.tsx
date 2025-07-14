@@ -228,7 +228,7 @@ export const ListUsers = ({
                 </TableCell> */}
                 <TableCell>
                   <div className="flex space-x-2">
-                    <Button onClick={() => handleEdit(user)} variant="outline" size="sm">
+                    <Button disabled={isLoading} onClick={() => handleEdit(user)} variant="outline" size="sm">
                       <EditIcon />
                     </Button>
                     <Button
