@@ -2,7 +2,13 @@
 import { formatUser } from "@/lib/utils";
 import { useState } from "react";
 
-import { getUsersApi, createUserApi, updateUserApi, updateProfileApi } from "@/lib/api";
+import {
+  getUsersApi,
+  createUserApi,
+  updateUserApi,
+  updateUserPermissionApi,
+  updateProfileApi,
+} from "@/lib/api";
 import { useKeys } from "@/providers/keys-provider";
 import { useCookies } from "react-cookie";
 import jwt from "jsonwebtoken";
@@ -17,8 +23,12 @@ export const useApiUser = () => {
 
   const getUsers = async (params: any) => {
     setIsLoading(true);
+    const formatted = {
+      ...params,
+      workspace_code: params.workspaceCode,
+    };
     try {
-      const response = await getUsersApi(params);
+      const response = await getUsersApi(formatted);
       if (response.result != "success") {
         if (response.error) {
           return {
@@ -90,10 +100,47 @@ export const useApiUser = () => {
       ...(payload.manageGames != "" ? { manage_games: payload.manageGames } : { manage_games: [] }),
       ...(payload.managePages != "" ? { manage_pages: payload.managePages } : { manage_pages: [] }),
       ...(payload.manageApps != "" ? { manage_apps: payload.manageApps } : { manage_apps: [] }),
-      permission: { admin: payload.role == "admin" ? 1 : 0 },
+      ...(payload.role != undefined
+        ? { permission: { admin: payload.role == "admin" ? 1 : 0 } }
+        : {}),
+      // permission: { admin: payload.role == "admin" ? 1 : 0 },
     };
     try {
       const res = await updateUserApi({ payload: formatted });
+      if (res.result != "success") {
+        if (res.error) {
+          return {
+            error: res.error.description,
+          };
+        }
+        throw new Error(res.errorMessage);
+      }
+
+      return {
+        result: res.result,
+      };
+    } catch (error) {
+      setIsError(true);
+      console.error("Error fetch:", error);
+      // toast.error("Failed to create user");
+      return {
+        result: "error",
+        message: error,
+      };
+    } finally {
+      setIsLoading(false);
+    }
+  };
+  const updateUserPermission = async (payload: any) => {
+    setIsLoading(true);
+    const formatted = {
+      user_code: payload.userCode,
+      ...(payload.manageGames != "" ? { manage_games: payload.manageGames } : { manage_games: [] }),
+      ...(payload.managePages != "" ? { manage_pages: payload.managePages } : { manage_pages: [] }),
+      ...(payload.manageApps != "" ? { manage_apps: payload.manageApps } : { manage_apps: [] }),
+    };
+    try {
+      const res = await updateUserPermissionApi({ payload: formatted });
       if (res.result != "success") {
         if (res.error) {
           return {
@@ -188,5 +235,6 @@ export const useApiUser = () => {
     createUser,
     updateUser,
     updateProfile,
+    updateUserPermission,
   };
 };

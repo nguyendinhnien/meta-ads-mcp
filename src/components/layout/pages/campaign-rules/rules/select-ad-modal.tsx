@@ -92,8 +92,6 @@ export default function SelectAdModal({
                 page_size: 20,
                 sort_by: "created_at",
                 sort_order: "desc",
-                search_name: filters.search_name,
-                status: apiStatus
             });
             setData(response as PaginatedResponse<Ad>);
         } catch (error) {
