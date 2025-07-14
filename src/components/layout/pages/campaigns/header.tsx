@@ -184,7 +184,7 @@ export const Header = () => {
 
   const defaultAdAccountId = adAccounts?.[0].id ?? "";
 
-  const userManageGames = userInfo?.permission.admin ? workspace?.manageGames : userInfo?.manageGames ?? [];
+  const userManageGames = userInfo?.permission?.admin ? workspace?.manageGames : userInfo?.manageGames ?? [];
 
   const filteredGames = useMemo(() => {
     if (

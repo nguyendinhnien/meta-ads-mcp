@@ -43,3 +43,56 @@ export const GroupQueueStatusConst = [
   { value: "approved", label: "Approved" },
   { value: "rejected", label: "Rejected" },
 ];
+
+export const EnhancesConst = [
+  // Image
+  {
+    code: "image_touchups",
+    name: "Visual touch-ups (AI)",
+    description:
+      "We’ll automatically crop and expand your chosen media to fit more placements. We may also animate the text in your image.",
+    type: "image",
+  },
+  {
+    code: "image_templates",
+    name: "Add overlays (AI)",
+    description:
+      "We will add overlays that show text you have provided along with your selected ad creative when it is likely to improve performance.",
+    type: "image",
+  },
+  {
+    code: "image_brightness_and_contrast",
+    name: "Adjust brightness and contrast",
+    description: "Adjust the brightness and contrast of your images for better visibility.",
+    type: "image",
+  },
+  // Video
+  {
+    code: "video_auto_crop",
+    name: "Visual touch-ups",
+    description:
+      "We will automatically adjust the aspect ratio of your ad's creative. This can help improve the visual quality of your ad and improve performance.",
+    type: "video",
+  },
+  // All
+  {
+    code: "text_optimizations",
+    name: "Text improvements (AI)",
+    description:
+      "We may add a caption introduction from your headline options and highlight key sentences when it’s likely to improve performance.",
+    type: "all",
+  },
+  {
+    code: "enhance_cta",
+    name: "Enhance CTA (AI)",
+    description:
+      "We’ll pair key phrases from your ad sources with your CTA. You can view all the phrases we’ve collected before running your ad.",
+    type: "all",
+  },
+  {
+    code: "inline_comment",
+    name: "Inline Comment",
+    description: "Add comments to your ad to provide more context or information.",
+    type: "all",
+  },
+];

@@ -53,6 +53,7 @@ export const useApiAsset = () => {
       creative_titles: asset.creativeTitles,
       creative_bodies: asset.creativeBodies,
       creative_placements: convertCamelToSnake(asset.creativePlacements),
+      advanced_creative: convertCamelToSnake(asset.advancedCreative),
       is_shared: asset.isShared ? 1 : 0,
     };
     try {

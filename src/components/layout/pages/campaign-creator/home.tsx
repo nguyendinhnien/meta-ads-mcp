@@ -168,7 +168,7 @@ function MainComponent() {
     );
 
 
-  const userManageGames = userInfo?.permission.admin ? workspace?.manageGames : userInfo?.manageGames ?? [];
+  const userManageGames = userInfo?.permission?.admin ? workspace?.manageGames : userInfo?.manageGames ?? [];
   const filteredGames =
     Array.isArray(games) &&
       Array.isArray(workspace?.manageGames)
