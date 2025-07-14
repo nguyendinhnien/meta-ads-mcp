@@ -136,9 +136,6 @@ export interface TargetFilterProps {
     // Data for populating dropdowns
     filterOptions: FilterOptions;
 
-    // Debounce settings
-    searchDebounceMs?: number;
-
     // Custom actions
     onSearch?: () => void;
     onClear?: () => void;
@@ -171,7 +168,6 @@ export function TargetFilter({
     onFiltersChange,
     enabledFilters,
     filterOptions,
-    searchDebounceMs = 300,
     onSearch,
     onClear,
     className = "",
@@ -184,21 +180,6 @@ export function TargetFilter({
         setLocalFilters(filters);
     }, [filters]);
 
-    // Debounced search effect for input fields
-    useEffect(() => {
-        const inputFields = ['ruleName', 'campaignName', 'adsetName'];
-        const hasInputChanges = inputFields.some(field =>
-            localFilters[field as keyof TargetFilters] !== filters[field as keyof TargetFilters]
-        );
-
-        if (hasInputChanges) {
-            const timeoutId = setTimeout(() => {
-                onFiltersChange(localFilters);
-            }, searchDebounceMs);
-            return () => clearTimeout(timeoutId);
-        }
-    }, [localFilters, filters, onFiltersChange, searchDebounceMs]);
-
     // Handle filter changes
     const handleFilterChange = (filterType: string, value: any | any[]) => {
         const newFilters = {
@@ -206,12 +187,6 @@ export function TargetFilter({
             [filterType]: value
         };
         setLocalFilters(newFilters);
-
-        // For select and multiselect filters, update immediately
-        const config = FILTER_CONFIGS[filterType as TargetFilterType];
-        if (config && config.type !== 'input') {
-            //onFiltersChange(newFilters);
-        }
     };
 
     // Clear all filters

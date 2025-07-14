@@ -969,9 +969,10 @@ export function fireworks() {
   }, 250);
 }
 
-export function getGameNameByCode(games: GameConfig[], appNameID: string): string | undefined {
+export function getGameNameByCode(games: GameConfig[], appNameID: string | null): string | undefined {
+  if (!appNameID) return undefined;
   return games.find((game) => game.appNameID === appNameID)?.appName;
-}
+};
 
 // Helper function to generate smart pagination range
 export function generatePaginationRange(

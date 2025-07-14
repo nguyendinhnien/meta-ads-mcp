@@ -205,45 +205,47 @@ export default function QueueActions() {
         }
     }, [selected, postActionPending]);
 
-    const fetchActionPending = useCallback(async () => {
-        console.log("Fetching action pending with filters:", ruleFilters);
+    // Fetch action pending data
+    const [refreshTrigger, setRefreshTrigger] = useState(0);
 
-        // Prevent duplicate calls
-        if (isFetchingRef.current) return;
+    const forceRefreshData = () => {
+        setRefreshTrigger(prev => prev + 1);
+    };
 
-        isFetchingRef.current = true;
-        setIsLoading(true);
-
-        try {
-            const filterTtargetType = ruleFilters.targetSingle || "campaign";
-            if (filterTtargetType !== targetType) {
-                setTargetType(filterTtargetType);
-            }
-
-            const response = await getTargetHasActionPending({
-                page: page,
-                size: size,
-                target_type: filterTtargetType,
-                filters: toQueueActionFilter(ruleFilters),
-            });
-            const convertData = convertResponseData(response);
-            setDataConvert(convertData);
-            setData(response);
-        } catch (error) {
-            console.error("Failed to fetch action pending:", error);
-        } finally {
-            setIsLoading(false);
-            isFetchingRef.current = false;
-            initialFetchDoneRef.current = true;
-        }
-    }, [page, size, ruleFilters]);
-
-    // Only fetch data on initial mount
     useEffect(() => {
-        if (!initialFetchDoneRef.current) {
-            fetchActionPending();
+        const fetchData = async () => {
+            // Prevent duplicate calls
+            if (isFetchingRef.current) return;
+
+            isFetchingRef.current = true;
+            setIsLoading(true);
+
+            try {
+                const filterTtargetType = ruleFilters.targetSingle || "campaign";
+                if (filterTtargetType !== targetType) {
+                    setTargetType(filterTtargetType);
+                }
+
+                const response = await getTargetHasActionPending({
+                    page: page,
+                    size: size,
+                    target_type: filterTtargetType,
+                    filters: toQueueActionFilter(ruleFilters),
+                });
+                const convertData = convertResponseData(response);
+                setDataConvert(convertData);
+                setData(response);
+            } catch (error) {
+                console.error("Failed to fetch action pending:", error);
+            } finally {
+                setIsLoading(false);
+                isFetchingRef.current = false;
+            }
         }
-    }, [fetchActionPending]);
+
+        fetchData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [refreshTrigger, page, ruleFilters, getTargetHasActionPending, size]);
 
 
     const formatTimeRemaining = (seconds: number | null): string => {
@@ -350,7 +352,7 @@ export default function QueueActions() {
             await new Promise(resolve => setTimeout(resolve, 1000)); // 1 second delay
 
             // Refetch data
-            await fetchActionPending();
+            await forceRefreshData();
             if (selected) {
                 await fetchRuleHasActionPending(selected.target_id, selected.target_type);
             }
@@ -394,12 +396,9 @@ export default function QueueActions() {
                 onToggleVisibility={() => setIsFiltersOpen(!isFiltersOpen)}
                 onSearch={() => {
                     if (page !== 1) setPage(1);
-                    fetchActionPending();
                 }}
                 onClear={() => {
-                    setRuleFilters(createDefaultFilters());
                     setPage(1);
-                    fetchActionPending();
                 }}
             />
 
@@ -733,7 +732,7 @@ export default function QueueActions() {
                                                                 aria-label="Expire"
                                                                 onClick={async () => {
                                                                     await updateActionToExpired(rule.pending_actions[0].action_request_id);
-                                                                    fetchActionPending()
+                                                                    forceRefreshData();
                                                                     if (selected) {
                                                                         fetchRuleHasActionPending(selected.target_id, selected.target_type);
                                                                     }

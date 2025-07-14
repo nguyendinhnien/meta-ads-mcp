@@ -1,4 +1,3 @@
-import axiosInstance from "@/lib/axios-instance";
 import {
   ActionPendingData,
   Ad,
@@ -30,9 +29,10 @@ import {
   RuleTrigger,
   TargetHasActionPendingData,
 } from "@/lib/types-rule";
-import { generateBaseOptimizerUrl } from "@/lib/utils";
-import { useCallback, useMemo } from "react";
 import { getEnabledOptionsKey } from "../campaign-rules";
+import { generateBaseOptimizerUrl } from "@/lib/utils";
+import axiosInstance from "@/lib/axios-instance";
+import { useCallback, useMemo } from "react";
 
 export const useApiRule = () => {
   const getRulesV2 = useCallback(
@@ -120,11 +120,9 @@ export const useApiRule = () => {
     [],
   );
 
-  const getUriMapping = useCallback(
-    (version: "v1" | "v2" = "v1", targetType: string) =>
-      `${generateBaseOptimizerUrl(version)}/${targetType}s`,
-    [],
-  );
+  const getUriMapping = useCallback((version: "v1" | "v2" = "v1", targetType: string) => {
+    return `${generateBaseOptimizerUrl(version)}/${targetType}s`;
+  }, []);
 
   const getTargetsV1 = useCallback(
     async (
@@ -185,13 +183,11 @@ export const useApiRule = () => {
   );
 
   const getTargetById = useCallback(
-    async (type_target: string, campaign_id: string): Promise<Campaign | AdSet | Ad> => {
-      if (!(type_target in getUriMapping)) {
+    async (type_target: string, target_id: string): Promise<Campaign | AdSet | Ad> => {
+      if (!(getEnabledOptionsKey("typeTarget") as string[]).includes(type_target)) {
         throw new Error("Invalid target type");
       }
-      const response = await axiosInstance.get(
-        `${getUriMapping[type_target as keyof typeof getUriMapping]}/${campaign_id}`,
-      );
+      const response = await axiosInstance.get(`${getUriMapping("v1", type_target)}/${target_id}`);
       console.log("Response from getTargetById:", response.data);
       return response.data;
     },
@@ -199,12 +195,9 @@ export const useApiRule = () => {
   );
 
   const getTargetMetricsById = useCallback(
-    async (
-      type_target: string,
-      campaign_id: string,
-    ): Promise<CampaignMetrics[] | AdsetMetrics[]> => {
+    async (type_target: string, target_id: string): Promise<CampaignMetrics[] | AdsetMetrics[]> => {
       const response = await axiosInstance.get(
-        `${getUriMapping[type_target as keyof typeof getUriMapping]}/${campaign_id}/metrics`,
+        `${getUriMapping("v1", type_target)}/${target_id}/metrics`,
       );
       console.log("Response from getCampaignMetricsById:", response.data);
       return response.data;

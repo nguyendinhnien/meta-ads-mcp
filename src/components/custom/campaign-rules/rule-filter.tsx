@@ -7,6 +7,7 @@ import {
     CardHeader,
     CardTitle,
 } from "@/components/ui/card";
+import { addDays } from "date-fns";
 import { SlidersHorizontalIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { DateRange } from "react-day-picker";
@@ -200,9 +201,6 @@ export interface OptimizerFilterProps {
     isVisible?: boolean;
     onToggleVisibility?: () => void;
     showToggleButton?: boolean;
-
-    // Debounce settings
-    searchDebounceMs?: number;
 }
 
 // Default filter values
@@ -220,9 +218,12 @@ export const createDefaultFilters = (overrides?: Partial<OptimizerFilters>): Opt
     platform: [],
     countryCode: [],
     actionType: [],
-    dateRange: { from: undefined, to: undefined },
+    dateRange: {
+        from: addDays(new Date(), -7),
+        to: new Date()
+    },
     sortBy: undefined,
-    sortOrder: undefined,
+    sortOrder: 'desc',
     ...overrides
 });
 
@@ -234,7 +235,6 @@ export function OptimizerFilter({
     isVisible = true,
     onToggleVisibility,
     showToggleButton = false,
-    searchDebounceMs = 300,
     onSearch,
     onClear,
     className = "",
@@ -247,17 +247,6 @@ export function OptimizerFilter({
         setLocalFilters(filters);
     }, [filters]);
 
-    // Debounced search effect for rule name
-    useEffect(() => {
-        if (localFilters.ruleName !== filters.ruleName) {
-            const timeoutId = setTimeout(() => {
-                onFiltersChange(localFilters);
-            }, searchDebounceMs);
-            return () => clearTimeout(timeoutId);
-        }
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [localFilters.ruleName, filters.ruleName, onFiltersChange, searchDebounceMs]);
-
     // Handle filter changes
     const handleFilterChange = (filterType: string, value: string | string[] | DateRange) => {
         const newFilters = {
@@ -265,12 +254,6 @@ export function OptimizerFilter({
             [filterType]: value
         };
         setLocalFilters(newFilters);
-
-        // For non-search filters, update immediately
-        const config = FILTER_CONFIGS[filterType as OptimizerFilterType];
-        if (config && config.type !== 'input') {
-            onFiltersChange(newFilters);
-        }
     };
 
     // Clear all filters
@@ -342,11 +325,7 @@ export function OptimizerFilter({
                             >
                                 Clear
                             </Button>
-                            <Button
-                                onClick={applyFilter}
-                            >
-                                Apply Filters
-                            </Button>
+                            <Button onClick={applyFilter}>Apply Filters</Button>
                         </div>
                     </CardContent>
                 </Card>

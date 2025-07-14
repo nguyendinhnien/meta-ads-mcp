@@ -182,6 +182,7 @@ export default function SelectCampaignModal({
       }
     };
     fetchData();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentPage, isOpen, ruleId, targetFilter, targetType]);
 
   useEffect(() => {
@@ -293,7 +294,6 @@ export default function SelectCampaignModal({
               onFiltersChange={handleFiltersChange}
               enabledFilters={enabledFilters}
               filterOptions={filterOptions}
-              searchDebounceMs={300}
               onSearch={() => {
                 if (currentPage !== 1) setCurrentPage(1);
               }}

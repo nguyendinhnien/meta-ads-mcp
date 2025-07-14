@@ -282,7 +282,6 @@ export default function SelectAdsetModal({
                             onFiltersChange={handleFiltersChange}
                             enabledFilters={enabledFilters}
                             filterOptions={filterOptions}
-                            searchDebounceMs={300}
                             onSearch={() => {
                                 if (currentPage !== 1) setCurrentPage(1);
                             }}
@@ -300,8 +299,10 @@ export default function SelectAdsetModal({
                                             <TableHead>Game</TableHead>
                                             <TableHead>Campaign</TableHead>
                                             <TableHead>Adset</TableHead>
+                                            <TableHead>Platform</TableHead>
+                                            <TableHead>Type</TableHead>
+                                            <TableHead>Country</TableHead>
                                             <TableHead>Status</TableHead>
-                                            <TableHead>Campaign</TableHead>
                                             <TableHead>Created Time</TableHead>
                                             <TableHead>
                                                 <div className="flex items-center gap-2">
@@ -355,11 +356,10 @@ export default function SelectAdsetModal({
                                                         <div className="font-medium">{adSet.name}</div>
                                                         <div className="text-xs text-muted-foreground">ID: {adSet.id}</div>
                                                     </TableCell>
+                                                    <TableCell>{adSet.campaign_platform}</TableCell>
+                                                    <TableCell>{adSet.campaign_type}</TableCell>
+                                                    <TableCell>{adSet.campaign_country_code}</TableCell>
                                                     <TableCell>{adSet.status}</TableCell>
-                                                    <TableCell>
-                                                        <div className="font-medium">{adSet.campaign_name}</div>
-                                                        <div className="text-xs text-muted-foreground">ID: {adSet.campaign_id}</div>
-                                                    </TableCell>
                                                     <TableCell>{adSet.created_time}</TableCell>
                                                     <TableCell>
                                                         <Checkbox
