@@ -64,7 +64,8 @@ export const Header = () => {
   const games = keys.games;
   const userInfo = keys.userInfo;
 
-  const userManageGames = userInfo?.permission.admin ? workspace?.manageGames : userInfo?.manageGames ?? [];
+  const userManageGames = userInfo?.permission?.admin ? workspace?.manageGames : userInfo?.manageGames ?? [];
+  const isAdmin = userInfo?.permission?.admin === 1;
 
 
   const [searchTimeout, setSearchTimeout] = useState<NodeJS.Timeout>();
@@ -223,7 +224,7 @@ export const Header = () => {
             isActive={country !== "all"}
           />
           <GameSelector games={filteredGames} handleChangeGame={handleChangeGame} defaultGameId={gameId} isActive={gameId !== "all"} />
-          <MemberSelector type="all" members={workspace?.members ?? []} isActive={member !== "all"} />
+          {isAdmin && <MemberSelector type="all" members={workspace?.members ?? []} isActive={member !== "all"} />}
           {/* <Select value={operator} onValueChange={(val) => handleChangeFilter("operator", val)}>
             <SelectTrigger className="w-[140px] flex-[0_0_auto]">
               <SelectValue placeholder="all" />

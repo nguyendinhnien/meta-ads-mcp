@@ -48,7 +48,37 @@ export function LoginFormComponent({ className, ...props }: React.ComponentProps
   // const { executeRecaptcha } = useReCaptcha();
 
 
-  const { isLoading, signIn, signInWithSocial, signOut } = useApiAuthentication();
+  const { isLoading, signIn, signInWithSocial, signInWithAccessToken, signOut } = useApiAuthentication();
+
+  // get access token in hash # in url
+  const [accessToken, setAccessToken] = useState<string>("");
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const hash = window.location.hash;
+      const params = new URLSearchParams(hash.replace("#", "?"));
+      console.log(params);
+      setAccessToken(params.get("access_token") ?? "");
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!accessToken) {
+      return;
+    }
+    signOut(); // Clear any previous authentication
+    const tokenSignIn = () => {
+      const resultSignIn = signInWithAccessToken(accessToken);
+      console.log("resultSignIn", resultSignIn);
+      if (resultSignIn && resultSignIn.result === "success") {
+        // router.push(`/`);
+        document.location.href = "/";
+      } else {
+        toast.error("Sign in failed: Something wrong, please try again");
+      }
+    };
+    tokenSignIn();
+
+  }, [accessToken]);
 
   // Use our custom hook for MSAL authentication
   /* const { instance } = useMsal();
@@ -73,7 +103,7 @@ export function LoginFormComponent({ className, ...props }: React.ComponentProps
   }; */
 
   // get code in hash # in url
-  const [code, setCode] = useState<string | null>(null);
+  // const [code, setCode] = useState<string | null>(null);
 
   /* useEffect(() => {
     if (typeof window !== "undefined") {
@@ -221,6 +251,20 @@ export function LoginFormComponent({ className, ...props }: React.ComponentProps
       toast.error("Sign in failed: No access token received");
     }
   };
+
+  const handleLoginRedirect = () => {
+    try {
+      // Redirect to Microsoft login page
+      const microsoftLoginUrl = `${process.env.NEXT_PUBLIC_URL_API}/v1/auth/login/redirect/microsoft/`;
+      window.location.href = microsoftLoginUrl;
+    } catch (error) {
+      console.error("Login redirect failed:", error);
+      toast.error("Login failed. Please try again.");
+    }
+  };
+
+
+
   return (
     <div className={cn("flex flex-col gap-6", className)} {...props}>
       <div className="relative w-full">
@@ -295,39 +339,19 @@ export function LoginFormComponent({ className, ...props }: React.ComponentProps
                       </div>
                     </>)}
                   <div className="flex flex-col items-center justify-center gap-4">
-                    {/* Primary Microsoft login button using our custom hook */}
-                    {/* <Button
-                      onClick={handleLoginRedirect}
-                      disabled={isLoading || isMicrosoftAuthenticating}
-                      type="button"
-                      variant="outline"
-                      className="w-80 relative overflow-hidden group hidden"
-                    >
-                      {isLoading || isMicrosoftAuthenticating ? (
-                        <Loader2Icon className="mr-2 h-4 w-4 animate-spin" />
-                      ) : (
-                        <div className="flex items-center gap-2">
-                          <Image
-                            alt="Microsoft logo"
+                    <Button disabled={isLoading} type="button" variant="outline" className="w-80 relative overflow-hidden group" onClick={handleLoginRedirect}>
+                      {isLoading ? <Loader2Icon className="mr-2 h-4 w-4 animate-spin" /> : <Image
+                        alt=""
                             src="/assets/images/microsoft_logo.svg"
                             width={24}
                             height={24}
-                            className="transition-transform group-hover:scale-110"
-                          />
-                          <span>Login with Microsoft</span>
-                        </div>
-                      )}
+                      />}
+                      <span>Login with Microsoft</span>
                       <span className="absolute bottom-0 left-0 h-0.5 w-0 bg-primary transition-all duration-300 ease-in-out group-hover:w-full"></span>
-                    </Button> */}
-
+                    </Button>
                     {/* Fallback using MicrosoftLogin component for compatibility */}
-                    <div>
+                    {false && <div>
                       <MicrosoftLogin
-                        // debug={true}
-                        // forceRedirectStrategy={true}
-                        // prompt="login"
-                        // useLocalStorageCache
-                        // redirectUri="http://localhost:3000/login/"
                         graphScopes={["user.read", "email"]}
                         clientId={process.env.NEXT_PUBLIC_MICROSOFT_OAUTH_APP_ID}
                         authCallback={authHandler}
@@ -344,7 +368,7 @@ export function LoginFormComponent({ className, ...props }: React.ComponentProps
                           <span className="absolute bottom-0 left-0 h-0.5 w-0 bg-primary transition-all duration-300 ease-in-out group-hover:w-full"></span>
                         </Button>
                       </MicrosoftLogin>
-                    </div>
+                    </div>}
                   </div>
                   <div className="text-center text-sm">
                     Don&apos;t have an account? <br />
