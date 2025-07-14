@@ -647,6 +647,7 @@ export default function ManageRules() {
           ruleName={selectedRuleForTarget?.name || ''}
           ruleId={selectedRuleForTarget?.id || ''}
           targetType={selectedRuleForTarget?.target || ''}
+          filterMode={selectedRuleForTarget?.filter_mode}
           onSelect={async ({ addCampaigns, removeCampaigns }) => {
             if (addCampaigns.length === 0 && removeCampaigns.length === 0) {
               toast.warning('No campaigns changed');

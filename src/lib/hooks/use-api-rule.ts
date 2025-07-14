@@ -182,6 +182,30 @@ export const useApiRule = () => {
     [getUriMapping],
   );
 
+  const getTargetsByFilter = useCallback(
+    async (
+      type_target: string,
+      params: {
+        rule_id?: string
+      },
+    ): Promise<PaginatedResponse<Campaign | AdSet | Ad>> => {
+      if (!(getEnabledOptionsKey("typeTarget") as string[]).includes(type_target)) {
+        throw new Error("Invalid target type");
+      }
+
+      const queryParams: any = {
+        ...params,
+      };
+
+      const response = await axiosInstance.get(getUriMapping("v2", type_target), {
+        params: queryParams,
+      });
+      console.log("Response from getTargets:", response.data);
+      return response.data;
+    },
+    [getUriMapping],
+  );
+
   const getTargetById = useCallback(
     async (type_target: string, target_id: string): Promise<Campaign | AdSet | Ad> => {
       if (!(getEnabledOptionsKey("typeTarget") as string[]).includes(type_target)) {
@@ -661,6 +685,7 @@ export const useApiRule = () => {
     updateRuleMappingsByFilter,
     getTargets,
     getTargetsV1,
+    getTargetsByFilter,
     getTargetById,
     getTargetMetricsById,
     getHistoriesByRule,
