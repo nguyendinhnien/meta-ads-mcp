@@ -65,7 +65,6 @@ function MainComponent() {
     const fetchList = async () => {
       const responseData = await getListWorkspaces({ position: "team" });
 
-      console.log("responseData", responseData);
       if (responseData?.result == "error") {
         signOut();
         router.push("/login");
