@@ -16,6 +16,7 @@ import {
   TagConfig,
   QueueGroupConfig,
   LimitConfig,
+  AdvancedCreativeConfig,
 } from "@/lib/types";
 import axiosInstance from "@/lib/axios-instance";
 import { clsx, type ClassValue } from "clsx";
@@ -330,6 +331,9 @@ export const formatAsset = (data: any) => {
     creativePlacements: data.creative_placements
       ? data.creative_placements.map(formatPlacement)
       : [],
+    advancedCreative: data.advanced_creative
+      ? data.advanced_creative.map(formatAdvancedCreative)
+      : [],
     tags: data.tags,
     status: data.status,
     isShared: data.is_shared > 0,
@@ -353,7 +357,14 @@ export const formatPlacement = (data: any) => {
 
   return obj as PlacementConfig;
 };
+export const formatAdvancedCreative = (data: any) => {
+  const obj = {
+    code: data.code,
+    customize: data.customize,
+  };
 
+  return obj as AdvancedCreativeConfig;
+};
 export const formatWorkspace = (data: any) => {
   const obj = {
     workspaceCode: data.workspace_code,

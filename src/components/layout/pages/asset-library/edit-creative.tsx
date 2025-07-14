@@ -9,17 +9,20 @@ import {
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "@/components/ui/sidebar";
-import { CaseSensitiveIcon, ImageIcon } from "lucide-react";
+import { CaseSensitiveIcon, ImageIcon, WandSparklesIcon } from "lucide-react";
 import { useApiUpload } from "@/lib/hooks/use-api-upload";
 import { Card, CardContent } from "@/components/ui/card";
 import { PlusCircleIcon, XIcon, InfoIcon, ReplaceIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { AssetConfig } from "@/lib/types";
+import { AdvancedCreativeConfig, AssetConfig } from "@/lib/types";
 import { useState, useRef } from "react";
 import { cn } from "@/lib/utils";
 import { callToActionTypes } from "@/lib/data";
 import { Textarea } from "@/components/ui/textarea";
+import { FeaturesConst } from "@/constants/build-config";
+import { Switch } from "@/components/ui/switch";
+import { EnhancesConst } from "@/constants/booster-constants";
 
 interface EditCreativeProps {
   openEditCreative: boolean;
@@ -42,6 +45,7 @@ export const EditCreative = ({
   const bodies = assetsEdit[0]?.creativeBodies || defaultArray;
   const creativeTitles = titles.length > 0 ? titles : defaultArray;
   const creativeBodies = bodies.length > 0 ? bodies : defaultArray;
+  const enhancesAsset = assetsEdit[0]?.advancedCreative || [];
 
   const creativeActionDefault = assetsEdit[0]?.creativeAction || "INSTALL_MOBILE_APP";
   const [creativeAction, setCreativeAction] = useState(creativeActionDefault);
@@ -54,6 +58,7 @@ export const EditCreative = ({
 
   const [assetEditing, setAssetEditing] = useState<AssetConfig | null>(null);
   const [placement, setPlacement] = useState<string>("");
+  const [checkedAll, setCheckedAll] = useState(enhancesAsset.length == EnhancesConst.length);
 
   // Call to action
   const handleChangeCallToAction = (value: string) => {
@@ -64,6 +69,27 @@ export const EditCreative = ({
       creativeAction: value,
       assetName,
     });
+  };
+  // Change Advanced Creative
+  const handleChangeAdvancedCreative = (code: string, asset: AssetConfig, isEnabled: boolean) => {
+    const newAssets = assets.map((a) => {
+      if (a.assetCode === asset.assetCode) {
+        let advancedCreative: AdvancedCreativeConfig[];
+        if (isEnabled) {
+          // Add the enhance if not present
+          advancedCreative = [
+            ...a.advancedCreative.filter((ac) => ac.code !== code),
+            { code: code, customize: {} } as AdvancedCreativeConfig,
+          ];
+        } else {
+          // Remove the enhance if present
+          advancedCreative = a.advancedCreative.filter((ac) => ac.code !== code);
+        }
+        return { ...a, advancedCreative };
+      }
+      return a;
+    });
+    setAssets(newAssets);
   };
 
   // Bodies
@@ -242,6 +268,9 @@ export const EditCreative = ({
     }
   };
 
+
+
+
   return (
     <div className="relative h-full w-full">
       <Dialog open={openEditCreative} onOpenChange={setOpenEditCreative}>
@@ -268,6 +297,14 @@ export const EditCreative = ({
                         </a>
                       </SidebarMenuButton>
                     </SidebarMenuItem>
+                    {FeaturesConst.advantageCreative && <SidebarMenuItem>
+                      <SidebarMenuButton asChild isActive={openSection === 3}>
+                        <a href="#" onClick={() => setOpenSection(3)}>
+                          <WandSparklesIcon />
+                          <span>Advantage+ Creative</span>
+                        </a>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>}
                   </SidebarMenu>
                 </div>
               </div>
@@ -631,6 +668,72 @@ export const EditCreative = ({
                         </div>
                       );
                     })}
+                  </div>
+                  <div className="flex justify-end gap-2 pr-4">
+                    <Button onClick={() => setOpenEditCreative(false)} variant="outline">
+                      Cancel
+                    </Button>
+                    <Button variant="default" onClick={() => handleSave(assets)}>
+                      Save
+                    </Button>
+                  </div>
+                </div>
+                <div className={cn(openSection === 3 ? "block" : "hidden")}>
+                  <DialogTitle className="ms-4">Advantage+ Creative</DialogTitle>
+                  <div className="max-h-[65vh] overflow-auto p-4">
+                    <div className="flex justify-between items-center mb-4">
+                      <div className="text-sm text-gray-500">
+                        We’ll automatically enhance your ad creative and show different variations based on what’s likely to perform best.
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Switch
+                          checked={checkedAll}
+                          onCheckedChange={(checked) => {
+                            setCheckedAll(checked);
+                            const newAssets = assets.map((asset) => {
+                              const advancedCreative = checked
+                                ? EnhancesConst.map((enhance) => ({
+                                  code: enhance.code,
+                                  customize: {},
+                                } as AdvancedCreativeConfig))
+                                : [];
+                              return { ...asset, advancedCreative };
+                            });
+                            setAssets(newAssets);
+                          }}
+                        />
+                        All optimizations
+                      </div>
+                    </div>
+                    {assets.map((asset) => <div
+                      key={asset.assetCode}
+                      className="flex w-full justify-center flex-wrap"
+                    >
+                      {EnhancesConst.filter(enhance => (enhance.type === asset.assetType || enhance.type === 'all')).map((enhance) => {
+                        const isEnabled = asset.advancedCreative?.some(
+                          (ac) => ac.code === enhance.code,
+                        );
+                        return (
+                          <div key={enhance.code} className="w-1/2 lg:w-1/3 pt-4 pr-4 pb-4" >
+                            <Card className="h-full">
+                              <CardContent className="p-4">
+                                <div className="mb-4 flex flex-col items-start justify-between">
+                                  <div className="flex items-center justify-between w-full mb-1">
+                                    <h3 className="text-md font-semibold">
+                                      {enhance.name}
+                                    </h3>
+                                    <Switch checked={isEnabled} onCheckedChange={(checked) => handleChangeAdvancedCreative(enhance.code, asset, checked)} />
+                                  </div>
+                                  <span className="text-xs text-gray-500">{enhance.description}</span>
+                                </div>
+                              </CardContent>
+                            </Card>
+                          </div>
+                        );
+                      })}
+
+                    </div>)}
+
                   </div>
                   <div className="flex justify-end gap-2 pr-4">
                     <Button onClick={() => setOpenEditCreative(false)} variant="outline">

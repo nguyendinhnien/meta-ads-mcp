@@ -248,6 +248,49 @@ import {
         setIsLoading(false);
       }
     };
+    const signInWithAccessToken = (accessToken: string) => {
+      if (accessToken.trim() == "") {
+        toast.error("Please provide the access token");
+        return;
+      }
+      setIsLoading(true);
+      try {
+        const mainDomain = getCurrentDomain();
+
+        setCookie(access_token_name, accessToken, {
+          path: "/",
+          ...(mainDomain !== "localhost" && !/^[\d.]+$/.test(mainDomain)
+            ? { domain: "." + mainDomain }
+            : {}),
+        });
+        const decoded = jwt.decode(accessToken);
+        const user = {
+          ...(typeof decoded === "object" && decoded !== null ? decoded : {}),
+        };
+        if (user) {
+          const u = {
+            userCode: user.user_code,
+            username: user.username,
+            email: user.email,
+            fullName: user.full_name,
+            avatar: user.avatar,
+            manage_ad_accounts: user.manage_ad_accounts,
+            manage_games: user.manage_games,
+            manage_apps: user.manage_apps,
+            manage_pages: user.manage_pages,
+          };
+          setKeys((prevKeys) => ({ ...prevKeys, userInfo: formatUser(u) || undefined }));
+        }
+        return { result: "success", errorMessage: "" };
+      } catch (error) {
+        setIsError(true);
+        console.error("Error fetch:", error);
+        // toast.error("Failed to fetch");
+        return { result: "error", errorMessage: "Failed to fetch" };
+      } finally {
+        setIsLoading(false);
+      }
+    };
 
     const signOut = () => {
       const mainDomain = getCurrentDomain();
@@ -339,6 +382,7 @@ import {
       isError,
       signIn,
       signInWithSocial,
+      signInWithAccessToken,
       getUserInfo,
       signOut,
       getGeneralData,

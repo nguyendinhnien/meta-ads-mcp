@@ -1257,18 +1257,20 @@ export const ChartFilter = ({ defaultMetric = "cpm", chartId = "default" }: { de
                                                 <div className="flex-1 min-w-0 pl-4">
                                                     <div className="font-semibold mb-2 text-gray-700">Metric</div>
                                                     <div className="space-y-2">
-                                                        {seriesData.map((campaign: any, index: number) => {
-                                                            const id = getTargetId(campaign);
-                                                            if (typeof popupInfo.payload[id] === 'undefined') return null;
-                                                            const campaignColor = generateColor(index);
-                                                            return (
-                                                                <div key={id} className="flex items-center gap-2 bg-gray-50 rounded px-2 py-1">
-                                                                    <div className="w-1.5 h-5 rounded bg-gray-300 mr-2" style={{ background: campaignColor }} />
-                                                                    <span className="text-xs text-gray-700 break-words whitespace-pre-line" style={{ maxWidth: 400 }}>{getTargetName(campaign)}</span>
-                                                                    <span className="ml-auto font-bold text-right text-sm min-w-[60px]">{currentMetric.formatter(popupInfo.payload[id])}</span>
-                                                                </div>
-                                                            );
-                                                        })}
+                                                        {seriesData
+                                                            .filter((campaign: any) => visibleCampaigns[getTargetId(campaign)])
+                                                            .map((campaign: any, index: number) => {
+                                                                const id = getTargetId(campaign);
+                                                                if (typeof popupInfo.payload[id] === 'undefined') return null;
+                                                                const campaignColor = generateColor(index);
+                                                                return (
+                                                                    <div key={id} className="flex items-center gap-2 bg-gray-50 rounded px-2 py-1">
+                                                                        <div className="w-1.5 h-5 rounded bg-gray-300 mr-2" style={{ background: campaignColor }} />
+                                                                        <span className="text-xs text-gray-700 break-words whitespace-pre-line" style={{ maxWidth: 400 }}>{getTargetName(campaign)}</span>
+                                                                        <span className="ml-auto font-bold text-right text-sm min-w-[60px]">{currentMetric.formatter(popupInfo.payload[id])}</span>
+                                                                    </div>
+                                                                );
+                                                            })}
                                                     </div>
                                                 </div>
                                             )}
