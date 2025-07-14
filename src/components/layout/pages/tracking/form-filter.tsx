@@ -471,15 +471,19 @@ export const FormFilter = () => {
     };
 
     const handleSort = (field: string) => {
+        let newSortDirection: "desc" | "asc" = "desc";
+
         if (sortField === field) {
-            setSortDirection(sortDirection === "asc" ? "desc" : "asc");
+            newSortDirection = sortDirection === "asc" ? "desc" : "asc";
         } else {
-            setSortField(field);
-            setSortDirection("asc");
+            newSortDirection = "asc";
         }
 
+        setSortField(field);
+        setSortDirection(newSortDirection);
+
         const sortedItems = [...campaignResponse.items].sort((a, b) => {
-            const multiplier = sortDirection === "asc" ? 1 : -1;
+            const multiplier = newSortDirection === "asc" ? -1 : 1;
 
             if (field === "campaign_name") {
                 return multiplier * a.campaign_name.localeCompare(b.campaign_name);
