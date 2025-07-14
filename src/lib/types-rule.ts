@@ -333,6 +333,7 @@ export interface RuleHasActionPendingData {
 export interface RulePending {
   rule_id: string;
   rule_name: string;
+  rule_created_by: string;
   actions: ActionPending[];
   pending_actions: PendingActionDetail[];
   relative_actions: PendingActionDetail[];
