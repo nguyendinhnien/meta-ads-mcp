@@ -37,7 +37,7 @@ import {
 import { useApiRule } from "@/lib/hooks/use-api-rule";
 import { DecreaseBudgetParams, GeneralFilter, IncreaseBudgetParams, PaginatedResponse, RebalanceBudgetParams, Rule, RuleAction } from "@/lib/types-rule";
 
-import { OptimizerFilterType, OptimizerFilter, OptimizerFilterOptions, OptimizerFilters, createDefaultFilters } from "@/components/custom/campaign-rules/rule-filter";
+import { OptimizerFilter, OptimizerFilterOptions, OptimizerFilterType, OptimizerFilters, createDefaultFilters } from "@/components/custom/campaign-rules/rule-filter";
 import { getEnabledOptions } from "@/lib/campaign-rules";
 import { useKeys } from "@/providers/keys-provider";
 import { CopyIcon, PencilIcon, PlayIcon, SlidersHorizontalIcon, Trash2Icon } from "lucide-react";
@@ -117,7 +117,7 @@ export default function ManageRules() {
     // Add a small delay when searching to prevent too many API calls
     const timeoutId = setTimeout(fetchRules, ruleFilters.ruleName ? 300 : 0);
     return () => clearTimeout(timeoutId);
-  }, [currentPage, ruleFilters]);
+  }, [currentPage, getRules, ruleFilters]);
 
   const toggleStatus = async (rule: Rule) => {
     try {
@@ -212,7 +212,8 @@ export default function ManageRules() {
   };
 
   const enabledFilters: OptimizerFilterType[] = [
-    'ruleName', 'target', 'status', 'createdBy', 'updatedBy', 'game', 'campaign'
+    'ruleName', 'target', 'status', 'createdBy', 'updatedBy'
+    //, 'game', 'campaign'
   ];
 
   // Check if any filters are active (check array lengths)
@@ -226,7 +227,6 @@ export default function ManageRules() {
   // Handle filter changes from the reusable component
   const handleFiltersChange = useCallback((newFilters: OptimizerFilters) => {
     setRuleFilters(newFilters);
-    setCurrentPage(1); // Reset to first page when filters change
   }, []);
 
   // Server handles filtering and pagination
@@ -387,6 +387,12 @@ export default function ManageRules() {
             filterOptions={filterOptions}
             isVisible={showFilters}
             onToggleVisibility={() => setShowFilters(!showFilters)}
+            onSearch={() => {
+              if (currentPage !== 1) setCurrentPage(1);
+            }}
+            onClear={() => {
+              setCurrentPage(1);
+            }}
           />
         </div>
 

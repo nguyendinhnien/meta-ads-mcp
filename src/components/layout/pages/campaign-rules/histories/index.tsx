@@ -314,6 +314,7 @@ export function HistoriesSection() {
               <TableHead className="w-[120px]">Time</TableHead>
               <TableHead className="w-[10%]">User</TableHead>
               <TableHead className="w-[10%]">Action</TableHead>
+              <TableHead className="w-[10%]">Rule</TableHead>
               <TableHead className="w-[20%]">Summary</TableHead>
               <TableHead>Details</TableHead>
             </TableRow>
@@ -340,7 +341,10 @@ export function HistoriesSection() {
                           );
                         })()}
                       </div>
-                    </TableCell><TableCell>{item.user}</TableCell><TableCell>{item.action}</TableCell><TableCell className="text-sm">
+                    </TableCell>
+                    <TableCell>{item.user}</TableCell><TableCell>{item.action}</TableCell>
+                    <TableCell>{item.rules}</TableCell>
+                    <TableCell className="text-sm">
                       {summary || <span className="text-muted-foreground italic">No summary</span>}
                     </TableCell><TableCell>
                       <ChangeDetailViewer changes={changes} />

@@ -215,8 +215,6 @@ export interface Target {
   campaign_id: string;
   account_id: string;
   status: string;
-  campaign_name: string;
-  campaign_app_code: string;
 }
 
 export interface AdSet extends Target {
@@ -238,6 +236,11 @@ export interface AdSet extends Target {
   excluded_custom_audiences: Record<string, unknown>[];
   custom_audiences: Record<string, unknown>[];
   campaign_attribution: string;
+  campaign_name: string | null;
+  campaign_app_code: string | null;
+  campaign_country_code: string | null;
+  campaign_type: string | null;
+  campaign_platform: string | null;
 }
 
 export interface Campaign extends Target {
