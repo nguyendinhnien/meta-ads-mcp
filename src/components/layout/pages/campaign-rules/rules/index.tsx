@@ -55,6 +55,8 @@ export default function ManageRules() {
 
   const { keys } = useKeys();
   const games = keys.games || [];
+  const user = keys.userInfo || { username: "unknown" };
+  const members = keys.workspace?.members || [];
 
   const { getRules, updateRuleStatus, deleteRule, updateRuleMappings, updateRuleMappingsByFilter, triggerRule } = useApiRule();
   const [data, setData] = useState<PaginatedResponse<Rule>>({ items: [], metadata: { page: 1, page_size: 20, total: 0, pages: 0, has_next: false, has_prev: false } });
@@ -182,15 +184,12 @@ export default function ManageRules() {
 
   // Server handles filtering, no client-side filtering needed
   // Get unique values for filter options
-  const getFilterCreatedBy = () => {
-    const unique = [...new Set(data.items.map(rule => rule.created_by))].filter(Boolean) as string[];
-    return unique.sort().map(user => ({ value: user, label: user }));
-  };
-
-  const getFilterUpdatedBy = () => {
-    const unique = [...new Set(data.items.map(rule => rule.updated_by))].filter(Boolean) as string[];
-    return unique.sort().map(user => ({ value: user, label: user }));
-  };
+  const getMembersOptions = () => {
+    return members.map(member => ({
+      value: member.username,
+      label: member.username
+    }));
+  }
 
   const getFilterStatusOptions = () => {
     return [
@@ -206,8 +205,8 @@ export default function ManageRules() {
     })),
     targetOptions: getEnabledOptions('typeTarget'),
     statusOptions: getFilterStatusOptions(),
-    createdByOptions: getFilterCreatedBy(),
-    updatedByOptions: getFilterUpdatedBy(),
+    createdByOptions: getMembersOptions(),
+    updatedByOptions: getMembersOptions(),
     campaignOptions: [],
   };
 
@@ -494,6 +493,7 @@ export default function ManageRules() {
                               size="sm"
                               onClick={() => handleEdit(rule)}
                               aria-label="Edit rule"
+                              disabled={rule.created_by != user.username}
                             >
                               <PencilIcon className="h-4 w-4" />
                             </Button>

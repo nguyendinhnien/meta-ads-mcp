@@ -40,6 +40,7 @@ import { ConflictDialog } from './dialog/conflict-dialog';
 export default function QueueActions() {
     const { keys } = useKeys();
     const games = keys.games || [];
+    const user = keys.userInfo || { username: "unknown" };
     const countries = keys.countries || [];
     const workspace = keys.workspace;
     const filteredCountries =
@@ -244,7 +245,7 @@ export default function QueueActions() {
         }
 
         fetchData();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [refreshTrigger, page, ruleFilters, getTargetHasActionPending, size]);
 
 
@@ -528,230 +529,233 @@ export default function QueueActions() {
                                             </TableRow>
                                         </TableHeader>
                                         <TableBody>
-                                            {item.rules.map((rule) => (
-                                                <TableRow key={rule.rule_id}>
-                                                    <TableCell>
-                                                        <div className="font-medium">{rule.rule_name}</div>
-                                                        <div className="text-xs text-muted-foreground">ID: {rule.rule_id}</div>
-                                                    </TableCell>
-                                                    <TableCell>
-                                                        {rule.actions.map((action, actionIndex) => (
-                                                            <div key={actionIndex} className="mb-1">
-                                                                <span className="capitalize font-medium">
-                                                                    {action.type.replace(/_/g, ' ')}{' '}
-                                                                </span>
-                                                                {action.params?.method && action.params?.method == "shift" && (
-                                                                    <span className="capitalize font-medium">Shift</span>
-                                                                )}
-                                                                {action.params?.method && action.params?.method !== "shift" && (
+                                            {item.rules.map((rule) => {
+                                                return (
+                                                    <TableRow key={rule.rule_id}>
+                                                        <TableCell>
+                                                            <div className="font-medium">{rule.rule_name}</div>
+                                                            <div className="text-xs text-muted-foreground">ID: {rule.rule_id}</div>
+                                                        </TableCell>
+                                                        <TableCell>
+                                                            {rule.actions.map((action, actionIndex) => (
+                                                                <div key={actionIndex} className="mb-1">
                                                                     <span className="capitalize font-medium">
-                                                                        {action.params?.value}{action.params.method === "percentage" ? `%` : ``}
+                                                                        {action.type.replace(/_/g, ' ')}{' '}
                                                                     </span>
-                                                                )}
-                                                            </div>
-                                                        ))}
-                                                    </TableCell>
-                                                    <TableCell>
-                                                        {rule.actions.map((action, actionIndex) => (
-                                                            <div key={actionIndex} className="mb-1">
-                                                                {/* Display relative actions if the action type is rebalance_budget */}
-                                                                {action.type === 'rebalance_budget' && rule.relative_actions && (
-                                                                    <div className="w-full">
-                                                                        <Table>
-                                                                            <TableHeader>
-                                                                                <TableRow>
-                                                                                    <TableHead>Target Type</TableHead>
-                                                                                    <TableHead>Target Name</TableHead>
-                                                                                    {(targetType !== "campaign") && (
-                                                                                        <TableHead>Campaign Name</TableHead>
-                                                                                    )}
-                                                                                    <TableHead>Current State</TableHead>
-                                                                                    <TableHead>New State</TableHead>
-                                                                                    <TableHead>Value Change</TableHead>
-                                                                                </TableRow>
-                                                                            </TableHeader>
-                                                                            <TableBody>
-                                                                                {rule.relative_actions.map((relativeAction, relativeIndex) => (
-                                                                                    <TableRow
-                                                                                        key={relativeIndex}
-                                                                                        className={relativeAction.target_id === selected?.target_id ? 'font-bold' : ''}
-                                                                                    >
-                                                                                        <TableCell>{relativeAction.target_type}</TableCell>
-                                                                                        <TableCell>{relativeAction.target_name}</TableCell>
-                                                                                        {(targetType !== "campaign") && (
-                                                                                            <TableCell>{relativeAction.target_parent_name}</TableCell>
-                                                                                        )}
-                                                                                        <TableCell>{relativeAction.budget_current}</TableCell>
-                                                                                        <TableCell>{relativeAction.budget_estimated} {relativeAction.status_update && `(${relativeAction.status_update})`}</TableCell>
-                                                                                        <TableCell>{relativeAction.value_change}</TableCell>
-                                                                                    </TableRow>
-                                                                                ))}
-                                                                                <TableRow>
-                                                                                    <TableCell colSpan={2} className="font-medium text-right">
-                                                                                        Total Increase:
-                                                                                    </TableCell>
-                                                                                    <TableCell className="font-medium">
-                                                                                        {rule.relative_actions
-                                                                                            .filter(ra => ra.value_change && ra.value_change > 0)
-                                                                                            .reduce((sum, ra) => sum + (ra.value_change || 0), 0)}
-                                                                                    </TableCell>
-                                                                                </TableRow>
-                                                                                <TableRow>
-                                                                                    <TableCell colSpan={2} className="font-medium text-right">
-                                                                                        Total Decrease:
-                                                                                    </TableCell>
-                                                                                    <TableCell className="font-medium">
-                                                                                        {rule.relative_actions
-                                                                                            .filter(ra => ra.value_change && ra.value_change < 0)
-                                                                                            .reduce((sum, ra) => sum + (ra.value_change || 0), 0)}
-                                                                                    </TableCell>
-                                                                                </TableRow>
-                                                                                {Math.abs(rule.relative_actions.filter(ra => ra.value_change != null).reduce((sum, ra) => sum + (ra.value_change || 0), 0)) > 0.001 && (
+                                                                    {action.params?.method && action.params?.method == "shift" && (
+                                                                        <span className="capitalize font-medium">Shift</span>
+                                                                    )}
+                                                                    {action.params?.method && action.params?.method !== "shift" && (
+                                                                        <span className="capitalize font-medium">
+                                                                            {action.params?.value}{action.params.method === "percentage" ? `%` : ``}
+                                                                        </span>
+                                                                    )}
+                                                                </div>
+                                                            ))}
+                                                        </TableCell>
+                                                        <TableCell>
+                                                            {rule.actions.map((action, actionIndex) => (
+                                                                <div key={actionIndex} className="mb-1">
+                                                                    {/* Display relative actions if the action type is rebalance_budget */}
+                                                                    {action.type === 'rebalance_budget' && rule.relative_actions && (
+                                                                        <div className="w-full">
+                                                                            <Table>
+                                                                                <TableHeader>
                                                                                     <TableRow>
-                                                                                        <TableCell colSpan={3} className="text-red-500 text-center">
-                                                                                            <div>
-                                                                                                Alert: Applying this action will change the total budget: {rule.relative_actions.filter(ra => ra.value_change != null).reduce((sum, ra) => sum + (ra.value_change || 0), 0)}
-                                                                                            </div>
+                                                                                        <TableHead>Target Type</TableHead>
+                                                                                        <TableHead>Target Name</TableHead>
+                                                                                        {(targetType !== "campaign") && (
+                                                                                            <TableHead>Campaign Name</TableHead>
+                                                                                        )}
+                                                                                        <TableHead>Current State</TableHead>
+                                                                                        <TableHead>New State</TableHead>
+                                                                                        <TableHead>Value Change</TableHead>
+                                                                                    </TableRow>
+                                                                                </TableHeader>
+                                                                                <TableBody>
+                                                                                    {rule.relative_actions.map((relativeAction, relativeIndex) => (
+                                                                                        <TableRow
+                                                                                            key={relativeIndex}
+                                                                                            className={relativeAction.target_id === selected?.target_id ? 'font-bold' : ''}
+                                                                                        >
+                                                                                            <TableCell>{relativeAction.target_type}</TableCell>
+                                                                                            <TableCell>{relativeAction.target_name}</TableCell>
+                                                                                            {(targetType !== "campaign") && (
+                                                                                                <TableCell>{relativeAction.target_parent_name}</TableCell>
+                                                                                            )}
+                                                                                            <TableCell>{relativeAction.budget_current}</TableCell>
+                                                                                            <TableCell>{relativeAction.budget_estimated} {relativeAction.status_update && `(${relativeAction.status_update})`}</TableCell>
+                                                                                            <TableCell>{relativeAction.value_change}</TableCell>
+                                                                                        </TableRow>
+                                                                                    ))}
+                                                                                    <TableRow>
+                                                                                        <TableCell colSpan={2} className="font-medium text-right">
+                                                                                            Total Increase:
+                                                                                        </TableCell>
+                                                                                        <TableCell className="font-medium">
+                                                                                            {rule.relative_actions
+                                                                                                .filter(ra => ra.value_change && ra.value_change > 0)
+                                                                                                .reduce((sum, ra) => sum + (ra.value_change || 0), 0)}
                                                                                         </TableCell>
                                                                                     </TableRow>
-                                                                                )}
-                                                                            </TableBody>
-                                                                        </Table>
-                                                                    </div>
-                                                                )}
-                                                                {action.type !== 'rebalance_budget' && (
-                                                                    <div className="w-full">
-                                                                        <Table>
-                                                                            <TableHeader>
-                                                                                <TableRow>
-                                                                                    <TableHead>Target Type</TableHead>
-                                                                                    <TableHead>Target Name</TableHead>
-                                                                                    {(targetType !== "campaign") && (
-                                                                                        <TableHead>Campaign Name</TableHead>
-                                                                                    )}
-                                                                                    <TableHead>Current State</TableHead>
-                                                                                    <TableHead>New State</TableHead>
-                                                                                    <TableHead>Value Change</TableHead>
-                                                                                </TableRow>
-                                                                            </TableHeader>
-                                                                            <TableBody>
-                                                                                {rule.pending_actions.map((pendingAction, pendingIndex) => (
-                                                                                    <TableRow
-                                                                                        key={pendingIndex}
-                                                                                        className={pendingAction.target_id === selected?.target_id ? 'font-bold' : ''}
-                                                                                    >
-                                                                                        <TableCell>{pendingAction.target_type}</TableCell>
-                                                                                        <TableCell>{pendingAction.target_name}</TableCell>
-                                                                                        {(targetType !== "campaign") && (
-                                                                                            <TableCell>{pendingAction.target_parent_name}</TableCell>
-                                                                                        )}
-                                                                                        <TableCell>{pendingAction.budget_current}</TableCell>
-                                                                                        <TableCell>{pendingAction.budget_estimated} {pendingAction.status_update && `(${pendingAction.status_update})`}</TableCell>
-                                                                                        <TableCell>{pendingAction.value_change}</TableCell>
+                                                                                    <TableRow>
+                                                                                        <TableCell colSpan={2} className="font-medium text-right">
+                                                                                            Total Decrease:
+                                                                                        </TableCell>
+                                                                                        <TableCell className="font-medium">
+                                                                                            {rule.relative_actions
+                                                                                                .filter(ra => ra.value_change && ra.value_change < 0)
+                                                                                                .reduce((sum, ra) => sum + (ra.value_change || 0), 0)}
+                                                                                        </TableCell>
                                                                                     </TableRow>
-                                                                                ))}
-                                                                            </TableBody>
-                                                                        </Table>
-                                                                    </div>
-                                                                )}
+                                                                                    {Math.abs(rule.relative_actions.filter(ra => ra.value_change != null).reduce((sum, ra) => sum + (ra.value_change || 0), 0)) > 0.001 && (
+                                                                                        <TableRow>
+                                                                                            <TableCell colSpan={3} className="text-red-500 text-center">
+                                                                                                <div>
+                                                                                                    Alert: Applying this action will change the total budget: {rule.relative_actions.filter(ra => ra.value_change != null).reduce((sum, ra) => sum + (ra.value_change || 0), 0)}
+                                                                                                </div>
+                                                                                            </TableCell>
+                                                                                        </TableRow>
+                                                                                    )}
+                                                                                </TableBody>
+                                                                            </Table>
+                                                                        </div>
+                                                                    )}
+                                                                    {action.type !== 'rebalance_budget' && (
+                                                                        <div className="w-full">
+                                                                            <Table>
+                                                                                <TableHeader>
+                                                                                    <TableRow>
+                                                                                        <TableHead>Target Type</TableHead>
+                                                                                        <TableHead>Target Name</TableHead>
+                                                                                        {(targetType !== "campaign") && (
+                                                                                            <TableHead>Campaign Name</TableHead>
+                                                                                        )}
+                                                                                        <TableHead>Current State</TableHead>
+                                                                                        <TableHead>New State</TableHead>
+                                                                                        <TableHead>Value Change</TableHead>
+                                                                                    </TableRow>
+                                                                                </TableHeader>
+                                                                                <TableBody>
+                                                                                    {rule.pending_actions.map((pendingAction, pendingIndex) => (
+                                                                                        <TableRow
+                                                                                            key={pendingIndex}
+                                                                                            className={pendingAction.target_id === selected?.target_id ? 'font-bold' : ''}
+                                                                                        >
+                                                                                            <TableCell>{pendingAction.target_type}</TableCell>
+                                                                                            <TableCell>{pendingAction.target_name}</TableCell>
+                                                                                            {(targetType !== "campaign") && (
+                                                                                                <TableCell>{pendingAction.target_parent_name}</TableCell>
+                                                                                            )}
+                                                                                            <TableCell>{pendingAction.budget_current}</TableCell>
+                                                                                            <TableCell>{pendingAction.budget_estimated} {pendingAction.status_update && `(${pendingAction.status_update})`}</TableCell>
+                                                                                            <TableCell>{pendingAction.value_change}</TableCell>
+                                                                                        </TableRow>
+                                                                                    ))}
+                                                                                </TableBody>
+                                                                            </Table>
+                                                                        </div>
+                                                                    )}
+                                                                </div>
+                                                            ))}
+                                                        </TableCell>
+                                                        <TableCell className="text-center">
+                                                            {rule.actions[0]?.action_frequency ?
+                                                                `${rule.actions[0].action_frequency} mins` : '-'}
+                                                        </TableCell>
+                                                        <TableCell className="text-center">
+                                                            <div className="flex space-x-2 space-y-2">
+                                                                <Button
+                                                                    className="bg-emerald-300 hover:bg-emerald-400 w-[80px]"
+                                                                    variant="outline"
+                                                                    size="sm"
+                                                                    disabled={isProcessingAction === rule.rule_id || isRefreshingData || rule.rule_created_by !== user.username}
+                                                                    onClick={async () => {
+                                                                        let failedAction: PendingActionDetail[] = [];
+                                                                        if (rule.relative_actions && rule.relative_actions.length > 0) {
+                                                                            failedAction = rule.relative_actions
+                                                                                ?.filter(action => action.fail_reason)
+                                                                                ?.sort((a, b) => (a.target_name || '').localeCompare(b.target_name || ''));
+                                                                        }
+                                                                        else {
+                                                                            failedAction = rule.pending_actions
+                                                                                ?.filter(action => action.fail_reason)
+                                                                                ?.sort((a, b) => (a.target_name || '').localeCompare(b.target_name || ''));
+                                                                        }
+
+                                                                        if (failedAction && failedAction.length > 0) {
+                                                                            setCannotApproveFailDetails(failedAction);
+                                                                            setCannotApproveDialogOpen(true);
+                                                                            return;
+                                                                        }
+
+                                                                        setConflictRuleId(rule.rule_id);
+                                                                        setConflictActionId(rule.pending_actions[0].action_request_id || "");
+
+                                                                        // const needShowConfirmation = rule.relative_actions && rule.relative_actions.length > 0;
+                                                                        // if (needShowConfirmation) {
+                                                                        //     handleOpenRelativeConfirmDialog(rule.pending_actions, rule.relative_actions);
+                                                                        // }
+                                                                        await handlePendingAction(rule.rule_id, rule.pending_actions, true);
+
+                                                                    }}
+                                                                >
+                                                                    {isProcessingAction === rule.rule_id ? (
+                                                                        <div className="flex items-center gap-1">
+                                                                            <div className="w-3 h-3 border border-current border-t-transparent rounded-full animate-spin"></div>
+                                                                            <span className="text-xs">...</span>
+                                                                        </div>
+                                                                    ) : (
+                                                                        "Apply"
+                                                                    )}
+                                                                </Button>
+                                                                <Button
+                                                                    className="bg-red-300 hover:bg-red-400 w-[80px]"
+                                                                    variant="outline"
+                                                                    size="sm"
+                                                                    onClick={() => {
+                                                                        handlePendingAction(rule.rule_id, rule.pending_actions, false);
+                                                                    }}
+                                                                    disabled={rule.rule_created_by !== user.username}
+                                                                >
+                                                                    {isProcessingAction === rule.rule_id ? (
+                                                                        <div className="flex items-center gap-1">
+                                                                            <div className="w-3 h-3 border border-current border-t-transparent rounded-full animate-spin"></div>
+                                                                            <span className="text-xs">...</span>
+                                                                        </div>
+                                                                    ) : (
+                                                                        "Decline"
+                                                                    )}
+
+                                                                </Button>
+                                                                {process.env.NEXT_PUBLIC_ENVIRONMENT !== "production" && (<Button
+                                                                    variant="outline"
+                                                                    size="sm"
+                                                                    aria-label="Expire"
+                                                                    disabled={rule.rule_created_by !== user.username}
+                                                                    onClick={async () => {
+                                                                        await updateActionToExpired(rule.pending_actions[0].action_request_id);
+                                                                        forceRefreshData();
+                                                                        if (selected) {
+                                                                            fetchRuleHasActionPending(selected.target_id, selected.target_type);
+                                                                        }
+                                                                    }}
+                                                                >
+                                                                    {isProcessingAction === rule.rule_id ? (
+                                                                        <div className="flex items-center gap-1">
+                                                                            <div className="w-3 h-3 border border-current border-t-transparent rounded-full animate-spin"></div>
+                                                                            <span className="text-xs">...</span>
+                                                                        </div>
+                                                                    ) : (
+                                                                        <Trash2Icon className="w-4 h-4" />
+                                                                    )}
+
+                                                                </Button>)}
                                                             </div>
-                                                        ))}
-                                                    </TableCell>
-                                                    <TableCell className="text-center">
-                                                        {rule.actions[0]?.action_frequency ?
-                                                            `${rule.actions[0].action_frequency} mins` : '-'}
-                                                    </TableCell>
-                                                    <TableCell className="text-center">
-                                                        <div className="flex space-x-2 space-y-2">
-                                                            <Button
-                                                                className="bg-emerald-300 hover:bg-emerald-400 w-[80px]"
-                                                                variant="outline"
-                                                                size="sm"
-                                                                disabled={isProcessingAction === rule.rule_id || isRefreshingData}
-                                                                onClick={async () => {
-                                                                    let failedAction: PendingActionDetail[] = [];
-                                                                    if (rule.relative_actions && rule.relative_actions.length > 0) {
-                                                                        failedAction = rule.relative_actions
-                                                                            ?.filter(action => action.fail_reason)
-                                                                            ?.sort((a, b) => (a.target_name || '').localeCompare(b.target_name || ''));
-                                                                    }
-                                                                    else {
-                                                                        failedAction = rule.pending_actions
-                                                                            ?.filter(action => action.fail_reason)
-                                                                            ?.sort((a, b) => (a.target_name || '').localeCompare(b.target_name || ''));
-                                                                    }
-
-                                                                    if (failedAction && failedAction.length > 0) {
-                                                                        setCannotApproveFailDetails(failedAction);
-                                                                        setCannotApproveDialogOpen(true);
-                                                                        return;
-                                                                    }
-
-                                                                    setConflictRuleId(rule.rule_id);
-                                                                    setConflictActionId(rule.pending_actions[0].action_request_id || "");
-
-                                                                    // const needShowConfirmation = rule.relative_actions && rule.relative_actions.length > 0;
-                                                                    // if (needShowConfirmation) {
-                                                                    //     handleOpenRelativeConfirmDialog(rule.pending_actions, rule.relative_actions);
-                                                                    // }
-
-                                                                    await handlePendingAction(rule.rule_id, rule.pending_actions, true);
-
-                                                                }}
-                                                            >
-                                                                {isProcessingAction === rule.rule_id ? (
-                                                                    <div className="flex items-center gap-1">
-                                                                        <div className="w-3 h-3 border border-current border-t-transparent rounded-full animate-spin"></div>
-                                                                        <span className="text-xs">...</span>
-                                                                    </div>
-                                                                ) : (
-                                                                    "Apply"
-                                                                )}
-                                                            </Button>
-                                                            <Button
-                                                                className="bg-red-300 hover:bg-red-400 w-[80px]"
-                                                                variant="outline"
-                                                                size="sm"
-                                                                onClick={() => {
-                                                                    handlePendingAction(rule.rule_id, rule.pending_actions, false);
-                                                                }}
-                                                            >
-                                                                {isProcessingAction === rule.rule_id ? (
-                                                                    <div className="flex items-center gap-1">
-                                                                        <div className="w-3 h-3 border border-current border-t-transparent rounded-full animate-spin"></div>
-                                                                        <span className="text-xs">...</span>
-                                                                    </div>
-                                                                ) : (
-                                                                    "Decline"
-                                                                )}
-
-                                                            </Button>
-                                                            {process.env.NEXT_PUBLIC_ENVIRONMENT !== "production" && (<Button
-                                                                variant="outline"
-                                                                size="sm"
-                                                                aria-label="Expire"
-                                                                onClick={async () => {
-                                                                    await updateActionToExpired(rule.pending_actions[0].action_request_id);
-                                                                    forceRefreshData();
-                                                                    if (selected) {
-                                                                        fetchRuleHasActionPending(selected.target_id, selected.target_type);
-                                                                    }
-                                                                }}
-                                                            >
-                                                                {isProcessingAction === rule.rule_id ? (
-                                                                    <div className="flex items-center gap-1">
-                                                                        <div className="w-3 h-3 border border-current border-t-transparent rounded-full animate-spin"></div>
-                                                                        <span className="text-xs">...</span>
-                                                                    </div>
-                                                                ) : (
-                                                                    <Trash2Icon className="w-4 h-4" />
-                                                                )}
-
-                                                            </Button>)}
-                                                        </div>
-                                                    </TableCell>
-                                                </TableRow>
-                                            ))}
+                                                        </TableCell>
+                                                    </TableRow>
+                                                );
+                                            })}
                                         </TableBody>
                                     </Table>
                                 </div>
