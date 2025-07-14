@@ -64,25 +64,13 @@ export const ListUsers = ({
   const userInfo = keys.userInfo;
   const workspace = keys.workspace;
 
-  if (!workspace) {
-    return (
-      <div className="flex h-full w-full flex-col items-center justify-center">
-        <div className="text-center">
-          <h1 className="text-2xl font-bold">No Workspace</h1>
-          <p className="text-lg">Please select a workspace to manage users.</p>
-        </div>
-      </div>
-    );
-  }
-
-
   const games = keys?.games ?? [];
   const pages = keys?.pages ?? [];
   const apps = keys?.apps ?? [];
 
   const filterApps = apps.filter((app) => {
-    return workspace.manageApps.includes(app.appCode) || workspace.manageApps.includes(app.applicationId);
-  })
+    return workspace?.manageApps.includes(app.appCode) || workspace?.manageApps.includes(app.applicationId);
+  });
 
   const [userSelect, setUserSelect] = useState<UserConfig | undefined>();
   const [users, setUsers] = useState<UserConfig[]>([]);
@@ -131,7 +119,7 @@ export const ListUsers = ({
         search,
         from,
         to,
-        workspaceCode: workspace.workspaceCode
+        workspaceCode: workspace?.workspaceCode
       });
       const users = responseData?.users ?? [];
       const totalPages = responseData?.totalPages ?? 0;
@@ -193,6 +181,19 @@ export const ListUsers = ({
       return "Unknown";
     }
   }
+
+
+  if (!workspace) {
+    return (
+      <div className="flex h-full w-full flex-col items-center justify-center">
+        <div className="text-center">
+          <h1 className="text-2xl font-bold">No Workspace</h1>
+          <p className="text-lg">Please select a workspace to manage users.</p>
+        </div>
+      </div>
+    );
+  }
+
 
   return (
     <div className="bg-muted/30 mx-4 mb-4 flex min-h-[100vh] flex-1 flex-row gap-4 rounded-xl md:min-h-min">

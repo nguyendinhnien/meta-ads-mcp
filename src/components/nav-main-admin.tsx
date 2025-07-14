@@ -187,7 +187,7 @@ export function NavMainAdmin() {
                     <Link
                       href={`/admin/settings/limits`}
                     >
-                      <span>Limits</span> <LoadingIndicator />
+                      <span>Config Rule / Limits</span> <LoadingIndicator />
                     </Link>
                   </SidebarMenuSubButton>
                 </SidebarMenuSubItem>

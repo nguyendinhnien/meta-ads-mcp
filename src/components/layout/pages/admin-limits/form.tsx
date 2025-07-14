@@ -31,6 +31,7 @@ import { useApiAuthentication } from "@/lib/hooks/use-api-authentication";
 import { useApiWorkspace } from "@/lib/hooks/use-api-workspace";
 
 import { LimitConfig, WorkspaceConfig } from "@/lib/types";
+import { Separator } from "@/components/ui/separator";
 
 const formSchema = z.object({
   name: z.string().min(2, {
@@ -87,7 +88,10 @@ export const ConfigurationForm = () => {
   const handleChangeLimit = (code: string, value: string) => {
     const updatedLimits = limits.map(it => {
       if (it.code === code) {
-        return { ...it, maxValue: parseFloat(value) };  // Update the maxValue for the specific limit
+
+        const val = parseFloat(value) * (it.note == 'cents' ? 100 : 1); // Convert cents to dollars if needed
+
+        return { ...it, maxValue: val };  // Update the maxValue for the specific limit
       }
       return it as LimitConfig;  // Return the limit unchanged if it doesn't match
     });
@@ -103,28 +107,69 @@ export const ConfigurationForm = () => {
         <div className="flex items-center justify-center gap-4">
           <Card className="">
             <CardHeader>
-              <CardTitle>Limits Settings</CardTitle>
-              <CardDescription>Manage your system limits.</CardDescription>
+              <CardTitle>Config Rule / Limits</CardTitle>
+              <CardDescription>Manage your system config rules and limits.</CardDescription>
             </CardHeader>
             <CardContent>
               <form className="space-y-4">
+                <div className="flex items-start flex-col justify-between">
+                  <Separator className="my-2" />
+                  <span className="font-bold">Limits</span>
+                </div>
                 <div className="w-full flex items-start justify-between flex-wrap">
-                  {limits?.map(it => (
-                    <div className="w-1/3 p-2 pr-10" key={it.code}>
-                      <div>
-                        <Label htmlFor={it.code}>{it.code}</Label>
-                        <div className="flex items-center gap-2">
-                          <Input
-                            id={it.code}
-                            name={it.code}
-                            value={it.maxValue}
-                            onChange={(e) => handleChangeLimit(it.code, e.target.value)}
-                          />
-                          <span className="text-muted-foreground text-sm font-medium">{it.note}</span>
-                        </div>
-                        <div className="text-sm text-muted-foreground">{it.name}</div>
-                      </div>
+                  {limits?.filter(it => !it.code.includes('rule_')).map(it => (
+                    <div key={it.code} className="w-1/2 p-2">
+                      <Card className="p-2 mb-4 shadow-sm border">
+                        <CardHeader className="pb-2">
+                          <CardTitle className="text-base font-semibold">{it.code}</CardTitle>
+                          <CardDescription className="text-xs">{it.name}</CardDescription>
+                        </CardHeader>
+                        <CardContent className="pt-0">
+                          <div className="flex items-center gap-2 relative">
+                            <Input
+                              id={it.code}
+                              name={it.code}
+                              value={it.maxValue / (it.note === 'cents' ? 100 : 1)} // Convert cents to dollars if needed
+                              onChange={(e) => handleChangeLimit(it.code, e.target.value)}
+                              className="pr-10"
+                            />
+                            <span className="absolute right-2 text-muted-foreground text-sm font-medium">
+                              {it.note === 'cents' ? "$" : it.note}
+                            </span>
+                          </div>
+                        </CardContent>
+                      </Card>
                     </div>
+                  ))}
+                </div>
+                <div className=" mt-4 flex items-start flex-col justify-between">
+                  <Separator className="my-2" />
+                  <span className="font-bold">Rules</span>
+                </div>
+
+                <div className="w-full flex items-start justify-between flex-wrap">
+                  {limits?.filter(it => it.code.includes('rule_')).map(it => (
+                    <div key={it.code} className="w-1/2 p-2">
+                      <Card className="p-2 mb-4 shadow-sm border">
+                        <CardHeader className="pb-2">
+                          <CardTitle className="text-base font-semibold">{it.code}</CardTitle>
+                          <CardDescription className="text-xs">{it.name}</CardDescription>
+                        </CardHeader>
+                        <CardContent className="pt-0">
+                          <div className="flex items-center gap-2 relative">
+                            <Input
+                              id={it.code}
+                              name={it.code}
+                              value={it.maxValue / (it.note === 'cents' ? 100 : 1)} // Convert cents to dollars if needed
+                              onChange={(e) => handleChangeLimit(it.code, e.target.value)}
+                              className="pr-10"
+                            />
+                            <span className="absolute right-2 text-muted-foreground text-sm font-medium">
+                              {it.note === 'cents' ? "$" : it.note}
+                            </span>
+                          </div>
+                        </CardContent>
+                      </Card></div>
                   ))}
                 </div>
                 <Button onClick={handleSave} type="button">

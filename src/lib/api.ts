@@ -1509,6 +1509,7 @@ export async function getListActivitiesByIdApi({
   idQueueGroup,
   orderBy = "created_time",
   orderType = "desc",
+  showType = "",
 }: {
   workspaceCode: string;
   page?: number;
@@ -1523,6 +1524,7 @@ export async function getListActivitiesByIdApi({
   idQueueGroup?: number;
   orderBy?: string;
   orderType?: string;
+  showType?: string;
 }) {
   const url = generateBaseApiUrl() + `/v1/activities/${workspaceCode}`;
 
@@ -1540,6 +1542,7 @@ export async function getListActivitiesByIdApi({
     type,
     order_by: orderBy,
     order_type: orderType,
+    show_type: showType,
   };
 
   const query = qs.stringify(fields);
