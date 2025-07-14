@@ -56,7 +56,6 @@ export function LoginFormComponent({ className, ...props }: React.ComponentProps
     if (typeof window !== "undefined") {
       const hash = window.location.hash;
       const params = new URLSearchParams(hash.replace("#", "?"));
-      console.log(params);
       setAccessToken(params.get("access_token") ?? "");
     }
   }, []);
@@ -68,12 +67,13 @@ export function LoginFormComponent({ className, ...props }: React.ComponentProps
     signOut(); // Clear any previous authentication
     const tokenSignIn = () => {
       const resultSignIn = signInWithAccessToken(accessToken);
-      console.log("resultSignIn", resultSignIn);
+
       if (resultSignIn && resultSignIn.result === "success") {
         // router.push(`/`);
         document.location.href = "/";
       } else {
         toast.error("Sign in failed: Something wrong, please try again");
+        setAccessToken("");
       }
     };
     tokenSignIn();
@@ -272,8 +272,8 @@ export function LoginFormComponent({ className, ...props }: React.ComponentProps
         <div className="absolute -inset-0.5 rounded-xl bg-gradient-to-r from-orange-400 via-red-500 to-pink-500 opacity-75 blur-xl"></div>
         <Card className="relative  rounded-lg bg-white p-6 shadow-lg">
           <CardContent className="flex p-0  gap-6">
-            <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="p-6 md:p-8  w-full">
+            {accessToken == "" ? <Form {...form}>
+              <form onSubmit={form.handleSubmit(onSubmit)} className="p-6 md:p-8 w-full">
                 <div className="flex flex-col gap-6">
                   <div className="flex flex-col items-center text-center">
                     <h1 className="text-2xl font-bold">Welcome back</h1>
@@ -379,8 +379,15 @@ export function LoginFormComponent({ className, ...props }: React.ComponentProps
                   </div>
                 </div>
               </form>
-            </Form>
-            <div className="bg-muted/50  w-full hidden md:flex items-center justify-center rounded-lg">
+            </Form> : <div className="p-6 md:p-8 w-full flex flex-col items-center justify-center gap-4 text-center">
+              <Loader2Icon className="mr-2 h-20 w-20 animate-spin" />
+              Login in progress... Please wait.
+              <p className="text-muted-foreground text-sm">If you are not redirected, please click cancel and try again.</p>
+              <Button disabled={isLoading} onClick={() => setAccessToken("")} className="w-full">
+                {isLoading ? <Loader2Icon className="mr-2 h-4 w-4 animate-spin" /> : "Cancel Login"}
+              </Button>
+            </div>}
+            <div className="bg-muted/50  w-full hidden md:flex items-center justify-center rounded-lg py-5">
               <img
                 src="/assets/images/zps_icon_square_bg_white.jpg"
                 alt="Image"
