@@ -843,6 +843,7 @@ export const formatNameCampaign = (parts: string[]) => {
   return obj as NameCampaignConfig;
 };
 export const truncateName = (name: string, length: number = 80) => {
+  if (!name) return "";
   if (name.length > length) {
     return `${name.slice(0, length / 2 - 1)}...${name.slice(-length / 2 + 1)}`;
   } else return name;
@@ -968,9 +969,10 @@ export function fireworks() {
   }, 250);
 }
 
-export function getGameNameByCode(games: GameConfig[], appNameID: string): string | undefined {
+export function getGameNameByCode(games: GameConfig[], appNameID: string | null): string | undefined {
+  if (!appNameID) return undefined;
   return games.find((game) => game.appNameID === appNameID)?.appName;
-}
+};
 
 // Helper function to generate smart pagination range
 export function generatePaginationRange(

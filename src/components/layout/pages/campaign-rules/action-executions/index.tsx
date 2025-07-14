@@ -117,28 +117,6 @@ export function ActionExecutionsSection() {
         };
     }
 
-    const fetchActionExecutions = async (pageToFetch: number) => {
-        setIsLoading(true);
-        try {
-            const sortBy = ruleFilters.sortBy || "requested_at";
-            const sortOrder = ruleFilters.sortOrder || "desc";
-
-            const response = await getActionExecutions({
-                page: pageToFetch,
-                size: itemsPerPage,
-                sort_by: sortBy,
-                sort_order: sortOrder,
-                filters: toExecutionFilter(ruleFilters),
-            });
-            setActionExecutions(response.items);
-            setTotalItems(response.metadata.total);
-        } catch (error) {
-            console.error("Failed to fetch action executions:", error);
-        } finally {
-            setIsLoading(false);
-        }
-    };
-
     const filterOptions: OptimizerFilterOptions = {
         actionTypeOptions: [
             { label: "All action types", value: "*" },
@@ -188,9 +166,38 @@ export function ActionExecutionsSection() {
     }, []);
 
     // Fetch action executions when component mounts or filters change
+    const [refreshTrigger, setRefreshTrigger] = useState(0);
+
+    const forceRefreshData = () => {
+        setRefreshTrigger(prev => prev + 1);
+    };
+
     useEffect(() => {
-        fetchActionExecutions(1);
-    }, []);
+        const fetchData = async () => {
+            setIsLoading(true);
+            try {
+                const sortBy = ruleFilters.sortBy || "requested_at";
+                const sortOrder = ruleFilters.sortOrder || "desc";
+
+                const response = await getActionExecutions({
+                    page: currentPage,
+                    size: itemsPerPage,
+                    sort_by: sortBy,
+                    sort_order: sortOrder,
+                    filters: toExecutionFilter(ruleFilters),
+                });
+                setActionExecutions(response.items);
+                setTotalItems(response.metadata.total);
+
+            } catch (error) {
+                console.error("Failed to fetch action executions:", error);
+            } finally {
+                setIsLoading(false);
+            }
+        };
+
+        fetchData();
+    }, [refreshTrigger, currentPage, ruleFilters, getActionExecutions, itemsPerPage]);
 
     const getStatusBadgeClass = (status: string) => {
         switch (status) {
@@ -263,12 +270,9 @@ export function ActionExecutionsSection() {
                 onToggleVisibility={() => setIsFiltersOpen(!isFiltersOpen)}
                 onSearch={() => {
                     if (currentPage !== 1) setCurrentPage(1);
-                    fetchActionExecutions(1);
                 }}
                 onClear={() => {
-                    setRuleFilters(createDefaultFilters());
                     setCurrentPage(1);
-                    fetchActionExecutions(1);
                 }}
             />
 

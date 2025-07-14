@@ -45,10 +45,6 @@ export const FeaturesBuildConst: Record<BuildVersion, FeatureFlags> = {
   "1.3": {
     ...defaultFeatures,
   },
-  "1.2": {
-    approvalWorkflowDetail: true,
-    approvalWorkflowProgress: false,
-  },
 };
 
 export const FeaturesConst = FeaturesBuildConst[BuildVersionConst];

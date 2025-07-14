@@ -42,6 +42,7 @@ export const TextFillSelector = ({ filterType, filterLabel, placeholder, value, 
             placeholder={placeholder}
             value={value || ''}
             onChange={(e) => onChange(e.target.value)}
+            onBlur={(e) => onChange(e.target.value.trim())}
             className="w-full min-h-[42px] px-3 py-2 border border-border rounded-md bg-background text-foreground placeholder:text-muted-foreground"
         />
     </div>
