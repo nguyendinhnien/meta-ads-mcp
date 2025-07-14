@@ -10,6 +10,7 @@ type FeatureFlags = {
   retryQueueGroup: boolean;
   workspaceUsers: boolean;
   onOffAdset: boolean;
+  advantageCreative: boolean;
 };
 
 type BuildVersion = "1.1" | "1.2" | "1.3";
@@ -24,6 +25,7 @@ const defaultFeatures: FeatureFlags = {
   retryQueueGroup: true,
   workspaceUsers: true,
   onOffAdset: true,
+  advantageCreative: true,
 };
 
 export const FeaturesBuildConst: Record<BuildVersion, FeatureFlags> = {
@@ -37,10 +39,12 @@ export const FeaturesBuildConst: Record<BuildVersion, FeatureFlags> = {
     retryQueueGroup: false,
     workspaceUsers: false,
     onOffAdset: false,
+    advantageCreative: false,
   },
   "1.2": {
     ...defaultFeatures,
     workspaceUsers: false,
+    advantageCreative: false,
   },
   "1.3": {
     ...defaultFeatures,

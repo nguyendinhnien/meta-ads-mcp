@@ -376,6 +376,7 @@ export const GalleryAsset = ({
           creativeTitles: asset.creativeTitles,
           creativeBodies: asset.creativeBodies,
           creativePlacements: asset.creativePlacements,
+          advancedCreative: asset.advancedCreative,
           status: asset.status,
         }
         : item;
@@ -500,7 +501,7 @@ export const GalleryAsset = ({
             </div>
             {/* <ScrollBar orientation="vertical" />
           </ScrollArea> */}
-            {listAsset && listAsset.length > 0 && (
+            {totalPages > 1 && listAsset && listAsset.length > 0 && (
               <Pagination>
                 <PaginationContent>
                   <PaginationItem>
