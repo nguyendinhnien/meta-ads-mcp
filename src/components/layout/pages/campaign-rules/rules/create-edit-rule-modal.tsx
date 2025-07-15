@@ -20,6 +20,7 @@ import { CheckIcon } from "lucide-react";
 import RuleActionsSection from "./RuleActionsSection";
 import { RuleConditionsSection, RuleConditionsSectionSwitchBudget } from "./RuleConditionsSection";
 import ScheduleGridSection from "./ScheduleGridSection";
+import { getEnabledOptions } from "@/lib/campaign-rules";
 
 interface CreateEditRuleModalProps {
   isOpen: boolean;
@@ -940,12 +941,10 @@ export default function CreateEditRuleModal({
                       <SelectValue placeholder="Select campaign filter mode" />
                     </SelectTrigger>
                     <SelectContent>
-                      {CreateRuleConst.campaignFilterMode
-                        .filter(mode => mode.value === "MANUAL" || mode.value === "FILTER")
-                        .map(mode => (
-                          <SelectItem key={mode.value} value={mode.value}>
-                            {mode.label}
-                          </SelectItem>
+                      {getEnabledOptions("campaignFilterMode").map(mode => (
+                        <SelectItem key={mode.value} value={mode.value}>
+                          {mode.label}
+                        </SelectItem>
                         ))}
                     </SelectContent>
                   </Select>

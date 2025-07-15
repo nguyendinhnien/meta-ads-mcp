@@ -50,8 +50,8 @@ export default function SelectCampaignModal({
 }: SelectCampaignModalProps) {
   const {
     getTargets,
-    getRuleMappings,
     getTargetsByFilter,
+    getRuleMappings,
   } = useApiRule();
 
   const { keys } = useKeys();
@@ -171,12 +171,14 @@ export default function SelectCampaignModal({
       try {
         let response;
         if (filterMode === 'FILTER') {
-          response = await getTargetsByFilter(targetType, {
-            page: currentPage,
-            page_size: 20,
-            sort_by: "created_at",
-            sort_order: "desc",
-          }, ruleId);
+          response = await getTargetsByFilter(targetType, ruleId,
+            {
+              page: currentPage,
+              page_size: 20,
+              sort_by: "created_at",
+              sort_order: "desc",
+              filters: toCampaignFilter(targetFilter),
+            });
         } else {
           response = await getTargets(targetType, {
             page: currentPage,
@@ -195,8 +197,8 @@ export default function SelectCampaignModal({
       }
     };
     fetchData();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentPage, isOpen, ruleId, targetFilter, targetType, filterMode]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentPage, isOpen, ruleId, targetFilter]);
 
   useEffect(() => {
     if (isOpen) {
@@ -250,6 +252,7 @@ export default function SelectCampaignModal({
     <Sheet open={isOpen} onOpenChange={handleClose}>
       <SheetContent
         side="bottom"
+        hideCloseButton={true}
         className="h-screen w-screen p-0 gap-0 max-h-screen"
         style={{ height: '100vh' }}
         aria-describedby="campaign-selection-description"
@@ -265,41 +268,40 @@ export default function SelectCampaignModal({
                 <div className="text-xs text-muted-foreground">ID: {ruleId}</div>
               </SheetTitle>
               <div className="flex gap-2">
-                {filterMode === "FILTER" ? null : (
-                  <>
-                    <Button
-                      variant="destructive"
-                      onClick={() => handleToggleAll(false)}
-                      disabled={isBulkLoading}
-                    >
-                      {isBulkLoading ? "Loading..." : "Deselect All"}
-                    </Button>
-                    <Button
-                      onClick={() => handleToggleAll(true)}
-                      disabled={isBulkLoading}
-                    >
-                      {isBulkLoading ? "Loading..." : "Select All"}
-                    </Button>
-                    <Button onClick={() => {
-                      const existingCampaignIds = existingRuleCampaigns.map(rc => rc.target_id);
-                      const selectedCampaignIds = selectedCampaigns.map(c => c.id);
+                <Button variant="outline" onClick={handleClose}>Cancel</Button>
+                <Button
+                  variant="destructive"
+                  onClick={() => handleToggleAll(false)}
+                  disabled={isBulkLoading}
+                  hidden={filterMode === "FILTER"}
+                >
+                  {isBulkLoading ? "Loading..." : "Deselect All"}
+                </Button>
+                <Button
+                  onClick={() => handleToggleAll(true)}
+                  disabled={isBulkLoading}
+                  hidden={filterMode === "FILTER"}
+                >
+                  {isBulkLoading ? "Loading..." : "Select All"}
+                </Button>
+                <Button hidden={filterMode === "FILTER"} onClick={() => {
+                  const existingCampaignIds = existingRuleCampaigns.map(rc => rc.target_id);
+                  const selectedCampaignIds = selectedCampaigns.map(c => c.id);
 
-                      // Find campaigns to add (in selected but not in existing)
-                      const addCampaigns = selectedCampaignIds.filter(id => !existingCampaignIds.includes(id));
+                  // Find campaigns to add (in selected but not in existing)
+                  const addCampaigns = selectedCampaignIds.filter(id => !existingCampaignIds.includes(id));
 
-                      // Find campaigns to remove (in existing but not in selected)
-                      const removeCampaigns = existingCampaignIds.filter(id => !selectedCampaignIds.includes(id));
+                  // Find campaigns to remove (in existing but not in selected)
+                  const removeCampaigns = existingCampaignIds.filter(id => !selectedCampaignIds.includes(id));
 
-                      onSelect({
-                        addCampaigns,
-                        removeCampaigns
-                      });
-                      handleClose();
-                    }}>
-                      Update Selected
-                    </Button>
-                  </>
-                )}
+                  onSelect({
+                    addCampaigns,
+                    removeCampaigns
+                  });
+                  handleClose();
+                }}>
+                  Update Selected
+                </Button>
               </div>
             </div>
           </div>

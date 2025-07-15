@@ -705,6 +705,7 @@ export default function ManageRules() {
           ruleName={selectedRuleForTarget?.name || ''}
           ruleId={selectedRuleForTarget?.id || ''}
           targetType={selectedRuleForTarget?.target || ''}
+          filterMode={selectedRuleForTarget?.filter_mode}
           onSelect={async ({ addAdsets, removeAdsets }) => {
             if (addAdsets.length === 0 && removeAdsets.length === 0) {
               toast.warning('No adsets changed');
