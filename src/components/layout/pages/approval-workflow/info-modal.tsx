@@ -18,7 +18,7 @@ import {
 
 import { cn, formatCurrency, formatDateTime, formatNameCampaign, truncateName } from "@/lib/utils";
 import { ActivityConfig, CountryConfig, GameConfig, QueueGroupConfig, UserConfig } from "@/lib/types";
-import { ArrowRightIcon, ExternalLinkIcon, ThumbsDownIcon, ThumbsUpIcon, Trash2Icon } from "lucide-react";
+import { ArrowRightIcon, CopyIcon, ExternalLinkIcon, ThumbsDownIcon, ThumbsUpIcon, Trash2Icon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { InfoList } from "./info-list";
 import { viewItemChanged, viewDetails } from "../activities/list";
@@ -33,6 +33,7 @@ import { useApiActivity } from "@/lib/hooks/use-api-activity";
 
 import { FeaturesConst } from "@/constants/build-config";
 import { toast } from "sonner";
+import CopyId from "@/components/custom/copy-id";
 
 
 export interface InfoModalRef {
@@ -141,7 +142,7 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
       return acc + parseInt(adset.daily_budget ?? 0);
     }, 0) : 0;
     const total_old_budget_adsets = item?.adsets ? item.adsets.reduce((acc: any, adset: any) => {
-      return acc + parseInt(adset.old_budget ?? 0);
+      return acc + parseInt(adset.old_budget ?? adset.daily_budget);
     }, 0) : 0;
 
     const acc = {
@@ -149,6 +150,7 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
       appName,
       platform,
       country,
+      id: item?.id,
       name: item?.name,
       current_name: item?.current_name ?? '',
       status: item?.status ?? '',
@@ -347,8 +349,8 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
                                   {
                                     (item?.current_name && item?.name && item?.name != item?.current_name) ? <div className="flex flex-col items-start justify-start">
                                       <span className="line-through">{truncateName(item.current_name)}</span>
-                                      <span className="font-semibold">{truncateName(item.name)}</span>
-                                    </div> : <div>{truncateName(item?.name)}</div>
+                                      <div className=" flex items-center gap-1 font-semibold"><CopyId id={item?.id} /> {truncateName(item.name)}</div>
+                                    </div> : <div className="flex items-center gap-2"><CopyId id={item?.id} /> {truncateName(item?.name)} </div>
                                   }
                                   {
                                     (item?.current_status && item?.status && item?.current_status != item?.status) && <div className="flex items-center justify-start">
@@ -388,7 +390,7 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
                                         (adset?.current_name && adset?.name && adset?.name != adset?.current_name) ? <div className="flex flex-col items-start justify-start">
                                           <span className="line-through">{truncateName(adset.current_name)}</span>
                                           <span className="font-semibold">{truncateName(adset.name)}</span>
-                                        </div> : <div>{truncateName(adset?.name)}</div>
+                                        </div> : <div className="flex gap-2 items-center"><CopyId id={adset?.id} /> {truncateName(adset?.name)}</div>
                                       }
                                       {/* {adset.zps_action != 'no_change' && <><ArrowRightIcon size={12} className="mx-2" /> {adset.zps_action}</>} */}
                                     </div>
@@ -476,9 +478,8 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
                                 <td className="border border-gray-300 p-2">{item?.appName}</td>
                                 <td className="border border-gray-300 p-2">{showPlatform(item?.platform)}</td>
                                 <td className="border border-gray-300 p-2">
-                                  {truncateName(item?.name)}
-                                  <br />
-
+                                  <div className="flex items-center gap-2"><CopyId id={item?.id} />
+                                    {truncateName(item?.name)}</div>
                                   {
                                     (item?.current_status && item?.status && item?.current_status != item?.status) && <div className="flex items-center justify-start">
                                       <span className={cn("font-semibold", { "text-red-500": item.current_status === "PAUSED", "text-green-600": item.current_status === "ACTIVE" })}>{item.current_status}</span>
@@ -517,7 +518,7 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
                           {groupAppsArray.length > 1 && <tfoot>
                             <tr className="border-t">
                               <th colSpan={totalCols - 1}></th>
-                              <th className="border border-gray-300 p-2 text-right">{formatCurrency(group.totalBudget ?? 0)}</th>
+                              {totalBudget > 0 && <th className="border border-gray-300 p-2 text-right">{formatCurrency(totalBudget ?? 0)}</th>}
                             </tr>
                           </tfoot>}
                         </table>
@@ -551,9 +552,8 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
                                 <td className="border border-gray-300 p-2">{item?.appName}</td>
                                 <td className="border border-gray-300 p-2">{showPlatform(item?.platform)}</td>
                                 <td className="border border-gray-300 p-2">
-                                  {truncateName(item?.name)}
-
-                                  <br />
+                                  <div className="flex items-center gap-2"><CopyId id={item?.id} />
+                                    {truncateName(item?.name)}</div>
 
                                   {
                                     (item?.current_status && item?.status && item?.current_status != item?.status) && <div className="flex items-center justify-start">
@@ -591,8 +591,8 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
                           ))}
                           {groupAppsArray.length > 1 && <tfoot>
                             <tr className="border-t">
-                              <th colSpan={totalCols - 2}></th>
-                              {totalBudget > 0 && <th className="border border-gray-300 p-2 text-right">{formatCurrency(group.totalBudget ?? 0)}</th>}
+                              <th colSpan={totalCols - 1}></th>
+                              {totalBudget > 0 && <th className="border border-gray-300 p-2 text-right">{formatCurrency(totalBudget ?? 0)}</th>}
                             </tr>
                           </tfoot>}
                         </table>
@@ -675,7 +675,7 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
           </div>}
         </div>
         <DialogFooter className="pb-6 px-6 flex justify-between w-full">
-          {FeaturesConst.cloneWorkflow && group.typeQueue == 'booster' && <div className="flex w-full justify-start items-center gap-2">
+          {FeaturesConst.cloneWorkflow && group.typeQueue == 'booster' && group.creationType != '' && <div className="flex w-full justify-start items-center gap-2">
             <Button disabled={isSaving} variant={"outline"} onClick={(e) => handleClone(e, group)}>Clone this workflow <ExternalLinkIcon /></Button>
           </div>}
           <div className="flex w-full justify-end items-center gap-2">

@@ -50,6 +50,7 @@ import { useApiCampaign } from "@/lib/hooks/use-api-campaign";
 import { CampaignConfig, TagConfig } from "@/lib/types";
 import { useApiTag } from "@/lib/hooks/use-api-tag";
 import { ActionBar } from "./action-bar";
+import CopyId from "@/components/custom/copy-id";
 
 export const ListCampaigns = () => {
   const { keys } = useKeys();
@@ -607,8 +608,8 @@ export const ListCampaigns = () => {
                   >
                     {campaign?.campaignNameObj?.country && getUnicodeFlagIcon(campaign.campaignNameObj.country.toUpperCase())}
                     {campaign.campaignName}
-                    <div className="text-xs text-muted-foreground">
-                      Start date: {formatDateTime(campaign.startTime, true)} - End date: {formatDateTime(campaign.endTime, true)}
+                    <div className="text-xs text-muted-foreground flex gap-1 items-center">
+                      <CopyId id={campaign.campaignPlatformId} /> Start date: {formatDateTime(campaign.startTime, true)} - End date: {formatDateTime(campaign.endTime, true)}
                     </div>
                   </div>
                   <div className="w-[60px] flex justify-center">
