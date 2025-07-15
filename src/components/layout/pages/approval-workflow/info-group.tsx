@@ -50,7 +50,7 @@ export const InfoGroup = ({ group, games, countries }: { group: QueueGroupConfig
               {platform == "Android" && <><GoogleIcon size={16} /> Android</>}
             </div>
           </div>
-          <div className="w-[100px]">
+          <div className="w-[90px]">
             {group.groupInformation?.total_campaigns > 0 && <div>Campaign: <span className="font-semibold">{group.groupInformation?.total_campaigns}</span></div>}
             {group.groupInformation?.total_adsets > 0 && <div>Ad set: <span className="font-semibold">{group.groupInformation?.total_adsets}</span></div>}
             {group.groupInformation?.total_ads > 0 && <div>Ad: <span className="font-semibold">{group.groupInformation?.total_ads}</span></div>}
@@ -71,13 +71,13 @@ export const InfoGroup = ({ group, games, countries }: { group: QueueGroupConfig
                 group.groupInformation?.total_budget > 0 && group.groupInformation?.total_old_budget == 0
                 || group.groupInformation?.total_budget == group.groupInformation?.total_old_budget
 
-              ) && <div className="flex items-center">Budget:
+              ) && <div className="flex items-center">Campaign budget:
                 <span className="pl-2 font-semibold">{formatCurrency(group.groupInformation?.total_budget, false)}</span>
               </div>}
             </div>}
         </div>
       </> : <div className="flex h-5 items-center gap-2 text-sm">
-        {group.totalBudget > 0 && <><div>D.Budget: {formatCurrency(group.totalBudget, false)}</div><Separator orientation="vertical" /></>}
+          {group.totalBudget > 0 && <><div>Campaign budget: {formatCurrency(group.totalBudget, false)}</div><Separator orientation="vertical" /></>}
         {group.totalCampaign > 0 && <><div>Campaigns: {group.totalCampaign}</div><Separator orientation="vertical" /></>}
         {group.totalAdset > 0 && <><div>Adset: {group.totalAdset}</div><Separator orientation="vertical" /></>}
         {group.totalAd > 0 && <><div>Ad: {group.totalAd}</div></>}

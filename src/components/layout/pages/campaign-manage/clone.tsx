@@ -301,13 +301,11 @@ export const Clone = ({
 
     setCloneCampaigns((campaigns) => [...campaigns, newCampaign]);
   };
-
   const handleCopyNow = async () => {
     // DEBUG: check values
     if (1 != 1) {
       console.log(cloneCampaigns);
     } else {
-
 
       // Start create queue
       const res = await doCreateQueueFacebook({
@@ -316,7 +314,7 @@ export const Clone = ({
         originalAdAccountId: campaign.adAccountId,
         fbCampaign,
         cloneCampaigns,
-        logType: 'manage-campaign',
+        logType: action == 'edit' ? '' : 'manage-campaign',
         dataConfig: cloneCampaigns,
       });
       if (res.result === "success") {
