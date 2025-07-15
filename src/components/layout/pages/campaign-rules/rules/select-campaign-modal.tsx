@@ -259,13 +259,13 @@ export default function SelectCampaignModal({
                 <Button
                   variant="destructive"
                   onClick={() => handleToggleAll(false)}
-                  disabled={isBulkLoading && ruleCreatedBy !== user.username}
+                  disabled={isBulkLoading || ruleCreatedBy !== user.username}
                 >
                   {isBulkLoading ? "Loading..." : "Deselect All"}
                 </Button>
                 <Button
                   onClick={() => handleToggleAll(true)}
-                  disabled={isBulkLoading && ruleCreatedBy !== user.username}
+                  disabled={isBulkLoading || ruleCreatedBy !== user.username}
                 >
                   {isBulkLoading ? "Loading..." : "Select All"}
                 </Button>
