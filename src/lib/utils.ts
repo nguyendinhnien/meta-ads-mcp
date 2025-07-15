@@ -345,7 +345,7 @@ export const formatPlacement = (data: any) => {
   const obj = {
     fileCode: data.file_code,
     filePath: data.file_path,
-    filePathFull: data.file_path_full,
+    filePathFull: data.file_path_full ?? "",
     videoThumbnailPath: data.video_thumbnail_path ?? "",
     videoThumbnailPathFull: data.video_thumbnail_path_full ?? "",
     fbImageHash: data.fb_image_hash ?? "",
