@@ -206,13 +206,12 @@ export default function ManageRules() {
     targetOptions: getEnabledOptions('typeTarget'),
     statusOptions: getFilterStatusOptions(),
     createdByOptions: getMembersOptions(),
-    updatedByOptions: getMembersOptions(),
     campaignOptions: [],
   };
 
   const enabledFilters: OptimizerFilterType[] = [
-    'ruleName', 'target', 'status', 'createdBy', 'updatedBy'
-    //, 'game', 'campaign'
+    'ruleName', 'target', 'status', 'createdBy'
+    //, 'updatedBy', 'game', 'campaign'
   ];
 
   // Check if any filters are active (check array lengths)
@@ -412,7 +411,6 @@ export default function ManageRules() {
                 <TableHead>Actions Rule</TableHead>
                 <TableHead>Frequency</TableHead>
                 <TableHead>Created By</TableHead>
-                <TableHead>Updated By</TableHead>
                 <TableHead className="w-[150px]"></TableHead>
                 <TableHead className="w-[150px]"></TableHead>
                 <TableHead className="w-[120px]"></TableHead>
@@ -441,6 +439,7 @@ export default function ManageRules() {
                     <TableCell>
                       <Switch
                         checked={rule.enabled}
+                        disabled={rule.created_by !== user.username}
                         onCheckedChange={() => toggleStatus(rule)}
                       />
                     </TableCell>
@@ -449,7 +448,6 @@ export default function ManageRules() {
                     <TableCell>{formatAction(rule)}</TableCell>
                     <TableCell>{formatFrequency(rule.frequency)}</TableCell>
                     <TableCell>{rule.created_by}</TableCell>
-                    <TableCell>{rule.updated_by}</TableCell>
                     <TableCell className="w-[150px] whitespace-nowrap">
                       <div>
                         <Button
@@ -542,6 +540,7 @@ export default function ManageRules() {
                             <Button
                               variant="outline"
                               size="sm"
+                              disabled={rule.created_by != user.username}
                               onClick={() => {
                                 setRuleToDelete(rule);
                                 setIsDeleteDialogOpen(true);
@@ -624,6 +623,7 @@ export default function ManageRules() {
           }}
           ruleName={selectedRuleForTarget?.name || ''}
           ruleId={selectedRuleForTarget?.id || ''}
+          ruleCreatedBy={selectedRuleForTarget?.created_by || ''}
           targetType={selectedRuleForTarget?.target || ''}
           onSelect={async ({ addCampaigns, removeCampaigns }) => {
             if (addCampaigns.length === 0 && removeCampaigns.length === 0) {
@@ -682,6 +682,7 @@ export default function ManageRules() {
           }}
           ruleName={selectedRuleForTarget?.name || ''}
           ruleId={selectedRuleForTarget?.id || ''}
+          ruleCreatedBy={selectedRuleForTarget?.created_by || ''}
           targetType={selectedRuleForTarget?.target || ''}
           onSelect={async ({ addAdsets, removeAdsets }) => {
             if (addAdsets.length === 0 && removeAdsets.length === 0) {

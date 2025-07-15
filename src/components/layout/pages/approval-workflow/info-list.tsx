@@ -150,7 +150,7 @@ export const InfoList = ({
       >
         <div className="w-[40px] text-right">{group.idQueueGroup}</div>
         <Separator orientation="vertical" className="" />
-        <div className="w-[160px] text-right">
+        <div className="w-[140px] text-right">
           <span className="text-sm text-muted-foreground">
             {formatDateTime(group.createdTime)}</span><br />
           <Badge className={cn(colorApprovalStatus(group.statusApprovalWorkflow))}>
@@ -160,7 +160,7 @@ export const InfoList = ({
 
         </div>
         <Separator orientation="vertical" />
-        <div className="w-[160px]">
+        <div className="w-[150px]">
           {/* {group.workflowUser && <>{formatDateTime(group.workflowUpdatedAt)}<br />{group.workflowUser.username}</>} */}
           {getMainAction(group.mainAction).label}<br />
           <span className="text-sm text-muted-foreground">By: {group.creatorUser && group.creatorUser.username}</span>
@@ -184,7 +184,7 @@ export const InfoList = ({
 
       {FeaturesConst.approvalWorkflowProgress && idQueueGroupActive == group.idQueueGroup && group.statusApprovalWorkflow == 'approved' && <div className="relative w-full max-w-5xl mx-auto">
         <div className="relative flex-col w-full items-center justify-start overflow-hidden pt-4 rounded-t-xl rounded-b-xl">
-          <span style={{ width: `${percent}%` }} className={cn("absolute top-0 left-0 p-0.5 text-center bg-secondary transition-all duration-300 ease-in-out text-[9px]")}>{percent}%</span>
+          <span style={{ width: `${percent}%` }} className={cn("absolute top-0 left-0 p-0.5 text-center bg-muted text-[9px]", percent > 0 && percent < 100 && "transition-all duration-300 ease-in-out")}>{percent}%</span>
 
           {/* <Marquee pauseOnHover className="[--duration:20s]">
             {listQueue.map((queue, inx) => (
