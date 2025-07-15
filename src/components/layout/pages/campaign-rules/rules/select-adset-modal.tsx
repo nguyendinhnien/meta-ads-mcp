@@ -33,6 +33,7 @@ interface SelectAdsetModalProps {
     initialSelectedAdsets?: AdSet[];
     ruleName: string;
     ruleId: string;
+    ruleCreatedBy: string;
     targetType: string;
 }
 
@@ -44,6 +45,7 @@ export default function SelectAdsetModal({
     initialSelectedAdsets,
     ruleName,
     ruleId,
+    ruleCreatedBy,
     targetType
 }: SelectAdsetModalProps) {
     const {
@@ -53,6 +55,7 @@ export default function SelectAdsetModal({
 
     const { keys } = useKeys();
     const games = keys.games || [];
+    const user = keys.userInfo || { username: "unknown" };
 
     const [selectedAdsets, setSelectedAdsets] = useState<AdSet[]>([]);
     const [currentPage, setCurrentPage] = useState(1);
@@ -244,17 +247,17 @@ export default function SelectAdsetModal({
                                 <Button
                                     variant="destructive"
                                     onClick={() => handleToggleAll(false)}
-                                    disabled={isBulkLoading}
+                                    disabled={isBulkLoading || ruleCreatedBy !== user.username}
                                 >
                                     {isBulkLoading ? "Loading..." : "Deselect All"}
                                 </Button>
                                 <Button
                                     onClick={() => handleToggleAll(true)}
-                                    disabled={isBulkLoading}
+                                    disabled={isBulkLoading || ruleCreatedBy !== user.username}
                                 >
                                     {isBulkLoading ? "Loading..." : "Select All"}
                                 </Button>
-                                <Button onClick={() => {
+                                <Button disabled={ruleCreatedBy !== user.username} onClick={() => {
                                     const existingAdsetIds = existingRuleAdsets.map(ra => ra.target_id);
                                     const selectedAdsetIds = selectedAdsets.map(a => a.id);
 

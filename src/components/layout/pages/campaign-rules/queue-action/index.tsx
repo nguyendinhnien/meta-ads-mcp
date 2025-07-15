@@ -110,6 +110,7 @@ export default function QueueActions() {
             country_code: filters.countryCode,
             campaign_names_or_ids: [filters.campaignName],
             adset_names_or_ids: [filters.adsetName],
+            rule_names_or_ids: [filters.ruleName],
         };
     }
 
@@ -127,7 +128,7 @@ export default function QueueActions() {
     };
 
     const enabledFilters: OptimizerFilterType[] = [
-        'targetSingle', 'targetName', 'ruleName', 'dateRange', 'game', 'platform', 'countryCode',
+        'targetSingle', 'ruleName', 'dateRange', 'game', 'platform', 'countryCode',
         'campaignName',
         ...(targetType === "adset" ? ['adsetName'] as OptimizerFilterType[] : [])
     ];

@@ -73,7 +73,7 @@ export const SingleItemSelector = ({ filterType, filterLabel, placeholder, value
             <Label className="block text-sm font-medium text-foreground mb-1">
                 {filterLabel}
             </Label>
-            <Popover open={open} onOpenChange={setOpen}>
+            <Popover open={open} onOpenChange={setOpen} modal={true}>
                 <PopoverTrigger asChild>
                     <button
                         type="button"
@@ -161,7 +161,7 @@ export const MultipleItemSelector = ({ filterType, filterLabel, placeholder, val
             <Label className="block text-sm font-medium text-foreground mb-1">
                 {filterLabel}
             </Label>
-            <Popover open={open} onOpenChange={setOpen}>
+            <Popover open={open} onOpenChange={setOpen} modal={true}>
                 <PopoverTrigger asChild>
                     <button
                         type="button"
