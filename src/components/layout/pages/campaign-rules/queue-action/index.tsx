@@ -98,7 +98,7 @@ export default function QueueActions() {
     const [isFiltersOpen, setIsFiltersOpen] = useState(true);
     const [ruleFilters, setRuleFilters] = useState<OptimizerFilters>(createDefaultFilters(initialFilters));
 
-    function toQueueActionFilter(filters: OptimizerFilters): QueueActionFilter {
+    function toQueueActionFilter(filters: OptimizerFilters, targetType: string): QueueActionFilter {
         const requestedAfter = filters.dateRange.from ? format(filters.dateRange.from, 'yyyy-MM-dd') : undefined;
         const requestedBefore = filters.dateRange.to ? format(filters.dateRange.to, 'yyyy-MM-dd') : undefined;
         return {
@@ -109,7 +109,7 @@ export default function QueueActions() {
             app_code: filters.game,
             country_code: filters.countryCode,
             campaign_names_or_ids: [filters.campaignName],
-            adset_names_or_ids: [filters.adsetName],
+            adset_names_or_ids: targetType === "adset" ? [filters.adsetName] : [],
             rule_names_or_ids: [filters.ruleName],
         };
     }
@@ -129,8 +129,7 @@ export default function QueueActions() {
 
     const enabledFilters: OptimizerFilterType[] = [
         'targetSingle', 'ruleName', 'dateRange', 'game', 'platform', 'countryCode',
-        'campaignName',
-        ...(targetType === "adset" ? ['adsetName'] as OptimizerFilterType[] : [])
+        'campaignName', 'adsetName'
     ];
 
     // Handle filter changes from the reusable component
@@ -232,7 +231,7 @@ export default function QueueActions() {
                     page: page,
                     size: size,
                     target_type: filterTtargetType,
-                    filters: toQueueActionFilter(ruleFilters),
+                    filters: toQueueActionFilter(ruleFilters, filterTtargetType),
                 });
                 const convertData = convertResponseData(response);
                 setDataConvert(convertData);
