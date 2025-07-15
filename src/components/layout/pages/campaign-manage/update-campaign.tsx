@@ -262,10 +262,13 @@ export const ButtonUpdateCampaign = ({
   }, [appCode, note]);
 
   const handleOnOff = (value: string) => {
+
     setCampaignStrategy(value);
     if (value === "on") {
     } else {
-      setOpenAdsetsBudget(true);
+      if (viewCampaign.adsets.length > 0) {
+        setOpenAdsetsBudget(true);
+      }
     }
   };
   const handleChangeAdsetDailyBudget = (e: any, index: number) => {
@@ -768,7 +771,7 @@ export const ButtonUpdateCampaign = ({
                         Set different bid strategies or budget schedules for each ad set.
                       </p>
 
-                      <Dialog open={openAdsetsBudget} onOpenChange={setOpenAdsetsBudget}>
+                      {viewCampaign.adsets.length > 0 && <Dialog open={openAdsetsBudget} onOpenChange={setOpenAdsetsBudget}>
                         <DialogTrigger asChild>
                           <Button
                             className="w-fit"
@@ -828,7 +831,7 @@ export const ButtonUpdateCampaign = ({
                             </DialogClose>
                           </DialogFooter>
                         </DialogContent>
-                      </Dialog>
+                      </Dialog>}
                     </div>
                   </div>
                 </RadioGroup>
