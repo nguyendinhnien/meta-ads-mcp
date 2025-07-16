@@ -185,7 +185,7 @@ export default function ManageRules() {
   // Server handles filtering, no client-side filtering needed
   // Get unique values for filter options
   const getMembersOptions = () => {
-    return members.map(member => ({
+    return members.sort((a, b) => a.username.localeCompare(b.username)).map(member => ({
       value: member.username,
       label: member.username
     }));
