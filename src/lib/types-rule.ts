@@ -40,6 +40,7 @@ export interface ExecutionFilter extends GeneralFilter {
   targetType?: string[];
   ruleNamesOrIds?: string[];
   target_id?: string[];
+  target_mixed?: string[];
   dateBefore?: string;
   dateAfter?: string;
 }

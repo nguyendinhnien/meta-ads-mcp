@@ -111,7 +111,8 @@ export function ActionExecutionsSection() {
             status: filters.status,
             targetType: filters.target,
             ruleNamesOrIds: [filters.ruleName],
-            target_id: [filters.targetName], //dont send targetNamesOrIds key since not check name in backend
+            //target_id: [filters.targetName], //dont send targetNamesOrIds key since not check name in backend
+            target_mixed: [filters.targetName],
             dateAfter: requestedAfter,
             dateBefore: requestedBefore
         };
