@@ -41,7 +41,9 @@ export const GroupQueueStatusConst = [
   { value: "new", label: "New" },
   { value: "approved-l1", label: "Approved L1" },
   { value: "approved", label: "Approved" },
+  { value: "auto-approved", label: "Auto Approved" },
   { value: "rejected", label: "Rejected" },
+  { value: "cancelled", label: "Cancelled" },
 ];
 
 export const EnhancesConst = [
