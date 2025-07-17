@@ -125,7 +125,13 @@ export const GalleryAsset = ({
     }
     const listAsset = responseData?.assets ?? [];
     const totalPages = responseData?.totalPages ?? 0;
-    setListAssetSelected([]);
+    //setListAssetSelected([]);
+    setListAssetSelected(prevSelected => {
+      const currentAssetCodes = new Set(listAsset.map((asset: AssetConfig) => asset.assetCode));
+      return prevSelected.filter(selectedAsset =>
+        currentAssetCodes.has(selectedAsset.assetCode)
+      );
+    });
     setListAsset(listAsset);
     setTotalPages(totalPages);
 
