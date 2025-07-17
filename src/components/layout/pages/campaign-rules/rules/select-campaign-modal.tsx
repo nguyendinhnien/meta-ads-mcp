@@ -33,6 +33,7 @@ interface SelectCampaignModalProps {
   initialSelectedCampaigns?: Campaign[];
   ruleName: string;
   ruleId: string;
+  ruleCreatedBy: string;
   targetType: string;
 }
 
@@ -44,6 +45,7 @@ export default function SelectCampaignModal({
   initialSelectedCampaigns,
   ruleName,
   ruleId,
+  ruleCreatedBy,
   targetType
 }: SelectCampaignModalProps) {
   const {
@@ -54,6 +56,7 @@ export default function SelectCampaignModal({
   const { keys } = useKeys();
   const countries = keys.countries;
   const games = keys.games || [];
+  const user = keys.userInfo || { username: "unknown" };
   const workspace = keys.workspace;
   const filteredCountries =
     Array.isArray(countries) &&
@@ -182,7 +185,7 @@ export default function SelectCampaignModal({
       }
     };
     fetchData();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentPage, isOpen, ruleId, targetFilter, targetType]);
 
   useEffect(() => {
@@ -256,17 +259,17 @@ export default function SelectCampaignModal({
                 <Button
                   variant="destructive"
                   onClick={() => handleToggleAll(false)}
-                  disabled={isBulkLoading}
+                  disabled={isBulkLoading || ruleCreatedBy !== user.username}
                 >
                   {isBulkLoading ? "Loading..." : "Deselect All"}
                 </Button>
                 <Button
                   onClick={() => handleToggleAll(true)}
-                  disabled={isBulkLoading}
+                  disabled={isBulkLoading || ruleCreatedBy !== user.username}
                 >
                   {isBulkLoading ? "Loading..." : "Select All"}
                 </Button>
-                <Button onClick={() => {
+                <Button disabled={ruleCreatedBy !== user.username} onClick={() => {
                   const existingCampaignIds = existingRuleCampaigns.map(rc => rc.target_id);
                   const selectedCampaignIds = selectedCampaigns.map(c => c.id);
 

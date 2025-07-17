@@ -541,7 +541,7 @@ export const GalleryAsset = ({
         </AlertDialog>
 
         {assetsSelected.length > 0 && <div className="absolute bottom-0 right-0 pb-2 pr-4 flex items-center gap-2">
-          <div className="shadow-xl rounded"><Button variant={"outline"} onClick={handleClearAssets} ><XIcon /></Button></div>
+          <div className="rounded"><Button variant={"outline"} onClick={handleClearAssets} ><XIcon /></Button></div>
           <div className="shadow-xl rounded"><Button onClick={handleSaveAssets} >Save selected</Button></div>
         </div>}
       </div>

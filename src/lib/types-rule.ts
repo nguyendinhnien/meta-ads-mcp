@@ -52,7 +52,8 @@ export interface QueueActionFilter extends GeneralFilter {
   app_code?: string[];
   country_code?: string[];
   campaign_names_or_ids?: string[];
-  adset_names_or_ids?: string[]
+  adset_names_or_ids?: string[];
+  rule_names_or_ids?: string[];
 }
 
 export interface RuleCondition {
