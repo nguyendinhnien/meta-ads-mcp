@@ -116,6 +116,7 @@ export const GalleryAsset = ({
       includeStatus,
       adAccountId,
       view: FeaturesConst.libraryShared ? view : "shared",
+      limit: 21, // Default limit
     });
     if (responseData?.error) {
       // Force logout if error
@@ -473,7 +474,7 @@ export const GalleryAsset = ({
             )}
 
             {/* <ScrollArea className="h-[600px] w-full"> */}
-            <div className="grid grid-cols-3 gap-4 pb-4 lg:grid-cols-6 xl:grid-cols-8 overflow-auto h-[60vh]">
+            <div className={cn("grid grid-cols-3 gap-4 pb-4 lg:grid-cols-7 overflow-auto", isBrowser && " h-[60vh]")}>
 
               {listAsset &&
                 listAsset.map((asset) => (
@@ -511,6 +512,7 @@ export const GalleryAsset = ({
                       onClick={(e) => handlePage(e, "prev")}
                     />
                   </PaginationItem>
+                  <PaginationItem className="text-sm mx-6">{page} / {totalPages}</PaginationItem>
                   <PaginationItem>
                     <PaginationNext
                       className={cn(totalPages <= page && "disabled")}
