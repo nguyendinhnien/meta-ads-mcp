@@ -162,8 +162,6 @@ export const Adset = ({
     handleUpdateAdMain(indx, indx2, indx3, ad);
   };
 
-  console.log("Adset", adset);
-
   return (
     <div
       className={cn(

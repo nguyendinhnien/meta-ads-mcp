@@ -8,6 +8,7 @@ import { SkeletonOverviewLoading } from "./SkeletonOverviewLoading";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { useRouter } from "next/navigation"; // For Client
+import getUnicodeFlagIcon from "country-flag-icons/unicode";
 
 import { useApiCampaign } from "@/lib/hooks/use-api-campaign";
 
@@ -102,9 +103,9 @@ export const OverviewCampaigns = ({ handleChangeView }: { handleChangeView: (val
 
       <div className="mx-4 mb-4">
         <Card className="w-full shadow-md">
-          <CardHeader className="bg-slate-50x border-b">
+          {/* <CardHeader className="bg-slate-50x border-b">
             <CardTitle className="text-lg font-medium">Overview</CardTitle>
-          </CardHeader>
+          </CardHeader> */}
           <CardContent className="p-0">
             {isLoadingCampaign && (
               <SkeletonOverviewLoading />
@@ -119,12 +120,12 @@ export const OverviewCampaigns = ({ handleChangeView }: { handleChangeView: (val
             )}
             {overviewData.map((appGroup: any, index: number) => (
               <div key={appGroup.appNameID} className="p-2">
-                <div className="p-2 border-1 rounded-lg mb-4 last:mb-0">
+                <div className="p-2 border-1 rounded-lg mb-4 last:mb-0 min-w-[800px]">
                   <h3 className="mb-3 text-base font-semibold"><Button onClick={() => handleViewGame(appGroup.appNameID)} variant="link" className="text-primary font-bold uppercase pl-2">{appGroup.appName}</Button></h3>
 
                   {/* Column Headers */}
-                  <div className="mb-2 grid grid-cols-6 gap-2 px-2 text-sm font-medium text-slate-600">
-                    <div>Country</div>
+                  <div className="mb-2 grid grid-cols-7 gap-2 px-2 text-sm font-medium text-slate-600">
+                    <div >Country</div>
                     <div>Campaigns</div>
                     <div>Spend</div>
                     <div>Installs</div>
@@ -137,10 +138,14 @@ export const OverviewCampaigns = ({ handleChangeView }: { handleChangeView: (val
                     {appGroup.items.map((it: any) => (
                       <div
                         key={`${appGroup.appNameID}-${it.country}`}
-                        className="grid grid-cols-6 items-center gap-2 rounded px-2 pt-2 text-sm mb-0"
+                        className="grid grid-cols-7 items-center gap-2 rounded px-2 pt-2 text-sm mb-0"
                       >
                         <div>
-                          <Button onClick={() => handleViewGame(appGroup.appNameID, it.country_code)} variant="outline" className="text-primary">{it.country}</Button>
+                          <Button size={"sm"} onClick={() => handleViewGame(appGroup.appNameID, it.country_code)} variant="outline" className="text-primary">
+                            <div className="flex items-center gap-1">
+                              <span>{getUnicodeFlagIcon(it.country_code.toUpperCase())}</span>
+                              <span>{it.country}</span>
+                            </div></Button>
                         </div>
                         <div className="font-medium"><Button onClick={() => handleViewGame(appGroup.appNameID, appGroup.country_code)} variant="ghost" className="text-primary">{it.total_active} / {it.total}</Button></div>
                         <div>{formatCurrency(it.total_spend)}</div>
