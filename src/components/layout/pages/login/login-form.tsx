@@ -8,7 +8,7 @@ import MicrosoftLogin from "react-microsoft-login";
 import version from "../../../../../version.json";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { cn } from "@/lib/utils";
 import Image from "next/image";
@@ -47,6 +47,23 @@ export function LoginFormComponent({ className, ...props }: React.ComponentProps
   const router = useRouter();
   // const { executeRecaptcha } = useReCaptcha();
 
+  const searchParams = useSearchParams();
+  const [params, setParams] = useState(new URLSearchParams(searchParams));
+  // Sync state with URL on external changes (e.g., browser back button)
+  useEffect(() => {
+    setParams(new URLSearchParams(searchParams));
+  }, [searchParams]);
+
+  const error = params.get("error") ?? "";
+  useEffect(() => {
+    if (error != "") {
+      toast.error("Account not found");
+      // Clear error from URL
+      /* const url = new URL(window.location.href);
+      url.searchParams.delete("error");
+      window.history.pushState({}, "", url.toString()); */
+    }
+  }, [error]);
 
   const { isLoading, signIn, signInWithSocial, signInWithAccessToken, signOut } = useApiAuthentication();
 

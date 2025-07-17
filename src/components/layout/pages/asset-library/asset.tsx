@@ -133,7 +133,7 @@ export function AssetComponent({
   return (
     <div className={cn("h-full space-y-3", className)} {...props} >
       <div
-        className="relative flex min-h-[130px] flex-col overflow-hidden rounded-lg border border-gray-300 bg-white shadow-sm transition-all hover:shadow-md"
+        className="mb-0 relative flex min-h-[130px] flex-col overflow-hidden rounded-lg border border-gray-300 bg-white shadow-sm transition-all hover:shadow-md"
         onMouseEnter={() => setIsHovered(true)}
         onMouseLeave={() => setIsHovered(false)}
       >
@@ -243,7 +243,7 @@ export function AssetComponent({
         ))}
       </div>
 
-      <div className="mt-2 flex items-center justify-between gap-2 text-sm">
+      <div className="flex items-center justify-between gap-2 text-sm">
         {/* <h3 className="truncate leading-none font-medium">{asset.imageSize}</h3> */}
 
         <div className="flex items-center gap-2">
