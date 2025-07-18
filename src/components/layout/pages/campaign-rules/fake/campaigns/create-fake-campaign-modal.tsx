@@ -1,10 +1,5 @@
 "use client";
-import { useState, forwardRef, useImperativeHandle, useEffect } from "react";
-import { useApiRule } from "@/lib/hooks/use-api-rule";
-import { FakeCampaign, TargetMetrics } from "@/lib/types-rule";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
   Dialog,
   DialogContent,
@@ -14,6 +9,8 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -21,8 +18,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { toast } from "sonner";
+import { useApiRule } from "@/lib/hooks/use-api-rule";
 import { calculateDerivedMetrics, generateRandomTargetMetrics } from "@/lib/rule-util";
+import { FakeCampaign, TargetMetrics } from "@/lib/types-rule";
+import { forwardRef, useEffect, useImperativeHandle, useState } from "react";
+import { ExternalToast, toast } from "sonner";
+
+const toastOptions: ExternalToast = { position: "bottom-left" };
 
 export interface CreateFakeCampaignModalRef {
   openModal: () => void;
@@ -198,14 +200,14 @@ const CreateFakeCampaignModal = forwardRef<CreateFakeCampaignModalRef, CreateFak
       // Validate date format (YYYY-MM-DD)
       const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
       if (!dateRegex.test(value)) {
-        toast.error('Invalid date format. Please use YYYY-MM-DD');
+        toast.error('Invalid date format. Please use YYYY-MM-DD', toastOptions);
         return;
       }
 
       // Parse the date to validate it's a real date
       const date = new Date(value);
       if (isNaN(date.getTime())) {
-        toast.error('Invalid date. Please enter a valid date');
+        toast.error('Invalid date. Please enter a valid date', toastOptions);
         return;
       }
 
@@ -213,7 +215,7 @@ const CreateFakeCampaignModal = forwardRef<CreateFakeCampaignModalRef, CreateFak
       const today = new Date();
       today.setHours(0, 0, 0, 0);
       if (date > today) {
-        toast.error('Cannot set metrics date in the future');
+        toast.error('Cannot set metrics date in the future', toastOptions);
         return;
       }
 
@@ -238,7 +240,7 @@ const CreateFakeCampaignModal = forwardRef<CreateFakeCampaignModalRef, CreateFak
         };
       });
     } catch (error) {
-      toast.error('Failed to set metrics date');
+      toast.error('Failed to set metrics date', toastOptions);
     }
   };
 
@@ -307,13 +309,13 @@ const CreateFakeCampaignModal = forwardRef<CreateFakeCampaignModalRef, CreateFak
           : "Fake campaign created successfully";
       }
 
-      toast.success(successMessage);
+      toast.success(successMessage, toastOptions);
       setIsOpen(false);
       setFormData(defaultCampaign);
       onSuccess();
     } catch (error) {
       console.error(`Error ${mode === 'edit' ? 'updating' : mode === 'clone' ? 'cloning' : 'creating'} fake campaign:`, error);
-      toast.error(`Failed to ${mode === 'edit' ? 'update' : mode === 'clone' ? 'clone' : 'create'} fake campaign`);
+      toast.error(`Failed to ${mode === 'edit' ? 'update' : mode === 'clone' ? 'clone' : 'create'} fake campaign`, toastOptions);
     } finally {
       setIsLoading(false);
     }

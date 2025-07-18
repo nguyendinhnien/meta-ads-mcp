@@ -171,6 +171,7 @@ export default function CreateEditRuleModal({
           filter_exclude: initialData.filter_exclude,
           global_total_budget_cap: initialData.global_total_budget_cap ?? null,
           global_total_budget_floor: initialData.global_total_budget_floor ?? null,
+          clone_target_from: mode === "clone" ? initialData.id ?? null : null,
         };
         setFormData(initialFormData);
         setTypeScheduleGrid(initialData.schedule_config ? 'CUSTOM' : 'DEFAULT');
@@ -523,17 +524,17 @@ export default function CreateEditRuleModal({
 
       if (action.type === 'increase_budget' && action.params) {
         const params = action.params as Record<string, any>;
-        if (params.method === 'percentage' && params.value > 30) {
-          errors[`action_${index}_value`] = "Increase budget cannot exceed 30%";
+        if (params.method === 'percentage' && params.value > 50) {
+          errors[`action_${index}_value`] = "Increase budget cannot exceed 50%";
         }
-        if (params.method === 'value' && params.value > 100) {
-          errors[`action_${index}_value`] = "Increase budget cannot exceed $100";
+        if (params.method === 'value' && params.value > 200) {
+          errors[`action_${index}_value`] = "Increase budget cannot exceed $200";
         }
       }
       if (action.type === 'set_budget' && action.params) {
         const params = action.params as Record<string, any>;
-        if (params.value > 200) {
-          errors[`action_${index}_value`] = "Set budget cannot exceed $200";
+        if (params.value > 500) {
+          errors[`action_${index}_value`] = "Set budget cannot exceed $500";
         }
       }
 
@@ -646,6 +647,10 @@ export default function CreateEditRuleModal({
 
     if (payload.description === "") {
       payload.description = null;
+    }
+
+    if (mode === 'clone') {
+      payload.clone_target_from = initialData?.id || null;
     }
 
     try {
@@ -766,11 +771,13 @@ export default function CreateEditRuleModal({
                     <SelectValue placeholder="Select target" />
                   </SelectTrigger>
                   <SelectContent>
-                    {CreateRuleConst.typeTarget.map(target => (
-                      <SelectItem key={target.value} value={target.value}>
-                        {target.label}
-                      </SelectItem>
-                    ))}
+                    {CreateRuleConst.typeTarget
+                      .filter(target => target.disabled !== false)
+                      .map(target => (
+                        <SelectItem key={target.value} value={target.value}>
+                          {target.label}
+                        </SelectItem>
+                      ))}
                   </SelectContent>
                 </Select>
                 {validationErrors.target && (
@@ -934,7 +941,8 @@ export default function CreateEditRuleModal({
                     </SelectTrigger>
                     <SelectContent>
                       {CreateRuleConst.campaignFilterMode
-                        .filter(mode => mode.value === "MANUAL" || mode.value === "FILTER")
+                        .filter(mode => mode.value === "MANUAL")
+                        //.filter(mode => mode.value === "MANUAL" || mode.value === "FILTER")
                         .map(mode => (
                           <SelectItem key={mode.value} value={mode.value}>
                             {mode.label}
@@ -1215,6 +1223,23 @@ export default function CreateEditRuleModal({
                   <p className="text-red-500 text-sm mt-2 col-span-full">{validationErrors.form}</p>
                 )}
               </div>
+              {mode === 'clone' && false && (
+                <div className="flex items-center space-x-2 mt-2">
+                  <Checkbox
+                    id="clone-targets"
+                    checked={!!formData.clone_target_from}
+                    onCheckedChange={(checked) =>
+                      setFormData(prev => ({
+                        ...prev,
+                        clone_target_from: checked ? (initialData?.id || null) : null
+                      }))
+                    }
+                  />
+                  <Label htmlFor="clone-targets" className="text-sm font-medium">
+                    Clone Targets
+                  </Label>
+                </div>
+              )}
             </CardContent>
           </Card>
         </div >

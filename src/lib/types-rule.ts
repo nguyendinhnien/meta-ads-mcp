@@ -1,3 +1,61 @@
+export interface GeneralFilter {
+  [key: string]: any[] | any | null; // Support dynamic filters (optional)
+}
+
+export interface RuleFilter extends GeneralFilter {
+  // Optional filter fields (all support array-based values)
+  ruleNamesOrIds?: string[];
+  format?: string[];
+  executionType?: string[];
+  filterMode?: string[];
+  target?: string[];
+  enabled?: boolean[]; // Important: should be array of booleans to match backend logic
+  createdBy?: string[];
+  updatedBy?: string[];
+  appCode?: string[];
+  campaignId?: string[];
+}
+
+export interface CampaignFilter extends GeneralFilter {
+  campaignNamesOrIds?: string[];
+  platform?: string[];
+  appCode?: string[];
+  countryCode?: string[];
+  status?: string[];
+  isActive?: boolean | null; // Use boolean | null to allow for "all" state
+  hasCbo?: boolean | null;
+}
+
+export interface AdsetFilter extends GeneralFilter {
+  platform?: string[];
+  appCode?: string[];
+  campaignNamesOrIds?: string[];
+  adsetNamesOrIds?: string[];
+  status?: string[];
+}
+
+export interface ExecutionFilter extends GeneralFilter {
+  actionType?: string[];
+  status?: string[];
+  targetType?: string[];
+  ruleNamesOrIds?: string[];
+  target_id?: string[];
+  dateBefore?: string;
+  dateAfter?: string;
+}
+
+export interface QueueActionFilter extends GeneralFilter {
+  target_type?: string[];
+  dateBefore?: string;
+  dateAfter?: string;
+  platform?: string[];
+  app_code?: string[];
+  country_code?: string[];
+  campaign_names_or_ids?: string[];
+  adset_names_or_ids?: string[];
+  rule_names_or_ids?: string[];
+}
+
 export interface RuleCondition {
   metric: string;
   operator: string;
@@ -139,6 +197,8 @@ export interface RuleCreateInput {
 
   global_total_budget_cap?: number | null;
   global_total_budget_floor?: number | null;
+
+  clone_target_from?: string | null; // ID of rule to clone target from
 }
 
 export interface RuleTargetFilterConfig {
@@ -177,6 +237,11 @@ export interface AdSet extends Target {
   excluded_custom_audiences: Record<string, unknown>[];
   custom_audiences: Record<string, unknown>[];
   campaign_attribution: string;
+  campaign_name: string | null;
+  campaign_app_code: string | null;
+  campaign_country_code: string | null;
+  campaign_type: string | null;
+  campaign_platform: string | null;
 }
 
 export interface Campaign extends Target {
@@ -254,6 +319,9 @@ export interface TargetPending {
   target_id: string;
   target_name: string;
   target_type: string;
+  target_parent_id: string | null;
+  target_parent_name: string | null;
+  target_parent_type: string | null;
   date: string;
   rules: RulePending[];
 }
@@ -266,6 +334,7 @@ export interface RuleHasActionPendingData {
 export interface RulePending {
   rule_id: string;
   rule_name: string;
+  rule_created_by: string;
   actions: ActionPending[];
   pending_actions: PendingActionDetail[];
   relative_actions: PendingActionDetail[];
@@ -280,10 +349,14 @@ export interface PendingActionDetail {
   target_id: string | null;
   target_name: string | null;
   target_type: string | null;
+  target_parent_id: string | null;
+  target_parent_name: string | null;
+  target_parent_type: string | null;
   budget_current: number | null;
   budget_estimated: number | null;
   value_change: number | null;
   fail_reason: string | null;
+  block_enum: string | null;
   status_update: string | null;
 }
 
@@ -541,6 +614,14 @@ export interface RebalanceBudgetParams {
 export interface AggregatedMetricsParams {
   target_id: string;
   target_type: string;
+  report_date: string;
+  timeframe?: number | null;
+}
+
+export interface AggregatedMetricsGameParams {
+  app_name: string;
+  platform: string;
+  ip2_country_code: string;
   report_date: string;
   timeframe?: number | null;
 }

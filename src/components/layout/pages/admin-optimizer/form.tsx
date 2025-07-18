@@ -29,7 +29,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 // Form schema for validation
 const optimizerSettingsSchema = z.object({
-  "rules-max_rules_per_game": z.number().int().min(1).optional(),
+  "rules-action_pending_timeout_minutes": z.number().int().min(1).optional(),
   "safety-budget_increase_safety_percent_limit": z.number().int().min(0).max(10000).optional(),
   "safety-budget_increase_safety_value_limit": z.number().int().min(0).optional(),
   "safety-entity_budget_safety_limit": z.number().int().min(0).optional(),
@@ -196,11 +196,49 @@ export const ConfigurationForm = () => {
                 />
               )}
 
-              <Tabs defaultValue="safety" className="w-full">
+              <Tabs defaultValue="rule" className="w-full">
                 <TabsList className="grid w-full grid-cols-2">
-                  <TabsTrigger value="safety">Safety</TabsTrigger>
+                  <TabsTrigger value="rule">Rule</TabsTrigger>
                   <TabsTrigger value="actions">Actions</TabsTrigger>
                 </TabsList>
+                {/* Safety Configuration Tab */}
+                <TabsContent value="rule" className="space-y-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <FormField
+                      control={form.control}
+                      name="rules-action_pending_timeout_minutes"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="flex items-center gap-2">
+                            Action Pending Timeout Minutes
+                            {isFieldChanged(field.name) && (
+                              <ChangeIndicator
+                                {...getFieldChangeInfo(field.name)}
+                              />
+                            )}
+                          </FormLabel>
+                          <FormControl>
+                            <FieldWrapper isChanged={isFieldChanged(field.name)}>
+                              <Input
+                                type="number"
+                                step="1"
+                                min="1"
+                                placeholder="Enter timeout in minutes"
+                                {...field}
+                                value={field.value || ''}
+                                onChange={(e) => field.onChange(e.target.value ? parseInt(e.target.value) : undefined)}
+                              />
+                            </FieldWrapper>
+                          </FormControl>
+                          <FormDescription>
+                            Timeout in minutes for pending actions before they are expired
+                          </FormDescription>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+                </TabsContent>
 
                 {/* Safety Configuration Tab */}
                 <TabsContent value="safety" className="space-y-4">

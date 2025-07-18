@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrig
 import { CreateRuleConst } from "@/constants/rules-constants";
 import { RuleCondition, RuleCreateInput } from "@/lib/types-rule";
 import { cn } from "@/lib/utils";
-import { CheckIcon, ChevronsUpDownIcon, PlusIcon, XIcon, HelpCircleIcon } from "lucide-react";
+import { CheckIcon, ChevronsUpDownIcon, HelpCircleIcon, PlusIcon, XIcon } from "lucide-react";
 import React, { useState } from "react";
 import { FixedSizeList as List } from "react-window";
 
@@ -21,7 +21,7 @@ interface RuleConditionsSectionProps {
   formData: RuleCreateInput;
   handleAddCondition: (group?: string) => void;
   handleRemoveCondition: (index: number) => void;
-  updateCondition: (index: number, field: keyof RuleCondition, value: string | number) => void;
+  updateCondition: (index: number, field: keyof RuleCondition, value: string | number | null) => void;
   validationErrors?: Record<string, string>;
 }
 
@@ -75,6 +75,48 @@ const getOperatorSymbol = (operatorValue: string): string => {
       return operatorValue;
   }
 };
+
+const GROUP_COMPARISON_OPERATORS = [
+  "%_avg_above", "%_avg_below", "%_total_above", "%_total_below",
+  "top_%", "top_abs", "bottom_%", "bottom_abs"
+];
+
+const isGroupOperation = (operatorValue: string): boolean => {
+  return GROUP_COMPARISON_OPERATORS.includes(operatorValue);
+}
+
+const isPercentageMetric = (metric: string): boolean => {
+  if (!metric || typeof metric !== 'string') {
+    return false;
+  }
+
+  // Convert to lowercase for case-insensitive matching
+  const lowerMetric = metric.toLowerCase();
+
+  if (lowerMetric === 'cti' || lowerMetric === 'ctr') {
+    return true;
+  }
+
+  // Check for rr pattern (rr followed by numbers)
+  const rrPattern = /^rr\d+$/;
+  if (rrPattern.test(lowerMetric)) {
+    return true;
+  }
+
+  // Check for roas pattern (roas followed by numbers)
+  const roasPattern = /^roas\d+$/;
+  if (roasPattern.test(lowerMetric)) {
+    return true;
+  }
+
+  // Check for cv pattern (cv followed by numbers)
+  const cvPattern = /^cv\d+$/;
+  if (cvPattern.test(lowerMetric)) {
+    return true;
+  }
+
+  return false;
+}
 
 export function RuleConditionsSection({
   appList,
@@ -339,7 +381,12 @@ Các bước:
                       <Label htmlFor={`metric-${index}`}>Metric</Label>
                       <Select
                         value={condition.metric}
-                        onValueChange={value => updateCondition(index, "metric", value)}
+                        onValueChange={value => {
+                          updateCondition(index, "metric", value)
+                          if (!isProductMetric(value)) {
+                            updateCondition(index, "game", null);
+                          }
+                        }}
                       >
                         <SelectTrigger id={`metric-${index}`}>
                           <SelectValue placeholder="Select metric" />
@@ -362,8 +409,13 @@ Các bước:
                       <Label htmlFor={`operator-${index}`}>Operator</Label>
                       <Select
                         value={condition.operator}
-                        onValueChange={value => updateCondition(index, "operator", value)}
-                      >
+                        onValueChange={value => {
+                          updateCondition(index, "operator", value);
+                          if (isGroupOperation(value)) {
+                            const currentValue = condition.value;
+                            updateCondition(index, "value", Math.abs(Number(currentValue)));
+                          }
+                        }}>
                         <SelectTrigger id={`operator-${index}`}>
                           <SelectValue placeholder="Select operator" />
                         </SelectTrigger>
@@ -423,7 +475,29 @@ Các bước:
                         id={`value-${index}`}
                         type="number"
                         value={condition.value}
-                        onChange={e => updateCondition(index, "value", Number(e.target.value))}
+                        onChange={e => {
+                          const value = e.target.value;
+                          const regex = /^-?\d*\.?\d{0,2}$/;
+
+                          if (value === '' || regex.test(value)) {
+                            updateCondition(index, "value", value === '' ? '' : Number(value));
+                          }
+                        }}
+                        onBlur={e => {
+                          // Format to 2 decimal places on blur if there's a value
+                          const value = e.target.value;
+                          if (value && !isNaN(Number(value))) {
+                            const numValue = isGroupOperation(condition.operator)
+                              ? Math.abs(Number(value))
+                              : Number(value);
+                            const formattedValue = numValue.toFixed(2);
+                            updateCondition(index, "value", Number(formattedValue));
+                            // Force input to show formatted value
+                            e.target.value = formattedValue;
+                          } else {
+                            updateCondition(index, "value", 0);
+                          }
+                        }}
                         placeholder="Value"
                       />
                     </div>
@@ -846,7 +920,12 @@ Các bước:
                           <Label>Metric</Label>
                           <Select
                             value={condition.metric}
-                            onValueChange={value => updateCondition(originalIndex, "metric", value)}
+                            onValueChange={value => {
+                              updateCondition(originalIndex, "metric", value);
+                              if (!isProductMetric(value)) {
+                                updateCondition(originalIndex, "game", null);
+                              }
+                            }}
                           >
                             <SelectTrigger>
                               <SelectValue placeholder="Select metric" />
@@ -871,8 +950,13 @@ Các bước:
                           <Label>Operator</Label>
                           <Select
                             value={condition.operator}
-                            onValueChange={value => updateCondition(originalIndex, "operator", value)}
-                          >
+                            onValueChange={value => {
+                              updateCondition(originalIndex, "operator", value);
+                              if (isGroupOperation(value)) {
+                                const currentValue = condition.value;
+                                updateCondition(originalIndex, "value", Math.abs(Number(currentValue)));
+                              }
+                            }}>
                             <SelectTrigger>
                               <SelectValue placeholder="Select operator" />
                             </SelectTrigger>
@@ -930,7 +1014,29 @@ Các bước:
                           <Input
                             type="number"
                             value={condition.value}
-                            onChange={e => updateCondition(originalIndex, "value", Number(e.target.value))}
+                            onChange={e => {
+                              const value = e.target.value;
+                              const regex = /^-?\d*\.?\d{0,2}$/;
+
+                              if (value === '' || regex.test(value)) {
+                                updateCondition(originalIndex, "value", value === '' ? '' : Number(value));
+                              }
+                            }}
+                            onBlur={e => {
+                              // Format to 2 decimal places on blur if there's a value
+                              const value = e.target.value;
+                              if (value && !isNaN(Number(value))) {
+                                const numValue = isGroupOperation(condition.operator)
+                                  ? Math.abs(Number(value))
+                                  : Number(value);
+                                const formattedValue = numValue.toFixed(2);
+                                updateCondition(originalIndex, "value", Number(formattedValue));
+                                // Force input to show formatted value
+                                e.target.value = formattedValue;
+                              } else {
+                                updateCondition(originalIndex, "value", 0);
+                              }
+                            }}
                             placeholder="Value"
                           />
                         </div>
