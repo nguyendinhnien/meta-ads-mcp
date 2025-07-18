@@ -2,6 +2,8 @@
 import { Separator } from "@/components/ui/separator";
 import { CountryConfig, GameConfig, QueueGroupConfig } from "@/lib/types";
 import { cn, formatCurrency, formatDateTime } from "@/lib/utils";
+import getUnicodeFlagIcon from "country-flag-icons/unicode";
+import { AppleIcon, GoogleIcon } from "@/components/custom/icons";
 
 import { GroupQueueStatusConst } from "@/constants/booster-constants";
 import { ArrowBigRightIcon, ArrowRightIcon } from "lucide-react";
@@ -11,7 +13,7 @@ export const InfoGroup = ({ group, games, countries }: { group: QueueGroupConfig
 
   const countriesInGroup = countries?.filter((c) => group.groupInformation?.countries?.includes(c.code));
 
-  const nameCountries = countriesInGroup?.map((c) => c.name).join(", ") || "Unknown Country";
+  const nameCountries = countriesInGroup?.map((c) => getUnicodeFlagIcon(c.code.toUpperCase()) + " " + c.name).join(", ") || "Unknown Country";
   const platform = group.groupInformation?.platform ? (group.groupInformation?.platform == 'AND' ? "Android" : "iOS") : "";
 
   const findAction = (action: string) => {
@@ -37,35 +39,45 @@ export const InfoGroup = ({ group, games, countries }: { group: QueueGroupConfig
         {textApproval}
       </div>}
       {group.groupInformation ? <>
-        <div className="flex items-start justify-start gap-8 text-sm">
-          <div>
+        <div className="flex items-start justify-start gap-4 text-sm">
+          <div className="w-[150px] flex flex-col gap-1">
             <div>Game: <span className="font-semibold">{gamesInGroup?.map((g) => g.appName).join(", ")}</span></div>
-            <div>Country: <span className="font-semibold">{nameCountries}</span></div>
-            <div>Platform: <span className="font-semibold">{platform}</span></div>
+            {/* <div>Country: <span className="font-semibold">{nameCountries}</span></div> */}
+            {/* <div>Platform: <span className="font-semibold">{platform}</span></div> */}
+            <div className="flex items-center gap-2">{nameCountries}</div>
+            <div className="flex items-center gap-2">
+              {platform == "iOS" && <><AppleIcon size={16} /> iOS</>}
+              {platform == "Android" && <><GoogleIcon size={16} /> Android</>}
+            </div>
           </div>
-          <div>
-            <div>Campaign: <span className="font-semibold">{group.groupInformation?.total_campaigns}</span></div>
+          <div className="w-[90px]">
+            {group.groupInformation?.total_campaigns > 0 && <div>Campaign: <span className="font-semibold">{group.groupInformation?.total_campaigns}</span></div>}
             {group.groupInformation?.total_adsets > 0 && <div>Ad set: <span className="font-semibold">{group.groupInformation?.total_adsets}</span></div>}
             {group.groupInformation?.total_ads > 0 && <div>Ad: <span className="font-semibold">{group.groupInformation?.total_ads}</span></div>}
           </div>
-          {group.mainAction.includes("create") &&
+          {/* {group.mainAction.includes("create") &&
             <div>
               {group.groupInformation?.total_budget > 0 && <div>Budget: <span className="font-semibold">{formatCurrency(group.groupInformation?.total_budget, false)}</span></div>}
-            </div>}
-          {group.mainAction.includes("update") &&
+            </div>} */}
+          {(group.groupInformation?.total_budget > 0) &&
             <div>
-              {group.groupInformation?.total_budget > 0 && group.groupInformation?.total_old_budget > 0 && <div className="flex items-center">Budget:
-                <span className="pl-2 font-semibold">{formatCurrency(group.groupInformation?.total_old_budget, false)}</span>
-                <span className={cn(group.groupInformation?.total_budget > group.groupInformation?.total_old_budget ? "text-red-500" : "text-green-500", "px-2")}><ArrowRightIcon size={20} /> </span>
-                <span className="font-semibold">{formatCurrency(group.groupInformation?.total_budget, false)}</span>
+              {group.groupInformation?.total_budget != group.groupInformation?.total_old_budget && group.groupInformation?.total_budget > 0 && group.groupInformation?.total_old_budget > 0 && <div className="flex items-center">Campaign budget:
+                <span className="pl-2 font-semibold">{formatCurrency(group.groupInformation?.total_old_budget, true)}</span>
+                <span className={cn(group.groupInformation?.total_budget < group.groupInformation?.total_old_budget ? "text-red-500" : "text-green-600", "px-2")}><ArrowRightIcon size={20} /> </span>
+                <span className="font-semibold">{formatCurrency(group.groupInformation?.total_budget, true)}</span>
+                <span className="pl-2">(<span className={cn(group.groupInformation?.total_budget < group.groupInformation?.total_old_budget ? "text-red-500" : "text-green-600")}>{group.groupInformation?.total_budget > group.groupInformation?.total_old_budget ? '+' : ''}{formatCurrency(group.groupInformation?.total_budget - group.groupInformation?.total_old_budget, true)}</span>)</span>
               </div>}
-              {group.groupInformation?.total_budget > 0 && group.groupInformation?.total_old_budget == 0 && <div className="flex items-center">Budget:
-                <span className="pl-2 font-semibold">{formatCurrency(group.groupInformation?.total_budget, false)}</span>
+              {(
+                group.groupInformation?.total_budget > 0 && group.groupInformation?.total_old_budget == 0
+                || group.groupInformation?.total_budget == group.groupInformation?.total_old_budget
+
+              ) && <div className="flex items-center">Campaign budget:
+                  <span className="pl-2 font-semibold">{formatCurrency(group.groupInformation?.total_budget, true)}</span>
               </div>}
             </div>}
         </div>
       </> : <div className="flex h-5 items-center gap-2 text-sm">
-        {group.totalBudget > 0 && <><div>D.Budget: {formatCurrency(group.totalBudget, false)}</div><Separator orientation="vertical" /></>}
+          {group.totalBudget > 0 && <><div>Campaign budget: {formatCurrency(group.totalBudget, true)}</div><Separator orientation="vertical" /></>}
         {group.totalCampaign > 0 && <><div>Campaigns: {group.totalCampaign}</div><Separator orientation="vertical" /></>}
         {group.totalAdset > 0 && <><div>Adset: {group.totalAdset}</div><Separator orientation="vertical" /></>}
         {group.totalAd > 0 && <><div>Ad: {group.totalAd}</div></>}

@@ -10,6 +10,7 @@ import {
   doCreateQueueFacebookLogApi,
   doCreateQueueBulkFacebookApi,
   doActionQueueGroupApi,
+  doGroupQueueRetryFacebookApi,
   getQueueGroupApi,
 } from "@/lib/api";
 import { formatQueue, formatQueueGroup } from "@/lib/utils";
@@ -68,7 +69,9 @@ export const useApiQueue = () => {
     } catch (error) {
       setIsError(true);
       console.error("Error fetch:", error);
-      return {};
+      return {
+        error: "Failed to fetch queues",
+      };
       // toast.error("Failed to fetch");
     } finally {
       setIsLoading(false);
@@ -128,7 +131,9 @@ export const useApiQueue = () => {
     } catch (error) {
       setIsError(true);
       console.error("Error fetch:", error);
-      return {};
+      return {
+        error: "Failed to fetch queue groups",
+      };
       // toast.error("Failed to fetch");
     } finally {
       setIsLoading(false);
@@ -357,6 +362,40 @@ export const useApiQueue = () => {
     }
   };
 
+  const doGroupQueueRetryFacebook = async ({
+    workspaceCode,
+    idQueueGroup,
+  }: {
+    workspaceCode: string;
+    idQueueGroup: number;
+  }) => {
+    setIsSaving(true);
+
+    try {
+      const response = await doGroupQueueRetryFacebookApi({ workspaceCode, idQueueGroup });
+      if (response.result != "success") {
+        return {
+          result: "fail",
+          error: { ...response.error },
+        };
+      }
+      return {
+        result: response.result,
+        queueGroup: formatQueueGroup(response.queue_group),
+      };
+    } catch (error) {
+      setIsError(true);
+      console.error("Error fetch:", error);
+      toast.error("Failed to retry queue group");
+      return {
+        result: "error",
+        message: error,
+      };
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
   return {
     isSaving,
     isLoading,
@@ -368,6 +407,7 @@ export const useApiQueue = () => {
     doCreateQueueFacebook,
     getQueueGroup,
     doCreateQueueBulkFacebook,
+    doGroupQueueRetryFacebook,
     getStatsFacebookQueue,
   };
 };

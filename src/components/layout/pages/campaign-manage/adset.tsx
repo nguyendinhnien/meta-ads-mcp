@@ -27,6 +27,8 @@ import { useState } from "react";
 
 import { useEffectOnce } from "@/lib/hooks/use-general";
 import { CampaignConfig } from "@/lib/types";
+import { Switch } from "@/components/ui/switch";
+import { FeaturesConst } from "@/constants/build-config";
 
 export const Adset = ({
   indx,
@@ -98,6 +100,28 @@ export const Adset = ({
       handleUpdateAdset(indx, indx2, newAdset);
     }
   };
+  const handleChangeAdsetStatus = (active: boolean) => {
+    const newAdset = {
+      ...adsetSelect,
+      status: active ? "ACTIVE" : "PAUSED"
+    };
+    handleUpdateAdset(indx, indx2, newAdset);
+  };
+  /* const handleChangeAdsetStatus = (currentValue: string) => {
+    const savedAudience = fbSavedAudiences.find((audience: any) => audience.name === currentValue);
+    setSavedAudienceSelected(savedAudience ?? null);
+    setOpenSavedAudienceSelect(false);
+
+    if (savedAudience) {
+      const newAdset = {
+        ...adsetSelect,
+        targeting: savedAudience.targeting,
+        saved_audience: savedAudience,
+      };
+
+      handleUpdateAdset(indx, indx2, newAdset);
+    }
+  }; */
 
   const handleData = (dataUpdate: any) => {
     handleUpdateAdset(indx, indx2, dataUpdate);
@@ -138,8 +162,6 @@ export const Adset = ({
     handleUpdateAdMain(indx, indx2, indx3, ad);
   };
 
-  console.log("Adset", adset);
-
   return (
     <div
       className={cn(
@@ -156,6 +178,10 @@ export const Adset = ({
         <div className="flex items-center gap-2">
           <LayoutGridIcon className="h-6 w-6" />
           <span className="flex items-center gap-2">
+            {FeaturesConst.onOffAdset && <Switch
+              checked={adset.status === "ACTIVE"}
+              onCheckedChange={(checked) => handleChangeAdsetStatus(checked)}
+            />}
             {adset.name} <ActionStatus zpsAction={adset.zps_action} />
           </span>
           {openDialogEdit && (

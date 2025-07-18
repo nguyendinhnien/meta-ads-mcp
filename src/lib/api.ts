@@ -1,4 +1,8 @@
-import { generateBaseApiTrackingUrl, generateBaseApiUrl, generateBaseOptimizerUrl } from "@/lib/utils";
+import {
+  generateBaseApiTrackingUrl,
+  generateBaseApiUrl,
+  generateBaseOptimizerUrl,
+} from "@/lib/utils";
 import axiosInstance from "@/lib/axios-instance";
 import axios from "axios";
 import qs from "qs";
@@ -340,6 +344,26 @@ export async function updateUserApi({ payload }: { payload: any }) {
     throw error;
   }
 }
+export async function updateUserPermissionApi({ payload }: { payload: any }) {
+  const url = generateBaseApiUrl() + `/v1/users/permission/${payload.user_code}`;
+  const fields = {
+    ...payload,
+  };
+
+  try {
+    const response = await axiosInstance.put(url, fields, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("updateUserApi Error:", error);
+    throw error;
+  }
+}
 export async function updateProfileApi({ payload }: { payload: any }) {
   const url = generateBaseApiUrl() + `/v1/users/profile`;
   const fields = {
@@ -501,6 +525,8 @@ export async function getListAssetsApi({
   tag,
   includeStatus,
   view,
+  force,
+  limit = 30, // Default limit
 }: {
   workspaceCode: string;
   adAccountId: string;
@@ -511,13 +537,15 @@ export async function getListAssetsApi({
   tag?: string;
   includeStatus?: string;
   view?: string;
+  force?: number; // Force refresh
+  limit?: number;
 }) {
   const url = generateBaseApiUrl() + `/v1/assets/`;
 
   const fields = {
     workspace_code: workspaceCode,
     ad_account_id: adAccountId,
-    page_limit: 30,
+    page_limit: limit,
     page,
     search,
     from,
@@ -525,6 +553,7 @@ export async function getListAssetsApi({
     tag,
     include_status: includeStatus,
     view,
+    force,
   };
   const query = qs.stringify(fields);
 
@@ -1482,6 +1511,7 @@ export async function getListActivitiesByIdApi({
   idQueueGroup,
   orderBy = "created_time",
   orderType = "desc",
+  showType = "",
 }: {
   workspaceCode: string;
   page?: number;
@@ -1496,6 +1526,7 @@ export async function getListActivitiesByIdApi({
   idQueueGroup?: number;
   orderBy?: string;
   orderType?: string;
+  showType?: string;
 }) {
   const url = generateBaseApiUrl() + `/v1/activities/${workspaceCode}`;
 
@@ -1513,6 +1544,7 @@ export async function getListActivitiesByIdApi({
     type,
     order_by: orderBy,
     order_type: orderType,
+    show_type: showType,
   };
 
   const query = qs.stringify(fields);
@@ -1679,7 +1711,7 @@ export async function getTrackingChartApi({
 }) {
   const url = generateBaseApiTrackingUrl() + `/tracking/chart`;
 
-  console.log("getTrackingChartApi", {entityTypes});
+  console.log("getTrackingChartApi", { entityTypes });
 
   const fields = {
     start_date: startDate,
@@ -1860,6 +1892,34 @@ export async function doActionQueueGroupApi({
   }
 }
 
+export async function doGroupQueueRetryFacebookApi({
+  workspaceCode,
+  idQueueGroup,
+}: {
+  workspaceCode: string;
+  idQueueGroup: number;
+}) {
+  const url = generateBaseApiUrl() + "/v1/queue/facebook/group/retry/";
+  const fields = {
+    id_queue_group: idQueueGroup,
+    workspace_code: workspaceCode,
+  };
+
+  try {
+    const response = await axiosInstance.post(url, fields, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("updateAssetApi Error:", error);
+    throw error;
+  }
+}
+
 export async function enableSystemApi({ payload }: { payload: any }) {
   const url = generateBaseApiUrl() + `/v1/admin/enable-system`;
   const fields = {
@@ -1898,6 +1958,36 @@ export async function updateLimitsApi({ payload }: { payload: any }) {
     return data;
   } catch (error) {
     console.error("updateUserApi Error:", error);
+    throw error;
+  }
+}
+
+export async function getCheckAppPageApi({
+  workspaceCode,
+  adAccountId,
+  type,
+  id,
+}: {
+  workspaceCode: string;
+  adAccountId: string;
+  type: string;
+  id: string;
+}) {
+  const url =
+    generateBaseApiUrl() + `/v1/facebook/check/${type}/${workspaceCode}/${adAccountId}/${id}`;
+
+  try {
+    const response = await axiosInstance.get(`${url}`, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("getCheckAppPageApi Error:", error);
     throw error;
   }
 }

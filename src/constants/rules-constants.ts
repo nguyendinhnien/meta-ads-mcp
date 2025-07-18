@@ -112,7 +112,7 @@ export const CreateRuleConst = {
     typeTarget: [
         { value: "campaign", label: "Campaign" },
         { value: "adset", label: "Ad Set" },
-        { value: "ad", label: "Ad", disabled: false },
+        { value: "ad", label: "Ad", disabled: true },
     ],
     actionType: [
         {

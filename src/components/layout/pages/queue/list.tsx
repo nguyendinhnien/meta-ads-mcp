@@ -40,17 +40,18 @@ import {
   PaginationPrevious,
 } from "@/components/ui/pagination";
 import { Separator } from "@/components/ui/separator";
-import { InfoIcon, ExternalLinkIcon, ChevronDownIcon, EditIcon, Edit2Icon, PowerIcon, PowerOffIcon, Loader2Icon, Trash2Icon, CloudUploadIcon, CloudDownloadIcon } from "lucide-react";
+import { InfoIcon, ExternalLinkIcon, ChevronDownIcon, EditIcon, Edit2Icon, PowerIcon, PowerOffIcon, Loader2Icon, Trash2Icon, CloudUploadIcon, CloudDownloadIcon, RefreshCcwIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { useApiQueue } from "@/lib/hooks/use-api-queue";
 import { QueueConfig } from "@/lib/types";
 import { toast } from "sonner";
+import { FeaturesConst } from "@/constants/build-config";
 export const ListQueue = () => {
   const { keys } = useKeys();
 
-  const { isLoading, isError, getListQueue, doCreateQueueBulkFacebook } = useApiQueue();
+  const { isLoading, isError, getListQueue, doCreateQueueBulkFacebook, doGroupQueueRetryFacebook } = useApiQueue();
 
   const searchParams = useSearchParams();
   const [params, setParams] = useState(new URLSearchParams(searchParams));
@@ -135,6 +136,11 @@ export const ListQueue = () => {
         id,
         group: 1,
       });
+      if (responseData?.error) {
+        // Force logout if error
+        document.location.href = "/login";
+        return;
+      }
       const listQueue = responseData?.queue ?? [];
       const totalPages = responseData?.totalPages ?? 0;
 
@@ -179,13 +185,13 @@ export const ListQueue = () => {
     if (queue.action == "create_campaign") {
       url = `https://adsmanager.facebook.com/adsmanager/manage/campaigns/edit/standalone?act=${queue.adAccountId}&business_id=${process.env.NEXT_PUBLIC_BUSINESS_ID}&selected_campaign_ids=${queue.fbCampaignId}&current_step=0`;
     } else if (queue.action == "create_adset") {
-      url = `https://adsmanager.facebook.com/adsmanager/manage/adsets/edit/standalone?act=${queue.adAccountId}&business_id=${process.env.NEXT_PUBLIC_BUSINESS_ID}&selected_adset_ids=${queue.fbAdsetId}&current_step=0`;
+      url = `https://adsmanager.facebook.com/adsmanager/manage/adsets/edit/standalone?act=${queue.adAccountId}&business_id=${process.env.NEXT_PUBLIC_BUSINESS_ID}&selected_campaign_ids=${queue.fbCampaignId}&selected_adset_ids=${queue.fbAdsetId}&current_step=0`;
     } else if (queue.action == "create_ad" || queue.action == "create_creative") {
       url = `https://adsmanager.facebook.com/adsmanager/manage/ads/edit/standalone?act=${queue.adAccountId}&business_id=${process.env.NEXT_PUBLIC_BUSINESS_ID}&selected_campaign_ids=${queue.fbCampaignId}&selected_adset_ids=${queue.fbAdsetId}&selected_ad_ids=${queue.fbAdId}&current_step=0`;
     } else if (queue.action == "update_campaign") {
       url = `https://adsmanager.facebook.com/adsmanager/manage/campaigns/edit/standalone?act=${queue.adAccountId}&business_id=${process.env.NEXT_PUBLIC_BUSINESS_ID}&selected_campaign_ids=${queue.originCampaignId}&current_step=0`;
     } else if (queue.action == "update_adset") {
-      url = `https://adsmanager.facebook.com/adsmanager/manage/adsets/edit/standalone?act=${queue.adAccountId}&business_id=${process.env.NEXT_PUBLIC_BUSINESS_ID}&selected_adset_ids=${queue.originAdsetId}&current_step=0`;
+      url = `https://adsmanager.facebook.com/adsmanager/manage/adsets/edit/standalone?act=${queue.adAccountId}&business_id=${process.env.NEXT_PUBLIC_BUSINESS_ID}&selected_campaign_ids=${queue.fbCampaignId}&selected_adset_ids=${queue.originAdsetId}&current_step=0`;
     }
     if (url) {
       window.open(url, "_blank");
@@ -202,7 +208,7 @@ export const ListQueue = () => {
   }, {});
   // convert object to array
   const listQueueGroup = Object.keys(listQueueGroupTmp).map((key) => ({
-    idQueueGroup: key,
+    idQueueGroup: parseInt(key),
     createdTime: listQueueGroupTmp[key][0].createdTime,
     adAccountId: listQueueGroupTmp[key][0].adAccountId,
     totalJobs: listQueueGroupTmp[key].length,
@@ -258,6 +264,17 @@ export const ListQueue = () => {
     setShowConfirmTurn(action);
     setSelectedCampaignIds(campaignIds);
   }
+  const handleRetry = async (idQueueGroup: number) => {
+    const res = await doGroupQueueRetryFacebook({
+      workspaceCode,
+      idQueueGroup
+    });
+    if (res.result === "success") {
+      toast.success("Retry successfully");
+    } else {
+      toast.error("Retry failed");
+    }
+  }
   const handleCloseAction = () => {
     setShowConfirmTurn("");
     setSelectedCampaignIds([]);
@@ -312,7 +329,7 @@ export const ListQueue = () => {
                     </div>
                   </div>
                   <div>
-                    <DropdownMenu>
+                    {userInfo?.permission?.admin ? <DropdownMenu>
                       <DropdownMenuTrigger asChild>
                         <Button variant={"outline"} disabled={!g.haveStatusDone}>
                           <Edit2Icon /> Action <ChevronDownIcon />
@@ -322,6 +339,11 @@ export const ListQueue = () => {
                         <DropdownMenuLabel>Action</DropdownMenuLabel>
                         <DropdownMenuSeparator />
                         <DropdownMenuGroup>
+                          {FeaturesConst.retryQueueGroup && g.status != "done" && <DropdownMenuItem disabled={isLoading} onClick={() => handleRetry(g.idQueueGroup)}>
+                            <RefreshCcwIcon />
+                            <span>Retry</span>
+                          </DropdownMenuItem>}
+
                           <DropdownMenuItem onClick={() => handleSelect("off", g.campaignIds)}>
                             <PowerOffIcon />
                             <span>Turn off</span>
@@ -333,7 +355,7 @@ export const ListQueue = () => {
 
                         </DropdownMenuGroup>
                       </DropdownMenuContent>
-                    </DropdownMenu>
+                    </DropdownMenu> : <div />}
                   </div>
                 </div>
               </div>

@@ -161,6 +161,7 @@ export type QueueGroupConfig = {
   totalAd: number;
   status: string;
   statusApprovalWorkflow: string;
+  finalApproveRole: string;
   workflowUpdatedAt: string;
   rejectedReason: string;
   creatorUser: UserConfig;
@@ -169,6 +170,7 @@ export type QueueGroupConfig = {
   mainAction: string;
   groupInformation: any;
   approvalData: any;
+  creationType: string;
 };
 export type QueueConfig = {
   idQueue: number;
@@ -233,6 +235,7 @@ export type AssetConfig = {
   creativeTitles: string[];
   creativeBodies: string[];
   creativePlacements: PlacementConfig[];
+  advancedCreative: AdvancedCreativeConfig[];
   creativeAction: string;
   status: string;
   tags: string[];
@@ -249,6 +252,10 @@ export type PlacementConfig = {
   imageSize: string;
   fileType: string;
   placement: string;
+};
+export type AdvancedCreativeConfig = {
+  code: string;
+  customize: any;
 };
 
 export type WorkspaceConfig = {

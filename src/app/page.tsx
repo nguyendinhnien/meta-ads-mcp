@@ -65,7 +65,6 @@ function MainComponent() {
     const fetchList = async () => {
       const responseData = await getListWorkspaces({ position: "team" });
 
-      console.log("responseData", responseData);
       if (responseData?.result == "error") {
         signOut();
         router.push("/login");
@@ -104,7 +103,7 @@ function MainComponent() {
         url.searchParams.set("workspaceCode", workspace.workspaceCode);
         window.history.pushState({}, "", url.toString());
       } else {
-        toast.error("No workspace found, please contact Admin to assign you a workspace");
+        // toast.error("No workspace found, please contact Admin to assign you a workspace");
         // const url = `/login`;
         // router.push(url);
       }

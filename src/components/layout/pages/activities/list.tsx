@@ -81,6 +81,11 @@ export const ListActivities = ({
         orderBy,
         orderType,
       });
+      if (responseData?.error) {
+        // Force logout if error
+        document.location.href = "/login";
+        return;
+      }
       const activities = responseData?.activities ?? [];
       const totalPages = responseData?.totalPages ?? 0;
 
@@ -114,7 +119,7 @@ export const ListActivities = ({
   };
 
   const viewActivity = (activity: ActivityConfig) => {
-    if (['submit_commands', 'submit_group_queue', 'group_queue_approved', 'group_queue_approved_l1', 'group_queue_approved_l2', 'group_queue_rejected'].includes(activity.actionCode)) {
+    if (['submit_commands', 'submit_group_queue', 'group_queue_cancelled', 'group_queue_approved', 'group_queue_approved_l1', 'group_queue_approved_l2', 'group_queue_rejected'].includes(activity.actionCode)) {
       return (
         <div>
           Group queue
@@ -344,15 +349,16 @@ export const viewItemChanged = (workspaceCode: string, activity: ActivityConfig)
     }
   } else if (activity.actionCode && activity.actionCode.toLowerCase().includes("group_queue")) {
     if (itemChanged?.id_queue_group) {
-      const url = `/fb/activities/?workspaceCode=${workspaceCode}&adAccountId=${activity.adAccountId}&id_queue_group=${itemChanged.id_queue_group}`;
+      // const url = `/fb/activities/?workspaceCode=${workspaceCode}&adAccountId=${activity.adAccountId}&id_queue_group=${itemChanged.id_queue_group}`;
       txt.push(
         <>
           <div>
-            <Button variant="link" className="p-0 h-0" asChild>
+            <span>Group ID: {itemChanged.id_queue_group}</span>
+            {/* <Button variant="link" className="p-0 h-0" asChild>
               <Link href={url} target="_blank">
                 <span>Group ID: {itemChanged.id_queue_group}</span>
               </Link>
-            </Button>
+            </Button> */}
 
           </div>
         </>
@@ -400,7 +406,15 @@ export const viewDetails = (activity: ActivityConfig) => {
           </>
         );
       }
-      if (details.old_data?.daily_budget) {
+      if (details?.status) {
+        txt.push(
+          <>
+            {" "}to{" "}
+            <span className="font-bold">{details.status}</span>
+          </>
+        );
+      }
+      if (details.old_data?.daily_budget && details?.daily_budget) {
         txt.push(
           <>
             From:{" "}
@@ -410,32 +424,26 @@ export const viewDetails = (activity: ActivityConfig) => {
           </>
         );
       }
-      if (details?.name) {
-        txt.push(
-          <>
-            — to{" "}
-            <span className="font-bold">{details.name}</span>
-          </>
-        );
-      }
-      if (details?.status) {
-        txt.push(
-          <>
-            — to{" "}
-            <span className="font-bold">{details.status}</span>
-          </>
-        );
-      }
       if (details?.daily_budget) {
         txt.push(
           <>
-            — to{" "}
+            {" "}to{" "}
             <span className="font-bold">
               {formatCurrency(details.daily_budget)}
             </span>
           </>
         );
       }
+      if (details?.name) {
+        txt.push(
+          <>
+            {" "} to{" "}
+            <span className="font-bold">{details.name}</span>
+          </>
+        );
+      }
+
+
     } else {
       if (activity.actionCode && activity.actionCode.toLowerCase().includes("create")) {
         txt.push(`---`);
@@ -470,15 +478,17 @@ export const viewDetails = (activity: ActivityConfig) => {
     }
 
     if (activity.actionCode.toLowerCase().includes("approved_l1")) {
-      txt.push(`Group queue approved L1`);
+      txt.push(`Approved L1`);
     } else if (activity.actionCode.toLowerCase().includes("approved_l2")) {
-      txt.push(`Group queue approved L2`);
+      txt.push(`Approved L2`);
     } else if (activity.actionCode.toLowerCase().includes("approved")) {
-      txt.push(`Group queue approved`);
+      txt.push(`Approved`);
     } else if (activity.actionCode.toLowerCase().includes("submit")) {
-      txt.push(`Group queue submitted`);
+      txt.push(`Submitted`);
     } else if (activity.actionCode.toLowerCase().includes("rejected")) {
-      txt.push(`Group queue rejected`);
+      txt.push(`Rejected`);
+    } else if (activity.actionCode.toLowerCase().includes("cancelled")) {
+      txt.push(`Cancelled`);
     }
 
     return (

@@ -1,6 +1,6 @@
+import { createDefaultFilters, FilterOptions, TargetFilter, TargetFilters, TargetFilterType } from "@/components/custom/campaign-rules/target-filter";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
 import {
     Pagination,
     PaginationContent,
@@ -9,7 +9,6 @@ import {
     PaginationNext,
     PaginationPrevious,
 } from "@/components/ui/pagination";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import {
     Table,
@@ -19,19 +18,22 @@ import {
     TableHeader,
     TableRow,
 } from "@/components/ui/table";
-import { CreateRuleConst, SelectCampaignConst } from "@/constants/rules-constants";
+import { getEnabledOptions } from "@/lib/campaign-rules";
 import { useApiRule } from "@/lib/hooks/use-api-rule";
-import { AdSet, PaginatedResponse, RuleTarget } from "@/lib/types-rule";
+import { AdSet, AdsetFilter, PaginatedResponse, RuleTarget } from "@/lib/types-rule";
+import { getGameNameByCode } from "@/lib/utils";
+import { useKeys } from "@/providers/keys-provider";
 import { useCallback, useEffect, useState } from "react";
 
 interface SelectAdsetModalProps {
     isOpen: boolean;
     onClose: () => void;
     onSelect: (params: { addAdsets: string[]; removeAdsets: string[] }) => void;
-    onToggleAll: (params: { filters: any; isSelect: boolean }) => void;
+    onToggleAll: (params: { filters: AdsetFilter; isSelect: boolean }) => void;
     initialSelectedAdsets?: AdSet[];
     ruleName: string;
     ruleId: string;
+    ruleCreatedBy: string;
     targetType: string;
 }
 
@@ -43,12 +45,17 @@ export default function SelectAdsetModal({
     initialSelectedAdsets,
     ruleName,
     ruleId,
+    ruleCreatedBy,
     targetType
 }: SelectAdsetModalProps) {
     const {
         getTargets,
         getRuleMappings,
     } = useApiRule();
+
+    const { keys } = useKeys();
+    const games = keys.games || [];
+    const user = keys.userInfo || { username: "unknown" };
 
     const [selectedAdsets, setSelectedAdsets] = useState<AdSet[]>([]);
     const [currentPage, setCurrentPage] = useState(1);
@@ -67,39 +74,58 @@ export default function SelectAdsetModal({
         }
     });
 
-    const initialFilters = {
-        search_name: "",
-        campaign_id: "",
-        platform: null as string | null,
-        status: "ACTIVE" as string | null,
+
+    const initialFilters: Partial<TargetFilters> = {
+        status: ["ACTIVE"],
+    };
+    const [targetFilter, setTargetFilters] = useState<TargetFilters>(createDefaultFilters(
+        initialFilters
+    ));
+
+    // Filter options for RuleFilter component
+    const filterOptions: FilterOptions = {
+        statusOptions: getEnabledOptions("statusAds"),
+        platformOptions: [
+            { value: null, label: "All" },
+            { value: "AND", label: "Android" },
+            { value: "IOS", label: "iOS" }
+        ],
+        gameOptions: games?.map(game => ({
+            value: game.appNameID,
+            label: `${game.appNameID} (${game.appName})`
+        })) || [],
+
+        isActiveOptions: [
+            { value: null, label: "All" },
+            { value: true, label: "Active" },
+            { value: false, label: "Inactive" }
+        ],
+        hasCboOptions: [
+            { value: null, label: "All" },
+            { value: true, label: "Has Campaign Budget" },
+            { value: false, label: "No Campaign Budget" }
+        ],
     };
 
-    const [filters, setFilters] = useState<{
-        search_name: string;
-        campaign_id: string,
-        platform: string | null;
-        status: string | null;
-    }>(initialFilters);
+    // Enabled filter types - mapping them to campaign-specific meanings
+    const enabledFilters: TargetFilterType[] = [
+        'game', 'campaignName', 'adsetName', 'platform', 'status'
+    ];
 
-    const fetchAdsets = useCallback(async () => {
-        if (!isOpen) return;
-        setIsLoading(true);
-        try {
-            const response = await getTargets(targetType, {
-                page: currentPage,
-                page_size: 20,
-                sort_by: "created_at",
-                sort_order: "desc",
-                rule_id: ruleId,
-                ...filters
-            });
-            setData(response as PaginatedResponse<AdSet>);
-        } catch (error) {
-            console.error("Error fetching adsets:", error);
-        } finally {
-            setIsLoading(false);
-        }
-    }, [currentPage, isOpen, filters, getTargets]);
+    // Handle filter changes
+    const handleFiltersChange = (newFilters: TargetFilters) => {
+        setTargetFilters(newFilters);
+    };
+
+    function toAdsetFilter(filters: TargetFilters): AdsetFilter {
+        return {
+            campaignNamesOrIds: [filters.campaignName],
+            adsetNamesOrIds: [filters.adsetName],
+            platform: filters.platform || null,
+            appCode: filters.game || null,
+            status: filters.status || null,
+        };
+    }
 
     const fetchRuleAdsets = useCallback(async () => {
         if (!isOpen) return;
@@ -128,14 +154,27 @@ export default function SelectAdsetModal({
 
     // Handle pagination and filter changes
     useEffect(() => {
-        if (!isOpen) {
-            setCurrentPage(1);
-            return;
-        }
-        if (isOpen && currentPage >= 1) {
-            fetchAdsets();
-        }
-    }, [currentPage, isOpen]);
+        const fetchData = async () => {
+            if (!isOpen) return;
+            setIsLoading(true);
+            try {
+                const response = await getTargets(targetType, {
+                    page: currentPage,
+                    page_size: 20,
+                    sort_by: "created_at",
+                    sort_order: "desc",
+                    rule_id: ruleId,
+                    filters: toAdsetFilter(targetFilter),
+                });
+                setData(response as PaginatedResponse<AdSet>);
+            } catch (error) {
+                console.error("Error fetching campaigns:", error);
+            } finally {
+                setIsLoading(false);
+            }
+        };
+        fetchData();
+    }, [currentPage, isOpen, targetFilter, ruleId, targetType]);
 
     useEffect(() => {
         if (isOpen) {
@@ -172,7 +211,7 @@ export default function SelectAdsetModal({
 
     const handleToggleAll = async (isSelect: boolean) => {
         setIsBulkLoading(true);
-        await onToggleAll({ filters: filters, isSelect });
+        await onToggleAll({ filters: toAdsetFilter(targetFilter), isSelect });
         setIsBulkLoading(false);
         handleClose();
     };
@@ -181,7 +220,7 @@ export default function SelectAdsetModal({
         setSelectedAdsets([]);
         setExistingRuleAdsets([]);
         setCurrentPage(1);
-        setFilters(initialFilters);
+        setTargetFilters(createDefaultFilters(initialFilters));
         onClose();
     };
 
@@ -208,17 +247,17 @@ export default function SelectAdsetModal({
                                 <Button
                                     variant="destructive"
                                     onClick={() => handleToggleAll(false)}
-                                    disabled={isBulkLoading}
+                                    disabled={isBulkLoading || ruleCreatedBy !== user.username}
                                 >
                                     {isBulkLoading ? "Loading..." : "Deselect All"}
                                 </Button>
                                 <Button
                                     onClick={() => handleToggleAll(true)}
-                                    disabled={isBulkLoading}
+                                    disabled={isBulkLoading || ruleCreatedBy !== user.username}
                                 >
                                     {isBulkLoading ? "Loading..." : "Select All"}
                                 </Button>
-                                <Button onClick={() => {
+                                <Button disabled={ruleCreatedBy !== user.username} onClick={() => {
                                     const existingAdsetIds = existingRuleAdsets.map(ra => ra.target_id);
                                     const selectedAdsetIds = selectedAdsets.map(a => a.id);
 
@@ -241,104 +280,32 @@ export default function SelectAdsetModal({
                     </div>
 
                     <div className="flex flex-1 overflow-hidden">
-                        <div className="w-[300px] border-r px-8 py-6 space-y-6 overflow-y-auto bg-card">
-                            <div className="space-y-2">
-                                <label className="text-sm font-medium">Search</label>
-                                <Input
-                                    placeholder="Search adsets..."
-                                    value={filters.search_name}
-                                    onChange={(e) => setFilters(prev => ({ ...prev, search_name: e.target.value }))}
-                                />
-                            </div>
-
-                            <div className="space-y-2">
-                                <label className="text-sm font-medium">Campaign ID</label>
-                                <Input
-                                    placeholder="Campaign ID..."
-                                    value={filters.campaign_id}
-                                    onChange={(e) => setFilters(prev => ({ ...prev, campaign_id: e.target.value }))}
-                                />
-                            </div>
-
-
-                            <div className="space-y-2">
-                                <label className="text-sm font-medium">Platform</label>
-                                <Select
-                                    value={filters.platform === null ? "*" : filters.platform}
-                                    onValueChange={(value) => setFilters(prev => ({ ...prev, platform: value === "*" ? null : value }))}
-                                >
-                                    <SelectTrigger>
-                                        <SelectValue placeholder="Platform" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {CreateRuleConst.platformsDevice.map((platform) => (
-                                            <SelectItem
-                                                key={platform.value}
-                                                value={platform.value}
-                                            >
-                                                {platform.label}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                            </div>
-
-                            <div className="space-y-4">
-                                <label className="text-sm font-medium">Status</label>
-                                <div className="flex items-center space-x-2">
-                                    <Select
-                                        value={filters.status === null ? "*" : filters.status.toString()}
-                                        onValueChange={(value) => setFilters(prev => ({ ...prev, status: value === "*" ? null : value }))}
-                                    >
-                                        <SelectTrigger>
-                                            <SelectValue placeholder="Status" />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            {SelectCampaignConst.statusAds.map((status) => (
-                                                <SelectItem
-                                                    key={status.value}
-                                                    value={status.value}
-                                                >
-                                                    {status.label}
-                                                </SelectItem>
-                                            ))}
-                                        </SelectContent>
-                                    </Select>
-                                </div>
-                            </div>
-
-                            <div className="space-y-4">
-                                <div className="flex items-center gap-9">
-                                    <Button
-                                        variant="outline"
-                                        onClick={() => {
-                                            setFilters(initialFilters);
-                                            if (currentPage !== 1) setCurrentPage(1);
-                                            fetchAdsets();
-                                        }}
-                                    >
-                                        Clear
-                                    </Button>
-                                    <Button
-                                        onClick={() => {
-                                            if (currentPage !== 1) setCurrentPage(1);
-                                            fetchAdsets();
-                                        }}
-                                    >
-                                        Search
-                                    </Button>
-                                </div>
-                            </div>
-                        </div>
+                        <TargetFilter
+                            filters={targetFilter}
+                            onFiltersChange={handleFiltersChange}
+                            enabledFilters={enabledFilters}
+                            filterOptions={filterOptions}
+                            onSearch={() => {
+                                if (currentPage !== 1) setCurrentPage(1);
+                            }}
+                            onClear={() => {
+                                setCurrentPage(1);
+                            }}
+                            className="w-[300px] border-r px-8 py-6 space-y-6 overflow-y-auto bg-card"
+                        />
 
                         <div className="flex-1 overflow-hidden flex flex-col">
                             <div className="px-8 py-6 flex-1 overflow-y-auto">
                                 <Table>
                                     <TableHeader>
                                         <TableRow>
-                                            <TableHead>Ad Set</TableHead>
-                                            <TableHead>Status</TableHead>
+                                            <TableHead>Game</TableHead>
                                             <TableHead>Campaign</TableHead>
+                                            <TableHead>Adset</TableHead>
+                                            <TableHead>Platform</TableHead>
+                                            <TableHead>Type</TableHead>
+                                            <TableHead>Country</TableHead>
+                                            <TableHead>Status</TableHead>
                                             <TableHead>Created Time</TableHead>
                                             <TableHead>
                                                 <div className="flex items-center gap-2">
@@ -382,13 +349,20 @@ export default function SelectAdsetModal({
                                                     }}
                                                 >
                                                     <TableCell>
+                                                        <div className="font-medium">{getGameNameByCode(games, adSet.campaign_app_code)}</div>
+                                                    </TableCell>
+                                                    <TableCell>
+                                                        <div className="font-medium">{adSet.campaign_name}</div>
+                                                        <div className="text-xs text-muted-foreground">ID: {adSet.campaign_id}</div>
+                                                    </TableCell>
+                                                    <TableCell>
                                                         <div className="font-medium">{adSet.name}</div>
                                                         <div className="text-xs text-muted-foreground">ID: {adSet.id}</div>
                                                     </TableCell>
+                                                    <TableCell>{adSet.campaign_platform}</TableCell>
+                                                    <TableCell>{adSet.campaign_type}</TableCell>
+                                                    <TableCell>{adSet.campaign_country_code}</TableCell>
                                                     <TableCell>{adSet.status}</TableCell>
-                                                    <TableCell>
-                                                        <div className="text-xs text-muted-foreground">ID: {adSet.campaign_id}</div>
-                                                    </TableCell>
                                                     <TableCell>{adSet.created_time}</TableCell>
                                                     <TableCell>
                                                         <Checkbox

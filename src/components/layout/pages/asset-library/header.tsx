@@ -25,6 +25,7 @@ import {
   TabsList,
   TabsTrigger,
 } from "@/components/ui/tabs"
+import { FeaturesBuildConst, FeaturesConst } from "@/constants/build-config";
 
 export const Header = ({ tags, isBrowser, selectAdset, handleClose }: {
   tags: TagConfig[]; isBrowser?: boolean; selectAdset?: any; handleClose?: (open: boolean) => void;
@@ -164,6 +165,7 @@ export const Header = ({ tags, isBrowser, selectAdset, handleClose }: {
     );
     const url = new URL(window.location.href);
     url.searchParams.set("page", "1");
+    url.searchParams.set("view", "personal");
     url.searchParams.set("rand", Math.random().toString());
     window.history.pushState({}, "", url.toString());
   };
@@ -252,7 +254,7 @@ export const Header = ({ tags, isBrowser, selectAdset, handleClose }: {
                     }
                   }}
                 >
-                  <div className="flex flex-wrap gap-1 items-center">
+                  <div className="flex flex-wrap gap-1 items-center mt-1">
                     {selectedTags.map((tag, index) => (
                       <span
                         key={index}
@@ -281,7 +283,7 @@ export const Header = ({ tags, isBrowser, selectAdset, handleClose }: {
                       value={tagInput}
                       onChange={handleTagInputChange}
                       onKeyDown={handleKeyDown}
-                      onFocus={handleInputFocus}
+                      // onFocus={handleInputFocus}
                       onBlur={handleInputBlur}
                       placeholder={selectedTags.length === 0 ? "Filter by tag..." : ""}
                       className="flex-1 min-w-[120px] outline-none bg-transparent text-sm placeholder:text-muted-foreground"
@@ -346,15 +348,17 @@ export const Header = ({ tags, isBrowser, selectAdset, handleClose }: {
               )}
             </div>
           </div>
-          {/* <Tabs value={view} onValueChange={handleChangeView}>
+          {FeaturesConst.libraryShared &&
+            <Tabs value={view} onValueChange={handleChangeView}>
             <TabsList>
               <TabsTrigger value="shared">Shared</TabsTrigger>
               <TabsTrigger value="personal">Personal</TabsTrigger>
             </TabsList>
-          </Tabs> */}
+            </Tabs>
+          }
         </div>
         <div className="flex items-center gap-2">
-          {isBrowser && selectAdset?.ads.length > 0 && handleClose && <Button onClick={() => handleClose(false)}>Close</Button>}
+          {/* {isBrowser && selectAdset?.ads.length > 0 && handleClose && <Button onClick={() => handleClose(false)}>Close</Button>} */}
 
 
           {/* Add this style tag at the top of the component, right after the opening div */}

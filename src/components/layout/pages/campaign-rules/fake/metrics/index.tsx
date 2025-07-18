@@ -1,9 +1,7 @@
 "use client";
-import { useState, useEffect, useRef, useCallback } from "react";
-import { Campaign, AdSet } from "@/lib/types-rule";
-import { useApiRule } from "@/lib/hooks/use-api-rule";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Pagination, PaginationContent, PaginationEllipsis, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious } from "@/components/ui/pagination";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
     Table,
@@ -13,10 +11,12 @@ import {
     TableHeader,
     TableRow,
 } from "@/components/ui/table";
+import { useApiRule } from "@/lib/hooks/use-api-rule";
+import { AdSet, Campaign } from "@/lib/types-rule";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { Pagination, PaginationContent, PaginationEllipsis, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious } from "@/components/ui/pagination";
-import TargetCampaignMetricsModal, { TargetCampaignMetricsModalRef } from "./campaign-fake-campaign-metrics-modal";
 import TargetAdsetMetricsModal, { TargetAdsetMetricsModalRef } from "./campaign-fake-adset-metrics-modal";
+import TargetCampaignMetricsModal, { TargetCampaignMetricsModalRef } from "./campaign-fake-campaign-metrics-modal";
 
 const ITEMS_PER_PAGE = 20;
 
@@ -31,7 +31,7 @@ export default function FakeMetricsSection() {
     const [hasPrev, setHasPrev] = useState(false);
     const campaignMetricsModalRef = useRef<TargetCampaignMetricsModalRef>(null);
     const adsetMetricsModalRef = useRef<TargetAdsetMetricsModalRef>(null);
-    const { getTargets, getTargetById } = useApiRule();
+    const { getTargetsV1, getTargetById } = useApiRule();
 
     // Track if this is the first render
     const isFirstRender = useRef(true);
@@ -41,7 +41,7 @@ export default function FakeMetricsSection() {
         setIsLoading(true);
         try {
             console.log('[FakeMetricsSection] Fetching items with targetType:', targetType, 'Page:', page);
-            const response = await getTargets(targetType, {
+            const response = await getTargetsV1(targetType, {
                 page,
                 page_size: ITEMS_PER_PAGE
             });
@@ -55,7 +55,7 @@ export default function FakeMetricsSection() {
         } finally {
             setIsLoading(false);
         }
-    }, [getTargets, targetType]);
+    }, [getTargetsV1, targetType]);
 
     // Use useCallback for handleSearch to prevent unnecessary re-renders
     const handleSearch = useCallback(async () => {
@@ -73,7 +73,7 @@ export default function FakeMetricsSection() {
             setHasNext(false);
             setHasPrev(false);
         } catch (error) {
-            toast.error("ID not found");
+            toast.error("ID not found or invalid");
         } finally {
             setIsLoading(false);
         }

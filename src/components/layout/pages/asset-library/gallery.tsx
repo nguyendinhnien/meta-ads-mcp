@@ -13,7 +13,7 @@ import { useState, useEffect, useCallback } from "react";
 import { useKeys } from "@/providers/keys-provider";
 import { useSearchParams } from "next/navigation";
 import { cn, collectLog } from "@/lib/utils";
-import { Loader2Icon } from "lucide-react";
+import { Loader2Icon, XIcon } from "lucide-react";
 
 import {
   Pagination,
@@ -34,6 +34,8 @@ import { useApiTag } from "@/lib/hooks/use-api-tag";
 import { AssetConfig, TagConfig } from "@/lib/types";
 import { toast } from "sonner";
 import AssetTagEditor from "./AssetTagEditor";
+import { Button } from "@/components/ui/button";
+import { FeaturesConst } from "@/constants/build-config";
 
 Fancybox.bind('[data-fancybox="gallery"]', {
   // Your custom options
@@ -43,16 +45,20 @@ export const GalleryAsset = ({
   tags,
   setTags,
   handleAddAd,
+  handleAddAds,
   handleSelectAsset,
   isBrowser,
   selectAdset,
+  handleClose
 }: {
   tags: TagConfig[];
   setTags: React.Dispatch<React.SetStateAction<TagConfig[]>>;
   handleAddAd?: (asset: AssetConfig) => void;
     handleSelectAsset?: (assets: AssetConfig[]) => void;
+    handleAddAds?: (assets: AssetConfig[]) => void;
   isBrowser?: boolean;
   selectAdset?: any;
+    handleClose?: (open: boolean) => void;
 }) => {
   const { keys } = useKeys();
 
@@ -81,7 +87,7 @@ export const GalleryAsset = ({
   const to = params.get("to") ?? "";
   const rand = params.get("rand") ?? "";
   const includeStatus = isBrowser ? "done,new" : "";
-  const view = searchParams.get("view") ?? "shared";
+  const view = searchParams.get("view") ?? "personal";
   const userInfo = keys.userInfo;
 
   // const [tags, setTags] = useState<TagConfig[]>([]);
@@ -91,9 +97,11 @@ export const GalleryAsset = ({
   const [openInfo, setOpenInfo] = useState<boolean>(false);
   const [openEditCreative, setOpenEditCreative] = useState<boolean>(false);
   const [openCreateTag, setOpenCreateTag] = useState<boolean>(false);
+  const [currentRandom, setCurrentRandom] = useState<string>('');
 
   const [assetsEdit, setAssetsEdit] = useState<AssetConfig[]>([]);
   const [assetSelect, setAssetSelect] = useState<AssetConfig | null>(null);
+  const [assetsSelected, setAssetsSelected] = useState<AssetConfig[]>([]);
 
   const [infoMessage] = useState<string>("");
 
@@ -107,11 +115,23 @@ export const GalleryAsset = ({
       tag,
       includeStatus,
       adAccountId,
-      view,
+      view: FeaturesConst.libraryShared ? view : "shared",
+      limit: 21, // Default limit
     });
+    if (responseData?.error) {
+      // Force logout if error
+      document.location.href = "/login";
+      return;
+    }
     const listAsset = responseData?.assets ?? [];
     const totalPages = responseData?.totalPages ?? 0;
-    setListAssetSelected([]);
+    //setListAssetSelected([]);
+    setListAssetSelected(prevSelected => {
+      const currentAssetCodes = new Set(listAsset.map((asset: AssetConfig) => asset.assetCode));
+      return prevSelected.filter(selectedAsset =>
+        currentAssetCodes.has(selectedAsset.assetCode)
+      );
+    });
     setListAsset(listAsset);
     setTotalPages(totalPages);
 
@@ -139,6 +159,12 @@ export const GalleryAsset = ({
   useEffect(() => {
     if (!userInfo) return;
 
+    /* let force = 0;
+    if (currentRandom !== rand) {
+      setCurrentRandom(rand);
+      force = 1;
+    } */
+
     fetchList();
 
     // Collection logs
@@ -146,6 +172,13 @@ export const GalleryAsset = ({
       userCode: userInfo.userCode,
       log_action: "LIST_ASSET",
     });
+
+    const interval = setInterval(async () => {
+      await fetchList();
+    }, 10000);
+    return () => clearInterval(interval);
+
+
   }, [workspaceCode, page, search, from, to, tag, includeStatus, adAccountId, view, rand]);
 
   const handlePage = (e: any, type: string) => {
@@ -350,6 +383,7 @@ export const GalleryAsset = ({
           creativeTitles: asset.creativeTitles,
           creativeBodies: asset.creativeBodies,
           creativePlacements: asset.creativePlacements,
+          advancedCreative: asset.advancedCreative,
           status: asset.status,
         }
         : item;
@@ -357,10 +391,44 @@ export const GalleryAsset = ({
     setListAsset(newAssets);
   };
 
+  const handleSelectAd = (asset: AssetConfig) => {
+    if (assetsSelected && assetsSelected.find((as: AssetConfig) => as.assetCode == asset.assetCode)) {
+      setAssetsSelected(assetsSelected.filter((a) => a.assetCode !== asset.assetCode));
+    } else {
+      setAssetsSelected([...assetsSelected, asset]);
+    }
+  };
+
+  const handleClearAssets = () => {
+    setAssetsSelected([]);
+  }
+  const handleSaveAssets = () => {
+    if (assetsSelected.length === 0) {
+      toast.error("No assets selected");
+      return;
+    }
+    if (handleAddAds) {
+      handleAddAds(assetsSelected);
+    }
+    /* if (handleAddAd) {
+      assetsSelected.forEach((asset) => {
+        handleAddAd(asset);
+      });
+    } */
+    setAssetsSelected([]);
+    toast.success("Assets saved successfully");
+
+    if (handleClose) {
+      handleClose(false);
+    }
+  }
+
+  console.log(listAsset);
+
   return (
     <>
 
-      <div className="mx-4 mb-4 flex min-h-[100vh] flex-1 flex-row gap-4 rounded-xl md:min-h-min">
+      <div className="relative mx-4 mb-4 flex min-h-[100vh] flex-1 flex-row gap-4 rounded-xl md:min-h-min">
 
         <div className="bg-muted/50 relative w-full rounded-xl  p-4 shadow-md">
           {/* Make overlay loading */}
@@ -412,7 +480,7 @@ export const GalleryAsset = ({
             )}
 
             {/* <ScrollArea className="h-[600px] w-full"> */}
-            <div className="grid grid-cols-3 gap-4 pb-4 lg:grid-cols-6 xl:grid-cols-8 overflow-auto h-[60vh]">
+            <div className={cn("grid grid-cols-3 gap-4 pb-4 lg:grid-cols-7 overflow-auto", isBrowser && " h-[60vh]")}>
 
               {listAsset &&
                 listAsset.map((asset) => (
@@ -432,12 +500,15 @@ export const GalleryAsset = ({
                     handleAddAd={handleAddAd}
                     assetSelect={assetSelected}
                     view={view}
+                    assetsSelected={assetsSelected}
+                    handleSelectAd={handleSelectAd}
+
                   />
                 ))}
             </div>
             {/* <ScrollBar orientation="vertical" />
           </ScrollArea> */}
-            {listAsset && listAsset.length > 0 && (
+            {totalPages > 1 && listAsset && listAsset.length > 0 && (
               <Pagination>
                 <PaginationContent>
                   <PaginationItem>
@@ -447,6 +518,7 @@ export const GalleryAsset = ({
                       onClick={(e) => handlePage(e, "prev")}
                     />
                   </PaginationItem>
+                  <PaginationItem className="text-sm mx-6">{page} / {totalPages}</PaginationItem>
                   <PaginationItem>
                     <PaginationNext
                       className={cn(totalPages <= page && "disabled")}
@@ -475,6 +547,11 @@ export const GalleryAsset = ({
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
+
+        {assetsSelected.length > 0 && <div className="absolute bottom-0 right-0 pb-2 pr-4 flex items-center gap-2">
+          <div className="rounded"><Button variant={"outline"} onClick={handleClearAssets} ><XIcon /></Button></div>
+          <div className="shadow-xl rounded"><Button onClick={handleSaveAssets} >Save selected</Button></div>
+        </div>}
       </div>
       {openEditCreative && (
         <EditCreative

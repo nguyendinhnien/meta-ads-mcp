@@ -5,6 +5,7 @@ import { toast } from "sonner";
 
 import { createAssetApi, updateAssetApi, removeAssetApi, getListAssetsApi } from "@/lib/api";
 import { formatAsset, convertCamelToSnake } from "@/lib/utils";
+import { FeaturesConst } from "@/constants/build-config";
 
 export const useApiAsset = () => {
   const [isLoading, setIsLoading] = useState(false);
@@ -20,6 +21,7 @@ export const useApiAsset = () => {
       creative_action: "INSTALL_MOBILE_APP",
       creative_titles: [],
       creative_bodies: [],
+      is_shared: FeaturesConst.libraryShared ? 0 : 1, // Default is non-shared if libraryShared enabled
     };
     try {
       const response = await createAssetApi({ workspaceCode, asset: formattedAsset });
@@ -51,6 +53,7 @@ export const useApiAsset = () => {
       creative_titles: asset.creativeTitles,
       creative_bodies: asset.creativeBodies,
       creative_placements: convertCamelToSnake(asset.creativePlacements),
+      advanced_creative: convertCamelToSnake(asset.advancedCreative),
       is_shared: asset.isShared ? 1 : 0,
     };
     try {
@@ -109,6 +112,8 @@ export const useApiAsset = () => {
     adAccountId,
     includeStatus,
     view,
+    force,
+    limit,
   }: {
     workspaceCode: string;
     adAccountId: string;
@@ -119,6 +124,8 @@ export const useApiAsset = () => {
     tag?: string;
     includeStatus?: string;
     view?: string;
+    force?: number; // Force refresh
+    limit?: number; // Limit for pagination
   }) => {
     setIsLoading(true);
     try {
@@ -132,6 +139,8 @@ export const useApiAsset = () => {
         includeStatus,
         adAccountId,
         view,
+        force,
+        limit,
       });
       if (response.result != "success") {
         toast.error(response.error.description);
@@ -146,7 +155,9 @@ export const useApiAsset = () => {
     } catch (error) {
       setIsError(true);
       console.error("Error fetch:", error);
-      return {};
+      return {
+        error: "Failed to fetch assets",
+      };
       // toast.error("Failed to fetch");
     } finally {
       setIsLoading(false);
