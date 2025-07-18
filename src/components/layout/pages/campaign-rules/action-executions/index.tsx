@@ -4,16 +4,8 @@ import { useApiRule } from "@/lib/hooks/use-api-rule";
 import { convertTimeToGMT7 } from "@/lib/rule-util";
 import { useCallback, useEffect, useState } from "react";
 
+import PaginationComponent from "@/components/custom/campaign-rules/PaginationComponent";
 import { createDefaultFilters, OptimizerFilter, OptimizerFilterOptions, OptimizerFilters, OptimizerFilterType } from "@/components/custom/campaign-rules/rule-filter";
-import {
-    Pagination,
-    PaginationContent,
-    PaginationEllipsis,
-    PaginationItem,
-    PaginationLink,
-    PaginationNext,
-    PaginationPrevious,
-} from "@/components/ui/pagination";
 import {
     Table,
     TableBody,
@@ -24,7 +16,6 @@ import {
 } from "@/components/ui/table";
 import { getEnabledOptions } from "@/lib/campaign-rules";
 import { ExecutionFilter } from "@/lib/types-rule";
-import { generatePaginationRange } from "@/lib/utils";
 import { addDays, format } from "date-fns";
 import { SlidersHorizontalIcon } from "lucide-react";
 
@@ -359,48 +350,12 @@ export function ActionExecutionsSection() {
                 </Table>
             </div>
 
-            {totalItems > 0 && Math.ceil(totalItems / itemsPerPage) > 1 && (
-                <div className="mt-4 flex justify-center">
-                    <Pagination>
-                        <PaginationContent>
-                            {currentPage > 1 && (
-                                <PaginationItem>
-                                    <PaginationPrevious onClick={() => setCurrentPage(prev => prev - 1)} />
-                                </PaginationItem>
-                            )}
-                            {generatePaginationRange(currentPage, Math.ceil(totalItems / itemsPerPage)).map((item, index) => {
-                                if (typeof item === 'string') {
-                                    return (
-                                        <PaginationItem key={`${item}-${index}`}>
-                                            <PaginationEllipsis />
-                                        </PaginationItem>
-                                    );
-                                }
-                                return (
-                                    <PaginationItem key={item}>
-                                        <PaginationLink
-                                            onClick={() => setCurrentPage(item)}
-                                            isActive={currentPage === item}
-                                        >
-                                            {item}
-                                        </PaginationLink>
-                                    </PaginationItem>
-                                );
-                            })}
-                            {currentPage < Math.ceil(totalItems / itemsPerPage) && (
-                                <PaginationItem>
-                                    <PaginationNext onClick={() => setCurrentPage(prev => prev + 1)} />
-                                </PaginationItem>
-                            )}
-                        </PaginationContent>
-                    </Pagination>
-                </div>
-            )}
-            {totalItems > 0 && (
-                <div className="mt-1 text-center text-xs text-muted-foreground">
-                    Page {currentPage} of {Math.ceil(totalItems / itemsPerPage)} ({totalItems} items)
-                </div>
-            )}
+            <PaginationComponent
+                currentPage={currentPage}
+                totalPages={Math.ceil(totalItems / itemsPerPage)}
+                totalItems={totalItems}
+                onPageChange={setCurrentPage}
+            />
         </div>
     );
 }
