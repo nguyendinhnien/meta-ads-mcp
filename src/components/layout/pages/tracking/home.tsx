@@ -33,11 +33,17 @@ function MainComponent() {
                 <>
                     <Header />
                         <div>
-                        <FormFilter />
-                    </div>
+                            <FormFilter />
+                        </div>
                         <div>
-                        <ChartFilter />
-                    </div>
+                            <ChartFilter defaultMetric="cpi" chartId="chart1" />
+                        </div>
+                        <div>
+                            <ChartFilter defaultMetric="spend" chartId="chart2" />
+                        </div>
+                        <div>
+                            <ChartFilter defaultMetric="installs" chartId="chart3" />
+                        </div>
                 </>
             )}
         </>

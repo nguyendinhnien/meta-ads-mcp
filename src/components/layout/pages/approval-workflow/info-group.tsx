@@ -62,22 +62,22 @@ export const InfoGroup = ({ group, games, countries }: { group: QueueGroupConfig
           {(group.groupInformation?.total_budget > 0) &&
             <div>
               {group.groupInformation?.total_budget != group.groupInformation?.total_old_budget && group.groupInformation?.total_budget > 0 && group.groupInformation?.total_old_budget > 0 && <div className="flex items-center">Campaign budget:
-                <span className="pl-2 font-semibold">{formatCurrency(group.groupInformation?.total_old_budget, false)}</span>
+                <span className="pl-2 font-semibold">{formatCurrency(group.groupInformation?.total_old_budget, true)}</span>
                 <span className={cn(group.groupInformation?.total_budget < group.groupInformation?.total_old_budget ? "text-red-500" : "text-green-600", "px-2")}><ArrowRightIcon size={20} /> </span>
-                <span className="font-semibold">{formatCurrency(group.groupInformation?.total_budget, false)}</span>
-                <span className="pl-2">(<span className={cn(group.groupInformation?.total_budget < group.groupInformation?.total_old_budget ? "text-red-500" : "text-green-600")}>{group.groupInformation?.total_budget > group.groupInformation?.total_old_budget ? '+' : ''}{formatCurrency(group.groupInformation?.total_budget - group.groupInformation?.total_old_budget, false)}</span>)</span>
+                <span className="font-semibold">{formatCurrency(group.groupInformation?.total_budget, true)}</span>
+                <span className="pl-2">(<span className={cn(group.groupInformation?.total_budget < group.groupInformation?.total_old_budget ? "text-red-500" : "text-green-600")}>{group.groupInformation?.total_budget > group.groupInformation?.total_old_budget ? '+' : ''}{formatCurrency(group.groupInformation?.total_budget - group.groupInformation?.total_old_budget, true)}</span>)</span>
               </div>}
               {(
                 group.groupInformation?.total_budget > 0 && group.groupInformation?.total_old_budget == 0
                 || group.groupInformation?.total_budget == group.groupInformation?.total_old_budget
 
               ) && <div className="flex items-center">Campaign budget:
-                <span className="pl-2 font-semibold">{formatCurrency(group.groupInformation?.total_budget, false)}</span>
+                  <span className="pl-2 font-semibold">{formatCurrency(group.groupInformation?.total_budget, true)}</span>
               </div>}
             </div>}
         </div>
       </> : <div className="flex h-5 items-center gap-2 text-sm">
-          {group.totalBudget > 0 && <><div>Campaign budget: {formatCurrency(group.totalBudget, false)}</div><Separator orientation="vertical" /></>}
+          {group.totalBudget > 0 && <><div>Campaign budget: {formatCurrency(group.totalBudget, true)}</div><Separator orientation="vertical" /></>}
         {group.totalCampaign > 0 && <><div>Campaigns: {group.totalCampaign}</div><Separator orientation="vertical" /></>}
         {group.totalAdset > 0 && <><div>Adset: {group.totalAdset}</div><Separator orientation="vertical" /></>}
         {group.totalAd > 0 && <><div>Ad: {group.totalAd}</div></>}

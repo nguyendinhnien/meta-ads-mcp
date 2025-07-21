@@ -39,7 +39,10 @@ export const MainQueueActionConst = [
 ];
 export const GroupQueueStatusConst = [
   { value: "new", label: "New" },
+  { value: "approval-l1", label: "Approval L1" },
+  { value: "approval-l2", label: "Approval L2" },
   { value: "approved-l1", label: "Approved L1" },
+  { value: "approved-l2", label: "Approved L2" },
   { value: "approved", label: "Approved" },
   { value: "auto-approved", label: "Auto Approved" },
   { value: "rejected", label: "Rejected" },

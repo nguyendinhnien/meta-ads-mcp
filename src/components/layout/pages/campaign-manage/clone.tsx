@@ -449,7 +449,15 @@ export const Clone = ({
       }
 
       const firstAppInAdsets = adset?.promoted_object ?? {};
-      const appInfo = apps?.find((app: any) => app.applicationId === firstAppInAdsets.application_id);
+      // const appInfo = apps?.find((app: any) => app.applicationId === firstAppInAdsets.application_id);
+      const platform = firstAppInAdsets?.object_store_url?.includes("play.google.com")
+        ? "Android"
+        : "iOS";
+      const appInfo =
+        apps?.find(
+          (app: AppConfig) =>
+            app.applicationId === firstAppInAdsets.application_id && app.platform === platform,
+        ) ?? {};
 
       const firstPageInAd = adset.ads[0]?.creative?.object_story_spec ?? {};
       const pageInfo = pages?.find((page: any) => page.pageId === firstPageInAd.page_id);
