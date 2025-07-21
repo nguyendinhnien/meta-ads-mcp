@@ -352,6 +352,17 @@ export default function ManageRules() {
     }
   };
 
+  const handleShowTarget = async (rule: Rule) => {
+    setSelectedRuleForTarget(rule);
+    if (rule.target === 'adset') {
+      setIsAdsetModalOpen(true);
+    } else if (rule.target === 'ad') {
+      setIsAdModalOpen(true);
+    } else {
+      setIsCampaignModalOpen(true);
+    }
+  };
+
   return (
     <TooltipProvider>
       <div className="container mx-auto py-6 pl-6 pr-6">
@@ -447,17 +458,17 @@ export default function ManageRules() {
                           className="w-full center"
                           variant="outline"
                           size="sm"
-                          onClick={() => handleUpdateTarget(rule)}
-                          disabled={rule.filter_mode === "FILTER"}
-                          aria-disabled={rule.filter_mode === "FILTER"}
-                          tabIndex={rule.filter_mode === "FILTER" ? -1 : 0}
-                          title={
+                          onClick={() =>
                             rule.filter_mode === "FILTER"
-                              ? "Update target is disabled when filter mode is FILTER"
-                              : undefined
+                              ? handleShowTarget(rule)
+                              : handleUpdateTarget(rule)
                           }
+                          disabled={false}
+                          tabIndex={0}  
                         >
-                          Update target {rule.target}
+                          {rule.filter_mode === "FILTER"
+                            ? `Show target ${rule.target}`
+                            : `Update target ${rule.target}`}
                         </Button>
                       </div>
                     </TableCell>
@@ -585,6 +596,7 @@ export default function ManageRules() {
           ruleId={selectedRuleForTarget?.id || ''}
           ruleCreatedBy={selectedRuleForTarget?.created_by || ''}
           targetType={selectedRuleForTarget?.target || ''}
+          filterMode={selectedRuleForTarget?.filter_mode}
           onSelect={async ({ addCampaigns, removeCampaigns }) => {
             if (addCampaigns.length === 0 && removeCampaigns.length === 0) {
               toast.warning('No campaigns changed');
@@ -597,7 +609,6 @@ export default function ManageRules() {
                 addCampaigns,
                 removeCampaigns
               );
-              // Update the rule in the local state
               setData(prev => ({
                 ...prev,
                 items: prev.items.map(item =>
@@ -644,6 +655,7 @@ export default function ManageRules() {
           ruleId={selectedRuleForTarget?.id || ''}
           ruleCreatedBy={selectedRuleForTarget?.created_by || ''}
           targetType={selectedRuleForTarget?.target || ''}
+          filterMode={selectedRuleForTarget?.filter_mode}
           onSelect={async ({ addAdsets, removeAdsets }) => {
             if (addAdsets.length === 0 && removeAdsets.length === 0) {
               toast.warning('No adsets changed');
@@ -791,3 +803,4 @@ export default function ManageRules() {
     </TooltipProvider>
   );
 }
+

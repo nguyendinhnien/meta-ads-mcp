@@ -1,3 +1,4 @@
+import axiosInstance from "@/lib/axios-instance";
 import {
   ActionPendingData,
   Ad,
@@ -29,10 +30,9 @@ import {
   RuleTrigger,
   TargetHasActionPendingData,
 } from "@/lib/types-rule";
-import { getEnabledOptionsKey } from "../campaign-rules";
 import { generateBaseOptimizerUrl } from "@/lib/utils";
-import axiosInstance from "@/lib/axios-instance";
 import { useCallback, useMemo } from "react";
+import { getEnabledOptionsKey } from "../campaign-rules";
 
 export const useApiRule = () => {
   const getRulesV2 = useCallback(
@@ -146,7 +146,6 @@ export const useApiRule = () => {
       const response = await axiosInstance.get(getUriMapping("v1", type_target), {
         params: params,
       });
-      console.log("Response from getTargets:", response.data);
       return response.data;
     },
     [getUriMapping],
@@ -176,7 +175,36 @@ export const useApiRule = () => {
       const response = await axiosInstance.get(getUriMapping("v2", type_target), {
         params: queryParams,
       });
-      console.log("Response from getTargets:", response.data);
+      return response.data;
+    },
+    [getUriMapping],
+  );
+
+  const getTargetsByFilter = useCallback(
+    async (
+      type_target: string,
+      rule_id: string,
+      params: {
+        page?: number;
+        page_size?: number;
+        sort_by?: string;
+        sort_order?: string;
+        filters?: GeneralFilter;
+      },
+    ): Promise<PaginatedResponse<Campaign | AdSet | Ad>> => {
+      if (!(getEnabledOptionsKey("typeTarget") as string[]).includes(type_target)) {
+        throw new Error("Invalid target type");
+      }
+      if (!rule_id) throw new Error("rule_id is required for getTargetsByFilter");
+
+      const queryParams: any = {
+        ...params,
+        filters: params.filters ? JSON.stringify(params.filters) : undefined,
+      };
+
+      const response = await axiosInstance.get(`${getUriMapping("v2", type_target)}/${rule_id}`, {
+        params: queryParams,
+      });
       return response.data;
     },
     [getUriMapping],
@@ -660,6 +688,7 @@ export const useApiRule = () => {
     updateRuleMappingsByFilter,
     getTargets,
     getTargetsV1,
+    getTargetsByFilter,
     getTargetById,
     getTargetMetricsById,
     getHistoriesByRule,

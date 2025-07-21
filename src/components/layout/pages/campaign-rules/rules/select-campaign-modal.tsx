@@ -35,6 +35,7 @@ interface SelectCampaignModalProps {
   ruleId: string;
   ruleCreatedBy: string;
   targetType: string;
+  filterMode?: string;
 }
 
 export default function SelectCampaignModal({
@@ -46,10 +47,12 @@ export default function SelectCampaignModal({
   ruleName,
   ruleId,
   ruleCreatedBy,
-  targetType
+  targetType,
+  filterMode
 }: SelectCampaignModalProps) {
   const {
     getTargets,
+    getTargetsByFilter,
     getRuleMappings,
   } = useApiRule();
 
@@ -169,14 +172,26 @@ export default function SelectCampaignModal({
       if (!isOpen) return;
       setIsLoading(true);
       try {
-        const response = await getTargets(targetType, {
-          page: currentPage,
-          page_size: 20,
-          sort_by: "created_at",
-          sort_order: "desc",
-          rule_id: ruleId,
-          filters: toCampaignFilter(targetFilter),
-        });
+        let response;
+        if (filterMode === 'FILTER') {
+          response = await getTargetsByFilter(targetType, ruleId,
+            {
+              page: currentPage,
+              page_size: 20,
+              sort_by: "created_at",
+              sort_order: "desc",
+              filters: toCampaignFilter(targetFilter),
+            });
+        } else {
+          response = await getTargets(targetType, {
+            page: currentPage,
+            page_size: 20,
+            sort_by: "created_at",
+            sort_order: "desc",
+            rule_id: ruleId,
+            filters: toCampaignFilter(targetFilter),
+          });
+        }
         setData(response as PaginatedResponse<Campaign>);
       } catch (error) {
         console.error("Error fetching campaigns:", error);
@@ -240,6 +255,7 @@ export default function SelectCampaignModal({
     <Sheet open={isOpen} onOpenChange={handleClose}>
       <SheetContent
         side="bottom"
+        hideCloseButton={true}
         className="h-screen w-screen p-0 gap-0 max-h-screen"
         style={{ height: '100vh' }}
         aria-describedby="campaign-selection-description"
@@ -260,31 +276,36 @@ export default function SelectCampaignModal({
                   variant="destructive"
                   onClick={() => handleToggleAll(false)}
                   disabled={isBulkLoading || ruleCreatedBy !== user.username}
+                  hidden={filterMode === "FILTER"}
                 >
                   {isBulkLoading ? "Loading..." : "Deselect All"}
                 </Button>
                 <Button
                   onClick={() => handleToggleAll(true)}
                   disabled={isBulkLoading || ruleCreatedBy !== user.username}
+                  hidden={filterMode === "FILTER"}
                 >
                   {isBulkLoading ? "Loading..." : "Select All"}
                 </Button>
-                <Button disabled={ruleCreatedBy !== user.username} onClick={() => {
-                  const existingCampaignIds = existingRuleCampaigns.map(rc => rc.target_id);
-                  const selectedCampaignIds = selectedCampaigns.map(c => c.id);
+                <Button
+                  disabled={ruleCreatedBy !== user.username}
+                  hidden={filterMode === "FILTER"}
+                  onClick={() => {
+                    const existingCampaignIds = existingRuleCampaigns.map(rc => rc.target_id);
+                    const selectedCampaignIds = selectedCampaigns.map(c => c.id);
 
-                  // Find campaigns to add (in selected but not in existing)
-                  const addCampaigns = selectedCampaignIds.filter(id => !existingCampaignIds.includes(id));
+                    // Find campaigns to add (in selected but not in existing)
+                    const addCampaigns = selectedCampaignIds.filter(id => !existingCampaignIds.includes(id));
 
-                  // Find campaigns to remove (in existing but not in selected)
-                  const removeCampaigns = existingCampaignIds.filter(id => !selectedCampaignIds.includes(id));
+                    // Find campaigns to remove (in existing but not in selected)
+                    const removeCampaigns = existingCampaignIds.filter(id => !selectedCampaignIds.includes(id));
 
-                  onSelect({
-                    addCampaigns,
-                    removeCampaigns
-                  });
-                  handleClose();
-                }}>
+                    onSelect({
+                      addCampaigns,
+                      removeCampaigns
+                    });
+                    handleClose();
+                  }}>
                   Update Selected
                 </Button>
               </div>
@@ -318,15 +339,18 @@ export default function SelectCampaignModal({
                       <TableHead>Country</TableHead>
                       <TableHead>Status</TableHead>
                       <TableHead>Created At</TableHead>
-                      <TableHead>
-                        <div className="flex items-center gap-2">
-                          <Checkbox
-                            checked={data.items.length > 0 && data.items.every(c => selectedCampaigns.some(sc => sc.id === c.id))}
-                            onCheckedChange={() => handleSelectAllPage()}
-                          />
-                          <span>Select Page</span>
-                        </div>
-                      </TableHead>
+                      {/* Only show checkbox cell if filterMode !== 'FILTER' */}
+                      {filterMode !== 'FILTER' && (
+                        <TableHead>
+                          <div className="flex items-center gap-2">
+                            <Checkbox
+                              checked={data.items.length > 0 && data.items.every(c => selectedCampaigns.some(sc => sc.id === c.id))}
+                              onCheckedChange={() => handleSelectAllPage()}
+                            />
+                            <span>Select Page</span>
+                          </div>
+                        </TableHead>
+                      )}
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -369,12 +393,15 @@ export default function SelectCampaignModal({
                           <TableCell>{campaign.country_code}</TableCell>
                           <TableCell>{campaign.status}</TableCell>
                           <TableCell>{new Date(campaign.created_at).toLocaleDateString()}</TableCell>
-                          <TableCell>
-                            <Checkbox
-                              checked={selectedCampaigns.some((c) => c.id === campaign.id)}
-                              onCheckedChange={() => handleToggleSelection(campaign)}
-                            />
-                          </TableCell>
+                          {/* Only show checkbox cell if filterMode !== 'FILTER' */}
+                          {filterMode !== 'FILTER' && (
+                            <TableCell>
+                              <Checkbox
+                                checked={selectedCampaigns.some((c) => c.id === campaign.id)}
+                                onCheckedChange={() => handleToggleSelection(campaign)}
+                              />
+                            </TableCell>
+                          )}
                         </TableRow>
                       ))
                     )}
