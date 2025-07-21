@@ -33,7 +33,7 @@ import PaginationComponent from "@/components/custom/campaign-rules/PaginationCo
 import { OptimizerFilter, OptimizerFilterOptions, OptimizerFilterType, OptimizerFilters, createDefaultFilters } from "@/components/custom/campaign-rules/rule-filter";
 import { getEnabledOptions } from "@/lib/campaign-rules";
 import { useKeys } from "@/providers/keys-provider";
-import { CopyIcon, PencilIcon, PlayIcon, SlidersHorizontalIcon, Trash2Icon } from "lucide-react";
+import { CopyIcon, NotepadTextIcon, PencilIcon, PlayIcon, SlidersHorizontalIcon, Trash2Icon } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import CreateEditRuleModal from "./create-edit-rule-modal";
@@ -224,6 +224,34 @@ export default function ManageRules() {
   const currentItems = data.items;
   const totalPages = data.metadata.pages;
 
+  const hasCustomSchedule = (scheduleConfig: Record<string, number[]>): boolean => {
+    return Object.values(scheduleConfig).some(times => times.length > 0);
+  };
+
+  const formatCustomSchedule = (scheduleConfig: Record<string, number[]>): string => {
+    const daysMap = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+
+    const parts: string[] = [];
+
+    for (const [day, hours] of Object.entries(scheduleConfig)) {
+      if (hours.length === 0) continue;
+
+      const dayName = daysMap[parseInt(day)];
+      const hourStrings = hours
+        .sort((a, b) => a - b)
+        .map(hour => {
+          const h = hour % 24;
+          const ampm = h >= 12 ? 'PM' : 'AM';
+          const hr = h % 12 === 0 ? 12 : h % 12;
+          return `${hr}${ampm}`;
+        });
+
+      parts.push(`${dayName} at ${hourStrings.join(', ')}`);
+    }
+
+    return parts.join('\n');
+  };
+
   const formatFrequency = (minutes: number): string => {
     if (minutes < 60) {
       return `Every ${minutes} minute${minutes !== 1 ? 's' : ''}`;
@@ -404,39 +432,39 @@ export default function ManageRules() {
         </div>
       )} */}
 
-        <div className="rounded-md border">
-          <Table>
+        <div className="rounded-md border overflow-x-auto">
+          <Table className="w-full">
             <TableHeader>
               <TableRow>
-                <TableHead>Rule</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Target</TableHead>
-                <TableHead>Conditions</TableHead>
-                <TableHead>Actions Rule</TableHead>
-                <TableHead>Frequency</TableHead>
-                <TableHead>Created By</TableHead>
-                <TableHead className="w-[150px]"></TableHead>
-                <TableHead className="w-[150px]"></TableHead>
-                <TableHead className="w-[120px]"></TableHead>
+                <TableHead className="min-w-[180px]">Rule</TableHead>
+                <TableHead className="min-w-[100px]">Status</TableHead>
+                <TableHead className="min-w-[100px]">Target</TableHead>
+                <TableHead className="min-w-[100px]">Conditions</TableHead>
+                <TableHead className="min-w-[150px]">Actions Rule</TableHead>
+                <TableHead className="min-w-[200px]">Frequency</TableHead>
+                <TableHead className="min-w-[120px]">Created By</TableHead>
+                <TableHead className="min-w-[150px]">Target</TableHead>
+                <TableHead className="min-w-[200px]">Action Group</TableHead>
               </TableRow>
             </TableHeader>
+
             <TableBody>
               {isLoading ? (
                 <TableRow>
-                  <TableCell colSpan={11} className="text-center py-8">
+                  <TableCell colSpan={9} className="text-center py-8">
                     Loading...
                   </TableCell>
                 </TableRow>
               ) : currentItems.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={11} className="text-center py-8">
+                    <TableCell colSpan={9} className="text-center py-8">
                     {hasActiveFilters() ? 'No rules match the current filters' : 'No rules found'}
                   </TableCell>
                 </TableRow>
               ) : (
                 currentItems.map((rule) => (
                   <TableRow key={rule.id}>
-                    <TableCell>
+                    <TableCell className="truncate">
                       <div className="font-medium">{rule.name}</div>
                       <div className="text-xs text-muted-foreground">ID: {rule.id}</div>
                     </TableCell>
@@ -447,47 +475,52 @@ export default function ManageRules() {
                         onCheckedChange={() => toggleStatus(rule)}
                       />
                     </TableCell>
-                    <TableCell>{rule.target}</TableCell>
+                    <TableCell className="truncate">{rule.target}</TableCell>
                     <TableCell className="whitespace-pre-line">{formatCondition(rule)}</TableCell>
-                    <TableCell>{formatAction(rule)}</TableCell>
-                    <TableCell>{formatFrequency(rule.frequency)}</TableCell>
+                    <TableCell className="truncate">{formatAction(rule)}</TableCell>
+                    <TableCell className="whitespace-pre-line">
+                      {hasCustomSchedule(rule.schedule_config ?? {})
+                        ? formatCustomSchedule(rule.schedule_config ?? {})
+                        : formatFrequency(rule.frequency)}
+                    </TableCell>
                     <TableCell>{rule.created_by}</TableCell>
-                    <TableCell className="w-[150px] whitespace-nowrap">
-                      <div>
-                        <Button
-                          className="w-full center"
-                          variant="outline"
-                          size="sm"
-                          onClick={() =>
-                            rule.filter_mode === "FILTER"
-                              ? handleShowTarget(rule)
-                              : handleUpdateTarget(rule)
-                          }
-                          disabled={false}
-                          tabIndex={0}  
-                        >
-                          {rule.filter_mode === "FILTER"
-                            ? `Show target ${rule.target}`
-                            : `Update target ${rule.target}`}
-                        </Button>
-                      </div>
+                    <TableCell className="whitespace-nowrap">
+                      <Button
+                        className="w-full"
+                        variant="outline"
+                        size="sm"
+                        onClick={() =>
+                          rule.filter_mode === 'FILTER'
+                            ? handleShowTarget(rule)
+                            : handleUpdateTarget(rule)
+                        }
+                      >
+                        {rule.filter_mode === 'FILTER'
+                          ? `Show target ${rule.target}`
+                          : `Update target ${rule.target}`}
+                      </Button>
                     </TableCell>
-                    <TableCell className="w-[150px] whitespace-nowrap">
-                      <div>
-                        <Button className="w-full center"
-                          variant="outline"
-                          size="sm"
-                          onClick={() => {
-                            setSelectedRuleForHistories(rule);
-                            setIsHistoriesModalOpen(true);
-                          }}
-                        >
-                          Logs Execution
-                        </Button>
-                      </div>
-                    </TableCell>
-                    <TableCell className="w-[120px] whitespace-nowrap">
-                      <div className="flex gap-1">
+                    <TableCell className="whitespace-nowrap">
+                      <div className="flex gap-1 flex-wrap">
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => {
+                                setSelectedRuleForHistories(rule);
+                                setIsHistoriesModalOpen(true);
+                              }}
+                              aria-label="Logs Execution"
+                            >
+                              <NotepadTextIcon className="h-4 w-4" />
+                            </Button>
+                          </TooltipTrigger>
+                          <TooltipContent>
+                            <p>Logs Execution</p>
+                          </TooltipContent>
+                        </Tooltip>
+
                         <Tooltip>
                           <TooltipTrigger asChild>
                             <Button

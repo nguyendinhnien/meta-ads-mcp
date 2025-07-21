@@ -92,8 +92,8 @@ const FILTER_CONFIGS: Record<OptimizerFilterType, FilterConfig> = {
         type: 'input'
     },
     targetName: {
-        label: 'Target ID',
-        placeholder: 'Search by target ID...',
+        label: 'Target Name/ID',
+        placeholder: 'Search by target name...',
         optionsKey: 'emptyOptions', // Not used for input type
         type: 'input'
     },

@@ -900,6 +900,7 @@ export default function CreateEditRuleModal({
                   id="rule-frequency"
                   type="number"
                   value={formData.frequency}
+                  disabled={formData.schedule_config !== null}
                   onChange={e => {
                     setFormData(prev => ({ ...prev, frequency: Number(e.target.value) }));
                     if (validationErrors.frequency) {
