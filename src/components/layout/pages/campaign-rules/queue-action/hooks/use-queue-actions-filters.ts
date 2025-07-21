@@ -28,7 +28,7 @@ export function useQueueActionsFilters() {
   // Memoize filter options
   const filterOptions: OptimizerFilterOptions = useMemo(
     () => ({
-      targetSingleOptions: getEnabledOptions("typeTarget"),
+      targetOptions: getEnabledOptions("typeTarget"),
       gameOptions: games.map((game) => ({
         value: game.appNameID,
         label: `${game.appNameID} (${game.appName})`,
@@ -45,14 +45,14 @@ export function useQueueActionsFilters() {
   // Memoize enabled filters array
   const enabledFilters: OptimizerFilterType[] = useMemo(
     () => [
-      "targetSingle",
+      "target",
+      "campaignName",
+      "adsetName",
       "ruleName",
-      "dateRange",
       "game",
       "platform",
       "countryCode",
-      "campaignName",
-      "adsetName",
+      "dateRange",
     ],
     [],
   );
@@ -64,7 +64,6 @@ export function useQueueActionsFilters() {
         from: addDays(new Date(), -7),
         to: new Date(),
       },
-      targetSingle: "campaign",
     }),
     [],
   );

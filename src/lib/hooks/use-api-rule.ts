@@ -330,7 +330,6 @@ export const useApiRule = () => {
 
   const getTargetHasActionPending = useCallback(
     async (params: {
-      target_type: string;
       filters?: GeneralFilter;
       page?: number;
       size?: number;

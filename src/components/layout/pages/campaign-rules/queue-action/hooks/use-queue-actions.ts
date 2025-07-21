@@ -36,43 +36,30 @@ export function useQueueActions(ruleFilters: OptimizerFilters) {
   });
 
   const isFetchingRef = useRef(false);
-
   const convertResponseData = useCallback(
     (data: PaginatedResponse<TargetHasActionPendingData>): PaginatedResponse<TargetPending> => {
-      const targetsData: Record<string, TargetPending> = {};
+      const targetsMap = new Map<string, TargetPending>();
 
-      for (const item of data.items) {
-        const formatDate = formatRequestedAt(item.date);
-        for (const target of item.targets) {
-          const key = `${target.target_id}|${formatDate}`;
-          if (!targetsData[key]) {
-            targetsData[key] = {
-              target_id: target.target_id,
-              target_name: target.target_name,
-              target_type: target.target_type,
-              target_parent_id: target.target_parent_id,
-              target_parent_name: target.target_parent_name,
-              target_parent_type: target.target_parent_type,
-              date: formatDate,
-              rules: target.rules,
-            };
+      data.items.forEach(({ date, targets }) => {
+        const formattedDate = formatRequestedAt(date);
+        targets.forEach((target) => {
+          const key = `${target.target_id}|${formattedDate}`;
+          if (!targetsMap.has(key)) {
+            targetsMap.set(key, {
+              ...target,
+              date: formattedDate,
+            });
           }
-        }
-      }
+        });
+      });
 
-      const finalData: TargetPending[] = Object.values(targetsData).map((target) => ({
-        target_name: target.target_name,
-        target_id: target.target_id,
-        target_type: target.target_type ? target.target_type : "campaign",
-        target_parent_id: target.target_parent_id,
-        target_parent_name: target.target_parent_name,
-        target_parent_type: target.target_parent_type,
-        date: target.date,
-        rules: target.rules,
+      const items: TargetPending[] = Array.from(targetsMap.values()).map((target) => ({
+        ...target,
+        target_type: target.target_type ?? "campaign",
       }));
 
       return {
-        items: finalData,
+        items,
         metadata: data.metadata,
       };
     },
@@ -91,13 +78,10 @@ export function useQueueActions(ruleFilters: OptimizerFilters) {
       setIsLoading(true);
 
       try {
-        const filterTtargetType = ruleFilters.targetSingle || "campaign";
-
         const response = await getTargetHasActionPending({
           page: currentPage,
           size: size,
-          target_type: filterTtargetType,
-          filters: toQueueActionFilter(ruleFilters, filterTtargetType),
+          filters: toQueueActionFilter(ruleFilters),
         });
 
         const convertData = convertResponseData(response);

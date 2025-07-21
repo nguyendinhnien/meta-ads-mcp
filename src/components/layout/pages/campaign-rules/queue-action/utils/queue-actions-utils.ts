@@ -1,5 +1,4 @@
 // components/queue-actions/utils/queueActionsUtils.ts
-import { OptimizerFilters } from "@/components/custom/campaign-rules/rule-filter";
 import type {
   DecreaseBudgetParams,
   IncreaseBudgetParams,
@@ -8,6 +7,7 @@ import type {
   RuleAction,
   RulePending,
 } from "@/lib/types-rule";
+import { OptimizerFilters } from "@/components/custom/campaign-rules/rule-filter";
 import { format } from "date-fns";
 
 export function formatRequestedAt(dateString: string): string {
@@ -82,10 +82,7 @@ export const formatAction = (rule: RulePending): string => {
     .join("\n");
 };
 
-export function toQueueActionFilter(
-  filters: OptimizerFilters,
-  targetType: string,
-): QueueActionFilter {
+export function toQueueActionFilter(filters: OptimizerFilters): QueueActionFilter {
   const requestedAfter = filters.dateRange.from
     ? format(filters.dateRange.from, "yyyy-MM-dd")
     : undefined;
@@ -94,14 +91,14 @@ export function toQueueActionFilter(
     : undefined;
 
   return {
-    target_type: [],
+    target_type: filters.target,
     dateAfter: requestedAfter,
     dateBefore: requestedBefore,
     platform: filters.platform,
     app_code: filters.game,
     country_code: filters.countryCode,
     campaign_names_or_ids: [filters.campaignName],
-    adset_names_or_ids: targetType === "adset" ? [filters.adsetName] : [],
+    adset_names_or_ids: [filters.adsetName],
     rule_names_or_ids: [filters.ruleName],
   };
 }
@@ -120,6 +117,8 @@ export function formatTimeRemaining(seconds: number | null): string {
 
   return parts.length > 0 ? parts.join(" ") : "0m";
 }
-function useCallback(arg0: (rule: RulePending) => string, arg1: never[]) {
-  throw new Error("Function not implemented.");
+
+export function formatTimeRemainingTo(expireString: string): string {
+  const seconds = Math.max(0, (new Date(expireString).getTime() - Date.now()) / 1000);
+  return formatTimeRemaining(seconds);
 }

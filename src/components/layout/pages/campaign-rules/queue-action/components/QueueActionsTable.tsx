@@ -10,7 +10,7 @@ import {
 } from "@/components/ui/table";
 import { getRuleLabel } from "@/lib/campaign-rules";
 import type { TargetPending } from "@/lib/types-rule";
-import { formatTimeRemaining } from "../utils/queue-actions-utils";
+import { formatTimeRemainingTo } from "../utils/queue-actions-utils";
 
 export interface QueueActionsTableProps {
     data: TargetPending[];
@@ -24,32 +24,28 @@ function QueueActionsTable({ data, targetType, onActionClick }: QueueActionsTabl
             <Table>
                 <TableHeader>
                     <TableRow>
-                        <TableHead>{getRuleLabel("typeTarget", targetType)}</TableHead>
-                        {targetType !== "campaign" && (
-                            <TableHead>Campaign</TableHead>
-                        )}
-                        <TableHead>Requested At</TableHead>
-                        <TableHead>Remain time</TableHead>
-                        <TableHead></TableHead>
+                        <TableHead className="w-4/5">Campaign</TableHead>
+                        <TableHead className="">Ad Set</TableHead>
+                        <TableHead className="">Requested At</TableHead>
+                        <TableHead className="">Remain time</TableHead>
+                        <TableHead className=""></TableHead>
                     </TableRow>
                 </TableHeader>
                 <TableBody>
                     {data.map((row, index) => (
                         <TableRow key={`${row.target_id}-${index}`}>
-                            <TableCell>
-                                <div className="font-medium">{row.target_name}</div>
-                                <div className="text-xs text-muted-foreground">ID: {row.target_id}</div>
+                            <TableCell className="w-4/5">
+                                <div className="font-medium">{row.campaign_name}</div>
+                                <div className="text-xs text-muted-foreground">ID: {row.campaign_id}</div>
                             </TableCell>
-                            {targetType !== "campaign" && (
-                                <TableCell>
-                                    <div className="font-medium">{row.target_parent_name}</div>
-                                    <div className="text-xs text-muted-foreground">ID: {row.target_parent_id}</div>
-                                </TableCell>
-                            )}
+                            <TableCell>
+                                <div className="font-medium">{row.adset_name}</div>
+                                <div hidden={!row.adset_id} className="text-xs text-muted-foreground">ID: {row.adset_id}</div>
+                            </TableCell>
                             <TableCell>{row.date}</TableCell>
                             <TableCell>
-                                {row.rules.length > 0 && row.rules[0].pending_actions.length > 0
-                                    ? formatTimeRemaining(row.rules[0].pending_actions[0].remaining_time)
+                                {row.pending_action_expires_at
+                                    ? formatTimeRemainingTo(row.pending_action_expires_at)
                                     : "No pending actions"
                                 }
                             </TableCell>

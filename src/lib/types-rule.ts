@@ -318,13 +318,14 @@ export interface TargetHasActionPendingData {
 
 export interface TargetPending {
   target_id: string;
-  target_name: string;
   target_type: string;
-  target_parent_id: string | null;
-  target_parent_name: string | null;
-  target_parent_type: string | null;
+  campaign_id: string | null;
+  campaign_name: string | null;
+  adset_id: string | null;
+  adset_name: string | null;
+  pending_action_expires_at: string;
+  pending_actions_count: number;
   date: string;
-  rules: RulePending[];
 }
 
 export interface RuleHasActionPendingData {
