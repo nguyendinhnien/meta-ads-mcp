@@ -1,3 +1,4 @@
+import NameIdCell from "@/components/custom/campaign-rules/name-id-cell";
 import { createDefaultFilters, FilterOptions, TargetFilter, TargetFilters, TargetFilterType } from "@/components/custom/campaign-rules/target-filter";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -240,9 +241,8 @@ export default function SelectAdsetModal({
                 <div className="h-full flex flex-col">
                     <div className="border-b bg-card">
                         <div className="flex justify-between items-center px-8 py-6">
-                            <SheetTitle >
-                                <div className="text-xl font-bold">Select Adsets of Rule: {ruleName}</div>
-                                <div className="text-xs text-muted-foreground">ID: {ruleId}</div>
+                            <SheetTitle className="truncate">
+                                <NameIdCell maxLength={100} name={`Select Adsets of Rule: ${ruleName}`} id={ruleId} />
                             </SheetTitle>
                             <div className="flex gap-2">
                                 <Button variant="outline" onClick={handleClose}>Cancel</Button>
@@ -361,12 +361,10 @@ export default function SelectAdsetModal({
                                                         <div className="font-medium">{getGameNameByCode(games, adSet.campaign_app_code)}</div>
                                                     </TableCell>
                                                     <TableCell>
-                                                        <div className="font-medium">{adSet.campaign_name}</div>
-                                                        <div className="text-xs text-muted-foreground">ID: {adSet.campaign_id}</div>
+                                                        <NameIdCell maxLength={50} name={adSet.campaign_name || ""} id={adSet.campaign_id} />
                                                     </TableCell>
                                                     <TableCell>
-                                                        <div className="font-medium">{adSet.name}</div>
-                                                        <div className="text-xs text-muted-foreground">ID: {adSet.id}</div>
+                                                        <NameIdCell maxLength={30} name={adSet.name || ""} id={adSet.id} />
                                                     </TableCell>
                                                     <TableCell>{adSet.campaign_platform}</TableCell>
                                                     <TableCell>{adSet.campaign_type}</TableCell>

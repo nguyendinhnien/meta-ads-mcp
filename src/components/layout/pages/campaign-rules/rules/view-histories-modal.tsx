@@ -174,7 +174,7 @@ export function ViewHistoriesModal({
         <div className="h-full flex flex-col">
           <div className="border-b bg-card">
             <div className="flex justify-between items-center px-8 py-6">
-              <SheetTitle className="text-xl font-bold">Rule Execution History - {ruleName}</SheetTitle>
+              <SheetTitle className="text-xl font-bold truncate">Rule Execution History - {ruleName}</SheetTitle>
             </div>
           </div>
 

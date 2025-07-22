@@ -680,7 +680,7 @@ export default function CreateEditRuleModal({
         <DialogHeader>
           <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
 
-            <DialogTitle className="text-2xl font-semibold text-gray-900 dark:text-white">
+            <DialogTitle className="text-2xl font-semibold text-gray-900 dark:text-white truncate">
               {mode === 'edit' ? `Edit Rule: ${initialData?.name}` :
                 mode === 'clone' ? `Clone Rule: ${initialData?.name}` :
                   "Create Rule"}

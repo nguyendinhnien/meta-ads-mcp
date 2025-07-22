@@ -1,4 +1,5 @@
 // components/queue-actions/QueueActionDetailTable.tsx
+import NameIdCell from "@/components/custom/campaign-rules/name-id-cell";
 import { Button } from "@/components/ui/button";
 import {
     Table,
@@ -318,8 +319,7 @@ function QueueActionDetailTable({
                             {item.rules.map((rule) => (
                                 <TableRow key={rule.rule_id}>
                                     <TableCell>
-                                        <div className="font-medium">{rule.rule_name}</div>
-                                        <div className="text-xs text-muted-foreground">ID: {rule.rule_id}</div>
+                                        <NameIdCell name={rule.rule_name} id={rule.rule_id} />
                                     </TableCell>
                                     <TableCell>
                                         {renderActionDetails(rule)}

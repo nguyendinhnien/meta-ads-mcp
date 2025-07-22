@@ -1,4 +1,5 @@
 "use client";
+import NameIdCell from "@/components/custom/campaign-rules/name-id-cell";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -178,16 +179,10 @@ function QueueConflictDialog({
                                                 return (
                                                     <TableRow key={rule.rule_id || index} className="hover:bg-muted/30">
                                                         <TableCell>
-                                                            <div className="space-y-2">
-                                                                <div className="font-medium text-foreground">
-                                                                    {rule.rule_name || 'Unnamed Rule'}
-                                                                </div>
-                                                                <div className="flex items-center gap-2 text-xs">
-                                                                    <Badge variant="outline" className="font-mono">
-                                                                        ID: {rule.rule_id || 'N/A'}
-                                                                    </Badge>
-                                                                </div>
-                                                            </div>
+                                                            <NameIdCell
+                                                                name={rule.rule_name || 'Unnamed Rule'}
+                                                                id={rule.rule_id || 'N/A'}
+                                                            />
                                                         </TableCell>
                                                         <TableCell>
                                                             <Badge variant={variant} className="font-medium">

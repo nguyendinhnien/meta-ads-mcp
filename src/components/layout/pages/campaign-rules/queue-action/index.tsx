@@ -56,7 +56,7 @@ export default function QueueActions() {
     }
 
     return (
-        <div className="container mx-auto py-6 pl-6 pr-6">
+        <div className="container mx-auto py-6 px-6">
             <div className="mb-6 flex justify-between items-center">
                 <h1 className="text-2xl font-bold">Queue Actions</h1>
                 <Button variant="outline" onClick={() => setIsFiltersOpen(!isFiltersOpen)}>

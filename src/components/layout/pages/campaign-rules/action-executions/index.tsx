@@ -4,6 +4,7 @@ import { useApiRule } from "@/lib/hooks/use-api-rule";
 import { convertTimeToGMT7 } from "@/lib/rule-util";
 import { useCallback, useEffect, useState } from "react";
 
+import NameIdCell from "@/components/custom/campaign-rules/name-id-cell";
 import PaginationComponent from "@/components/custom/campaign-rules/PaginationComponent";
 import { createDefaultFilters, OptimizerFilter, OptimizerFilterOptions, OptimizerFilters, OptimizerFilterType } from "@/components/custom/campaign-rules/rule-filter";
 import {
@@ -38,7 +39,10 @@ interface ActionExecution {
     action_type: string;
     target_type: string;
     target_id: string;
-    target_name: string;
+    campaign_id: string | null;
+    campaign_name: string | null;
+    adset_id: string | null;
+    adset_name: string | null;
     rule_id: string;
     requested_at: string;
     requested_by: string;
@@ -277,7 +281,8 @@ export function ActionExecutionsSection() {
                             <TableHead className="w-[100px]">Status</TableHead>
                             <TableHead className="w-[150px]">Action Type</TableHead>
                             <TableHead className="w-[100px]">Target Type</TableHead>
-                            <TableHead className="w-[150px]">Target</TableHead>
+                            <TableHead className="w-[150px]">Campaign</TableHead>
+                            <TableHead className="w-[150px]">Adset</TableHead>
                             <TableHead className="w-[200px]">Requested By</TableHead>
                             <TableHead>Execution Result</TableHead>
                         </TableRow>
@@ -330,8 +335,10 @@ export function ActionExecutionsSection() {
                                     <TableCell>{renderActionType(item.action_type)}</TableCell>
                                     <TableCell>{item.target_type}</TableCell>
                                     <TableCell>
-                                        <div className="text-xs font-mono">{item.target_name}</div>
-                                        <div className="text-xs text-muted-foreground">ID: {item.target_id}</div>
+                                        <NameIdCell maxLength={20} name={item.campaign_name || ""} id={item.campaign_id || ""} />
+                                    </TableCell>
+                                    <TableCell>
+                                        <NameIdCell maxLength={20} name={item.adset_name || ""} id={item.adset_id || ""} />
                                     </TableCell>
                                     <TableCell className="text-xs">{item.requested_by}</TableCell>
                                     <TableCell>

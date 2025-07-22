@@ -12,8 +12,8 @@ export interface RuleFilter extends GeneralFilter {
   enabled?: boolean[]; // Important: should be array of booleans to match backend logic
   createdBy?: string[];
   updatedBy?: string[];
-  appCode?: string[];
-  campaignId?: string[];
+  ruleGames?: string[];
+  ruleCampaigns?: string[];
 }
 
 export interface CampaignFilter extends GeneralFilter {

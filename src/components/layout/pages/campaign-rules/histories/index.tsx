@@ -332,8 +332,9 @@ export function HistoriesSection() {
                         })()}
                       </div>
                     </TableCell>
-                    <TableCell>{item.user}</TableCell><TableCell>{item.action}</TableCell>
-                    <TableCell>{item.rules}</TableCell>
+                    <TableCell>{item.user}</TableCell>
+                    <TableCell>{item.action}</TableCell>
+                    <TableCell className="max-w-[200px] truncate">{item.rules}</TableCell>
                     <TableCell>
                       <ChangeDetailViewer changes={changes} />
                     </TableCell>

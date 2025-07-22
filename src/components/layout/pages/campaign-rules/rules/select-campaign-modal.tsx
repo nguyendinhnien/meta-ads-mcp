@@ -1,3 +1,4 @@
+import NameIdCell from "@/components/custom/campaign-rules/name-id-cell";
 import { createDefaultFilters, FilterOptions, TargetFilter, TargetFilters, TargetFilterType } from "@/components/custom/campaign-rules/target-filter";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -266,9 +267,8 @@ export default function SelectCampaignModal({
         <div className="h-full flex flex-col">
           <div className="border-b bg-card">
             <div className="flex justify-between items-center px-8 py-6">
-              <SheetTitle >
-                <div className="text-xl font-bold">Select Campaigns of Rule: {ruleName}</div>
-                <div className="text-xs text-muted-foreground">ID: {ruleId}</div>
+              <SheetTitle className="truncate">
+                <NameIdCell maxLength={100} name={`Select Campaigns of Rule: ${ruleName}`} id={ruleId} />
               </SheetTitle>
               <div className="flex gap-2">
                 <Button variant="outline" onClick={handleClose}>Cancel</Button>
@@ -385,8 +385,7 @@ export default function SelectCampaignModal({
                         >
                           <TableCell>{getGameNameByCode(games, campaign.app_code)}</TableCell>
                           <TableCell>
-                            <div className="font-medium">{campaign.campaign_name}</div>
-                            <div className="text-xs text-muted-foreground">ID: {campaign.id}</div>
+                            <NameIdCell name={campaign.campaign_name} id={campaign.id} />
                           </TableCell>
                           <TableCell>{campaign.platform}</TableCell>
                           <TableCell>{campaign.campaign_type}</TableCell>

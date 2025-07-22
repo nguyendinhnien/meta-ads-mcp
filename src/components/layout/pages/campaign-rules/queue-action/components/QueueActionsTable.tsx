@@ -1,4 +1,5 @@
 // components/queue-actions/QueueActionsTable.tsx
+import NameIdCell from "@/components/custom/campaign-rules/name-id-cell";
 import { Button } from "@/components/ui/button";
 import {
     Table,
@@ -8,7 +9,6 @@ import {
     TableHeader,
     TableRow,
 } from "@/components/ui/table";
-import { getRuleLabel } from "@/lib/campaign-rules";
 import type { TargetPending } from "@/lib/types-rule";
 import { formatTimeRemainingTo } from "../utils/queue-actions-utils";
 
@@ -24,23 +24,21 @@ function QueueActionsTable({ data, targetType, onActionClick }: QueueActionsTabl
             <Table>
                 <TableHeader>
                     <TableRow>
-                        <TableHead className="w-4/5">Campaign</TableHead>
+                        <TableHead className="">Campaign</TableHead>
                         <TableHead className="">Ad Set</TableHead>
-                        <TableHead className="">Requested At</TableHead>
-                        <TableHead className="">Remain time</TableHead>
-                        <TableHead className=""></TableHead>
+                        <TableHead className="w-1/12">Requested At</TableHead>
+                        <TableHead className="w-1/12">Remain time</TableHead>
+                        <TableHead className="w-1/12">Actions</TableHead>
                     </TableRow>
                 </TableHeader>
                 <TableBody>
                     {data.map((row, index) => (
                         <TableRow key={`${row.target_id}-${index}`}>
-                            <TableCell className="w-4/5">
-                                <div className="font-medium">{row.campaign_name}</div>
-                                <div className="text-xs text-muted-foreground">ID: {row.campaign_id}</div>
+                            <TableCell>
+                                <NameIdCell name={row.campaign_name ?? ""} id={row.campaign_id ?? ""} />
                             </TableCell>
                             <TableCell>
-                                <div className="font-medium">{row.adset_name}</div>
-                                <div hidden={!row.adset_id} className="text-xs text-muted-foreground">ID: {row.adset_id}</div>
+                                <NameIdCell name={row.adset_name ?? ""} id={row.adset_id ?? ""} />
                             </TableCell>
                             <TableCell>{row.date}</TableCell>
                             <TableCell>
@@ -55,7 +53,7 @@ function QueueActionsTable({ data, targetType, onActionClick }: QueueActionsTabl
                                     size="sm"
                                     onClick={() => onActionClick(row)}
                                 >
-                                    Action
+                                    Actions
                                 </Button>
                             </TableCell>
                         </TableRow>

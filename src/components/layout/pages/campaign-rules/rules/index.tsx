@@ -29,6 +29,7 @@ import {
 import { useApiRule } from "@/lib/hooks/use-api-rule";
 import { DecreaseBudgetParams, GeneralFilter, IncreaseBudgetParams, PaginatedResponse, RebalanceBudgetParams, Rule, RuleAction } from "@/lib/types-rule";
 
+import NameIdCell from "@/components/custom/campaign-rules/name-id-cell";
 import PaginationComponent from "@/components/custom/campaign-rules/PaginationComponent";
 import { OptimizerFilter, OptimizerFilterOptions, OptimizerFilterType, OptimizerFilters, createDefaultFilters } from "@/components/custom/campaign-rules/rule-filter";
 import { getEnabledOptions } from "@/lib/campaign-rules";
@@ -90,8 +91,8 @@ export default function ManageRules() {
         }
         if (ruleFilters.createdBy.length > 0) activeFilters.created_by = ruleFilters.createdBy;
         if (ruleFilters.updatedBy.length > 0) activeFilters.updated_by = ruleFilters.updatedBy;
-        //if (ruleFilters.game.length > 0) activeFilters.game = ruleFilters.game;
-        //if (ruleFilters.campaign.length > 0) activeFilters.campaign = ruleFilters.campaign;
+        if (ruleFilters.game.length > 0) activeFilters.ruleGames = ruleFilters.game;
+        if (ruleFilters.ruleTargeted.length > 0) activeFilters.ruleCampaigns = ruleFilters.ruleTargeted;
 
         const response = await getRules({
           page: currentPage,
@@ -203,8 +204,7 @@ export default function ManageRules() {
   };
 
   const enabledFilters: OptimizerFilterType[] = [
-    'ruleName', 'target', 'status', 'createdBy'
-    //, 'updatedBy', 'game', 'campaign'
+    'ruleName', 'target', 'status', 'createdBy', 'game', 'ruleTargeted'
   ];
 
   // Check if any filters are active (check array lengths)
@@ -393,38 +393,36 @@ export default function ManageRules() {
 
   return (
     <TooltipProvider>
-      <div className="container mx-auto py-6 pl-6 pr-6">
-        <div className="mb-6 space-y-4">
-          {/* Header with Filter Toggle */}
-          <div className="flex justify-between items-center">
-            <h1 className="text-2xl font-bold">Campaign Rules</h1>
-            <div className="flex items-center gap-2">
-              <Button
-                variant="outline"
-                onClick={() => setShowFilters(!showFilters)}
-              >
-                <SlidersHorizontalIcon className="mr-2 h-4 w-4" />
-                Filters
-              </Button>
-              <Button onClick={handleCreate}>+ Create Rule</Button>
-            </div>
+      <div className="container mx-auto py-6 px-6">
+        {/* Header with Filter Toggle */}
+        <div className="mb-6 flex justify-between items-center">
+          <h1 className="text-2xl font-bold">Campaign Rules</h1>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              onClick={() => setShowFilters(!showFilters)}
+            >
+              <SlidersHorizontalIcon className="mr-2 h-4 w-4" />
+              Filters
+            </Button>
+            <Button onClick={handleCreate}>+ Create Rule</Button>
           </div>
-
-          <OptimizerFilter
-            filters={ruleFilters}
-            onFiltersChange={handleFiltersChange}
-            enabledFilters={enabledFilters}
-            filterOptions={filterOptions}
-            isVisible={showFilters}
-            onToggleVisibility={() => setShowFilters(!showFilters)}
-            onSearch={() => {
-              if (currentPage !== 1) setCurrentPage(1);
-            }}
-            onClear={() => {
-              setCurrentPage(1);
-            }}
-          />
         </div>
+
+        <OptimizerFilter
+          filters={ruleFilters}
+          onFiltersChange={handleFiltersChange}
+          enabledFilters={enabledFilters}
+          filterOptions={filterOptions}
+          isVisible={showFilters}
+          onToggleVisibility={() => setShowFilters(!showFilters)}
+          onSearch={() => {
+            if (currentPage !== 1) setCurrentPage(1);
+          }}
+          onClear={() => {
+            setCurrentPage(1);
+          }}
+        />
 
         {/* {error && (
         <div className="mb-4 p-4 text-red-500 bg-red-50 rounded-md border border-red-200">
@@ -432,19 +430,19 @@ export default function ManageRules() {
         </div>
       )} */}
 
-        <div className="rounded-md border overflow-x-auto">
-          <Table className="w-full">
+        <div className="rounded-md border">
+          <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="min-w-[180px]">Rule</TableHead>
-                <TableHead className="min-w-[100px]">Status</TableHead>
-                <TableHead className="min-w-[100px]">Target</TableHead>
-                <TableHead className="min-w-[100px]">Conditions</TableHead>
-                <TableHead className="min-w-[150px]">Actions Rule</TableHead>
-                <TableHead className="min-w-[200px]">Frequency</TableHead>
-                <TableHead className="min-w-[120px]">Created By</TableHead>
-                <TableHead className="min-w-[150px]">Target</TableHead>
-                <TableHead className="min-w-[200px]">Action Group</TableHead>
+                <TableHead className="w-auto">Rule</TableHead>
+                <TableHead className="w-auto">Status</TableHead>
+                <TableHead className="w-auto">Target</TableHead>
+                <TableHead className="w-auto">Conditions</TableHead>
+                <TableHead className="w-auto">Actions Rule</TableHead>
+                <TableHead className="w-auto">Frequency</TableHead>
+                <TableHead className="w-auto">Created By</TableHead>
+                <TableHead className="w-auto">Target</TableHead>
+                <TableHead className="w-auto">Action Group</TableHead>
               </TableRow>
             </TableHeader>
 
@@ -456,17 +454,16 @@ export default function ManageRules() {
                   </TableCell>
                 </TableRow>
               ) : currentItems.length === 0 ? (
-                <TableRow>
+                  <TableRow>
                     <TableCell colSpan={9} className="text-center py-8">
-                    {hasActiveFilters() ? 'No rules match the current filters' : 'No rules found'}
-                  </TableCell>
-                </TableRow>
+                      {hasActiveFilters() ? 'No rules match the current filters' : 'No rules found'}
+                    </TableCell>
+                  </TableRow>
               ) : (
                 currentItems.map((rule) => (
                   <TableRow key={rule.id}>
-                    <TableCell className="truncate">
-                      <div className="font-medium">{rule.name}</div>
-                      <div className="text-xs text-muted-foreground">ID: {rule.id}</div>
+                    <TableCell>
+                      <NameIdCell name={rule.name} id={rule.id} />
                     </TableCell>
                     <TableCell>
                       <Switch
@@ -812,8 +809,9 @@ export default function ManageRules() {
             <AlertDialogHeader>
               <AlertDialogTitle>Are you sure?</AlertDialogTitle>
               <AlertDialogDescription>
-                This action cannot be undone. This will permanently delete the rule
-                {ruleToDelete?.name} and all associated data.
+                This action cannot be undone. This will permanently delete the rule{" "}
+                <span className="font-medium break-all">`{ruleToDelete?.name}`</span>{" "}
+                and all associated data.
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
