@@ -50,6 +50,7 @@ function MainComponent() {
   const defaultId = adAccounts?.[0] ? adAccounts?.[0].id : "";
   const adAccountId = params.get("adAccountId") ?? "";
   const workspaceCode = params.get("workspaceCode") ?? "";
+  const viewParam = params.get("view") ?? "overview";
 
   useEffect(() => {
     if (adAccountId != "") return;
@@ -65,7 +66,7 @@ function MainComponent() {
     window.history.pushState({}, "", url.toString());
   }, [workspaceCode]);
 
-  const [view, setView] = useState("overview");
+  const [view, setView] = useState(viewParam);
   const [inited, setInited] = useState(false);
   useEffect(() => {
     if (inited) return;
@@ -78,6 +79,9 @@ function MainComponent() {
   const isLoading = false;
 
   const handleChangeView = (value: string) => {
+    const url = new URL(window.location.href);
+    url.searchParams.set("view", value);
+    window.history.pushState({}, "", url.toString());
     setView(value);
   }
 

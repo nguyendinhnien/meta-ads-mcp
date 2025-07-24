@@ -526,6 +526,7 @@ export async function getListAssetsApi({
   includeStatus,
   view,
   force,
+  limit = 30, // Default limit
 }: {
   workspaceCode: string;
   adAccountId: string;
@@ -537,13 +538,14 @@ export async function getListAssetsApi({
   includeStatus?: string;
   view?: string;
   force?: number; // Force refresh
+  limit?: number;
 }) {
   const url = generateBaseApiUrl() + `/v1/assets/`;
 
   const fields = {
     workspace_code: workspaceCode,
     ad_account_id: adAccountId,
-    page_limit: 30,
+    page_limit: limit,
     page,
     search,
     from,

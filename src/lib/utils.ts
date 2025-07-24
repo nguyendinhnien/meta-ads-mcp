@@ -16,7 +16,7 @@ import {
   TagConfig,
   QueueGroupConfig,
   LimitConfig,
-  AdvancedCreativeConfig,
+  AdvantageCreativeConfig,
 } from "@/lib/types";
 import axiosInstance from "@/lib/axios-instance";
 import { clsx, type ClassValue } from "clsx";
@@ -171,6 +171,16 @@ export const formatLimit = (data: any) => {
   };
 
   return obj as LimitConfig;
+};
+export const formatAdvantageCreative = (data: any) => {
+  const obj = {
+    type: data.type,
+    name: data.name,
+    code: data.code,
+    description: data.description,
+  };
+
+  return obj as AdvantageCreativeConfig;
 };
 
 export const formatCampaign = (data: any) => {
@@ -363,7 +373,7 @@ export const formatAdvancedCreative = (data: any) => {
     customize: data.customize,
   };
 
-  return obj as AdvancedCreativeConfig;
+  return obj as AdvantageCreativeConfig;
 };
 export const formatWorkspace = (data: any) => {
   const obj = {
@@ -550,7 +560,7 @@ export const parseCampaignFacebook = (
   overwriteCampaign: any,
   fbAdsets: any,
   fbAds: any,
-  apps: any,
+  apps: AppConfig[] | undefined,
   countries: any,
   pages: any,
 ): any => {
@@ -600,7 +610,14 @@ export const parseCampaignFacebook = (
   }, []); */
   // find promoted_object in first adsets
   const firstAppInAdsets = fbAdsets[0]?.promoted_object ?? {};
-  const appInfo = apps?.find((app: any) => app.applicationId === firstAppInAdsets.application_id);
+  // Find platform by Url
+  const platform = firstAppInAdsets?.object_store_url?.includes("google.com") ? "Android" : "iOS";
+  const appInfo = apps?.find(
+    (app: AppConfig) =>
+      app.applicationId === firstAppInAdsets.application_id && app.platform === platform,
+  );
+  // const appInfo = apps?.find((app: AppConfig) => app.applicationId === firstAppInAdsets.application_id);
+
   // Find country in first adsets
   // const firstCountryInAdsets = adsets[0]?.targeting?.geo_locations?.countries[0] ?? "";
   const firstCountry =
