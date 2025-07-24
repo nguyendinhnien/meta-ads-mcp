@@ -7,7 +7,8 @@ import {
   WorkspaceConfig,
   GameConfig,
   LimitConfig,
-  AdAccountConfig
+  AdAccountConfig,
+  AdvantageCreativeConfig
 } from "@/lib/types";
 import useLocalStorage from "@/lib/hooks/use-localstorage";
 import { providerFactory } from "@/lib/provider-factory";
@@ -30,6 +31,7 @@ type Keys = {
   games?: GameConfig[];
   limits?: LimitConfig[];
   adAccounts?: AdAccountConfig[];
+  advantageCreatives?: AdvantageCreativeConfig[];
   creator?: any;
 };
 
