@@ -92,7 +92,7 @@ export default function ManageRules() {
         if (ruleFilters.createdBy.length > 0) activeFilters.created_by = ruleFilters.createdBy;
         if (ruleFilters.updatedBy.length > 0) activeFilters.updated_by = ruleFilters.updatedBy;
         if (ruleFilters.game.length > 0) activeFilters.ruleGames = ruleFilters.game;
-        if (ruleFilters.ruleTargeted.length > 0) activeFilters.ruleCampaigns = ruleFilters.ruleTargeted;
+        if (ruleFilters.ruleCampaigns.length > 0) activeFilters.ruleCampaigns = ruleFilters.ruleCampaigns;
 
         const response = await getRules({
           page: currentPage,
@@ -204,7 +204,7 @@ export default function ManageRules() {
   };
 
   const enabledFilters: OptimizerFilterType[] = [
-    'ruleName', 'target', 'status', 'createdBy', 'game', 'ruleTargeted'
+    'ruleName', 'target', 'status', 'createdBy', 'game', 'ruleCampaigns'
   ];
 
   // Check if any filters are active (check array lengths)

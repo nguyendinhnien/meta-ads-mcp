@@ -10,6 +10,7 @@ import {
   Campaign,
   CampaignMetrics,
   ConflictingPendingActionsResponse,
+  DeleteGameMetricInput,
   ExecutionFilter,
   FakeAdset,
   FakeCampaign,
@@ -582,6 +583,14 @@ export const useApiRule = () => {
     return response.data;
   }, []);
 
+  const deleteFakeGameMetrics = useCallback(async (data: DeleteGameMetricInput): Promise<void> => {
+    const response = await axiosInstance.delete(
+      `${generateBaseOptimizerUrl()}/fake/game-metrics/`,
+      { data },
+    );
+    return response.data;
+  }, []);
+
   const triggerOptimizerSync = useCallback(async (): Promise<void> => {
     try {
       await axiosInstance.post(`${generateBaseOptimizerUrl()}/campaigns/sync`);
@@ -710,6 +719,7 @@ export const useApiRule = () => {
     updateFakeAdset,
     deleteFakeAdset,
     fakeGameMetrics,
+    deleteFakeGameMetrics,
     getGameMetricsByGameId,
     getListAppName,
     triggerOptimizerSync,

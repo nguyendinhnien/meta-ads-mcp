@@ -25,7 +25,7 @@ export interface OptimizerFilters {
     createdBy: string[];
     updatedBy: string[];
     game: string[];
-    ruleTargeted: string[];
+    ruleCampaigns: string[];
     platform: string[];
     countryCode: string[];
     actionType: string[];
@@ -47,7 +47,7 @@ export type OptimizerFilterType =
     | 'createdBy'
     | 'updatedBy'
     | 'game'
-    | 'ruleTargeted'
+    | 'ruleCampaigns'
     | 'actionType'
     | 'dateRange'
     | 'sortBy'
@@ -133,9 +133,9 @@ const FILTER_CONFIGS: Record<OptimizerFilterType, FilterConfig> = {
         optionsKey: 'gameOptions',
         type: 'multiselect'
     },
-    ruleTargeted: {
-        label: 'Target ID',
-        placeholder: 'Input target IDs',
+    ruleCampaigns: {
+        label: 'Campaign Name/ID',
+        placeholder: 'Input campaign(s)',
         optionsKey: 'emptyOptions', // Not used for input type
         type: 'multi-input'
     },
@@ -214,7 +214,7 @@ export const createDefaultFilters = (overrides?: Partial<OptimizerFilters>): Opt
     createdBy: [],
     updatedBy: [],
     game: [],
-    ruleTargeted: [],
+    ruleCampaigns: [],
     platform: [],
     countryCode: [],
     actionType: [],

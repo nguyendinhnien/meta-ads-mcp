@@ -478,6 +478,12 @@ export interface GameMetrics {
   RR15: number;
   RR30: number;
 }
+export interface DeleteGameMetricInput {
+  report_date: string | null;
+  app_name: string | null;
+  platform: string | null;
+  ip2_country_code: string | null;
+}
 
 export interface GameMetricsConverted {
   report_date: string;
