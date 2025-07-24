@@ -375,6 +375,12 @@ export interface ActionPending {
   action_frequency: number | null;
 }
 
+export interface ActionRequestStatusResponse {
+  action_request_id: string;
+  status: string;
+  error_message: string;
+}
+
 export interface PaginatedResponse<T> {
   items: T[];
   metadata: {

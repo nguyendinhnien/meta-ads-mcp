@@ -1,6 +1,6 @@
-import axiosInstance from "@/lib/axios-instance";
 import {
   ActionPendingData,
+  ActionRequestStatusResponse,
   Ad,
   AdSet,
   AdsetMetrics,
@@ -31,9 +31,10 @@ import {
   RuleTrigger,
   TargetHasActionPendingData,
 } from "@/lib/types-rule";
-import { generateBaseOptimizerUrl } from "@/lib/utils";
-import { useCallback, useMemo } from "react";
 import { getEnabledOptionsKey } from "../campaign-rules";
+import { generateBaseOptimizerUrl } from "@/lib/utils";
+import axiosInstance from "@/lib/axios-instance";
+import { useCallback, useMemo } from "react";
 
 export const useApiRule = () => {
   const getRulesV2 = useCallback(
@@ -414,6 +415,11 @@ export const useApiRule = () => {
     return response.data;
   }, []);
 
+  const getActionStatus = useCallback(async (id: string): Promise<ActionRequestStatusResponse> => {
+    const response = await axiosInstance.get(`${generateBaseOptimizerUrl()}/actions/${id}/status`);
+    return response.data;
+  }, []);
+
   const actionResponsePending = useCallback(
     async (
       id: string,
@@ -705,6 +711,7 @@ export const useApiRule = () => {
     getActionPending,
     getActionPendingById,
     updateActionToExpired,
+    getActionStatus,
     actionResponsePending,
     getFakeCampaigns,
     createFakeCampaigns,

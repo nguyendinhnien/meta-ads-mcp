@@ -21,7 +21,7 @@ export interface QueueActionDetailTableProps {
     targetType: string;
     isProcessingAction: string | null;
     isRefreshingData: boolean;
-    onPendingAction: (ruleId: string, pendingActions: PendingActionDetail[], isApproved: boolean) => Promise<void>;
+    onPendingAction: (ruleId: string, ruleName: string, pendingActions: PendingActionDetail[], isApproved: boolean) => Promise<void>;
     onCannotApproveDialog: (failDetails: PendingActionDetail[]) => void;
     onSetConflictIds: (ruleId: string, actionId: string) => void;
     onForceRefresh: () => void;
@@ -217,11 +217,11 @@ function QueueActionDetailTable({
             onSetConflictIds(rule.rule_id, rule.pending_actions[0].action_request_id || "");
 
             // Call the pending action handler
-            await onPendingAction(rule.rule_id, rule.pending_actions, true);
+            await onPendingAction(rule.rule_id, rule.rule_name, rule.pending_actions, true);
         };
 
         const handleDecline = async () => {
-            await onPendingAction(rule.rule_id, rule.pending_actions, false);
+            await onPendingAction(rule.rule_id, rule.rule_name, rule.pending_actions, false);
         };
 
         const isUserAuthorized = rule.rule_created_by === user.username;

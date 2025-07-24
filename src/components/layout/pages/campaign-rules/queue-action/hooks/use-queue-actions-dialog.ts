@@ -1,11 +1,12 @@
 // components/queue-actions/hooks/useQueueActionsDialog.ts
-import { useApiRule } from "@/lib/hooks/use-api-rule";
 import type {
   PendingActionDetail,
   RuleHasActionPendingData,
   RulePending,
   TargetPending,
 } from "@/lib/types-rule";
+import { useActionStatusPolling } from "./use-polling-action-status";
+import { useApiRule } from "@/lib/hooks/use-api-rule";
 import { useCallback, useState } from "react";
 import { toast } from "sonner";
 
@@ -13,12 +14,8 @@ export function useQueueActionsDialog(
   selected: TargetPending | null,
   forceRefreshData: () => void,
 ) {
-  const {
-    getRuleHasActionPending,
-    postActionPending,
-    getConflictActionPending,
-    updateActionToExpired,
-  } = useApiRule();
+  const { getRuleHasActionPending, postActionPending, getConflictActionPending } = useApiRule();
+  const { pollActionStatus } = useActionStatusPolling();
 
   // Dialog actions detail of the selected target
   const [detailRulesOfTarget, setDetailRulesOfTarget] = useState<RuleHasActionPendingData[]>([]);
@@ -40,7 +37,12 @@ export function useQueueActionsDialog(
   );
 
   const executeActionApproval = useCallback(
-    async (pendingActions: PendingActionDetail[], isApproved: boolean, ruleId: string) => {
+    async (
+      pendingActions: PendingActionDetail[],
+      isApproved: boolean,
+      ruleId: string,
+      ruleName: string,
+    ) => {
       try {
         setIsProcessingAction(ruleId);
         const pendingActionIds = pendingActions.map((action) => action.action_request_id);
@@ -50,11 +52,11 @@ export function useQueueActionsDialog(
           approved: isApproved,
         });
 
-        toast.success(
-          isApproved
-            ? "Actions have been approved successfully"
-            : "Actions have been rejected successfully",
-        );
+        if (isApproved) {
+          await pollActionStatus(pendingActionIds[0], ruleName);
+        } else {
+          toast.success("Actions have been rejected successfully");
+        }
 
         setIsRefreshingData(true);
         await new Promise((resolve) => setTimeout(resolve, 1000));
@@ -75,7 +77,12 @@ export function useQueueActionsDialog(
   );
 
   const handlePendingAction = useCallback(
-    async (conflictRuleId: string, pendingActions: PendingActionDetail[], isApproved: boolean) => {
+    async (
+      conflictRuleId: string,
+      ruleName: string,
+      pendingActions: PendingActionDetail[],
+      isApproved: boolean,
+    ) => {
       try {
         const actionHandleType = pendingActions[0]?.action_type;
         const isBudgetAction =
@@ -107,11 +114,11 @@ export function useQueueActionsDialog(
               return;
             }
 
-            await executeActionApproval(pendingActions, isApproved, conflictRuleId);
+            await executeActionApproval(pendingActions, isApproved, conflictRuleId, ruleName);
             return;
           }
         } else {
-          await executeActionApproval(pendingActions, isApproved, conflictRuleId);
+          await executeActionApproval(pendingActions, isApproved, conflictRuleId, ruleName);
           return;
         }
       } catch (error) {

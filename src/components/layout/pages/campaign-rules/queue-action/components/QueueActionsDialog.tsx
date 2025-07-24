@@ -27,7 +27,7 @@ export interface QueueActionsDialogProps {
     targetType: string;
     isProcessingAction: string | null;
     isRefreshingData: boolean;
-    onPendingAction: (ruleId: string, pendingActions: PendingActionDetail[], apply: boolean) => Promise<void>;
+    onPendingAction: (ruleId: string, ruleName: string, pendingActions: PendingActionDetail[], apply: boolean) => Promise<void>;
     conflictDialogOpen: boolean;
     conflictRuleId: string;
     conflictActionId: string;
