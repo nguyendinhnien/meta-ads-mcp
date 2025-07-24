@@ -559,6 +559,7 @@ export const GalleryAsset = ({
           setOpenEditCreative={setOpenEditCreative}
           assetsEdit={assetsEdit}
           handleSave={handleSaveAsset}
+          advantageCreatives={keys?.advantageCreatives}
         />
       )}
       <CreateTag

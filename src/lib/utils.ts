@@ -16,7 +16,7 @@ import {
   TagConfig,
   QueueGroupConfig,
   LimitConfig,
-  AdvancedCreativeConfig,
+  AdvantageCreativeConfig,
 } from "@/lib/types";
 import axiosInstance from "@/lib/axios-instance";
 import { clsx, type ClassValue } from "clsx";
@@ -171,6 +171,16 @@ export const formatLimit = (data: any) => {
   };
 
   return obj as LimitConfig;
+};
+export const formatAdvantageCreative = (data: any) => {
+  const obj = {
+    type: data.type,
+    name: data.name,
+    code: data.code,
+    description: data.description,
+  };
+
+  return obj as AdvantageCreativeConfig;
 };
 
 export const formatCampaign = (data: any) => {
@@ -363,7 +373,7 @@ export const formatAdvancedCreative = (data: any) => {
     customize: data.customize,
   };
 
-  return obj as AdvancedCreativeConfig;
+  return obj as AdvantageCreativeConfig;
 };
 export const formatWorkspace = (data: any) => {
   const obj = {

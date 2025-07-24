@@ -15,20 +15,21 @@ import { Card, CardContent } from "@/components/ui/card";
 import { PlusCircleIcon, XIcon, InfoIcon, ReplaceIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { AdvancedCreativeConfig, AssetConfig } from "@/lib/types";
+import { AdvantageCreativeConfig, AssetConfig } from "@/lib/types";
 import { useState, useRef } from "react";
 import { cn } from "@/lib/utils";
 import { callToActionTypes } from "@/lib/data";
 import { Textarea } from "@/components/ui/textarea";
 import { FeaturesConst } from "@/constants/build-config";
 import { Switch } from "@/components/ui/switch";
-import { EnhancesConst } from "@/constants/booster-constants";
+// import { EnhancesConst } from "@/constants/booster-constants";
 
 interface EditCreativeProps {
   openEditCreative: boolean;
   setOpenEditCreative: (open: boolean) => void;
   assetsEdit: AssetConfig[];
   handleSave: (assets: AssetConfig[]) => void;
+  advantageCreatives?: AdvantageCreativeConfig[];
 }
 
 export const EditCreative = ({
@@ -36,6 +37,7 @@ export const EditCreative = ({
   setOpenEditCreative,
   assetsEdit,
   handleSave,
+  advantageCreatives
 }: EditCreativeProps) => {
   const { isError, isLoading, doUploadFile } = useApiUpload();
 
@@ -58,7 +60,7 @@ export const EditCreative = ({
 
   const [assetEditing, setAssetEditing] = useState<AssetConfig | null>(null);
   const [placement, setPlacement] = useState<string>("");
-  const [checkedAll, setCheckedAll] = useState(enhancesAsset.length == EnhancesConst.length);
+  const [checkedAll, setCheckedAll] = useState(enhancesAsset.length == advantageCreatives?.filter(enhance => (enhance.type === assetEditing?.assetType || enhance.type === 'all')).length);
 
   // Call to action
   const handleChangeCallToAction = (value: string) => {
@@ -74,12 +76,12 @@ export const EditCreative = ({
   const handleChangeAdvancedCreative = (code: string, asset: AssetConfig, isEnabled: boolean) => {
     const newAssets = assets.map((a) => {
       if (a.assetCode === asset.assetCode) {
-        let advancedCreative: AdvancedCreativeConfig[];
+        let advancedCreative: AdvantageCreativeConfig[];
         if (isEnabled) {
           // Add the enhance if not present
           advancedCreative = [
             ...a.advancedCreative.filter((ac) => ac.code !== code),
-            { code: code, customize: {} } as AdvancedCreativeConfig,
+            { code: code, customize: {} } as AdvantageCreativeConfig,
           ];
         } else {
           // Remove the enhance if present
@@ -90,6 +92,7 @@ export const EditCreative = ({
       return a;
     });
     setAssets(newAssets);
+    setCheckedAll(false);
   };
 
   // Bodies
@@ -269,6 +272,9 @@ export const EditCreative = ({
   };
 
 
+  if (!advantageCreatives) {
+    return <div className="p-4 text-red-500">Advantage Creatives data is not available.</div>;
+  }
 
 
   return (
@@ -584,7 +590,6 @@ export const EditCreative = ({
                                   <span>Replace</span>
                                 </Button>
                               </div>
-
                               <div className="relative aspect-[9/16] overflow-hidden rounded bg-gray-200">
                                 {vertical?.fileType === "video" ? (
                                   <div className="flex h-full w-full items-center justify-center bg-gray-200">
@@ -683,21 +688,21 @@ export const EditCreative = ({
                 <div className={cn(openSection === 3 ? "block" : "hidden")}>
                   <DialogTitle className="ms-4">Advantage+ Creative</DialogTitle>
                   <div className="max-h-[65vh] overflow-auto p-4">
-                    <div className="flex justify-between items-center mb-4">
+                    <div className="flex flex-col justify-between items-start mb-4">
                       <div className="text-sm text-gray-500">
                         We’ll automatically enhance your ad creative and show different variations based on what’s likely to perform best.
                       </div>
-                      <div className="flex items-center gap-2">
+                      <div className=" mt-2 flex items-center gap-2">
                         <Switch
                           checked={checkedAll}
                           onCheckedChange={(checked) => {
                             setCheckedAll(checked);
                             const newAssets = assets.map((asset) => {
                               const advancedCreative = checked
-                                ? EnhancesConst.map((enhance) => ({
+                                ? advantageCreatives?.filter(enhance => (enhance.type === asset.assetType || enhance.type === 'all')).map((enhance) => ({
                                   code: enhance.code,
                                   customize: {},
-                                } as AdvancedCreativeConfig))
+                                } as AdvantageCreativeConfig))
                                 : [];
                               return { ...asset, advancedCreative };
                             });
@@ -711,7 +716,7 @@ export const EditCreative = ({
                       key={asset.assetCode}
                       className="flex w-full justify-center flex-wrap"
                     >
-                      {EnhancesConst.filter(enhance => (enhance.type === asset.assetType || enhance.type === 'all')).map((enhance) => {
+                      {advantageCreatives?.filter(enhance => (enhance.type === asset.assetType || enhance.type === 'all')).map((enhance) => {
                         const isEnabled = asset.advancedCreative?.some(
                           (ac) => ac.code === enhance.code,
                         );

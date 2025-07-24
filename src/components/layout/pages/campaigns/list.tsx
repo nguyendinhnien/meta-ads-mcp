@@ -603,8 +603,8 @@ export const ListCampaigns = () => {
                     />
                   </div>
                   <div
-                    className="w-[450px] py-2 cursor-pointer truncate text-base text-primaryX"
-                    onClick={() => handleEdit(campaign.campaignCode)}
+                    className="w-[450px] py-2 cursor-pointerX truncate text-base text-primaryX"
+                    // onClick={() => handleEdit(campaign.campaignCode)}
                   >
                     {campaign?.campaignNameObj?.country && getUnicodeFlagIcon(campaign.campaignNameObj.country.toUpperCase())}
                     {campaign.campaignName}
