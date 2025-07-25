@@ -109,31 +109,41 @@ export const ChartFilter = ({ defaultMetric = "cpm", chartId = "default" }: { de
             label: "CTR (%)",
             key: "ctr",
             formatter: (value) => `${value.toFixed(2)}%`,
-            yAxisFormatter: (value) => `${value.toFixed(1)}%`,
+            yAxisFormatter: (value) => `${value.toFixed(2)}%`,
             color: "#ff7300",
             domain: [0, 100],
         },
         spend: {
             label: "Spend",
             key: "spend",
-            formatter: (value) => `$${(value / 100).toLocaleString()}`,
-            yAxisFormatter: (value) => (value / 100) >= 1000 ? `$${((value / 100) / 1000).toFixed(0)}K` : `$${(value / 100)}`,
+            formatter: (value: number) => {
+                const dollars = value / 100;
+                return dollars >= 1000
+                    ? `$${(dollars / 1000).toFixed(1)}K`
+                    : `$${dollars.toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
+            },
+            yAxisFormatter: (value: number) => {
+                const dollars = value / 100;
+                return dollars >= 1000
+                    ? `$${(dollars / 1000).toFixed(1)}K`
+                    : `$${dollars.toLocaleString(undefined, { maximumFractionDigits: 0 })}`;
+            },
             color: "#00C49F",
             domain: [0, 'auto'],
         },
         cpm: {
             label: "CPM",
             key: "cpm",
-            formatter: (value) => `$${value.toFixed(2)}`,
-            yAxisFormatter: (value) => `$${value.toFixed(1)}`,
+            formatter: (value) => `$${(value / 100).toFixed(2)}`,
+            yAxisFormatter: (value) => `$${(value / 100).toFixed(2)}`,
             color: "#0088FE",
             domain: [0, 'auto'],
         },
         cpc: {
             label: "CPC",
             key: "cpc",
-            formatter: (value) => `$${value.toFixed(2)}`,
-            yAxisFormatter: (value) => `$${value.toFixed(1)}`,
+            formatter: (value) => `$${(value / 100).toFixed(2)}`,
+            yAxisFormatter: (value) => `$${(value / 100).toFixed(2)}`,
             color: "#FFBB28",
             domain: [0, 'auto'],
         },
@@ -148,8 +158,8 @@ export const ChartFilter = ({ defaultMetric = "cpm", chartId = "default" }: { de
         cpi: {
             label: "CPI",
             key: "cpi",
-            formatter: (value) => `$${value.toFixed(2)}`,
-            yAxisFormatter: (value) => `$${value.toFixed(1)}`,
+            formatter: (value) => `$${(value / 100).toFixed(2)}`,
+            yAxisFormatter: (value) => `$${(value / 100).toFixed(2)}`,
             color: "#8884D8",
             domain: [0, 'auto'],
         },
@@ -157,7 +167,7 @@ export const ChartFilter = ({ defaultMetric = "cpm", chartId = "default" }: { de
             label: "CTI",
             key: "cti",
             formatter: (value) => `$${value.toFixed(2)}`,
-            yAxisFormatter: (value) => `$${value.toFixed(1)}`,
+            yAxisFormatter: (value) => `$${value.toFixed(2)}`,
             color: "#FF6B6B",
             domain: [0, 'auto'],
         },

@@ -654,6 +654,7 @@ function MainComponent() {
       },
     };
     newData.campaigns = generateCampaigns(restructureMode, newData) ?? [];
+
     setDataConfig(newData);
 
 
@@ -878,7 +879,7 @@ function MainComponent() {
             ads: adset.adGroups.filter((adGroup: any) => adGroup.status == "ACTIVE").flatMap((adGroup: any) =>
               adGroup.assets.map((assetCode: string) => {
                 const asset = adGroup?.dataAssets?.find((asset: any) => asset.assetCode == assetCode);
-
+                console.log("adGroup", adGroup);
                 return {
                   zps_action: "create_ad",
                   name: asset.assetName,
@@ -888,6 +889,7 @@ function MainComponent() {
                     titles: adGroup.titles ?? [],
                     bodies: adGroup.bodies ?? [],
                     call_to_action: adGroup.callToAction ?? "",
+                    advantage_creative: adGroup.advantageCreative ?? [],
                   },
                 }
               }
@@ -897,6 +899,7 @@ function MainComponent() {
         }),
       }
     });
+    console.log("reFormatCampaigns campaigns", campaigns);
     return campaigns;
   }
 
@@ -979,7 +982,6 @@ function MainComponent() {
     const totalAdsetGroup = (data?.adsetConfig?.budgets?.length || 1) * (data?.adsetConfig?.savedAudiences?.length || 1);
     const totalAdGroups = data?.adGroupConfig?.groups?.length || 1;
     const totalCampaigns = (data?.countries?.length || 1) * (data?.budgets?.length || 1);
-    console.log("totalCampaigns", totalCampaigns);
 
     // Create Campaign Templates
     for (let i = 0; i < totalAdsetGroup; i++) {
@@ -2053,6 +2055,7 @@ function MainComponent() {
           setOpenEditGroupAd={setOpenEditGroupAd}
           groupAd={groupAd}
           handleEditGroupAd={handleEditGroupAd}
+          advantageCreatives={keys?.advantageCreatives}
         />
       )}
       {campaignIndex > -1 && (
