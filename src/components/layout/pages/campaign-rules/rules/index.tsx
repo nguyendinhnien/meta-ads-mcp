@@ -17,14 +17,6 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 
-import {
-  Pagination,
-  PaginationContent,
-  PaginationItem,
-  PaginationLink,
-  PaginationNext,
-  PaginationPrevious,
-} from "@/components/ui/pagination";
 import { Switch } from "@/components/ui/switch";
 import {
   Table,
@@ -37,10 +29,12 @@ import {
 import { useApiRule } from "@/lib/hooks/use-api-rule";
 import { DecreaseBudgetParams, GeneralFilter, IncreaseBudgetParams, PaginatedResponse, RebalanceBudgetParams, Rule, RuleAction } from "@/lib/types-rule";
 
+import NameIdCell from "@/components/custom/campaign-rules/name-id-cell";
+import PaginationComponent from "@/components/custom/campaign-rules/PaginationComponent";
 import { OptimizerFilter, OptimizerFilterOptions, OptimizerFilterType, OptimizerFilters, createDefaultFilters } from "@/components/custom/campaign-rules/rule-filter";
 import { getEnabledOptions } from "@/lib/campaign-rules";
 import { useKeys } from "@/providers/keys-provider";
-import { CopyIcon, PencilIcon, PlayIcon, SlidersHorizontalIcon, Trash2Icon } from "lucide-react";
+import { CopyIcon, NotepadTextIcon, PencilIcon, PlayIcon, SlidersHorizontalIcon, Trash2Icon } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import CreateEditRuleModal from "./create-edit-rule-modal";
@@ -48,6 +42,7 @@ import SelectAdModal from "./select-ad-modal";
 import SelectAdsetModal from "./select-adset-modal";
 import SelectCampaignModal from "./select-campaign-modal";
 import { ViewHistoriesModal } from "./view-histories-modal";
+import { truncateText } from "@/lib/utils";
 
 const ITEMS_PER_PAGE = 50;
 
@@ -97,8 +92,8 @@ export default function ManageRules() {
         }
         if (ruleFilters.createdBy.length > 0) activeFilters.created_by = ruleFilters.createdBy;
         if (ruleFilters.updatedBy.length > 0) activeFilters.updated_by = ruleFilters.updatedBy;
-        //if (ruleFilters.game.length > 0) activeFilters.game = ruleFilters.game;
-        //if (ruleFilters.campaign.length > 0) activeFilters.campaign = ruleFilters.campaign;
+        if (ruleFilters.game.length > 0) activeFilters.ruleGames = ruleFilters.game;
+        if (ruleFilters.ruleCampaigns.length > 0) activeFilters.ruleCampaigns = ruleFilters.ruleCampaigns;
 
         const response = await getRules({
           page: currentPage,
@@ -210,8 +205,7 @@ export default function ManageRules() {
   };
 
   const enabledFilters: OptimizerFilterType[] = [
-    'ruleName', 'target', 'status', 'createdBy'
-    //, 'updatedBy', 'game', 'campaign'
+    'ruleName', 'target', 'status', 'createdBy', 'game', 'ruleCampaigns'
   ];
 
   // Check if any filters are active (check array lengths)
@@ -230,6 +224,35 @@ export default function ManageRules() {
   // Server handles filtering and pagination
   const currentItems = data.items;
   const totalPages = data.metadata.pages;
+
+  const hasCustomSchedule = (scheduleConfig: Record<string, number[]>): boolean => {
+    return Object.values(scheduleConfig).some(times => times.length > 0);
+  };
+
+  const formatCustomSchedule = (scheduleConfig: Record<string, number[]>): string => {
+    const daysMap = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+
+    const parts: string[] = [];
+
+    for (const [day, hours] of Object.entries(scheduleConfig)) {
+      if (hours.length === 0) continue;
+
+      const dayName = daysMap[parseInt(day)];
+      const hourStrings = hours
+        .sort((a, b) => a - b)
+        .map(hour => {
+          const h = hour % 24;
+          const ampm = h >= 12 ? 'PM' : 'AM';
+          const hr = h % 12 === 0 ? 12 : h % 12;
+          return `${hr}${ampm}`;
+        });
+
+      const dayString = `${dayName} at ${hourStrings.join(', ')}`;
+      parts.push(truncateText(dayString, 20));
+    }
+
+    return parts.join('\n');
+  };
 
   const formatFrequency = (minutes: number): string => {
     if (minutes < 60) {
@@ -359,40 +382,49 @@ export default function ManageRules() {
     }
   };
 
+  const handleShowTarget = async (rule: Rule) => {
+    setSelectedRuleForTarget(rule);
+    if (rule.target === 'adset') {
+      setIsAdsetModalOpen(true);
+    } else if (rule.target === 'ad') {
+      setIsAdModalOpen(true);
+    } else {
+      setIsCampaignModalOpen(true);
+    }
+  };
+
   return (
     <TooltipProvider>
-      <div className="container mx-auto py-6 pl-6 pr-6">
-        <div className="mb-6 space-y-4">
-          {/* Header with Filter Toggle */}
-          <div className="flex justify-between items-center">
-            <h1 className="text-2xl font-bold">Campaign Rules</h1>
-            <div className="flex items-center gap-2">
-              <Button
-                variant="outline"
-                onClick={() => setShowFilters(!showFilters)}
-              >
-                <SlidersHorizontalIcon className="mr-2 h-4 w-4" />
-                Filters
-              </Button>
-              <Button onClick={handleCreate}>+ Create Rule</Button>
-            </div>
+      <div className="py-6 px-6 ">
+        {/* Header with Filter Toggle */}
+        <div className="mb-6 flex justify-between items-center">
+          <h1 className="text-2xl font-bold">Campaign Rules</h1>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              onClick={() => setShowFilters(!showFilters)}
+            >
+              <SlidersHorizontalIcon className="mr-2 h-4 w-4" />
+              Filters
+            </Button>
+            <Button onClick={handleCreate}>+ Create Rule</Button>
           </div>
-
-          <OptimizerFilter
-            filters={ruleFilters}
-            onFiltersChange={handleFiltersChange}
-            enabledFilters={enabledFilters}
-            filterOptions={filterOptions}
-            isVisible={showFilters}
-            onToggleVisibility={() => setShowFilters(!showFilters)}
-            onSearch={() => {
-              if (currentPage !== 1) setCurrentPage(1);
-            }}
-            onClear={() => {
-              setCurrentPage(1);
-            }}
-          />
         </div>
+
+        <OptimizerFilter
+          filters={ruleFilters}
+          onFiltersChange={handleFiltersChange}
+          enabledFilters={enabledFilters}
+          filterOptions={filterOptions}
+          isVisible={showFilters}
+          onToggleVisibility={() => setShowFilters(!showFilters)}
+          onSearch={() => {
+            if (currentPage !== 1) setCurrentPage(1);
+          }}
+          onClear={() => {
+            setCurrentPage(1);
+          }}
+        />
 
         {/* {error && (
         <div className="mb-4 p-4 text-red-500 bg-red-50 rounded-md border border-red-200">
@@ -411,30 +443,29 @@ export default function ManageRules() {
                 <TableHead>Actions Rule</TableHead>
                 <TableHead>Frequency</TableHead>
                 <TableHead>Created By</TableHead>
-                <TableHead className="w-[150px]"></TableHead>
-                <TableHead className="w-[150px]"></TableHead>
-                <TableHead className="w-[120px]"></TableHead>
+                <TableHead>Target</TableHead>
+                <TableHead>Action Group</TableHead>
               </TableRow>
             </TableHeader>
+
             <TableBody>
               {isLoading ? (
                 <TableRow>
-                  <TableCell colSpan={11} className="text-center py-8">
+                  <TableCell colSpan={9} className="text-center py-8">
                     Loading...
                   </TableCell>
                 </TableRow>
               ) : currentItems.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={11} className="text-center py-8">
-                    {hasActiveFilters() ? 'No rules match the current filters' : 'No rules found'}
-                  </TableCell>
-                </TableRow>
+                  <TableRow>
+                    <TableCell colSpan={9} className="text-center py-8">
+                      {hasActiveFilters() ? 'No rules match the current filters' : 'No rules found'}
+                    </TableCell>
+                  </TableRow>
               ) : (
                 currentItems.map((rule) => (
                   <TableRow key={rule.id}>
                     <TableCell>
-                      <div className="font-medium">{rule.name}</div>
-                      <div className="text-xs text-muted-foreground">ID: {rule.id}</div>
+                      <NameIdCell maxLength={40} name={rule.name} id={rule.id} />
                     </TableCell>
                     <TableCell>
                       <Switch
@@ -443,47 +474,52 @@ export default function ManageRules() {
                         onCheckedChange={() => toggleStatus(rule)}
                       />
                     </TableCell>
-                    <TableCell>{rule.target}</TableCell>
+                    <TableCell className="truncate">{rule.target}</TableCell>
                     <TableCell className="whitespace-pre-line">{formatCondition(rule)}</TableCell>
-                    <TableCell>{formatAction(rule)}</TableCell>
-                    <TableCell>{formatFrequency(rule.frequency)}</TableCell>
+                    <TableCell className="truncate">{formatAction(rule)}</TableCell>
+                    <TableCell className="whitespace-pre-line">
+                      {hasCustomSchedule(rule.schedule_config ?? {})
+                        ? formatCustomSchedule(rule.schedule_config ?? {})
+                        : formatFrequency(rule.frequency)}
+                    </TableCell>
                     <TableCell>{rule.created_by}</TableCell>
-                    <TableCell className="w-[150px] whitespace-nowrap">
-                      <div>
-                        <Button
-                          className="w-full center"
-                          variant="outline"
-                          size="sm"
-                          onClick={() => handleUpdateTarget(rule)}
-                          disabled={rule.filter_mode === "FILTER"}
-                          aria-disabled={rule.filter_mode === "FILTER"}
-                          tabIndex={rule.filter_mode === "FILTER" ? -1 : 0}
-                          title={
-                            rule.filter_mode === "FILTER"
-                              ? "Update target is disabled when filter mode is FILTER"
-                              : undefined
-                          }
-                        >
-                          Update target {rule.target}
-                        </Button>
-                      </div>
+                    <TableCell>
+                      <Button
+                        className="w-full"
+                        variant="outline"
+                        size="sm"
+                        onClick={() =>
+                          rule.filter_mode === 'FILTER'
+                            ? handleShowTarget(rule)
+                            : handleUpdateTarget(rule)
+                        }
+                      >
+                        {rule.filter_mode === 'FILTER'
+                          ? `Show target ${rule.target}`
+                          : `Manual target ${rule.target}`}
+                      </Button>
                     </TableCell>
-                    <TableCell className="w-[150px] whitespace-nowrap">
-                      <div>
-                        <Button className="w-full center"
-                          variant="outline"
-                          size="sm"
-                          onClick={() => {
-                            setSelectedRuleForHistories(rule);
-                            setIsHistoriesModalOpen(true);
-                          }}
-                        >
-                          Logs Execution
-                        </Button>
-                      </div>
-                    </TableCell>
-                    <TableCell className="w-[120px] whitespace-nowrap">
-                      <div className="flex gap-1">
+                    <TableCell className="whitespace-nowrap">
+                      <div className="flex gap-1 flex-wrap">
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => {
+                                setSelectedRuleForHistories(rule);
+                                setIsHistoriesModalOpen(true);
+                              }}
+                              aria-label="Logs Execution"
+                            >
+                              <NotepadTextIcon className="h-4 w-4" />
+                            </Button>
+                          </TooltipTrigger>
+                          <TooltipContent>
+                            <p>Logs Execution</p>
+                          </TooltipContent>
+                        </Tooltip>
+
                         <Tooltip>
                           <TooltipTrigger asChild>
                             <Button
@@ -564,45 +600,12 @@ export default function ManageRules() {
           </Table>
         </div>
 
-        {totalPages > 1 && (
-          <div className="mt-4 flex justify-center">
-            <Pagination>
-              <PaginationContent>
-                {currentPage > 1 && (
-                  <PaginationItem>
-                    <PaginationPrevious
-                      onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
-                    />
-                  </PaginationItem>
-                )}
-
-                {Array.from({ length: totalPages }, (_, i) => i + 1).map((pageNum) => (
-                  <PaginationItem key={pageNum}>
-                    <PaginationLink
-                      onClick={() => setCurrentPage(pageNum)}
-                      isActive={currentPage === pageNum}
-                    >
-                      {pageNum}
-                    </PaginationLink>
-                  </PaginationItem>
-                ))}
-
-                {currentPage < totalPages && (
-                  <PaginationItem>
-                    <PaginationNext
-                      onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
-                    />
-                  </PaginationItem>
-                )}
-              </PaginationContent>
-            </Pagination>
-          </div>
-        )}
-
-        <div className="mt-2 text-center text-sm text-muted-foreground">
-          Showing {((currentPage - 1) * ITEMS_PER_PAGE) + 1} to {Math.min(currentPage * ITEMS_PER_PAGE, data.metadata.total)} of {data.metadata.total} entries
-          {hasActiveFilters() && <span className="text-blue-600"> (filtered)</span>}
-        </div>
+        <PaginationComponent
+          currentPage={currentPage}
+          totalPages={totalPages}
+          totalItems={data.metadata.total}
+          onPageChange={setCurrentPage}
+        />
 
         <CreateEditRuleModal
           isOpen={isModalOpen}
@@ -625,6 +628,7 @@ export default function ManageRules() {
           ruleId={selectedRuleForTarget?.id || ''}
           ruleCreatedBy={selectedRuleForTarget?.created_by || ''}
           targetType={selectedRuleForTarget?.target || ''}
+          filterMode={selectedRuleForTarget?.filter_mode}
           onSelect={async ({ addCampaigns, removeCampaigns }) => {
             if (addCampaigns.length === 0 && removeCampaigns.length === 0) {
               toast.warning('No campaigns changed');
@@ -637,7 +641,6 @@ export default function ManageRules() {
                 addCampaigns,
                 removeCampaigns
               );
-              // Update the rule in the local state
               setData(prev => ({
                 ...prev,
                 items: prev.items.map(item =>
@@ -684,6 +687,7 @@ export default function ManageRules() {
           ruleId={selectedRuleForTarget?.id || ''}
           ruleCreatedBy={selectedRuleForTarget?.created_by || ''}
           targetType={selectedRuleForTarget?.target || ''}
+          filterMode={selectedRuleForTarget?.filter_mode}
           onSelect={async ({ addAdsets, removeAdsets }) => {
             if (addAdsets.length === 0 && removeAdsets.length === 0) {
               toast.warning('No adsets changed');
@@ -807,8 +811,9 @@ export default function ManageRules() {
             <AlertDialogHeader>
               <AlertDialogTitle>Are you sure?</AlertDialogTitle>
               <AlertDialogDescription>
-                This action cannot be undone. This will permanently delete the rule
-                {ruleToDelete?.name} and all associated data.
+                This action cannot be undone. This will permanently delete the rule{" "}
+                <span className="font-medium break-all">`{ruleToDelete?.name}`</span>{" "}
+                and all associated data.
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
@@ -831,3 +836,4 @@ export default function ManageRules() {
     </TooltipProvider>
   );
 }
+

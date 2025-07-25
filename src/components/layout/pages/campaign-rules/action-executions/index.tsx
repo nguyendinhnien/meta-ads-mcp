@@ -4,16 +4,9 @@ import { useApiRule } from "@/lib/hooks/use-api-rule";
 import { convertTimeToGMT7 } from "@/lib/rule-util";
 import { useCallback, useEffect, useState } from "react";
 
+import NameIdCell from "@/components/custom/campaign-rules/name-id-cell";
+import PaginationComponent from "@/components/custom/campaign-rules/PaginationComponent";
 import { createDefaultFilters, OptimizerFilter, OptimizerFilterOptions, OptimizerFilters, OptimizerFilterType } from "@/components/custom/campaign-rules/rule-filter";
-import {
-    Pagination,
-    PaginationContent,
-    PaginationEllipsis,
-    PaginationItem,
-    PaginationLink,
-    PaginationNext,
-    PaginationPrevious,
-} from "@/components/ui/pagination";
 import {
     Table,
     TableBody,
@@ -24,7 +17,6 @@ import {
 } from "@/components/ui/table";
 import { getEnabledOptions } from "@/lib/campaign-rules";
 import { ExecutionFilter } from "@/lib/types-rule";
-import { generatePaginationRange } from "@/lib/utils";
 import { addDays, format } from "date-fns";
 import { SlidersHorizontalIcon } from "lucide-react";
 
@@ -47,7 +39,10 @@ interface ActionExecution {
     action_type: string;
     target_type: string;
     target_id: string;
-    target_name: string;
+    campaign_id: string | null;
+    campaign_name: string | null;
+    adset_id: string | null;
+    adset_name: string | null;
     rule_id: string;
     requested_at: string;
     requested_by: string;
@@ -111,7 +106,8 @@ export function ActionExecutionsSection() {
             status: filters.status,
             targetType: filters.target,
             ruleNamesOrIds: [filters.ruleName],
-            target_id: [filters.targetName], //dont send targetNamesOrIds key since not check name in backend
+            //target_id: [filters.targetName], //dont send targetNamesOrIds key since not check name in backend
+            target_mixed: [filters.targetName],
             dateAfter: requestedAfter,
             dateBefore: requestedBefore
         };
@@ -285,7 +281,8 @@ export function ActionExecutionsSection() {
                             <TableHead className="w-[100px]">Status</TableHead>
                             <TableHead className="w-[150px]">Action Type</TableHead>
                             <TableHead className="w-[100px]">Target Type</TableHead>
-                            <TableHead className="w-[150px]">Target</TableHead>
+                            <TableHead className="w-[150px]">Campaign</TableHead>
+                            <TableHead className="w-[150px]">Adset</TableHead>
                             <TableHead className="w-[200px]">Requested By</TableHead>
                             <TableHead>Execution Result</TableHead>
                         </TableRow>
@@ -338,8 +335,10 @@ export function ActionExecutionsSection() {
                                     <TableCell>{renderActionType(item.action_type)}</TableCell>
                                     <TableCell>{item.target_type}</TableCell>
                                     <TableCell>
-                                        <div className="text-xs font-mono">{item.target_name}</div>
-                                        <div className="text-xs text-muted-foreground">ID: {item.target_id}</div>
+                                        <NameIdCell maxLength={20} name={item.campaign_name || ""} id={item.campaign_id || ""} />
+                                    </TableCell>
+                                    <TableCell>
+                                        <NameIdCell maxLength={20} name={item.adset_name || ""} id={item.adset_id || ""} />
                                     </TableCell>
                                     <TableCell className="text-xs">{item.requested_by}</TableCell>
                                     <TableCell>
@@ -358,48 +357,12 @@ export function ActionExecutionsSection() {
                 </Table>
             </div>
 
-            {totalItems > 0 && Math.ceil(totalItems / itemsPerPage) > 1 && (
-                <div className="mt-4 flex justify-center">
-                    <Pagination>
-                        <PaginationContent>
-                            {currentPage > 1 && (
-                                <PaginationItem>
-                                    <PaginationPrevious onClick={() => setCurrentPage(prev => prev - 1)} />
-                                </PaginationItem>
-                            )}
-                            {generatePaginationRange(currentPage, Math.ceil(totalItems / itemsPerPage)).map((item, index) => {
-                                if (typeof item === 'string') {
-                                    return (
-                                        <PaginationItem key={`${item}-${index}`}>
-                                            <PaginationEllipsis />
-                                        </PaginationItem>
-                                    );
-                                }
-                                return (
-                                    <PaginationItem key={item}>
-                                        <PaginationLink
-                                            onClick={() => setCurrentPage(item)}
-                                            isActive={currentPage === item}
-                                        >
-                                            {item}
-                                        </PaginationLink>
-                                    </PaginationItem>
-                                );
-                            })}
-                            {currentPage < Math.ceil(totalItems / itemsPerPage) && (
-                                <PaginationItem>
-                                    <PaginationNext onClick={() => setCurrentPage(prev => prev + 1)} />
-                                </PaginationItem>
-                            )}
-                        </PaginationContent>
-                    </Pagination>
-                </div>
-            )}
-            {totalItems > 0 && (
-                <div className="mt-1 text-center text-xs text-muted-foreground">
-                    Page {currentPage} of {Math.ceil(totalItems / itemsPerPage)} ({totalItems} items)
-                </div>
-            )}
+            <PaginationComponent
+                currentPage={currentPage}
+                totalPages={Math.ceil(totalItems / itemsPerPage)}
+                totalItems={totalItems}
+                onPageChange={setCurrentPage}
+            />
         </div>
     );
 }
