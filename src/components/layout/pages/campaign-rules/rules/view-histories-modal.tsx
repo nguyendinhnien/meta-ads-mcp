@@ -169,7 +169,6 @@ export function ViewHistoriesModal({
 
   // Detail popup state
   const showDetail: boolean = useMemo(() => {
-    return true
     return "approverL2" == getRoleOfUser(user.userCode, workspace);
   }, [user, workspace]);
 
