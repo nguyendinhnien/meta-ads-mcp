@@ -147,6 +147,7 @@ export interface RuleExecuteHistory {
   id: string;
   rule_id: string;
   target_id: string;
+  target_name: string;
   target_type: string;
   mapping_id: string | null;
   triggered_at: string;
@@ -351,9 +352,10 @@ export interface PendingActionDetail {
   target_id: string | null;
   target_name: string | null;
   target_type: string | null;
-  target_parent_id: string | null;
-  target_parent_name: string | null;
-  target_parent_type: string | null;
+  campaign_id: string | null;
+  campaign_name: string | null;
+  adset_id: string | null;
+  adset_name: string | null;
   budget_current: number | null;
   budget_estimated: number | null;
   value_change: number | null;

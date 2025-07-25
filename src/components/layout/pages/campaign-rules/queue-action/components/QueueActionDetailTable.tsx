@@ -88,10 +88,8 @@ function QueueActionDetailTable({
                             <TableHeader>
                                 <TableRow>
                                     <TableHead>Target Type</TableHead>
-                                    <TableHead>Target Name</TableHead>
-                                    {targetType !== "campaign" && (
-                                        <TableHead>Campaign Name</TableHead>
-                                    )}
+                                    <TableHead>Campaign</TableHead>
+                                    <TableHead>Adset</TableHead>
                                     <TableHead>Current State</TableHead>
                                     <TableHead>New State</TableHead>
                                     <TableHead>Value Change</TableHead>
@@ -104,10 +102,12 @@ function QueueActionDetailTable({
                                         className={relativeAction.target_id === selected?.target_id ? 'font-bold' : ''}
                                     >
                                         <TableCell>{relativeAction.target_type}</TableCell>
-                                        <TableCell>{relativeAction.target_name}</TableCell>
-                                        {targetType !== "campaign" && (
-                                            <TableCell>{relativeAction.target_parent_name}</TableCell>
-                                        )}
+                                        <TableCell>
+                                            <NameIdCell maxLength={20} name={relativeAction.campaign_name ?? ""} id={relativeAction.campaign_id ?? ""} />
+                                        </TableCell>
+                                        <TableCell>
+                                            <NameIdCell maxLength={20} name={relativeAction.adset_name ?? ""} id={relativeAction.adset_id ?? ""} />
+                                        </TableCell>
                                         <TableCell>{relativeAction.budget_current}</TableCell>
                                         <TableCell>
                                             {relativeAction.budget_estimated}{' '}
@@ -157,10 +157,8 @@ function QueueActionDetailTable({
                             <TableHeader>
                                 <TableRow>
                                     <TableHead>Target Type</TableHead>
-                                    <TableHead>Target Name</TableHead>
-                                    {targetType !== "campaign" && (
-                                        <TableHead>Campaign Name</TableHead>
-                                    )}
+                                    <TableHead>Campaign</TableHead>
+                                    <TableHead>Adset</TableHead>
                                     <TableHead>Current State</TableHead>
                                     <TableHead>New State</TableHead>
                                     <TableHead>Value Change</TableHead>
@@ -173,10 +171,12 @@ function QueueActionDetailTable({
                                         className={pendingAction.target_id === selected?.target_id ? 'font-bold' : ''}
                                     >
                                         <TableCell>{pendingAction.target_type}</TableCell>
-                                        <TableCell>{pendingAction.target_name}</TableCell>
-                                        {targetType !== "campaign" && (
-                                            <TableCell>{pendingAction.target_parent_name}</TableCell>
-                                        )}
+                                        <TableCell>
+                                            <NameIdCell maxLength={20} name={pendingAction.campaign_name ?? ""} id={pendingAction.campaign_id ?? ""} />
+                                        </TableCell>
+                                        <TableCell>
+                                            <NameIdCell maxLength={20} name={pendingAction.adset_name ?? ""} id={pendingAction.adset_id ?? ""} />
+                                        </TableCell>
                                         <TableCell>{pendingAction.budget_current}</TableCell>
                                         <TableCell>
                                             {pendingAction.budget_estimated}{' '}

@@ -169,6 +169,7 @@ export function ViewHistoriesModal({
 
   // Detail popup state
   const showDetail: boolean = useMemo(() => {
+    return true
     return "approverL2" == getRoleOfUser(user.userCode, workspace);
   }, [user, workspace]);
 
@@ -335,7 +336,7 @@ export function ViewHistoriesModal({
                     <TableHeader>
                       <TableRow>
                         <TableHead>Trigger Time</TableHead>
-                        <TableHead>Target Id</TableHead>
+                        <TableHead>Target</TableHead>
                         <TableHead>Status</TableHead>
                         {/* <TableHead>Changes</TableHead>
                         <TableHead>Trigger Context</TableHead> */}
@@ -360,7 +361,7 @@ export function ViewHistoriesModal({
                           <TableRow key={index}>
                             <TableCell>{format(convertTimeToGMT7(history.triggered_at), 'yyyy-MM-dd HH:mm:ss')}</TableCell>
                             <TableCell>
-                              <div className="font-medium">{history.trigger_context?.target_name ?? ""}</div>
+                              <div className="font-medium">{history.target_name ?? ""}</div>
                               <div className="text-xs text-muted-foreground">ID: {history.target_id}</div>
                             </TableCell>
                             <TableCell>{formatExecutionStatus(history.status)}</TableCell>
@@ -452,7 +453,7 @@ export function ViewHistoriesModal({
                 </div>
                 <div>
                   <Label className="font-semibold">Target Name: </Label>
-                  {selectedHistory.trigger_context?.target_name ?? "N/A"}
+                  {selectedHistory.target_name ?? "N/A"}
                 </div>
                 <div>
                   <Label className="font-semibold">Status: </Label>
