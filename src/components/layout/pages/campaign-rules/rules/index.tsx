@@ -42,6 +42,7 @@ import SelectAdModal from "./select-ad-modal";
 import SelectAdsetModal from "./select-adset-modal";
 import SelectCampaignModal from "./select-campaign-modal";
 import { ViewHistoriesModal } from "./view-histories-modal";
+import { truncateText } from "@/lib/utils";
 
 const ITEMS_PER_PAGE = 50;
 
@@ -246,7 +247,8 @@ export default function ManageRules() {
           return `${hr}${ampm}`;
         });
 
-      parts.push(`${dayName} at ${hourStrings.join(', ')}`);
+      const dayString = `${dayName} at ${hourStrings.join(', ')}`;
+      parts.push(truncateText(dayString, 20));
     }
 
     return parts.join('\n');
@@ -393,7 +395,7 @@ export default function ManageRules() {
 
   return (
     <TooltipProvider>
-      <div className="container mx-auto py-6 px-6">
+      <div className="py-6 px-6 ">
         {/* Header with Filter Toggle */}
         <div className="mb-6 flex justify-between items-center">
           <h1 className="text-2xl font-bold">Campaign Rules</h1>
@@ -434,15 +436,15 @@ export default function ManageRules() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="w-auto">Rule</TableHead>
-                <TableHead className="w-auto">Status</TableHead>
-                <TableHead className="w-auto">Target</TableHead>
-                <TableHead className="w-auto">Conditions</TableHead>
-                <TableHead className="w-auto">Actions Rule</TableHead>
-                <TableHead className="w-auto">Frequency</TableHead>
-                <TableHead className="w-auto">Created By</TableHead>
-                <TableHead className="w-auto">Target</TableHead>
-                <TableHead className="w-auto">Action Group</TableHead>
+                <TableHead>Rule</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead>Target</TableHead>
+                <TableHead>Conditions</TableHead>
+                <TableHead>Actions Rule</TableHead>
+                <TableHead>Frequency</TableHead>
+                <TableHead>Created By</TableHead>
+                <TableHead>Target</TableHead>
+                <TableHead>Action Group</TableHead>
               </TableRow>
             </TableHeader>
 
@@ -463,7 +465,7 @@ export default function ManageRules() {
                 currentItems.map((rule) => (
                   <TableRow key={rule.id}>
                     <TableCell>
-                      <NameIdCell name={rule.name} id={rule.id} />
+                      <NameIdCell maxLength={40} name={rule.name} id={rule.id} />
                     </TableCell>
                     <TableCell>
                       <Switch
@@ -481,7 +483,7 @@ export default function ManageRules() {
                         : formatFrequency(rule.frequency)}
                     </TableCell>
                     <TableCell>{rule.created_by}</TableCell>
-                    <TableCell className="whitespace-nowrap">
+                    <TableCell>
                       <Button
                         className="w-full"
                         variant="outline"
@@ -494,7 +496,7 @@ export default function ManageRules() {
                       >
                         {rule.filter_mode === 'FILTER'
                           ? `Show target ${rule.target}`
-                          : `Update target ${rule.target}`}
+                          : `Manual target ${rule.target}`}
                       </Button>
                     </TableCell>
                     <TableCell className="whitespace-nowrap">

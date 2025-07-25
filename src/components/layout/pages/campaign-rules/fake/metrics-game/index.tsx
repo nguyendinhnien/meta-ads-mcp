@@ -392,19 +392,19 @@ export const MetricGamePage = () => {
                       <>
                           <div className="mt-4 space-y-1">
                               <div className="flex items-center gap-2">
-                                  <Label className="font-semibold">Date:</Label>
+                                    <Label className="font-semibold">Date: </Label>
                                   {deleteTarget.report_date}
                               </div>
                               <div className="flex items-center gap-2">
-                                  <Label className="font-semibold">App:</Label>
+                                    <Label className="font-semibold">App: </Label>
                                   {deleteTarget.app_name}
                               </div>
                               <div className="flex items-center gap-2">
-                                  <Label className="font-semibold">Platform:</Label>
+                                    <Label className="font-semibold">Platform: </Label>
                                   {deleteTarget.platform}
                               </div>
                               <div className="flex items-center gap-2">
-                                  <Label className="font-semibold">Country:</Label>
+                                    <Label className="font-semibold">Country: </Label>
                                   {deleteTarget.ip2_country_code}
                               </div>
                           </div>
@@ -414,11 +414,11 @@ export const MetricGamePage = () => {
                           {/* Bulk Delete Filters */}
                           <div className="mt-4 space-y-3">
                               <div className="flex items-center gap-2">
-                                  <Label className="mb-1 block font-semibold">App:</Label>
+                                        <Label className="mb-1 block font-semibold">App: </Label>
                                   {bulkDeleteFilters.app_name}
                               </div>
                               <div className="flex items-center gap-2">
-                                  <Label className="mb-1 block font-semibold">Platform:</Label>
+                                        <Label className="mb-1 block font-semibold">Platform: </Label>
                                   <Select
                                       value={bulkDeleteFilters.platform || ""}
                                       onValueChange={(value) =>
@@ -447,7 +447,7 @@ export const MetricGamePage = () => {
                                   </div>
 
                                   <div className="flex items-center gap-2">
-                                      <Label className="mb-1 block font-semibold">Country:</Label>
+                                        <Label className="mb-1 block font-semibold">Country: </Label>
                                       <Select
                                           value={bulkDeleteFilters.ip2_country_code || ""}
                                           onValueChange={(value) =>

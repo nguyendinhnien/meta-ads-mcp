@@ -1,6 +1,6 @@
 "use client";
 
-import { cn } from "@/lib/utils";
+import { cn, truncateText } from "@/lib/utils";
 import { CheckIcon, CopyIcon } from "lucide-react";
 import { useState } from "react";
 
@@ -13,11 +13,6 @@ export interface NameIdCellProps {
 
 function NameIdCell({ name = "", id = "", maxLength = 50, className, ...props }: NameIdCellProps) {
   const [copiedField, setCopiedField] = useState<string | null>(null);
-
-  const truncateText = (text: string, maxLen: number): string => {
-    if (!text) return "";
-    return text.length > maxLen ? text.substring(0, maxLen) + "..." : text;
-  };
 
   const copyToClipboard = async (text: string, field: string) => {
     try {

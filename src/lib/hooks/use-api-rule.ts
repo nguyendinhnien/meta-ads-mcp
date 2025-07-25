@@ -1,3 +1,4 @@
+import axiosInstance from "@/lib/axios-instance";
 import {
   ActionPendingData,
   ActionRequestStatusResponse,
@@ -31,10 +32,9 @@ import {
   RuleTrigger,
   TargetHasActionPendingData,
 } from "@/lib/types-rule";
-import { getEnabledOptionsKey } from "../campaign-rules";
 import { generateBaseOptimizerUrl } from "@/lib/utils";
-import axiosInstance from "@/lib/axios-instance";
 import { useCallback, useMemo } from "react";
+import { getEnabledOptionsKey } from "../campaign-rules";
 
 export const useApiRule = () => {
   const getRulesV2 = useCallback(
@@ -66,7 +66,7 @@ export const useApiRule = () => {
   }, []);
 
   const createRule = useCallback(async (data: RuleCreateInput): Promise<Rule> => {
-    const response = await axiosInstance.post(`${generateBaseOptimizerUrl("v1")}/rules`, data);
+    const response = await axiosInstance.post(`${generateBaseOptimizerUrl("v2")}/rules`, data);
     return response.data;
   }, []);
 
@@ -308,6 +308,16 @@ export const useApiRule = () => {
         params,
       });
       console.log("Response from getHistoriesByRule:", response.data);
+      return response.data;
+    },
+    [],
+  );
+
+  const getHistorieDetail = useCallback(
+    async (execution_id: string): Promise<RuleExecuteHistory> => {
+      const response = await axiosInstance.get(
+        `${generateBaseOptimizerUrl()}/rules/executions/${execution_id}/detail`,
+      );
       return response.data;
     },
     [],
@@ -707,6 +717,7 @@ export const useApiRule = () => {
     getTargetById,
     getTargetMetricsById,
     getHistoriesByRule,
+    getHistorieDetail,
     getAllHistories,
     getActionPending,
     getActionPendingById,
