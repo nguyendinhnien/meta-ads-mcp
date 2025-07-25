@@ -98,6 +98,8 @@ export default function ScheduleGridSection({
               daysOfWeek.forEach(day => {
                 newScheduleConfig[day.value] = [];
               });
+              // Reset frequency to minimum when switching to custom schedule
+              setFormData(prev => ({ ...prev, frequency: 1 }));
               setFormData(prev => ({ ...prev, schedule_config: newScheduleConfig }));
             }
           }}

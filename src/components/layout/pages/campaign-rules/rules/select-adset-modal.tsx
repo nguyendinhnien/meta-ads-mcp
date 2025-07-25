@@ -1,3 +1,4 @@
+import NameIdCell from "@/components/custom/campaign-rules/name-id-cell";
 import { createDefaultFilters, FilterOptions, TargetFilter, TargetFilters, TargetFilterType } from "@/components/custom/campaign-rules/target-filter";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -35,6 +36,7 @@ interface SelectAdsetModalProps {
     ruleId: string;
     ruleCreatedBy: string;
     targetType: string;
+    filterMode?: string;
 }
 
 export default function SelectAdsetModal({
@@ -46,10 +48,12 @@ export default function SelectAdsetModal({
     ruleName,
     ruleId,
     ruleCreatedBy,
-    targetType
+    targetType,
+    filterMode
 }: SelectAdsetModalProps) {
     const {
         getTargets,
+        getTargetsByFilter,
         getRuleMappings,
     } = useApiRule();
 
@@ -85,26 +89,11 @@ export default function SelectAdsetModal({
     // Filter options for RuleFilter component
     const filterOptions: FilterOptions = {
         statusOptions: getEnabledOptions("statusAds"),
-        platformOptions: [
-            { value: null, label: "All" },
-            { value: "AND", label: "Android" },
-            { value: "IOS", label: "iOS" }
-        ],
+        platformOptions: getEnabledOptions("platformsDevice"),
         gameOptions: games?.map(game => ({
             value: game.appNameID,
             label: `${game.appNameID} (${game.appName})`
         })) || [],
-
-        isActiveOptions: [
-            { value: null, label: "All" },
-            { value: true, label: "Active" },
-            { value: false, label: "Inactive" }
-        ],
-        hasCboOptions: [
-            { value: null, label: "All" },
-            { value: true, label: "Has Campaign Budget" },
-            { value: false, label: "No Campaign Budget" }
-        ],
     };
 
     // Enabled filter types - mapping them to campaign-specific meanings
@@ -158,14 +147,26 @@ export default function SelectAdsetModal({
             if (!isOpen) return;
             setIsLoading(true);
             try {
-                const response = await getTargets(targetType, {
-                    page: currentPage,
-                    page_size: 20,
-                    sort_by: "created_at",
-                    sort_order: "desc",
-                    rule_id: ruleId,
-                    filters: toAdsetFilter(targetFilter),
-                });
+                let response;
+                if (filterMode === 'FILTER') {
+                    response = await getTargetsByFilter(targetType, ruleId,
+                        {
+                            page: currentPage,
+                            page_size: 20,
+                            sort_by: "created_at",
+                            sort_order: "desc",
+                            filters: toAdsetFilter(targetFilter),
+                        });
+                } else {
+                    response = await getTargets(targetType, {
+                        page: currentPage,
+                        page_size: 20,
+                        sort_by: "created_at",
+                        sort_order: "desc",
+                        rule_id: ruleId,
+                        filters: toAdsetFilter(targetFilter),
+                    });
+                }
                 setData(response as PaginatedResponse<AdSet>);
             } catch (error) {
                 console.error("Error fetching campaigns:", error);
@@ -174,7 +175,8 @@ export default function SelectAdsetModal({
             }
         };
         fetchData();
-    }, [currentPage, isOpen, targetFilter, ruleId, targetType]);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [currentPage, isOpen, targetFilter, ruleId]);
 
     useEffect(() => {
         if (isOpen) {
@@ -228,6 +230,7 @@ export default function SelectAdsetModal({
         <Sheet open={isOpen} onOpenChange={handleClose}>
             <SheetContent
                 side="bottom"
+                hideCloseButton={true}
                 className="h-screen w-screen p-0 gap-0 max-h-screen"
                 style={{ height: '100vh' }}
                 aria-describedby="adset-selection-description"
@@ -238,9 +241,8 @@ export default function SelectAdsetModal({
                 <div className="h-full flex flex-col">
                     <div className="border-b bg-card">
                         <div className="flex justify-between items-center px-8 py-6">
-                            <SheetTitle >
-                                <div className="text-xl font-bold">Select Adsets of Rule: {ruleName}</div>
-                                <div className="text-xs text-muted-foreground">ID: {ruleId}</div>
+                            <SheetTitle className="truncate">
+                                <NameIdCell maxLength={100} name={`Select Adsets of Rule: ${ruleName}`} id={ruleId} />
                             </SheetTitle>
                             <div className="flex gap-2">
                                 <Button variant="outline" onClick={handleClose}>Cancel</Button>
@@ -248,31 +250,36 @@ export default function SelectAdsetModal({
                                     variant="destructive"
                                     onClick={() => handleToggleAll(false)}
                                     disabled={isBulkLoading || ruleCreatedBy !== user.username}
+                                    hidden={filterMode === "FILTER"}
                                 >
                                     {isBulkLoading ? "Loading..." : "Deselect All"}
                                 </Button>
                                 <Button
                                     onClick={() => handleToggleAll(true)}
                                     disabled={isBulkLoading || ruleCreatedBy !== user.username}
+                                    hidden={filterMode === "FILTER"}
                                 >
                                     {isBulkLoading ? "Loading..." : "Select All"}
                                 </Button>
-                                <Button disabled={ruleCreatedBy !== user.username} onClick={() => {
-                                    const existingAdsetIds = existingRuleAdsets.map(ra => ra.target_id);
-                                    const selectedAdsetIds = selectedAdsets.map(a => a.id);
+                                <Button
+                                    disabled={ruleCreatedBy !== user.username}
+                                    hidden={filterMode === "FILTER"}
+                                    onClick={() => {
+                                        const existingAdsetIds = existingRuleAdsets.map(ra => ra.target_id);
+                                        const selectedAdsetIds = selectedAdsets.map(a => a.id);
 
-                                    // Find adsets to add (in selected but not in existing)
-                                    const addAdsets = selectedAdsetIds.filter(id => !existingAdsetIds.includes(id));
+                                        // Find adsets to add (in selected but not in existing)
+                                        const addAdsets = selectedAdsetIds.filter(id => !existingAdsetIds.includes(id));
 
-                                    // Find adsets to remove (in existing but not in selected)
-                                    const removeAdsets = existingAdsetIds.filter(id => !selectedAdsetIds.includes(id));
+                                        // Find adsets to remove (in existing but not in selected)
+                                        const removeAdsets = existingAdsetIds.filter(id => !selectedAdsetIds.includes(id));
 
-                                    onSelect({
-                                        addAdsets,
-                                        removeAdsets
-                                    });
-                                    handleClose();
-                                }}>
+                                        onSelect({
+                                            addAdsets,
+                                            removeAdsets
+                                        });
+                                        handleClose();
+                                    }}>
                                     Update Selected
                                 </Button>
                             </div>
@@ -307,15 +314,17 @@ export default function SelectAdsetModal({
                                             <TableHead>Country</TableHead>
                                             <TableHead>Status</TableHead>
                                             <TableHead>Created Time</TableHead>
-                                            <TableHead>
-                                                <div className="flex items-center gap-2">
-                                                    <Checkbox
-                                                        checked={data.items.length > 0 && data.items.every(a => selectedAdsets.some(sa => sa.id === a.id))}
-                                                        onCheckedChange={() => handleSelectAllPage()}
-                                                    />
-                                                    <span>Select Page</span>
-                                                </div>
-                                            </TableHead>
+                                            {filterMode !== 'FILTER' && (
+                                                <TableHead>
+                                                    <div className="flex items-center gap-2">
+                                                        <Checkbox
+                                                            checked={data.items.length > 0 && data.items.every(a => selectedAdsets.some(sa => sa.id === a.id))}
+                                                            onCheckedChange={() => handleSelectAllPage()}
+                                                        />
+                                                        <span>Select Page</span>
+                                                    </div>
+                                                </TableHead>
+                                            )}
                                         </TableRow>
                                     </TableHeader>
                                     <TableBody>
@@ -352,24 +361,24 @@ export default function SelectAdsetModal({
                                                         <div className="font-medium">{getGameNameByCode(games, adSet.campaign_app_code)}</div>
                                                     </TableCell>
                                                     <TableCell>
-                                                        <div className="font-medium">{adSet.campaign_name}</div>
-                                                        <div className="text-xs text-muted-foreground">ID: {adSet.campaign_id}</div>
+                                                        <NameIdCell maxLength={50} name={adSet.campaign_name || ""} id={adSet.campaign_id} />
                                                     </TableCell>
                                                     <TableCell>
-                                                        <div className="font-medium">{adSet.name}</div>
-                                                        <div className="text-xs text-muted-foreground">ID: {adSet.id}</div>
+                                                        <NameIdCell maxLength={30} name={adSet.name || ""} id={adSet.id} />
                                                     </TableCell>
                                                     <TableCell>{adSet.campaign_platform}</TableCell>
                                                     <TableCell>{adSet.campaign_type}</TableCell>
                                                     <TableCell>{adSet.campaign_country_code}</TableCell>
                                                     <TableCell>{adSet.status}</TableCell>
                                                     <TableCell>{adSet.created_time}</TableCell>
-                                                    <TableCell>
-                                                        <Checkbox
-                                                            checked={selectedAdsets.some((a) => a.id === adSet.id)}
-                                                            onCheckedChange={() => handleToggleSelection(adSet)}
-                                                        />
-                                                    </TableCell>
+                                                    {filterMode !== 'FILTER' && (
+                                                        <TableCell>
+                                                            <Checkbox
+                                                                checked={selectedAdsets.some((a) => a.id === adSet.id)}
+                                                                onCheckedChange={() => handleToggleSelection(adSet)}
+                                                            />
+                                                        </TableCell>
+                                                    )}
                                                 </TableRow>
                                             ))
                                         )}

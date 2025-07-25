@@ -946,6 +946,12 @@ export const getRoleDisplayName = (role: string): string => {
   return roleDisplayNames[role] || role.charAt(0).toUpperCase() + role.slice(1);
 };
 
+export const getRoleOfUser = (userCode: string, workspace: WorkspaceConfig | undefined) => {
+  if (!workspace) return "";
+  const member = workspace.members.find((m) => m.userCode === userCode);
+  return member ? member.role : "";
+};
+
 export const getCurrentDomain = (): string => {
   // Get current domain in a robust way
   const currentDomain = typeof window !== "undefined" ? window.location.hostname : "";
@@ -997,9 +1003,14 @@ export function fireworks() {
   }, 250);
 }
 
-export function getGameNameByCode(games: GameConfig[], appNameID: string | null): string | undefined {
-  if (!appNameID) return undefined;
-  return games.find((game) => game.appNameID === appNameID)?.appName;
+export function getGameNameByCode(games: GameConfig[], appNameID: string | null): string {
+  if (!appNameID) return "";
+  return games.find((game) => game.appNameID === appNameID)?.appName || "";
+}
+
+export const truncateText = (text: string, maxLen: number): string => {
+  if (!text) return "";
+  return text.length > maxLen ? text.substring(0, maxLen) + "..." : text;
 };
 
 // Helper function to generate smart pagination range

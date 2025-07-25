@@ -1,19 +1,11 @@
 "use client";
+import PaginationComponent from "@/components/custom/campaign-rules/PaginationComponent";
 import DatePickerWithRange from "@/components/custom/date-picker-with-range";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Pagination,
-  PaginationContent,
-  PaginationEllipsis,
-  PaginationItem,
-  PaginationLink,
-  PaginationNext,
-  PaginationPrevious,
-} from "@/components/ui/pagination";
 import {
   Select,
   SelectContent,
@@ -32,7 +24,6 @@ import {
 import { useApiRule } from "@/lib/hooks/use-api-rule";
 import { convertTimeToGMT7 } from "@/lib/rule-util";
 import { RuleHistory } from "@/lib/types-rule";
-import { generatePaginationRange } from "@/lib/utils";
 import { addDays, format } from "date-fns";
 import { SlidersHorizontalIcon } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
@@ -341,8 +332,9 @@ export function HistoriesSection() {
                         })()}
                       </div>
                     </TableCell>
-                    <TableCell>{item.user}</TableCell><TableCell>{item.action}</TableCell>
-                    <TableCell>{item.rules}</TableCell>
+                    <TableCell>{item.user}</TableCell>
+                    <TableCell>{item.action}</TableCell>
+                    <TableCell className="max-w-[200px] truncate">{item.rules}</TableCell>
                     <TableCell>
                       <ChangeDetailViewer changes={changes} />
                     </TableCell>
@@ -358,48 +350,12 @@ export function HistoriesSection() {
         </Table>
       </div>
 
-      {totalItems > 0 && Math.ceil(totalItems / ITEMS_PER_PAGE) > 1 && (
-        <div className="mt-4 flex justify-center">
-          <Pagination>
-            <PaginationContent>
-              {currentPage > 1 && (
-                <PaginationItem>
-                  <PaginationPrevious onClick={() => setCurrentPage(prev => prev - 1)} />
-                </PaginationItem>
-              )}
-              {generatePaginationRange(currentPage, Math.ceil(totalItems / ITEMS_PER_PAGE)).map((item, index) => {
-                if (typeof item === 'string') {
-                  return (
-                    <PaginationItem key={`${item}-${index}`}>
-                      <PaginationEllipsis />
-                    </PaginationItem>
-                  );
-                }
-                return (
-                  <PaginationItem key={item}>
-                    <PaginationLink
-                      onClick={() => setCurrentPage(item)}
-                      isActive={currentPage === item}
-                    >
-                      {item}
-                    </PaginationLink>
-                  </PaginationItem>
-                );
-              })}
-              {currentPage < Math.ceil(totalItems / ITEMS_PER_PAGE) && (
-                <PaginationItem>
-                  <PaginationNext onClick={() => setCurrentPage(prev => prev + 1)} />
-                </PaginationItem>
-              )}
-            </PaginationContent>
-          </Pagination>
-        </div>
-      )}
-      {totalItems > 0 && (
-        <div className="mt-1 text-center text-xs text-muted-foreground">
-          Page {currentPage} of {Math.ceil(totalItems / ITEMS_PER_PAGE)} ({totalItems} items)
-        </div>
-      )}
+      <PaginationComponent
+        currentPage={currentPage}
+        totalPages={Math.ceil(totalItems / ITEMS_PER_PAGE)}
+        totalItems={totalItems}
+        onPageChange={setCurrentPage}
+      />
     </div>
   );
 }

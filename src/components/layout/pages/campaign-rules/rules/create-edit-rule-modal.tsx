@@ -20,6 +20,7 @@ import { CheckIcon } from "lucide-react";
 import RuleActionsSection from "./RuleActionsSection";
 import { RuleConditionsSection, RuleConditionsSectionSwitchBudget } from "./RuleConditionsSection";
 import ScheduleGridSection from "./ScheduleGridSection";
+import { getEnabledOptions } from "@/lib/campaign-rules";
 
 interface CreateEditRuleModalProps {
   isOpen: boolean;
@@ -679,7 +680,7 @@ export default function CreateEditRuleModal({
         <DialogHeader>
           <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
 
-            <DialogTitle className="text-2xl font-semibold text-gray-900 dark:text-white">
+            <DialogTitle className="text-2xl font-semibold text-gray-900 dark:text-white truncate">
               {mode === 'edit' ? `Edit Rule: ${initialData?.name}` :
                 mode === 'clone' ? `Clone Rule: ${initialData?.name}` :
                   "Create Rule"}
@@ -899,6 +900,7 @@ export default function CreateEditRuleModal({
                   id="rule-frequency"
                   type="number"
                   value={formData.frequency}
+                  disabled={formData.schedule_config !== null}
                   onChange={e => {
                     setFormData(prev => ({ ...prev, frequency: Number(e.target.value) }));
                     if (validationErrors.frequency) {
@@ -940,13 +942,10 @@ export default function CreateEditRuleModal({
                       <SelectValue placeholder="Select campaign filter mode" />
                     </SelectTrigger>
                     <SelectContent>
-                      {CreateRuleConst.campaignFilterMode
-                        .filter(mode => mode.value === "MANUAL")
-                        //.filter(mode => mode.value === "MANUAL" || mode.value === "FILTER")
-                        .map(mode => (
-                          <SelectItem key={mode.value} value={mode.value}>
-                            {mode.label}
-                          </SelectItem>
+                      {getEnabledOptions("campaignFilterMode").map(mode => (
+                        <SelectItem key={mode.value} value={mode.value}>
+                          {mode.label}
+                        </SelectItem>
                         ))}
                     </SelectContent>
                   </Select>
@@ -1223,7 +1222,7 @@ export default function CreateEditRuleModal({
                   <p className="text-red-500 text-sm mt-2 col-span-full">{validationErrors.form}</p>
                 )}
               </div>
-              {mode === 'clone' && false && (
+              {mode === 'clone' && (
                 <div className="flex items-center space-x-2 mt-2">
                   <Checkbox
                     id="clone-targets"
