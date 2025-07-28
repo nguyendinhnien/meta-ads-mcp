@@ -201,11 +201,12 @@ export default function ManageRules() {
     targetOptions: getEnabledOptions('typeTarget'),
     statusOptions: getFilterStatusOptions(),
     createdByOptions: getMembersOptions(),
+    updatedByOptions: getMembersOptions(),
     campaignOptions: [],
   };
 
   const enabledFilters: OptimizerFilterType[] = [
-    'ruleName', 'target', 'status', 'createdBy', 'game', 'ruleCampaigns'
+    'ruleName', 'target', 'status', 'createdBy', 'updatedBy', 'game', 'ruleCampaigns'
   ];
 
   // Check if any filters are active (check array lengths)
@@ -443,6 +444,7 @@ export default function ManageRules() {
                 <TableHead>Actions Rule</TableHead>
                 <TableHead>Frequency</TableHead>
                 <TableHead>Created By</TableHead>
+                <TableHead>Updated By</TableHead>
                 <TableHead>Target</TableHead>
                 <TableHead>Action Group</TableHead>
               </TableRow>
@@ -483,6 +485,7 @@ export default function ManageRules() {
                         : formatFrequency(rule.frequency)}
                     </TableCell>
                     <TableCell>{rule.created_by}</TableCell>
+                    <TableCell>{rule.updated_by}</TableCell>
                     <TableCell>
                       <Button
                         className="w-full"
