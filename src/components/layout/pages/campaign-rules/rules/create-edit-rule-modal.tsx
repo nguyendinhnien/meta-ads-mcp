@@ -651,7 +651,7 @@ export default function CreateEditRuleModal({
     }
 
     if (mode === 'clone') {
-      payload.clone_target_from = initialData?.id || null;
+      payload.clone_target_from = formData.clone_target_from || null;
     }
 
     try {
@@ -946,7 +946,7 @@ export default function CreateEditRuleModal({
                         <SelectItem key={mode.value} value={mode.value}>
                           {mode.label}
                         </SelectItem>
-                        ))}
+                      ))}
                     </SelectContent>
                   </Select>
                 </div>
