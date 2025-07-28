@@ -122,7 +122,7 @@ export default function SelectCampaignModal({
 
   // Enabled filter types - mapping them to campaign-specific meanings
   const enabledFilters: TargetFilterType[] = [
-    'campaignName', 'platform', 'game', 'countryCode', 'isActive', 'hasCbo'
+    'game', 'campaignName', 'platform', 'countryCode', 'isActive', 'hasCbo'
   ];
 
   // Handle filter changes
