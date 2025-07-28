@@ -4,7 +4,7 @@ import { createContext, useContext, useRef, useCallback } from 'react';
 
 interface ChartContextType {
   refreshChartData: () => Promise<void>;
-  setRefreshFunction: (fn: () => Promise<void>) => void;
+  setRefreshFunction: (chartId: string, fn: () => Promise<void>) => void;
 }
 
 const ChartContext = createContext<ChartContextType>({
@@ -15,25 +15,27 @@ const ChartContext = createContext<ChartContextType>({
 export const useChartContext = () => useContext(ChartContext);
 
 export function ChartProvider({ children }: { children: React.ReactNode }) {
-  // Use useRef to persist the refresh function between renders
-  const refreshFunctionRef = useRef<(() => Promise<void>) | null>(null);
+  // Use useRef to persist the refresh functions between renders
+  const refreshFunctionsRef = useRef<Map<string, () => Promise<void>>>(new Map());
 
-  const setRefreshFunction = useCallback((fn: () => Promise<void>) => {
-    refreshFunctionRef.current = fn;
+  const setRefreshFunction = useCallback((chartId: string, fn: () => Promise<void>) => {
+    refreshFunctionsRef.current.set(chartId, fn);
   }, []);
 
   const refreshChartData = useCallback(async () => {
     console.group("Chart Refresh Flow");
-    console.log("Starting chart refresh");
+    console.log("Starting chart refresh for all charts");
     
-    if (refreshFunctionRef.current) {
-      console.log("Executing refresh function");
-      await refreshFunctionRef.current();
-      console.log("Refresh complete");
-    } else {
-      console.warn("No refresh function registered");
-    }
+    const promises = Array.from(refreshFunctionsRef.current.values()).map(async (refreshFn) => {
+      try {
+        await refreshFn();
+      } catch (error) {
+        console.error("Error refreshing chart:", error);
+      }
+    });
     
+    await Promise.all(promises);
+    console.log("All charts refreshed");
     console.groupEnd();
   }, []);
 
