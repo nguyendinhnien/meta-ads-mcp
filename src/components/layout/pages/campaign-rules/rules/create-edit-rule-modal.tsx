@@ -1087,7 +1087,7 @@ export default function CreateEditRuleModal({
                             <MultiSelect
                               options={apps.map(
                                 (app: { app_name: string; app_name_id: string }) => ({
-                                  label: `${app.app_name}`,
+                                  label: `${app.app_name_id} (${app.app_name})`,
                                   value: app.app_name_id,
                                 })
                               )}
@@ -1140,7 +1140,7 @@ export default function CreateEditRuleModal({
                             <MultiSelect
                               options={countries.map(
                                 (country: { name: string; code: string }) => ({
-                                  label: country.name,
+                                  label: `${country.code.toUpperCase()} - ${country.name}`,
                                   value: country.code,
                                 })
                               )}

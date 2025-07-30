@@ -268,7 +268,7 @@ export default function SelectCampaignModal({
           <div className="border-b bg-card">
             <div className="flex justify-between items-center px-8 py-6">
               <SheetTitle className="truncate">
-                <NameIdCell maxLength={100} name={`${filterMode === "FILTER" ? "Show" : "Select"} Campaigns of Rule: ${ruleName}`} id={ruleId} />
+                <NameIdCell maxLength={100} name={`${filterMode === "FILTER" ? "View" : "Select"} Campaigns of Rule: ${ruleName}`} id={ruleId} />
               </SheetTitle>
               <div className="flex gap-2">
                 <Button variant="outline" onClick={handleClose}>Cancel</Button>

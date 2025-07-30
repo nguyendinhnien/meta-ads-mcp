@@ -35,10 +35,10 @@ function QueueActionsTable({ data, targetType, onActionClick }: QueueActionsTabl
                     {data.map((row, index) => (
                         <TableRow key={`${row.target_id}-${index}`}>
                             <TableCell>
-                                <NameIdCell name={row.campaign_name ?? ""} id={row.campaign_id ?? ""} />
+                                <NameIdCell maxLength={80} name={row.campaign_name ?? ""} id={row.campaign_id ?? ""} />
                             </TableCell>
                             <TableCell>
-                                <NameIdCell name={row.adset_name ?? ""} id={row.adset_id ?? ""} />
+                                <NameIdCell maxLength={80} name={row.adset_name ?? ""} id={row.adset_id ?? ""} />
                             </TableCell>
                             <TableCell>{row.date}</TableCell>
                             <TableCell>
