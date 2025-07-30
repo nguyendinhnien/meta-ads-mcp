@@ -154,35 +154,35 @@ function QueueActionDetailTable({
                 {action.type !== 'rebalance_budget' && (
                     <div className="w-full">
                         <Table>
-                            <TableHeader>
+                            <TableHeader className="border">
                                 <TableRow>
-                                    <TableHead>Target Type</TableHead>
-                                    <TableHead>Campaign</TableHead>
-                                    <TableHead>Adset</TableHead>
-                                    <TableHead>Current State</TableHead>
-                                    <TableHead>New State</TableHead>
-                                    <TableHead>Value Change</TableHead>
+                                    <TableHead className="border font-bold text-foreground">Target Type</TableHead>
+                                    <TableHead className="border font-bold text-foreground">Campaign</TableHead>
+                                    <TableHead className="border font-bold text-foreground">Adset</TableHead>
+                                    <TableHead className="border font-bold text-foreground">Current State</TableHead>
+                                    <TableHead className="border font-bold text-foreground">New State</TableHead>
+                                    <TableHead className="border font-bold text-foreground">Value Change</TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
                                 {rule.pending_actions.map((pendingAction, pendingIndex) => (
                                     <TableRow
                                         key={pendingIndex}
-                                        className={pendingAction.target_id === selected?.target_id ? 'font-bold' : ''}
+                                        className={pendingAction.target_id === selected?.target_id ? 'font-bold border' : 'border'}
                                     >
-                                        <TableCell>{pendingAction.target_type}</TableCell>
-                                        <TableCell>
+                                        <TableCell className="border">{pendingAction.target_type}</TableCell>
+                                        <TableCell className="border">
                                             <NameIdCell maxLength={20} name={pendingAction.campaign_name ?? ""} id={pendingAction.campaign_id ?? ""} />
                                         </TableCell>
-                                        <TableCell>
+                                        <TableCell className="border">
                                             <NameIdCell maxLength={20} name={pendingAction.adset_name ?? ""} id={pendingAction.adset_id ?? ""} />
                                         </TableCell>
-                                        <TableCell>{pendingAction.budget_current}</TableCell>
-                                        <TableCell>
+                                        <TableCell className="border">{pendingAction.budget_current}</TableCell>
+                                        <TableCell className="border">
                                             {pendingAction.budget_estimated}{' '}
                                             {pendingAction.status_update && `(${pendingAction.status_update})`}
                                         </TableCell>
-                                        <TableCell>{pendingAction.value_change}</TableCell>
+                                        <TableCell className="border">{pendingAction.value_change}</TableCell>
                                     </TableRow>
                                 ))}
                             </TableBody>

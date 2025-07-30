@@ -141,9 +141,11 @@ export function ActionExecutionsSection() {
         ],
         targetOptions: getEnabledOptions('typeTarget'),
         sortByOptions: [
-            { label: "Requested At", value: "requested_at" },
-            { label: "Executed At", value: "executed_at" },
-            { label: "Status", value: "status" }
+            { label: "Time Requested", value: "requested_at" },
+            { label: "Time Executed", value: "executed_at" },
+            { label: "Status", value: "status" },
+            { label: "Action Type", value: "action_type" },
+            { label: "Target Type", value: "target_type" }
         ],
         sortOrderOptions: [
             { label: "Ascending", value: "asc" },
@@ -278,12 +280,12 @@ export function ActionExecutionsSection() {
                         <TableRow>
                             <TableHead className="w-[120px]">Time Requested</TableHead>
                             <TableHead className="w-[120px]">Time Executed</TableHead>
-                            <TableHead className="w-[100px]">Status</TableHead>
-                            <TableHead className="w-[150px]">Action Type</TableHead>
-                            <TableHead className="w-[100px]">Target Type</TableHead>
-                            <TableHead className="w-[150px]">Campaign</TableHead>
-                            <TableHead className="w-[150px]">Adset</TableHead>
-                            <TableHead className="w-[200px]">Requested By</TableHead>
+                            <TableHead className="w-[80px]">Status</TableHead>
+                            <TableHead className="w-[100px]">Action Type</TableHead>
+                            <TableHead className="w-[80px]">Target Type</TableHead>
+                            <TableHead className="w-[300px]">Campaign</TableHead>
+                            <TableHead className="w-[300px]">Adset</TableHead>
+                            <TableHead className="w-[100px]">Requested By</TableHead>
                             <TableHead>Execution Result</TableHead>
                         </TableRow>
                     </TableHeader>
@@ -334,13 +336,15 @@ export function ActionExecutionsSection() {
                                     </TableCell>
                                     <TableCell>{renderActionType(item.action_type)}</TableCell>
                                     <TableCell>{item.target_type}</TableCell>
-                                    <TableCell>
-                                        <NameIdCell maxLength={20} name={item.campaign_name || ""} id={item.campaign_id || ""} />
+                                    <TableCell className=" w-[300px]">
+                                        <NameIdCell maxLength={50} name={item.campaign_name || ""} id={item.campaign_id || ""} />
                                     </TableCell>
-                                    <TableCell>
-                                        <NameIdCell maxLength={20} name={item.adset_name || ""} id={item.adset_id || ""} />
+                                    <TableCell className="w-[300px]">
+                                        <NameIdCell maxLength={50} name={item.adset_name || ""} id={item.adset_id || ""} />
                                     </TableCell>
-                                    <TableCell className="text-xs">{item.requested_by}</TableCell>
+                                    <TableCell className="text-xs w-[100px]">
+                                        <NameIdCell maxLength={20} name={item.requested_by} id="" />
+                                    </TableCell>
                                     <TableCell>
                                         <ExecutionResultViewer result={item.execution_result} />
                                     </TableCell>

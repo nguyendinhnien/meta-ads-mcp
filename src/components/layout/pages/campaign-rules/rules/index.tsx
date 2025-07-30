@@ -439,7 +439,6 @@ export default function ManageRules() {
               <TableRow>
                 <TableHead>Rule</TableHead>
                 <TableHead>Status</TableHead>
-                <TableHead>Target</TableHead>
                 <TableHead>Conditions</TableHead>
                 <TableHead>Actions Rule</TableHead>
                 <TableHead>Frequency</TableHead>
@@ -476,7 +475,6 @@ export default function ManageRules() {
                         onCheckedChange={() => toggleStatus(rule)}
                       />
                     </TableCell>
-                    <TableCell className="truncate">{rule.target}</TableCell>
                     <TableCell className="whitespace-pre-line">{formatCondition(rule)}</TableCell>
                     <TableCell className="truncate">{formatAction(rule)}</TableCell>
                     <TableCell className="whitespace-pre-line">
@@ -498,8 +496,8 @@ export default function ManageRules() {
                         }
                       >
                         {rule.filter_mode === 'FILTER'
-                          ? `Show target ${rule.target}`
-                          : `Manual target ${rule.target}`}
+                          ? `View target ${rule.target}`
+                          : `Select target ${rule.target}`}
                       </Button>
                     </TableCell>
                     <TableCell className="whitespace-nowrap">

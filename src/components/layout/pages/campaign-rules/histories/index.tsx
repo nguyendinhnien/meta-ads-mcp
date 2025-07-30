@@ -1,4 +1,5 @@
 "use client";
+import NameIdCell from "@/components/custom/campaign-rules/name-id-cell";
 import PaginationComponent from "@/components/custom/campaign-rules/PaginationComponent";
 import DatePickerWithRange from "@/components/custom/date-picker-with-range";
 import { Button } from "@/components/ui/button";
@@ -334,7 +335,9 @@ export function HistoriesSection() {
                     </TableCell>
                     <TableCell>{item.user}</TableCell>
                     <TableCell>{item.action}</TableCell>
-                    <TableCell className="max-w-[200px] truncate">{item.rules}</TableCell>
+                    <TableCell>
+                      <NameIdCell name={item.rules} id="" />
+                    </TableCell>
                     <TableCell>
                       <ChangeDetailViewer changes={changes} />
                     </TableCell>

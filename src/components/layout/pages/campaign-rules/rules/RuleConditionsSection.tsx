@@ -99,6 +99,15 @@ const getOperatorSymbol = (operatorValue: string): string => {
   }
 };
 
+const PERCENTAGE_OPERATORS = [
+  "%_avg_above",
+  "%_avg_below",
+  "%_total_above",
+  "%_total_below",
+  "top_%",
+  "bottom_%",
+];
+
 const PERCENTAGE_METRICS = ["cti", "ctr", "rr", "roas", "cv"];
 
 const GROUP_COMPARISON_OPERATORS = [
@@ -147,6 +156,10 @@ const isPercentageMetric = (metric: string): boolean => {
   }
 
   return false;
+};
+
+const isPercentageOperator = (operator: string): boolean => {
+  return PERCENTAGE_OPERATORS.includes(operator);
 };
 
 export function RuleConditionsSection({
@@ -600,7 +613,7 @@ Các bước:
                           className="border-input flex h-9 w-[80px] min-w-0 items-center rounded-md border px-2 py-2"
                           aria-disabled="true"
                         >
-                          {isPercentageMetric(condition.metric) ? "%" : "Value"}
+                          {isPercentageMetric(condition.metric) || isPercentageOperator(condition.operator) ? "%" : "Value"}
                         </span>
                       </div>
                     </div>
@@ -1287,18 +1300,12 @@ Các bước:
                               }}
                               placeholder="Value"
                             />
-
-                            <Select
-                              value={isPercentageMetric(condition.metric) ? "percentage" : "value"}
+                            <span
+                              className="border-input flex h-9 w-[80px] min-w-0 items-center rounded-md border px-2 py-2"
+                              aria-disabled="true"
                             >
-                              <SelectTrigger className="w-[80px]">
-                                <SelectValue />
-                              </SelectTrigger>
-                              <SelectContent>
-                                <SelectItem value="percentage">%</SelectItem>
-                                <SelectItem value="value">Value</SelectItem>
-                              </SelectContent>
-                            </Select>
+                              {isPercentageMetric(condition.metric) || isPercentageOperator(condition.operator) ? "%" : "Value"}
+                            </span>
                           </div>
                         </div>
                       </div>
