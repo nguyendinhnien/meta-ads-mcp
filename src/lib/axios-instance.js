@@ -27,6 +27,21 @@ axiosInstance.interceptors.request.use(
     config.headers["Pragma"] = "no-cache";
     config.headers["Expires"] = "0";
     // config.headers['Content-Type'] = 'application/json';
+
+    // Add global query params
+    if (config.url && config.url.includes(process.env.NEXT_PUBLIC_URL_OPTIMIZER_API)) {
+      const keysData = localStorage.getItem("the_creator_keys");
+      if (keysData) {
+        const keys = JSON.parse(keysData);
+        if (keys.workspace && keys.workspace.workspaceCode) {
+          config.params = {
+            ...config.params,
+            workspace_id: keys.workspace.workspaceCode,
+          };
+        }
+      }
+    }
+
     return config;
   },
   (error) => Promise.reject(error),
