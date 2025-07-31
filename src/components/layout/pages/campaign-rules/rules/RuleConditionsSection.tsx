@@ -108,6 +108,11 @@ const PERCENTAGE_OPERATORS = [
   "bottom_%",
 ];
 
+const VALUE_OPERATORS = [
+  "%top_abs",
+  "%bottom_abs",
+];
+
 const PERCENTAGE_METRICS = ["cti", "ctr", "rr", "roas", "cv"];
 
 const GROUP_COMPARISON_OPERATORS = [
@@ -158,9 +163,11 @@ const isPercentageMetric = (metric: string): boolean => {
   return false;
 };
 
-const isPercentageOperator = (operator: string): boolean => {
-  return PERCENTAGE_OPERATORS.includes(operator);
-};
+const isShowingPercentageValue = (metric: string, operator: string): boolean => {
+  if (PERCENTAGE_OPERATORS.includes(operator)) return true;
+  if (VALUE_OPERATORS.includes(operator)) return false;
+  return isPercentageMetric(metric);
+}
 
 export function RuleConditionsSection({
   appList,
@@ -613,7 +620,7 @@ Các bước:
                           className="border-input flex h-9 w-[80px] min-w-0 items-center rounded-md border px-2 py-2"
                           aria-disabled="true"
                         >
-                          {isPercentageMetric(condition.metric) || isPercentageOperator(condition.operator) ? "%" : "Value"}
+                          {isShowingPercentageValue(condition.metric, condition.operator) ? "%" : "Value"}
                         </span>
                       </div>
                     </div>
@@ -1304,7 +1311,7 @@ Các bước:
                               className="border-input flex h-9 w-[80px] min-w-0 items-center rounded-md border px-2 py-2"
                               aria-disabled="true"
                             >
-                              {isPercentageMetric(condition.metric) || isPercentageOperator(condition.operator) ? "%" : "Value"}
+                              {isShowingPercentageValue(condition.metric, condition.operator) ? "%" : "Value"}
                             </span>
                           </div>
                         </div>
