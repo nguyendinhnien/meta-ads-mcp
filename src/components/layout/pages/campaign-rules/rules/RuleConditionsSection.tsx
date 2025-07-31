@@ -109,8 +109,8 @@ const PERCENTAGE_OPERATORS = [
 ];
 
 const VALUE_OPERATORS = [
-  "%top_abs",
-  "%bottom_abs",
+  "top_abs",
+  "bottom_abs",
 ];
 
 const PERCENTAGE_METRICS = ["cti", "ctr", "rr", "roas", "cv"];
