@@ -33,6 +33,7 @@ import NameIdCell from "@/components/custom/campaign-rules/name-id-cell";
 import PaginationComponent from "@/components/custom/campaign-rules/PaginationComponent";
 import { OptimizerFilter, OptimizerFilterOptions, OptimizerFilterType, OptimizerFilters, createDefaultFilters } from "@/components/custom/campaign-rules/rule-filter";
 import { getEnabledOptions } from "@/lib/campaign-rules";
+import { truncateText } from "@/lib/utils";
 import { useKeys } from "@/providers/keys-provider";
 import { CopyIcon, NotepadTextIcon, PencilIcon, PlayIcon, SlidersHorizontalIcon, Trash2Icon } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
@@ -42,7 +43,6 @@ import SelectAdModal from "./select-ad-modal";
 import SelectAdsetModal from "./select-adset-modal";
 import SelectCampaignModal from "./select-campaign-modal";
 import { ViewHistoriesModal } from "./view-histories-modal";
-import { truncateText } from "@/lib/utils";
 
 const ITEMS_PER_PAGE = 50;
 
@@ -457,11 +457,11 @@ export default function ManageRules() {
                   </TableCell>
                 </TableRow>
               ) : currentItems.length === 0 ? (
-                  <TableRow>
-                    <TableCell colSpan={9} className="text-center py-8">
-                      {hasActiveFilters() ? 'No rules match the current filters' : 'No rules found'}
-                    </TableCell>
-                  </TableRow>
+                <TableRow>
+                  <TableCell colSpan={9} className="text-center py-8">
+                    {hasActiveFilters() ? 'No rules match the current filters' : 'No rules found'}
+                  </TableCell>
+                </TableRow>
               ) : (
                 currentItems.map((rule) => (
                   <TableRow key={rule.id}>
@@ -554,23 +554,21 @@ export default function ManageRules() {
                           </TooltipContent>
                         </Tooltip>
 
-                        {process.env.NEXT_PUBLIC_ENVIRONMENT !== "production" && (
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                onClick={() => handleRun(rule)}
-                                aria-label="Run rule"
-                              >
-                                <PlayIcon className="h-4 w-4" />
-                              </Button>
-                            </TooltipTrigger>
-                            <TooltipContent>
-                              <p>Run</p>
-                            </TooltipContent>
-                          </Tooltip>
-                        )}
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => handleRun(rule)}
+                              aria-label="Run rule"
+                            >
+                              <PlayIcon className="h-4 w-4" />
+                            </Button>
+                          </TooltipTrigger>
+                          <TooltipContent>
+                            <p>Run</p>
+                          </TooltipContent>
+                        </Tooltip>
 
                         <Tooltip>
                           <TooltipTrigger asChild>
