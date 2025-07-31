@@ -1,4 +1,5 @@
 "use client";
+import NameIdCell from "@/components/custom/campaign-rules/name-id-cell";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -19,11 +20,12 @@ import {
     TableHeader,
     TableRow,
 } from "@/components/ui/table";
-import type { DecreaseBudgetParams, IncreaseBudgetParams, RebalanceBudgetParams, RuleAction, RulePending } from "@/lib/types-rule";
+import type { RulePending } from "@/lib/types-rule";
 import { AlertTriangleIcon, ClockIcon, InfoIcon } from "lucide-react";
-import { useCallback, useMemo } from "react";
+import { useMemo } from "react";
+import { formatAction } from "../utils/queue-actions-utils";
 
-interface ConflictDialogProps {
+export interface QueueConflictDialogProps {
     open: boolean;
     onClose: () => void;
     targetId: string | null;
@@ -33,7 +35,45 @@ interface ConflictDialogProps {
     isLoading?: boolean;
 }
 
-export const ConflictDialog: React.FC<ConflictDialogProps> = ({
+const getCurrentBudget = (rule: RulePending): string => {
+    try {
+        const budget_current = rule.pending_actions?.[0]?.budget_current;
+        const value = Number(budget_current);
+        return isNaN(value) ? 'N/A' : `$${value.toLocaleString()}`;
+    } catch {
+        return 'N/A';
+    }
+};
+
+const getBudgetAfterChange = (rule: RulePending): string => {
+    try {
+        const budget_estimated = rule.pending_actions?.[0]?.budget_estimated;
+        const value = Number(budget_estimated);
+        return isNaN(value) ? 'N/A' : `$${value.toLocaleString()}`;
+    } catch {
+        return 'N/A';
+    }
+};
+
+const getActionStatus = (rule: RulePending): { status: string; variant: "default" | "secondary" | "destructive" | "outline" } => {
+    try {
+        const status = rule.pending_actions?.[0]?.action_status || 'unknown';
+        const statusLower = status.toLowerCase();
+
+        if (statusLower.includes('pending')) {
+            return { status, variant: "secondary" };
+        } else if (statusLower.includes('error') || statusLower.includes('failed')) {
+            return { status, variant: "destructive" };
+        } else if (statusLower.includes('processing')) {
+            return { status, variant: "outline" };
+        }
+        return { status, variant: "default" };
+    } catch {
+        return { status: 'Unknown', variant: "default" };
+    }
+};
+
+function QueueConflictDialog({
     open,
     onClose,
     targetId,
@@ -41,108 +81,7 @@ export const ConflictDialog: React.FC<ConflictDialogProps> = ({
     actionId,
     conflictRules,
     isLoading = false
-}) => {
-    // Helper functions to extract budget information with better error handling
-    const getCurrentBudget = useCallback((rule: RulePending): string => {
-        try {
-            const budget_current = rule.pending_actions?.[0]?.budget_current;
-            const value = Number(budget_current);
-            return isNaN(value) ? 'N/A' : `$${value.toLocaleString()}`;
-        } catch {
-            return 'N/A';
-        }
-    }, []);
-
-    const getBudgetAfterChange = useCallback((rule: RulePending): string => {
-        try {
-            const budget_estimated = rule.pending_actions?.[0]?.budget_estimated;
-            const value = Number(budget_estimated);
-            return isNaN(value) ? 'N/A' : `$${value.toLocaleString()}`;
-        } catch {
-            return 'N/A';
-        }
-    }, []);
-
-    const formatAction = (rule: RulePending): string => {
-        return rule.actions.map((action: RuleAction) => {
-            let valueText = "";
-            const value = action.params?.value;
-            const params = action.params as (IncreaseBudgetParams | DecreaseBudgetParams | RebalanceBudgetParams | null);
-
-            switch (action.type) {
-                case 'increase_budget':
-                case 'decrease_budget':
-                    if (typeof value === 'number') {
-                        const sign = action.type === 'increase_budget' ? '+' : '-';
-                        const unit = params?.method === 'percentage' ? '%' : '';
-                        valueText = `${sign}${value}${unit}`;
-                    } else {
-                        valueText = '[Invalid Value]';
-                    }
-                    return `${action.type === 'increase_budget' ? 'Increase Budget by' : 'Decrease Budget by'} ${valueText}`;
-
-                case 'rebalance_budget':
-                    if (params?.method === 'shift') {
-                        valueText = 'Shift';
-                    } else if (typeof value === 'number') {
-                        const unit = params?.method === 'percentage' ? '%' : '';
-                        valueText = `${value}${unit}`;
-                    } else {
-                        valueText = '[Invalid Value]';
-                    }
-                    return `Switch Budget: ${valueText}`;
-
-                case 'set_budget':
-                    if (typeof value === 'number') {
-                        valueText = `${value}`;
-                    } else if (typeof value === 'string' && value.trim() !== '') {
-                        valueText = value; // Keep string if not empty
-                    } else {
-                        valueText = '[No Value]';
-                    }
-                    return `Set Budget to ${valueText}`;
-
-                case 'pause':
-                    return 'Pause Target';
-
-                case 'start':
-                    return 'Start Target';
-
-                // Handle potential old types or unexpected types gracefully
-                default:
-                    if (typeof value === 'number') {
-                        // Basic formatting for unknown number values
-                        valueText = value.toString();
-                    } else if (value !== null && value !== undefined) {
-                        valueText = String(value);
-                    } else {
-                        valueText = '[No Value]';
-                    }
-                    return `${action.type} ${valueText}`;
-            }
-        }).join("\n");
-    };
-
-    const getActionStatus = useCallback((rule: RulePending): { status: string; variant: "default" | "secondary" | "destructive" | "outline" } => {
-        try {
-            const status = rule.pending_actions?.[0]?.action_status || 'unknown';
-            const statusLower = status.toLowerCase();
-
-            if (statusLower.includes('pending')) {
-                return { status, variant: "secondary" };
-            } else if (statusLower.includes('error') || statusLower.includes('failed')) {
-                return { status, variant: "destructive" };
-            } else if (statusLower.includes('processing')) {
-                return { status, variant: "outline" };
-            }
-            return { status, variant: "default" };
-        } catch {
-            return { status: 'Unknown', variant: "default" };
-        }
-    }, []);
-
-
-
+}: QueueConflictDialogProps) {
     const conflictSummary = useMemo(() => {
         if (!conflictRules.length) return null;
 
@@ -240,16 +179,10 @@ export const ConflictDialog: React.FC<ConflictDialogProps> = ({
                                                 return (
                                                     <TableRow key={rule.rule_id || index} className="hover:bg-muted/30">
                                                         <TableCell>
-                                                            <div className="space-y-2">
-                                                                <div className="font-medium text-foreground">
-                                                                    {rule.rule_name || 'Unnamed Rule'}
-                                                                </div>
-                                                                <div className="flex items-center gap-2 text-xs">
-                                                                    <Badge variant="outline" className="font-mono">
-                                                                        ID: {rule.rule_id || 'N/A'}
-                                                                    </Badge>
-                                                                </div>
-                                                            </div>
+                                                            <NameIdCell
+                                                                name={rule.rule_name || 'Unnamed Rule'}
+                                                                id={rule.rule_id || 'N/A'}
+                                                            />
                                                         </TableCell>
                                                         <TableCell>
                                                             <Badge variant={variant} className="font-medium">
@@ -310,6 +243,8 @@ export const ConflictDialog: React.FC<ConflictDialogProps> = ({
             </DialogContent>
         </Dialog>
     );
-};
+}
 
-export default ConflictDialog;
+QueueConflictDialog.displayName = 'QueueConflictDialog';
+
+export default QueueConflictDialog;

@@ -55,11 +55,11 @@ export const CreateRuleConst = {
         {
             label: "Platform",
             options: [
-                { value: "cpc", label: "Cost per Click", disabled: false },
-                { value: "cpi", label: "Cost per Install", disabled: false },
-                { value: "cpm", label: "Cost per Thousand Impressions", disabled: false },
-                { value: "ctr", label: "Click-Through Rate", disabled: false },
-                { value: "cti", label: "Click-Through to Install Rate", disabled: false },
+                { value: "cpc", label: "Cost per Click (CPC)", disabled: false },
+                { value: "cpi", label: "Cost per Install (CPI)", disabled: false },
+                { value: "cpm", label: "Cost per Thousand Impressions (CPM)", disabled: false },
+                { value: "ctr", label: "Click-Through Rate (CTR)", disabled: false },
+                { value: "cti", label: "Click-Through to Install Rate (CTI)", disabled: false },
                 { value: "spend", label: "Ad Spend", disabled: false },
                 { value: "clicks", label: "Clicks", disabled: false },
                 { value: "installs", label: "Installs", disabled: false },
