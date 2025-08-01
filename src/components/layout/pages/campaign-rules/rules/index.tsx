@@ -481,11 +481,11 @@ export default function ManageRules() {
                   </TableCell>
                 </TableRow>
               ) : currentItems.length === 0 ? (
-                  <TableRow>
-                    <TableCell colSpan={9} className="text-center py-8">
-                      {hasActiveFilters() ? 'No rules match the current filters' : 'No rules found'}
-                    </TableCell>
-                  </TableRow>
+                <TableRow>
+                  <TableCell colSpan={9} className="text-center py-8">
+                    {hasActiveFilters() ? 'No rules match the current filters' : 'No rules found'}
+                  </TableCell>
+                </TableRow>
               ) : (
                 currentItems.map((rule) => (
                   <TableRow key={rule.id}>
@@ -578,24 +578,22 @@ export default function ManageRules() {
                           </TooltipContent>
                         </Tooltip>
 
-                        {process.env.NEXT_PUBLIC_ENVIRONMENT !== "production" && (
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                onClick={() => handleRun(rule)}
-                                aria-label="Run rule"
-                                disabled={rule.created_by != user.username}
-                              >
-                                <PlayIcon className="h-4 w-4" />
-                              </Button>
-                            </TooltipTrigger>
-                            <TooltipContent>
-                              <p>Run</p>
-                            </TooltipContent>
-                          </Tooltip>
-                        )}
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => handleRun(rule)}
+                              aria-label="Run rule"
+                              disabled={rule.created_by != user.username}
+                            >
+                              <PlayIcon className="h-4 w-4" />
+                            </Button>
+                          </TooltipTrigger>
+                          <TooltipContent>
+                            <p>Run</p>
+                          </TooltipContent>
+                        </Tooltip>
 
                         <Tooltip>
                           <TooltipTrigger asChild>
