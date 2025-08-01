@@ -33,16 +33,18 @@ import NameIdCell from "@/components/custom/campaign-rules/name-id-cell";
 import PaginationComponent from "@/components/custom/campaign-rules/PaginationComponent";
 import { OptimizerFilter, OptimizerFilterOptions, OptimizerFilterType, OptimizerFilters, createDefaultFilters } from "@/components/custom/campaign-rules/rule-filter";
 import { getEnabledOptions } from "@/lib/campaign-rules";
+import { truncateText } from "@/lib/utils";
 import { useKeys } from "@/providers/keys-provider";
 import { CopyIcon, NotepadTextIcon, PencilIcon, PlayIcon, SlidersHorizontalIcon, Trash2Icon } from "lucide-react";
+import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
+import { AccountSelector } from "../../campaigns/account-selector";
 import CreateEditRuleModal from "./create-edit-rule-modal";
 import SelectAdModal from "./select-ad-modal";
 import SelectAdsetModal from "./select-adset-modal";
 import SelectCampaignModal from "./select-campaign-modal";
 import { ViewHistoriesModal } from "./view-histories-modal";
-import { truncateText } from "@/lib/utils";
 
 const ITEMS_PER_PAGE = 50;
 
@@ -52,6 +54,16 @@ export default function ManageRules() {
   const games = keys.games || [];
   const user = keys.userInfo || { username: "unknown" };
   const members = keys.workspace?.members || [];
+  const adAccounts = keys.workspace?.manageAdAccounts || [];
+  const defaultAdAccountId = adAccounts?.[0].id ?? "";
+
+  const searchParams = useSearchParams();
+  const [params, setParams] = useState(new URLSearchParams(searchParams));
+  // Sync state with URL on external changes (e.g., browser back button)
+  useEffect(() => {
+    setParams(new URLSearchParams(searchParams));
+  }, [searchParams]);
+  const adAccountId = params.get("adAccountId") ?? "";
 
   const { getRules, updateRuleStatus, deleteRule, updateRuleMappings, updateRuleMappingsByFilter, triggerRule } = useApiRule();
   const [data, setData] = useState<PaginatedResponse<Rule>>({ items: [], metadata: { page: 1, page_size: 20, total: 0, pages: 0, has_next: false, has_prev: false } });
@@ -114,7 +126,7 @@ export default function ManageRules() {
     // Add a small delay when searching to prevent too many API calls
     const timeoutId = setTimeout(fetchRules, ruleFilters.ruleName ? 300 : 0);
     return () => clearTimeout(timeoutId);
-  }, [currentPage, getRules, ruleFilters]);
+  }, [currentPage, getRules, ruleFilters, adAccountId]);
 
   const toggleStatus = async (rule: Rule) => {
     try {
@@ -394,6 +406,13 @@ export default function ManageRules() {
     }
   };
 
+  const handleChangeAdAccount = (adAccountId: string) => {
+    // change state address bar
+    const url = new URL(window.location.href);
+    url.searchParams.set("adAccountId", adAccountId);
+    window.history.pushState({}, "", url.toString());
+  };
+
   return (
     <TooltipProvider>
       <div className="py-6 px-6 ">
@@ -401,6 +420,11 @@ export default function ManageRules() {
         <div className="mb-6 flex justify-between items-center">
           <h1 className="text-2xl font-bold">Campaign Rules</h1>
           <div className="flex items-center gap-2">
+            <AccountSelector
+              adAccounts={adAccounts}
+              handleChangeAdAccount={handleChangeAdAccount}
+              defaultAdAccountId={adAccountId ?? defaultAdAccountId}
+            />
             <Button
               variant="outline"
               onClick={() => setShowFilters(!showFilters)}
@@ -562,6 +586,7 @@ export default function ManageRules() {
                                 size="sm"
                                 onClick={() => handleRun(rule)}
                                 aria-label="Run rule"
+                                disabled={rule.created_by != user.username}
                               >
                                 <PlayIcon className="h-4 w-4" />
                               </Button>
