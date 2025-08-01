@@ -19,6 +19,8 @@ import { getEnabledOptions } from "@/lib/campaign-rules";
 import { ExecutionFilter } from "@/lib/types-rule";
 import { addDays, format } from "date-fns";
 import { SlidersHorizontalIcon } from "lucide-react";
+import { AccountSelector } from "../../campaigns/account-selector";
+import { useKeysProvider } from "../hooks/use-keys-provider";
 
 const ITEMS_PER_PAGE = 20;
 
@@ -78,6 +80,11 @@ const ExecutionResultViewer = ({ result }: { result: ExecutionResult | null }) =
 };
 
 export function ActionExecutionsSection() {
+    const {
+        adAccountId, adAccounts, defaultAdAccountId,
+        handleChangeAdAccount
+    } = useKeysProvider();
+
     const { getActionExecutions } = useApiRule();
     const [currentPage, setCurrentPage] = useState(1);
     const [itemsPerPage, setItemsPerPage] = useState(ITEMS_PER_PAGE);
@@ -195,7 +202,7 @@ export function ActionExecutionsSection() {
         };
 
         fetchData();
-    }, [refreshTrigger, currentPage, ruleFilters, getActionExecutions, itemsPerPage]);
+    }, [refreshTrigger, currentPage, ruleFilters, getActionExecutions, itemsPerPage, adAccountId]);
 
     const getStatusBadgeClass = (status: string) => {
         switch (status) {
@@ -253,10 +260,17 @@ export function ActionExecutionsSection() {
         <div className="container mx-auto py-6 pl-6 pr-6">
             <div className="mb-6 flex justify-between items-center">
                 <h1 className="text-2xl font-bold">Action Executions</h1>
-                <Button variant="outline" onClick={() => setIsFiltersOpen(!isFiltersOpen)}>
-                    <SlidersHorizontalIcon className="mr-2 h-4 w-4" />
-                    Filters
-                </Button>
+                <div className="flex items-center gap-2">
+                    <AccountSelector
+                        adAccounts={adAccounts}
+                        handleChangeAdAccount={handleChangeAdAccount}
+                        defaultAdAccountId={adAccountId ?? defaultAdAccountId}
+                    />
+                    <Button variant="outline" onClick={() => setIsFiltersOpen(!isFiltersOpen)}>
+                        <SlidersHorizontalIcon className="mr-2 h-4 w-4" />
+                        Filters
+                    </Button>
+                </div>
             </div>
 
             <OptimizerFilter

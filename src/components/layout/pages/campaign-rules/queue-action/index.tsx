@@ -62,15 +62,17 @@ export default function QueueActions() {
         <div className="container mx-auto py-6 px-6">
             <div className="mb-6 flex justify-between items-center">
                 <h1 className="text-2xl font-bold">Queue Actions</h1>
-                <AccountSelector
-                    adAccounts={adAccounts}
-                    handleChangeAdAccount={handleChangeAdAccount}
-                    defaultAdAccountId={adAccountId ?? defaultAdAccountId}
-                />
-                <Button variant="outline" onClick={() => setIsFiltersOpen(!isFiltersOpen)}>
-                    <SlidersHorizontalIcon className="mr-2 h-4 w-4" />
-                    Filters
-                </Button>
+                <div className="flex items-center gap-2">
+                    <AccountSelector
+                        adAccounts={adAccounts}
+                        handleChangeAdAccount={handleChangeAdAccount}
+                        defaultAdAccountId={adAccountId ?? defaultAdAccountId}
+                    />
+                    <Button variant="outline" onClick={() => setIsFiltersOpen(!isFiltersOpen)}>
+                        <SlidersHorizontalIcon className="mr-2 h-4 w-4" />
+                        Filters
+                    </Button>
+                </div>
             </div>
 
             <OptimizerFilter
