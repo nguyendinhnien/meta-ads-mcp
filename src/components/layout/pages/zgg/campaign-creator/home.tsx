@@ -15,6 +15,8 @@ import { toast } from "sonner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Separator } from "@/components/ui/separator";
 import { CountryLanguageDrawer } from "./drawer";
+import { DrawerBudgetBidding } from "./drawerBudgetBidding";
+import { DrawerCreative } from "./drawerCreative";
 import { Table, TableHeader, TableBody, TableHead, TableRow, TableCell } from "@/components/ui/table";
 import { Edit2Icon, PlusIcon, TrashIcon } from "lucide-react";
 import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from "@/components/ui/tooltip";
@@ -284,113 +286,120 @@ const CampaignInformation: React.FC<{ onDataChange: (data: any) => void; initial
 
 // Step 2: Budget & Bidding
 const BudgetAndBidding: React.FC<{ onDataChange: (data: any) => void; initialData?: any; validationErrors?: string[] }> = ({ onDataChange, initialData, validationErrors = [] }) => {
-    const [formData, setFormData] = useState({
-        budget: initialData?.budget || "",
-        performanceGoal: initialData?.performanceGoal || "install",
-        installVolumeTracking: initialData?.installVolumeTracking || "google_play",
-        userTarget: initialData?.userTarget || "all_users",
-        bidding: initialData?.bidding || ""
-    });
+    const [budgetBiddingList, setBudgetBiddingList] = useState<any[]>(initialData?.budgetBiddingList || []);
+    const [drawerOpen, setDrawerOpen] = useState(false);
 
-    const handleChange = (field: string, value: any) => {
-        const newData = { ...formData, [field]: value };
-        setFormData(newData);
-        onDataChange(newData);
+    // Helper function to convert values to display labels
+    const getDisplayLabel = (value: string, type: string) => {
+        switch (type) {
+            case 'performanceGoal':
+                switch (value) {
+                    case 'install': return 'Install';
+                    case 'in_app_actions': return 'In-app actions';
+                    case 'in_app_action_value': return 'In-app action value';
+                    default: return value;
+                }
+            case 'installVolumeTracking':
+                switch (value) {
+                    case 'google_play': return 'Google Play';
+                    case 'firebase': return 'Firebase';
+                    case 'appsflyer': return 'Appsflyer';
+                    default: return value;
+                }
+            case 'userTarget':
+                switch (value) {
+                    case 'all_users': return 'All Users';
+                    case 'inapp_actions': return 'User likely to perform an in-app action';
+                    default: return value;
+                }
+            default:
+                return value;
+        }
+    };
+
+    const handleSubmitBudgetBidding = (newData: any) => {
+        const updatedList = [...budgetBiddingList, newData];
+        setBudgetBiddingList(updatedList);
+        onDataChange({ budgetBiddingList: updatedList });
+    };
+
+    const handleRemoveBudgetBidding = (id: string) => {
+        const updatedList = budgetBiddingList.filter(item => item.id !== id);
+        setBudgetBiddingList(updatedList);
+        onDataChange({ budgetBiddingList: updatedList });
     };
 
     const isFieldError = (fieldName: string) => validationErrors.includes(fieldName);
 
     return (
         <div className="space-y-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                    <Label htmlFor="budget" className={isFieldError("Budget") ? "text-destructive" : ""}>
-                        Budget {isFieldError("Budget") && <span className="text-destructive">*</span>}
-                    </Label>
-                    <Input
-                        id="budget"
-                        type="number"
-                        placeholder="Enter budget amount"
-                        value={formData.budget}
-                        onChange={(e) => handleChange("budget", e.target.value)}
-                        className={isFieldError("Budget") ? "border-destructive focus-visible:ring-destructive" : ""}
-                    />
-                    {isFieldError("Budget") && (
-                        <p className="text-sm text-destructive mt-1">Budget is required</p>
-                    )}
-                </div>
-
-                <div>
-                    <Label htmlFor="bidding" className={isFieldError("Bidding") ? "text-destructive" : ""}>
-                        Bidding {isFieldError("Bidding") && <span className="text-destructive">*</span>}
-                    </Label>
-                    <Input
-                        id="bidding"
-                        type="number"
-                        placeholder="Enter bidding amount"
-                        value={formData.bidding}
-                        onChange={(e) => handleChange("bidding", e.target.value)}
-                        className={isFieldError("Bidding") ? "border-destructive focus-visible:ring-destructive" : ""}
-                    />
-                    {isFieldError("Bidding") && (
-                        <p className="text-sm text-destructive mt-1">Bidding is required</p>
-                    )}
-                </div>
-            </div>
-
-            <div>
-                <Label htmlFor="performance-goal" className={isFieldError("Performance goal") ? "text-destructive" : ""}>
-                    Performance Goal {isFieldError("Performance goal") && <span className="text-destructive">*</span>}
+            <div className="flex items-center justify-between mb-2">
+                <Label className={isFieldError("Budget & Bidding") ? "text-destructive" : ""}>
+                    Budget & Bidding {isFieldError("Budget & Bidding") && <span className="text-destructive">*</span>}
                 </Label>
-                <Select value={formData.performanceGoal} onValueChange={(value) => handleChange("performanceGoal", value)}>
-                    <SelectTrigger className={isFieldError("Performance goal") ? "border-destructive focus-visible:ring-destructive" : ""}>
-                        <SelectValue placeholder="Select performance goal" />
-                    </SelectTrigger>
-                    <SelectContent>
-                        <SelectItem value="install">Install</SelectItem>
-                        <SelectItem value="in_app_actions" disabled={true}>In-app actions</SelectItem>
-                        <SelectItem value="in_app_action_value" disabled={true}>In-app action value</SelectItem>
-                    </SelectContent>
-                </Select>
-                {isFieldError("Performance goal") && (
-                    <p className="text-sm text-destructive mt-1">Performance goal is required</p>
-                )}
+                <Button variant="outline" onClick={() => setDrawerOpen(true)}>
+                    <PlusIcon className="w-4 h-4" /> Create Budget
+                </Button>
+            </div>
+            {isFieldError("Budget & Bidding") && (
+                <p className="text-sm text-destructive mb-2">At least one budget & bidding configuration is required</p>
+            )}
+
+            {/* Budget & Bidding Table */}
+            <div className="mt-6">
+                <Table>
+                    <TableHeader>
+                        <TableRow>
+                            <TableHead>ID</TableHead>
+                            <TableHead>Budget</TableHead>
+                            <TableHead>Bidding</TableHead>
+                            <TableHead>Performance Goal</TableHead>
+                            <TableHead>Install Volume Tracking</TableHead>
+                            <TableHead>User Target</TableHead>
+                            <TableHead></TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {budgetBiddingList.length === 0 ? (
+                            <TableRow>
+                                <TableCell colSpan={7} className="text-center">No budget & bidding configurations added</TableCell>
+                            </TableRow>
+                        ) : (
+                            budgetBiddingList.map((item, index) => (
+                                <TableRow key={item.id}>
+                                    <TableCell>{index + 1}</TableCell>
+                                    <TableCell>{item.budget || '-'}</TableCell>
+                                    <TableCell>{item.bidding || '-'}</TableCell>
+                                    <TableCell>{getDisplayLabel(item.performanceGoal, 'performanceGoal') || '-'}</TableCell>
+                                    <TableCell>{getDisplayLabel(item.installVolumeTracking, 'installVolumeTracking') || '-'}</TableCell>
+                                    <TableCell>{getDisplayLabel(item.userTarget, 'userTarget') || '-'}</TableCell>
+                                    <TableCell className="pl-0">
+                                        <div className="flex justify-end items-center gap-3">
+                                            <TooltipProvider>
+                                                <Tooltip>
+                                                    <TooltipTrigger asChild>
+                                                        <Button size="icon" variant="ghost" className="w-4 h-4" onClick={() => handleRemoveBudgetBidding(item.id)}>
+                                                            <TrashIcon className="w-1 h-1" />
+                                                        </Button>
+                                                    </TooltipTrigger>
+                                                    <TooltipContent>Remove</TooltipContent>
+                                                </Tooltip>
+                                            </TooltipProvider>
+                                        </div>
+                                    </TableCell>
+                                </TableRow>
+                            ))
+                        )}
+                    </TableBody>
+                </Table>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                    <Label htmlFor="install-volume-tracking">Install Volume Tracking</Label>
-                    <Select value={formData.installVolumeTracking} onValueChange={(value) => handleChange("installVolumeTracking", value)}>
-                        <SelectTrigger>
-                            <SelectValue placeholder="Select tracking method" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="google_play">Google Play</SelectItem>
-                            <SelectItem value="firebase">Firebase</SelectItem>
-                            <SelectItem value="appsflyer">Appsflyer</SelectItem>
-                        </SelectContent>
-                    </Select>
-                </div>
-
-                <div>
-                    <Label htmlFor="user-target" className={isFieldError("User target") ? "text-destructive" : ""}>
-                        User Target {isFieldError("User target") && <span className="text-destructive">*</span>}
-                    </Label>
-                    <Select value={formData.userTarget} onValueChange={(value) => handleChange("userTarget", value)}>
-                        <SelectTrigger className={isFieldError("User target") ? "border-destructive focus-visible:ring-destructive" : ""}>
-                            <SelectValue placeholder="Select user target" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="all_users">All Users</SelectItem>
-                            <SelectItem value="inapp_actions" disabled={true}>User likely to perform an in-app action</SelectItem>
-                        </SelectContent>
-                    </Select>
-                    {isFieldError("User target") && (
-                        <p className="text-sm text-destructive mt-1">User target is required</p>
-                    )}
-                </div>
-            </div>
-        </div >
+            <DrawerBudgetBidding
+                open={drawerOpen}
+                onOpenChange={setDrawerOpen}
+                onSubmit={handleSubmitBudgetBidding}
+            />
+        </div>
     );
 };
 
@@ -497,157 +506,203 @@ const TargetAudience: React.FC<{ onDataChange: (data: any) => void }> = ({ onDat
 
 // Step 4: Ad Creative
 const AdCreative: React.FC<{ onDataChange: (data: any) => void; initialData?: any; validationErrors?: string[] }> = ({ onDataChange, initialData, validationErrors = [] }) => {
-    const [formData, setFormData] = useState({
-        headline: initialData?.headline || "",
-        description: initialData?.description || "",
-        adFormat: initialData?.adFormat || "image",
-        imageUrl: initialData?.imageUrl || "",
-        callToAction: initialData?.callToAction || "",
-        videoUrl: initialData?.videoUrl || ""
-    });
+    const [creativeList, setCreativeList] = useState<any[]>(initialData?.creativeList || []);
+    const [drawerOpen, setDrawerOpen] = useState(false);
+    const [editingCreative, setEditingCreative] = useState<any>(null);
+    const [drawerMode, setDrawerMode] = useState<'add' | 'edit'>('add');
 
-    const handleChange = (field: string, value: string) => {
-        const newData = { ...formData, [field]: value };
-        setFormData(newData);
-        onDataChange(newData);
+    const handleSubmitCreative = (newData: any) => {
+        if (drawerMode === 'edit' && editingCreative) {
+            // Update existing creative
+            const updatedList = creativeList.map(item =>
+                item.id === editingCreative.id ? newData : item
+            );
+            setCreativeList(updatedList);
+            onDataChange({ creativeList: updatedList });
+        } else {
+            // Add new creative
+            const updatedList = [...creativeList, newData];
+            setCreativeList(updatedList);
+            onDataChange({ creativeList: updatedList });
+        }
+    };
+
+    const handleRemoveCreative = (id: string) => {
+        const updatedList = creativeList.filter(item => item.id !== id);
+        setCreativeList(updatedList);
+        onDataChange({ creativeList: updatedList });
+    };
+
+    const handleEditCreative = (creative: any) => {
+        setEditingCreative(creative);
+        setDrawerMode('edit');
+        setDrawerOpen(true);
+    };
+
+    const handleOpenDrawerNew = () => {
+        setEditingCreative(null);
+        setDrawerMode('add');
+        setDrawerOpen(true);
     };
 
     const isFieldError = (fieldName: string) => validationErrors.includes(fieldName);
 
     return (
         <div className="space-y-6">
-            <div>
-                <Label htmlFor="ad-format" className={isFieldError("Ad format") ? "text-destructive" : ""}>
-                    Ad Format {isFieldError("Ad format") && <span className="text-destructive">*</span>}
+            <div className="flex items-center justify-between mb-2">
+                <Label className={isFieldError("Ad Creative") ? "text-destructive" : ""}>
+                    Ad Creative {isFieldError("Ad Creative") && <span className="text-destructive">*</span>}
                 </Label>
-                <Select value={formData.adFormat} onValueChange={(value) => handleChange("adFormat", value)}>
-                    <SelectTrigger className={isFieldError("Ad format") ? "border-destructive focus-visible:ring-destructive" : ""}>
-                        <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                        <SelectItem value="image">Image Ad</SelectItem>
-                        <SelectItem value="video">Video Ad</SelectItem>
-                        <SelectItem value="carousel">Carousel Ad</SelectItem>
-                        <SelectItem value="story">Story Ad</SelectItem>
-                    </SelectContent>
-                </Select>
-                {isFieldError("Ad format") && (
-                    <p className="text-sm text-destructive mt-1">Ad format is required</p>
-                )}
+                <Button variant="outline" onClick={handleOpenDrawerNew}>
+                    <PlusIcon className="w-4 h-4" /> Create Creative
+                </Button>
             </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                    <Label htmlFor="headline" className={isFieldError("Headline") ? "text-destructive" : ""}>
-                        Headline {isFieldError("Headline") && <span className="text-destructive">*</span>}
-                    </Label>
-                    <Input
-                        id="headline"
-                        placeholder="Enter ad headline"
-                        value={formData.headline}
-                        onChange={(e) => handleChange("headline", e.target.value)}
-                        className={isFieldError("Headline") ? "border-destructive focus-visible:ring-destructive" : ""}
-                    />
-                    {isFieldError("Headline") && (
-                        <p className="text-sm text-destructive mt-1">Headline is required</p>
-                    )}
-                </div>
-
-                <div>
-                    <Label htmlFor="call-to-action">Call to Action</Label>
-                    <Select value={formData.callToAction} onValueChange={(value) => handleChange("callToAction", value)}>
-                        <SelectTrigger>
-                            <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="learn_more">Learn More</SelectItem>
-                            <SelectItem value="shop_now">Shop Now</SelectItem>
-                            <SelectItem value="sign_up">Sign Up</SelectItem>
-                            <SelectItem value="download">Download</SelectItem>
-                            <SelectItem value="contact_us">Contact Us</SelectItem>
-                        </SelectContent>
-                    </Select>
-                </div>
-            </div>
-
-            <div>
-                <Label htmlFor="description" className={isFieldError("Description") ? "text-destructive" : ""}>
-                    Description {isFieldError("Description") && <span className="text-destructive">*</span>}
-                </Label>
-                <Textarea
-                    id="description"
-                    placeholder="Enter ad description"
-                    value={formData.description}
-                    onChange={(e) => handleChange("description", e.target.value)}
-                    className={isFieldError("Description") ? "border-destructive focus-visible:ring-destructive" : ""}
-                />
-                {isFieldError("Description") && (
-                    <p className="text-sm text-destructive mt-1">Description is required</p>
-                )}
-            </div>
-
-            {formData.adFormat === "image" && (
-                <div>
-                    <Label htmlFor="image-url" className={isFieldError("Image URL") ? "text-destructive" : ""}>
-                        Image URL {isFieldError("Image URL") && <span className="text-destructive">*</span>}
-                    </Label>
-                    <Input
-                        id="image-url"
-                        placeholder="Enter image URL"
-                        value={formData.imageUrl}
-                        onChange={(e) => handleChange("imageUrl", e.target.value)}
-                        className={isFieldError("Image URL") ? "border-destructive focus-visible:ring-destructive" : ""}
-                    />
-                    {isFieldError("Image URL") && (
-                        <p className="text-sm text-destructive mt-1">Image URL is required for image ads</p>
-                    )}
-                </div>
+            {isFieldError("Ad Creative") && (
+                <p className="text-sm text-destructive mb-2">At least one creative configuration is required</p>
             )}
 
-            {formData.adFormat === "video" && (
-                <div>
-                    <Label htmlFor="video-url" className={isFieldError("Video URL") ? "text-destructive" : ""}>
-                        Video URL {isFieldError("Video URL") && <span className="text-destructive">*</span>}
-                    </Label>
-                    <Input
-                        id="video-url"
-                        placeholder="Enter video URL"
-                        value={formData.videoUrl}
-                        onChange={(e) => handleChange("videoUrl", e.target.value)}
-                        className={isFieldError("Video URL") ? "border-destructive focus-visible:ring-destructive" : ""}
-                    />
-                    {isFieldError("Video URL") && (
-                        <p className="text-sm text-destructive mt-1">Video URL is required for video ads</p>
-                    )}
-                </div>
-            )}
+            {/* Creative Table */}
+            <div className="mt-6">
+                <Table>
+                    <TableHeader>
+                        <TableRow>
+                            <TableHead>ID</TableHead>
+                            <TableHead>Headlines</TableHead>
+                            <TableHead>Descriptions</TableHead>
+                            <TableHead>Images</TableHead>
+                            <TableHead>Videos</TableHead>
+                            <TableHead></TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {creativeList.length === 0 ? (
+                            <TableRow>
+                                <TableCell colSpan={6} className="text-center">No creative configurations added</TableCell>
+                            </TableRow>
+                        ) : (
+                            creativeList.map((item, index) => (
+                                <TableRow key={item.id}>
+                                    <TableCell>{index + 1}</TableCell>
+                                    <TableCell>
+                                        <div className="max-w-xs">
+                                            {item.headlines?.slice(0, 2).map((headline: string, i: number) => (
+                                                <div key={i} className="text-sm truncate" title={headline}>
+                                                    {headline}
+                                                </div>
+                                            ))}
+                                            {item.headlines?.length > 2 && (
+                                                <div className="text-xs text-muted-foreground">
+                                                    +{item.headlines.length - 2} more
+                                                </div>
+                                            )}
+                                        </div>
+                                    </TableCell>
+                                    <TableCell>
+                                        <div className="max-w-xs">
+                                            {item.descriptions?.slice(0, 1).map((desc: string, i: number) => (
+                                                <div key={i} className="text-sm truncate" title={desc}>
+                                                    {desc}
+                                                </div>
+                                            ))}
+                                            {item.descriptions?.length > 1 && (
+                                                <div className="text-xs text-muted-foreground">
+                                                    +{item.descriptions.length - 1} more
+                                                </div>
+                                            )}
+                                        </div>
+                                    </TableCell>
+                                    <TableCell>
+                                        <div className="text-sm">
+                                            {item.images?.length || 0} images
+                                        </div>
+                                    </TableCell>
+                                    <TableCell>
+                                        <div className="text-sm">
+                                            {item.videos?.length || 0} videos
+                                        </div>
+                                    </TableCell>
+                                    <TableCell className="pl-0">
+                                        <div className="flex justify-end items-center gap-3">
+                                            <TooltipProvider>
+                                                <Tooltip>
+                                                    <TooltipTrigger asChild>
+                                                        <Button size="icon" variant="ghost" className="w-4 h-4" onClick={() => handleEditCreative(item)}>
+                                                            <Edit2Icon className="w-1 h-1" />
+                                                        </Button>
+                                                    </TooltipTrigger>
+                                                    <TooltipContent>Edit</TooltipContent>
+                                                </Tooltip>
+                                                <Tooltip>
+                                                    <TooltipTrigger asChild>
+                                                        <Button size="icon" variant="ghost" className="w-4 h-4" onClick={() => handleRemoveCreative(item.id)}>
+                                                            <TrashIcon className="w-1 h-1" />
+                                                        </Button>
+                                                    </TooltipTrigger>
+                                                    <TooltipContent>Remove</TooltipContent>
+                                                </Tooltip>
+                                            </TooltipProvider>
+                                        </div>
+                                    </TableCell>
+                                </TableRow>
+                            ))
+                        )}
+                    </TableBody>
+                </Table>
+            </div>
+
+            <DrawerCreative
+                open={drawerOpen}
+                onOpenChange={setDrawerOpen}
+                onSubmit={handleSubmitCreative}
+                editData={editingCreative}
+                mode={drawerMode}
+            />
         </div>
     );
 };
 
 // Step 4: Review and Confirm
 const ReviewAndConfirm: React.FC<{ campaignData: any }> = ({ campaignData }) => {
+    // Helper function to convert values to display labels (reusing from Budget & Bidding)
+    const getDisplayLabel = (value: string, type: string) => {
+        switch (type) {
+            case 'performanceGoal':
+                switch (value) {
+                    case 'install': return 'Install';
+                    case 'in_app_actions': return 'In-app actions';
+                    case 'in_app_action_value': return 'In-app action value';
+                    default: return value;
+                }
+            case 'installVolumeTracking':
+                switch (value) {
+                    case 'google_play': return 'Google Play';
+                    case 'firebase': return 'Firebase';
+                    case 'appsflyer': return 'Appsflyer';
+                    default: return value;
+                }
+            case 'userTarget':
+                switch (value) {
+                    case 'all_users': return 'All Users';
+                    case 'inapp_actions': return 'User likely to perform an in-app action';
+                    default: return value;
+                }
+            default:
+                return value;
+        }
+    };
+
     return (
         <div className="space-y-6">
+            {/* Campaign Information */}
             <Card>
                 <CardHeader>
-                    <CardTitle>Campaign Summary</CardTitle>
+                    <CardTitle>Campaign Information</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
                         <div>
                             <span className="font-medium">Campaign Name:</span>
                             <p className="text-muted-foreground">{campaignData.campaignInfo?.name || "Not set"}</p>
-                        </div>
-                        <div>
-                            <span className="font-medium">Countries:</span>
-                            <p className="text-muted-foreground">
-                                {campaignData.campaignInfo?.countries?.join(", ") || "Not set"}
-                            </p>
-                        </div>
-                        <div>
-                            <span className="font-medium">Budget:</span>
-                            <p className="text-muted-foreground">-</p>
                         </div>
                         <div>
                             <span className="font-medium">Game:</span>
@@ -658,40 +713,309 @@ const ReviewAndConfirm: React.FC<{ campaignData: any }> = ({ campaignData }) => 
                             <p className="text-muted-foreground">{campaignData.campaignInfo?.app || "Not set"}</p>
                         </div>
                         <div>
-                            <span className="font-medium">Duration:</span>
+                            <span className="font-medium">Start Date:</span>
+                            <p className="text-muted-foreground">{campaignData.campaignInfo?.startDate || "Not set"}</p>
+                        </div>
+                        <div>
+                            <span className="font-medium">End Date:</span>
                             <p className="text-muted-foreground">
-                                {campaignData.campaignInfo?.startDate || "Not set"} - {campaignData.campaignInfo?.endDate || "Not set"}
-                            </p>
-                        </div>
-                        <div>
-                            <span className="font-medium">Performance Goal:</span>
-                            <p className="text-muted-foreground">{campaignData.budgetBidding?.performanceGoal || "Not set"}</p>
-                        </div>
-                        <div>
-                            <span className="font-medium">User Target:</span>
-                            <p className="text-muted-foreground">{campaignData.budgetBidding?.userTarget || "Not set"}</p>
-                        </div>
-                        <div>
-                            <span className="font-medium">Bidding Strategy:</span>
-                            <p className="text-muted-foreground">{campaignData.budgetBidding?.bidding || "Not set"}</p>
-                        </div>
-                        <div>
-                            <span className="font-medium">Install Volume Tracking:</span>
-                            <p className="text-muted-foreground">
-                                {campaignData.budgetBidding?.installVolumeTracking ? "Enabled" : "Disabled"}
+                                {campaignData.campaignInfo?.endDateEnabled ? (campaignData.campaignInfo?.endDate || "Not set") : "Not set"}
                             </p>
                         </div>
                     </div>
 
-                    <Separator />
+                    {/* Campaign Criteria */}
+                    {campaignData.campaignInfo?.criteria && campaignData.campaignInfo.criteria.length > 0 && (
+                        <div>
+                            <span className="font-medium">Campaign Criteria:</span>
+                            <div className="mt-2 space-y-2">
+                                {campaignData.campaignInfo.criteria.map((criteria: any, index: number) => (
+                                    <div key={index} className="p-3 border rounded-lg bg-muted/50">
+                                        <div className="text-sm font-medium mb-2">Criteria {index + 1}</div>
+                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs">
+                                            <div>
+                                                <span className="font-medium">Include Countries:</span>
+                                                <p className="text-muted-foreground">
+                                                    {criteria.countryPositives?.length > 0 ? criteria.countryPositives.join(", ") : "None"}
+                                                </p>
+                                            </div>
+                                            <div>
+                                                <span className="font-medium">Exclude Countries:</span>
+                                                <p className="text-muted-foreground">
+                                                    {criteria.countryNegatives?.length > 0 ? criteria.countryNegatives.join(", ") : "None"}
+                                                </p>
+                                            </div>
+                                            <div>
+                                                <span className="font-medium">Languages:</span>
+                                                <p className="text-muted-foreground">
+                                                    {criteria.languagePositives?.length > 0 ? criteria.languagePositives.join(", ") : "None"}
+                                                </p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    )}
+                </CardContent>
+            </Card>
 
-                    <div className="flex items-center justify-between">
+            {/* Budget & Bidding */}
+            <Card>
+                <CardHeader>
+                    <CardTitle>Budget & Bidding</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                    {campaignData.budgetBidding?.budgetBiddingList && campaignData.budgetBidding.budgetBiddingList.length > 0 ? (
+                        <div className="space-y-3">
+                            {campaignData.budgetBidding.budgetBiddingList.map((item: any, index: number) => (
+                                <div key={item.id} className="p-3 border rounded-lg bg-muted/50">
+                                    <div className="text-sm font-medium mb-2">Configuration {index + 1}</div>
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs">
+                                        <div>
+                                            <span className="font-medium">Budget:</span>
+                                            <p className="text-muted-foreground">{item.budget || "Not set"}</p>
+                                        </div>
+                                        <div>
+                                            <span className="font-medium">Bidding:</span>
+                                            <p className="text-muted-foreground">{item.bidding || "Not set"}</p>
+                                        </div>
+                                        <div>
+                                            <span className="font-medium">Performance Goal:</span>
+                                            <p className="text-muted-foreground">{getDisplayLabel(item.performanceGoal, 'performanceGoal') || "Not set"}</p>
+                                        </div>
+                                        <div>
+                                            <span className="font-medium">Install Volume Tracking:</span>
+                                            <p className="text-muted-foreground">{getDisplayLabel(item.installVolumeTracking, 'installVolumeTracking') || "Not set"}</p>
+                                        </div>
+                                        <div>
+                                            <span className="font-medium">User Target:</span>
+                                            <p className="text-muted-foreground">{getDisplayLabel(item.userTarget, 'userTarget') || "Not set"}</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    ) : (
+                        <p className="text-muted-foreground">No budget & bidding configurations added</p>
+                    )}
+                </CardContent>
+            </Card>
+
+            {/* Ad Creative */}
+            <Card>
+                <CardHeader>
+                    <CardTitle>Ad Creative</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                    {campaignData.creative?.creativeList && campaignData.creative.creativeList.length > 0 ? (
+                        <div className="space-y-3">
+                            {campaignData.creative.creativeList.map((item: any, index: number) => (
+                                <div key={item.id} className="p-3 border rounded-lg bg-muted/50">
+                                    <div className="text-sm font-medium mb-2">Creative {index + 1}</div>
+
+                                    {/* Headlines */}
+                                    <div className="mb-3">
+                                        <span className="font-medium text-xs">Headlines ({item.headlines?.length || 0}):</span>
+                                        <div className="mt-1 space-y-1">
+                                            {item.headlines?.map((headline: string, i: number) => (
+                                                <div key={i} className="text-xs text-muted-foreground bg-background p-2 rounded">
+                                                    {headline}
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+
+                                    {/* Descriptions */}
+                                    <div className="mb-3">
+                                        <span className="font-medium text-xs">Descriptions ({item.descriptions?.length || 0}):</span>
+                                        <div className="mt-1 space-y-1">
+                                            {item.descriptions?.map((desc: string, i: number) => (
+                                                <div key={i} className="text-xs text-muted-foreground bg-background p-2 rounded">
+                                                    {desc}
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+
+                                    {/* Images and Videos */}
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                        <div>
+                                            <span className="font-medium text-xs">Images ({item.images?.length || 0}):</span>
+                                            <div className="mt-1 space-y-1">
+                                                {item.images?.slice(0, 3).map((image: string, i: number) => (
+                                                    <div key={i} className="text-xs text-muted-foreground bg-background p-2 rounded truncate">
+                                                        {image}
+                                                    </div>
+                                                ))}
+                                                {item.images?.length > 3 && (
+                                                    <div className="text-xs text-muted-foreground">
+                                                        +{item.images.length - 3} more images
+                                                    </div>
+                                                )}
+                                            </div>
+                                        </div>
+                                        <div>
+                                            <span className="font-medium text-xs">Videos ({item.videos?.length || 0}):</span>
+                                            <div className="mt-1 space-y-1">
+                                                {item.videos?.slice(0, 3).map((video: string, i: number) => (
+                                                    <div key={i} className="text-xs text-muted-foreground bg-background p-2 rounded truncate">
+                                                        {video}
+                                                    </div>
+                                                ))}
+                                                {item.videos?.length > 3 && (
+                                                    <div className="text-xs text-muted-foreground">
+                                                        +{item.videos.length - 3} more videos
+                                                    </div>
+                                                )}
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    ) : (
+                        <p className="text-muted-foreground">No creative configurations added</p>
+                    )}
+                </CardContent>
+            </Card>
+
+            {/* Summary Stats */}
+            <Card>
+                <CardHeader>
+                    <CardTitle>Campaign Summary</CardTitle>
+                </CardHeader>
+                <CardContent>
+                    <div className="flex flex-wrap gap-2 mb-4">
                         <Badge variant="default">
-                            {campaignData.creative?.adFormat || "Image"} Ad
+                            {campaignData.campaignInfo?.criteria?.length || 0} Criteria
                         </Badge>
                         <Badge variant="outline">
-                            {campaignData.campaignInfo?.countries?.length || 0} Countries
+                            {campaignData.budgetBidding?.budgetBiddingList?.length || 0} Budget Configs
                         </Badge>
+                        <Badge variant="secondary">
+                            {campaignData.creative?.creativeList?.length || 0} Creatives
+                        </Badge>
+                        <Badge variant="outline">
+                            {campaignData.campaignInfo?.game || "No"} Game
+                        </Badge>
+                        <Badge variant="outline">
+                            {campaignData.campaignInfo?.app || "No"} App
+                        </Badge>
+                    </div>
+
+                    {/* Campaign Combinations Table */}
+                    <div className="mt-6">
+                        <h4 className="text-sm font-medium mb-3">Campaign Combinations</h4>
+                        <Table>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead>Enable</TableHead>
+                                    <TableHead>Campaign</TableHead>
+                                    <TableHead>Criteria</TableHead>
+                                    <TableHead>Budget Config</TableHead>
+                                    <TableHead>Creative</TableHead>
+                                    <TableHead>Description</TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {(() => {
+                                    const criteria = campaignData.campaignInfo?.criteria || [];
+                                    const budgetConfigs = campaignData.budgetBidding?.budgetBiddingList || [];
+                                    const creatives = campaignData.creative?.creativeList || [];
+
+                                    if (criteria.length === 0 || budgetConfigs.length === 0 || creatives.length === 0) {
+                                        return (
+                                            <TableRow>
+                                                <TableCell colSpan={6} className="text-center text-muted-foreground">
+                                                    No combinations available. Please add criteria, budget configurations, and creatives.
+                                                </TableCell>
+                                            </TableRow>
+                                        );
+                                    }
+
+                                    const campaignName = campaignData.campaignInfo?.name || "Campaign";
+
+                                    const combinations = [];
+                                    let rowId = 1;
+
+                                    for (let c = 0; c < criteria.length; c++) {
+                                        for (let b = 0; b < budgetConfigs.length; b++) {
+                                            for (let cr = 0; cr < creatives.length; cr++) {
+                                                combinations.push({
+                                                    id: rowId++,
+                                                    criteriaIndex: c + 1,
+                                                    budgetIndex: b + 1,
+                                                    creativeIndex: cr + 1,
+                                                    criteria: criteria[c],
+                                                    budgetConfig: budgetConfigs[b],
+                                                    creative: creatives[cr],
+                                                    enabled: true // default enabled
+                                                });
+                                            }
+                                        }
+                                    }
+
+                                    return combinations.map((combo) => (
+                                        <TableRow key={combo.id}>
+                                            <TableCell>
+                                                <Switch
+                                                    defaultChecked={combo.enabled}
+                                                    onCheckedChange={(checked) => {
+                                                        combo.enabled = checked;
+                                                        // You can add logic here to handle the enable/disable state
+                                                        console.log(`Combination ${combo.id} ${checked ? 'enabled' : 'disabled'}`);
+                                                    }}
+                                                />
+                                            </TableCell>
+                                            <TableCell className="font-medium">
+                                                {campaignName} #{combo.id}
+                                            </TableCell>
+                                            <TableCell>
+                                                <div className="text-sm">
+                                                    <div className="font-medium">Criteria {combo.criteriaIndex}</div>
+                                                    <div className="text-xs text-muted-foreground">
+                                                        {combo.criteria.countryPositives?.length > 0 && (
+                                                            <div>Include: {combo.criteria.countryPositives.slice(0, 2).join(", ")}
+                                                                {combo.criteria.countryPositives.length > 2 && ` +${combo.criteria.countryPositives.length - 2}`}
+                                                            </div>
+                                                        )}
+                                                        {combo.criteria.languagePositives?.length > 0 && (
+                                                            <div>Lang: {combo.criteria.languagePositives.slice(0, 2).join(", ")}
+                                                                {combo.criteria.languagePositives.length > 2 && ` +${combo.criteria.languagePositives.length - 2}`}
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                </div>
+                                            </TableCell>
+                                            <TableCell>
+                                                <div className="text-sm">
+                                                    <div className="font-medium">Config {combo.budgetIndex}</div>
+                                                    <div className="text-xs text-muted-foreground">
+                                                        <div>Budget: {combo.budgetConfig.budget}</div>
+                                                        <div>Bidding: {combo.budgetConfig.bidding}</div>
+                                                    </div>
+                                                </div>
+                                            </TableCell>
+                                            <TableCell>
+                                                <div className="text-sm">
+                                                    <div className="font-medium">Creative {combo.creativeIndex}</div>
+                                                    <div className="text-xs text-muted-foreground">
+                                                        <div>{combo.creative.headlines?.length || 0} headlines</div>
+                                                        <div>{combo.creative.descriptions?.length || 0} descriptions</div>
+                                                    </div>
+                                                </div>
+                                            </TableCell>
+                                            <TableCell>
+                                                <div className="text-xs text-muted-foreground max-w-xs">
+                                                    Campaign targeting {combo.criteria.countryPositives?.length || 0} countries with budget ${combo.budgetConfig.budget} and {combo.creative.headlines?.length || 0} headlines
+                                                </div>
+                                            </TableCell>
+                                        </TableRow>
+                                    ));
+                                })()}
+                            </TableBody>
+                        </Table>
                     </div>
                 </CardContent>
             </Card>
@@ -776,17 +1100,8 @@ function MainComponent() {
 
     const validateBudget = () => {
         const errors: string[] = [];
-        if (!currentStepData.budget) {
-            errors.push("Budget");
-        }
-        if (!currentStepData.performanceGoal || currentStepData.performanceGoal === "") {
-            errors.push("Performance goal");
-        }
-        if (!currentStepData.userTarget || currentStepData.userTarget === "") {
-            errors.push("User target");
-        }
-        if (!currentStepData.bidding) {
-            errors.push("Bidding");
+        if (!currentStepData.budgetBiddingList || currentStepData.budgetBiddingList.length === 0) {
+            errors.push("Budget & Bidding");
         }
         setValidationErrors(errors);
         return errors.length === 0;
@@ -794,17 +1109,8 @@ function MainComponent() {
 
     const validateCreative = () => {
         const errors: string[] = [];
-        if (!currentStepData.headline) {
-            errors.push("Headline");
-        }
-        if (!currentStepData.description) {
-            errors.push("Description");
-        }
-        if (currentStepData.adFormat === "image" && !currentStepData.imageUrl) {
-            errors.push("Image URL");
-        }
-        if (currentStepData.adFormat === "video" && !currentStepData.videoUrl) {
-            errors.push("Video URL");
+        if (!currentStepData.creativeList || currentStepData.creativeList.length === 0) {
+            errors.push("Ad Creative");
         }
         setValidationErrors(errors);
         return errors.length === 0;
