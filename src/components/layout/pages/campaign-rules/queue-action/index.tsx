@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import type { TargetPending } from "@/lib/types-rule";
 import { SlidersHorizontalIcon } from "lucide-react";
 import { useState } from "react";
+import { AccountSelector } from "../../campaigns/account-selector";
 import QueueActionsDialog from "./components/QueueActionsDialog";
 import QueueActionsTable from "./components/QueueActionsTable";
 import { useQueueActions } from "./hooks/use-queue-actions";
@@ -20,7 +21,9 @@ export default function QueueActions() {
     const {
         ruleFilters, filterOptions, enabledFilters,
         handleFiltersChange,
-        isFiltersOpen, setIsFiltersOpen
+        isFiltersOpen, setIsFiltersOpen,
+        adAccounts, defaultAdAccountId, adAccountId,
+        handleChangeAdAccount
     } = useQueueActionsFilters();
 
     const {
@@ -30,7 +33,7 @@ export default function QueueActions() {
         setCurrentPage,
         targetType,
         forceRefreshData
-    } = useQueueActions(ruleFilters);
+    } = useQueueActions(ruleFilters, adAccountId);
 
     const {
         detailRulesOfTarget,
@@ -59,10 +62,17 @@ export default function QueueActions() {
         <div className="container mx-auto py-6 px-6">
             <div className="mb-6 flex justify-between items-center">
                 <h1 className="text-2xl font-bold">Queue Actions</h1>
-                <Button variant="outline" onClick={() => setIsFiltersOpen(!isFiltersOpen)}>
-                    <SlidersHorizontalIcon className="mr-2 h-4 w-4" />
-                    Filters
-                </Button>
+                <div className="flex items-center gap-2">
+                    <AccountSelector
+                        adAccounts={adAccounts}
+                        handleChangeAdAccount={handleChangeAdAccount}
+                        defaultAdAccountId={adAccountId ?? defaultAdAccountId}
+                    />
+                    <Button variant="outline" onClick={() => setIsFiltersOpen(!isFiltersOpen)}>
+                        <SlidersHorizontalIcon className="mr-2 h-4 w-4" />
+                        Filters
+                    </Button>
+                </div>
             </div>
 
             <OptimizerFilter

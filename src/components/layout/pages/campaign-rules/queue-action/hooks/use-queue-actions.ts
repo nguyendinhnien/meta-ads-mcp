@@ -1,13 +1,13 @@
 // components/queue-actions/hooks/useQueueActions.ts
-import { OptimizerFilters } from "@/components/custom/campaign-rules/rule-filter";
-import { useApiRule } from "@/lib/hooks/use-api-rule";
 import type {
   PaginatedResponse,
   TargetHasActionPendingData,
   TargetPending,
 } from "@/lib/types-rule";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { formatRequestedAt, toQueueActionFilter } from "../utils/queue-actions-utils";
+import { OptimizerFilters } from "@/components/custom/campaign-rules/rule-filter";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useApiRule } from "@/lib/hooks/use-api-rule";
 
 // init metadata
 const initialMetadata = {
@@ -19,7 +19,7 @@ const initialMetadata = {
   has_prev: false,
 };
 
-export function useQueueActions(ruleFilters: OptimizerFilters) {
+export function useQueueActions(ruleFilters: OptimizerFilters, adAccountId: string) {
   const { getTargetHasActionPending } = useApiRule();
   const [currentPage, setCurrentPage] = useState(1);
   const size = useMemo(() => 100, []);
@@ -96,7 +96,7 @@ export function useQueueActions(ruleFilters: OptimizerFilters) {
 
     fetchData();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [refreshTrigger, ruleFilters, currentPage, size]);
+  }, [refreshTrigger, ruleFilters, currentPage, size, adAccountId]);
 
   return {
     dataConvert,

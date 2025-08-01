@@ -8,7 +8,8 @@ import {
 import { getEnabledOptions } from "@/lib/campaign-rules";
 import { useKeys } from "@/providers/keys-provider";
 import { addDays } from "date-fns";
-import { useCallback, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 export function useQueueActionsFilters() {
   const { keys } = useKeys();
@@ -24,6 +25,24 @@ export function useQueueActionsFilters() {
       .filter((country: any) => workspace.manageCountries.includes(country.code))
       .sort((a: any, b: any) => a.code.localeCompare(b.code));
   }, [countries, workspace]);
+
+  const adAccounts = keys.workspace?.manageAdAccounts || [];
+  const defaultAdAccountId = adAccounts?.[0].id ?? "";
+
+  const searchParams = useSearchParams();
+  const [params, setParams] = useState(new URLSearchParams(searchParams));
+  // Sync state with URL on external changes (e.g., browser back button)
+  useEffect(() => {
+    setParams(new URLSearchParams(searchParams));
+  }, [searchParams]);
+  const adAccountId = params.get("adAccountId") ?? "";
+
+  const handleChangeAdAccount = (adAccountId: string) => {
+    // change state address bar
+    const url = new URL(window.location.href);
+    url.searchParams.set("adAccountId", adAccountId);
+    window.history.pushState({}, "", url.toString());
+  };
 
   // Memoize filter options
   const filterOptions: OptimizerFilterOptions = useMemo(
@@ -85,5 +104,9 @@ export function useQueueActionsFilters() {
     isFiltersOpen,
     setIsFiltersOpen,
     handleFiltersChange,
+    adAccounts,
+    defaultAdAccountId,
+    adAccountId,
+    handleChangeAdAccount,
   };
 }

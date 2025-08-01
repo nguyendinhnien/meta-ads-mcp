@@ -30,16 +30,14 @@ axiosInstance.interceptors.request.use(
 
     // Add global query params
     if (config.url && config.url.includes(process.env.NEXT_PUBLIC_URL_OPTIMIZER_API)) {
-      const keysData = localStorage.getItem("the_creator_keys");
-      if (keysData) {
-        const keys = JSON.parse(keysData);
-        if (keys.workspace && keys.workspace.workspaceCode) {
-          config.params = {
-            ...config.params,
-            workspace_id: keys.workspace.workspaceCode,
-          };
-        }
-      }
+      const urlParams = new URLSearchParams(window.location.search);
+      const workspaceCode = urlParams.get("workspaceCode");
+      const adAccountId = urlParams.get("adAccountId");
+      config.params = {
+        ...config.params,
+        workspace_id: workspaceCode,
+        ad_account_id: adAccountId,
+      };
     }
 
     return config;
