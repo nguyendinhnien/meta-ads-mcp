@@ -1,11 +1,9 @@
 import { useEffect, useState } from "react";
 
-import { GGCampaignConfig } from "@/lib/types";
-import { GoogleAdGroupData } from "@/lib/types-gg";
+import { GoogleAdGroupData, GoogleCampaignData, GoogleStatus } from "@/lib/types-gg";
 import { AdGroupInfo } from "./ad-group-info";
 import { Button } from "@/components/ui/button";
 import { PlusIcon, CircleIcon } from "lucide-react";
-import { Separator } from "@/components/ui/separator";
 
 import {
     Select,
@@ -20,7 +18,7 @@ export const ListAdGroupsInfo = ({
     setListAdGroupsInfo,
     switchToTab,
 }: {
-    currentCampaign: GGCampaignConfig | undefined;
+    currentCampaign: GoogleCampaignData | undefined;
     setListAdGroupsInfo: (adGroupInfo: GoogleAdGroupData[]) => void;
     switchToTab: (tabName: string, adGroup: GoogleAdGroupData) => void;
 }) => {
@@ -37,12 +35,13 @@ export const ListAdGroupsInfo = ({
         console.log("add new ad group");
         adGroups.push({
             id: newGroupId + "",
-            status: "PAUSED",
+            status: GoogleStatus.PAUSED,
             adGroupName: "",
             ad: {
                 id: "0",
                 headlines: ["", ""],
                 descriptions: [""],
+                images: [],
             },
         });
         setNewGroupId(newGroupId - 1);
@@ -60,7 +59,7 @@ export const ListAdGroupsInfo = ({
     }, [adGroupIndex]);
 
     useEffect(() => {
-        const tmp = currentCampaign?.campaignAdGroups ?? [];
+        const tmp = currentCampaign?.adGroups ?? [];
         setAdGroups(JSON.parse(JSON.stringify(tmp)));
     }, [currentCampaign])
 
@@ -79,7 +78,7 @@ export const ListAdGroupsInfo = ({
                                         className={"text-" + (adGroup.status == "PAUSED" ? "yellow" : (adGroup.status == "ENABLED") ? "green" : "gray") + "-500 w-2 h-2 fill-current"}
                                         style={{ width: '0.5rem', height: '0.5rem' }}
                                     />
-                                    {adGroup.name === "" ? "(new)" : adGroup.name} / {adGroup.ad.headlines.filter(headline => headline !== "").length + " headlines"} - {adGroup.ad.descriptions.filter(descrition => descrition !== "").length + " descriptions"}
+                                    {adGroup.adGroupName === "" ? "(new)" : adGroup.adGroupName} / {adGroup.ad.headlines.filter(headline => headline !== "").length + " headlines"} - {adGroup.ad.descriptions.filter(descrition => descrition !== "").length + " descriptions"}
                                 </SelectItem>
                             </div>
                         ))}

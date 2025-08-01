@@ -326,7 +326,7 @@ export const ListCampaigns = () => {
                           className={"text-" + (campaign.status == "PAUSED" ? "yellow" : (campaign.status == "ENABLED") ? "green" : "gray") + "-500 w-2 h-2 fill-current"}
                           style={{ width: '0.5rem', height: '0.5rem' }}
                         />
-                        <span>{campaign.campaignName}</span>
+                        <span>{campaign.name}</span>
                       </div>
                       <div className="text-xs text-muted-foreground">
                         Start date: {formatDateTime(campaign.startTime, true)} - End date: {formatDateTime(campaign.endTime, true)}

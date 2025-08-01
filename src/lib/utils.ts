@@ -23,6 +23,7 @@ import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
 import { format } from "path";
 import { startTransition } from "react";
+import { GoogleCampaignData, GoogleCampaignPlatform } from "./types-gg";
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -196,46 +197,26 @@ export const formatGGCampaign = (data: any) => {
     return null;
   }
   const obj = {
-    id: data.id,
-    campaignCode: data.resource_name,
-    campaignName: data.campaign_name,
-    campaignPlatformId: "ANDROID", //data.appCampaignSetting.appStore,
-    campaignNameObj: formatNameCampaign(data.campaign_name.split("|")),
-    delivery: data.delivery,
-    budget: parseFloat(data.budget),
-    reach: data.reach,
-    budgetRemain: parseFloat(data.budget_remain ?? 0),
-    status: data.status,
-    createdTime: data.created_time,
-    updatedTime: data.updated_time,
-    isActive: data.is_active,
-    dataJson: data.data_json,
-    insights: data.insights ?? [],
-    adAccountId: data.ad_account_id,
-    adAccount: null, // formatAdAccount(data.ad_account),
-    // Campaign Budget
-    bidStrategy: data.bid_strategy,
-    dailyBudget: data.budget.amount_micros / 1000000,
-    totalAdsets: data.ad_groups.length,
-    targetCPA: data.target_cpa_micros / 1000000,
-    appId: data.app_id,
-
-    locations: {
-      positives: data.criteria.filter((criterion: any) => criterion.type == "LOCATION" && !criterion.negative)
+    id: data.campaign_id,
+    name: data.campaign_name,
+    status: data.status, //GoogleStatus,
+    campaignBudget: {
+      id: data.budget.budget_id,
+      name: data.budget.budget_name,
+      amountMicros: data.budget.amount_micros,
+    },
+    appId: "com.zps.ctp2", //data.app_id,
+    appStore: GoogleCampaignPlatform.GOOGLE,
+    targetCpaMicros: data.target_cpa_micros,
+    criteria: {
+      locations: data.criteria.filter((criterion: any) => criterion.type == "LOCATION" && !criterion.negative)
         .map((criterion: any) => criterion.criterion_id),
-      negatives: data.criteria.filter((criterion: any) => criterion.type == "LOCATION" && criterion.negative)
+      locationExcepts: data.criteria.filter((criterion: any) => criterion.type == "LOCATION" && criterion.negative)
+        .map((criterion: any) => criterion.criterion_id),
+      languages: data.criteria.filter((criterion: any) => criterion.type == "LANGUAGE" && !criterion.negative)
         .map((criterion: any) => criterion.criterion_id),
     },
-    languages: {
-      positives: data.criteria.filter((criterion: any) => criterion.type == "LANGUAGE" && !criterion.negative)
-        .map((criterion: any) => criterion.criterion_id),
-      negatives: data.criteria.filter((criterion: any) => criterion.type == "LANGUAGE" && criterion.negative)
-        .map((criterion: any) => criterion.criterion_id),
-    },
-    startTime: data.start_date,
-    endTime: data.end_date,
-
-    campaignAdGroups: data.ad_groups.map(({ ad_group_id, status, ad_group_name, ad }:{
+    adGroups: data.ad_groups.map(({ ad_group_id, status, ad_group_name, ad }:{
       ad_group_id: string;
       status: string;
       ad_group_name: string;
@@ -249,11 +230,13 @@ export const formatGGCampaign = (data: any) => {
         headlines: ad?.ad_assets?.filter((asset: any) => asset.type === "HEADLINE").map((asset: any) => asset.content) ?? [],
         descriptions: ad?.ad_assets?.filter((asset: any) => asset.type === "DESCRIPTION").map((asset: any) => asset.content) ?? [],
         images: ad?.ad_assets?.filter((asset: any) => asset.type === "IMAGE").map((asset: any) => asset.content) ?? [],
-      },
+      }
     })),
+    startTime: data.start_date,
+    endTime: data.end_date,
   };
   console.log(obj);
-  return obj as GGCampaignConfig;
+  return obj as GoogleCampaignData;
 };
 export const formatTag = (data: any) => {
   const obj = {

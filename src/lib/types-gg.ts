@@ -61,5 +61,7 @@ export interface GoogleCampaignData {
   appStore: GoogleCampaignPlatform,
   targetCpaMicros: string,
   criteria: GoogleCampaignCriteriaData,
-  adGroups: GoogleAdGroupData[]
+  adGroups: GoogleAdGroupData[],
+  startTime: string,
+  endTime: string,
 }

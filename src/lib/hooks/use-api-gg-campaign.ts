@@ -111,29 +111,31 @@ export const useApiGGCampaign = () => {
     }
   };
 
-  const updateGGCampaign = async ({
-    resourceName,
-    generalInfo,
-    adGroups,
-  }: {
-    resourceName: string;
-    generalInfo: CampaignGeneralData;
-    adGroups: GoogleAdGroupData[];
-  }) => {
+  const updateGGCampaign = async(data: { [key: string]: GoogleCampaignData[] }) => {
+  // const updateGGCampaign = async ({
+  //   resourceName,
+  //   generalInfo,
+  //   adGroups,
+  // }: {
+  //   resourceName: string;
+  //   generalInfo: CampaignGeneralData;
+  //   adGroups: GoogleAdGroupData[];
+  // }) => {
     setIsLoading(true);
     try {
-      const { fullCampaignName, packageName, dailyBudget, targetCPA, status, locations, languages } = generalInfo;
-      const response = await updateGGCampaignApi({
-        resourceName,
-        fullCampaignName,
-        packageName,
-        dailyBudget,
-        targetCPA,
-        status,
-        locations,
-        languages,
-        adGroups,
-      });
+      const response = await updateGGCampaignApi(data);
+      // const { fullCampaignName, packageName, dailyBudget, targetCPA, status, locations, languages } = generalInfo;
+      // const response = await updateGGCampaignApi({
+      //   resourceName,
+      //   fullCampaignName,
+      //   packageName,
+      //   dailyBudget,
+      //   targetCPA,
+      //   status,
+      //   locations,
+      //   languages,
+      //   adGroups,
+      // });
       if (response.result != "success") {
         console.log(response);
         throw new Error(response.errorMessage);

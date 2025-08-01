@@ -7,7 +7,7 @@ import { CheckIcon } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { CircleIcon } from "lucide-react";
-import { CampaignGeneralData, GoogleStatus } from "@/lib/types-gg";
+import { CampaignGeneralData, GoogleStatus, GoogleCampaignData } from "@/lib/types-gg";
 import {
     Select,
     SelectContent,
@@ -21,7 +21,7 @@ export const GeneralInfo = ({
     currentCampaign,
     setGeneralInfo,
 }: {
-    currentCampaign: GGCampaignConfig | undefined;
+    currentCampaign: GoogleCampaignData | undefined;
     setGeneralInfo: (generalInfo: CampaignGeneralData) => void;
 }) => {
     const LOCATIONS = [
@@ -102,15 +102,15 @@ export const GeneralInfo = ({
     }, [dailyBudget, packageName, fullCampaignName, targetCPA, status, locationPositives, locationNegatives, languagePositives, languageNegatives]);
 
     useEffect(() => {
-        setDailyBudget(currentCampaign?.dailyBudget ?? 0);
-        setTargetCPA(currentCampaign?.targetCPA ?? 0);
-        setFullCampaignName(currentCampaign?.campaignName ?? "");
+        setDailyBudget(Number(currentCampaign?.campaignBudget.amountMicros ?? 0) / 1000000);
+        setTargetCPA(Number(currentCampaign?.targetCpaMicros ?? 0) / 1000000);
+        setFullCampaignName(currentCampaign?.name ?? "");
         setPackageName(currentCampaign?.appId ?? "");
         setStatus(currentCampaign?.status as GoogleStatus ?? GoogleStatus.PAUSED);
-        setLocationPositives([...currentCampaign?.locations?.positives ?? []]);
-        setLocationNegatives([...currentCampaign?.locations?.negatives ?? []]);
-        setLanguagePositives([...currentCampaign?.languages?.positives ?? []]);
-        setLanguageNegatives([...currentCampaign?.languages?.negatives ?? []]);
+        setLocationPositives([...currentCampaign?.criteria?.locations ?? []]);
+        setLocationNegatives([...currentCampaign?.criteria?.locationExcepts ?? []]);
+        setLanguagePositives([...currentCampaign?.criteria?.languages ?? []]);
+        setLanguageNegatives([]);
         console.log(currentCampaign);
     }, [currentCampaign])
 

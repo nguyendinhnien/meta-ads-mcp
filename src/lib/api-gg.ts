@@ -24,7 +24,25 @@ export async function getListGGImageAssetsApi() {
   }
 }
 
-export async function updateGGCampaignApi({
+export async function updateGGCampaignApi(data: { [key: string]: GoogleCampaignData[] }) {
+  const url = generateBaseApiUrl() + `/v1/gg/campaigns`;
+  const fields = convertKeysToSnakeCase(data);
+  console.log(fields);
+  try {
+    const response = await axiosInstance.put(url, fields, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+    const data = response.data;
+    return data;
+  } catch (error) {
+    console.error("updateGGCampaignApi Error:", error);
+    throw error;
+  }
+}
+
+export async function updateGGCampaignApi2({
   resourceName,
   fullCampaignName,
   packageName,

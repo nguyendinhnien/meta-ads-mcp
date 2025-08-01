@@ -59,7 +59,7 @@ import { ListAdGroupsInfo } from "./list-ad-groups-info";
 import { ImageLibrary } from "./image-library";
 
 import { useApiGGCampaign } from "@/lib/hooks/use-api-gg-campaign";
-import { CampaignGeneralData, GoogleAdGroupData, GoogleCampaignPlatform, GoogleStatus } from "@/lib/types-gg";
+import { CampaignGeneralData, GoogleAdGroupData, GoogleCampaignPlatform, GoogleStatus, GoogleCampaignData } from "@/lib/types-gg";
 import { stat } from "fs";
 
 export const PopupCampaign = ({
@@ -73,7 +73,7 @@ export const PopupCampaign = ({
   action: string,
   setOpen: (open: boolean) => void;
   refreshCampaignList: () => void;
-  currentCampaign: GGCampaignConfig | undefined;
+  currentCampaign: GoogleCampaignData | undefined;
 }) => {
 
   const {
@@ -107,7 +107,7 @@ export const PopupCampaign = ({
   const [currentAdGroup, setCurrentAdGroup] = useState<GoogleAdGroupData>({
     id: "0",
     status: GoogleStatus.PAUSED,
-    name: "",
+    adGroupName: "",
     ad: {
       id: "0",
       headlines: [],
@@ -160,6 +160,8 @@ export const PopupCampaign = ({
             languages: generalInfo.languages.positives,
           },
           adGroups: listAdGroupsInfo,
+          startTime: "",
+          endTime: "",
         }]
       });
       console.log(responseData);
@@ -169,11 +171,35 @@ export const PopupCampaign = ({
 
     const updateCampaign = async () => {
       if (currentCampaign === undefined) return;
+      // const responseData = await updateGGCampaign({
+      //   resourceName: currentCampaign.campaignCode,
+      //   generalInfo,
+      //   adGroups: listAdGroupsInfo,
+      // });
       const responseData = await updateGGCampaign({
-        resourceName: currentCampaign.campaignCode,
-        generalInfo,
-        adGroups: listAdGroupsInfo,
+        "3655003729": [{
+          id: currentCampaign.id,
+          name: generalInfo.fullCampaignName,
+          status: generalInfo.status,
+          campaignBudget: {
+            id: currentCampaign.campaignBudget.id,
+            name: generalInfo.fullCampaignName,
+            amountMicros: "" + generalInfo.dailyBudget * 1000000,
+          },
+          appId: currentCampaign.appId,
+          appStore: currentCampaign.appStore,
+          targetCpaMicros: "" + generalInfo.targetCPA * 1000000,
+          criteria: {
+            locations: generalInfo.locations.positives,
+            locationExcepts: generalInfo.locations.negatives,
+            languages: generalInfo.languages.positives,
+          },
+          adGroups: listAdGroupsInfo,
+          startTime: "",
+          endTime: "",
+        }]
       });
+      console.log(responseData);
       setOpen(false);
       refreshCampaignList();
     };
@@ -187,7 +213,7 @@ export const PopupCampaign = ({
 
   useEffect(() => {
     setIsUpdateCampaign(currentCampaign !== undefined);
-    cbListAdGroupsInfo(currentCampaign?.campaignAdGroups ?? []);
+    cbListAdGroupsInfo(currentCampaign?.adGroups ?? []);
   }, [currentCampaign]);
 
   useEffect(() => {
@@ -195,35 +221,36 @@ export const PopupCampaign = ({
       generalInfo.targetCPA > 0 && generalInfo.status != GoogleStatus.UNKNOWN &&
       (generalInfo.locations.positives.length > 0 || generalInfo.locations.negatives.length > 0) &&
       (generalInfo.languages.positives.length > 0 || generalInfo.languages.negatives.length > 0);
-
+    console.log(generalInfo);
     if (currentCampaign == undefined) {
       setAllowSave(dataValid);
       return;
     }
-
-    const hasChangeGeneral = generalInfo.dailyBudget != currentCampaign.dailyBudget || generalInfo.fullCampaignName != currentCampaign.campaignName
-      || generalInfo.targetCPA != currentCampaign.targetCPA || generalInfo.packageName != currentCampaign.appId
+    console.log(generalInfo.fullCampaignName, currentCampaign.name);
+    const hasChangeGeneral = generalInfo.dailyBudget != Number(currentCampaign.campaignBudget.amountMicros) / 1000000 || generalInfo.fullCampaignName != currentCampaign.name
+      || generalInfo.targetCPA != Number(currentCampaign.targetCpaMicros) / 1000000 || generalInfo.packageName != currentCampaign.appId
       || generalInfo.status != currentCampaign.status
-      || !isArrayEqual(generalInfo.locations.positives, currentCampaign.locations.positives)
-      || !isArrayEqual(generalInfo.locations.negatives, currentCampaign.locations.negatives)
-      || !isArrayEqual(generalInfo.languages.positives, currentCampaign.languages.positives);
+      || !isArrayEqual(generalInfo.locations.positives, currentCampaign.criteria.locations)
+      || !isArrayEqual(generalInfo.locations.negatives, currentCampaign.criteria.locationExcepts)
+      || !isArrayEqual(generalInfo.languages.positives, currentCampaign.criteria.languages);
 
+    console.log(generalInfo.fullCampaignName, currentCampaign.name, hasChangeGeneral, dataValid);
     if (dataValid && hasChangeGeneral) {
       setAllowSave(true);
       return;
     }
 
     const dataAdGroupsValid = listAdGroupsInfo.every(
-      adGroup => adGroup.name !== "" && adGroup.ad.descriptions.length >= 1 && adGroup.ad.headlines.length >= 2
+      adGroup => adGroup.adGroupName !== "" && adGroup.ad.descriptions.length >= 1 && adGroup.ad.headlines.length >= 2
         && adGroup.ad.descriptions.every(description => description !== "") && adGroup.ad.headlines.every(headline => headline !== "")
     );
-    const hasChangeAdGroups = listAdGroupsInfo.length != (currentCampaign?.campaignAdGroups?.length ?? 0)
+    const hasChangeAdGroups = listAdGroupsInfo.length != (currentCampaign?.adGroups?.length ?? 0)
       || listAdGroupsInfo.some((adGroup, index) => {
-        const originalAdGroup = currentCampaign.campaignAdGroups[index];
+        const originalAdGroup = currentCampaign.adGroups[index];
         return (
           adGroup.id !== originalAdGroup.id ||
           adGroup.status !== originalAdGroup.status ||
-          adGroup.name !== originalAdGroup.name ||
+          adGroup.adGroupName !== originalAdGroup.adGroupName ||
           !isArrayEqual(adGroup.ad.headlines, originalAdGroup.ad.headlines) ||
           !isArrayEqual(adGroup.ad.descriptions, originalAdGroup.ad.descriptions)
         );
@@ -232,6 +259,7 @@ export const PopupCampaign = ({
       setAllowSave(true);
       return;
     }
+    console.log("set Allow Save false");
     setAllowSave(false);
 
   }, [generalInfo, listAdGroupsInfo, currentCampaign]);
@@ -247,7 +275,7 @@ export const PopupCampaign = ({
         <DialogHeader>
           <DialogTitle>Campaign</DialogTitle>
           <DialogDescription>
-            {currentCampaign !== undefined ? currentCampaign.campaignName : "Create new Google Ads campaign here."}
+            {currentCampaign !== undefined ? currentCampaign.name : "Create new Google Ads campaign here."}
           </DialogDescription>
         </DialogHeader>
         <Tabs value={tab} onValueChange={handleChangeTab} className="w-fullX mt-2 flex flex-col justify-start gap-2  h-[75vh] overflow-y-auto">
