@@ -322,11 +322,29 @@ export const ButtonUpdateCampaignModal = forwardRef<ButtonUpdateCampaignModalRef
 
 
   const handleUpdate = () => {
+    // Change Platform
+    let platform = "";
+    if (appSelected?.platform === "iOS") {
+      platform = "IOS";
+    } else if (appSelected?.platform === "Android") {
+      platform = "AND";
+    } else if (appSelected?.platform === "Web") {
+      platform = "WEB";
+    } else {
+      platform = "";
+    }
+
+    let tempName = temporaryName.split("|");
+    tempName[3] = platform;
+    setTemporaryName(tempName.join("|"));
+
+    console.log(tempName.join("|"));
+
     handleUpdateConfig({
       ...dataConfig,
       storeAppInfo: appSelected,
       pageInfo: pageSelected,
-      temporaryName: temporaryName,
+      temporaryName: tempName.join("|"),
       countries: countriesSelected,
       game: gameSelected,
       budgets: budgetsSelected.map(budget => budget * 100),
