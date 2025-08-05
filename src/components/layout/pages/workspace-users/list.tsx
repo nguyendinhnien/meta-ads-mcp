@@ -123,7 +123,6 @@ export const ListUsers = ({
       });
       const users = responseData?.users ?? [];
       const totalPages = responseData?.totalPages ?? 0;
-
       setUsers(users);
       setTotalPages(totalPages);
     };
@@ -169,8 +168,15 @@ export const ListUsers = ({
   };
 
 
-  const showRole = (user: UserConfig) => {
-    const userRole = workspace?.members?.find((u) => u.userCode === user.userCode)?.role;
+  const showRole = (user: UserConfig, showRoleName: boolean) => {
+    // const userRole = workspace?.members?.find((u) => u.userCode === user.userCode)?.role;
+
+    const workspaces = user?.workspaces ?? [];
+    const userRole = workspaces.find((w) => w.workspaceCode === workspace?.workspaceCode)?.role;
+    if (showRoleName === false) {
+      return userRole;
+    }
+
     if (userRole === "approverL1") {
       return "Approver L1";
     } else if (userRole === "approverL2") {
@@ -181,6 +187,9 @@ export const ListUsers = ({
       return "Unknown";
     }
   }
+
+  const workspaces = userInfo?.workspaces ?? [];
+  const myRole = workspaces.find((w) => w.workspaceCode === workspace?.workspaceCode)?.role;
 
 
   if (!workspace) {
@@ -194,7 +203,6 @@ export const ListUsers = ({
     );
   }
 
-
   return (
     <div className="bg-muted/30 mx-4 mb-4 flex min-h-[100vh] flex-1 flex-row gap-4 rounded-xl md:min-h-min">
       <div className="light:bg-white relative w-full rounded-xl p-4 shadow-md">
@@ -202,7 +210,6 @@ export const ListUsers = ({
         {/* <div className="absolute top-0 left-0 z-50 w-full h-full bg-white bg-opacity-90">
           <div className="p-10 text-center ">Loading...</div>
         </div> */}
-
         <Table>
           <TableHeader>
             <TableRow>
@@ -241,10 +248,10 @@ export const ListUsers = ({
                 <TableCell className="text-base font-bold">{user.username}</TableCell>
                 <TableCell className="text-base ">{user.fullName}</TableCell>
                 <TableCell className="text-base text-center">
-                  {showRole(user)}
+                  {showRole(user, true)}
                 </TableCell>
                 <TableCell>
-                  <div className="flex space-x-2">
+                  <div className={cn("flex space-x-2", myRole != 'approverL2' && showRole(user, false) == "approverL2" ? "opacity-50 pointer-events-none" : "")}>
                     <Button onClick={() => handleEdit(user)} variant="outline" size="sm">
                       <EditIcon />
                     </Button>
