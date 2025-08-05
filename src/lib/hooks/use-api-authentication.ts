@@ -306,6 +306,7 @@ export const useApiAuthentication = () => {
     // remove property userInfo from keys
     delete keys?.userInfo;
     delete keys?.creator;
+    delete keys?.workspace;
     setKeys(keys);
   };
 

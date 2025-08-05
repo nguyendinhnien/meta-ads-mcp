@@ -185,8 +185,12 @@ export const Clone = ({
     handleChangeAccount(accountId);
     if (action == "copy") {
       setCloneCampaigns([]);
-      setOpenChangeAccountDialog(false);
     }
+    const url = new URL(window.location.href);
+    url.searchParams.set("adAccountId", accountId);
+    window.history.pushState({}, "", url.toString());
+    setOpenChangeAccountDialog(false);
+
   };
 
   const handleSelectAccount = (value: string) => {
@@ -196,9 +200,7 @@ export const Clone = ({
     } else {
       setOpenChangeAccountDialog(true);
     }
-    const url = new URL(window.location.href);
-    url.searchParams.set("adAccountId", value);
-    window.history.pushState({}, "", url.toString());
+
   };
   const handleCancelSelectAccount = () => {
     setOpenChangeAccountDialog(false);

@@ -311,6 +311,7 @@ export const ButtonUpdateCampaignModal = forwardRef<ButtonUpdateCampaignModalRef
     });
     return isManageWorkspace;
   });
+  console.log("apps", apps);
 
   const filterPages = pages.filter((page: PageConfig) => {
     const isManageWorkspace = page?.manageWorkspaces?.some((code: string) => {
