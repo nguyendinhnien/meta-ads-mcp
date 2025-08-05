@@ -80,7 +80,6 @@ export const CreateUpdateUser = ({
       managePages: pagesSelected,
       manageApps: filterAppsSelected,
     };
-    console.log(payload);
 
     let response;
     if (userSelect) {
@@ -88,6 +87,7 @@ export const CreateUpdateUser = ({
       response = await updateUserPermission({
         ...payload,
         userCode: userSelect.userCode,
+        workspaceCode: workspace.workspaceCode,
       });
       if (response.result !== "success") {
         if (response.error) {

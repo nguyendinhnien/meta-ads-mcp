@@ -135,6 +135,7 @@ export const useApiUser = () => {
     setIsLoading(true);
     const formatted = {
       user_code: payload.userCode,
+      workspace_code: payload.workspaceCode,
       ...(payload.manageGames != "" ? { manage_games: payload.manageGames } : { manage_games: [] }),
       ...(payload.managePages != "" ? { manage_pages: payload.managePages } : { manage_pages: [] }),
       ...(payload.manageApps != "" ? { manage_apps: payload.manageApps } : { manage_apps: [] }),
