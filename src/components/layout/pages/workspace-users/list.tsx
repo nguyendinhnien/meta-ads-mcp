@@ -189,7 +189,7 @@ export const ListUsers = ({
   }
 
   const workspaces = userInfo?.workspaces ?? [];
-  const myRole = workspaces.find((w) => w.workspaceCode === workspace?.workspaceCode)?.role;
+  const myRole = workspaces.find((w) => w.workspaceCode === workspace?.workspaceCode)?.role ?? '';
 
 
   if (!workspace) {
@@ -202,6 +202,41 @@ export const ListUsers = ({
       </div>
     );
   }
+
+  /**
+   * Determines if the current user has permission to edit another user's details
+   * based on hierarchical role-based access control (RBAC).
+   *
+   * Role hierarchy (highest to lowest):
+   * - approverL2: Can edit all roles except other approverL2 users
+   * - approverL1: Can only edit operator users
+   * - operator: Cannot edit any users
+   *
+   * @param myRole - The current user's role in the workspace
+   * @param user - The target user whose edit permission is being checked
+   * @returns boolean indicating if edit is allowed
+   */
+  const allowEdit = (myRole: string, user: UserConfig): boolean => {
+
+    if (user.userCode === userInfo?.userCode) {
+      // Allow user to edit their own details
+      return true;
+    }
+    const targetUserRole = showRole(user, false);
+
+    // Role-based permission matrix
+    const ROLE_PERMISSIONS: Record<string, string[]> = {
+      approverL2: ['approverL1', 'operator'], // Can edit L1 and operators
+      approverL1: ['operator'],               // Can only edit operators
+      operator: []                            // Cannot edit anyone
+    };
+
+    // Get allowed roles for current user
+    const allowedRoles = ROLE_PERMISSIONS[myRole] || [];
+
+    // Check if target user's role is in the allowed list
+    return allowedRoles.includes(targetUserRole as string);
+  };
 
   return (
     <div className="bg-muted/30 mx-4 mb-4 flex min-h-[100vh] flex-1 flex-row gap-4 rounded-xl md:min-h-min">
@@ -251,7 +286,7 @@ export const ListUsers = ({
                   {showRole(user, true)}
                 </TableCell>
                 <TableCell>
-                  <div className={cn("flex space-x-2", myRole != 'approverL2' && showRole(user, false) == "approverL2" ? "opacity-50 pointer-events-none" : "")}>
+                  <div className={cn("flex space-x-2", allowEdit(myRole, user) ? "" : "opacity-50 pointer-events-none")}>
                     <Button onClick={() => handleEdit(user)} variant="outline" size="sm">
                       <EditIcon />
                     </Button>
