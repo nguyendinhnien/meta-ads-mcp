@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, Suspense } from "react";
+import React, { useState, Suspense, useEffect } from "react";
 import { Step, StepConfig } from "./step";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -662,7 +662,7 @@ const AdCreative: React.FC<{ onDataChange: (data: any) => void; initialData?: an
 };
 
 // Step 4: Review and Confirm
-const ReviewAndConfirm: React.FC<{ campaignData: any }> = ({ campaignData }) => {
+const ReviewAndConfirm: React.FC<{ campaignData: any; combinations: any[]; onToggleCombination: (id: string, enabled: boolean) => void }> = ({ campaignData, combinations, onToggleCombination }) => {
     // Helper function to convert values to display labels (reusing from Budget & Bidding)
     const getDisplayLabel = (value: string, type: string) => {
         switch (type) {
@@ -919,101 +919,59 @@ const ReviewAndConfirm: React.FC<{ campaignData: any }> = ({ campaignData }) => 
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
-                                {(() => {
-                                    const criteria = campaignData.campaignInfo?.criteria || [];
-                                    const budgetConfigs = campaignData.budgetBidding?.budgetBiddingList || [];
-                                    const creatives = campaignData.creative?.creativeList || [];
-
-                                    if (criteria.length === 0 || budgetConfigs.length === 0 || creatives.length === 0) {
-                                        return (
-                                            <TableRow>
-                                                <TableCell colSpan={6} className="text-center text-muted-foreground">
-                                                    No combinations available. Please add criteria, budget configurations, and creatives.
-                                                </TableCell>
-                                            </TableRow>
-                                        );
-                                    }
-
-                                    const campaignName = campaignData.campaignInfo?.name || "Campaign";
-
-                                    const combinations = [];
-                                    let rowId = 1;
-
-                                    for (let c = 0; c < criteria.length; c++) {
-                                        for (let b = 0; b < budgetConfigs.length; b++) {
-                                            for (let cr = 0; cr < creatives.length; cr++) {
-                                                combinations.push({
-                                                    id: rowId++,
-                                                    criteriaIndex: c + 1,
-                                                    budgetIndex: b + 1,
-                                                    creativeIndex: cr + 1,
-                                                    criteria: criteria[c],
-                                                    budgetConfig: budgetConfigs[b],
-                                                    creative: creatives[cr],
-                                                    enabled: true // default enabled
-                                                });
-                                            }
-                                        }
-                                    }
-
-                                    return combinations.map((combo) => (
-                                        <TableRow key={combo.id}>
-                                            <TableCell>
-                                                <Switch
-                                                    defaultChecked={combo.enabled}
-                                                    onCheckedChange={(checked) => {
-                                                        combo.enabled = checked;
-                                                        // You can add logic here to handle the enable/disable state
-                                                        console.log(`Combination ${combo.id} ${checked ? 'enabled' : 'disabled'}`);
-                                                    }}
-                                                />
-                                            </TableCell>
-                                            <TableCell className="font-medium">
-                                                {campaignName} #{combo.id}
-                                            </TableCell>
-                                            <TableCell>
-                                                <div className="text-sm">
-                                                    <div className="font-medium">Criteria {combo.criteriaIndex}</div>
-                                                    <div className="text-xs text-muted-foreground">
-                                                        {combo.criteria.countryPositives?.length > 0 && (
-                                                            <div>Include: {combo.criteria.countryPositives.slice(0, 2).join(", ")}
-                                                                {combo.criteria.countryPositives.length > 2 && ` +${combo.criteria.countryPositives.length - 2}`}
-                                                            </div>
-                                                        )}
-                                                        {combo.criteria.languagePositives?.length > 0 && (
-                                                            <div>Lang: {combo.criteria.languagePositives.slice(0, 2).join(", ")}
-                                                                {combo.criteria.languagePositives.length > 2 && ` +${combo.criteria.languagePositives.length - 2}`}
-                                                            </div>
-                                                        )}
-                                                    </div>
+                                {combinations.map((combo) => (
+                                    <TableRow key={combo.id}>
+                                        <TableCell>
+                                            <Switch
+                                                defaultChecked={combo.enabled}
+                                                onCheckedChange={(checked) => onToggleCombination(combo.id, checked)}
+                                            />
+                                        </TableCell>
+                                        <TableCell className="font-medium">
+                                            {campaignData.campaignInfo?.name || "Campaign"} #{combo.id}
+                                        </TableCell>
+                                        <TableCell>
+                                            <div className="text-sm">
+                                                <div className="font-medium">Criteria {combo.criteriaIndex}</div>
+                                                <div className="text-xs text-muted-foreground">
+                                                    {combo.criteria.countryPositives?.length > 0 && (
+                                                        <div>Include: {combo.criteria.countryPositives.slice(0, 2).join(", ")}
+                                                            {combo.criteria.countryPositives.length > 2 && ` +${combo.criteria.countryPositives.length - 2}`}
+                                                        </div>
+                                                    )}
+                                                    {combo.criteria.languagePositives?.length > 0 && (
+                                                        <div>Lang: {combo.criteria.languagePositives.slice(0, 2).join(", ")}
+                                                            {combo.criteria.languagePositives.length > 2 && ` +${combo.criteria.languagePositives.length - 2}`}
+                                                        </div>
+                                                    )}
                                                 </div>
-                                            </TableCell>
-                                            <TableCell>
-                                                <div className="text-sm">
-                                                    <div className="font-medium">Config {combo.budgetIndex}</div>
-                                                    <div className="text-xs text-muted-foreground">
-                                                        <div>Budget: {combo.budgetConfig.budget}</div>
-                                                        <div>Bidding: {combo.budgetConfig.bidding}</div>
-                                                    </div>
+                                            </div>
+                                        </TableCell>
+                                        <TableCell>
+                                            <div className="text-sm">
+                                                <div className="font-medium">Config {combo.budgetIndex}</div>
+                                                <div className="text-xs text-muted-foreground">
+                                                    <div>Budget: {combo.budgetConfig.budget}</div>
+                                                    <div>Bidding: {combo.budgetConfig.bidding}</div>
                                                 </div>
-                                            </TableCell>
-                                            <TableCell>
-                                                <div className="text-sm">
-                                                    <div className="font-medium">Creative {combo.creativeIndex}</div>
-                                                    <div className="text-xs text-muted-foreground">
-                                                        <div>{combo.creative.headlines?.length || 0} headlines</div>
-                                                        <div>{combo.creative.descriptions?.length || 0} descriptions</div>
-                                                    </div>
+                                            </div>
+                                        </TableCell>
+                                        <TableCell>
+                                            <div className="text-sm">
+                                                <div className="font-medium">Creative {combo.creativeIndex}</div>
+                                                <div className="text-xs text-muted-foreground">
+                                                    <div>{combo.creative.headlines?.length || 0} headlines</div>
+                                                    <div>{combo.creative.descriptions?.length || 0} descriptions</div>
                                                 </div>
-                                            </TableCell>
-                                            <TableCell>
-                                                <div className="text-xs text-muted-foreground max-w-xs">
-                                                    Campaign targeting {combo.criteria.countryPositives?.length || 0} countries with budget ${combo.budgetConfig.budget} and {combo.creative.headlines?.length || 0} headlines
-                                                </div>
-                                            </TableCell>
-                                        </TableRow>
-                                    ));
-                                })()}
+                                            </div>
+                                        </TableCell>
+                                        <TableCell>
+                                            <div className="text-xs text-muted-foreground max-w-xs">
+                                                Campaign targeting {combo.criteria.countryPositives?.length || 0} countries with budget ${combo.budgetConfig.budget} and {combo.creative.headlines?.length || 0} headlines
+                                            </div>
+                                        </TableCell>
+                                    </TableRow>
+                                ))}
                             </TableBody>
                         </Table>
                     </div>
@@ -1040,6 +998,47 @@ function MainComponent() {
     const [campaignData, setCampaignData] = useState<any>({});
     const [currentStepData, setCurrentStepData] = useState<any>({});
     const [validationErrors, setValidationErrors] = useState<string[]>([]);
+    // Store enable/disable state for each combination
+    const [combinationStates, setCombinationStates] = useState<{ [key: string]: boolean }>({});
+
+    // Helper to generate all combinations
+    const getCombinations = () => {
+        const criteria = campaignData.campaignInfo?.criteria || [];
+        const budgetConfigs = campaignData.budgetBidding?.budgetBiddingList || [];
+        const creatives = campaignData.creative?.creativeList || [];
+        const combinations = [];
+        let rowId = 1;
+        for (let c = 0; c < criteria.length; c++) {
+            for (let b = 0; b < budgetConfigs.length; b++) {
+                for (let cr = 0; cr < creatives.length; cr++) {
+                    const id = rowId.toString();
+                    combinations.push({
+                        id,
+                        criteriaIndex: c + 1,
+                        budgetIndex: b + 1,
+                        creativeIndex: cr + 1,
+                        criteria: criteria[c],
+                        budgetConfig: budgetConfigs[b],
+                        creative: creatives[cr],
+                        enabled: combinationStates[id] !== undefined ? combinationStates[id] : true,
+                    });
+                    rowId++;
+                }
+            }
+        }
+        return combinations;
+    };
+
+    // Update combinationStates when campaignData changes (reset if needed)
+    useEffect(() => {
+        const combos = getCombinations();
+        const newStates: { [key: string]: boolean } = {};
+        combos.forEach((combo) => {
+            newStates[combo.id] = combinationStates[combo.id] !== undefined ? combinationStates[combo.id] : true;
+        });
+        setCombinationStates(newStates);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [campaignData.campaignInfo?.criteria, campaignData.budgetBidding?.budgetBiddingList, campaignData.creative?.creativeList]);
 
     const handleStepDataChange = (data: any) => {
         setCurrentStepData(data);
@@ -1067,13 +1066,25 @@ function MainComponent() {
         console.log(`Step changed from ${previousStep} to ${currentStep}`);
     };
 
+    // Update combination enable/disable state
+    const handleToggleCombination = (id: string, enabled: boolean) => {
+        setCombinationStates((prev) => ({ ...prev, [id]: enabled }));
+    };
+
     const handleComplete = (completedSteps: StepConfig[]) => {
         // Save final step data
         const finalData = { ...campaignData, review: currentStepData };
         setCampaignData(finalData);
 
+        // Generate all combinations and filter by enabled
+        const allCombinations = getCombinations();
+        const activeCombinations = allCombinations.filter((combo) => combo.enabled);
+
+        // Pass active combinations to the complete handler (e.g., for API or next step)
         toast.success("Campaign created successfully!");
         console.log("Campaign data:", finalData);
+        console.log("Active combinations:", activeCombinations);
+        // You can also send activeCombinations to your API here
     };
 
     // Validation functions for each step
@@ -1142,7 +1153,7 @@ function MainComponent() {
             id: "review-confirm",
             title: "Review & Confirm",
             description: "Review all information and create campaign",
-            component: <ReviewAndConfirm campaignData={campaignData} />
+            component: <ReviewAndConfirm campaignData={campaignData} combinations={getCombinations()} onToggleCombination={handleToggleCombination} />
         }
     ];
 

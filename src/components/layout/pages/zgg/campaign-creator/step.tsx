@@ -143,10 +143,10 @@ export const Step: React.FC<StepProps> = ({
     };
 
     return (
-        <div className={cn("w-full space-y-6", className)}>
+        <div className={cn("w-full", className)}>
             {/* Progress Bar */}
             {showProgress && (
-                <div className="space-y-2">
+                <div className="space-y-2 mb-6">
                     <div className="flex justify-between text-sm text-muted-foreground">
                         <span>Step {currentStep + 1} of {steps.length}</span>
                         <span>{Math.round(progressPercentage)}% Complete</span>
@@ -156,7 +156,7 @@ export const Step: React.FC<StepProps> = ({
             )}
 
             {/* Step Indicators */}
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between mb-6">
                 {steps.map((step, index) => (
                     <div
                         key={step.id}
@@ -199,7 +199,7 @@ export const Step: React.FC<StepProps> = ({
             </div>
 
             {/* Current Step Content */}
-            <Card>
+            <Card className="mb-6">
                 <CardHeader>
                     <div className="flex items-center justify-between">
                         <div>
@@ -225,41 +225,48 @@ export const Step: React.FC<StepProps> = ({
                 </CardContent>
             </Card>
 
-            {/* Navigation Buttons */}
-            <div className="flex items-center justify-between">
-                <Button
-                    variant="outline"
-                    onClick={handlePrevious}
-                    disabled={!canGoBack()}
-                    className="flex items-center space-x-2"
-                >
-                    <ArrowLeftIcon className="w-4 h-4" />
-                    <span>Previous</span>
-                </Button>
+            {/* Fixed Footer Navigation */}
+            <div className="fixed bottom-0 bg-background border-t border-border p-4 z-50" style={{ left: 'var(--sidebar-width, 0px)', right: 0 }}>
+                <div className="max-w-6xl mx-auto px-6">
+                    <div className="flex items-center justify-between">
+                        <Button
+                            variant="outline"
+                            onClick={handlePrevious}
+                            disabled={!canGoBack()}
+                            className="flex items-center space-x-2"
+                        >
+                            <ArrowLeftIcon className="w-4 h-4" />
+                            <span>Previous</span>
+                        </Button>
 
-                <div className="flex items-center space-x-2">
-                    {isLastStep ? (
-                        <Button
-                            onClick={handleNext}
-                            disabled={isValidating || steps[currentStep].isDisabled}
-                            className="flex items-center space-x-2"
-                        >
-                            <span>Complete</span>
-                            {isValidating && <div className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />}
-                        </Button>
-                    ) : (
-                        <Button
-                            onClick={handleNext}
-                            disabled={!canProceed() || isValidating}
-                            className="flex items-center space-x-2"
-                        >
-                            <span>Next</span>
-                            <ArrowRightIcon className="w-4 h-4" />
-                            {isValidating && <div className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />}
-                        </Button>
-                    )}
+                        <div className="flex items-center space-x-2">
+                            {isLastStep ? (
+                                <Button
+                                    onClick={handleNext}
+                                    disabled={isValidating || steps[currentStep].isDisabled}
+                                    className="flex items-center space-x-2"
+                                >
+                                    <span>Complete</span>
+                                    {isValidating && <div className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />}
+                                </Button>
+                            ) : (
+                                <Button
+                                    onClick={handleNext}
+                                    disabled={!canProceed() || isValidating}
+                                    className="flex items-center space-x-2"
+                                >
+                                    <span>Next</span>
+                                    <ArrowRightIcon className="w-4 h-4" />
+                                    {isValidating && <div className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />}
+                                </Button>
+                            )}
+                        </div>
+                    </div>
                 </div>
             </div>
+
+            {/* Spacer to prevent content from being hidden behind fixed footer */}
+            <div className="h-20" />
         </div>
     );
 };
