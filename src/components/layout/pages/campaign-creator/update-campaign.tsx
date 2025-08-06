@@ -335,11 +335,9 @@ export const ButtonUpdateCampaignModal = forwardRef<ButtonUpdateCampaignModalRef
       platform = "";
     }
 
-    let tempName = temporaryName.split("|");
+    const tempName = temporaryName.split("|");
     tempName[3] = platform;
     setTemporaryName(tempName.join("|"));
-
-    console.log(tempName.join("|"));
 
     handleUpdateConfig({
       ...dataConfig,
