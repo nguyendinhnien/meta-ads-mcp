@@ -168,9 +168,10 @@ export const Header = () => {
       clearTimeout(searchTimeout);
     }
 
+    setSearchVal(e.target.value);
     // Set new timeout
     const timeout = setTimeout(() => {
-      setSearchVal(e.target.value);
+
       const url = new URL(window.location.href);
       url.searchParams.set("page", "1");
       url.searchParams.set("search", e.target.value);
@@ -178,6 +179,7 @@ export const Header = () => {
     }, 500);
 
     setSearchTimeout(timeout);
+
   };
 
   const handleCreateCampaign = () => {
@@ -262,7 +264,8 @@ export const Header = () => {
           </div>
         </div>
       </div>
-      <div className="mb-2 flex justify-between gap-2 px-4">
+      <div className="mb-2 px-4">
+        <form className="flex justify-between gap-2" autoComplete="on">
         {/* <Tabs defaultValue={"list"} onValueChange={handleLayoutChange}>
           <TabsList>
             <TabsTrigger value="list">
@@ -339,6 +342,7 @@ export const Header = () => {
             </DropdownMenuGroup>
           </DropdownMenuContent>
         </DropdownMenu> */}
+        </form>
       </div>
     </header>
   );

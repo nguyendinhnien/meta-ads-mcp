@@ -1,4 +1,4 @@
-export const BuildVersionConst = "1.2";
+export const BuildVersionConst = "1.3";
 
 type FeatureFlags = {
   approvalWorkflowDetail: boolean;
@@ -13,7 +13,7 @@ type FeatureFlags = {
   advantageCreative: boolean;
 };
 
-type BuildVersion = "1.1" | "1.2" | "1.3";
+type BuildVersion = string;
 
 const defaultFeatures: FeatureFlags = {
   approvalWorkflowDetail: true,
