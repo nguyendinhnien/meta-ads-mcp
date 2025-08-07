@@ -371,6 +371,11 @@ export const ChartFilter = ({ defaultMetric = "cpm", chartId = "default" }: { de
         };
     }, [refreshFunction, setRefreshFunction, chartId]);
 
+    // Load chart data on component mount
+    useEffect(() => {
+        refreshFunction();
+    }, []); // Empty dependency array means this runs once on mount
+
     // Close popup when metric changes
     useEffect(() => {
         setPopupInfo(null);

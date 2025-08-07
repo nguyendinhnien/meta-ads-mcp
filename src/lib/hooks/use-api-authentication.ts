@@ -339,6 +339,37 @@ import {
       } finally {
         setIsLoading(false);
       }
+      return { result: "success", errorMessage: "" };
+    } catch (error) {
+      setIsError(true);
+      console.error("Error fetch:", error);
+      // toast.error("Failed to fetch");
+      return { result: "error", errorMessage: "Failed to fetch" };
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const signOut = () => {
+    const mainDomain = getCurrentDomain();
+
+    removeCookie(access_token_name, {
+      path: "/",
+      ...(mainDomain !== "localhost" && !/^[\d.]+$/.test(mainDomain)
+        ? { domain: "." + mainDomain }
+        : {}),
+    });
+    // remove property userInfo from keys
+    delete keys?.userInfo;
+    delete keys?.creator;
+    delete keys?.workspace;
+    setKeys(keys);
+  };
+
+  const doEnableSystem = async (payload: any) => {
+    setIsLoading(true);
+    const formatted = {
+      enable: payload.enable,
     };
     const doUpdateLimits = async (payload: any) => {
       setIsLoading(true);

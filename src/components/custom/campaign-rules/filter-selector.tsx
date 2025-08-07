@@ -14,7 +14,7 @@ export type FilterOption = {
 };
 
 export interface FilterConfig {
-    type: 'input' | 'multiselect' | 'select' | 'daterange';
+    type: 'input' | 'multiselect' | 'select' | 'daterange' | 'multi-input';
     label: string;
     placeholder: string;
     optionsKey: string;
@@ -231,6 +231,149 @@ export const MultipleItemSelector = ({ filterType, filterLabel, placeholder, val
     );
 };
 
+export const MultipleStringInput = ({ 
+    filterLabel, 
+    placeholder = "Type and press Enter to add items...", 
+    value = [], 
+    onChange
+}: {
+    filterLabel: string;
+    placeholder?: string;
+    value?: string[];
+    onChange: (value: string[]) => void;
+}) => {
+    const [open, setOpen] = useState(false);
+    const [inputValue, setInputValue] = useState('');
+
+    const addItem = () => {
+        const trimmedValue = inputValue.trim();
+        if (trimmedValue && !value.includes(trimmedValue)) {
+            onChange([...value, trimmedValue]);
+        }
+        setInputValue('');
+    };
+
+    const removeItem = (itemToRemove: string) => {
+        onChange(value.filter(item => item !== itemToRemove));
+    };
+
+    const handleKeyDown = (e: React.KeyboardEvent) => {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            addItem();
+        }
+    };
+
+    const handleClose = () => {
+        if (inputValue.trim()) {
+            addItem();
+        }
+        setOpen(false);
+    };
+
+    return (
+        <div className="w-full">
+            <Label className="block text-sm font-medium text-foreground mb-1">
+                {filterLabel}
+            </Label>
+            <Popover open={open} onOpenChange={(isOpen) => {
+                if (!isOpen) {
+                    handleClose();
+                } else {
+                    setOpen(isOpen);
+                }
+            }} modal={true}>
+                <PopoverTrigger asChild>
+                    <button
+                        type="button"
+                        className="w-full min-h-[42px] px-3 py-2 border border-border rounded-md bg-background cursor-pointer hover:border-border/80 min-w-0"
+                        aria-label={value.length > 0 ? `Selected items: ${value.join(', ')}` : placeholder}
+                    >
+                        {value.length > 0 ? (
+                            <div className="flex flex-wrap gap-1 overflow-hidden">
+                                {value.map((item, index) => (
+                                    <span
+                                        key={`${item}-${index}`}
+                                        className="inline-flex items-center px-2 py-1 bg-primary/10 text-primary text-sm rounded-md flex-shrink-0"
+                                    >
+                                        <span className="truncate max-w-[100px]">{item}</span>
+                                        <XIcon
+                                            className="w-3 h-3 ml-1 cursor-pointer hover:text-primary/80 flex-shrink-0"
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                removeItem(item);
+                                            }}
+                                        />
+                                    </span>
+                                ))}
+                            </div>
+                        ) : (
+                            <div className="flex items-center justify-between">
+                                <span className="text-muted-foreground truncate">{placeholder}</span>
+                                <ChevronDownIcon className="w-4 h-4 text-muted-foreground flex-shrink-0 ml-2" />
+                            </div>
+                        )}
+                    </button>
+                </PopoverTrigger>
+                <PopoverContent className="w-full p-0 bg-popover border-border" align="start">
+                    <div className="p-3 border-b border-border">
+                        <div className="relative">
+                            <input
+                                type="text"
+                                placeholder="Type item and press Enter to add..."
+                                value={inputValue}
+                                onChange={(e) => setInputValue(e.target.value)}
+                                onKeyDown={handleKeyDown}
+                                className="w-full px-3 py-2 border border-border rounded-md bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:border-ring"
+                                autoFocus
+                            />
+                        </div>
+                        <div className="flex items-center justify-between mt-2">
+                            <div className="text-xs text-muted-foreground">
+                                Press Enter to add item
+                            </div>
+                            <button
+                                type="button"
+                                onClick={addItem}
+                                disabled={!inputValue.trim()}
+                                className="inline-flex items-center px-2 py-1 text-xs bg-primary text-primary-foreground rounded hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed"
+                            >
+                                <CheckIcon className="w-3 h-3 mr-1" />
+                                Add
+                            </button>
+                        </div>
+                    </div>
+                    
+                    {/* Show current items */}
+                    {value.length > 0 && (
+                        <div className="max-h-60 overflow-y-auto">
+                            <div className="px-3 py-2 text-xs font-medium text-muted-foreground border-b border-border">
+                                Current Items ({value.length})
+                            </div>
+                            {value.map((item, index) => (
+                                <div
+                                    key={`current-${item}-${index}`}
+                                    className="px-3 py-2 hover:bg-accent hover:text-accent-foreground cursor-pointer flex items-center justify-between group"
+                                    onClick={() => removeItem(item)}
+                                >
+                                    <span className="text-foreground truncate">{item}</span>
+                                    <XIcon className="w-4 h-4 text-muted-foreground group-hover:text-destructive opacity-0 group-hover:opacity-100 transition-opacity" />
+                                </div>
+                            ))}
+                        </div>
+                    )}
+                    
+                    {value.length === 0 && (
+                        <div className="px-3 py-6 text-center text-muted-foreground">
+                            No items added yet. Type above and press Enter to add items.
+                        </div>
+                    )}
+                </PopoverContent>
+            </Popover>
+        </div>
+    );
+};
+
 export const normalizeOptions = (options: string[] | FilterOption[]): FilterOption[] => {
     return options.map(option => {
         if (typeof option === 'string') {
@@ -263,6 +406,15 @@ export const FilterRenderer: React.FC<FilterRendererProps> = ({
                     filterLabel={config.label}
                     placeholder={config.placeholder}
                     value={filterValue as string}
+                    onChange={(value) => onFilterChange(filterType, value)}
+                />
+            );
+        case 'multi-input':
+            return (
+                <MultipleStringInput
+                    filterLabel={config.label}
+                    placeholder={config.placeholder}
+                    value={filterValue as string[]}
                     onChange={(value) => onFilterChange(filterType, value)}
                 />
             );

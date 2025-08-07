@@ -123,7 +123,6 @@ export const ListUsers = ({
       });
       const users = responseData?.users ?? [];
       const totalPages = responseData?.totalPages ?? 0;
-
       setUsers(users);
       setTotalPages(totalPages);
     };
@@ -169,8 +168,15 @@ export const ListUsers = ({
   };
 
 
-  const showRole = (user: UserConfig) => {
-    const userRole = workspace?.members?.find((u) => u.userCode === user.userCode)?.role;
+  const showRole = (user: UserConfig, showRoleName: boolean) => {
+    // const userRole = workspace?.members?.find((u) => u.userCode === user.userCode)?.role;
+
+    const workspaces = user?.workspaces ?? [];
+    const userRole = workspaces.find((w) => w.workspaceCode === workspace?.workspaceCode)?.role;
+    if (showRoleName === false) {
+      return userRole;
+    }
+
     if (userRole === "approverL1") {
       return "Approver L1";
     } else if (userRole === "approverL2") {
@@ -181,6 +187,9 @@ export const ListUsers = ({
       return "Unknown";
     }
   }
+
+  const workspaces = userInfo?.workspaces ?? [];
+  const myRole = workspaces.find((w) => w.workspaceCode === workspace?.workspaceCode)?.role ?? '';
 
 
   if (!workspace) {
@@ -194,6 +203,40 @@ export const ListUsers = ({
     );
   }
 
+  /**
+   * Determines if the current user has permission to edit another user's details
+   * based on hierarchical role-based access control (RBAC).
+   *
+   * Role hierarchy (highest to lowest):
+   * - approverL2: Can edit all roles except other approverL2 users
+   * - approverL1: Can only edit operator users
+   * - operator: Cannot edit any users
+   *
+   * @param myRole - The current user's role in the workspace
+   * @param user - The target user whose edit permission is being checked
+   * @returns boolean indicating if edit is allowed
+   */
+  const allowEdit = (myRole: string, user: UserConfig): boolean => {
+
+    if (user.userCode === userInfo?.userCode) {
+      // Allow user to edit their own details
+      return true;
+    }
+    const targetUserRole = showRole(user, false);
+
+    // Role-based permission matrix
+    const ROLE_PERMISSIONS: Record<string, string[]> = {
+      approverL2: ['approverL1', 'operator'], // Can edit L1 and operators
+      approverL1: ['operator'],               // Can only edit operators
+      operator: []                            // Cannot edit anyone
+    };
+
+    // Get allowed roles for current user
+    const allowedRoles = ROLE_PERMISSIONS[myRole] || [];
+
+    // Check if target user's role is in the allowed list
+    return allowedRoles.includes(targetUserRole as string);
+  };
 
   return (
     <div className="bg-muted/30 mx-4 mb-4 flex min-h-[100vh] flex-1 flex-row gap-4 rounded-xl md:min-h-min">
@@ -202,7 +245,6 @@ export const ListUsers = ({
         {/* <div className="absolute top-0 left-0 z-50 w-full h-full bg-white bg-opacity-90">
           <div className="p-10 text-center ">Loading...</div>
         </div> */}
-
         <Table>
           <TableHeader>
             <TableRow>
@@ -241,10 +283,10 @@ export const ListUsers = ({
                 <TableCell className="text-base font-bold">{user.username}</TableCell>
                 <TableCell className="text-base ">{user.fullName}</TableCell>
                 <TableCell className="text-base text-center">
-                  {showRole(user)}
+                  {showRole(user, true)}
                 </TableCell>
                 <TableCell>
-                  <div className="flex space-x-2">
+                  <div className={cn("flex space-x-2", allowEdit(myRole, user) ? "" : "opacity-50 pointer-events-none")}>
                     <Button onClick={() => handleEdit(user)} variant="outline" size="sm">
                       <EditIcon />
                     </Button>

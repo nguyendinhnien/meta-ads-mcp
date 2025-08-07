@@ -1,19 +1,12 @@
 "use client";
+import NameIdCell from "@/components/custom/campaign-rules/name-id-cell";
+import PaginationComponent from "@/components/custom/campaign-rules/PaginationComponent";
 import DatePickerWithRange from "@/components/custom/date-picker-with-range";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Pagination,
-  PaginationContent,
-  PaginationEllipsis,
-  PaginationItem,
-  PaginationLink,
-  PaginationNext,
-  PaginationPrevious,
-} from "@/components/ui/pagination";
 import {
   Select,
   SelectContent,
@@ -32,11 +25,12 @@ import {
 import { useApiRule } from "@/lib/hooks/use-api-rule";
 import { convertTimeToGMT7 } from "@/lib/rule-util";
 import { RuleHistory } from "@/lib/types-rule";
-import { generatePaginationRange } from "@/lib/utils";
 import { addDays, format } from "date-fns";
 import { SlidersHorizontalIcon } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { DateRange } from "react-day-picker";
+import { AccountSelector } from "../../campaigns/account-selector";
+import { useKeysProvider } from "../hooks/use-keys-provider";
 
 const ITEMS_PER_PAGE = 20; // Adjusted for consistency, was 50
 
@@ -173,6 +167,11 @@ const ChangeDetailViewer = ({ changes }: { changes: ChangeDetail[] }) => {
 // --- End Helper Functions and Components ---
 
 export function HistoriesSection() {
+  const {
+    adAccountId, adAccounts, defaultAdAccountId,
+    handleChangeAdAccount
+  } = useKeysProvider();
+
   const { getAllHistories } = useApiRule();
   // Filters State
   const [user, setUser] = useState(""); // Renamed from selectedUser
@@ -211,7 +210,7 @@ export function HistoriesSection() {
     } finally {
       setIsLoading(false);
     }
-  }, [getAllHistories, user, action, ruleName, dateRange]);
+  }, [getAllHistories, user, action, ruleName, dateRange, adAccountId]);
 
   useEffect(() => {
     fetchHistories(currentPage);
@@ -242,10 +241,17 @@ export function HistoriesSection() {
     <div className="container mx-auto py-6 pl-6 pr-6">
       <div className="mb-6 flex justify-between items-center">
         <h1 className="text-2xl font-bold">Rule Update History</h1>
-        <Button variant="outline" onClick={() => setIsFiltersOpen(!isFiltersOpen)}>
-          <SlidersHorizontalIcon className="mr-2 h-4 w-4" />
-          Filters
-        </Button>
+        <div className="flex items-center gap-2">
+          <AccountSelector
+            adAccounts={adAccounts}
+            handleChangeAdAccount={handleChangeAdAccount}
+            defaultAdAccountId={adAccountId ?? defaultAdAccountId}
+          />
+          <Button variant="outline" onClick={() => setIsFiltersOpen(!isFiltersOpen)}>
+            <SlidersHorizontalIcon className="mr-2 h-4 w-4" />
+            Filters
+          </Button>
+        </div>
       </div>
 
       <Collapsible open={isFiltersOpen} onOpenChange={setIsFiltersOpen} className="mb-6">
@@ -341,8 +347,11 @@ export function HistoriesSection() {
                         })()}
                       </div>
                     </TableCell>
-                    <TableCell>{item.user}</TableCell><TableCell>{item.action}</TableCell>
-                    <TableCell>{item.rules}</TableCell>
+                    <TableCell>{item.user}</TableCell>
+                    <TableCell>{item.action}</TableCell>
+                    <TableCell>
+                      <NameIdCell name={item.rules} id="" />
+                    </TableCell>
                     <TableCell>
                       <ChangeDetailViewer changes={changes} />
                     </TableCell>
@@ -358,48 +367,12 @@ export function HistoriesSection() {
         </Table>
       </div>
 
-      {totalItems > 0 && Math.ceil(totalItems / ITEMS_PER_PAGE) > 1 && (
-        <div className="mt-4 flex justify-center">
-          <Pagination>
-            <PaginationContent>
-              {currentPage > 1 && (
-                <PaginationItem>
-                  <PaginationPrevious onClick={() => setCurrentPage(prev => prev - 1)} />
-                </PaginationItem>
-              )}
-              {generatePaginationRange(currentPage, Math.ceil(totalItems / ITEMS_PER_PAGE)).map((item, index) => {
-                if (typeof item === 'string') {
-                  return (
-                    <PaginationItem key={`${item}-${index}`}>
-                      <PaginationEllipsis />
-                    </PaginationItem>
-                  );
-                }
-                return (
-                  <PaginationItem key={item}>
-                    <PaginationLink
-                      onClick={() => setCurrentPage(item)}
-                      isActive={currentPage === item}
-                    >
-                      {item}
-                    </PaginationLink>
-                  </PaginationItem>
-                );
-              })}
-              {currentPage < Math.ceil(totalItems / ITEMS_PER_PAGE) && (
-                <PaginationItem>
-                  <PaginationNext onClick={() => setCurrentPage(prev => prev + 1)} />
-                </PaginationItem>
-              )}
-            </PaginationContent>
-          </Pagination>
-        </div>
-      )}
-      {totalItems > 0 && (
-        <div className="mt-1 text-center text-xs text-muted-foreground">
-          Page {currentPage} of {Math.ceil(totalItems / ITEMS_PER_PAGE)} ({totalItems} items)
-        </div>
-      )}
+      <PaginationComponent
+        currentPage={currentPage}
+        totalPages={Math.ceil(totalItems / ITEMS_PER_PAGE)}
+        totalItems={totalItems}
+        onPageChange={setCurrentPage}
+      />
     </div>
   );
 }

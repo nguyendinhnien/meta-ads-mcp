@@ -12,8 +12,8 @@ export interface RuleFilter extends GeneralFilter {
   enabled?: boolean[]; // Important: should be array of booleans to match backend logic
   createdBy?: string[];
   updatedBy?: string[];
-  appCode?: string[];
-  campaignId?: string[];
+  ruleGames?: string[];
+  ruleCampaigns?: string[];
 }
 
 export interface CampaignFilter extends GeneralFilter {
@@ -40,6 +40,7 @@ export interface ExecutionFilter extends GeneralFilter {
   targetType?: string[];
   ruleNamesOrIds?: string[];
   target_id?: string[];
+  target_mixed?: string[];
   dateBefore?: string;
   dateAfter?: string;
 }
@@ -146,6 +147,7 @@ export interface RuleExecuteHistory {
   id: string;
   rule_id: string;
   target_id: string;
+  target_name: string;
   target_type: string;
   mapping_id: string | null;
   triggered_at: string;
@@ -317,13 +319,14 @@ export interface TargetHasActionPendingData {
 
 export interface TargetPending {
   target_id: string;
-  target_name: string;
   target_type: string;
-  target_parent_id: string | null;
-  target_parent_name: string | null;
-  target_parent_type: string | null;
+  campaign_id: string | null;
+  campaign_name: string | null;
+  adset_id: string | null;
+  adset_name: string | null;
+  pending_action_expires_at: string;
+  pending_actions_count: number;
   date: string;
-  rules: RulePending[];
 }
 
 export interface RuleHasActionPendingData {
@@ -349,9 +352,10 @@ export interface PendingActionDetail {
   target_id: string | null;
   target_name: string | null;
   target_type: string | null;
-  target_parent_id: string | null;
-  target_parent_name: string | null;
-  target_parent_type: string | null;
+  campaign_id: string | null;
+  campaign_name: string | null;
+  adset_id: string | null;
+  adset_name: string | null;
   budget_current: number | null;
   budget_estimated: number | null;
   value_change: number | null;
@@ -371,6 +375,12 @@ export interface ActionPending {
   value: number;
   params: Record<string, any>;
   action_frequency: number | null;
+}
+
+export interface ActionRequestStatusResponse {
+  action_request_id: string;
+  status: string;
+  error_message: string;
 }
 
 export interface PaginatedResponse<T> {
@@ -475,6 +485,12 @@ export interface GameMetrics {
   RR7: number;
   RR15: number;
   RR30: number;
+}
+export interface DeleteGameMetricInput {
+  report_date: string | null;
+  app_name: string | null;
+  platform: string | null;
+  ip2_country_code: string | null;
 }
 
 export interface GameMetricsConverted {
