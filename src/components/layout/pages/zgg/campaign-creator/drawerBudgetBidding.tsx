@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerFooter } from "@/components/ui/drawer";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 
 interface BudgetBiddingData {
     id: string;
@@ -89,13 +89,13 @@ export const DrawerBudgetBidding: React.FC<DrawerBudgetBiddingProps> = ({
     };
 
     return (
-        <Drawer open={open} onOpenChange={onOpenChange} direction="right">
-            <DrawerContent>
-                <DrawerHeader>
-                    <DrawerTitle>Create Budget & Bidding</DrawerTitle>
-                </DrawerHeader>
+        <Dialog open={open} onOpenChange={onOpenChange}>
+            <DialogContent className="max-w-md">
+                <DialogHeader>
+                    <DialogTitle>Create Budget & Bidding</DialogTitle>
+                </DialogHeader>
 
-                <div className="p-6 space-y-6">
+                <div className="space-y-6">
                     <div>
                         <Label htmlFor="budget" className={errors.includes("budget") ? "text-destructive" : ""}>
                             Budget {errors.includes("budget") && <span className="text-destructive">*</span>}
@@ -172,7 +172,7 @@ export const DrawerBudgetBidding: React.FC<DrawerBudgetBiddingProps> = ({
                     </div>
                 </div>
 
-                <DrawerFooter>
+                <DialogFooter>
                     <div className="flex gap-2">
                         <Button variant="outline" onClick={handleClose}>
                             Close
@@ -181,8 +181,8 @@ export const DrawerBudgetBidding: React.FC<DrawerBudgetBiddingProps> = ({
                             Create Budget
                         </Button>
                     </div>
-                </DrawerFooter>
-            </DrawerContent>
-        </Drawer>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
     );
 }; 

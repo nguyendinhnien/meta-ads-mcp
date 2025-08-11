@@ -204,3 +204,70 @@ export async function getListGGCampaignsApi({
     throw error;
   }
 }
+
+export async function updateGGConstantsApi() {
+  const url = generateBaseApiUrl() + `/v1/gg/constants`;
+  
+  try {
+    const response = await axiosInstance.get(url, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("updateGGConstantsApi Error:", error);
+    throw error;
+  }
+}
+
+export async function getListGGQueueApi({
+  workspaceCode,
+  adAccountId,
+  page,
+  search,
+  from,
+  to,
+  status,
+  limit,
+}: {
+  workspaceCode: string;
+  adAccountId?: string;
+  page?: number;
+  search?: string;
+  from?: string;
+  to?: string;
+  status?: string;
+  limit?: number;
+}) {
+  const url = generateBaseApiUrl() + `/v1/gg/queue`;
+
+  const fields = {
+    workspace_code: workspaceCode,
+    ad_account_id: adAccountId,
+    page,
+    search,
+    from,
+    to,
+    status,
+    limit,
+  };
+  const query = qs.stringify(fields);
+
+  try {
+    const response = await axiosInstance.get(`${url}?${query}`, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("getListGGQueueApi Error:", error);
+    throw error;
+  }
+}

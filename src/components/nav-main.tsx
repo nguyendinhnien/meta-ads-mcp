@@ -209,6 +209,16 @@ export function NavMain() {
                     </Link>
                   </SidebarMenuSubButton>
                 </SidebarMenuSubItem>
+                <SidebarMenuSubItem>
+                  <SidebarMenuSubButton asChild isActive={pathname.startsWith("/gg/queue")}>
+                    <Link
+                      href={`/gg/queue/?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
+                      className="flex flex-nowrap gap-2"
+                    >
+                      <span>Queue</span> <LoadingIndicator />
+                    </Link>
+                  </SidebarMenuSubButton>
+                </SidebarMenuSubItem>
               </SidebarMenuSub>
             </CollapsibleContent>
           </SidebarMenuItem>
@@ -349,7 +359,7 @@ export function NavMain() {
             </CollapsibleContent>
           </SidebarMenuItem>
         </Collapsible>
-        <Collapsible asChild
+        {/* <Collapsible asChild
           open={openTabs.includes(TABS.GOOGLE)}
           onOpenChange={open => handleOpenTab(TABS.GOOGLE)}
           className="group/collapsible">
@@ -395,7 +405,7 @@ export function NavMain() {
               </SidebarMenuSub>
             </CollapsibleContent>
           </SidebarMenuItem>
-        </Collapsible>
+        </Collapsible> */}
         {/* <Collapsible asChild
           open={openTabs.includes(TABS.SETTINGS)}
           onOpenChange={open => handleOpenTab(TABS.SETTINGS)}

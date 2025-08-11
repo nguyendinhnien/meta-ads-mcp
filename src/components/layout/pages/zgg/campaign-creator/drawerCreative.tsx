@@ -5,12 +5,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerFooter } from "@/components/ui/drawer";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { PlusIcon, TrashIcon } from "lucide-react";
 import { toast } from "sonner";
 
 interface CreativeData {
     id: string;
+    adGroupName: string;
     headlines: string[];
     descriptions: string[];
     images: string[];
@@ -33,7 +34,8 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
     mode = 'add'
 }) => {
     const [formData, setFormData] = useState({
-        headlines: [""],
+        adGroupName: "",
+        headlines: ["", ""],
         descriptions: [""],
         images: [""],
         videos: [""]
@@ -44,14 +46,16 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
     React.useEffect(() => {
         if (editData && mode === 'edit') {
             setFormData({
-                headlines: editData.headlines.length > 0 ? editData.headlines : [""],
+                adGroupName: editData.adGroupName || "",
+                headlines: editData.headlines.length > 0 ? editData.headlines : ["", ""],
                 descriptions: editData.descriptions.length > 0 ? editData.descriptions : [""],
                 images: editData.images.length > 0 ? editData.images : [""],
                 videos: editData.videos.length > 0 ? editData.videos : [""]
             });
         } else {
             setFormData({
-                headlines: [""],
+                adGroupName: "",
+                headlines: ["", ""],
                 descriptions: [""],
                 images: [""],
                 videos: [""]
@@ -59,6 +63,13 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
         }
         setErrors([]);
     }, [editData, mode, open]);
+
+    const handleFieldChange = (field: string, value: string) => {
+        setFormData(prev => ({ ...prev, [field]: value }));
+        if (errors.includes(field)) {
+            setErrors(prev => prev.filter(e => e !== field));
+        }
+    };
 
     const handleChange = (field: string, index: number, value: string) => {
         setFormData(prev => ({
@@ -107,7 +118,9 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
 
     const validateForm = () => {
         const newErrors: string[] = [];
-
+        if (!formData.adGroupName.trim()) {
+            newErrors.push("adGroupName");
+        }
         // Validate headlines
         const validHeadlines = formData.headlines.filter(h => h.trim().length > 0);
         if (validHeadlines.length < 2) {
@@ -145,6 +158,7 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
 
         const newData: CreativeData = {
             id: mode === 'edit' && editData ? editData.id : Date.now().toString(),
+            adGroupName: formData.adGroupName.trim(),
             headlines: formData.headlines.filter(h => h.trim().length > 0),
             descriptions: formData.descriptions.filter(d => d.trim().length > 0),
             images: formData.images.filter(i => i.trim().length > 0),
@@ -155,7 +169,8 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
 
         // Reset form
         setFormData({
-            headlines: [""],
+            adGroupName: "",
+            headlines: ["", ""],
             descriptions: [""],
             images: [""],
             videos: [""]
@@ -169,7 +184,8 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
     const handleClose = () => {
         // Reset form
         setFormData({
-            headlines: [""],
+            adGroupName: "",
+            headlines: ["", ""],
             descriptions: [""],
             images: [""],
             videos: [""]
@@ -257,20 +273,35 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
     };
 
     return (
-        <Drawer open={open} onOpenChange={onOpenChange} direction="right">
-            <DrawerContent>
-                <DrawerHeader>
-                    <DrawerTitle>{mode === 'edit' ? 'Edit Ad Creative' : 'Create Ad Creative'}</DrawerTitle>
-                </DrawerHeader>
+        <Dialog open={open} onOpenChange={onOpenChange}>
+            <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+                <DialogHeader>
+                    <DialogTitle>{mode === 'edit' ? 'Edit Ad Creative' : 'Create Ad Creative'}</DialogTitle>
+                </DialogHeader>
 
-                <div className="p-6 space-y-6 max-h-[70vh] overflow-y-auto">
+                <div className="space-y-6">
+                    <div>
+                        <Label htmlFor="ad-group-name" className={errors.includes("adGroupName") ? "text-destructive" : ""}>
+                            Ad Group Name <span className="text-destructive">*</span>
+                        </Label>
+                        <Input
+                            id="ad-group-name"
+                            placeholder="Enter ad group name"
+                            value={formData.adGroupName}
+                            onChange={e => handleFieldChange("adGroupName", e.target.value)}
+                            className={errors.includes("adGroupName") ? "border-destructive focus-visible:ring-destructive" : ""}
+                        />
+                        {errors.includes("adGroupName") && (
+                            <p className="text-sm text-destructive mt-1">Ad Group Name is required</p>
+                        )}
+                    </div>
                     {renderSection("headlines", "Headlines", "Enter headline", 2, 5, 30)}
                     {renderSection("descriptions", "Descriptions", "Enter description", 1, 5, 90, true)}
                     {renderSection("images", "Images", "Enter image URL", 0, 20, 500, false, true)}
                     {renderSection("videos", "Videos", "Enter YouTube URL", 0, 20, 500, false, true)}
                 </div>
 
-                <DrawerFooter>
+                <DialogFooter>
                     <div className="flex gap-2">
                         <Button variant="outline" onClick={handleClose}>
                             Close
@@ -279,8 +310,8 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
                             {mode === 'edit' ? 'Update Creative' : 'Create Creative'}
                         </Button>
                     </div>
-                </DrawerFooter>
-            </DrawerContent>
-        </Drawer>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
     );
 }; 

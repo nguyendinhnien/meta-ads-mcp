@@ -151,18 +151,18 @@ export const ActionBar = ({
           <div className="flex items-center gap-2">
             <Button onClick={handleCreateCampaign}>
               {/* <Button onClick={() => setOpenPopupCampaign(true)}> */}
-              <PlusIcon /> Create Campaign
+              <PlusIcon /> Create Campaigns
             </Button>
-            {openPopupCampaign && (
-              // <PopupCampaign
-              //   open={openPopupCampaign}
-              //   action={"create"}
-              //   setOpen={(isOpen) => setOpenPopupCampaign(isOpen)}
-              //   refreshCampaignList={refreshCampaignList}
-              //   currentCampaign={undefined}
-              // />
+            {/* {openPopupCampaign && (
+              <PopupCampaign
+                open={openPopupCampaign}
+                action={"create"}
+                setOpen={(isOpen) => setOpenPopupCampaign(isOpen)}
+                refreshCampaignList={refreshCampaignList}
+                currentCampaign={undefined}
+              />
               <CampaignCreator />
-            )}
+            )} */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant={"outline"} disabled={selectedCampaignIds.length == 0}>

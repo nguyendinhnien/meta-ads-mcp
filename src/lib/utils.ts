@@ -23,7 +23,7 @@ import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
 import { format } from "path";
 import { startTransition } from "react";
-import { GoogleCampaignData, GoogleCampaignPlatform } from "./types-gg";
+import { GoogleCampaignData, GoogleCampaignPlatform, GoogleQueueData } from "./types-gg";
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -238,6 +238,26 @@ export const formatGGCampaign = (data: any) => {
   console.log(obj);
   return obj as GoogleCampaignData;
 };
+
+export const formatGGQueue = (data: any) => {
+  const obj = {
+    id: data.id,
+    queue: data.queue,
+    jobClass: data.job_class,
+    payload: data.payload,
+    payloadVerify: data.payload_verify,
+    status: data.status,
+    attempts: data.attempts,
+    availableAt: data.available_at,
+    reservedAt: data.reserved_at,
+    doneAt: data.done_at,
+    logs: data.logs,
+    createdAt: data.created_at,
+    updatedAt: data.updated_at,
+  };
+  return obj as GoogleQueueData;
+};
+
 export const formatTag = (data: any) => {
   const obj = {
     tag: data.tag,

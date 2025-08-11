@@ -65,3 +65,19 @@ export interface GoogleCampaignData {
   startTime: string,
   endTime: string,
 }
+
+export type GoogleQueueData = {
+  id: string;
+  queue: string;
+  jobClass: string;
+  payload: string;
+  payloadVerify: string;
+  status: string;
+  attempts: number;
+  availableAt: string;
+  reservedAt: string;
+  doneAt: string;
+  logs: string;
+  createdAt: string;
+  updatedAt: string;
+};

@@ -7,6 +7,7 @@ import {
   createGGCampaignApi,
   updateGGCampaignApi,
   getListGGImageAssetsApi,
+  updateGGConstantsApi,
 } from "@/lib/api-gg";
 import {
   formatGGCampaign,
@@ -174,29 +175,46 @@ export const useApiGGCampaign = () => {
       setIsLoading(false);
     }
   };
-  const createGGCampaign2 = async (generalInfo: CampaignGeneralData, listAdGroupsInfo: GoogleAdGroupData[]) => {
+  // const createGGCampaign2 = async (generalInfo: CampaignGeneralData, listAdGroupsInfo: GoogleAdGroupData[]) => {
+  //   setIsLoading(true);
+  //   try {
+  //     const response = await createGGCampaignApi(generalInfo, listAdGroupsInfo);
+  //     if (response.result != "success") {
+  //       console.log(response);
+  //       throw new Error(response.errorMessage);
+  //     }
+  //     return {
+  //       currentPage: 1, // response.data.current_page,
+  //       totalPages: 1, //response.data.total_pages,
+  //       pageLimit: 1, //response.data.page_limit,
+  //       totalRecords: response.data.length, // response.data.total_records,
+  //       campaigns: response.data.map(formatGGCampaign),
+  //       ids: response.data.map((c: any) => {
+  //         return c.resourceName;
+  //       }),
+  //     };
+  //   } catch (error) {
+  //     setIsError(true);
+  //     console.error("Error fetch:", error);
+  //     return {};
+  //     // toast.error("Failed to fetch");
+  //   } finally {
+  //     setIsLoading(false);
+  //   }
+  // };
+
+  const updateGGConstants = async () => {
     setIsLoading(true);
     try {
-      const response = await createGGCampaignApi(generalInfo, listAdGroupsInfo);
+      const response = await updateGGConstantsApi();
       if (response.result != "success") {
-        console.log(response);
         throw new Error(response.errorMessage);
       }
-      return {
-        currentPage: 1, // response.data.current_page,
-        totalPages: 1, //response.data.total_pages,
-        pageLimit: 1, //response.data.page_limit,
-        totalRecords: response.data.length, // response.data.total_records,
-        campaigns: response.data.map(formatGGCampaign),
-        ids: response.data.map((c: any) => {
-          return c.resourceName;
-        }),
-      };
+      return response.data;
     } catch (error) {
       setIsError(true);
-      console.error("Error fetch:", error);
+      console.error("Error fetching constants:", error);
       return {};
-      // toast.error("Failed to fetch");
     } finally {
       setIsLoading(false);
     }
@@ -209,5 +227,6 @@ export const useApiGGCampaign = () => {
     createGGCampaign,
     updateGGCampaign,
     getListGGImageAssets,
+    updateGGConstants,
   };
 };

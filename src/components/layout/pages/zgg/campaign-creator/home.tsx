@@ -18,8 +18,11 @@ import { CountryLanguageDrawer } from "./drawer";
 import { DrawerBudgetBidding } from "./drawerBudgetBidding";
 import { DrawerCreative } from "./drawerCreative";
 import { Table, TableHeader, TableBody, TableHead, TableRow, TableCell } from "@/components/ui/table";
-import { Edit2Icon, PlusIcon, TrashIcon } from "lucide-react";
+import { Edit2Icon, PlusIcon, TrashIcon, SmartphoneIcon } from "lucide-react";
 import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from "@/components/ui/tooltip";
+import { useApiGGCampaign } from "@/lib/hooks/use-api-gg-campaign";
+import { GoogleCampaignData, GoogleStatus, GoogleCampaignPlatform } from "@/lib/types-gg";
+import { getCountryNamesByIds, getLanguageNamesByIds, getAppOptions, getAppNameById, getGameOptions } from '@/lib/gg-constants';
 
 // Step 1: Campaign Information
 const CampaignInformation: React.FC<{ onDataChange: (data: any) => void; initialData?: any; validationErrors?: string[] }> = ({ onDataChange, initialData, validationErrors = [] }) => {
@@ -37,6 +40,48 @@ const CampaignInformation: React.FC<{ onDataChange: (data: any) => void; initial
         endDate: initialData?.endDate || "",
         endDateEnabled: initialData?.endDateEnabled || false
     });
+
+    // State for app options from cache
+    const [appOptions, setAppOptions] = useState<Array<{ label: string, value: string, packageName?: string, platform?: string, icon_app?: string }>>([]);
+
+    // State for game options from cache
+    const [gameOptions, setGameOptions] = useState<Array<{ label: string, value: string }>>([]);
+    const [filteredGameOptions, setFilteredGameOptions] = useState<Array<{ label: string, value: string }>>([]);
+
+    // Load app options from cache
+    React.useEffect(() => {
+        const loadAppOptions = () => {
+            try {
+                const apps = getAppOptions();
+                console.log(apps);
+                if (apps.length > 0) {
+                    setAppOptions(apps);
+                }
+            } catch (error) {
+                console.error('Failed to load app options from constants:', error);
+            }
+        };
+
+        loadAppOptions();
+    }, []);
+
+    // Load game options from cache
+    React.useEffect(() => {
+        const loadGameOptions = () => {
+            try {
+                const games = getGameOptions();
+                console.log(games);
+                if (games.length > 0) {
+                    setGameOptions(games);
+                    setFilteredGameOptions(games); // Initialize filtered games with all games
+                }
+            } catch (error) {
+                console.error('Failed to load game options from constants:', error);
+            }
+        };
+
+        loadGameOptions();
+    }, []);
 
     const handleChange = (field: string, value: any) => {
         const newData = { ...formData, [field]: value };
@@ -106,7 +151,7 @@ const CampaignInformation: React.FC<{ onDataChange: (data: any) => void; initial
         <div className="space-y-6">
             <div>
                 <Label htmlFor="campaign-name" className={isFieldError("Campaign name") ? "text-destructive" : ""}>
-                    Campaign Name {isFieldError("Campaign name") && <span className="text-destructive">*</span>}
+                    Custom Name {isFieldError("Campaign name") && <span className="text-destructive">*</span>}
                 </Label>
                 <Input
                     id="campaign-name"
@@ -123,10 +168,10 @@ const CampaignInformation: React.FC<{ onDataChange: (data: any) => void; initial
             <div>
                 <div className="flex items-center justify-between mb-2">
                     <Label className={isFieldError("Criteria") ? "text-destructive" : ""}>
-                        Campaign Criteria {isFieldError("Criteria") && <span className="text-destructive">*</span>}
+                        Language & Location {isFieldError("Criteria") && <span className="text-destructive">*</span>}
                     </Label>
                     <Button variant="outline" onClick={handleOpenDrawerNew}>
-                        <PlusIcon className="w-4 h-4" /> New Criteria
+                        <PlusIcon className="w-4 h-4" /> New Language & Location
                     </Button>
                 </div>
                 {isFieldError("Criteria") && (
@@ -137,7 +182,7 @@ const CampaignInformation: React.FC<{ onDataChange: (data: any) => void; initial
                     <Table>
                         <TableHeader>
                             <TableRow>
-                                <TableHead>Criteria ID</TableHead>
+                                <TableHead>ID</TableHead>
                                 <TableHead>Include Countries</TableHead>
                                 <TableHead>Exclude Countries</TableHead>
                                 <TableHead>Languages</TableHead>
@@ -153,9 +198,9 @@ const CampaignInformation: React.FC<{ onDataChange: (data: any) => void; initial
                                 criteriaList.map((c, idx) => (
                                     <TableRow key={idx}>
                                         <TableCell>{idx + 1}</TableCell>
-                                        <TableCell>{c.countryPositives.join(", ") || '-'}</TableCell>
-                                        <TableCell>{c.countryNegatives.join(", ") || '-'}</TableCell>
-                                        <TableCell>{c.languagePositives.join(", ") || '-'}</TableCell>
+                                        <TableCell>{c.countryPositives.length > 0 ? getCountryNamesByIds(c.countryPositives).join(", ") : '-'}</TableCell>
+                                        <TableCell>{c.countryNegatives.length > 0 ? getCountryNamesByIds(c.countryNegatives).join(", ") : '-'}</TableCell>
+                                        <TableCell>{c.languagePositives.length > 0 ? getLanguageNamesByIds(c.languagePositives).join(", ") : '-'}</TableCell>
                                         <TableCell className="pl-0">
                                             <div className="flex justify-end items-center gap-3">
                                                 <TooltipProvider>
@@ -202,27 +247,6 @@ const CampaignInformation: React.FC<{ onDataChange: (data: any) => void; initial
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                    <Label htmlFor="game" className={isFieldError("Game") ? "text-destructive" : ""}>
-                        Game {isFieldError("Game") && <span className="text-destructive">*</span>}
-                    </Label>
-                    <Select value={formData.game} onValueChange={(value) => handleChange("game", value)}>
-                        <SelectTrigger className={isFieldError("Game") ? "border-destructive focus-visible:ring-destructive" : ""}>
-                            <SelectValue placeholder="Select game" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="game-1">Puzzle Master</SelectItem>
-                            <SelectItem value="game-2">Racing Legends</SelectItem>
-                            <SelectItem value="game-3">Strategy Empire</SelectItem>
-                            <SelectItem value="game-4">Adventure Quest</SelectItem>
-                            <SelectItem value="game-5">Sports Champion</SelectItem>
-                        </SelectContent>
-                    </Select>
-                    {isFieldError("Game") && (
-                        <p className="text-sm text-destructive mt-1">Game selection is required</p>
-                    )}
-                </div>
-
-                <div>
                     <Label htmlFor="app" className={isFieldError("App") ? "text-destructive" : ""}>
                         App {isFieldError("App") && <span className="text-destructive">*</span>}
                     </Label>
@@ -231,15 +255,124 @@ const CampaignInformation: React.FC<{ onDataChange: (data: any) => void; initial
                             <SelectValue placeholder="Select app" />
                         </SelectTrigger>
                         <SelectContent>
-                            <SelectItem value="app-1">MyApp Pro</SelectItem>
-                            <SelectItem value="app-2">GameCenter</SelectItem>
-                            <SelectItem value="app-3">SocialConnect</SelectItem>
-                            <SelectItem value="app-4">BusinessSuite</SelectItem>
-                            <SelectItem value="app-5">EntertainmentHub</SelectItem>
+                            {appOptions.length > 0 ? (
+                                // console.log(appOptions),
+                                appOptions.map((app) => (
+                                    <SelectItem key={app.value} value={app.value}>
+                                        <div className="flex items-center gap-2">
+                                            {/* {app.icon_app && (
+                                                <img
+                                                    src={app.icon_app}
+                                                    alt={`${app.label} logo`}
+                                                    className="w-6 h-6 rounded object-cover"
+                                                    onError={(e) => {
+                                                        e.currentTarget.style.display = 'none';
+                                                    }}
+                                                />
+                                            )} */}
+                                            {app.platform && (
+                                                <span className="text-xs px-2 py-1 rounded-full bg-muted w-12 text-center">
+                                                    {app.platform === 'Android' ? 'AND' : app.platform === 'iOS' ? 'IOS' : app.platform}
+                                                </span>
+                                            )}
+                                            <span className="flex-1">{app.label}</span>
+                                        </div>
+                                    </SelectItem>
+                                ))
+                            ) : (
+                                // Fallback options if no cached data
+                                <>
+                                    <SelectItem value="app-1">
+                                        <div className="flex items-center gap-2">
+                                            <div className="w-6 h-6 rounded bg-blue-500 flex items-center justify-center text-white text-xs font-bold">M</div>
+                                            <span className="text-xs px-2 py-1 rounded-full bg-muted w-12 text-center">AND</span>
+                                            <span className="flex-1">MyApp Pro</span>
+                                        </div>
+                                    </SelectItem>
+                                    <SelectItem value="app-2">
+                                        <div className="flex items-center gap-2">
+                                            <div className="w-6 h-6 rounded bg-green-500 flex items-center justify-center text-white text-xs font-bold">G</div>
+                                            <span className="text-xs px-2 py-1 rounded-full bg-muted w-12 text-center">IOS</span>
+                                            <span className="flex-1">GameCenter</span>
+                                        </div>
+                                    </SelectItem>
+                                    <SelectItem value="app-3">
+                                        <div className="flex items-center gap-2">
+                                            <div className="w-6 h-6 rounded bg-purple-500 flex items-center justify-center text-white text-xs font-bold">S</div>
+                                            <span className="text-xs px-2 py-1 rounded-full bg-muted w-12 text-center">AND</span>
+                                            <span className="flex-1">SocialConnect</span>
+                                        </div>
+                                    </SelectItem>
+                                    <SelectItem value="app-4">
+                                        <div className="flex items-center gap-2">
+                                            <div className="w-6 h-6 rounded bg-orange-500 flex items-center justify-center text-white text-xs font-bold">B</div>
+                                            <span className="text-xs px-2 py-1 rounded-full bg-muted w-12 text-center">IOS</span>
+                                            <span className="flex-1">BusinessSuite</span>
+                                        </div>
+                                    </SelectItem>
+                                    <SelectItem value="app-5">
+                                        <div className="flex items-center gap-2">
+                                            <div className="w-6 h-6 rounded bg-red-500 flex items-center justify-center text-white text-xs font-bold">E</div>
+                                            <span className="text-xs px-2 py-1 rounded-full bg-muted w-12 text-center">AND</span>
+                                            <span className="flex-1">EntertainmentHub</span>
+                                        </div>
+                                    </SelectItem>
+                                </>
+                            )}
                         </SelectContent>
                     </Select>
                     {isFieldError("App") && (
                         <p className="text-sm text-destructive mt-1">App selection is required</p>
+                    )}
+                </div>
+
+                <div>
+                    <Label htmlFor="game" className={isFieldError("Game") ? "text-destructive" : ""}>
+                        Game {isFieldError("Game") && <span className="text-destructive">*</span>}
+                    </Label>
+                    <Select value={formData.game} onValueChange={(value) => handleChange("game", value)}>
+                        <SelectTrigger className={isFieldError("Game") ? "border-destructive focus-visible:ring-destructive" : ""}>
+                            <SelectValue placeholder="Select game" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <div className="p-2 border-b">
+                                <Input
+                                    placeholder="Search games..."
+                                    className="h-8 text-sm"
+                                    onChange={(e) => {
+                                        const searchTerm = e.target.value.toLowerCase();
+                                        if (searchTerm === '') {
+                                            setFilteredGameOptions(gameOptions);
+                                        } else {
+                                            const filteredGames = gameOptions.filter(game =>
+                                                game.label.toLowerCase().startsWith(searchTerm)
+                                            );
+                                            setFilteredGameOptions(filteredGames);
+                                        }
+                                    }}
+                                />
+                            </div>
+                            {filteredGameOptions.length > 0 ? (
+                                filteredGameOptions.map((game) => (
+                                    <SelectItem key={game.value} value={game.value}>
+                                        <div className="flex items-center gap-2">
+                                            {/* <div className="w-6 h-6 rounded bg-blue-500 flex items-center justify-center text-white text-xs font-bold">
+                                                {game.label.charAt(0).toUpperCase()}
+                                            </div> */}
+                                            <span className="flex-1">{game.label}</span>
+                                        </div>
+                                    </SelectItem>
+                                ))
+                            ) : (
+                                // Fallback options if no cached data
+                                <div className="p-4 text-center text-muted-foreground">
+                                    No game found
+                                </div>
+                            )}
+                        </SelectContent>
+                    </Select>
+                    {isFieldError("Game") && (
+                        <p className="text-sm text-destructive mt-1">Game selection is required</p>
                     )}
                 </div>
             </div>
@@ -403,108 +536,7 @@ const BudgetAndBidding: React.FC<{ onDataChange: (data: any) => void; initialDat
     );
 };
 
-// Step 3: Target Audience
-const TargetAudience: React.FC<{ onDataChange: (data: any) => void }> = ({ onDataChange }) => {
-    const [formData, setFormData] = useState({
-        ageRange: "",
-        gender: "",
-        interests: "",
-        location: "",
-        language: "en",
-        customAudience: ""
-    });
-
-    const handleChange = (field: string, value: string) => {
-        const newData = { ...formData, [field]: value };
-        setFormData(newData);
-        onDataChange(newData);
-    };
-
-    return (
-        <div className="space-y-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                    <Label htmlFor="age-range">Age Range</Label>
-                    <Select value={formData.ageRange} onValueChange={(value) => handleChange("ageRange", value)}>
-                        <SelectTrigger>
-                            <SelectValue placeholder="Select age range" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="18-24">18-24</SelectItem>
-                            <SelectItem value="25-34">25-34</SelectItem>
-                            <SelectItem value="35-44">35-44</SelectItem>
-                            <SelectItem value="45-54">45-54</SelectItem>
-                            <SelectItem value="55+">55+</SelectItem>
-                        </SelectContent>
-                    </Select>
-                </div>
-
-                <div>
-                    <Label htmlFor="gender">Gender</Label>
-                    <Select value={formData.gender} onValueChange={(value) => handleChange("gender", value)}>
-                        <SelectTrigger>
-                            <SelectValue placeholder="Select gender" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="all">All</SelectItem>
-                            <SelectItem value="male">Male</SelectItem>
-                            <SelectItem value="female">Female</SelectItem>
-                        </SelectContent>
-                    </Select>
-                </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                    <Label htmlFor="location">Location</Label>
-                    <Input
-                        id="location"
-                        placeholder="Enter target location"
-                        value={formData.location}
-                        onChange={(e) => handleChange("location", e.target.value)}
-                    />
-                </div>
-
-                <div>
-                    <Label htmlFor="language">Language</Label>
-                    <Select value={formData.language} onValueChange={(value) => handleChange("language", value)}>
-                        <SelectTrigger>
-                            <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="en">English</SelectItem>
-                            <SelectItem value="es">Spanish</SelectItem>
-                            <SelectItem value="fr">French</SelectItem>
-                            <SelectItem value="de">German</SelectItem>
-                        </SelectContent>
-                    </Select>
-                </div>
-            </div>
-
-            <div>
-                <Label htmlFor="interests">Interests</Label>
-                <Input
-                    id="interests"
-                    placeholder="Enter target interests (comma separated)"
-                    value={formData.interests}
-                    onChange={(e) => handleChange("interests", e.target.value)}
-                />
-            </div>
-
-            <div>
-                <Label htmlFor="custom-audience">Custom Audience (Optional)</Label>
-                <Input
-                    id="custom-audience"
-                    placeholder="Enter custom audience name"
-                    value={formData.customAudience}
-                    onChange={(e) => handleChange("customAudience", e.target.value)}
-                />
-            </div>
-        </div>
-    );
-};
-
-// Step 4: Ad Creative
+// Step 3: Ad Creative
 const AdCreative: React.FC<{ onDataChange: (data: any) => void; initialData?: any; validationErrors?: string[] }> = ({ onDataChange, initialData, validationErrors = [] }) => {
     const [creativeList, setCreativeList] = useState<any[]>(initialData?.creativeList || []);
     const [drawerOpen, setDrawerOpen] = useState(false);
@@ -567,6 +599,7 @@ const AdCreative: React.FC<{ onDataChange: (data: any) => void; initialData?: an
                     <TableHeader>
                         <TableRow>
                             <TableHead>ID</TableHead>
+                            <TableHead>Ad Group Name</TableHead>
                             <TableHead>Headlines</TableHead>
                             <TableHead>Descriptions</TableHead>
                             <TableHead>Images</TableHead>
@@ -577,12 +610,13 @@ const AdCreative: React.FC<{ onDataChange: (data: any) => void; initialData?: an
                     <TableBody>
                         {creativeList.length === 0 ? (
                             <TableRow>
-                                <TableCell colSpan={6} className="text-center">No creative configurations added</TableCell>
+                                <TableCell colSpan={7} className="text-center">No creative configurations added</TableCell>
                             </TableRow>
                         ) : (
                             creativeList.map((item, index) => (
                                 <TableRow key={item.id}>
                                     <TableCell>{index + 1}</TableCell>
+                                    <TableCell>{item.adGroupName}</TableCell>
                                     <TableCell>
                                         <div className="max-w-xs">
                                             {item.headlines?.slice(0, 2).map((headline: string, i: number) => (
@@ -710,7 +744,9 @@ const ReviewAndConfirm: React.FC<{ campaignData: any; combinations: any[]; onTog
                         </div>
                         <div>
                             <span className="font-medium">App:</span>
-                            <p className="text-muted-foreground">{campaignData.campaignInfo?.app || "Not set"}</p>
+                            <p className="text-muted-foreground">
+                                {campaignData.campaignInfo?.app ? getAppNameById(campaignData.campaignInfo.app) : "Not set"}
+                            </p>
                         </div>
                         <div>
                             <span className="font-medium">Start Date:</span>
@@ -812,7 +848,7 @@ const ReviewAndConfirm: React.FC<{ campaignData: any; combinations: any[]; onTog
                         <div className="space-y-3">
                             {campaignData.creative.creativeList.map((item: any, index: number) => (
                                 <div key={item.id} className="p-3 border rounded-lg bg-muted/50">
-                                    <div className="text-sm font-medium mb-2">Creative {index + 1}</div>
+                                    <div className="text-xs font-semibold mb-1">Ad Group Name: {item.adGroupName}</div>
 
                                     {/* Headlines */}
                                     <div className="mb-3">
@@ -911,11 +947,11 @@ const ReviewAndConfirm: React.FC<{ campaignData: any; combinations: any[]; onTog
                             <TableHeader>
                                 <TableRow>
                                     <TableHead>Enable</TableHead>
-                                    <TableHead>Campaign</TableHead>
-                                    <TableHead>Criteria</TableHead>
+                                    <TableHead>Campaign Name</TableHead>
+                                    <TableHead>Language & Location</TableHead>
                                     <TableHead>Budget Config</TableHead>
-                                    <TableHead>Creative</TableHead>
-                                    <TableHead>Description</TableHead>
+                                    {/* <TableHead>Creative</TableHead> */}
+                                    {/* <TableHead>Description</TableHead> */}
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
@@ -928,11 +964,11 @@ const ReviewAndConfirm: React.FC<{ campaignData: any; combinations: any[]; onTog
                                             />
                                         </TableCell>
                                         <TableCell className="font-medium">
-                                            {campaignData.campaignInfo?.name || "Campaign"} #{combo.id}
+                                            {combo.fullCampaignName || `Campaign #${combo.id}`}
                                         </TableCell>
                                         <TableCell>
                                             <div className="text-sm">
-                                                <div className="font-medium">Criteria {combo.criteriaIndex}</div>
+                                                {/* <div className="font-medium">Criteria {combo.criteriaIndex}</div> */}
                                                 <div className="text-xs text-muted-foreground">
                                                     {combo.criteria.countryPositives?.length > 0 && (
                                                         <div>Include: {combo.criteria.countryPositives.slice(0, 2).join(", ")}
@@ -949,14 +985,16 @@ const ReviewAndConfirm: React.FC<{ campaignData: any; combinations: any[]; onTog
                                         </TableCell>
                                         <TableCell>
                                             <div className="text-sm">
-                                                <div className="font-medium">Config {combo.budgetIndex}</div>
+                                                {/* <div className="font-medium">Config {combo.budgetIndex}</div> */}
                                                 <div className="text-xs text-muted-foreground">
                                                     <div>Budget: {combo.budgetConfig.budget}</div>
                                                     <div>Bidding: {combo.budgetConfig.bidding}</div>
+                                                    <div>Performance Goal : {combo.budgetConfig.performanceGoal}</div>
+                                                    <div>Install Volume Tracking: {combo.budgetConfig.installVolumeTracking}</div>
                                                 </div>
                                             </div>
                                         </TableCell>
-                                        <TableCell>
+                                        {/* <TableCell>
                                             <div className="text-sm">
                                                 <div className="font-medium">Creative {combo.creativeIndex}</div>
                                                 <div className="text-xs text-muted-foreground">
@@ -964,12 +1002,11 @@ const ReviewAndConfirm: React.FC<{ campaignData: any; combinations: any[]; onTog
                                                     <div>{combo.creative.descriptions?.length || 0} descriptions</div>
                                                 </div>
                                             </div>
-                                        </TableCell>
-                                        <TableCell>
+                                        </TableCell> */}
+                                        {/* <TableCell>
                                             <div className="text-xs text-muted-foreground max-w-xs">
-                                                Campaign targeting {combo.criteria.countryPositives?.length || 0} countries with budget ${combo.budgetConfig.budget} and {combo.creative.headlines?.length || 0} headlines
                                             </div>
-                                        </TableCell>
+                                        </TableCell> */}
                                     </TableRow>
                                 ))}
                             </TableBody>
@@ -1001,6 +1038,8 @@ function MainComponent() {
     // Store enable/disable state for each combination
     const [combinationStates, setCombinationStates] = useState<{ [key: string]: boolean }>({});
 
+    const { createGGCampaign } = useApiGGCampaign();
+
     // Helper to generate all combinations
     const getCombinations = () => {
         const criteria = campaignData.campaignInfo?.criteria || [];
@@ -1010,20 +1049,34 @@ function MainComponent() {
         let rowId = 1;
         for (let c = 0; c < criteria.length; c++) {
             for (let b = 0; b < budgetConfigs.length; b++) {
-                for (let cr = 0; cr < creatives.length; cr++) {
-                    const id = rowId.toString();
-                    combinations.push({
-                        id,
-                        criteriaIndex: c + 1,
-                        budgetIndex: b + 1,
-                        creativeIndex: cr + 1,
-                        criteria: criteria[c],
-                        budgetConfig: budgetConfigs[b],
-                        creative: creatives[cr],
-                        enabled: combinationStates[id] !== undefined ? combinationStates[id] : true,
-                    });
-                    rowId++;
-                }
+                // for (let cr = 0; cr < creatives.length; cr++) {
+                const id = rowId.toString();
+                // Determine Device based on app type
+                const device = /^\d+$/.test(campaignData.campaignInfo?.app) ? "IOS" : "AND";
+
+                // Get AppNameID from app value
+                const appNameID = getAppOptions().find(app => app.value === campaignData.campaignInfo?.app || "")?.id_app;
+
+                // Get start date
+                const startDate = campaignData.campaignInfo?.startDate || "";
+
+                // Get custom name
+                const customName = campaignData.campaignInfo?.name || "";
+
+                combinations.push({
+                    id,
+                    fullCampaignName: `A|116||${device}|IN|${appNameID}||${startDate}|VN||${customName} #${combinations.length + 1}`,
+                    criteriaIndex: c + 1,
+                    budgetIndex: b + 1,
+                    // creativeIndex: cr + 1,
+                    criteria: criteria[c],
+                    budgetConfig: budgetConfigs[b],
+                    // creative: creatives[cr],
+                    creativeList: creatives,
+                    enabled: combinationStates[id] !== undefined ? combinationStates[id] : true,
+                });
+                rowId++;
+                // }
             }
         }
         return combinations;
@@ -1071,7 +1124,7 @@ function MainComponent() {
         setCombinationStates((prev) => ({ ...prev, [id]: enabled }));
     };
 
-    const handleComplete = (completedSteps: StepConfig[]) => {
+    const handleComplete = async (completedSteps: StepConfig[]) => {
         // Save final step data
         const finalData = { ...campaignData, review: currentStepData };
         setCampaignData(finalData);
@@ -1080,11 +1133,66 @@ function MainComponent() {
         const allCombinations = getCombinations();
         const activeCombinations = allCombinations.filter((combo) => combo.enabled);
 
-        // Pass active combinations to the complete handler (e.g., for API or next step)
-        toast.success("Campaign created successfully!");
-        console.log("Campaign data:", finalData);
-        console.log("Active combinations:", activeCombinations);
-        // You can also send activeCombinations to your API here
+        // Convert activeCombinations to GoogleCampaignData[] format
+        const googleCampaigns: GoogleCampaignData[] = activeCombinations.map((combo, index) => {
+            const campaignInfo = finalData.campaignInfo;
+            const budgetConfig = combo.budgetConfig;
+            const creativeList = combo.creativeList || [];
+
+            // Convert creatives to ad groups format
+            const adGroups = creativeList.map((creative: any, creativeIndex: number) => ({
+                id: "-1", // creative.id || `ad-group-${creativeIndex}`,
+                adGroupName: creative.adGroupName || `Ad Group ${creativeIndex + 1}`,
+                status: GoogleStatus.PAUSED,
+                ad: {
+                    id: "-1", //creative.id || `ad-${creativeIndex}`,
+                    headlines: creative.headlines || [],
+                    descriptions: creative.descriptions || [],
+                    images: creative.images || [],
+                }
+            }));
+
+            return {
+                id: `-${index + 1}`, // Temporary ID for new campaigns
+                name: combo.fullCampaignName,
+                status: GoogleStatus.PAUSED,
+                campaignBudget: {
+                    id: `-${index + 1}`,
+                    name: combo.fullCampaignName,
+                    amountMicros: `${(parseFloat(budgetConfig.budget) * 1000000).toString()}`,
+                },
+                appId: campaignInfo?.app || "",
+                appStore: /^\d+$/.test(campaignInfo?.app) ? GoogleCampaignPlatform.APPLE : GoogleCampaignPlatform.GOOGLE,
+                targetCpaMicros: `${(parseFloat(budgetConfig.bidding) * 1000000).toString()}`,
+                criteria: {
+                    locations: combo.criteria.countryPositives || [],
+                    locationExcepts: combo.criteria.countryNegatives || [],
+                    languages: combo.criteria.languagePositives || [],
+                },
+                adGroups: adGroups,
+                startTime: campaignInfo?.startDate || "",
+                endTime: campaignInfo?.endDateEnabled ? campaignInfo?.endDate : "",
+            };
+        });
+        console.log("googleCampaigns", googleCampaigns);
+        try {
+            // Send to API
+            const response = await createGGCampaign({
+                "3655003729": googleCampaigns // Using the same ad account ID as in the example
+            });
+
+            console.log("API Response:", response);
+            toast.success("Campaign created successfully!");
+
+            // Log the data for debugging
+            console.log("Campaign data:", finalData);
+            console.log("Active combinations:", activeCombinations);
+            console.log("Google Campaigns:", googleCampaigns);
+
+        } catch (error) {
+            console.error("Error creating campaigns:", error);
+            toast.error("Failed to create campaigns. Please try again.");
+        }
     };
 
     // Validation functions for each step
@@ -1174,36 +1282,6 @@ function MainComponent() {
                 showStepNumbers={true}
                 allowBackNavigation={true}
             />
-            {/* <Tabs defaultValue="step-by-step" className="w-full">
-                <TabsList className="grid w-full grid-cols-2">
-                    <TabsTrigger value="step-by-step">Step by Step</TabsTrigger>
-                    <TabsTrigger value="quick-create">Quick Create</TabsTrigger>
-                </TabsList>
-
-                <TabsContent value="step-by-step" className="mt-6">
-                    <Step
-                        steps={steps}
-                        onStepChange={handleStepChange}
-                        onComplete={handleComplete}
-                        showProgress={true}
-                        showStepNumbers={true}
-                        allowBackNavigation={true}
-                    />
-                </TabsContent>
-
-                <TabsContent value="quick-create" className="mt-6">
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>Quick Campaign Creation</CardTitle>
-                        </CardHeader>
-                        <CardContent>
-                            <p className="text-muted-foreground">
-                                Quick create feature coming soon. For now, please use the step-by-step process above.
-                            </p>
-                        </CardContent>
-                    </Card>
-                </TabsContent>
-            </Tabs> */}
         </div>
     );
 }; 
