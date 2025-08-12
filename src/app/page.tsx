@@ -18,6 +18,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip"
 import { Button } from "@/components/ui/button";
+import { useApiAuthentication } from "@/lib/hooks/use-api-authentication";
 
 export default function Home() {
   return (
@@ -31,6 +32,8 @@ function MainComponent() {
   const { keys, setKeys } = useKeys();
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { signOut } = useApiAuthentication();
+
   const [params, setParams] = useState(new URLSearchParams(searchParams));
   // Sync state with URL on external changes (e.g., browser back button)
   useEffect(() => {
@@ -61,6 +64,12 @@ function MainComponent() {
   useEffect(() => {
     const fetchList = async () => {
       const responseData = await getListWorkspaces({ position: "team" });
+
+      if (responseData?.result == "error") {
+        signOut();
+        router.push("/login");
+      }
+
       const listWorkspace = responseData?.workspaces
         ? responseData?.workspaces.filter((workspace: WorkspaceConfig) => workspace.isActive)
         : [];
@@ -94,7 +103,7 @@ function MainComponent() {
         url.searchParams.set("workspaceCode", workspace.workspaceCode);
         window.history.pushState({}, "", url.toString());
       } else {
-        toast.error("No workspace found, please contact Admin to assign you a workspace");
+        // toast.error("No workspace found, please contact Admin to assign you a workspace");
         // const url = `/login`;
         // router.push(url);
       }
@@ -110,7 +119,6 @@ function MainComponent() {
   if (!userInfo) {
     return;
   }
-  console.log(userInfo);
 
   return (
     <div className="grid min-h-screen grid-rows-[20px_1fr_20px] items-center justify-items-center gap-16 p-8 pb-20 font-[family-name:var(--font-geist-sans)] sm:p-20">

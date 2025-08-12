@@ -30,7 +30,7 @@ import {
   PaginationNext,
   PaginationPrevious,
 } from "@/components/ui/pagination";
-import { EditIcon, EllipsisVerticalIcon, FileKey2Icon, TrashIcon, Users2Icon } from "lucide-react";
+import { EditIcon, EllipsisVerticalIcon, FileKey2Icon, KeyIcon, TrashIcon, Users2Icon } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { useRouter } from "next/navigation"; // For Client
 
@@ -38,6 +38,8 @@ import { useApiWorkspace } from "@/lib/hooks/use-api-workspace";
 import { UserConfig, WorkspaceConfig } from "@/lib/types";
 
 import { ManageMembers } from "./manage-members";
+import { CheckPageAppModal } from "./modal-check";
+import { FeaturesConst } from "@/constants/build-config";
 
 export const ListWorkspaces = ({
   rand,
@@ -85,6 +87,7 @@ export const ListWorkspaces = ({
   const [openCreateWorkspace, setOpenCreateWorkspace] = useState<boolean>(false);
   const [openUpdateAccessToken, setOpenUpdateAccessToken] = useState<boolean>(false);
   const [openDeleteWorkspace, setOpenDeleteWorkspace] = useState<boolean>(false);
+  const [openCheckWorkspace, setOpenCheckWorkspace] = useState<boolean>(false);
 
   // const [items, setItems] = useState([1, 2, 3]);
 
@@ -96,6 +99,14 @@ export const ListWorkspaces = ({
   const handleEditAccessToken = (workspace: WorkspaceConfig) => {
     setWorkspaceSelect(workspace);
     setOpenUpdateAccessToken(true);
+  };
+  const handleOpenCheck = (workspace: WorkspaceConfig | undefined) => {
+    setWorkspaceSelect(workspace);
+    if (workspace) {
+      setOpenCheckWorkspace(true);
+    } else {
+      setOpenCheckWorkspace(false);
+    }
   };
   const handleConfirmDelete = (workspace: WorkspaceConfig) => {
     setWorkspaceSelect(workspace);
@@ -198,6 +209,7 @@ export const ListWorkspaces = ({
     }
   };
 
+
   return (
     <div className="bg-muted/30 mx-4 mb-4 flex min-h-[100vh] flex-1 flex-row gap-4 rounded-xl md:min-h-min">
       <div className="light:bg-white relative w-full rounded-xl p-4 shadow-md">
@@ -284,6 +296,10 @@ export const ListWorkspaces = ({
                     </DropdownMenuTrigger>
                     <DropdownMenuContent className="w-56">
                       <DropdownMenuGroup>
+                        {FeaturesConst.checkPermissionAppPage && <DropdownMenuItem onClick={() => handleOpenCheck(workspace)}>
+                          <KeyIcon />
+                          <span>Check Permission</span>
+                        </DropdownMenuItem>}
                         <DropdownMenuItem onClick={() => handleEditAccessToken(workspace)}>
                           <FileKey2Icon />
                           <span>Change Access Token</span>
@@ -375,6 +391,7 @@ export const ListWorkspaces = ({
         }}
         isLoading={isLoading}
       />
+      {workspaceSelect && openCheckWorkspace && <CheckPageAppModal apps={apps} pages={pages} workspaceSelect={workspaceSelect} handleOpenCheck={handleOpenCheck} />}
     </div>
   );
 };

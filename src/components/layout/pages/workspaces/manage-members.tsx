@@ -21,11 +21,7 @@ interface ManageMembersProps {
 }
 
 export const ManageMembers = ({ role, workspace, users, handleAssignUser }: ManageMembersProps) => {
-
-  const totalMembers = workspace.members.filter((m) => m.role === role).length;
-
-  // Utility function to get display name for a role
-
+  const totalMembers = workspace.members.filter((m) => m.role === role && m.userCode).length;
 
   const nameRole = getRoleDisplayName(role);
 
@@ -37,7 +33,7 @@ export const ManageMembers = ({ role, workspace, users, handleAssignUser }: Mana
           role="combobox"
           className={cn("w-[140px] justify-between", false && "text-muted-foreground")}
         >
-          {totalMembers} {nameRole}{totalMembers > 1 ? "s" : ""}
+          {totalMembers} {nameRole}
           <ChevronsUpDownIcon className="ml-2 h-4 w-4 shrink-0 opacity-50" />
         </Button>
       </PopoverTrigger>

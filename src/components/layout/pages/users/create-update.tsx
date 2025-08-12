@@ -8,6 +8,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { AppleIcon, GoogleIcon } from "@/components/custom/icons";
+
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   Command,
@@ -113,6 +115,8 @@ export const CreateUpdateUser = ({
   useEffect(() => {
     if (userSelect) {
       setGamesSelected(userSelect?.manageGames ?? []);
+      setPagesSelected(userSelect?.managePages ?? []);
+      setAppsSelected(userSelect?.manageApps ?? []);
       form.reset({
         firstName: userSelect.firstName,
         lastName: userSelect.lastName,
@@ -124,11 +128,19 @@ export const CreateUpdateUser = ({
   }, [userSelect, form]);
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
+
+    const filterAppsSelected = appsSelected.filter((appCode) => {
+      const app = apps.find((app) => app.appCode === appCode || app.applicationId === appCode);
+      return app ? true : false;
+    });
+
     const payload = {
       firstName: values.firstName,
       lastName: values.lastName,
       password: values.password,
       manageGames: gamesSelected,
+      managePages: pagesSelected,
+      manageApps: filterAppsSelected,
       role: values.role,
       ...(!userSelect
         ? {
@@ -156,6 +168,8 @@ export const CreateUpdateUser = ({
         triggerRefresh();
         form.reset();
         setGamesSelected([]);
+        setPagesSelected([]);
+        setAppsSelected([]);
       }
     } else {
       // Update user name
@@ -174,6 +188,8 @@ export const CreateUpdateUser = ({
         triggerRefresh();
         form.reset();
         setGamesSelected([]);
+        setPagesSelected([]);
+        setAppsSelected([]);
       }
     }
   }
@@ -242,19 +258,19 @@ export const CreateUpdateUser = ({
   const handleAppsSelect = (currentValue: string) => {
     const app = apps.find(
       (app) =>
-        `${app.name}-${app.applicationId}` === currentValue,
+        `${app.appCode}` === currentValue,
     );
     if (app) {
       const exists = appsSelected.some(
-        (selected) => selected === app.applicationId
+        (selected) => selected === app.appCode
       );
       let updatedApps;
       if (exists) {
         updatedApps = appsSelected.filter(
-          (selected) => selected !== app.applicationId
+          (selected) => selected !== app.appCode
         );
       } else {
-        updatedApps = [...appsSelected, app.applicationId];
+        updatedApps = [...appsSelected, app.appCode];
       }
       setAppsSelected(updatedApps);
     }
@@ -270,11 +286,11 @@ export const CreateUpdateUser = ({
   const sortApps = [
     // Selected apps in the order of appsSelected
     ...appsSelected
-      .map((selectedId) => apps.find((app) => app.applicationId === selectedId))
+      .map((selectedId) => apps.find((app) => (app.appCode === selectedId || app.applicationId === selectedId)))
       .filter((app): app is AppConfig => !!app),
     // Unselected apps sorted by platform, then alphabetically
     ...apps
-      .filter((app) => !appsSelected.includes(app.applicationId))
+      .filter((app) => (!appsSelected.includes(app.appCode) && !appsSelected.includes(app.applicationId)))
       .sort((a, b) => {
         return a.name.localeCompare(b.name);
       }),
@@ -470,9 +486,9 @@ export const CreateUpdateUser = ({
                 <Button variant="outline" type="button" onClick={() => setOpenPagesSelect(true)} className="col-span-3 w-full text-left">
                   <div className="flex w-full items-center gap-2 truncate">
                     <SearchIcon className="h-4 w-4 text-gray-500" />
-                    {gamesSelected.length > 0
-                      ? `${gamesSelected.length} selected`
-                      : "Select games..."}
+                    {pagesSelected.length > 0
+                      ? `${pagesSelected.length} selected`
+                      : "Select pages..."}
                   </div>
                   <ChevronsUpDownIcon className="opacity-50" />
                 </Button>
@@ -550,16 +566,21 @@ export const CreateUpdateUser = ({
                     <CommandGroup>
                       {sortApps.map((app) => (
                         <CommandItem
-                          key={`apps-${app.applicationId}`}
-                          value={`${app.name}-${app.applicationId}`}
+                          key={`apps-${app.appCode}`}
+                          value={`${app.appCode}`}
                           onSelect={handleAppsSelect}
                           className="flex items-center justify-between"
                         >
                           <div className="flex items-center gap-2">
+                            {app.platform === "iOS" ? (
+                              <AppleIcon size={18} />
+                            ) : app.platform === "Android" ? (
+                              <GoogleIcon size={18} />
+                            ) : null}
                             <span>{app.name} #{app.applicationId}</span>
                           </div>
                           {appsSelected.some(
-                            (selected) => selected === app.applicationId
+                            (selected) => (selected === app.appCode || selected === app.applicationId)
                           ) && (
                               <CheckIcon className="h-4 w-4 text-primary" />
                             )}
@@ -573,10 +594,15 @@ export const CreateUpdateUser = ({
                   {appsSelected.length > 0 && (
                     <>
                       {appsSelected.map((appId, indx) => {
-                        const app = apps.find((a) => a.applicationId === appId);
+                        const app = apps.find((a) => (a.appCode === appId || a.applicationId === appId));
                         if (!app) return null;
                         return (
-                          <Badge key={`${app.applicationId}-${indx}`} variant="secondary" className="flex items-center gap-1">
+                          <Badge key={`${app.appCode}-${indx}`} variant="secondary" className="flex items-center gap-1">
+                            {app.platform === "iOS" ? (
+                              <AppleIcon size={14} />
+                            ) : app.platform === "Android" ? (
+                              <GoogleIcon size={14} />
+                            ) : null}
                             {app.name} #{app.applicationId}
                             <button
                               className="ring-offset-background focus:ring-ring ml-1 rounded-full outline-none focus:ring-2 focus:ring-offset-2"
@@ -613,7 +639,13 @@ export const CreateUpdateUser = ({
                   <ChevronsUpDownIcon className="opacity-50" />
                 </Button>
 
-                <CommandDialog open={openGamesSelect} onOpenChange={setOpenGamesSelect}>
+                <CommandDialog open={openGamesSelect} onOpenChange={setOpenGamesSelect} commandProps={{
+                  // shouldFilter: false,
+                  filter: (value: string, search: string) => {
+                    if (value.toLowerCase().includes(search.toLowerCase())) return 1;
+                    return 0;
+                  }
+                }}>
                   <CommandInput placeholder="Filter games..." autoFocus={true} />
                   <CommandList>
                     <CommandEmpty>No games found.</CommandEmpty>

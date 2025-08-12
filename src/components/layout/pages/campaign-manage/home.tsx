@@ -260,6 +260,7 @@ function BoardComponent() {
 
   if (!inited || !userInfo) return;
 
+
   return (
     <>
       <>

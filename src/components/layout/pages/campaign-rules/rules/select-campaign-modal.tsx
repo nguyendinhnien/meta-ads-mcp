@@ -1,20 +1,7 @@
-import { useState, useEffect, useCallback } from "react";
-import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
-import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Checkbox } from "@/components/ui/checkbox";
+import NameIdCell from "@/components/custom/campaign-rules/name-id-cell";
+import { createDefaultFilters, FilterOptions, TargetFilter, TargetFilters, TargetFilterType } from "@/components/custom/campaign-rules/target-filter";
 import { Button } from "@/components/ui/button";
-import { Combobox, ComboboxOptions, ComboboxInput, ComboboxOption, ComboboxButton } from "@headlessui/react";
-import { useApiRule } from "@/lib/hooks/use-api-rule";
-import { CreateRuleConst, SelectCampaignConst } from "@/constants/rules-constants";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Pagination,
   PaginationContent,
@@ -23,35 +10,71 @@ import {
   PaginationNext,
   PaginationPrevious,
 } from "@/components/ui/pagination";
-import { Campaign, PaginatedResponse, RuleTarget } from "@/lib/types-rule";
+import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { getEnabledOptions } from "@/lib/campaign-rules";
+import { useApiRule } from "@/lib/hooks/use-api-rule";
+import { Campaign, CampaignFilter, PaginatedResponse, RuleTarget } from "@/lib/types-rule";
+import { getGameNameByCode } from "@/lib/utils";
+import { useKeys } from "@/providers/keys-provider";
+import { useCallback, useEffect, useState } from "react";
 
 interface SelectCampaignModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSelect: (params: { addCampaigns: string[]; removeCampaigns: string[] }) => void;
+  onToggleAll: (params: { filters: CampaignFilter; isSelect: boolean }) => void;
   initialSelectedCampaigns?: Campaign[];
   ruleName: string;
   ruleId: string;
+  ruleCreatedBy: string;
   targetType: string;
+  filterMode?: string;
 }
 
 export default function SelectCampaignModal({
   isOpen,
   onClose,
   onSelect,
+  onToggleAll,
   initialSelectedCampaigns,
   ruleName,
   ruleId,
-  targetType
+  ruleCreatedBy,
+  targetType,
+  filterMode
 }: SelectCampaignModalProps) {
   const {
     getTargets,
-    getRuleMappings
+    getTargetsByFilter,
+    getRuleMappings,
   } = useApiRule();
+
+  const { keys } = useKeys();
+  const countries = keys.countries;
+  const games = keys.games || [];
+  const user = keys.userInfo || { username: "unknown" };
+  const workspace = keys.workspace;
+  const filteredCountries =
+    Array.isArray(countries) &&
+      Array.isArray(workspace?.manageCountries)
+      ? countries.filter(
+        (country: any) =>
+          workspace.manageCountries.includes(country.code)
+      ).sort((a: any, b: any) => a.code.localeCompare(b.code))
+      : [];
 
   const [selectedCampaigns, setSelectedCampaigns] = useState<Campaign[]>([]);
   const [currentPage, setCurrentPage] = useState(1);
   const [isLoading, setIsLoading] = useState(false);
+  const [isBulkLoading, setIsBulkLoading] = useState(false);
   const [existingRuleCampaigns, setExistingRuleCampaigns] = useState<RuleTarget[]>([]);
   const [data, setData] = useState<PaginatedResponse<Campaign>>({
     items: [],
@@ -65,40 +88,58 @@ export default function SelectCampaignModal({
     }
   });
 
-  const initialFilters = {
-    search_name: "",
-    platform: null as string | null,
-    country: "",
-    is_active: null as boolean | null,
-    has_cbo: null as boolean | null,
+
+  const initialFilters: Partial<TargetFilters> = {
+    isActive: true,
+    hasCbo: true,
+  };
+  const [targetFilter, setTargetFilters] = useState<TargetFilters>(createDefaultFilters(
+    initialFilters
+  ));
+
+  // Filter options for RuleFilter component
+  const filterOptions: FilterOptions = {
+    platformOptions: getEnabledOptions("platformsDevice"),
+    gameOptions: games.map(game => ({
+      value: game.appNameID,
+      label: `${game.appNameID} (${game.appName})`
+    })),
+    countryCodeOptions: filteredCountries.map((country: any) => ({
+      value: country.code,
+      label: `${country.code.toUpperCase()} - ${country.name}`
+    })),
+    isActiveOptions: [
+      { value: null, label: "All" },
+      { value: true, label: "Active" },
+      { value: false, label: "Inactive" }
+    ],
+    hasCboOptions: [
+      { value: null, label: "All" },
+      { value: true, label: "Has Campaign Budget" },
+      { value: false, label: "No Campaign Budget" }
+    ],
   };
 
-  const [filters, setFilters] = useState<{
-    search_name: string;
-    platform: string | null;
-    country: string;
-    is_active: boolean | null;
-    has_cbo: boolean | null;
-  }>(initialFilters);
+  // Enabled filter types - mapping them to campaign-specific meanings
+  const enabledFilters: TargetFilterType[] = [
+    'game', 'campaignName', 'platform', 'countryCode', 'isActive', 'hasCbo'
+  ];
 
-  const fetchCampaigns = useCallback(async () => {
-    if (!isOpen) return;
-    setIsLoading(true);
-    try {
-      const response = await getTargets(targetType, {
-        page: currentPage,
-        page_size: 20,
-        sort_by: "created_at",
-        sort_order: "desc",
-        ...filters
-      });
-      setData(response as PaginatedResponse<Campaign>);
-    } catch (error) {
-      console.error("Error fetching campaigns:", error);
-    } finally {
-      setIsLoading(false);
-    }
-  }, [currentPage, isOpen, filters, getTargets]);
+  // Handle filter changes
+  const handleFiltersChange = (newFilters: TargetFilters) => {
+    setTargetFilters(newFilters);
+  };
+
+  function toCampaignFilter(filters: TargetFilters): CampaignFilter {
+    return {
+      campaignNamesOrIds: [filters.campaignName],
+      platform: filters.platform || null,
+      appCode: filters.game || null,
+      country_code: filters.countryCode || null,
+      isActive: filters.isActive,
+      hasCbo: filters.hasCbo,
+    };
+  }
 
   const fetchRuleCampaigns = useCallback(async () => {
     if (!isOpen) return;
@@ -108,7 +149,7 @@ export default function SelectCampaignModal({
     } catch (error) {
       console.error("Error fetching rule campaigns:", error);
     }
-  }, [ruleId, isOpen, filters, getRuleMappings]);
+  }, [isOpen, getRuleMappings, ruleId, targetType]);
 
   // Initial load when modal opens
   useEffect(() => {
@@ -127,14 +168,41 @@ export default function SelectCampaignModal({
 
   // Handle pagination and filter changes
   useEffect(() => {
-    if (!isOpen) {
-      setCurrentPage(1);
-      return;
-    }
-    if (isOpen && currentPage >= 1) {
-      fetchCampaigns();
-    }
-  }, [currentPage, isOpen]);
+    const fetchData = async () => {
+
+      if (!isOpen) return;
+      setIsLoading(true);
+      try {
+        let response;
+        if (filterMode === 'FILTER') {
+          response = await getTargetsByFilter(targetType, ruleId,
+            {
+              page: currentPage,
+              page_size: 20,
+              sort_by: "created_at",
+              sort_order: "desc",
+              filters: toCampaignFilter(targetFilter),
+            });
+        } else {
+          response = await getTargets(targetType, {
+            page: currentPage,
+            page_size: 20,
+            sort_by: "created_at",
+            sort_order: "desc",
+            rule_id: ruleId,
+            filters: toCampaignFilter(targetFilter),
+          });
+        }
+        setData(response as PaginatedResponse<Campaign>);
+      } catch (error) {
+        console.error("Error fetching campaigns:", error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    fetchData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentPage, isOpen, ruleId, targetFilter, targetType]);
 
   useEffect(() => {
     if (isOpen) {
@@ -169,11 +237,18 @@ export default function SelectCampaignModal({
     }
   };
 
+  const handleToggleAll = async (isSelect: boolean) => {
+    setIsBulkLoading(true);
+    await onToggleAll({ filters: toCampaignFilter(targetFilter), isSelect });
+    setIsBulkLoading(false);
+    handleClose();
+  };
+
   const handleClose = () => {
     setSelectedCampaigns([]);
     setExistingRuleCampaigns([]);
     setCurrentPage(1);
-    setFilters(initialFilters);
+    setTargetFilters(createDefaultFilters(initialFilters));
     onClose();
   };
 
@@ -181,6 +256,7 @@ export default function SelectCampaignModal({
     <Sheet open={isOpen} onOpenChange={handleClose}>
       <SheetContent
         side="bottom"
+        hideCloseButton={true}
         className="h-screen w-screen p-0 gap-0 max-h-screen"
         style={{ height: '100vh' }}
         aria-describedby="campaign-selection-description"
@@ -191,25 +267,45 @@ export default function SelectCampaignModal({
         <div className="h-full flex flex-col">
           <div className="border-b bg-card">
             <div className="flex justify-between items-center px-8 py-6">
-              <SheetTitle className="text-xl font-bold">Select Campaigns of Rule: {ruleName}</SheetTitle>
+              <SheetTitle className="truncate">
+                <NameIdCell maxLength={100} name={`${filterMode === "FILTER" ? "View" : "Select"} Campaigns of Rule: ${ruleName}`} id={ruleId} />
+              </SheetTitle>
               <div className="flex gap-2">
                 <Button variant="outline" onClick={handleClose}>Cancel</Button>
-                <Button onClick={() => {
-                  const existingCampaignIds = existingRuleCampaigns.map(rc => rc.target_id);
-                  const selectedCampaignIds = selectedCampaigns.map(c => c.id);
+                <Button
+                  variant="destructive"
+                  onClick={() => handleToggleAll(false)}
+                  disabled={isBulkLoading || ruleCreatedBy !== user.username}
+                  hidden={filterMode === "FILTER"}
+                >
+                  {isBulkLoading ? "Loading..." : "Deselect All"}
+                </Button>
+                <Button
+                  onClick={() => handleToggleAll(true)}
+                  disabled={isBulkLoading || ruleCreatedBy !== user.username}
+                  hidden={filterMode === "FILTER"}
+                >
+                  {isBulkLoading ? "Loading..." : "Select All"}
+                </Button>
+                <Button
+                  disabled={ruleCreatedBy !== user.username}
+                  hidden={filterMode === "FILTER"}
+                  onClick={() => {
+                    const existingCampaignIds = existingRuleCampaigns.map(rc => rc.target_id);
+                    const selectedCampaignIds = selectedCampaigns.map(c => c.id);
 
-                  // Find campaigns to add (in selected but not in existing)
-                  const addCampaigns = selectedCampaignIds.filter(id => !existingCampaignIds.includes(id));
+                    // Find campaigns to add (in selected but not in existing)
+                    const addCampaigns = selectedCampaignIds.filter(id => !existingCampaignIds.includes(id));
 
-                  // Find campaigns to remove (in existing but not in selected)
-                  const removeCampaigns = existingCampaignIds.filter(id => !selectedCampaignIds.includes(id));
+                    // Find campaigns to remove (in existing but not in selected)
+                    const removeCampaigns = existingCampaignIds.filter(id => !selectedCampaignIds.includes(id));
 
-                  onSelect({
-                    addCampaigns,
-                    removeCampaigns
-                  });
-                  handleClose();
-                }}>
+                    onSelect({
+                      addCampaigns,
+                      removeCampaigns
+                    });
+                    handleClose();
+                  }}>
                   Update Selected
                 </Button>
               </div>
@@ -217,193 +313,44 @@ export default function SelectCampaignModal({
           </div>
 
           <div className="flex flex-1 overflow-hidden">
-            <div className="w-[300px] border-r px-8 py-6 space-y-6 overflow-y-auto bg-card">
-              <div className="space-y-2">
-                <div className="flex items-center gap-2">
-                  <div className="space-y-2 flex-1">
-                    <label className="text-sm font-medium">Search</label>
-                    <Input
-                      placeholder="Search campaigns..."
-                      value={filters.search_name}
-                      onChange={(e) => setFilters(prev => ({ ...prev, search_name: e.target.value }))}
-                    />
-                  </div>
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <label className="text-sm font-medium">Platform</label>
-                <Select
-                  value={filters.platform === null ? "*" : filters.platform}
-                  onValueChange={(value) => setFilters(prev => ({ ...prev, platform: value === "*" ? null : value }))}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Platform" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {CreateRuleConst.platformsDevice.map((platform) => (
-                      <SelectItem
-                        key={platform.value}
-                        value={platform.value}
-                      >
-                        {platform.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              {/* <div className="space-y-2">
-                <label className="text-sm font-medium">Type</label>
-                <Combobox
-                  value={filters.campaign_type}
-                  onChange={(value) => setFilters(prev => ({ ...prev, campaign_type: value ? value : "" }))}
-                >
-                  <div className="relative">
-                    <ComboboxInput
-                      as={Input}
-                      className="w-full"
-                      placeholder="Select or type a campaign type"
-                      value={filters.campaign_type}
-                      onChange={(e) => {
-                        // Allow custom input
-                        const value = e.target.value;
-                        setFilters(prev => ({ ...prev, campaign_type: value }));
-                      }}
-                    />
-                    <ComboboxButton className="absolute inset-0 w-full h-full" />
-                    {SelectCampaignConst.campaignType.length > 0 && (
-                      <ComboboxOptions className="absolute w-full bg-white border rounded-md mt-1 shadow-md z-10">
-                        {SelectCampaignConst.campaignType.map((type) => (
-                          <ComboboxOption
-                            key={type}
-                            value={type}
-                            className="px-4 py-2 cursor-pointer hover:bg-gray-100"
-                          >
-                            {type}
-                          </ComboboxOption>
-                        ))}
-                      </ComboboxOptions>
-                    )}
-                  </div>
-                </Combobox>
-              </div> */}
-
-              <div className="space-y-2">
-                <label className="text-sm font-medium">Country</label>
-                <Combobox
-                  value={filters.country}
-                  onChange={(value) => setFilters(prev => ({ ...prev, country_code: value ? value : "" }))}
-                >
-                  <div className="relative">
-                    <ComboboxInput
-                      as={Input}
-                      className="w-full"
-                      placeholder="Select or type a country"
-                      value={filters.country}
-                      onChange={(e) => {
-                        // Allow custom input
-                        const value = e.target.value;
-                        setFilters(prev => ({ ...prev, country: value }));
-                      }}
-                    />
-                    <ComboboxButton className="absolute inset-0 w-full h-full" />
-                    {SelectCampaignConst.countries.length > 0 && (
-                      <ComboboxOptions className="absolute w-full bg-white border rounded-md mt-1 shadow-md z-10">
-                        {SelectCampaignConst.countries.map((country) => (
-                          <ComboboxOption
-                            key={country}
-                            value={country}
-                            className="px-4 py-2 cursor-pointer hover:bg-gray-100"
-                          >
-                            {country}
-                          </ComboboxOption>
-                        ))}
-                      </ComboboxOptions>
-                    )}
-                  </div>
-                </Combobox>
-              </div>
-
-              <div className="space-y-4">
-                <label className="text-sm font-medium">Is Active</label>
-                <div className="flex items-center space-x-2">
-                  <Select
-                    value={filters.is_active === null ? "*" : filters.is_active.toString()}
-                    onValueChange={(value) => setFilters(prev => ({ ...prev, is_active: value === "*" ? null : value === "true" }))}
-                  >
-                    <SelectTrigger>
-                      <SelectValue placeholder="Is Active" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="*">All</SelectItem>
-                      <SelectItem value="true">True</SelectItem>
-                      <SelectItem value="false">False</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="space-y-4">
-                  <label className="text-sm font-medium">Has Campaign Budget</label>
-                  <Select
-                    value={filters.has_cbo === null ? "*" : filters.has_cbo.toString()}
-                    onValueChange={(value) => setFilters(prev => ({ ...prev, has_cbo: value === "*" ? null : value === "true" }))}
-                  >
-                    <SelectTrigger >
-                      <SelectValue placeholder="Has Campaign Budget" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="*">All</SelectItem>
-                      <SelectItem value="true">True</SelectItem>
-                      <SelectItem value="false">False</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-              <div className="space-y-4">
-                <div className="flex items-center gap-9">
-                  <Button
-                    variant="outline"
-                    onClick={() => {
-                      setFilters(initialFilters);
-                      if (currentPage !== 1) setCurrentPage(1);
-                      fetchCampaigns();
-                    }}
-                  >
-                    Clear
-                  </Button>
-                  <Button
-                    onClick={() => {
-                      if (currentPage !== 1) setCurrentPage(1);
-                      fetchCampaigns();
-                    }}
-                  >
-                    Search
-                  </Button>
-                </div>
-              </div>
-            </div>
+            <TargetFilter
+              filters={targetFilter}
+              onFiltersChange={handleFiltersChange}
+              enabledFilters={enabledFilters}
+              filterOptions={filterOptions}
+              onSearch={() => {
+                if (currentPage !== 1) setCurrentPage(1);
+              }}
+              onClear={() => {
+                setCurrentPage(1);
+              }}
+              className="w-[300px] border-r px-8 py-6 space-y-6 overflow-y-auto bg-card"
+            />
 
             <div className="flex-1 overflow-hidden flex flex-col">
               <div className="px-8 py-6 flex-1 overflow-y-auto">
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Campaign ID</TableHead>
-                      <TableHead>Campaign Name</TableHead>
+                      <TableHead>Game</TableHead>
+                      <TableHead>Campaign</TableHead>
                       <TableHead>Platform</TableHead>
                       <TableHead>Type</TableHead>
                       <TableHead>Country</TableHead>
                       <TableHead>Status</TableHead>
                       <TableHead>Created At</TableHead>
-                      <TableHead>
-                        <div className="flex items-center gap-2">
-                          <Checkbox
-                            checked={data.items.length > 0 && data.items.every(c => selectedCampaigns.some(sc => sc.id === c.id))}
-                            onCheckedChange={() => handleSelectAllPage()}
-                          />
-                          <span>Select All</span>
-                        </div>
-                      </TableHead>
+                      {/* Only show checkbox cell if filterMode !== 'FILTER' */}
+                      {filterMode !== 'FILTER' && (
+                        <TableHead>
+                          <div className="flex items-center gap-2">
+                            <Checkbox
+                              checked={data.items.length > 0 && data.items.every(c => selectedCampaigns.some(sc => sc.id === c.id))}
+                              onCheckedChange={() => handleSelectAllPage()}
+                            />
+                            <span>Select Page</span>
+                          </div>
+                        </TableHead>
+                      )}
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -417,20 +364,43 @@ export default function SelectCampaignModal({
                       </TableRow>
                     ) : (
                       data.items.map((campaign) => (
-                        <TableRow key={campaign.id}>
-                          <TableCell>{campaign.id}</TableCell>
-                          <TableCell>{campaign.campaign_name}</TableCell>
+                        <TableRow key={campaign.id}
+                          className={selectedCampaigns.some((a) => a.id === campaign.id) ? "bg-accent/30 cursor-pointer" : "cursor-pointer"}
+                          onClick={(e) => {
+                            // Prevent toggling if the click originated from the checkbox
+                            if (
+                              (e.target as HTMLElement).closest("button,input[type=checkbox],[role=checkbox]")
+                            ) {
+                              return;
+                            }
+
+                            // Prevent toggling if there's an active text selection
+                            const selection = window.getSelection();
+                            if (selection && selection.toString().length > 0) {
+                              return;
+                            }
+
+                            handleToggleSelection(campaign);
+                          }}
+                        >
+                          <TableCell>{getGameNameByCode(games, campaign.app_code)}</TableCell>
+                          <TableCell>
+                            <NameIdCell name={campaign.campaign_name} id={campaign.id} />
+                          </TableCell>
                           <TableCell>{campaign.platform}</TableCell>
                           <TableCell>{campaign.campaign_type}</TableCell>
                           <TableCell>{campaign.country_code}</TableCell>
-                          <TableCell>{campaign.is_active ? "Active" : "Inactive"}</TableCell>
+                          <TableCell>{campaign.status}</TableCell>
                           <TableCell>{new Date(campaign.created_at).toLocaleDateString()}</TableCell>
-                          <TableCell>
-                            <Checkbox
-                              checked={selectedCampaigns.some((c) => c.id === campaign.id)}
-                              onCheckedChange={() => handleToggleSelection(campaign)}
-                            />
-                          </TableCell>
+                          {/* Only show checkbox cell if filterMode !== 'FILTER' */}
+                          {filterMode !== 'FILTER' && (
+                            <TableCell>
+                              <Checkbox
+                                checked={selectedCampaigns.some((c) => c.id === campaign.id)}
+                                onCheckedChange={() => handleToggleSelection(campaign)}
+                              />
+                            </TableCell>
+                          )}
                         </TableRow>
                       ))
                     )}

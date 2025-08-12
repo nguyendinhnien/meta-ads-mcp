@@ -29,7 +29,6 @@ import { useRouter } from "next/navigation"; // For Client
 import { useApiPage } from "@/lib/hooks/use-api-page";
 import { PageConfig, WorkspaceConfig } from "@/lib/types";
 import { useApiWorkspace } from "@/lib/hooks/use-api-workspace";
-import { ManageWorkspaces } from "./manage-workspaces";
 
 export const ListPages = ({
   rand,

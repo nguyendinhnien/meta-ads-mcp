@@ -9,6 +9,7 @@ import { NavSecondary } from "@/components/nav-secondary";
 // import { NavProjects } from "@/components/nav-projects";
 import { NavMain } from "@/components/nav-main";
 import { NavUser } from "@/components/nav-user";
+import { UserConfig } from "@/lib/types";
 
 const data = {
 
@@ -36,14 +37,18 @@ const data = {
   // ],
 };
 
-const AppSidebar = ({ ...props }: React.ComponentProps<typeof Sidebar>) => {
+type AppSidebarProps = {
+  userInfo?: UserConfig; // Replace 'any' with a more specific type if available
+} & React.ComponentProps<typeof Sidebar>;
+
+const AppSidebar: React.FC<AppSidebarProps> = ({ userInfo, ...props }) => {
   return (
     <Sidebar variant="inset" {...props}>
       <SidebarHeader>
         <TeamSwitcher />
       </SidebarHeader>
       <SidebarContent>
-        <NavMain />
+        <NavMain userInfo={userInfo} />
         {/* <NavProjects projects={data.projects} /> */}
         <NavSecondary items={data.navSecondary} className="mt-auto" />
       </SidebarContent>

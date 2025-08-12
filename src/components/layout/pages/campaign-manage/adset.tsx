@@ -27,6 +27,8 @@ import { useState } from "react";
 
 import { useEffectOnce } from "@/lib/hooks/use-general";
 import { CampaignConfig } from "@/lib/types";
+import { Switch } from "@/components/ui/switch";
+import { FeaturesConst } from "@/constants/build-config";
 
 export const Adset = ({
   indx,
@@ -92,11 +94,34 @@ export const Adset = ({
       const newAdset = {
         ...adsetSelect,
         targeting: savedAudience.targeting,
+        saved_audience: savedAudience,
       };
 
       handleUpdateAdset(indx, indx2, newAdset);
     }
   };
+  const handleChangeAdsetStatus = (active: boolean) => {
+    const newAdset = {
+      ...adsetSelect,
+      status: active ? "ACTIVE" : "PAUSED"
+    };
+    handleUpdateAdset(indx, indx2, newAdset);
+  };
+  /* const handleChangeAdsetStatus = (currentValue: string) => {
+    const savedAudience = fbSavedAudiences.find((audience: any) => audience.name === currentValue);
+    setSavedAudienceSelected(savedAudience ?? null);
+    setOpenSavedAudienceSelect(false);
+
+    if (savedAudience) {
+      const newAdset = {
+        ...adsetSelect,
+        targeting: savedAudience.targeting,
+        saved_audience: savedAudience,
+      };
+
+      handleUpdateAdset(indx, indx2, newAdset);
+    }
+  }; */
 
   const handleData = (dataUpdate: any) => {
     handleUpdateAdset(indx, indx2, dataUpdate);
@@ -153,6 +178,10 @@ export const Adset = ({
         <div className="flex items-center gap-2">
           <LayoutGridIcon className="h-6 w-6" />
           <span className="flex items-center gap-2">
+            {FeaturesConst.onOffAdset && <Switch
+              checked={adset.status === "ACTIVE"}
+              onCheckedChange={(checked) => handleChangeAdsetStatus(checked)}
+            />}
             {adset.name} <ActionStatus zpsAction={adset.zps_action} />
           </span>
           {openDialogEdit && (
@@ -213,6 +242,7 @@ export const Adset = ({
                         key={audience.id}
                         value={audience.name}
                         onSelect={handleSavedAudienceSelect}
+                        disabled={audience.active == 0}
                       >
                         {audience.name}
                         <CheckIcon
@@ -248,10 +278,12 @@ export const Adset = ({
                 </DropdownMenuItem>
                 {/* )} */}
                 <Separator className="my-1" />
-                <DropdownMenuItem className="text-red-600" onClick={handleRemove}>
+                <DropdownMenuItem disabled={adset.id} className="text-red-600" onClick={handleRemove}>
                   <TrashIcon />
                   Remove
                 </DropdownMenuItem>
+
+
               </DropdownMenuGroup>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -315,7 +347,7 @@ export const Adset = ({
                 .join(", ") || "All"}
             </small>
           </div>
-          <div className="light:bg-white/70 absolute top-0 right-0 z-50 rounded">
+          <div className="dark:bg-white/10 bg-white/70 absolute top-0 right-0 z-10 rounded-full">
             <ButtonTargetingAdset adset={adset} />
           </div>
         </div>

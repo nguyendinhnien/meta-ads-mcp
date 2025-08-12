@@ -20,13 +20,16 @@ export const AssetBrowser = ({
   setOpen,
   handleAddAd,
   selectAdset,
+  handleAddAds,
 }: {
   open: boolean;
   setOpen: (open: boolean) => void;
   handleAddAd: (asset: AssetConfig) => void;
+    handleAddAds: (assets: AssetConfig[]) => void;
   selectAdset?: any;
 }) => {
   const [tags, setTags] = useState<TagConfig[]>([]);
+  const [listAssetSelected, setListAssetSelected] = useState<AssetConfig[]>([]);
 
   const searchParams = useSearchParams();
   const [params, setParams] = useState(new URLSearchParams(searchParams));
@@ -49,6 +52,22 @@ export const AssetBrowser = ({
     fetchTags();
   }, []);
 
+  const handleAssetSelected = useCallback(
+    (assets: AssetConfig[]) => {
+      console.log("handleAssetSelected", assets);
+      // setListAssetSelected((prev) => {
+      //   const isSelected = prev.some((a) => a.assetCode === asset.assetCode);
+      //   if (isSelected) {
+      //     return prev.filter((a) => a.assetCode !== asset.assetCode);
+      //   } else {
+      //     return [...prev, asset];
+      //   }
+      // });
+    }
+    ,
+    []
+  );
+
   useEffect(() => {
     fetchList();
   }, []);
@@ -70,13 +89,16 @@ export const AssetBrowser = ({
           </DialogDescription>
         </DialogHeader>
         <div className="grow">
-          <Header tags={tags} isBrowser />
+          <Header tags={tags} isBrowser selectAdset={selectAdset} handleClose={setOpen} />
           <GalleryAsset
             selectAdset={selectAdset}
             tags={tags}
             setTags={setTags}
             handleAddAd={handleAddAd}
+            handleAddAds={handleAddAds}
+            handleSelectAsset={handleAssetSelected}
             isBrowser
+            handleClose={setOpen}
           />
         </div>
         {/* <DialogFooter>

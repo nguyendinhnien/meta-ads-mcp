@@ -11,9 +11,7 @@ import { addDays, format } from "date-fns";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { Separator } from "@/components/ui/separator";
 import { Input } from "@/components/ui/input";
-import { PageConfig } from "@/lib/types";
 import { useState, useEffect } from "react";
-import { GameSelector } from "@/components/custom/game-selector";
 import { Button } from "@/components/ui/button";
 import { FilterXIcon, SearchIcon } from "lucide-react";
 import { DateRange } from "react-day-picker";
@@ -21,6 +19,8 @@ import DatePickerWithRange from "@/components/custom/date-picker-with-range";
 
 import { useKeys } from "@/providers/keys-provider";
 import { useSearchParams } from "next/navigation";
+import { MemberSelector } from "@/components/custom/member-selector";
+import { TypeSelector } from "./type-selector";
 
 export const Header = ({ triggerRefresh }: { triggerRefresh: () => void }) => {
   const { keys } = useKeys();
@@ -40,11 +40,15 @@ export const Header = ({ triggerRefresh }: { triggerRefresh: () => void }) => {
 
   const haveFilter =
     params.get("gameId") ||
+    params.get("member") ||
     params.get("search") ||
+    params.get("id_queue_group") ||
+    params.get("type") ||
     format(from_date, "yyyy-MM-dd") !== format(defaultFromDate, "yyyy-MM-dd");
 
-  const [searchVal, setSearchVal] = useState<string>(search);
-  const [openCreatePage, setOpenCreatePage] = useState<boolean>(false);
+  // const [openCreatePage, setOpenCreatePage] = useState<boolean>(false);
+
+  const [searchValue, setSearchValue] = useState<string>(search);
 
   const [searchTimeout, setSearchTimeout] = useState<NodeJS.Timeout>();
   const [date, setDate] = useState<DateRange | undefined>({
@@ -56,15 +60,18 @@ export const Header = ({ triggerRefresh }: { triggerRefresh: () => void }) => {
     const url = new URL(window.location.href);
     url.searchParams.delete("gameId");
     url.searchParams.delete("search");
+    url.searchParams.delete("member");
+    url.searchParams.delete("type");
     url.searchParams.delete("from");
     url.searchParams.delete("to");
+    url.searchParams.delete("id_queue_group");
     url.searchParams.set("page", "1");
     window.history.pushState({}, "", url.toString());
-    setSearchVal("");
     setDate({
       from: defaultFromDate,
       to: new Date(),
     });
+    setSearchValue("");
   };
 
   const handleSearch = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -72,13 +79,14 @@ export const Header = ({ triggerRefresh }: { triggerRefresh: () => void }) => {
     if (searchTimeout) {
       clearTimeout(searchTimeout);
     }
+    const val = e.target.value.trim();
+    setSearchValue(val);
 
     // Set new timeout
     const timeout = setTimeout(() => {
-      setSearchVal(e.target.value);
       const url = new URL(window.location.href);
       url.searchParams.set("page", "1");
-      url.searchParams.set("search", e.target.value);
+      url.searchParams.set("search", val);
       window.history.pushState({}, "", url.toString());
     }, 500);
 
@@ -107,7 +115,7 @@ export const Header = ({ triggerRefresh }: { triggerRefresh: () => void }) => {
   };
 
   const userInfo = keys.userInfo;
-  const games = keys.games;
+  const workspace = keys.workspace;
 
   if (!userInfo) {
     return null;
@@ -138,13 +146,17 @@ export const Header = ({ triggerRefresh }: { triggerRefresh: () => void }) => {
         </div>
       </div>
       <div className="mb-2 flex justify-between gap-2 px-4">
-        <div className="relative flex items-center">
+        <MemberSelector
+            members={workspace?.members ?? []}
+          />
+        <div className="relative flex items-center gap-2">
+          {/* <TypeSelector /> */}
           <Input
             onChange={handleSearch}
             type="text"
-            defaultValue={searchVal}
+            value={searchValue}
             placeholder="Search..."
-            className={`pl-10`}
+            className="pl-10"
           />
           <SearchIcon className="text-muted-foreground absolute left-3" size={20} />
         </div>

@@ -2,7 +2,6 @@
 import { useState, useEffect } from "react";
 
 import { PlusIcon, Edit2Icon, ColumnsIcon, ChevronDownIcon, CircleDollarSignIcon, ALargeSmallIcon, PowerIcon, PowerOffIcon, Loader2Icon } from "lucide-react";
-import { useApiCampaign } from "@/lib/hooks/use-api-campaign";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -10,12 +9,7 @@ import {
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
-  DropdownMenuPortal,
   DropdownMenuSeparator,
-  DropdownMenuShortcut,
-  DropdownMenuSub,
-  DropdownMenuSubContent,
-  DropdownMenuSubTrigger,
   DropdownMenuTrigger, DropdownMenuCheckboxItem
 } from "@/components/ui/dropdown-menu"
 
@@ -31,7 +25,6 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
 
 import { useKeys } from "@/providers/keys-provider";
@@ -81,6 +74,7 @@ export const ActionBar = ({
   const handleUpdateBulkEdit = async (type: string, action: string, payloadData: any) => {
 
     const payload = { ...payloadData, ids: selectedCampaignIds };
+
     // Update Queue turn on/off campaign
     const res = await doCreateQueueBulkFacebook({
       workspaceCode,
@@ -90,9 +84,20 @@ export const ActionBar = ({
       payload,
     });
     if (res.result === "success") {
-      toast.success(
-        res.stats.total + " queues created successfully",
-      );
+
+      if (res.stats.total) {
+        toast.success(
+          res.stats.total + " queues created successfully." + (res.allowAutoApprove ? " Auto-approved" : " Waiting for approval (" + res.finalApproveRole + ")"),
+        );
+      } else if (res.stats.is_qc) {
+        toast.success("QC - Update successfully");
+
+        const url = new URL(window.location.href);
+        url.searchParams.set("rand", Math.random().toString());
+        window.history.pushState({}, "", url.toString());
+      } else {
+        toast.error("No queues created. Please check your selection.");
+      }
       setShowConfirmTurn("");
       setOpenBulkSection("");
     }
@@ -111,8 +116,16 @@ export const ActionBar = ({
 
   const columns = [
     { id: "status", label: "Status" },
-    { id: "dailyBudget", label: "Daily Budget" },
-    { id: "install", label: "Install" },
+    { id: "totalDailyBudget", label: "Daily Budget" },
+    { id: "installs", label: "Installs" },
+    { id: "cpi", label: "CPI" },
+    { id: "spend", label: "Spend" },
+    { id: "reach", label: "Reach" },
+    { id: "impressions", label: "Impressions" },
+    { id: "clicks", label: "Clicks" },
+    { id: "cpm", label: "CPM" },
+    { id: "ctr", label: "CTR" },
+    { id: "cti", label: "CTI" },
   ];
 
   const [selectedColumns, setSelectedColumns] = useState(defaultColumns);
@@ -156,6 +169,13 @@ export const ActionBar = ({
                 <DropdownMenuLabel>Bulk Edit</DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 <DropdownMenuGroup>
+                  {process.env.NEXT_PUBLIC_ENVIRONMENT !== "production" && (
+                    <DropdownMenuItem onClick={() => setShowConfirmTurn("on-qc")}>
+                      <PowerIcon />
+                      <span>Turn on (QC)</span>
+                    </DropdownMenuItem>)}
+
+
                   <DropdownMenuItem onClick={() => setShowConfirmTurn("on")}>
                     <PowerIcon />
                     <span>Turn on</span>
@@ -183,7 +203,7 @@ export const ActionBar = ({
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <DropdownMenu>
+            <DropdownMenu modal={false}>
               <DropdownMenuTrigger asChild>
                 <Button variant="outline" size="sm">
                   <ColumnsIcon />
@@ -198,7 +218,10 @@ export const ActionBar = ({
                     key={column.id}
                     className="capitalize"
                     checked={selectedColumns.includes(column.id)}
-                    onCheckedChange={() => handleColumnToggle(column.id)}
+                    onCheckedChange={() => {
+                      handleColumnToggle(column.id);
+                    }}
+                    onSelect={(e) => e.preventDefault()}
                   >
                     {column.label}
                   </DropdownMenuCheckboxItem>

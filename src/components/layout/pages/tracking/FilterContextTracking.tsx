@@ -24,7 +24,9 @@ export const FilterTrackingProvider: React.FC<{ children: React.ReactNode }> = (
         gameId: searchParams.get("gameId") || "",
         platform: searchParams.get("platform") || "all",
         country: searchParams.get("country") || "all",
-        status: searchParams.get("status") || "all"
+        status: searchParams.get("status") || "all",
+        entityTypes: searchParams.get("entityTypes")?.split(",") || [],
+        campaignNamesContains: searchParams.get("campaignNamesContains") || "",
     });
 
     // Phương thức để cập nhật filters mà không ghi đè toàn bộ
@@ -38,6 +40,8 @@ export const FilterTrackingProvider: React.FC<{ children: React.ReactNode }> = (
         const platform = searchParams.get("platform");
         const country = (searchParams.get("country") ?? "").toUpperCase();
         const status = searchParams.get("status");
+        const entityTypes = searchParams.get("entityTypes");
+        const campaignNamesContains = searchParams.get("campaignNamesContains");
 
         const newFilters: Record<string, any> = {};
 
@@ -45,6 +49,8 @@ export const FilterTrackingProvider: React.FC<{ children: React.ReactNode }> = (
         if (platform) newFilters.platform = platform;
         if (country) newFilters.country = country;
         if (status) newFilters.status = status;
+        if (entityTypes) newFilters.entityTypes = entityTypes;
+        if (campaignNamesContains) newFilters.campaignNamesContains = campaignNamesContains;
 
         if (Object.keys(newFilters).length > 0) {
             updateFilters(newFilters);

@@ -58,6 +58,7 @@ interface CreateWorkspaceProps {
 
 const formSchema = z.object({
   name: z.string({ required_error: "Name is required" }).min(1, "Name cannot be empty"),
+  telegramId: z.string(),
   accessToken: z.string(),
 });
 
@@ -116,6 +117,7 @@ export const CreateUpdateWorkspace = ({
     resolver: zodResolver(formSchema),
     defaultValues: {
       name: "",
+      telegramId: "",
       accessToken: "",
     },
   });
@@ -123,6 +125,7 @@ export const CreateUpdateWorkspace = ({
     if (workspaceSelect) {
       form.reset({
         name: workspaceSelect.name,
+        telegramId: workspaceSelect.telegramId,
         accessToken: "",
       });
     }
@@ -131,25 +134,40 @@ export const CreateUpdateWorkspace = ({
   async function onSubmit(values: z.infer<typeof formSchema>) {
 
 
-    const adAccountsSubmit = adAccountsSelected.map((adAccountId) => {
-      const adAccount = adAccounts.find((adAccount) => adAccount.adAccountId === adAccountId);
-      if (adAccount) {
-        return {
-          id: adAccount.adAccountId,
-          name: adAccount.adAccountName,
-        };
-      }
+    const adAccountsSubmit = adAccountsSelected
+      .map((adAccountId) => {
+        const adAccount = adAccounts.find((adAccount) => adAccount.adAccountId === adAccountId);
+        if (adAccount) {
+          return {
+            id: adAccount.adAccountId,
+            name: adAccount.adAccountName,
+          };
+        }
+        return null;
+      })
+      .filter((adAccount): adAccount is { id: string; name: string } => adAccount !== null);
+
+    const filterAppsSelected = appsSelected.filter((appCode) => {
+      const app = apps.find((app) => app.appCode === appCode || app.applicationId === appCode);
+      return app ? true : false;
+    });
+
+    const filterPagesSelected = pagesSelected.filter((pageId) => {
+      const page = pages.find((page) => page.pageId === pageId);
+      return page ? true : false;
     });
 
     const payload = {
       name: values.name,
-      pagesSelected,
-      appsSelected,
+      telegramId: values.telegramId,
+      pagesSelected: filterPagesSelected,
+      appsSelected: filterAppsSelected,
       gamesSelected,
       countriesSelected,
       adAccountsSubmit,
       accessToken: values.accessToken,
     };
+
 
     let response;
     if (workspaceSelect) {
@@ -307,19 +325,19 @@ export const CreateUpdateWorkspace = ({
   const handleAppsSelect = (currentValue: string) => {
     const app = apps.find(
       (app) =>
-        `${app.name}-${app.applicationId}` === currentValue,
+        `${app.appCode}` === currentValue,
     );
     if (app) {
       const exists = appsSelected.some(
-        (selected) => selected === app.applicationId
+        (selected) => (selected === app.appCode || selected === app.applicationId)
       );
       let updatedApps;
       if (exists) {
         updatedApps = appsSelected.filter(
-          (selected) => selected !== app.applicationId
+          (selected) => (selected !== app.appCode && selected !== app.applicationId)
         );
       } else {
-        updatedApps = [...appsSelected, app.applicationId];
+        updatedApps = [...appsSelected, app.appCode];
       }
       setAppsSelected(updatedApps);
     }
@@ -445,11 +463,11 @@ export const CreateUpdateWorkspace = ({
   const sortApps = [
     // Selected apps in the order of appsSelected
     ...appsSelected
-      .map((selectedId) => apps.find((app) => app.applicationId === selectedId))
+      .map((selectedId) => apps.find((app) => (app.applicationId === selectedId || app.appCode === selectedId)))
       .filter((app): app is AppConfig => !!app),
     // Unselected apps sorted by platform, then alphabetically
     ...apps
-      .filter((app) => !appsSelected.includes(app.applicationId))
+      .filter((app) => (!appsSelected.includes(app.applicationId) && !appsSelected.includes(app.appCode)))
       .sort((a, b) => {
         return a.name.localeCompare(b.name);
       }),
@@ -496,13 +514,26 @@ export const CreateUpdateWorkspace = ({
         <div className="flex-1 overflow-y-auto px-4">
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-              <div className="grid gap-4 py-4">
+              <div className="grid gap-4 pb-4">
                 <FormField
                   control={form.control}
                   name="name"
                   render={({ field }) => (
                     <FormItem className="grid grid-cols-4 items-center">
                       <FormLabel className="text-right">Name *</FormLabel>
+                      <FormControl>
+                        <Input {...field} className="col-span-3" />
+                      </FormControl>
+                      <FormMessage className="col-span-2 col-start-2" />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="telegramId"
+                  render={({ field }) => (
+                    <FormItem className="grid grid-cols-4 items-center">
+                      <FormLabel className="text-right">Telegram ID</FormLabel>
                       <FormControl>
                         <Input {...field} className="col-span-3" />
                       </FormControl>
@@ -764,16 +795,21 @@ export const CreateUpdateWorkspace = ({
                       <CommandGroup>
                         {sortApps.map((app) => (
                           <CommandItem
-                            key={`apps-${app.applicationId}`}
-                            value={`${app.name}-${app.applicationId}`}
+                            key={`apps-${app.appCode}`}
+                            value={`${app.appCode}`}
                             onSelect={handleAppsSelect}
                             className="flex items-center justify-between"
                           >
                             <div className="flex items-center gap-2">
+                              {app.platform === "iOS" ? (
+                                <AppleIcon size={14} />
+                              ) : app.platform === "Android" ? (
+                                <GoogleIcon size={14} />
+                              ) : null}
                               <span>{app.name} #{app.applicationId}</span>
                             </div>
                             {appsSelected.some(
-                              (selected) => selected === app.applicationId
+                              (selected) => (selected === app.applicationId || selected === app.appCode)
                             ) && (
                                 <CheckIcon className="h-4 w-4 text-primary" />
                               )}
@@ -789,10 +825,10 @@ export const CreateUpdateWorkspace = ({
                     {appsSelected.length > 0 && (
                       <>
                         {appsSelected.map((appId, indx) => {
-                          const app = apps.find((a) => a.applicationId === appId);
+                          const app = apps.find((a) => (a.applicationId === appId || a.appCode === appId));
                           if (!app) return null;
                           return (
-                            <Badge key={`${app.applicationId}-${indx}`} variant="secondary" className="flex items-center gap-1">
+                            <Badge key={`${app.appCode}-${indx}`} variant="secondary" className="flex items-center gap-1">
                               {app.platform === "iOS" ? (
                                 <AppleIcon size={14} />
                               ) : app.platform === "Android" ? (
@@ -876,7 +912,13 @@ export const CreateUpdateWorkspace = ({
                     <ChevronsUpDownIcon className="opacity-50" />
                   </Button>
 
-                  <CommandDialog open={openGamesSelect} onOpenChange={setOpenGamesSelect}>
+                  <CommandDialog open={openGamesSelect} onOpenChange={setOpenGamesSelect} commandProps={{
+                    // shouldFilter: false,
+                    filter: (value: string, search: string) => {
+                      if (value.toLowerCase().includes(search.toLowerCase())) return 1;
+                      return 0;
+                    }
+                  }}>
                     <CommandInput placeholder="Filter games..." autoFocus={true} />
                     <CommandList>
                       <CommandEmpty>No games found.</CommandEmpty>

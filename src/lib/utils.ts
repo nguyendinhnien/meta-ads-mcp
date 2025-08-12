@@ -16,11 +16,12 @@ import {
   TagConfig,
   QueueGroupConfig,
   LimitConfig,
+  AdvantageCreativeConfig,
 } from "@/lib/types";
 import axiosInstance from "@/lib/axios-instance";
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
-import { format } from "path";
+import confetti from "canvas-confetti";
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -30,8 +31,12 @@ export const generateBaseApiUrl = () => {
   return process.env.NEXT_PUBLIC_URL_API;
 };
 
-export const generateBaseOptimizerUrl = () => {
-  return process.env.NEXT_PUBLIC_URL_OPTIMIZER_API + "/api/v1";
+export const generateBaseOptimizerUrl = (version: "v1" | "v2" = "v1") => {
+  return `${process.env.NEXT_PUBLIC_URL_OPTIMIZER_API}/api/${version}`;
+};
+
+export const generateBaseApiTrackingUrl = () => {
+  return process.env.NEXT_PUBLIC_URL_OPTIMIZER_TRACKING_API + "/api/v1";
 };
 
 export const formatUser = (data: any) => {
@@ -115,6 +120,7 @@ export const formatPage = (data: any) => {
 };
 export const formatActivity = (data: any) => {
   const obj = {
+    idActivity: data.id_activity,
     platform: data.platform,
     actCode: data.act_code,
     workspaceCode: data.workspace_code,
@@ -125,6 +131,14 @@ export const formatActivity = (data: any) => {
 
     activityDetails: data.activity_details,
     itemChanged: data.item_changed,
+
+    adAccountId: data.ad_account_id,
+    campaignId: data.campaign_id,
+    adsetId: data.adset_id,
+    adId: data.ad_id,
+    campaignName: data.campaign_name,
+    adsetName: data.adset_name,
+    adName: data.ad_name,
   };
 
   return obj as ActivityConfig;
@@ -150,11 +164,23 @@ export const formatGame = (data: any) => {
 };
 export const formatLimit = (data: any) => {
   const obj = {
+    name: data.name,
     code: data.code_limit,
+    note: data.note,
     maxValue: data.max_value,
   };
 
   return obj as LimitConfig;
+};
+export const formatAdvantageCreative = (data: any) => {
+  const obj = {
+    type: data.type,
+    name: data.name,
+    code: data.code,
+    description: data.description,
+  };
+
+  return obj as AdvantageCreativeConfig;
 };
 
 export const formatCampaign = (data: any) => {
@@ -181,6 +207,7 @@ export const formatCampaign = (data: any) => {
     // Campaign Budget
     bidStrategy: data.bid_strategy,
     dailyBudget: parseFloat(data.daily_budget),
+    totalDailyBudget: parseFloat(data.total_daily_budget),
     totalAdsets: data.total_adsets,
     startTime: data.start_time,
     endTime: data.end_time,
@@ -205,6 +232,7 @@ export const formatQueue = (data: any) => {
   }
   const obj = {
     idQueue: data.id_queue,
+    idQueueGroup: data.id_queue_group,
     groupCode: data.group_code,
     adAccountId: data.ad_account_id,
     runByOrder: data.run_by_order,
@@ -244,11 +272,16 @@ export const formatQueueGroup = (data: any) => {
     totalAd: data.total_ad,
     status: data.status,
     statusApprovalWorkflow: data.status_approval_workflow,
+    finalApproveRole: data.final_approve_role,
     workflowUpdatedAt: data.workflow_updated_at,
     rejectedReason: data.rejected_reason,
     creatorUser: formatUser(data.creator_user),
     workflowUser: formatUser(data.workflow_user),
     queues: data.queues.map(formatQueue),
+    mainAction: data.main_action,
+    groupInformation: data.group_information,
+    approvalData: data.approval_data,
+    creationType: data.creation_type,
   };
 
   return obj as QueueGroupConfig;
@@ -262,6 +295,7 @@ export const formatAdAccount = (data: any) => {
     adAccountId: data.ad_account_id,
     adAccountName: data.ad_account_name,
     adAccountType: data.ad_account_type,
+    config: data.config,
     isActive: data.is_active,
   };
 
@@ -307,8 +341,12 @@ export const formatAsset = (data: any) => {
     creativePlacements: data.creative_placements
       ? data.creative_placements.map(formatPlacement)
       : [],
+    advancedCreative: data.advanced_creative
+      ? data.advanced_creative.map(formatAdvancedCreative)
+      : [],
     tags: data.tags,
     status: data.status,
+    isShared: data.is_shared > 0,
   };
 
   return obj as AssetConfig;
@@ -317,7 +355,7 @@ export const formatPlacement = (data: any) => {
   const obj = {
     fileCode: data.file_code,
     filePath: data.file_path,
-    filePathFull: data.file_path_full,
+    filePathFull: data.file_path_full ?? "",
     videoThumbnailPath: data.video_thumbnail_path ?? "",
     videoThumbnailPathFull: data.video_thumbnail_path_full ?? "",
     fbImageHash: data.fb_image_hash ?? "",
@@ -329,7 +367,14 @@ export const formatPlacement = (data: any) => {
 
   return obj as PlacementConfig;
 };
+export const formatAdvancedCreative = (data: any) => {
+  const obj = {
+    code: data.code,
+    customize: data.customize,
+  };
 
+  return obj as AdvantageCreativeConfig;
+};
 export const formatWorkspace = (data: any) => {
   const obj = {
     workspaceCode: data.workspace_code,
@@ -344,6 +389,7 @@ export const formatWorkspace = (data: any) => {
     manageGames: data.manage_games,
     manageCountries: data.manage_countries,
     isActive: data.is_active == 1,
+    telegramId: data.telegram_id,
   };
 
   return obj as WorkspaceConfig;
@@ -418,7 +464,7 @@ export function formatCurrency(
 ): string {
   if (isNaN(amount)) return "";
 
-  amount = amount / 100;
+  amount = amount / 100; // Convert cents to dollars
 
   // If amount is an integer or has only .00, show no decimals
   const isWhole = Number.isInteger(amount) || (amount * 100) % 100 === 0;
@@ -483,8 +529,8 @@ export const formatDateTime = (dateTime: string, onlyDate?: boolean) => {
   const date = new Date(dateTime);
 
   // Giờ server là +7 nên cần trừ đi offset để lấy giờ đúng
-  const offset = new Date().getTimezoneOffset(); // Default giờ server là giờ VN
-  // const offset = 0; // Giờ server đã set về UTC
+  // const offset = new Date().getTimezoneOffset(); // Default giờ server là giờ VN
+  const offset = 0; // Giờ server đã set về +7
   date.setHours(date.getHours() - offset / 60);
 
   // Options for date formatting
@@ -514,7 +560,7 @@ export const parseCampaignFacebook = (
   overwriteCampaign: any,
   fbAdsets: any,
   fbAds: any,
-  apps: any,
+  apps: AppConfig[] | undefined,
   countries: any,
   pages: any,
 ): any => {
@@ -564,7 +610,14 @@ export const parseCampaignFacebook = (
   }, []); */
   // find promoted_object in first adsets
   const firstAppInAdsets = fbAdsets[0]?.promoted_object ?? {};
-  const appInfo = apps?.find((app: any) => app.applicationId === firstAppInAdsets.application_id);
+  // Find platform by Url
+  const platform = firstAppInAdsets?.object_store_url?.includes("google.com") ? "Android" : "iOS";
+  const appInfo = apps?.find(
+    (app: AppConfig) =>
+      app.applicationId === firstAppInAdsets.application_id && app.platform === platform,
+  );
+  // const appInfo = apps?.find((app: AppConfig) => app.applicationId === firstAppInAdsets.application_id);
+
   // Find country in first adsets
   // const firstCountryInAdsets = adsets[0]?.targeting?.geo_locations?.countries[0] ?? "";
   const firstCountry =
@@ -817,6 +870,12 @@ export const formatNameCampaign = (parts: string[]) => {
 
   return obj as NameCampaignConfig;
 };
+export const truncateName = (name: string, length: number = 80) => {
+  if (!name) return "";
+  if (name.length > length) {
+    return `${name.slice(0, length / 2 - 1)}...${name.slice(-length / 2 + 1)}`;
+  } else return name;
+};
 export const joinNameCampaign = (objName: any, type: number) => {
   let name =
     objName.projectName +
@@ -832,6 +891,9 @@ export const joinNameCampaign = (objName: any, type: number) => {
   if (type === 1) {
     return name;
   }
+  // Ensure appCode is always 3 digits, padded with leading zeros if necessary
+  /* const appCodePadded = objName.appCode?.toString().padStart(3, "0") ?? "";
+  name += appCodePadded + "|"; */
   name += objName.appCode + "|";
 
   let name2 = objName.targetCode + "|" + objName.date + "|" + objName.isYoutube + "|";
@@ -883,3 +945,111 @@ export const getRoleDisplayName = (role: string): string => {
   };
   return roleDisplayNames[role] || role.charAt(0).toUpperCase() + role.slice(1);
 };
+
+export const getRoleOfUser = (userCode: string, workspace: WorkspaceConfig | undefined) => {
+  if (!workspace) return "";
+  const member = workspace.members.find((m) => m.userCode === userCode);
+  return member ? member.role : "";
+};
+
+export const getCurrentDomain = (): string => {
+  // Get current domain in a robust way
+  const currentDomain = typeof window !== "undefined" ? window.location.hostname : "";
+
+  // Extract main domain (handles localhost, IPs, and multi-level TLDs)
+  const getMainDomain = (hostname: string) => {
+    // Handle localhost and IP addresses
+    if (hostname === "localhost" || /^[\d.]+$/.test(hostname)) {
+      return hostname;
+    }
+    const parts = hostname.split(".");
+    if (parts.length <= 2) return hostname;
+    // Handle common multi-level TLDs (e.g., .co.uk, .com.vn)
+    const multiLevelTlds = ["com.vn"];
+    const lastTwo = parts.slice(-2).join(".");
+    if (multiLevelTlds.some((tld) => lastTwo.endsWith(tld))) {
+      return parts.slice(-3).join(".");
+    }
+    return lastTwo;
+  };
+  return getMainDomain(currentDomain);
+};
+
+export function fireworks() {
+  const duration = 3 * 1000;
+  const animationEnd = Date.now() + duration;
+  const defaults = { startVelocity: 30, spread: 360, ticks: 60, zIndex: 99 };
+
+  const randomInRange = (min: number, max: number) => Math.random() * (max - min) + min;
+
+  const interval = window.setInterval(() => {
+    const timeLeft = animationEnd - Date.now();
+
+    if (timeLeft <= 0) {
+      return clearInterval(interval);
+    }
+
+    const particleCount = 50 * (timeLeft / duration);
+    confetti({
+      ...defaults,
+      particleCount,
+      origin: { x: randomInRange(0.1, 0.3), y: Math.random() - 0.2 },
+    });
+    confetti({
+      ...defaults,
+      particleCount,
+      origin: { x: randomInRange(0.7, 0.9), y: Math.random() - 0.2 },
+    });
+  }, 250);
+}
+
+export function getGameNameByCode(games: GameConfig[], appNameID: string | null): string {
+  if (!appNameID) return "";
+  return games.find((game) => game.appNameID === appNameID)?.appName || "";
+}
+
+export const truncateText = (text: string, maxLen: number): string => {
+  if (!text) return "";
+  return text.length > maxLen ? text.substring(0, maxLen) + "..." : text;
+};
+
+// Helper function to generate smart pagination range
+export function generatePaginationRange(
+  currentPage: number,
+  totalPages: number,
+  maxVisible: number = 7,
+): (number | string)[] {
+  // If total pages is less than or equal to maxVisible, show all pages
+  if (totalPages <= maxVisible) {
+    return Array.from({ length: totalPages }, (_, i) => i + 1);
+  }
+
+  const sideWidth = Math.floor((maxVisible - 3) / 2); // Pages on each side of current page
+  const leftRange = Math.max(1, currentPage - sideWidth);
+  const rightRange = Math.min(totalPages, currentPage + sideWidth);
+
+  const range: (number | string)[] = [];
+
+  // Always include first page
+  if (leftRange > 1) {
+    range.push(1);
+    if (leftRange > 2) {
+      range.push("ellipsis-start");
+    }
+  }
+
+  // Add pages around current page
+  for (let i = leftRange; i <= rightRange; i++) {
+    range.push(i);
+  }
+
+  // Always include last page
+  if (rightRange < totalPages) {
+    if (rightRange < totalPages - 1) {
+      range.push("ellipsis-end");
+    }
+    range.push(totalPages);
+  }
+
+  return range;
+}

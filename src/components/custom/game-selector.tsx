@@ -20,13 +20,17 @@ import { cn } from "@/lib/utils";
 interface GameSelectorProps extends PopoverProps {
   games?: GameConfig[];
   handleChangeGame: (gameId: string) => void;
+  handleChangeGameName?: (gameName: string) => void;
   defaultGameId: string;
+  isActive?: boolean;
 }
 
 export function GameSelector({
   games,
   handleChangeGame,
+  handleChangeGameName,
   defaultGameId,
+  isActive = false,
   ...props
 }: GameSelectorProps) {
   const [open, setOpen] = React.useState(false);
@@ -48,11 +52,13 @@ export function GameSelector({
 
   const handleChangeGameLocal = (game: GameConfig) => () => {
     handleChangeGame(game.appNameID);
+    handleChangeGameName?.(game.appName);
     setSelectedGame(game);
     setOpen(false);
   };
   const handleClear = () => {
     handleChangeGame("");
+    handleChangeGameName?.("");
     setSelectedGame(undefined);
     setOpen(false);
   };
@@ -67,9 +73,9 @@ export function GameSelector({
           role="combobox"
           aria-label="Load a account..."
           aria-expanded={open}
-          className="flex-1 justify-between md:max-w-[100px] lg:max-w-[300px]"
+          className={cn("flex-1 justify-between md:max-w-[100px] lg:max-w-[300px]", isActive ? "bg-white dark:bg-slate-800" : "")}
         >
-          <span className="w-[130px] truncate text-left">
+          <span className="w-[80px] truncate text-left">
             {selectedGame ? `${selectedGame.appNameID} - ${selectedGame.appName}` : "All games"}
           </span>
           <ChevronsUpDownIcon className="opacity-50" />

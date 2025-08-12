@@ -5,7 +5,6 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
-  DropdownMenuShortcut,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
@@ -24,7 +23,6 @@ import { useState, useEffect } from "react";
 import Image from "next/image";
 import { toast } from "sonner";
 import * as React from "react";
-import Link from "next/link";
 
 const TeamSwitcher = () => {
   const router = useRouter();
@@ -119,7 +117,8 @@ const TeamSwitcher = () => {
     }));
 
     const url = `/?workspaceCode=${workspaceCode}`;
-    router.push(url);
+    document.location.href = url;
+    // router.push(url);
   };
 
   return (
@@ -141,7 +140,7 @@ const TeamSwitcher = () => {
                   ></Image>
                 </div>
                 <div className="grid flex-1 text-left text-sm leading-tight">
-                  <span className="truncate font-semibold">{`${process.env.NEXT_PUBLIC_ENVIRONMENT != "production" ? "QC-" : ""}UA-Booster`}</span>
+                  <span className="truncate font-semibold">{`${process.env.NEXT_PUBLIC_ENVIRONMENT != "production" ? process.env.NEXT_PUBLIC_ENVIRONMENT + "-" : ""}UA-Booster`}</span>
                   <span className="truncate text-xs">{activeWorkspace.name}</span>
                 </div>
 
@@ -170,7 +169,7 @@ const TeamSwitcher = () => {
                   ></Image>
                 </div>
                 <div className="grid flex-1 text-left text-sm leading-tight">
-                  <span className="truncate font-semibold">{`${process.env.NEXT_PUBLIC_ENVIRONMENT != "production" ? "QC-" : ""}UA-Booster`}</span>
+                    <span className="truncate font-semibold">{`${process.env.NEXT_PUBLIC_ENVIRONMENT != "production" ? process.env.NEXT_PUBLIC_ENVIRONMENT + "-" : ""}UA-Booster`}</span>
                   <span className="truncate text-xs">Loading...</span>
                 </div>
                 <ChevronsUpDownIcon className="ml-auto" />

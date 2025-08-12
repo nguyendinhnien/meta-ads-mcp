@@ -16,7 +16,15 @@ export const useApiWorkspace = () => {
   const createWorkspace = async (payload: any) => {
     setIsLoading(true);
     const formatted = {
-      name: payload.name,
+      workspace_code: payload.workspaceCode,
+      ...(payload.name ? { name: payload.name } : {}),
+      ...(payload.isActive != undefined ? { is_active: payload.isActive } : {}),
+      ...(payload.pagesSelected ? { pages: payload.pagesSelected } : {}),
+      ...(payload.appsSelected ? { apps: payload.appsSelected } : {}),
+      ...(payload.gamesSelected ? { games: payload.gamesSelected } : {}),
+      ...(payload.countriesSelected ? { countries: payload.countriesSelected } : {}),
+      ...(payload.adAccountsSubmit ? { ad_accounts: payload.adAccountsSubmit } : {}),
+      ...(payload.accessToken ? { access_token: payload.accessToken } : {}),
     };
     try {
       const response = await createWorkspaceApi({ payload: formatted });
@@ -48,6 +56,7 @@ export const useApiWorkspace = () => {
     const formatted = {
       workspace_code: payload.workspaceCode,
       ...(payload.name ? { name: payload.name } : {}),
+      ...(payload.telegramId ? { telegram_id: payload.telegramId } : {}),
       ...(payload.isActive != undefined ? { is_active: payload.isActive } : {}),
       ...(payload.pagesSelected ? { pages: payload.pagesSelected } : {}),
       ...(payload.appsSelected ? { apps: payload.appsSelected } : {}),
@@ -56,6 +65,7 @@ export const useApiWorkspace = () => {
       ...(payload.adAccountsSubmit ? { ad_accounts: payload.adAccountsSubmit } : {}),
       ...(payload.accessToken ? { access_token: payload.accessToken } : {}),
     };
+
     try {
       const response = await updateWorkspaceApi({ payload: formatted });
       if (response.result != "success") {
@@ -220,9 +230,10 @@ export const useApiWorkspace = () => {
         workspaces: response.data.records.map(formatWorkspace),
       };
     } catch (error) {
+
       setIsError(true);
       console.error("Error fetch:", error);
-      return {};
+      return { result: "error", message: error };
       // toast.error("Failed to fetch");
     } finally {
       setIsLoading(false);
