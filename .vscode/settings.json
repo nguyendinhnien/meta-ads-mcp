@@ -3,6 +3,7 @@
     "source.fixAll.eslint": "always"
   },
   "editor.formatOnSave": true,
+  "editor.formatOnSaveMode": "modifications",
   "eslint.validate": ["javascript", "javascriptreact", "typescript", "typescriptreact"],
   "editor.defaultFormatter": "esbenp.prettier-vscode",
   "[typescriptreact]": {
@@ -14,6 +15,7 @@
     "markdown": true,
     "scminput": false,
     "php": false,
+    "yaml": false,
     "typescriptreact": true
   },
   "typescript.preferences.autoImportSpecifierExcludeRegexes": [

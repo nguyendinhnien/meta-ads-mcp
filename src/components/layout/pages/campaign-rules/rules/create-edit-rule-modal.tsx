@@ -15,6 +15,7 @@ import { toast } from "sonner";
 
 // Import the extracted components
 import { MultiSelect } from "@/components/ui/multi-select";
+import { getEnabledOptions } from "@/lib/campaign-rules";
 import { useKeys } from "@/providers/keys-provider";
 import { CheckIcon } from "lucide-react";
 import RuleActionsSection from "./RuleActionsSection";
@@ -60,7 +61,7 @@ export default function CreateEditRuleModal({
         method: "percentage",
         value: 10
       },
-      action_frequency: 60
+      action_frequency: 1
     }],
     target: "campaign",
     enabled: false,
@@ -171,6 +172,7 @@ export default function CreateEditRuleModal({
           filter_exclude: initialData.filter_exclude,
           global_total_budget_cap: initialData.global_total_budget_cap ?? null,
           global_total_budget_floor: initialData.global_total_budget_floor ?? null,
+          clone_target_from: mode === "clone" ? initialData.id ?? null : null,
         };
         setFormData(initialFormData);
         setTypeScheduleGrid(initialData.schedule_config ? 'CUSTOM' : 'DEFAULT');
@@ -441,6 +443,8 @@ export default function CreateEditRuleModal({
     const RATIO_METRICS = ["cpi", "cpm", "ctr", "cti", "cpc"];
     const VALUE_METRICS = ["spend", "clicks", "installs", "impressions"];
     const GROUP_COMPARISON_OPERATORS = ["%_avg_above", "%_avg_below", "%_total_above", "%_total_below"];
+    const GROUP_COMPARISON_TOTAL_OPERATORS = ["%_total_above", "%_total_below"];
+    const GROUP_COMPARISON_AVERAGE_OPERATORS = ["%_avg_above", "%_avg_below"];
 
     if (!formData.name.trim()) {
       errors.name = "Rule name is required.";
@@ -455,25 +459,43 @@ export default function CreateEditRuleModal({
       errors.target = "Target is required.";
     }
     if (formData.conditions.length === 0) {
-      errors.form = "At least one condition is required.";
+      errors.conditions = "At least one condition is required.";
     } else {
+      //if any action is rebalance
+      const hasRebalanceAction = formData.actions.some(action => action.type === "rebalance_budget");
+      if (hasRebalanceAction) {
+        const srcConditionLength = formData.conditions.filter(c => c.group === "src").length;
+        const dstConditionLength = formData.conditions.filter(c => c.group === "dst").length;
+        if (srcConditionLength < 1) {
+          errors.conditions = (errors.conditions ? errors.conditions + " " : "") + "At least one source condition is required for rebalance action.";
+        }
+        if (dstConditionLength < 1) {
+          errors.conditions = (errors.conditions ? errors.conditions + " " : "") + "At least one destination condition is required for rebalance action.";
+        }
+      }
+
       for (let i = 0; i < formData.conditions.length; i++) {
         const condition = formData.conditions[i];
         const metric = condition.metric;
         const aggregation = condition.aggregation;
         const operator = condition.operator;
 
-        // Validation 1: Ratio metrics cannot use 'sum' aggregation.
-        if (RATIO_METRICS.includes(metric) && aggregation === "sum") {
-          errors[`condition_${i}_aggregation`] = `Metric ${metric} cannot use 'sum' aggregation. Use 'avg' or 'total'.`;
-        }
-
-        // Validation 2: Group comparison operators must use specific aggregations.
+        // Group comparison operators must use specific aggregations.
         if (GROUP_COMPARISON_OPERATORS.includes(operator)) {
           if (RATIO_METRICS.includes(metric) && aggregation !== "total") {
-            errors[`condition_${i}_aggregation`] = `For operator ${operator}, metric ${metric} must use 'total' aggregation.`;
+            errors.conditions = (errors.conditions ? errors.conditions + " " : "") + `For operator ${operator}, metric ${metric} must use 'total' aggregation.`;
           } else if (VALUE_METRICS.includes(metric) && aggregation !== "avg") {
-            errors[`condition_${i}_aggregation`] = `For operator ${operator}, metric ${metric} must use 'avg' aggregation.`;
+            errors.conditions = (errors.conditions ? errors.conditions + " " : "") + `For operator ${operator}, metric ${metric} must use 'avg' aggregation.`;
+          }
+          if (GROUP_COMPARISON_TOTAL_OPERATORS.includes(operator)) {
+            if (aggregation !== "total") {
+              errors.conditions = (errors.conditions ? errors.conditions + " " : "") + `For operator ${operator}, must use 'total' aggregation.`;
+            }
+          }
+          if (GROUP_COMPARISON_AVERAGE_OPERATORS.includes(operator)) {
+            if (aggregation !== "avg") {
+              errors.conditions = (errors.conditions ? errors.conditions + " " : "") + `For operator ${operator}, must use 'avg' aggregation.`;
+            }
           }
         }
       }
@@ -487,21 +509,57 @@ export default function CreateEditRuleModal({
 
     // Safety Limits Check
     formData.actions.forEach((action, index) => {
+
+      if (action.params) {
+        const params = action.params as Record<string, any>;
+        if (params.method === 'percentage' && params.value > 100) {
+          errors[`action_${index}_value`] = "Percentage value cannot exceed 100%";
+        }
+        if (params.method === 'percentage' && params.value <= 0) {
+          errors[`action_${index}_value`] = "Value must be greater than 0%";
+        }
+        if (params.method === 'value' && params.value <= 0) {
+          errors[`action_${index}_value`] = "Value must be greater than $0";
+        }
+      }
+
       if (action.type === 'increase_budget' && action.params) {
         const params = action.params as Record<string, any>;
-        if (params.method === 'percentage' && params.value > 30) {
-          errors[`action_${index}_value`] = "Increase budget cannot exceed 30%";
+        if (params.method === 'percentage' && params.value > 50) {
+          errors[`action_${index}_value`] = "Increase budget cannot exceed 50%";
         }
-        if (params.method === 'value' && params.value > 100) {
-          errors[`action_${index}_value`] = "Increase budget cannot exceed $100";
+        if (params.method === 'value' && params.value > 200) {
+          errors[`action_${index}_value`] = "Increase budget cannot exceed $200";
         }
       }
       if (action.type === 'set_budget' && action.params) {
         const params = action.params as Record<string, any>;
-        if (params.value > 200) {
-          errors[`action_${index}_value`] = "Set budget cannot exceed $200";
+        if (params.value > 500) {
+          errors[`action_${index}_value`] = "Set budget cannot exceed $500";
         }
       }
+
+      if (action.type === 'rebalance_budget' && action.params) {
+        const params = action.params as Record<string, any>;
+        if (params.dst_split_mode === 'weight') {
+          if (!params.dst_split_weight_map || Object.keys(params.dst_split_weight_map).length === 0) {
+            errors[`action_${index}_weight_map`] = "Destination split weight map is required for rebalance action.";
+          }
+          // all value in weights must be greater than 0 and less than or equal to 100
+          for (const key in params.dst_split_weight_map) {
+            const weight = params.dst_split_weight_map[key];
+            if (parseInt(key) > 0 && (weight <= 0 || weight > 100)) {
+              errors[`action_${index}_weight_map`] = "All weights must be greater than 0 and less than or equal to 100.";
+            }
+          }
+          // total value in weights must be equal to 100
+          const totalWeight = Object.values(params.dst_split_weight_map).reduce((sum, weight) => Number(sum) + Number(weight), 0);
+          if (totalWeight !== 100) {
+            errors[`action_${index}_weight_map`] = "Total weight must equal 100% for rebalance action.";
+          }
+        }
+      }
+
     });
 
     setValidationErrors(errors);
@@ -592,6 +650,10 @@ export default function CreateEditRuleModal({
       payload.description = null;
     }
 
+    if (mode === 'clone') {
+      payload.clone_target_from = formData.clone_target_from || null;
+    }
+
     try {
       let response: Rule;
       if (mode === 'edit' && initialData) {
@@ -612,13 +674,13 @@ export default function CreateEditRuleModal({
   return (
     <Dialog open={isOpen} onOpenChange={handleClose}>
       <DialogContent
-        className="w-full max-w-[1400px] sm:max-w-[1400px] max-h-[90vh] overflow-y-auto bg-white dark:bg-gray-950"
+        className="w-full max-w-[1400px] sm:max-w-[1400px] max-h-[90vh] bg-white dark:bg-gray-950 flex flex-col"
         style={{ margin: 'auto' }}
       >
         <DialogHeader>
           <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
 
-            <DialogTitle className="text-2xl font-semibold text-gray-900 dark:text-white">
+            <DialogTitle className="text-2xl font-semibold text-gray-900 dark:text-white truncate">
               {mode === 'edit' ? `Edit Rule: ${initialData?.name}` :
                 mode === 'clone' ? `Clone Rule: ${initialData?.name}` :
                   "Create Rule"}
@@ -646,7 +708,7 @@ export default function CreateEditRuleModal({
           </div>
         </DialogHeader>
 
-        <div className="space-y-4 py-4">
+        <div className="space-y-4 py-4 flex-1 overflow-y-auto">
           <Card>
             <CardHeader>
               <CardTitle>Basic Information</CardTitle>
@@ -710,11 +772,13 @@ export default function CreateEditRuleModal({
                     <SelectValue placeholder="Select target" />
                   </SelectTrigger>
                   <SelectContent>
-                    {CreateRuleConst.typeTarget.map(target => (
-                      <SelectItem key={target.value} value={target.value}>
-                        {target.label}
-                      </SelectItem>
-                    ))}
+                    {CreateRuleConst.typeTarget
+                      .filter(target => target.disabled !== false)
+                      .map(target => (
+                        <SelectItem key={target.value} value={target.value}>
+                          {target.label}
+                        </SelectItem>
+                      ))}
                   </SelectContent>
                 </Select>
                 {validationErrors.target && (
@@ -756,6 +820,7 @@ export default function CreateEditRuleModal({
             handleRemoveAction={handleRemoveAction}
             updateAction={updateAction}
             validationErrors={validationErrors}
+            mode={mode}
           />
 
           {
@@ -835,6 +900,7 @@ export default function CreateEditRuleModal({
                   id="rule-frequency"
                   type="number"
                   value={formData.frequency}
+                  disabled={formData.schedule_config !== null}
                   onChange={e => {
                     setFormData(prev => ({ ...prev, frequency: Number(e.target.value) }));
                     if (validationErrors.frequency) {
@@ -861,11 +927,35 @@ export default function CreateEditRuleModal({
                 validationErrors={validationErrors}
               />
 
+              {mode === 'clone' && (
+                <div className="flex items-center space-x-2 mt-2">
+                  <Checkbox
+                    id="clone-targets"
+                    checked={!!formData.clone_target_from}
+                    onCheckedChange={(checked) => {
+                      const clone_target_from = checked ? (initialData?.id || null) : null
+                      const filter_mode = checked ? (initialData?.filter_mode || 'MANUAL') : formData.filter_mode
+                      const filter_config = checked ? initialData?.filter_config || null : formData.filter_config
+                      setFormData(prev => ({
+                        ...prev,
+                        filter_mode: filter_mode,
+                        filter_config: filter_config,
+                        clone_target_from: clone_target_from,
+                      }));
+                    }
+                    }
+                  />
+                  <Label htmlFor="clone-targets" className="text-sm font-medium">
+                    Clone Targets
+                  </Label>
+                </div>
+              )}
               <div>
                 <div className="mt-4">
                   <Label>Target campaign selection mode</Label>
                   <Select
                     value={formData.filter_mode}
+                    disabled={Boolean(mode === 'clone' && formData.clone_target_from)}
                     onValueChange={value => setFormData(prev => ({
                       ...prev,
                       filter_mode: value,
@@ -876,13 +966,11 @@ export default function CreateEditRuleModal({
                       <SelectValue placeholder="Select campaign filter mode" />
                     </SelectTrigger>
                     <SelectContent>
-                      {CreateRuleConst.campaignFilterMode
-                        .filter(mode => mode.value === "MANUAL" || mode.value === "FILTER")
-                        .map(mode => (
-                          <SelectItem key={mode.value} value={mode.value}>
-                            {mode.label}
-                          </SelectItem>
-                        ))}
+                      {getEnabledOptions("campaignFilterMode").map(mode => (
+                        <SelectItem key={mode.value} value={mode.value}>
+                          {mode.label}
+                        </SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
                 </div>
@@ -898,6 +986,7 @@ export default function CreateEditRuleModal({
                             <Label>Name contains</Label>
                             <Input
                               value={formData.filter_config?.name_contains?.join(", ") || ""}
+                              disabled={Boolean(mode === 'clone' && formData.clone_target_from)}
                               onChange={e =>
                                 setFormData(prev => ({
                                   ...prev,
@@ -932,7 +1021,7 @@ export default function CreateEditRuleModal({
                                 }))
                               }
                               placeholder="Select platforms"
-                              className="w-full"
+                              className={Boolean(mode === 'clone' && formData.clone_target_from) ? "disabled w-full" : "w-full"}
                               renderValue={selected =>
                                 selected.length
                                   ? CreateRuleConst.platformsDevice
@@ -969,7 +1058,7 @@ export default function CreateEditRuleModal({
                                 }))
                               }
                               placeholder="Select statuses"
-                              className="w-full"
+                              className={Boolean(mode === 'clone' && formData.clone_target_from) ? "disabled w-full" : "w-full"}
                               renderValue={selected =>
                                 selected.length
                                   ? [
@@ -998,7 +1087,7 @@ export default function CreateEditRuleModal({
                             <MultiSelect
                               options={apps.map(
                                 (app: { app_name: string; app_name_id: string }) => ({
-                                  label: `${app.app_name}`,
+                                  label: `${app.app_name_id} (${app.app_name})`,
                                   value: app.app_name_id,
                                 })
                               )}
@@ -1012,8 +1101,7 @@ export default function CreateEditRuleModal({
                                   },
                                 }))
                               }
-                              placeholder="Select games"
-                              className="w-full"
+                              placeholder="Select games" className={Boolean(mode === 'clone' && formData.clone_target_from) ? "disabled w-full" : "w-full"}
                               renderValue={(selected: string[]) =>
                                 selected.length
                                   ? apps
@@ -1052,7 +1140,7 @@ export default function CreateEditRuleModal({
                             <MultiSelect
                               options={countries.map(
                                 (country: { name: string; code: string }) => ({
-                                  label: country.name,
+                                  label: `${country.code.toUpperCase()} - ${country.name}`,
                                   value: country.code,
                                 })
                               )}
@@ -1067,7 +1155,7 @@ export default function CreateEditRuleModal({
                                 }))
                               }
                               placeholder="Select countries"
-                              className="w-full"
+                              className={Boolean(mode === 'clone' && formData.clone_target_from) ? "disabled w-full" : "w-full"}
                               renderValue={(selected: string[]) =>
                                 selected.length
                                   ? countries
@@ -1102,6 +1190,7 @@ export default function CreateEditRuleModal({
                               id="budget-min"
                               type="number"
                               value={formData.filter_config?.budget_min ?? ""}
+                              disabled={Boolean(mode === 'clone' && formData.clone_target_from)}
                               onChange={(e) =>
                                 setFormData((prev) => ({
                                   ...prev,
@@ -1124,6 +1213,7 @@ export default function CreateEditRuleModal({
                               id="budget-max"
                               type="number"
                               value={formData.filter_config?.budget_max ?? ""}
+                              disabled={Boolean(mode === 'clone' && formData.clone_target_from)}
                               onChange={(e) =>
                                 setFormData((prev) => ({
                                   ...prev,
@@ -1162,7 +1252,7 @@ export default function CreateEditRuleModal({
           </Card>
         </div >
 
-        <div className="flex justify-end gap-2 mt-8 pt-4 border-t">
+        <div className="flex justify-end gap-2 pt-2 border-t">
           <Button variant="outline" onClick={handleClose}>Cancel</Button>
           <Button
             onClick={handleSubmit}

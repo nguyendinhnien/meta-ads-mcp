@@ -9,6 +9,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+
 import {
   Table,
   TableBody,
@@ -22,6 +23,7 @@ import { useKeys } from "@/providers/keys-provider";
 import { useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { useState, useEffect, useRef, useCallback } from "react";
+import { MainQueueActionConst } from "@/constants/booster-constants";
 
 import {
   Pagination,
@@ -31,7 +33,7 @@ import {
   PaginationPrevious,
 } from "@/components/ui/pagination";
 import { Separator } from "@/components/ui/separator";
-import { ThumbsDownIcon, ExternalLinkIcon } from "lucide-react";
+import { ThumbsDownIcon, ExternalLinkIcon, Loader2Icon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -41,12 +43,28 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { SkeletonLoading } from "./SkeletonLoading";
+import { toast } from "sonner";
+import { InfoGroup } from "./info-group";
+import { InfoModal } from "./info-modal";
+import { InfoList } from "./info-list";
+import { set } from "date-fns";
+
+function getMainAction(action: string) {
+  // find label in MainQueueActionConst that contains action
+  const mainAction = Object.entries(MainQueueActionConst).find(([key, value]) =>
+    value.value.includes(action)
+  );
+  return mainAction ? mainAction[1] : { label: "Unknown Action", value: "unknown" };
+}
+
 export const ListQueue = () => {
   const { keys } = useKeys();
 
   const userInfo = keys.userInfo;
+  const games = keys.games;
+  const countries = keys.countries;
 
-  const { isLoading, isError, getListQueueGroup, doActionQueueGroup } = useApiQueue();
+  const { isLoading, isError, isSaving, getListQueueGroup, doActionQueueGroup } = useApiQueue();
   const getListQueueGroupRef = useRef(getListQueueGroup);
 
 
@@ -65,9 +83,17 @@ export const ListQueue = () => {
   const from = params.get("from") ?? "";
   const to = params.get("to") ?? "";
 
+  const country = params.get("country") ?? "";
+  const gameId = params.get("gameId") ?? "";
+  const member = params.get("member") ?? "";
+  const actionParam = params.get("action") ?? "";
+
   const [listQueueGroup, setListQueueGroup] = useState<QueueGroupConfig[]>([]);
   const [totalPages, setTotalPages] = useState<number>(0);
+  const [totalCount, setTotalCount] = useState<number>(0);
+  const [idQueueGroupActive, setIdQueueGroupActive] = useState<number>(0);
   const [openInfo, setOpenInfo] = useState<boolean>(false);
+  const [selectedGroup, setSelectedGroup] = useState<QueueGroupConfig | null>(null);
   const [infoMessage, setInfoMessage] = useState<string>("");
 
   const [selectedGroupCode, setSelectedGroupCode] = useState<string>("");
@@ -75,9 +101,14 @@ export const ListQueue = () => {
   const [reason, setReason] = useState<string>("");
 
   // Get permission user for this workspace
-  const role = userInfo?.workspaces?.find((w) => w.workspaceCode == workspaceCode)?.role;
+  const role = userInfo?.workspaces?.find((w) => w.workspaceCode == workspaceCode)?.role ?? "";
 
   const fetchList = useCallback(async () => {
+
+    if (!from && !to) {
+      return null;
+    }
+
     const responseData = await getListQueueGroupRef.current({
       workspaceCode,
       // adAccountId, // tạm thời ko filter theo adAccountId
@@ -86,13 +117,25 @@ export const ListQueue = () => {
       from,
       to,
       status,
+      country,
+      gameId,
+      member,
+      action: actionParam,
     });
+    if (responseData?.error) {
+      // Force logout if error
+      document.location.href = "/login";
+      return;
+    }
     const listQueueGroup = responseData?.queueGroup ?? [];
     const totalPages = responseData?.totalPages ?? 0;
+    const totalCount = responseData?.totalCount ?? 0;
 
     setListQueueGroup(listQueueGroup);
     setTotalPages(totalPages);
-  }, [workspaceCode, page, search, from, to, status]);
+    setTotalCount(totalCount);
+
+  }, [workspaceCode, page, search, from, to, status, country, gameId, member, actionParam]);
 
   useEffect(() => {
     fetchList();
@@ -109,27 +152,6 @@ export const ListQueue = () => {
     const url = new URL(window.location.href);
     url.searchParams.set("page", newPage.toString());
     window.history.pushState({}, "", url.toString());
-  };
-  const handleInfo = (queue: QueueConfig) => (e: any) => {
-    e.preventDefault();
-    setInfoMessage(
-      `Response: ${JSON.stringify(queue.facebookResponse)}\n${queue.message ? `Message: ${queue.message}` : ""}`,
-    );
-    setOpenInfo(true);
-  };
-  const handleOpenLink = (queue: QueueConfig) => (e: any) => {
-    e.preventDefault();
-    let url = "";
-    if (queue.action == "create_campaign") {
-      url = `https://adsmanager.facebook.com/adsmanager/manage/campaigns/edit/standalone?act=${queue.adAccountId}&business_id=${process.env.NEXT_PUBLIC_BUSINESS_ID}&selected_campaign_ids=${queue.fbCampaignId}&current_step=0`;
-    } else if (queue.action == "create_adset") {
-      url = `https://adsmanager.facebook.com/adsmanager/manage/adsets/edit/standalone?act=${queue.adAccountId}&business_id=${process.env.NEXT_PUBLIC_BUSINESS_ID}&selected_adset_ids=${queue.fbAdsetId}&current_step=0`;
-    } else if (queue.action == "create_ad" || queue.action == "create_creative") {
-      url = `https://adsmanager.facebook.com/adsmanager/manage/ads/edit/standalone?act=${queue.adAccountId}&business_id=${process.env.NEXT_PUBLIC_BUSINESS_ID}&selected_campaign_ids=${queue.fbCampaignId}&selected_adset_ids=${queue.fbAdsetId}&selected_ad_ids=${queue.fbAdId}&current_step=0`;
-    }
-    if (url) {
-      window.open(url, "_blank");
-    }
   };
 
   const handleAction = (e: React.MouseEvent, queueGroup: QueueGroupConfig, action: string) => {
@@ -158,10 +180,17 @@ export const ListQueue = () => {
         )
       );
       // fetchList();
+      if (action != 'reject') {
+        // Show progress queue
+        setIdQueueGroupActive(queueGroup.idQueueGroup);
+      }
 
       setAction("");
       setReason("");
       handleShowConfirmAction(false);
+      setSelectedGroup(null);
+    } else {
+      toast.error("Failed to " + action + " queue group: " + result.error?.description);
     }
   }
 
@@ -235,22 +264,27 @@ export const ListQueue = () => {
     }
   }
 
+  const handleShowInfo = (e: React.MouseEvent, queueGroup: QueueGroupConfig) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setSelectedGroup(queueGroup);
+    setOpenInfo(true);
+  };
+
   return (
     <div className="mx-4 mb-4 flex min-h-[100vh] flex-1 flex-col gap-4 rounded-xl md:min-h-min">
       <div className="flex gap-2 rounded-xl p-2 pb-0">
         <div className="w-[40px] text-right">ID</div>
         <Separator orientation="vertical" />
-        <div className="w-[180px] text-right">Created Time</div>
+        <div className="w-[140px] text-right">Created Time</div>
         <Separator orientation="vertical" />
-        <div className="w-[110px] text-center">Status</div>
-        <Separator orientation="vertical" />
-        <div className="w-[180px]">Approver</div>
+        <div className="w-[150px]">Action ({totalCount})</div>
         <Separator orientation="vertical" />
         {/* <div className="max-w-full overflow-hidden text-ellipsis whitespace-nowrap">
           Info
         </div> */}
         {/* <Separator orientation="vertical" /> */}
-        <div className="w-[110px]"></div>
+        <div>{isLoading && <Loader2Icon className="animate-spin" />}</div>
       </div>
       {!isLoading && listQueueGroup.length == 0 && <div className="p-10">No data found</div>}
       {isError && (
@@ -258,132 +292,57 @@ export const ListQueue = () => {
           Error fetching data
         </div>
       )}
-      {isLoading && (
+      {isLoading && listQueueGroup.length == 0 && (
         <div className="text-center">
           <SkeletonLoading />
         </div>
       )}
       {listQueueGroup.map((g,) => (
-        <div key={g.groupCode} className="bg-muted/50 flex flex-col gap-2 rounded-xl p-2 shadow-sm">
-          <Collapsible className="">
-            <CollapsibleTrigger asChild>
-              <div className="flex cursor-pointer flex-row items-center gap-2 p-0 py-2">
-                <div className="w-[40px] text-right">{g.idQueueGroup}</div>
-                <Separator orientation="vertical" />
-                <div className="w-[180px] text-right">{formatDateTime(g.createdTime)}<br />{g.creatorUser && g.creatorUser.username}</div>
-                <Separator orientation="vertical" />
-                <div className="w-[110px] text-center">
-                  <Badge className={cn(colorApprovalStatus(g.statusApprovalWorkflow))}>
-                    {g.statusApprovalWorkflow}
-                  </Badge><br />
-                  {g.typeQueue}
-                </div>
-                <Separator orientation="vertical" />
-                <div className="w-[180px]">
-                  {g.workflowUser && <>{formatDateTime(g.workflowUpdatedAt)}<br />{g.workflowUser.username}</>}
-                </div>
-                <Separator orientation="vertical" />
-                {/* <div className="max-w-full overflow-hidden text-ellipsis whitespace-nowrap"> */}
-                <div className="grow">
-                  <div className="flex h-5 items-center gap-2 text-sm">
-                    {/* <div>Queues: {g.totalQueue}</div> */}
-                    {g.totalBudget > 0 && <><div>D.Budget: {formatCurrency(g.totalBudget, false)}</div><Separator orientation="vertical" /></>}
-                    {g.totalCampaign > 0 && <><div>Campaigns: {g.totalCampaign}</div><Separator orientation="vertical" /></>}
-                    {g.totalAdset > 0 && <><div>Adset: {g.totalAdset}</div><Separator orientation="vertical" /></>}
-                    {g.totalAd > 0 && <><div>Ad: {g.totalAd}</div></>}
-                  </div>
-                  {g.rejectedReason && <div>
-                    Rejected: {g.rejectedReason}
-                  </div>}
-                </div>
-                <Separator orientation="vertical" />
-                <div className="w-[180px] flex justify-end items-center gap-2">
-                  {role == "approverL1" && g.statusApprovalWorkflow == 'new' && <>
-                    <Button variant={"default"} onClick={(e) => handleAction(e, g, 'approve-l1')}>Approve L1</Button>
-                    <Button variant={"destructive"} onClick={(e) => handleAction(e, g, 'reject')}><ThumbsDownIcon /></Button>
-                  </>}
-                  {role == "approverL2" && g.statusApprovalWorkflow == 'approved-l1' && <>
-                    <Button variant={"default"} onClick={(e) => handleAction(e, g, 'approve-l2')}>Approve L2</Button>
-                    <Button variant={"destructive"} onClick={(e) => handleAction(e, g, 'reject')}><ThumbsDownIcon /></Button>
-                  </>}
-                </div>
-              </div>
-            </CollapsibleTrigger>
-            <CollapsibleContent className="px-6">
-              <div className="rounded-lg bg-muted/90 p-2">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead></TableHead>
-                      <TableHead>Action</TableHead>
-                      <TableHead></TableHead>
-                      <TableHead>Executed At</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {isError && (
-                      <TableRow>
-                        <TableCell colSpan={4} className="p-10 text-center">
-                          Error fetching data
-                        </TableCell>
-                      </TableRow>
-                    )}
-                    {/* {isLoading && (
-              <TableRow>
-                <TableCell colSpan={4} className="p-10 text-center">
-                  Loading...
-                </TableCell>
-              </TableRow>
-            )} */}
+        <div key={g.groupCode} className={cn("bg-muted/50 flex flex-col gap-2 rounded-xl p-2 shadow-sm")}>
 
-                    {!isLoading && listQueueGroup.length == 0 && (
-                      <TableRow>
-                        <TableCell colSpan={4} className="p-10 text-center">
-                          No data found
-                        </TableCell>
-                      </TableRow>
-                    )}
+          <InfoList idQueueGroupActive={0} workspaceCode={workspaceCode} adAccountId={adAccountId} countries={countries} group={g} games={games} handleShowInfo={handleShowInfo} />
 
-                    {g?.queues && g.queues.filter(q => q.action != 'create_creative').map((queue: QueueConfig) => (
-                      <TableRow key={queue.idQueue}>
-                        <TableCell>
-                          <Badge
-                            className={cn(queue.status == "done" ? "bg-blue-500" : "bg-red-500")}
-                          >
-                            {queue.status}
-                          </Badge>
-                        </TableCell>
-                        <TableCell>
-                          <div className="flex items-center gap-2">
-                            <div className="text-base font-bold">{queue.action}</div>
-                            {queue.action.includes("update") &&
-                              <Button variant={"ghost"} onClick={() => handleViewFacebook(queue.originalAdAccountId, queue.originCampaignId, queue.originAdsetId)} >
-                                <ExternalLinkIcon />
-                              </Button>}
-                            {queue.action.includes("update_campaign") && <div>#{queue.originCampaignId}</div>}
-                          </div>
-                        </TableCell>
+          {false && <div className="flex flex-row items-center gap-2 p-0 py-2">
+            <div className="w-[40px] text-right">{g.idQueueGroup}</div>
+            <Separator orientation="vertical" />
+            <div className="w-[180px] text-right">{formatDateTime(g.createdTime)}</div>
+            <Separator orientation="vertical" />
+            <div className="w-[110px] text-center">
+              <Badge className={cn(colorApprovalStatus(g.statusApprovalWorkflow))}>
+                {g.statusApprovalWorkflow}
+              </Badge><br />
+              {g.typeQueue}
+            </div>
+            <Separator orientation="vertical" />
+            <div className="w-[180px]">
+              {/* {g.workflowUser && <>{formatDateTime(g.workflowUpdatedAt)}<br />{g.workflowUser.username}</>} */}
+              {getMainAction(g.mainAction).label}<br />
+              <span className="text-sm text-muted-foreground">By: {g.creatorUser && g.creatorUser.username}</span>
+            </div>
+            <Separator orientation="vertical" />
+            {countries && games && <InfoGroup countries={countries} group={g} games={games} />}
 
-                        <TableCell>
-                          <div className="flex flex-col">
-                            {reviewAction(queue).map((action, idx) => (
-                              <div key={idx}>{action}</div>
-                            ))}
-                          </div>
+            <Separator orientation="vertical" />
+            <Button
+              variant="outline"
+              className="w-[110px] justify-center"
+              onClick={(e) => handleShowInfo(e, g)}
+            >Detail</Button>
 
-                          {/* {JSON.stringify(queue.facebookPayload)} */}
-                        </TableCell>
-                        <TableCell>
-                          {queue.createdTime != queue.updatedTime &&
-                            formatDateTime(queue.updatedTime)}
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
-            </CollapsibleContent>
-          </Collapsible>
+
+
+
+            <div className="w-[180px] flex justify-end items-center gap-2">
+              {["approverL1", "approverL2"].includes(role) && g.statusApprovalWorkflow == 'new' && <>
+                <Button disabled={isSaving} variant={"default"} onClick={(e) => handleAction(e, g, 'approve-l1')}>Approve L1</Button>
+                <Button disabled={isSaving} variant={"destructive"} onClick={(e) => handleAction(e, g, 'reject')}><ThumbsDownIcon /></Button>
+              </>}
+              {role == "approverL2" && g.statusApprovalWorkflow == 'approved-l1' && <>
+                <Button disabled={isSaving} variant={"outline"} onClick={(e) => handleAction(e, g, 'approve-l2')}>Approve L2</Button>
+                <Button disabled={isSaving} variant={"destructive"} onClick={(e) => handleAction(e, g, 'reject')}><ThumbsDownIcon /></Button>
+              </>}
+            </div>
+          </div>}
         </div>
       ))}
 
@@ -489,6 +448,7 @@ export const ListQueue = () => {
                         onClick={(e) => handlePage(e, "prev")}
                       />
                     </PaginationItem>
+                    <PaginationItem> Total: {totalCount}  </PaginationItem>
                     <PaginationItem>
                       <PaginationNext
                         className={cn(totalPages <= page && "disabled")}
@@ -503,21 +463,7 @@ export const ListQueue = () => {
           </TableBody>
         </Table>
       </div>
-      <AlertDialog open={openInfo} onOpenChange={setOpenInfo}>
-        <AlertDialogContent>
-          <AlertDialogHeader className="overflow-auto">
-            <AlertDialogTitle className="flex items-center gap-2">
-              Queue Information
-            </AlertDialogTitle>
-            <AlertDialogDescription className="whitespace-pre-wrap">
-              {infoMessage}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Close</AlertDialogCancel>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+
 
       {action != '' && <AlertDialog open={action != ''} onOpenChange={(show) => handleShowConfirmAction(show)}>
         <AlertDialogContent>
@@ -548,6 +494,9 @@ export const ListQueue = () => {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>}
+      {selectedGroup && games && games.length > 0 && countries && <InfoModal workspaceCode={workspaceCode} countries={countries} isSaving={isSaving} handleAction={handleAction} role={role} games={games} group={selectedGroup} open={openInfo} setOpen={setOpenInfo} userInfo={userInfo} />}
     </div>
   );
+
+
 };

@@ -1,743 +1,134 @@
+// components/queue-actions/QueueActions.tsx
 "use client";
-import DatePickerWithRange from "@/components/custom/date-picker-with-range";
-import { GameSelector } from "@/components/custom/game-selector";
+
+import PaginationComponent from "@/components/custom/campaign-rules/PaginationComponent";
+import { OptimizerFilter } from "@/components/custom/campaign-rules/rule-filter";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import {
-    Dialog,
-    DialogClose,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-    Pagination,
-    PaginationContent,
-    PaginationItem,
-    PaginationLink,
-    PaginationNext,
-    PaginationPrevious,
-} from "@/components/ui/pagination";
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from "@/components/ui/select";
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from "@/components/ui/table";
-import { CreateRuleConst } from "@/constants/rules-constants";
-import { useApiRule } from "@/lib/hooks/use-api-rule";
-import type { PaginatedResponse, PendingActionDetail, RuleHasActionPendingData, TargetHasActionPendingData, TargetPending } from "@/lib/types-rule";
-import { useKeys } from "@/providers/keys-provider";
-import { addDays } from "date-fns";
-import { useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
-import type { DateRange } from "react-day-picker";
-import { toast } from "sonner";
-import { CountrySelector } from "../../campaigns/country-selector";
-
-interface ConfirmationDialogProps {
-    open: boolean;
-    onClose: () => void;
-    onConfirm: () => void;
-    totalIncrease: number;
-    totalDecrease: number;
-}
-
-const ConfirmationDialog: React.FC<ConfirmationDialogProps> = ({ open, onClose, onConfirm, totalIncrease, totalDecrease }) => {
-    return (
-        <Dialog open={open} onOpenChange={onClose}>
-            <DialogContent className="sm:max-w-[425px]">
-                <DialogHeader>
-                    <DialogTitle>Confirm Budget Change</DialogTitle>
-                </DialogHeader>
-                Are you sure you want to proceed with this action?
-                <div className="mt-4">
-                    <div className="text-red-500">
-                        Total Increase: {totalIncrease}
-                    </div>
-                    <div className="text-red-500">
-                        Total Decrease: {totalDecrease}
-                    </div>
-                </div>
-                <DialogFooter>
-                    <Button type="submit" className="bg-emerald-300 hover:bg-emerald-400" variant="outline" size="sm" onClick={onConfirm}>Confirm</Button>
-                    <Button type="button" className="bg-red-300 hover:bg-red-400" variant="outline" size="sm" onClick={onClose}>Cancel</Button>
-                </DialogFooter>
-            </DialogContent>
-        </Dialog>
-    );
-};
+import type { TargetPending } from "@/lib/types-rule";
+import { SlidersHorizontalIcon } from "lucide-react";
+import { useState } from "react";
+import { AccountSelector } from "../../campaigns/account-selector";
+import QueueActionsDialog from "./components/QueueActionsDialog";
+import QueueActionsTable from "./components/QueueActionsTable";
+import { useQueueActions } from "./hooks/use-queue-actions";
+import { useQueueActionsDialog } from "./hooks/use-queue-actions-dialog";
+import { useQueueActionsFilters } from "./hooks/use-queue-actions-filters";
 
 export default function QueueActions() {
-    const { keys } = useKeys();
-    const games = keys.games;
-    const countries = keys.countries;
-
-    const { getActionPending, getTargetHasActionPending, getRuleHasActionPending, postActionPending } = useApiRule();
     const [selected, setSelected] = useState<TargetPending | null>(null);
-    const [rulesOfTarget, setRulesOfTarget] = useState<RuleHasActionPendingData[]>([]);
-    const [open, setOpen] = useState(false);
-    const [isLoading, setIsLoading] = useState(true);
+    const [targetDetailOpen, setTargetDetailOpen] = useState(false);
 
-    // Filter states
-    const [gameIdSelected, setGameIdSelected] = useState<string>("");
-    const [platform, setPlatform] = useState<string>("all");
-    const [country, setCountry] = useState<string>("all");
-    const [nameContains, setNameContains] = useState<string>("");
+    const {
+        ruleFilters, filterOptions, enabledFilters,
+        handleFiltersChange,
+        isFiltersOpen, setIsFiltersOpen,
+        adAccounts, defaultAdAccountId, adAccountId,
+        handleChangeAdAccount
+    } = useQueueActionsFilters();
 
-    const [page, setPage] = useState(1);
-    const [size, setSize] = useState(100);
-    const [targetType, setTargetType] = useState("campaign");
+    const {
+        dataConvert,
+        isLoading,
+        currentPage,
+        setCurrentPage,
+        targetType,
+        forceRefreshData
+    } = useQueueActions(ruleFilters, adAccountId);
 
-    const [requestedDateRange, setRequestedDateRange] = useState<DateRange>({
-        from: addDays(new Date(), -7),
-        to: new Date(),
-    });
-
-    const [data, setData] = useState<PaginatedResponse<TargetHasActionPendingData>>({
-        items: [],
-        metadata: {
-            page: 1,
-            page_size: 10,
-            total: 0,
-            pages: 0,
-            has_next: false,
-            has_prev: false,
-        }
-    })
-
-    const [dataConvert, setDataConvert] = useState<PaginatedResponse<TargetPending>>({
-        items: [],
-        metadata: {
-            page: 1,
-            page_size: 10,
-            total: 0,
-            pages: 0,
-            has_next: false,
-            has_prev: false,
-        }
-    });
-
-    const searchParams = useSearchParams();
-    const [params, setParams] = useState(new URLSearchParams(searchParams));
-    // Sync state with URL on external changes (e.g., browser back button)
-    useEffect(() => {
-        setParams(new URLSearchParams(searchParams));
-    }, [searchParams]);
-    const workspaceCode = params.get("workspaceCode") ?? "";
-    const adAccountId = params.get("adAccountId") ?? "";
-    const gameId = params.get("gameId") ?? "";
-
-    // Track if a fetch is in progress to prevent duplicate calls
-    const isFetchingRef = useRef(false);
-    // Track if the initial fetch has been done
-    const initialFetchDoneRef = useRef(false);
-
-    const formatRequestedAt = (dateString: string) => {
-        const date = new Date(dateString);
-        const day = String(date.getDate()).padStart(2, '0');
-        const month = String(date.getMonth() + 1).padStart(2, '0');
-        const year = date.getFullYear();
-        return `${day}-${month}-${year}`;
-    };
-
-    const convertResponseData = (data: PaginatedResponse<TargetHasActionPendingData>): PaginatedResponse<TargetPending> => {
-        const targetsData: Record<string, TargetPending> = {};
-        for (const item of data.items) {
-            const formatDate = formatRequestedAt(item.date);
-            for (const target of item.targets) {
-                const key = `${target.target_id}|${formatDate}`;
-                if (!targetsData[key]) {
-                    targetsData[key] = {
-                        target_id: target.target_id,
-                        target_name: target.target_name,
-                        date: formatDate,
-                        target_type: target.target_type,
-                        rules: target.rules,
-                    };
-                }
-            }
-        }
-
-        // Convert the grouped data to the expected PaginatedResponse format
-        const finalData: TargetPending[] = Object.values(targetsData).map(target => ({
-            target_name: target.target_name,
-            target_id: target.target_id,
-            date: target.date,
-            target_type: target.target_type ? target.target_type : "campaign",
-            rules: target.rules
-        }));
-
-        return {
-            items: finalData,
-            metadata: data.metadata
-        }
-    }
-
-    const fetchRuleHasActionPending = useCallback(async (targetId: string, targetType: string) => {
-        try {
-            console.log("fetchRuleHasActionPending", targetId, targetType);
-            const response = await getRuleHasActionPending(
-                targetId,
-                {
-                    target_type: targetType,
-                }
-            );
-            setRulesOfTarget(response.items);
-        } catch (error) {
-            console.error("Failed to fetch rules has action pending:", error);
-        } finally {
-
-        }
-    }, [selected, postActionPending]);
-
-    const fetchActionPending = useCallback(async () => {
-        const formatDate = (date: Date | undefined) => {
-            if (!date) return "undefined";
-            return date.toISOString().split('T')[0]; // Returns YYYY-MM-DD format
-        };
-
-        // Prevent duplicate calls
-        if (isFetchingRef.current) return;
-
-        isFetchingRef.current = true;
-        setIsLoading(true);
-
-        try {
-            const response = await getTargetHasActionPending({
-                target_type: targetType,
-                app_code: gameIdSelected,
-                platform: platform === "all" ? undefined : platform,
-                country_code: country === "all" ? undefined : country,
-                name_contains: nameContains === "" ? undefined : nameContains,
-                request_date_from: formatDate(requestedDateRange.from),
-                request_date_to: formatDate(requestedDateRange.to),
-                page,
-                size,
-            });
-            const convertData = convertResponseData(response);
-            setDataConvert(convertData);
-            setData(response);
-        } catch (error) {
-            console.error("Failed to fetch action pending:", error);
-        } finally {
-            setIsLoading(false);
-            isFetchingRef.current = false;
-            initialFetchDoneRef.current = true;
-        }
-    }, [page, size, requestedDateRange, targetType, gameIdSelected, platform, country, nameContains]);
-
-    // Only fetch data on initial mount
-    useEffect(() => {
-        if (!initialFetchDoneRef.current) {
-            fetchActionPending();
-        }
-    }, [fetchActionPending]);
-
-    const handleSearch = () => {
-        // Only reset page if we're not already on page 1
-        if (page !== 1) {
-            setPage(1); // This will trigger a fetch due to the dependency array
-        } else {
-            // If we're already on page 1, manually trigger the fetch
-            fetchActionPending();
-        }
-    };
-
-    const handleClearFilters = () => {
-        setGameIdSelected("");
-        setPlatform("all");
-        setTargetType("campaign");
-        setRequestedDateRange({
-            from: addDays(new Date(), -7),
-            to: new Date(),
-        });
-
-        // Reset page last to trigger a fetch with the new filters
-        setPage(1);
-
-        // If we're already on page 1, manually trigger the fetch
-        // since changing page won't trigger the useEffect
-        if (page === 1) {
-            // Use setTimeout to ensure all state updates have been applied
-            setTimeout(() => fetchActionPending(), 0);
-        }
-    };
-
-    const handlePendingAction = async (pendingActions: PendingActionDetail[], isApproved: boolean) => {
-        try {
-            const pendingActionIds = []
-            for (let i = 0; i < pendingActions.length; ++i) {
-                pendingActionIds.push(pendingActions[i].action_request_id)
-            }
-            // Call the API to approve or reject the pending action
-            const response = await postActionPending({
-                action_request_ids: pendingActionIds,
-                approved: isApproved
-            });
-            console.log("handlePendingAction response", JSON.stringify(response));
-
-            // Show success toast after action is processed
-            toast.success(
-                isApproved
-                    ? "Actions have been approved successfully"
-                    : "Actions have been rejected successfully"
-            );
-
-            // Refetch data
-            fetchActionPending();
-            if (selected) {
-                fetchRuleHasActionPending(selected.target_id, selected.target_type);
-            }
-        } catch (error) {
-            console.error("Failed to handle pending action:", error);
-        }
-    };
-
-    const handleChangeGame = (gameId: string) => {
-        const url = new URL(window.location.href);
-        url.searchParams.set("gameId", gameId);
-        window.history.pushState({}, "", url.toString());
-        setGameIdSelected(gameId)
-    }
-
-    const handleChangeCountry = (country: string) => {
-        console.log("handleChangeCountry", country);
-        const url = new URL(window.location.href);
-        url.searchParams.set("country", country);
-        window.history.pushState({}, "", url.toString());
-        setCountry(country)
-    };
-
-    const handleChangeTarget = (val: string) => {
-        console.log("handleChangeTarget", val);
-        setTargetType(val);
-        console.log("targetType", targetType);
-    };
-
-    const formatTimeRemaining = (seconds: number | null): string => {
-        if (seconds === null) return "--";
-
-        const days = Math.floor(seconds / 86400);
-        const hours = Math.floor((seconds % 86400) / 3600);
-        const minutes = Math.floor((seconds % 3600) / 60);
-
-        const parts = [];
-        if (days > 0) parts.push(`${days}d`);
-        if (hours > 0) parts.push(`${hours}h`);
-        if (minutes > 0) parts.push(`${minutes}m`);
-
-        return parts.length > 0 ? parts.join(' ') : '0m';
-    };
-
-    const [confirmationOpen, setConfirmationOpen] = useState(false);
-    const [pendingActionsForConfirmation, setPendingActionsForConfirmation] = useState<PendingActionDetail[]>([]);
-    const [totalIncrease, setTotalIncrease] = useState(0);
-    const [totalDecrease, setTotalDecrease] = useState(0);
-    const handleOpenConfirmation = (pendingActions: PendingActionDetail[],
-        relativeActions: PendingActionDetail[]) => {
-        // Calculate total increase and decrease
-        const increase = relativeActions
-            .filter(ra => ra.value_change && ra.value_change > 0)
-            .reduce((sum, ra) => sum + (ra.value_change || 0), 0);
-
-        const decrease = relativeActions
-            .filter(ra => ra.value_change && ra.value_change < 0)
-            .reduce((sum, ra) => sum + (ra.value_change || 0), 0);
-        setTotalIncrease(increase);
-        setTotalDecrease(decrease);
-        setPendingActionsForConfirmation(pendingActions);
-        setConfirmationOpen(true);
-    };
-
-    const handleCloseConfirmation = () => {
-        setConfirmationOpen(false);
-    };
-
-    const handleConfirmAction = async () => {
-        handlePendingAction(pendingActionsForConfirmation, true);
-        handleCloseConfirmation();
-    };
+    const {
+        detailRulesOfTarget,
+        isProcessingAction,
+        isRefreshingData,
+        conflictDialogOpen,
+        conflictRuleId,
+        conflictActionId,
+        conflictRules,
+        cannotApproveDialogOpen,
+        cannotApproveFailDetails,
+        handleDialogOpen,
+        handlePendingAction,
+        handleConflictClose,
+        handleCannotApproveClose,
+        handleCannotApproveDialog,
+        handleSetConflictIds,
+        fetchRuleHasActionPending,
+    } = useQueueActionsDialog(selected, forceRefreshData);
 
     if (isLoading) {
         return <div className="flex justify-center items-center h-64">Loading...</div>;
     }
 
     return (
-        <div className="container mx-auto py-6 pl-6 pr-6">
-            <Card className="mb-6">
-                <CardContent className="pt-6">
-                    <div className="space-y-6">
-                        {/* Main Filters */}
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                            <div className="space-y-2">
-                                <Label className="text-sm font-medium">Target Type</Label>
-                                <Select value={targetType} onValueChange={handleChangeTarget}>
-                                    <SelectTrigger className="w-full">
-                                        <SelectValue placeholder="Select target type" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {CreateRuleConst.typeTarget.map((type) => (
-                                            <SelectItem key={type.value} value={type.value}>
-                                                {type.label}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                            </div>
-                            <div className="space-y-2">
-                                <Label className="text-sm font-medium">Requested Date Range</Label>
-                                <DatePickerWithRange
-                                    dateDefault={requestedDateRange}
-                                    handleDate={(date) => setRequestedDateRange(date || { from: undefined, to: undefined })}
-                                />
-                            </div>
-                            <div className="space-y-2">
-                                <Label className="text-sm font-medium block w-full mb-0 mt-1">App</Label>
-                                <GameSelector games={games} handleChangeGame={handleChangeGame} defaultGameId={gameId} />
-                            </div>
-                            <div className="space-y-2">
-                                <Label className="text-sm font-medium block w-full mb-0 mt-1">Platform</Label>
-                                <Select value={platform} onValueChange={setPlatform}>
-                                    <SelectTrigger className="dark:bg-input/40 dark:border-input">
-                                        <SelectValue placeholder="Select platform" />
-                                    </SelectTrigger>
-                                    <SelectContent className="dark:bg-background dark:border-input">
-                                        <SelectItem value="ios" className="dark:text-foreground dark:focus:bg-accent/50">IOS</SelectItem>
-                                        <SelectItem value="and" className="dark:text-foreground dark:focus:bg-accent/50">AND</SelectItem>
-                                        <SelectItem value="all" className="dark:text-foreground dark:focus:bg-accent/50">All</SelectItem>
-                                    </SelectContent>
-                                </Select>
-                            </div>
-                            <div className="space-y-2">
-                                <Label className="text-sm font-medium block w-full mb-0 mt-1">Country</Label>
-                                <CountrySelector
-                                    countries={countries}
-                                    handleChangeCountry={handleChangeCountry}
-                                    defaultCountry={country}
-                                />
-                            </div>
-                            <div className="space-y-2">
-                                <Label className="text-sm font-medium">Search name target</Label>
-                                <Input
-                                    placeholder="Search campaigns..."
-                                    className="w-full"
-                                    onChange={(e) => {
-                                        setNameContains(e.target.value);
-                                    }}
-                                />
-                            </div>
-
-                            {/* <div className="space-y-2">
-                                <Label className="text-sm font-medium">Action Type</Label>
-                                <Input
-                                    placeholder="Filter by action type..."
-                                    value={actionType}
-                                    onChange={(e) => setActionType(e.target.value)}
-                                    className="w-full"
-                                />
-                            </div>
-                            <div className="space-y-2">
-                                <Label className="text-sm font-medium">Target ID</Label>
-                                <Input
-                                    placeholder="Filter by target ID..."
-                                    value={targetId}
-                                    onChange={(e) => setTargetId(e.target.value)}
-                                    className="w-full"
-                                />
-                            </div>
-                            <div className="space-y-2">
-                                <Label className="text-sm font-medium">Rule ID</Label>
-                                <Input
-                                    placeholder="Filter by rule ID..."
-                                    value={ruleId}
-                                    onChange={(e) => setRuleId(e.target.value)}
-                                    className="w-full"
-                                />
-                            </div> */}
-                        </div>
-                        {/* Action Buttons */}
-                        <div className="flex justify-start gap-3 pt-2">
-                            <Button
-                                variant="outline"
-                                onClick={handleClearFilters}
-                                className="min-w-[100px]"
-                            >
-                                Clear Filters
-                            </Button>
-                            <Button
-                                onClick={handleSearch}
-                                className="min-w-[100px]"
-                            >
-                                Search
-                            </Button>
-                        </div>
-                    </div>
-                </CardContent>
-            </Card>
-
-            <div className="rounded-md border">
-                <Table>
-                    <TableHeader>
-                        <TableRow>
-                            <TableHead>Campaign</TableHead>
-                            <TableHead>Requested At</TableHead>
-                            <TableHead>Remain time</TableHead>
-                            <TableHead></TableHead>
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        {dataConvert.items.map((row) => (
-                            <TableRow key={row.target_id}>
-                                <TableCell>{row.target_name}</TableCell>
-                                <TableCell>{row.date}</TableCell>
-                                <TableCell>
-                                    {row.rules.length > 0 && row.rules[0].pending_actions.length > 0
-                                        ? formatTimeRemaining(row.rules[0].pending_actions[0].remaining_time)
-                                        : "No pending actions"
-                                    }
-                                </TableCell>
-                                <TableCell className="space-x-2">
-                                    <Button
-                                        variant="outline"
-                                        size="sm"
-                                        onClick={() => {
-                                            setSelected(row);
-                                            setOpen(true);
-                                            fetchRuleHasActionPending(row.target_id, row.target_type);
-                                        }}
-                                    >
-                                        Action
-                                    </Button>
-                                </TableCell>
-                            </TableRow>
-                        ))}
-                    </TableBody>
-                </Table>
+        <div className="container mx-auto py-6 px-6">
+            <div className="mb-6 flex justify-between items-center">
+                <h1 className="text-2xl font-bold">Queue Actions</h1>
+                <div className="flex items-center gap-2">
+                    <AccountSelector
+                        adAccounts={adAccounts}
+                        handleChangeAdAccount={handleChangeAdAccount}
+                        defaultAdAccountId={adAccountId ?? defaultAdAccountId}
+                    />
+                    <Button variant="outline" onClick={() => setIsFiltersOpen(!isFiltersOpen)}>
+                        <SlidersHorizontalIcon className="mr-2 h-4 w-4" />
+                        Filters
+                    </Button>
+                </div>
             </div>
 
-            {/* Modal with Detail */}
-            <Dialog open={open} onOpenChange={setOpen}>
-                <DialogContent className="w-full max-w-[90vw] lg:max-w-[80vw] max-h-[85vh] overflow-y-auto p-6 dark:border-gray-500">
-                    <DialogHeader>
-                        <DialogTitle>Campaign Action Details</DialogTitle>
-                        <DialogDescription>
-                            {selected?.target_name && (
-                                <span className="font-medium">{selected.target_name} ({selected.target_id})</span>
-                            )}
-                        </DialogDescription>
-                    </DialogHeader>
-
-                    <div className="max-h-[60vh] overflow-y-auto mt-4">
-                        {rulesOfTarget.length === 0 ? (
-                            <div className="text-center py-8 text-gray-500">
-                                No rules with pending actions found for this campaign.
-                            </div>
-                        ) : (
-                            rulesOfTarget.map((item, index) => (
-                                <div key={index} className="mb-6 border rounded-md overflow-hidden">
-                                    <div className="bg-muted py-2 px-4 font-semibold border-b">
-                                        Trigger Date: {new Date(item.date).toLocaleDateString('en-GB', {
-                                            weekday: 'long',
-                                            day: '2-digit',
-                                            month: 'short',
-                                            year: 'numeric'
-                                        })}
-                                    </div>
-                                    <Table>
-                                        <TableHeader>
-                                            <TableRow>
-                                                <TableHead>Rule Name</TableHead>
-                                                <TableHead>Actions</TableHead>
-                                                <TableHead>Details</TableHead>
-                                                <TableHead className="text-right">Frequency</TableHead>
-                                                <TableHead></TableHead>
-                                            </TableRow>
-                                        </TableHeader>
-                                        <TableBody>
-                                            {item.rules.map((rule) => (
-                                                <TableRow key={rule.rule_id}>
-                                                    <TableCell>
-                                                        <div className="font-medium">{rule.rule_name}</div>
-                                                        <div className="text-xs text-muted-foreground">ID: {rule.rule_id}</div>
-                                                    </TableCell>
-                                                    <TableCell>
-                                                        {rule.actions.map((action, actionIndex) => (
-                                                            <div key={actionIndex} className="mb-1">
-                                                                <span className="capitalize font-medium">
-                                                                    {action.type.replace(/_/g, ' ')}
-                                                                </span>
-                                                                <span className="capitalize font-medium"> {action.params?.value}</span>
-                                                                {action.params?.method && (
-                                                                    <span className="font-medium">
-                                                                        {''}{action.params.method === "percentage" ? `%` : ``}
-                                                                    </span>
-                                                                )}
-                                                            </div>
-                                                        ))}
-                                                    </TableCell>
-                                                    <TableCell>
-                                                        {rule.actions.map((action, actionIndex) => (
-                                                            <div key={actionIndex} className="mb-1">
-                                                                {/* Display relative actions if the action type is rebalance_budget */}
-                                                                {action.type === 'rebalance_budget' && rule.relative_actions && (
-                                                                    <div className="w-full">
-                                                                        <Table>
-                                                                            <TableHeader>
-                                                                                <TableRow>
-                                                                                    <TableHead>Target Type</TableHead>
-                                                                                    <TableHead>Target Name</TableHead>
-                                                                                    <TableHead>Value Change</TableHead>
-                                                                                </TableRow>
-                                                                            </TableHeader>
-                                                                            <TableBody>
-                                                                                {rule.relative_actions.map((relativeAction, relativeIndex) => (
-                                                                                    <TableRow key={relativeIndex}>
-                                                                                        <TableCell>{relativeAction.target_type}</TableCell>
-                                                                                        <TableCell>{relativeAction.target_name}</TableCell>
-                                                                                        <TableCell>{relativeAction.value_change}</TableCell>
-                                                                                    </TableRow>
-                                                                                ))}
-                                                                                <TableRow>
-                                                                                    <TableCell colSpan={2} className="font-medium text-right">
-                                                                                        Total Increase:
-                                                                                    </TableCell>
-                                                                                    <TableCell className="font-medium">
-                                                                                        {rule.relative_actions
-                                                                                            .filter(ra => ra.value_change && ra.value_change > 0)
-                                                                                            .reduce((sum, ra) => sum + (ra.value_change || 0), 0)}
-                                                                                    </TableCell>
-                                                                                </TableRow>
-                                                                                <TableRow>
-                                                                                    <TableCell colSpan={2} className="font-medium text-right">
-                                                                                        Total Decrease:
-                                                                                    </TableCell>
-                                                                                    <TableCell className="font-medium">
-                                                                                        {rule.relative_actions
-                                                                                            .filter(ra => ra.value_change && ra.value_change < 0)
-                                                                                            .reduce((sum, ra) => sum + (ra.value_change || 0), 0)}
-                                                                                    </TableCell>
-                                                                                </TableRow>
-                                                                                {Math.abs(rule.relative_actions.filter(ra => ra.value_change != null).reduce((sum, ra) => sum + (ra.value_change || 0), 0)) > 0.001 && (
-                                                                                    <TableRow>
-                                                                                        <TableCell colSpan={3} className="text-red-500 text-center">
-                                                                                            <div>
-                                                                                                Alert: Applying this action will change the total budget: {rule.relative_actions.filter(ra => ra.value_change != null).reduce((sum, ra) => sum + (ra.value_change || 0), 0)}
-                                                                                            </div>
-                                                                                        </TableCell>
-                                                                                    </TableRow>
-                                                                                )}
-                                                                            </TableBody>
-                                                                        </Table>
-                                                                    </div>
-                                                                )}
-                                                            </div>
-                                                        ))}
-                                                    </TableCell>
-                                                    <TableCell className="text-right">
-                                                        {rule.actions[0]?.action_frequency ?
-                                                            `${rule.actions[0].action_frequency} mins` : '-'}
-                                                    </TableCell>
-                                                    <TableCell className="space-x-2 text-right">
-                                                        <Button
-                                                            className="bg-emerald-300 hover:bg-emerald-400"
-                                                            variant="outline"
-                                                            size="sm"
-                                                            onClick={() => {
-                                                                const needShowConfirmation = rule.relative_actions && rule.relative_actions.length > 0;
-                                                                if (needShowConfirmation) {
-                                                                    handleOpenConfirmation(rule.pending_actions, rule.relative_actions);
-                                                                } else {
-                                                                    handlePendingAction(rule.pending_actions, true);
-                                                                }
-                                                            }}
-                                                        >
-                                                            Approve
-                                                        </Button>
-                                                        <Button
-                                                            className="bg-red-300 hover:bg-red-400"
-                                                            variant="outline"
-                                                            size="sm"
-                                                            onClick={() => {
-                                                                handlePendingAction(rule.pending_actions, false)
-                                                            }}
-                                                        >
-                                                            Reject
-                                                        </Button>
-                                                    </TableCell>
-                                                </TableRow>
-                                            ))}
-                                        </TableBody>
-                                    </Table>
-                                </div>
-                            ))
-                        )}
-                    </div>
-
-                    <DialogFooter className="pt-4">
-                        <DialogClose asChild>
-                            <Button variant="outline">Close</Button>
-                        </DialogClose>
-                    </DialogFooter>
-                </DialogContent>
-            </Dialog>
-
-            <ConfirmationDialog
-                open={confirmationOpen}
-                onClose={handleCloseConfirmation}
-                onConfirm={handleConfirmAction}
-                totalIncrease={totalIncrease}
-                totalDecrease={totalDecrease}
+            <OptimizerFilter
+                filters={ruleFilters}
+                onFiltersChange={handleFiltersChange}
+                enabledFilters={enabledFilters}
+                filterOptions={filterOptions}
+                isVisible={isFiltersOpen}
+                onToggleVisibility={() => setIsFiltersOpen(!isFiltersOpen)}
+                onSearch={() => {
+                    if (currentPage !== 1) setCurrentPage(1);
+                }}
+                onClear={() => {
+                    setCurrentPage(1);
+                }}
             />
 
-            {/* Add pagination controls */}
-            {data.metadata.pages > 1 && (
-                <div className="mt-4 flex justify-center">
-                    <Pagination>
-                        <PaginationContent>
-                            {page > 1 && (
-                                <PaginationItem>
-                                    <PaginationPrevious
-                                        onClick={() => setPage(prev => Math.max(1, prev - 1))}
-                                    />
-                                </PaginationItem>
-                            )}
+            <QueueActionsTable
+                data={dataConvert.items}
+                targetType={targetType}
+                onActionClick={(row) => {
+                    setSelected(row);
+                    setTargetDetailOpen(true);
+                    handleDialogOpen(row);
+                }}
+            />
 
-                            {Array.from({ length: data.metadata.pages }, (_, i) => i + 1).map((pageNum) => (
-                                <PaginationItem key={pageNum}>
-                                    <PaginationLink
-                                        onClick={() => setPage(pageNum)}
-                                        isActive={page === pageNum}
-                                    >
-                                        {pageNum}
-                                    </PaginationLink>
-                                </PaginationItem>
-                            ))}
+            <QueueActionsDialog
+                detailOpen={targetDetailOpen}
+                onDetailOpenChange={setTargetDetailOpen}
+                detailSelected={selected}
+                detailRules={detailRulesOfTarget}
+                targetType={targetType}
+                isProcessingAction={isProcessingAction}
+                isRefreshingData={isRefreshingData}
+                onPendingAction={handlePendingAction}
+                conflictDialogOpen={conflictDialogOpen}
+                conflictRuleId={conflictRuleId}
+                conflictActionId={conflictActionId}
+                conflictRules={conflictRules}
+                onSetConflictIds={handleSetConflictIds}
+                onConflictClose={handleConflictClose}
+                cannotApproveDialogOpen={cannotApproveDialogOpen}
+                cannotApproveFailDetails={cannotApproveFailDetails}
+                onCannotApproveClose={handleCannotApproveClose}
+                onCannotApproveDialog={handleCannotApproveDialog}
+                forceRefreshData={forceRefreshData}
+                fetchRuleHasActionPending={fetchRuleHasActionPending}
+            />
 
-                            {page < data.metadata.pages && (
-                                <PaginationItem>
-                                    <PaginationNext
-                                        onClick={() => setPage(prev => Math.min(data.metadata.pages, prev + 1))}
-                                    />
-                                </PaginationItem>
-                            )}
-                        </PaginationContent>
-                    </Pagination>
-                </div>
-            )}
+            <PaginationComponent
+                currentPage={currentPage}
+                totalPages={dataConvert.metadata.pages}
+                totalItems={dataConvert.metadata.total}
+                onPageChange={setCurrentPage}
+            />
         </div>
     );
-};
+}

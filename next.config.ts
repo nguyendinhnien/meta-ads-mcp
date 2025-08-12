@@ -2,6 +2,8 @@
 import type { NextConfig } from "next";
 
 const isWeb = process.env.NEXT_PUBLIC_IS_WEB === "true";
+const build = process.env.NEXT_PUBLIC_BUILD ? `/${process.env.NEXT_PUBLIC_BUILD}` : "";
+
 /* const bundleAnalyzer = withBundleAnalyzer({
   enabled: process.env.ANALYZE === "true",
   openAnalyzer: false,
@@ -9,6 +11,7 @@ const isWeb = process.env.NEXT_PUBLIC_IS_WEB === "true";
 
 const nextConfig: NextConfig = {
   ...(isWeb ? { output: "export" } : {}),
+  ...(build != "/" ? { basePath: build } : {}),
   /* experimental: {
     turbo: {
     },

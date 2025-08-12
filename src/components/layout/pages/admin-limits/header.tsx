@@ -21,11 +21,11 @@ export const Header = () => {
             <Breadcrumb>
               <BreadcrumbList>
                 <BreadcrumbItem className="hiddenX md:blockX">
-                  <BreadcrumbLink href="#">Administrator</BreadcrumbLink>
+                  <BreadcrumbLink href="/admin/workspaces/">Administrator</BreadcrumbLink>
                 </BreadcrumbItem>
                 <BreadcrumbSeparator className="hiddenX md:blockX" />
                 <BreadcrumbItem>
-                  <BreadcrumbPage>Configuration</BreadcrumbPage>
+                  <BreadcrumbPage>Limits</BreadcrumbPage>
                 </BreadcrumbItem>
               </BreadcrumbList>
             </Breadcrumb>

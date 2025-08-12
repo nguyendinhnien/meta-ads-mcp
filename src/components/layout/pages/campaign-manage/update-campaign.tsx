@@ -10,6 +10,7 @@ import {
   DialogTrigger,
   DialogClose,
 } from "@/components/ui/dialog";
+import { AppleIcon, GoogleIcon } from "@/components/custom/icons";
 import {
   Command,
   CommandEmpty,
@@ -122,22 +123,26 @@ export const ButtonUpdateCampaign = ({
   const [openCountrySelect, setOpenCountrySelect] = useState(false);
 
   const handleAppSelect = (currentValue: string) => {
-    const app = apps.find((app) => app.name === currentValue);
+    const app = apps.find((app) => `${app.name}-${app.appCode}` === currentValue);
     setAppSelected(app);
     setOpenAppSelect(false);
 
     updateViewCampaign(app, countrySelected, pageSelected, gameSelected);
   };
   const handleGameSelect = (currentValue: string) => {
-    const game = games.find((game) => game.appName === currentValue);
+    const game = games.find((game) => `${game.appName}-${game.appNameID}` === currentValue);
     setGameSelected(game ?? null);
     setOpenGameSelect(false);
 
     const nameParts = fullName.split("|") ?? [];
     const nameFormatted = formatNameCampaign(nameParts);
+
+    // const appCodePadded = game?.appNameID.toString().padStart(3, "0") ?? "";
+    const appCodePadded = game?.appNameID;
+
     const nameObj = {
       ...nameFormatted,
-      appCode: game?.appNameID,
+      appCode: appCodePadded,
     };
     setFullName(joinNameCampaign(nameObj, 3));
 
@@ -257,10 +262,13 @@ export const ButtonUpdateCampaign = ({
   }, [appCode, note]);
 
   const handleOnOff = (value: string) => {
+
     setCampaignStrategy(value);
     if (value === "on") {
     } else {
-      setOpenAdsetsBudget(true);
+      if (viewCampaign.adsets.length > 0) {
+        setOpenAdsetsBudget(true);
+      }
     }
   };
   const handleChangeAdsetDailyBudget = (e: any, index: number) => {
@@ -271,14 +279,14 @@ export const ButtonUpdateCampaign = ({
     const adset = viewCampaign.adsets[index];
     if (adset) {
       const zps_action = adset.zps_action === "create_adset" ? "create_adset" : "update_adset";
-
+      value = value * 100; // USD to Cents
       if (value > limitBudgetAdsetInput) {
         value = limitBudgetAdsetInput;
       }
 
       const updatedAdset = {
         ...adset,
-        daily_budget: value * 100, // USD to Cents
+        daily_budget: value, // USD to Cents
         zps_action,
       };
       viewCampaign.adsets[index] = updatedAdset;
@@ -290,16 +298,28 @@ export const ButtonUpdateCampaign = ({
   const handleChangeCampaignBudget = (e: any) => {
     let value = parseFloat(e.target.value);
     if (isNaN(value)) {
-      return;
-    }
-    if (value > limitBudgetCampaignInput) {
-      value = limitBudgetCampaignInput;
+      value = 0;
+    } else {
+      value = value * 100;  // USD to Cents
     }
 
-    value = value * 100;  // USD to Cents
-    if (value < viewCampaign.adsets.length * 100) {
+    /* if (value > limitBudgetCampaignInput) {
+      value = limitBudgetCampaignInput;
+    } */
+    /* if (value > limitBudgetCampaignInput) {
+      setAllowSave(false);
+    } else if (value < viewCampaign.adsets.length * 100) {
+      setAllowSave(false);
+    } else {
+      setAllowSave(true);
+    } */
+
+
+
+
+    /* if (value < viewCampaign.adsets.length * 100) {
       value = viewCampaign.adsets.length * 100;
-    }
+    } */
 
     const updatedCampaign = {
       ...viewCampaign,
@@ -351,9 +371,9 @@ export const ButtonUpdateCampaign = ({
   };
   useEffect(() => {
     if (campaignStrategy === "off") {
-      checkAdsetBudget();
+      // checkAdsetBudget();
     } else if (campaignStrategy === "on") {
-      checkCampaignBudget();
+      // checkCampaignBudget();
     }
   }, [dailyBudget, campaignStrategy, viewCampaign.adsets]);
 
@@ -369,6 +389,36 @@ export const ButtonUpdateCampaign = ({
     });
     return isManageWorkspace;
   }); */
+
+  const allowSaveCampaign = () => {
+    let allow = true;
+    let message = "";
+
+    if (campaignStrategy == "on") {
+      if (limitBudgetCampaignInput < dailyBudget) {
+        message = `Campaign budget must be less than ${formatCurrency(limitBudgetCampaignInput)}`;
+        allow = false;
+      } else if (dailyBudget < viewCampaign.adsets.length * 100) {
+        allow = false;
+        message = `Campaign budget must be at least ${formatCurrency(viewCampaign.adsets.length * 100)}`;
+      } else if (dailyBudget < 100) {
+        allow = false;
+        message = `Campaign budget must be at least ${formatCurrency(100)}`;
+      }
+    } else {
+      const adsetBudgetMin = viewCampaign.adsets.length * 100;
+      if (totalAdsetBudget < adsetBudgetMin) {
+        allow = false;
+        message = `Adset budget must be at least ${formatCurrency(adsetBudgetMin)}`;
+      } else if (limitBudgetCampaignInput < totalAdsetBudget) {
+        allow = false;
+        message = `Adset budget must be less than ${formatCurrency(limitBudgetCampaignInput)}`;
+      }
+    }
+
+    return { allow, message };
+  }
+
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -500,7 +550,10 @@ export const ButtonUpdateCampaign = ({
                 className="p-0"
                 style={{ pointerEvents: "auto" }}
               >
-                <Command>
+                <Command filter={(value: string, search: string) => {
+                  if (value.toLowerCase().includes(search.toLowerCase())) return 1;
+                  return 0;
+                }}>
                   <CommandInput style={{ pointerEvents: "auto" }} placeholder="Search game..." />
                   <CommandList>
                     <CommandEmpty>No game found.</CommandEmpty>
@@ -508,10 +561,10 @@ export const ButtonUpdateCampaign = ({
                       {games.map((game) => (
                         <CommandItem
                           key={game.appNameID}
-                          value={game.appName}
+                          value={`${game.appName}-${game.appNameID}`}
                           onSelect={handleGameSelect}
                         >
-                          {game.appName} #{game.appNameID}
+                          {game.appNameID} - {game.appName}
                           <CheckIcon
                             className={cn(
                               "ml-auto",
@@ -543,7 +596,18 @@ export const ButtonUpdateCampaign = ({
                   role="combobox"
                   className="col-span-3 w-full justify-between"
                 >
-                  {appSelected ? `${appSelected.platform} - ${appSelected.name}` : "Select app..."}
+                  {appSelected ? (
+                    <span className="flex items-center gap-2">
+                      {appSelected.platform === "iOS" ? (
+                        <AppleIcon size={18} />
+                      ) : appSelected.platform === "Android" ? (
+                        <GoogleIcon size={18} />
+                      ) : null}
+                      <span>{appSelected.name}</span>
+                    </span>
+                  ) : "Select app..."}
+
+                  {/* {appSelected ? `${appSelected.platform} - ${appSelected.name}` : "Select app..."} */}
                   <ChevronsUpDownIcon className="opacity-50" />
                 </Button>
               </PopoverTrigger>
@@ -552,22 +616,32 @@ export const ButtonUpdateCampaign = ({
                 className="p-0"
                 style={{ pointerEvents: "auto" }}
               >
-                <Command>
+                <Command filter={(value: string, search: string) => {
+                  if (value.toLowerCase().includes(search.toLowerCase())) return 1;
+                  return 0;
+                }}>
                   <CommandInput style={{ pointerEvents: "auto" }} placeholder="Search app..." />
                   <CommandList>
                     <CommandEmpty>No app found.</CommandEmpty>
                     <CommandGroup>
                       {apps.map((app) => (
                         <CommandItem
-                          key={app.applicationId}
-                          value={app.name}
+                          key={app.appCode}
+                          value={`${app.name}-${app.appCode}`}
                           onSelect={handleAppSelect}
                         >
-                          {app.platform} - {app.name}
+                          <div className="flex items-center gap-2">
+                            {app.platform === "iOS" ? (
+                              <AppleIcon size={18} />
+                            ) : app.platform === "Android" ? (
+                              <GoogleIcon size={18} />
+                            ) : null}
+                            <span>{app.name}</span>
+                          </div>
                           <CheckIcon
                             className={cn(
                               "ml-auto",
-                              appSelected?.applicationId === app.applicationId
+                              appSelected?.appCode === app.appCode
                                 ? "opacity-100"
                                 : "opacity-0",
                             )}
@@ -590,7 +664,7 @@ export const ButtonUpdateCampaign = ({
             <Popover open={openPageSelect} onOpenChange={setOpenPageSelect}>
               <PopoverTrigger asChild>
                 <Button
-                  disabled={action == "edit"}
+                  disabled={action == "edit" && campaign.pageInfo}
                   variant="outline"
                   role="combobox"
                   className="col-span-3 w-full justify-between"
@@ -630,7 +704,7 @@ export const ButtonUpdateCampaign = ({
               </PopoverContent>
             </Popover>
           </div>
-          <Separator className="my-2" />
+          {/* <Separator className="my-2" /> */}
 
           <div className="flex w-full flex-col items-center justify-center">
             <Card>
@@ -641,8 +715,7 @@ export const ButtonUpdateCampaign = ({
                   within a 2-hour window. */}
                   {action == "edit" && (
                     <p className="text-sm text-gray-600">
-                      Note: You cannot change Budget Strategy on UA-Booster, because Facebook limits
-                      each change within a 2-hour window. You could update in Facebook Ads Manager.
+                      Note: You cannot change Budget Strategy on UA-Booster
                     </p>
                   )}
                 </CardDescription>
@@ -654,30 +727,31 @@ export const ButtonUpdateCampaign = ({
                   className="space-y-4"
                 >
                   <div className="flex items-start space-x-3">
-                    <RadioGroupItem value="on" id="campaignBudgetOn" disabled={action == "edit"} />
+                    <RadioGroupItem disabled={action == "edit"} value="on" id="campaignBudgetOn" />
                     <div className="grid gap-1.5">
                       <Label htmlFor="campaignBudgetOn" className="font-semibold">
                         Campaign Budget
                       </Label>
-                      <p className="text-sm text-gray-600">
+                      {/* <p className="text-sm text-gray-600">
                         Automatically distribute your budget to the best opportunities across your
                         campaign. Also known as Advantage campaign budget.
-                      </p>
+                      </p> */}
                       <div className="flex items-center gap-4">
                         <Label htmlFor="daily_budget">Daily Budget ($) </Label>
                         <Input
                           className="w-30"
                           type="number"
                           id="daily_budget"
-                          value={
+                          defaultValue={
                             typeof viewCampaign?.daily_budget === "number" && !isNaN(viewCampaign.daily_budget)
                               ? viewCampaign.daily_budget / 100
                               : ""
                           }
                           onChange={(e) => handleChangeCampaignBudget(e)}
                           disabled={campaignStrategy === "off"}
-                          min={viewCampaign.adsets.length}
+                          // min={viewCampaign.adsets.length}
                         />
+
                       </div>
                     </div>
                   </div>
@@ -697,7 +771,7 @@ export const ButtonUpdateCampaign = ({
                         Set different bid strategies or budget schedules for each ad set.
                       </p>
 
-                      <Dialog open={openAdsetsBudget} onOpenChange={setOpenAdsetsBudget}>
+                      {viewCampaign.adsets.length > 0 && <Dialog open={openAdsetsBudget} onOpenChange={setOpenAdsetsBudget}>
                         <DialogTrigger asChild>
                           <Button
                             className="w-fit"
@@ -757,7 +831,7 @@ export const ButtonUpdateCampaign = ({
                             </DialogClose>
                           </DialogFooter>
                         </DialogContent>
-                      </Dialog>
+                      </Dialog>}
                     </div>
                   </div>
                 </RadioGroup>
@@ -765,8 +839,9 @@ export const ButtonUpdateCampaign = ({
             </Card>
           </div>
         </div>
-        <DialogFooter>
-          <Button disabled={!allowSave} onClick={handleUpdate}>
+        <DialogFooter className="items-center">
+          <span className="text-sm text-red-500">{allowSaveCampaign().message}</span>
+          <Button disabled={!allowSaveCampaign().allow} onClick={handleUpdate}>
             Save changes
           </Button>
         </DialogFooter>

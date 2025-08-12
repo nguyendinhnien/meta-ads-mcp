@@ -10,14 +10,14 @@ import {
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { Separator } from "@/components/ui/separator";
 import { Input } from "@/components/ui/input";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 
 import { RefreshCcwIcon, Loader2Icon, FilterXIcon } from "lucide-react";
 import { useApiCampaign } from "@/lib/hooks/use-api-campaign";
 import { Button } from "@/components/ui/button";
 
 import { AccountSelector } from "./account-selector";
-import { CountrySelector } from "./country-selector";
+import { CountrySelector } from "@/components/custom/country-selector";
 import { GameSelector } from "@/components/custom/game-selector";
 
 import { DateRange } from "react-day-picker";
@@ -152,15 +152,26 @@ export const Header = () => {
 
   const [searchTimeout, setSearchTimeout] = useState<NodeJS.Timeout>();
 
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    // skip enter key
+    if (e.key === "Enter") {
+      e.preventDefault();
+      return;
+    }
+  };
+
   const handleSearch = (e: React.ChangeEvent<HTMLInputElement>) => {
+
+
     // Clear any existing timeout
     if (searchTimeout) {
       clearTimeout(searchTimeout);
     }
 
+    setSearchVal(e.target.value);
     // Set new timeout
     const timeout = setTimeout(() => {
-      setSearchVal(e.target.value);
+
       const url = new URL(window.location.href);
       url.searchParams.set("page", "1");
       url.searchParams.set("search", e.target.value);
@@ -168,6 +179,7 @@ export const Header = () => {
     }, 500);
 
     setSearchTimeout(timeout);
+
   };
 
   const handleCreateCampaign = () => {
@@ -184,27 +196,35 @@ export const Header = () => {
 
   const defaultAdAccountId = adAccounts?.[0].id ?? "";
 
-  const userManageGames = userInfo?.permission.admin ? workspace?.manageGames : userInfo?.manageGames ?? [];
+  const userManageGames = userInfo?.permission?.admin ? workspace?.manageGames : userInfo?.manageGames ?? [];
 
-  const filteredGames =
-    Array.isArray(games) &&
+  const filteredGames = useMemo(() => {
+    if (
+      Array.isArray(games) &&
       Array.isArray(workspace?.manageGames) &&
       Array.isArray(userManageGames)
-      ? games.filter(
+    ) {
+      return games.filter(
         (game: any) =>
           workspace.manageGames.includes(game.appNameID) &&
           userManageGames.includes(game.appNameID)
-      )
-      : [];
+      );
+    }
+    return [];
+  }, [games, workspace?.manageGames, userManageGames]);
 
-  const filteredCountries =
-    Array.isArray(countries) &&
+  const filteredCountries = useMemo(() => {
+    if (
+      Array.isArray(countries) &&
       Array.isArray(workspace?.manageCountries)
-      ? countries.filter(
+    ) {
+      return countries.filter(
         (country: any) =>
           workspace.manageCountries.includes(country.code)
-      )
-      : [];
+      );
+    }
+    return [];
+  }, [countries, workspace?.manageCountries]);
 
   if (!userInfo || !adAccounts || !adAccountId) {
     return null;
@@ -244,7 +264,8 @@ export const Header = () => {
           </div>
         </div>
       </div>
-      <div className="mb-2 flex justify-between gap-2 px-4">
+      <div className="mb-2 px-4">
+        <form className="flex justify-between gap-2" autoComplete="on">
         {/* <Tabs defaultValue={"list"} onValueChange={handleLayoutChange}>
           <TabsList>
             <TabsTrigger value="list">
@@ -277,10 +298,13 @@ export const Header = () => {
         </Select> */}
 
         <Input
-          onChange={handleSearch}
-          type="text"
-          defaultValue={searchVal}
-          placeholder="Search..."
+            id="search"
+            onChange={handleSearch}
+            onKeyDown={handleKeyDown}
+            type="text"
+            value={searchVal}
+            placeholder="By name, id"
+            autoComplete="on"
         />
         <DatePickerWithRange dateDefault={date} handleDate={handleDate} />
 
@@ -318,6 +342,7 @@ export const Header = () => {
             </DropdownMenuGroup>
           </DropdownMenuContent>
         </DropdownMenu> */}
+        </form>
       </div>
     </header>
   );

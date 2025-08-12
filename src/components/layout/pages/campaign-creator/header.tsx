@@ -21,7 +21,7 @@ export const Header = () => {
             <Breadcrumb>
               <BreadcrumbList>
                 <BreadcrumbItem className="hiddenX md:blockX">
-                  <BreadcrumbLink href="#">{`${process.env.NEXT_PUBLIC_ENVIRONMENT != "production" ? "QC-" : ""}`}Facebook Ad</BreadcrumbLink>
+                  <BreadcrumbLink href="#">{`${process.env.NEXT_PUBLIC_ENVIRONMENT != "production" ? process.env.NEXT_PUBLIC_ENVIRONMENT + "-" : ""}`}Facebook Ad</BreadcrumbLink>
                 </BreadcrumbItem>
                 <BreadcrumbSeparator className="hiddenX md:blockX" />
                 <BreadcrumbItem>

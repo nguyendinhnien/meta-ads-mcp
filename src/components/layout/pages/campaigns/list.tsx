@@ -1,8 +1,5 @@
 "use client";
 import {
-  Table,
-  TableBody,
-  TableCell,
   TableHead,
   TableHeader,
   TableRow,
@@ -53,6 +50,7 @@ import { useApiCampaign } from "@/lib/hooks/use-api-campaign";
 import { CampaignConfig, TagConfig } from "@/lib/types";
 import { useApiTag } from "@/lib/hooks/use-api-tag";
 import { ActionBar } from "./action-bar";
+import CopyId from "@/components/custom/copy-id";
 
 export const ListCampaigns = () => {
   const { keys } = useKeys();
@@ -82,10 +80,11 @@ export const ListCampaigns = () => {
   const to = params.get("to") ?? "";
   const visible = params.get("visible") ?? "";
 
-  const defaultColumns = ["status", "dailyBudget", "install"];
+  const defaultColumns = ["status", "totalDailyBudget", "installs", "cpi", "spend", "reach", "impressions", "clicks", "cpm", "ctr", "cti"];
   const selectedColumns = visible !== "" ? visible.split(",").filter((col) => col !== "") : defaultColumns;
 
   const limit = parseInt(params.get("limit") ?? "10");
+  const rand = params.get("rand") ?? "";
   const userInfo = keys.userInfo;
   // const countries = keys.countries;
   // const workspace = keys.workspace;
@@ -169,6 +168,11 @@ export const ListCampaigns = () => {
         from,
         to,
       });
+      if (responseData?.error) {
+        // Force logout if error
+        document.location.href = "/login";
+        return;
+      }
       const campaigns = responseData?.campaigns ?? [];
       const ids = responseData?.ids ?? [];
       const totalPages = responseData?.totalPages ?? 0;
@@ -199,7 +203,7 @@ export const ListCampaigns = () => {
       log_action: "LIST_CAMPAIGN",
       adAccountId,
     });
-  }, [adAccountId, country, gameId, page, search, from, to, workspaceCode, limit, userInfo]);
+  }, [adAccountId, country, gameId, page, search, from, to, workspaceCode, limit, userInfo, rand]);
 
 
   useEffect(() => {
@@ -292,9 +296,9 @@ export const ListCampaigns = () => {
       } else if (field === "cti") {
         aValue = a.insights.cti ?? 0;
         bValue = b.insights.cti ?? 0;
-      } else if (field === "dailyBudget") {
-        aValue = a.dailyBudget ?? 0;
-        bValue = b.dailyBudget ?? 0;
+      } else if (field === "totalDailyBudget") {
+        aValue = a.totalDailyBudget ?? 0;
+        bValue = b.totalDailyBudget ?? 0;
       } else if (field === "status") {
         // For status, we can use a custom logic to sort based on the status string
         const statusOrder = {
@@ -338,12 +342,12 @@ export const ListCampaigns = () => {
           <ScrollArea className="relative w-full rounded-sm border pb-2 h-[550px] overflow-hidden">
             <div className=" gap-2 text-sm bg-white dark:bg-white/10 table-header-wrapper sticky top-0 z-10 bg-card flex items-center border-b ">
               <div className="w-[50px] flex justify-center items-center">
-                <Checkbox
+                {/* <Checkbox
                   className="bg-secondary/10"
                   aria-label="Select All"
                   checked={selectedCampaignIds.length == totalRecords && totalRecords > 0}
                   onCheckedChange={(checked) => handleCheckboxChange("all", Boolean(checked))}
-                />
+                /> */}
               </div>
               <div className="w-[450px] py-2">
                 {totalRecords > 1 ? `Campaigns (${totalRecords})` : "Campaign"}
@@ -368,15 +372,15 @@ export const ListCampaigns = () => {
                   )} Status
                 </a></div>
               )}
-              {selectedColumns.includes("dailyBudget") && (
+              {selectedColumns.includes("totalDailyBudget") && (
                 <div className="w-[120px] flex flex-nowrap items-center justify-end">
 
                   <a
                     href="#"
                     className="flex items-center gap-1"
-                    onClick={(e) => handleSort(e, "dailyBudget")}
+                    onClick={(e) => handleSort(e, "totalDailyBudget")}
                   >
-                    {sortConfig?.field === "dailyBudget" && (
+                    {sortConfig?.field === "totalDailyBudget" && (
                       sortConfig.direction === "asc" ? (
                         <ChevronDownIcon className="size-4 rotate-180 transition-transform" />
                       ) : (
@@ -387,7 +391,7 @@ export const ListCampaigns = () => {
                   </a>
                 </div>
               )}
-              {selectedColumns.includes("install") && (
+              {selectedColumns.includes("installs") && (
                 <div className="w-[80px] flex flex-nowrap items-center justify-end">
                   <a
                     href="#"
@@ -405,7 +409,7 @@ export const ListCampaigns = () => {
                   </a>
                 </div>
               )}
-              <div className="w-[80px] flex flex-nowrap items-center justify-end">
+              {selectedColumns.includes("cpi") && (<div className="w-[80px] flex flex-nowrap items-center justify-end">
                 <a
                   href="#"
                   className="flex items-center gap-1"
@@ -420,8 +424,8 @@ export const ListCampaigns = () => {
                   )} CPI
 
                 </a>
-              </div>
-              <div className="w-[90px] flex flex-nowrap items-center justify-end">
+              </div>)}
+              {selectedColumns.includes("spend") && (<div className="w-[90px] flex flex-nowrap items-center justify-end">
                 <a
                   href="#"
                   className="flex items-center gap-1"
@@ -437,8 +441,8 @@ export const ListCampaigns = () => {
 
                 </a>
 
-              </div>
-              <div className="w-[80px] flex flex-nowrap items-center justify-end">
+              </div>)}
+              {selectedColumns.includes("reach") && (<div className="w-[80px] flex flex-nowrap items-center justify-end">
                 <a
                   href="#"
                   className="flex items-center gap-1"
@@ -453,8 +457,8 @@ export const ListCampaigns = () => {
                   )} Reach
 
                 </a>
-              </div>
-              <div className="w-[100px] flex flex-nowrap items-center justify-end">
+              </div>)}
+              {selectedColumns.includes("impressions") && (<div className="w-[100px] flex flex-nowrap items-center justify-end">
                 <a
                   href="#"
                   className="flex items-center gap-1"
@@ -470,8 +474,8 @@ export const ListCampaigns = () => {
 
                 </a>
 
-              </div>
-              <div className="w-[100px] flex flex-nowrap items-center justify-end">
+              </div>)}
+              {selectedColumns.includes("clicks") && (<div className="w-[100px] flex flex-nowrap items-center justify-end">
                 <a
                   href="#"
                   className="flex items-center gap-1"
@@ -485,8 +489,8 @@ export const ListCampaigns = () => {
                     )
                   )} Clicks (Out.)
                 </a>
-              </div>
-              <div className="w-[70px] flex flex-nowrap items-center justify-end">
+              </div>)}
+              {selectedColumns.includes("cpm") && (<div className="w-[70px] flex flex-nowrap items-center justify-end">
                 <a
                   href="#"
                   className="flex items-center gap-1"
@@ -501,8 +505,8 @@ export const ListCampaigns = () => {
                   )} CPM
                 </a>
 
-              </div>
-              <div className="w-[70px] flex flex-nowrap items-center justify-end">
+              </div>)}
+              {selectedColumns.includes("ctr") && (<div className="w-[70px] flex flex-nowrap items-center justify-end">
                 <a
                   href="#"
                   className="flex items-center gap-1"
@@ -517,8 +521,8 @@ export const ListCampaigns = () => {
                   )} CTR
                 </a>
 
-              </div>
-              <div className="w-[70px] flex flex-nowrap items-center justify-end">
+              </div>)}
+              {selectedColumns.includes("cti") && (<div className="w-[70px] flex flex-nowrap items-center justify-end">
                 <a
                   href="#"
                   className="flex items-center gap-1"
@@ -532,7 +536,7 @@ export const ListCampaigns = () => {
                     )
                   )} CTI
                 </a>
-              </div>
+              </div>)}
               <div className="w-[30px]"></div>
             </div>
             {false && <TableHeader>
@@ -553,7 +557,7 @@ export const ListCampaigns = () => {
                 <TableHead></TableHead>
                 <TableHead><div className="flex flex-nowrap"><a href="#">Updated</a> <ChevronDownIcon /></div></TableHead>
                 {selectedColumns.includes("status") && <TableHead>Status</TableHead>}
-                {selectedColumns.includes("dailyBudget") && <TableHead className="py-1">Daily Budget</TableHead>}
+                {selectedColumns.includes("totalDailyBudget") && <TableHead className="py-1">Daily Budget</TableHead>}
                 {/* <TableHead>Daily Budget</TableHead> */}
                 {selectedColumns.includes("install") && <TableHead><div className="flex flex-nowrap"><a href="#">Installs</a> {/* <ChevronDownIcon /> */}</div></TableHead>}
                 <TableHead>CPI</TableHead>
@@ -581,7 +585,7 @@ export const ListCampaigns = () => {
               )}
               {!isLoadingCampaign && campaigns.length == 0 && (
                 <div className="flex w-full justify-center items-center py-10">
-                  <span className="w-full">No data found</span>
+                  <span className="w-full p-5">No data found</span>
                 </div>
               )}
               {campaigns.map((campaign, index) => (
@@ -599,13 +603,13 @@ export const ListCampaigns = () => {
                     />
                   </div>
                   <div
-                    className="w-[450px] py-2 cursor-pointer truncate text-base text-primaryX"
-                    onClick={() => handleEdit(campaign.campaignCode)}
+                    className="w-[450px] py-2 cursor-pointerX truncate text-base text-primaryX"
+                    // onClick={() => handleEdit(campaign.campaignCode)}
                   >
-                    {getUnicodeFlagIcon(campaign.campaignNameObj.country.toUpperCase())}
+                    {campaign?.campaignNameObj?.country && getUnicodeFlagIcon(campaign.campaignNameObj.country.toUpperCase())}
                     {campaign.campaignName}
-                    <div className="text-xs text-muted-foreground">
-                      Start date: {formatDateTime(campaign.startTime, true)} - End date: {formatDateTime(campaign.endTime, true)}
+                    <div className="text-xs text-muted-foreground flex gap-1 items-center">
+                      <CopyId id={campaign.campaignPlatformId} /> Start date: {formatDateTime(campaign.startTime, true)} - End date: {formatDateTime(campaign.endTime, true)}
                     </div>
                   </div>
                   <div className="w-[60px] flex justify-center">
@@ -643,33 +647,33 @@ export const ListCampaigns = () => {
                       <Status status={campaign.status} />
                     </div>
                   )}
-                  {selectedColumns.includes("dailyBudget") && (
+                  {selectedColumns.includes("totalDailyBudget") && (
                     <div className="w-[120px] text-right">
                       {campaign.dailyBudget > 0 ? "" : "Adset"}{" "}
-                      {campaign.dailyBudget > 0 && <Budget budget={formatCurrency(campaign.dailyBudget)} />}
+                      {campaign.totalDailyBudget > 0 && <Budget budget={formatCurrency(campaign.totalDailyBudget)} />}
                     </div>
                   )}
-                  {selectedColumns.includes("install") && (
+                  {selectedColumns.includes("installs") && (
                     <div className="w-[80px] text-right">
                       {campaign.insights.installs ?? 0}
                     </div>
                   )}
-                  <div className="w-[80px] text-right">{formatCurrency(campaign.insights.cpi)}</div>
-                  <div className="w-[90px] text-right">
+                  {selectedColumns.includes("cpi") && (<div className="w-[80px] text-right">{formatCurrency(campaign.insights.cpi)}</div>)}
+                  {selectedColumns.includes("spend") && (<div className="w-[90px] text-right">
                     {campaign.insights.spend > 0 && formatCurrency(campaign.insights.spend)}
-                  </div>
-                  <div className="w-[80px] text-right">
+                  </div>)}
+                  {selectedColumns.includes("reach") && (<div className="w-[80px] text-right">
                     {formatNumberWithThousandSeparator(campaign.insights.reach)}
-                  </div>
-                  <div className="w-[100px] text-right">
+                  </div>)}
+                  {selectedColumns.includes("impressions") && (<div className="w-[100px] text-right">
                     {formatNumberWithThousandSeparator(campaign.insights.impressions)}
-                  </div>
-                  <div className="w-[100px] text-right">
+                  </div>)}
+                  {selectedColumns.includes("clicks") && (<div className="w-[100px] text-right">
                     {formatNumberWithThousandSeparator(campaign.insights.clicks)}
-                  </div>
-                  <div className="w-[70px] text-right">{formatCurrency(campaign.insights.cpm)}</div>
-                  <div className="w-[70px] text-right">{formatPercent(campaign.insights.ctr)}</div>
-                  <div className="w-[70px] text-right">{formatPercent(campaign.insights.cti)}</div>
+                  </div>)}
+                  {selectedColumns.includes("cpm") && (<div className="w-[70px] text-right">{formatCurrency(campaign.insights.cpm)}</div>)}
+                  {selectedColumns.includes("ctr") && (<div className="w-[70px] text-right">{formatPercent(campaign.insights.ctr)}</div>)}
+                  {selectedColumns.includes("cti") && (<div className="w-[70px] text-right">{formatPercent(campaign.insights.cti)}</div>)}
                   <div className="w-[30px]"></div>
                 </div>
               ))}

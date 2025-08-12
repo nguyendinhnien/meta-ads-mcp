@@ -218,7 +218,12 @@ export default function ImageUpload({ filesExist, onSave, multiple = true }: Ima
         onSave([...data]);
       } catch (error) {
         console.error("Error uploading files: ", error);
-        toast.error("Error uploading files");
+        // toast.error("Error uploading files");
+        toast.error(
+          (typeof error === "object" && error !== null && "response" in error && (error as any).response?.data?.message) ||
+          (typeof error === "object" && error !== null && "message" in error && (error as any).message) ||
+          "Error uploading files"
+        );
         setSaving(false);
         setError(true);
       }

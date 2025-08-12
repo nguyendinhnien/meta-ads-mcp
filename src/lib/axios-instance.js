@@ -3,17 +3,22 @@ import axios from "axios";
 
 const axiosInstance = axios.create({
   // baseURL: process.env.NEXT_PUBLIC_BASE_API_URL,
-  timeout: 60000,
+  timeout: 60000 * 15,
 });
 
 axiosInstance.interceptors.request.use(
   (config) => {
     // const accessToken = localStorage.getItem("web_accessToken");
     // Get accessToken from cookie
+    const access_token_name = "the_creator_access_token_" + process.env.NEXT_PUBLIC_ENVIRONMENT;
     const accessToken = document.cookie.replace(
-      /(?:(?:^|.*;\s*)the_creator_access_token\s*\=\s*([^;]*).*$)|^.*$/,
+      new RegExp(`(?:^|.*;\\s*)${access_token_name}\\s*=\\s*([^;]*).*$|^.*$`),
       "$1",
     );
+    /* const accessToken = document.cookie.replace(
+      /(?:(?:^|.*;\s*)the_creator_access_token\s*\=\s*([^;]*).*$)|^.*$/,
+      "$1",
+    ); */
 
     if (accessToken && accessToken != "undefined") {
       config.headers["Authorization"] = `Bearer ${accessToken}`;
@@ -22,6 +27,19 @@ axiosInstance.interceptors.request.use(
     config.headers["Pragma"] = "no-cache";
     config.headers["Expires"] = "0";
     // config.headers['Content-Type'] = 'application/json';
+
+    // Add global query params
+    if (config.url && config.url.includes(process.env.NEXT_PUBLIC_URL_OPTIMIZER_API)) {
+      const urlParams = new URLSearchParams(window.location.search);
+      const workspaceCode = urlParams.get("workspaceCode");
+      const adAccountId = urlParams.get("adAccountId");
+      config.params = {
+        ...config.params,
+        workspace_id: workspaceCode,
+        ad_account_id: adAccountId,
+      };
+    }
+
     return config;
   },
   (error) => Promise.reject(error),

@@ -11,29 +11,51 @@ export const useApiActivity = () => {
     workspaceCode,
     page,
     search,
+    member,
     appId,
     from,
     to,
     limit,
+    gameId,
+    type,
+    idQueueGroup,
+    orderBy,
+    orderType,
+    showType,
   }: {
     workspaceCode: string;
     page?: number;
     appId?: string;
     search?: string;
+    member?: string;
     from?: string;
     to?: string;
     limit?: number;
+    gameId?: string;
+    type?: string;
+    idQueueGroup?: number;
+    showType?: string;
+    orderBy: string;
+    orderType: string;
   }) => {
     setIsLoading(true);
+    setIsError(false);
     try {
       const response = await getListActivitiesByIdApi({
         workspaceCode,
         page,
         search,
+        member,
         appId,
         from,
         to,
         limit,
+        gameId,
+        type,
+        idQueueGroup,
+        orderBy,
+        orderType,
+        showType,
       });
       if (response.result != "success") {
         throw new Error(response.errorMessage);
@@ -47,7 +69,9 @@ export const useApiActivity = () => {
     } catch (error) {
       setIsError(true);
       console.error("Error fetch:", error);
-      return {};
+      return {
+        error: "Failed to fetch activities",
+      };
       // toast.error("Failed to fetch");
     } finally {
       setIsLoading(false);

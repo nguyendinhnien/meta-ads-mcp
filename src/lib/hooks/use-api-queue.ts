@@ -7,8 +7,11 @@ import {
   runFacebookQueueApi,
   getStatsFacebookQueueByIdApi,
   doCreateQueueFacebookApi,
+  doCreateQueueFacebookLogApi,
   doCreateQueueBulkFacebookApi,
   doActionQueueGroupApi,
+  doGroupQueueRetryFacebookApi,
+  getQueueGroupApi,
 } from "@/lib/api";
 import { formatQueue, formatQueueGroup } from "@/lib/utils";
 import { useState } from "react";
@@ -17,6 +20,7 @@ import { toast } from "sonner";
 export const useApiQueue = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [isError, setIsError] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
 
   const getListQueue = async ({
     workspaceCode,
@@ -27,6 +31,7 @@ export const useApiQueue = () => {
     to,
     status,
     group,
+    id,
   }: {
     workspaceCode: string;
     adAccountId?: string;
@@ -35,7 +40,8 @@ export const useApiQueue = () => {
     from?: string;
     to?: string;
     status?: string;
-    group: number;
+    group?: number;
+    id?: number;
   }) => {
     setIsLoading(true);
     try {
@@ -48,6 +54,7 @@ export const useApiQueue = () => {
         to,
         status,
         group,
+        id,
       });
       if (response.result != "success") {
         toast.error(response.error.description);
@@ -62,7 +69,9 @@ export const useApiQueue = () => {
     } catch (error) {
       setIsError(true);
       console.error("Error fetch:", error);
-      return {};
+      return {
+        error: "Failed to fetch queues",
+      };
       // toast.error("Failed to fetch");
     } finally {
       setIsLoading(false);
@@ -76,6 +85,10 @@ export const useApiQueue = () => {
     from,
     to,
     status,
+    country,
+    gameId,
+    member,
+    action,
   }: {
     workspaceCode: string;
     adAccountId?: string;
@@ -84,6 +97,10 @@ export const useApiQueue = () => {
     from?: string;
     to?: string;
     status?: string;
+    country?: string;
+    gameId?: string;
+    member?: string;
+    action?: string;
   }) => {
     setIsLoading(true);
     try {
@@ -95,6 +112,10 @@ export const useApiQueue = () => {
         from,
         to,
         status,
+        country,
+        gameId,
+        member,
+        action,
       });
       if (response.result != "success") {
         toast.error(response.error.description);
@@ -104,7 +125,33 @@ export const useApiQueue = () => {
         currentPage: response.data.current_page,
         totalPages: response.data.total_pages,
         pageLimit: response.data.page_limit,
+        totalCount: response.data.total_count,
         queueGroup: response.data.records.map(formatQueueGroup),
+      };
+    } catch (error) {
+      setIsError(true);
+      console.error("Error fetch:", error);
+      return {
+        error: "Failed to fetch queue groups",
+      };
+      // toast.error("Failed to fetch");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+  const getQueueGroup = async ({ idQueueGroup }: { idQueueGroup: number }) => {
+    setIsLoading(true);
+    try {
+      const response = await getQueueGroupApi({
+        idQueueGroup,
+      });
+      if (response.result != "success") {
+        toast.error(response.error.description);
+        throw new Error(response.errorMessage);
+      }
+      return {
+        queueGroup: formatQueueGroup(response.queue_group),
+        dataConfig: response.data_config,
       };
     } catch (error) {
       setIsError(true);
@@ -164,12 +211,16 @@ export const useApiQueue = () => {
     originalAdAccountId,
     fbCampaign,
     cloneCampaigns,
+    logType,
+    dataConfig,
   }: {
     workspaceCode: string;
     adAccountId: any;
     originalAdAccountId: any;
     fbCampaign: any;
     cloneCampaigns: any;
+    logType: string;
+    dataConfig?: any; // Optional, if you need to pass additional data
   }) => {
     setIsLoading(true);
 
@@ -182,12 +233,25 @@ export const useApiQueue = () => {
       }); */
 
     try {
+      // Create log before create queue
+      await doCreateQueueFacebookLogApi({
+        workspaceCode,
+        adAccountId,
+        originalAdAccountId,
+        fbCampaign,
+        campaigns: cloneCampaigns,
+        logType,
+        dataConfig,
+      });
+
       const response = await doCreateQueueFacebookApi({
         workspaceCode,
         adAccountId,
         originalAdAccountId,
         fbCampaign,
         campaigns: cloneCampaigns,
+        dataConfig,
+        creationType: logType,
       });
       if (response.result != "success") {
         throw new Error(response.error?.description);
@@ -195,6 +259,8 @@ export const useApiQueue = () => {
       return {
         result: response.result,
         stats: response.stats,
+        allowAutoApprove: response.final_approve_role == "auto",
+        finalApproveRole: response.final_approve_role,
       };
     } catch (error) {
       setIsError(true);
@@ -210,6 +276,7 @@ export const useApiQueue = () => {
       setIsLoading(false);
     }
   };
+
   const doCreateQueueBulkFacebook = async ({
     workspaceCode,
     adAccountId,
@@ -239,6 +306,8 @@ export const useApiQueue = () => {
       return {
         result: response.result,
         stats: response.stats,
+        allowAutoApprove: response.final_approve_role == "auto",
+        finalApproveRole: response.final_approve_role,
       };
     } catch (error) {
       setIsError(true);
@@ -266,12 +335,15 @@ export const useApiQueue = () => {
     workspaceCode: string;
     reason?: string;
   }) => {
-    setIsLoading(true);
+    setIsSaving(true);
 
     try {
       const response = await doActionQueueGroupApi({ action, groupCode, workspaceCode, reason });
       if (response.result != "success") {
-        throw new Error(response.errorMessage);
+        return {
+          result: "fail",
+          error: { ...response.error },
+        };
       }
       return {
         result: response.result,
@@ -286,11 +358,46 @@ export const useApiQueue = () => {
         message: error,
       };
     } finally {
-      setIsLoading(false);
+      setIsSaving(false);
+    }
+  };
+
+  const doGroupQueueRetryFacebook = async ({
+    workspaceCode,
+    idQueueGroup,
+  }: {
+    workspaceCode: string;
+    idQueueGroup: number;
+  }) => {
+    setIsSaving(true);
+
+    try {
+      const response = await doGroupQueueRetryFacebookApi({ workspaceCode, idQueueGroup });
+      if (response.result != "success") {
+        return {
+          result: "fail",
+          error: { ...response.error },
+        };
+      }
+      return {
+        result: response.result,
+        queueGroup: formatQueueGroup(response.queue_group),
+      };
+    } catch (error) {
+      setIsError(true);
+      console.error("Error fetch:", error);
+      toast.error("Failed to retry queue group");
+      return {
+        result: "error",
+        message: error,
+      };
+    } finally {
+      setIsSaving(false);
     }
   };
 
   return {
+    isSaving,
     isLoading,
     isError,
     getListQueue,
@@ -298,7 +405,9 @@ export const useApiQueue = () => {
     doActionQueueGroup,
     runFacebookQueue,
     doCreateQueueFacebook,
+    getQueueGroup,
     doCreateQueueBulkFacebook,
+    doGroupQueueRetryFacebook,
     getStatsFacebookQueue,
   };
 };

@@ -39,7 +39,7 @@ const NavUser = memo(() => {
   const { keys } = useKeys();
   const router = useRouter();
 
-  const searchParams = useSearchParams();
+  // const searchParams = useSearchParams();
 
   /* const [params, setParams] = useState(new URLSearchParams(searchParams));
   // Sync state with URL on external changes (e.g., browser back button)
@@ -49,8 +49,8 @@ const NavUser = memo(() => {
 
   const workspaceCode = params.get("workspaceCode") ?? "";
   const adAccountId = params.get("adAccountId") ?? ""; */
-  const workspaceCode = '';
-  const adAccountId = '';
+  // const workspaceCode = '';
+  // const adAccountId = '';
 
   // Set initial state
   const [inited, setInited] = useState(false);
@@ -82,7 +82,7 @@ const NavUser = memo(() => {
               className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
             >
               <Avatar className="h-8 w-8 rounded-lg">
-                <AvatarImage src={userInfo.avatar ?? "/apple-icon-60x60.png"} alt={userInfo.username} />
+                <AvatarImage src={userInfo.avatar || "/apple-icon-60x60.png"} alt={userInfo.username} />
                 <AvatarFallback className="rounded-lg">A</AvatarFallback>
               </Avatar>
               <div className="grid flex-1 text-left text-sm leading-tight">
@@ -101,7 +101,7 @@ const NavUser = memo(() => {
             <DropdownMenuLabel className="p-0 font-normal">
               <div className="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
                 <Avatar className="h-8 w-8 rounded-lg">
-                  <AvatarImage src={userInfo.avatar ?? "/apple-icon-60x60.png"} alt={userInfo.username} />
+                  <AvatarImage src={userInfo.avatar || "/apple-icon-60x60.png"} alt={userInfo.username} />
                   <AvatarFallback className="rounded-lg">CN</AvatarFallback>
                 </Avatar>
                 <div className="grid flex-1 text-left text-sm leading-tight">

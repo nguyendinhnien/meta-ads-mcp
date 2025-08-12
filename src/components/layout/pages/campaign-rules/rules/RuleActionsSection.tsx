@@ -22,6 +22,7 @@ interface RuleActionsSectionProps {
   handleRemoveAction: (index: number) => void;
   updateAction: UpdateActionParam;
   validationErrors?: Record<string, string>;
+  mode?: "create" | "edit" | "clone";
 }
 
 const advancedParamKeys: string[] = [
@@ -43,6 +44,7 @@ export default function RuleActionsSection({
   handleRemoveAction,
   updateAction,
   validationErrors,
+  mode,
 }: RuleActionsSectionProps) {
   const [openAppSelect, setOpenAppSelect] = useState<number | null>(null);
   const [searchValue, setSearchValue] = useState("");
@@ -50,7 +52,7 @@ export default function RuleActionsSection({
   const isSwitchBudgetFormat = formData.format === "switch_budget";
   const budgetActionTypes = ["increase_budget", "decrease_budget", "set_budget", "rebalance_budget"];
   const showValueInput = (type: string) => budgetActionTypes.includes(type);
-  const showFrequency = (type: string) => budgetActionTypes.includes(type);
+  const showFrequency = (type: string) => false;
   const showUnitSelector = (type: string) => ["increase_budget", "decrease_budget", "rebalance_budget"].includes(type);
   const showAdvancedParams = (type: string) => ["increase_budget", "decrease_budget", "rebalance_budget"].includes(type);
 
@@ -62,10 +64,6 @@ export default function RuleActionsSection({
     const params = getParams(action);
     if (key === 'value' && params && params['method'] === 'shift') {
       return 100;
-    } else if (key === 'value' && params && (params[key] === null || params[key] === undefined)) {
-      return 10;
-    } else if (key === 'value' && !params) {
-      return 10;
     }
     return params?.[key] ?? defaultValue;
   }, [getParams]);
@@ -114,7 +112,8 @@ export default function RuleActionsSection({
             onClick={handleAddAction}
             className="flex items-center gap-1"
             aria-label="Add new action"
-            disabled={isSwitchBudgetFormat}
+            disabled={isSwitchBudgetFormat || mode === 'edit'}
+            hidden={true}
           >
             <PlusIcon className="h-4 w-4" />
             Add Action
@@ -163,7 +162,7 @@ export default function RuleActionsSection({
 
           return (
             <div key={index} className="border p-4 rounded-md relative space-y-4">
-              {formData.actions.length > 1 && !isSwitchBudgetFormat && (
+              {formData.actions.length > 1 && !isSwitchBudgetFormat && mode !== 'edit' && (
                 <Button
                   variant="ghost"
                   size="icon"
@@ -179,11 +178,18 @@ export default function RuleActionsSection({
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
                   <div>
-                    <Label htmlFor={`action-type-${index}`}>Action Type</Label>
+                    <div className="flex items-center gap-2 mb-1">
+                      <Label htmlFor={`action-type-${index}`}>Action Type</Label>
+                      {mode === 'edit' && (
+                        <span className="text-xs text-muted-foreground truncate max-w-[200px]" title="Action type cannot be changed when editing a rule">
+                          (Cannot be changed in edit mode)
+                        </span>
+                      )}
+                    </div>
                     <Select
                       value={action.type}
                       onValueChange={(value) => updateAction(index, "type", value)}
-                      disabled={isSwitchBudgetFormat}
+                      disabled={isSwitchBudgetFormat || mode === 'edit'}
                     >
                       <SelectTrigger id={`action-type-${index}`} className="mt-1">
                         <SelectValue placeholder="Select type" />
@@ -212,9 +218,30 @@ export default function RuleActionsSection({
                         <Input
                           id={`action-value-${index}`}
                           type="number"
+                          min="0"
                           step={getParamValue(action, 'method') === 'percentage' ? "1" : "any"}
                           value={getParamValue(action, 'value')}
-                          onChange={e => updateAction(index, "param", e.target.value, 'value')}
+                          onChange={e => {
+                            const value = e.target.value;
+                            const regex = /^\d*\.?\d{0,2}$/;
+
+                            if (value === '' || regex.test(value)) {
+                              updateAction(index, "param", value === '' ? '' : Number(value), 'value');
+                            }
+                          }}
+                          onBlur={e => {
+                            // Format to 2 decimal places on blur if there's a value
+                            const value = e.target.value;
+                            if (value && !isNaN(Number(value))) {
+                              const numValue = Number(value);
+                              const formattedValue = numValue.toFixed(2);
+                              updateAction(index, "param", Number(formattedValue), 'value');
+                              // Force input to show formatted value
+                              e.target.value = formattedValue;
+                            } else {
+                              updateAction(index, "param", 0, 'value');
+                            }
+                          }}
                           placeholder={isSet ? "Enter budget" : "Enter value"}
                           disabled={getParamValue(action, 'method') === 'shift'}
                           className={`flex-grow ${validationErrors?.[`action_${index}_value`] ? 'border-red-500 focus:border-red-500' : ''}`}
@@ -280,12 +307,37 @@ export default function RuleActionsSection({
                       </div>
 
                       <div>
-                        <Label htmlFor={`dst-split-max-campaigns-${index}`} className="block text-sm font-medium text-gray-700 mb-1">Max Campaigns</Label>
+                        <Label htmlFor={`dst-split-max-campaigns-${index}`} className="block text-sm font-medium text-gray-700 mb-1">Max Destination</Label>
                         <Input
                           id={`dst-split-max-campaigns-${index}`}
                           type="number"
-                          value={getParamValue(action, 'dst_split_sort', 'cpi').limit || ''}
-                          onChange={(e) => updateAction(index, 'param', e.target.value ? parseInt(e.target.value) : null, 'dst_split_sort.limit')}
+                          min="1"
+                          value={getParamValue(action, 'dst_split_sort', {}).limit || ''}
+                          onChange={(e) => {
+                            const newLimit = e.target.value ? parseInt(e.target.value) : null;
+                            updateAction(index, 'param', newLimit, 'dst_split_sort.limit');
+                          }}
+                          onBlur={e => {
+                            const newLimit = e.target.value ? parseInt(e.target.value) : null;
+                            // Remove extra rows in weight map if new limit is less than current row count
+                            if (getParamValue(action, 'dst_split_mode') === 'weight') {
+                              const currentWeightMap = getParamValue(action, 'dst_split_weight_map', {});
+                              const numericKeys = Object.keys(currentWeightMap)
+                                .map(Number)
+                                .filter(key => !isNaN(key) && key > 0)
+                                .sort((a, b) => a - b);
+
+                              if (newLimit !== null && numericKeys.length > newLimit) {
+                                // Keep only the first newLimit keys
+                                const trimmedKeys = numericKeys.slice(0, newLimit);
+                                const trimmedMap: Record<string, any> = { "-1": currentWeightMap["-1"] || 0 };
+                                trimmedKeys.forEach((key, idx) => {
+                                  trimmedMap[(idx + 1).toString()] = currentWeightMap[key];
+                                });
+                                updateAction(index, 'param', trimmedMap, 'dst_split_weight_map');
+                              }
+                            }
+                          }}
                           placeholder="e.g., 5"
                           className="mt-1"
                         />
@@ -298,7 +350,7 @@ export default function RuleActionsSection({
                       <div>
                         <Label className="block text-sm font-medium text-gray-700 mb-1">Sort Metrics</Label>
                         <Select
-                          value={getParamValue(action, 'dst_split_sort', 'cpi').metric}
+                          value={getParamValue(action, 'dst_split_sort', {}).metric}
                           onValueChange={value => updateAction(index, 'param', value, 'dst_split_sort.metric')}
                         >
                           <SelectTrigger>
@@ -325,7 +377,7 @@ export default function RuleActionsSection({
                       <div>
                         <Label>Window Days</Label>
                         <Select
-                          value={getParamValue(action, 'dst_split_sort', 'cpi').window_days?.toString() || "7"}
+                          value={getParamValue(action, 'dst_split_sort', {}).window_days?.toString() || "7"}
                           onValueChange={value => updateAction(index, 'param', Number(value), 'dst_split_sort.window_days')}
                         >
                           <SelectTrigger>
@@ -345,7 +397,7 @@ export default function RuleActionsSection({
                       <div>
                         <Label>Aggregation</Label>
                         <Select
-                          value={getParamValue(action, 'dst_split_sort', 'cpi').aggregation || "avg"}
+                          value={getParamValue(action, 'dst_split_sort', {}).aggregation || "avg"}
                           onValueChange={value => updateAction(index, 'param', value, 'dst_split_sort.aggregation')}
                         >
                           <SelectTrigger>
@@ -356,7 +408,7 @@ export default function RuleActionsSection({
                               <SelectItem
                                 key={option.value}
                                 value={option.value}
-                                disabled={isProductMetric(getParamValue(action, 'dst_split_sort', 'cpi').metric) && option.value !== "avg"}
+                                disabled={isProductMetric(getParamValue(action, 'dst_split_sort', {}).metric) && option.value !== "avg"}
                               >
                                 {option.label}
                               </SelectItem>
@@ -369,7 +421,7 @@ export default function RuleActionsSection({
                       <div>
                         <Label htmlFor={`dst-split-sort-order-${index}`} className="block text-sm font-medium text-gray-700 mb-1">Sort Order</Label>
                         <Select
-                          value={getParamValue(action, 'dst_split_sort', 'cpi').order || "desc"}
+                          value={getParamValue(action, 'dst_split_sort', {}).order || "desc"}
                           onValueChange={value => updateAction(index, 'param', value, 'dst_split_sort.order')}
                         >
                           <SelectTrigger id={`dst-split-sort-order-${index}`}>
@@ -384,7 +436,7 @@ export default function RuleActionsSection({
                     </div>
 
                     {/* Third row: Game ID, Platform, and Country (only shown for product metrics) */}
-                    {isProductMetric(getParamValue(action, 'dst_split_sort', 'cpi').metric) && (
+                    {isProductMetric(getParamValue(action, 'dst_split_sort', {}).metric) && (
                       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                         <div>
                           <Label>Game ID</Label>
@@ -482,9 +534,9 @@ export default function RuleActionsSection({
                             size="sm"
                             onClick={() => {
                               const currentWeightMap = getParamValue(action, 'dst_split_weight_map', {});
-                              const nextKey = Object.keys(currentWeightMap).length > 0
-                                ? Math.max(...Object.keys(currentWeightMap).map(Number)) + 1
-                                : 1;
+                              const existingKeys = Object.keys(currentWeightMap).map(Number).filter(key => !isNaN(key));
+                              const nextKey = existingKeys.length > 0 ? Math.max(...existingKeys) + 1 : 1;
+
                               // Add a new entry to the weight map
                               updateAction(
                                 index,
@@ -494,10 +546,23 @@ export default function RuleActionsSection({
                               );
                             }}
                             className="flex items-center gap-1"
+                            disabled={
+                              (() => {
+                                const currentWeightMap = getParamValue(action, 'dst_split_weight_map', {});
+                                const max = Number(getParamValue(action, 'dst_split_sort', {}).limit);
+                                // Only count positive numeric keys (user-defined rows)
+                                const rowCount = Object.keys(currentWeightMap).filter(k => !isNaN(Number(k)) && Number(k) > 0).length;
+                                return !!max && rowCount >= max;
+                              })()
+                            }
                           >
                             <PlusIcon className="h-4 w-4" /> Add Row
                           </Button>
                         </div>
+
+                        {validationErrors?.[`action_${index}_weight_map`] && (
+                          <p className="text-red-500 text-sm mt-1">{validationErrors[`action_${index}_weight_map`]}</p>
+                        )}
 
                         <div className="overflow-hidden border rounded-lg">
                           <table className="w-full text-sm">
@@ -509,82 +574,122 @@ export default function RuleActionsSection({
                               </tr>
                             </thead>
                             <tbody>
-                              {Object.entries(getParamValue(action, 'dst_split_weight_map', {})).length > 0 ? (
-                                Object.entries(getParamValue(action, 'dst_split_weight_map', {})).map(([weight_rank, weight_value]) => (
-                                  <tr key={weight_rank} className="border-t">
-                                    {/* Editable Rank */}
-                                    <td className="px-4 py-2 align-middle">
-                                      <Input
-                                        type="number"
-                                        min="0"
-                                        step="1"
-                                        value={weight_rank}
-                                        onChange={(e) => {
-                                          const newRank = e.target.value;
-                                          const currentMap = { ...getParamValue(action, 'dst_split_weight_map', {}) };
+                              {(() => {
+                                const currentWeightMap = getParamValue(action, 'dst_split_weight_map', {});
 
-                                          if (newRank === weight_rank || newRank in currentMap) return; // Prevent duplicate or no change
+                                // Initialize with first row if empty
+                                if (Object.keys(currentWeightMap).length === 0) {
+                                  const initialMap = { 1: 100, "-1": 0 };
+                                  // Update the map asynchronously to avoid state mutation during render
+                                  setTimeout(() => {
+                                    updateAction(index, 'param', initialMap, 'dst_split_weight_map');
+                                  }, 0);
+                                  return (
+                                    <tr>
+                                      <td colSpan={3} className="px-4 py-3 text-center text-muted-foreground">
+                                        Initializing...
+                                      </td>
+                                    </tr>
+                                  );
+                                }
 
-                                          currentMap[newRank] = currentMap[weight_rank];
-                                          delete currentMap[weight_rank];
-                                          updateAction(index, 'param', currentMap, 'dst_split_weight_map');
-                                        }}
-                                        className="w-full"
-                                      />
-                                    </td>
+                                const entries = Object.entries(currentWeightMap);
+                                const numericEntries = entries.filter(([key]) => !isNaN(Number(key)) && Number(key) > 0);
+                                const sortedEntries = numericEntries.sort(([a], [b]) => Number(a) - Number(b));
 
-                                    {/* Editable Weight */}
-                                    <td className="px-4 py-2">
-                                      <Input
-                                        type="number"
-                                        min="0"
-                                        max="100"
-                                        step="any"
-                                        placeholder="Weight (e.g., 60)"
-                                        value={weight_value as string}
-                                        onChange={(e) => {
-                                          const updatedMap = {
-                                            ...getParamValue(action, 'dst_split_weight_map', {})
-                                          };
-                                          updatedMap[weight_rank] = e.target.value;
-                                          updateAction(index, 'param', updatedMap, 'dst_split_weight_map');
-                                        }}
-                                        className="w-full"
-                                      />
-                                    </td>
+                                // Calculate total weight from user-defined entries
+                                const totalWeight = sortedEntries.reduce((sum, [_, weight]) => sum + Number(weight || 0), 0);
+                                const remainingWeight = Math.max(0, 100 - totalWeight);
 
-                                    {/* Delete Row */}
-                                    <td className="px-4 py-2">
-                                      <Button
-                                        type="button"
-                                        variant="ghost"
-                                        size="icon"
-                                        onClick={() => {
-                                          const currentMap = getParamValue(action, 'dst_split_weight_map', {});
-                                          const entriesCount = Object.keys(currentMap).length;
+                                // Update "Equal Remainder Split" row in the map
+                                const updatedMap = { ...currentWeightMap, "-1": remainingWeight };
+                                if (JSON.stringify(updatedMap) !== JSON.stringify(currentWeightMap)) {
+                                  setTimeout(() => {
+                                    updateAction(index, 'param', updatedMap, 'dst_split_weight_map');
+                                  }, 0);
+                                }
 
-                                          if (entriesCount > 1) {
-                                            const updatedMap = { ...currentMap };
-                                            delete updatedMap[weight_rank];
-                                            updateAction(index, 'param', updatedMap, 'dst_split_weight_map');
-                                          }
-                                        }}
-                                        disabled={Object.keys(getParamValue(action, 'dst_split_weight_map', {})).length <= 1}
-                                        className="text-muted-foreground hover:text-destructive"
-                                        aria-label="Remove weight map row"
-                                      >
-                                        <Trash2Icon className="h-4 w-4" />
-                                      </Button>
-                                    </td>
-                                  </tr>
-                                ))
-                              ) : (
-                                <tr>
-                                  <td colSpan={3} className="px-4 py-3 text-center text-muted-foreground">
-                                    Click Add Row to define weights.
-                                  </td>
-                                </tr>
-                              )}
+                                return (
+                                  <>
+                                    {/* User-defined rows */}
+                                    {sortedEntries.map(([weight_rank, weight_value], rowIndex) => (
+                                      <tr key={weight_rank} className="border-t">
+                                        {/* Non-editable Order */}
+                                        <td className="px-4 py-2 align-middle">
+                                          <span className="text-gray-700 font-medium">{weight_rank}</span>
+                                        </td>
+
+                                        {/* Editable Weight */}
+                                        <td className="px-4 py-2">
+                                          <Input
+                                            type="number"
+                                            min="0"
+                                            max="100"
+                                            step="1"
+                                            placeholder="Weight (e.g., 60)"
+                                            value={weight_value as string}
+                                            onChange={(e) => {
+                                              const updatedMap = {
+                                                ...getParamValue(action, 'dst_split_weight_map', {})
+                                              };
+                                              updatedMap[weight_rank] = e.target.value;
+                                              updateAction(index, 'param', updatedMap, 'dst_split_weight_map');
+                                            }}
+                                            className="w-full"
+                                          />
+                                        </td>
+
+                                        {/* Delete Row */}
+                                        <td className="px-4 py-2">
+                                          <Button
+                                            type="button"
+                                            variant="ghost"
+                                            size="icon"
+                                            onClick={() => {
+                                              const currentMap = getParamValue(action, 'dst_split_weight_map', {});
+                                              const entries = Object.entries(currentMap);
+                                              const numericEntries = entries.filter(([key]) => !isNaN(Number(key)) && Number(key) > 0);
+                                              const sortedEntries = numericEntries.sort(([a], [b]) => Number(a) - Number(b));
+
+                                              // Find the index of the row to delete
+                                              const deleteIndex = sortedEntries.findIndex(([key]) => key === weight_rank);
+
+                                              // Create new map with sequential ordering
+                                              const updatedMap: { [key: string]: any } = { "-1": currentMap["-1"] || 0 };
+                                              sortedEntries.forEach(([_, weight], idx) => {
+                                                if (idx !== deleteIndex) {
+                                                  // Reorder: if index is after deleted item, shift down by 1
+                                                  const newOrder = idx > deleteIndex ? idx : idx + 1;
+                                                  updatedMap[newOrder.toString()] = weight;
+                                                }
+                                              });
+
+                                              updateAction(index, 'param', updatedMap, 'dst_split_weight_map');
+                                            }}
+                                            disabled={sortedEntries.length <= 1}
+                                            className="text-muted-foreground hover:text-destructive"
+                                            aria-label="Remove weight map row"
+                                          >
+                                            <Trash2Icon className="h-4 w-4" />
+                                          </Button>
+                                        </td>
+                                      </tr>
+                                    ))}
+
+                                    <tr className="border-t bg-gray-50">
+                                      <td className="px-4 py-2 align-middle">
+                                        <span className="text-gray-600 italic">Equal Remainder Split</span>
+                                      </td>
+                                      <td className="px-4 py-2">
+                                        <span className="text-gray-600 font-medium">{remainingWeight}</span>
+                                      </td>
+                                      <td className="px-4 py-2">
+                                        {/* Empty cell for alignment */}
+                                      </td>
+                                    </tr>
+                                  </>
+                                );
+                              })()}
                             </tbody>
                           </table>
                         </div>
@@ -602,6 +707,7 @@ export default function RuleActionsSection({
                           <Input
                             id={`action-params-cap-${index}`}
                             type="number"
+                            min="0"
                             value={getParamValue(action, 'cap')}
                             onChange={e => updateAction(index, 'param', e.target.value, 'cap')}
                             placeholder="Optional max budget"
@@ -613,6 +719,8 @@ export default function RuleActionsSection({
                           <Input
                             id={`action-params-limit-change-percent-${index}`}
                             type="number"
+                            min="0"
+                            max="100"
                             value={getParamValue(action, 'limit_change_percentage')}
                             onChange={e => updateAction(index, 'param', e.target.value, 'limit_change_percentage')}
                             placeholder="Optional limit change %"
@@ -624,6 +732,7 @@ export default function RuleActionsSection({
                           <Input
                             id={`action-params-limit-change-value-${index}`}
                             type="number"
+                            min="0"
                             value={getParamValue(action, 'limit_change_value')}
                             onChange={e => updateAction(index, 'param', e.target.value, 'limit_change_value')}
                             placeholder="Optional limit change value"

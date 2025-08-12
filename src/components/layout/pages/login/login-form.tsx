@@ -8,7 +8,7 @@ import MicrosoftLogin from "react-microsoft-login";
 import version from "../../../../../version.json";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { cn } from "@/lib/utils";
 import Image from "next/image";
@@ -47,8 +47,55 @@ export function LoginFormComponent({ className, ...props }: React.ComponentProps
   const router = useRouter();
   // const { executeRecaptcha } = useReCaptcha();
 
+  const searchParams = useSearchParams();
+  const [params, setParams] = useState(new URLSearchParams(searchParams));
+  // Sync state with URL on external changes (e.g., browser back button)
+  useEffect(() => {
+    setParams(new URLSearchParams(searchParams));
+  }, [searchParams]);
 
-  const { isLoading, signIn, signInWithSocial, signOut } = useApiAuthentication();
+  const error = params.get("error") ?? "";
+  useEffect(() => {
+    if (error != "") {
+      toast.error("Account not found");
+      // Clear error from URL
+      /* const url = new URL(window.location.href);
+      url.searchParams.delete("error");
+      window.history.pushState({}, "", url.toString()); */
+    }
+  }, [error]);
+
+  const { isLoading, signIn, signInWithSocial, signInWithAccessToken, signOut } = useApiAuthentication();
+
+  // get access token in hash # in url
+  const [accessToken, setAccessToken] = useState<string>("");
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const hash = window.location.hash;
+      const params = new URLSearchParams(hash.replace("#", "?"));
+      setAccessToken(params.get("access_token") ?? "");
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!accessToken) {
+      return;
+    }
+    signOut(); // Clear any previous authentication
+    const tokenSignIn = () => {
+      const resultSignIn = signInWithAccessToken(accessToken);
+
+      if (resultSignIn && resultSignIn.result === "success") {
+        // router.push(`/`);
+        document.location.href = "/";
+      } else {
+        toast.error("Sign in failed: Something wrong, please try again");
+        setAccessToken("");
+      }
+    };
+    tokenSignIn();
+
+  }, [accessToken]);
 
   // Use our custom hook for MSAL authentication
   /* const { instance } = useMsal();
@@ -73,7 +120,7 @@ export function LoginFormComponent({ className, ...props }: React.ComponentProps
   }; */
 
   // get code in hash # in url
-  const [code, setCode] = useState<string | null>(null);
+  // const [code, setCode] = useState<string | null>(null);
 
   /* useEffect(() => {
     if (typeof window !== "undefined") {
@@ -221,6 +268,20 @@ export function LoginFormComponent({ className, ...props }: React.ComponentProps
       toast.error("Sign in failed: No access token received");
     }
   };
+
+  const handleLoginRedirect = () => {
+    try {
+      // Redirect to Microsoft login page
+      const microsoftLoginUrl = `${process.env.NEXT_PUBLIC_URL_API}/v1/auth/login/redirect/microsoft/`;
+      window.location.href = microsoftLoginUrl;
+    } catch (error) {
+      console.error("Login redirect failed:", error);
+      toast.error("Login failed. Please try again.");
+    }
+  };
+
+
+
   return (
     <div className={cn("flex flex-col gap-6", className)} {...props}>
       <div className="relative w-full">
@@ -228,8 +289,8 @@ export function LoginFormComponent({ className, ...props }: React.ComponentProps
         <div className="absolute -inset-0.5 rounded-xl bg-gradient-to-r from-orange-400 via-red-500 to-pink-500 opacity-75 blur-xl"></div>
         <Card className="relative  rounded-lg bg-white p-6 shadow-lg">
           <CardContent className="flex p-0  gap-6">
-            <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="p-6 md:p-8  w-full">
+            {accessToken == "" ? <Form {...form}>
+              <form onSubmit={form.handleSubmit(onSubmit)} className="p-6 md:p-8 w-full">
                 <div className="flex flex-col gap-6">
                   <div className="flex flex-col items-center text-center">
                     <h1 className="text-2xl font-bold">Welcome back</h1>
@@ -295,39 +356,19 @@ export function LoginFormComponent({ className, ...props }: React.ComponentProps
                       </div>
                     </>)}
                   <div className="flex flex-col items-center justify-center gap-4">
-                    {/* Primary Microsoft login button using our custom hook */}
-                    {/* <Button
-                      onClick={handleLoginRedirect}
-                      disabled={isLoading || isMicrosoftAuthenticating}
-                      type="button"
-                      variant="outline"
-                      className="w-80 relative overflow-hidden group hidden"
-                    >
-                      {isLoading || isMicrosoftAuthenticating ? (
-                        <Loader2Icon className="mr-2 h-4 w-4 animate-spin" />
-                      ) : (
-                        <div className="flex items-center gap-2">
-                          <Image
-                            alt="Microsoft logo"
+                    <Button disabled={isLoading} type="button" variant="outline" className="w-80 relative overflow-hidden group" onClick={handleLoginRedirect}>
+                      {isLoading ? <Loader2Icon className="mr-2 h-4 w-4 animate-spin" /> : <Image
+                        alt=""
                             src="/assets/images/microsoft_logo.svg"
                             width={24}
                             height={24}
-                            className="transition-transform group-hover:scale-110"
-                          />
-                          <span>Login with Microsoft</span>
-                        </div>
-                      )}
+                      />}
+                      <span>Login with Microsoft</span>
                       <span className="absolute bottom-0 left-0 h-0.5 w-0 bg-primary transition-all duration-300 ease-in-out group-hover:w-full"></span>
-                    </Button> */}
-
+                    </Button>
                     {/* Fallback using MicrosoftLogin component for compatibility */}
-                    <div>
+                    {false && <div>
                       <MicrosoftLogin
-                        // debug={true}
-                        // forceRedirectStrategy={true}
-                        // prompt="login"
-                        // useLocalStorageCache
-                        // redirectUri="http://localhost:3000/login/"
                         graphScopes={["user.read", "email"]}
                         clientId={process.env.NEXT_PUBLIC_MICROSOFT_OAUTH_APP_ID}
                         authCallback={authHandler}
@@ -344,7 +385,7 @@ export function LoginFormComponent({ className, ...props }: React.ComponentProps
                           <span className="absolute bottom-0 left-0 h-0.5 w-0 bg-primary transition-all duration-300 ease-in-out group-hover:w-full"></span>
                         </Button>
                       </MicrosoftLogin>
-                    </div>
+                    </div>}
                   </div>
                   <div className="text-center text-sm">
                     Don&apos;t have an account? <br />
@@ -355,8 +396,15 @@ export function LoginFormComponent({ className, ...props }: React.ComponentProps
                   </div>
                 </div>
               </form>
-            </Form>
-            <div className="bg-muted/50  w-full hidden md:flex items-center justify-center rounded-lg">
+            </Form> : <div className="p-6 md:p-8 w-full flex flex-col items-center justify-center gap-4 text-center">
+              <Loader2Icon className="mr-2 h-20 w-20 animate-spin" />
+              Login in progress... Please wait.
+              <p className="text-muted-foreground text-sm">If you are not redirected, please click cancel and try again.</p>
+              <Button disabled={isLoading} onClick={() => setAccessToken("")} className="w-full">
+                {isLoading ? <Loader2Icon className="mr-2 h-4 w-4 animate-spin" /> : "Cancel Login"}
+              </Button>
+            </div>}
+            <div className="bg-muted/50  w-full hidden md:flex items-center justify-center rounded-lg py-5">
               <img
                 src="/assets/images/zps_icon_square_bg_white.jpg"
                 alt="Image"

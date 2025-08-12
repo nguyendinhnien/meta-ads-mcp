@@ -18,15 +18,15 @@ import {
 // import { convertCampaignToFacebookPayload } from "@/lib/utils";
 import { TrashIcon, Loader2Icon, PlusIcon, EditIcon } from "lucide-react";
 import { Adset } from "@/components/layout/pages/campaign-manage/adset";
-import { CampaignConfig, UserConfig, AssetConfig, AppConfig } from "@/lib/types";
+import { CampaignConfig, UserConfig, AssetConfig, AppConfig, QueueGroupConfig } from "@/lib/types";
 import { Card, CardHeader, CardContent } from "@/components/ui/card";
 import { ButtonUpdateCampaign } from "./update-campaign";
 import { useApiQueue } from "@/lib/hooks/use-api-queue";
 import { useKeys } from "@/providers/keys-provider";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { AppleIcon, GoogleIcon } from "@/components/custom/icons";
@@ -72,8 +72,50 @@ export const Clone = ({
 }) => {
   const router = useRouter();
   const { keys } = useKeys();
-  // const { isLoading, doCreateQueueFacebook } = useApiCampaign();
-  const { isLoading: isLoadingQueue, doCreateQueueFacebook } = useApiQueue();
+
+  const [cloneCampaigns, setCloneCampaigns] = useState<any[]>([]);
+
+  // Start clone from workflow
+  const searchParams = useSearchParams();
+
+  const [params, setParams] = useState(new URLSearchParams(searchParams));
+  // Sync state with URL on external changes (e.g., browser back button)
+  useEffect(() => {
+    setParams(new URLSearchParams(searchParams));
+  }, [searchParams]);
+  const idQueueGroup = parseInt(params.get("id") ?? "0");
+
+  const [queueGroup, setQueueGroup] = useState<QueueGroupConfig | null>(null);
+
+  useEffect(() => {
+
+    if (idQueueGroup <= 0) return;
+
+    const fetchList = async () => {
+      const responseData = await getQueueGroup({
+        idQueueGroup
+      });
+      const queueGroup = responseData?.queueGroup;
+      if (queueGroup) {
+        setQueueGroup(queueGroup);
+      }
+
+      const dataConfig = responseData?.dataConfig;
+      if (dataConfig && Array.isArray(dataConfig)) {
+        setCloneCampaigns(dataConfig);
+      } else {
+        setCloneCampaigns([]);
+      }
+
+    };
+    fetchList();
+
+  }, [idQueueGroup]);
+
+
+
+
+  const { isLoading: isLoadingQueue, doCreateQueueFacebook, getQueueGroup } = useApiQueue();
   const [openCopyDialog, setOpenCopyDialog] = useState(false);
   const [openChangeAccountDialog, setOpenChangeAccountDialog] = useState(false);
   const [tempChangeAccountId, setTempChangeAccountId] = useState(campaign.adAccountId);
@@ -113,13 +155,12 @@ export const Clone = ({
       )
       : [];
 
-
   const userManageApps = userInfo.permission.admin ? workspace?.manageApps : userInfo?.manageApps ?? [];
 
   const filteredApps = Array.isArray(apps) && Array.isArray(workspace?.manageApps) && Array.isArray(userManageApps)
     ? apps.filter((app: any) =>
-      workspace.manageApps.includes(app.applicationId) &&
-      userManageApps.includes(app.applicationId)
+      (workspace.manageApps.includes(app.applicationId) || workspace.manageApps.includes(app.appCode)) &&
+      (userManageApps.includes(app.applicationId) || userManageApps.includes(app.appCode))
     )
     : [];
 
@@ -134,8 +175,8 @@ export const Clone = ({
 
 
   const limits = keys?.limits ?? [];
-  const limitBudgetCampaignInput = (Number(limits?.find(l => l.code === 'campaign_budget')?.maxValue) ?? 20000) / 100;
-  const limitBudgetAdsetInput = (Number(limits?.find(l => l.code === 'adset_budget')?.maxValue) ?? 20000) / 100;
+  const limitBudgetCampaignInput = (Number(limits?.find(l => l.code === 'campaign_budget')?.maxValue) ?? 20000);
+  const limitBudgetAdsetInput = (Number(limits?.find(l => l.code === 'adset_budget')?.maxValue) ?? 20000);
 
 
   const [adAccountIdClone, setAdAccountIdClone] = useState(campaign.adAccountId);
@@ -144,8 +185,12 @@ export const Clone = ({
     handleChangeAccount(accountId);
     if (action == "copy") {
       setCloneCampaigns([]);
-      setOpenChangeAccountDialog(false);
     }
+    const url = new URL(window.location.href);
+    url.searchParams.set("adAccountId", accountId);
+    window.history.pushState({}, "", url.toString());
+    setOpenChangeAccountDialog(false);
+
   };
 
   const handleSelectAccount = (value: string) => {
@@ -155,16 +200,13 @@ export const Clone = ({
     } else {
       setOpenChangeAccountDialog(true);
     }
-    const url = new URL(window.location.href);
-    url.searchParams.set("adAccountId", value);
-    window.history.pushState({}, "", url.toString());
+
   };
   const handleCancelSelectAccount = () => {
     setOpenChangeAccountDialog(false);
     setTempChangeAccountId(adAccountIdClone);
   };
 
-  const [cloneCampaigns, setCloneCampaigns] = useState<any[]>([]);
 
   const handleAddCampaign = () => {
     // Campaign
@@ -177,7 +219,7 @@ export const Clone = ({
         objective: fbCampaign.objective,
         special_ad_categories: fbCampaign.special_ad_categories,
         is_skadnetwork_attribution: fbCampaign.is_skadnetwork_attribution,
-        status: "PAUSED",
+        status: fbCampaign.status ?? "PAUSED",
         id: fbCampaign.id,
         // ...(action == "edit" && { id: fbCampaign.id }),
         ...(action == "create" && { daily_budget: 1000, bid_strategy: "LOWEST_COST_WITHOUT_CAP" }),
@@ -210,6 +252,12 @@ export const Clone = ({
       }),
       zps_action: action == "edit" ? "no_change" : "create_campaign",
     };
+
+    // Fix daily_budget
+    if (newCampaign.daily_budget) {
+      // convert string to number if it's a string
+      newCampaign.daily_budget = parseFloat(newCampaign.daily_budget.toString()) || 0;
+    }
 
     setCloneCampaigns((campaigns) => [...campaigns, newCampaign]);
   };
@@ -255,23 +303,31 @@ export const Clone = ({
 
     setCloneCampaigns((campaigns) => [...campaigns, newCampaign]);
   };
-
   const handleCopyNow = async () => {
     // DEBUG: check values
     if (1 != 1) {
       console.log(cloneCampaigns);
     } else {
+
+      // Start create queue
       const res = await doCreateQueueFacebook({
         workspaceCode,
         adAccountId: adAccountIdClone,
         originalAdAccountId: campaign.adAccountId,
         fbCampaign,
         cloneCampaigns,
+        logType: action == 'edit' ? '' : 'manage-campaign',
+        dataConfig: cloneCampaigns,
       });
       if (res.result === "success") {
-        toast.success(
-          res.stats.total + " queues created successfully",
-        );
+        if (res.stats.total) {
+          toast.success(
+            res.stats.total + " queues created successfully." + (res.allowAutoApprove ? " Auto-approved" : " Waiting for approval (" + res.finalApproveRole + ")"),
+          );
+        } else {
+          toast.error("No queues created. Please check your selection.");
+        }
+
         setOpenCopyDialog(false);
         setCloneCampaigns([]);
         // if (action == "create") {
@@ -395,7 +451,15 @@ export const Clone = ({
       }
 
       const firstAppInAdsets = adset?.promoted_object ?? {};
-      const appInfo = apps?.find((app: any) => app.applicationId === firstAppInAdsets.application_id);
+      // const appInfo = apps?.find((app: any) => app.applicationId === firstAppInAdsets.application_id);
+      const platform = firstAppInAdsets?.object_store_url?.includes("play.google.com")
+        ? "Android"
+        : "iOS";
+      const appInfo =
+        apps?.find(
+          (app: AppConfig) =>
+            app.applicationId === firstAppInAdsets.application_id && app.platform === platform,
+        ) ?? {};
 
       const firstPageInAd = adset.ads[0]?.creative?.object_story_spec ?? {};
       const pageInfo = pages?.find((page: any) => page.pageId === firstPageInAd.page_id);
@@ -408,6 +472,7 @@ export const Clone = ({
       const newCampaign = {
         name: campaign.campaignName,
         id: campaign.campaignPlatformId,
+        daily_budget: campaign.dailyBudget,
         // objective: fbCampaign.objective,
         // special_ad_categories: fbCampaign.special_ad_categories,
         // is_skadnetwork_attribution: fbCampaign.is_skadnetwork_attribution,
@@ -547,6 +612,46 @@ export const Clone = ({
     // setIndexAdset(-1);
   };
 
+
+  const handleAddAds = (assets: AssetConfig[]) => {
+    const newCampaigns = [...cloneCampaigns];
+    const selectCampaign = newCampaigns[indexCampaign];
+    const selectAdset = selectCampaign.adsets[indexAdset];
+
+
+
+    const ads = assets.map((asset: AssetConfig) => {
+      return {
+        // name: "Ad " + (selectAdset.ads.length + 1),
+        // name: asset.assetName + " " + (selectAdset.ads.length + 1),
+        name: asset.assetName,
+        creative: {
+          asset_code: asset.assetCode,
+          thumbnail_url: asset.videoThumbnailPathFull || asset.filePathFull,
+          zps_action: "create_creative",
+        },
+        zps_action: "create_ad",
+        // id: selectAdset.id ?? "",
+      }
+    })
+
+    const updatedAdset = {
+      ...selectAdset,
+      ads: [...selectAdset.ads, ...ads],
+    };
+
+    setCloneCampaigns((campaigns) => {
+      const updatedCampaigns = [...campaigns];
+      updatedCampaigns[indexCampaign] = {
+        ...updatedCampaigns[indexCampaign],
+        adsets: updatedCampaigns[indexCampaign].adsets.map((adset: any, idx: number) =>
+          idx === indexAdset ? updatedAdset : adset,
+        ),
+      };
+      return updatedCampaigns;
+    });
+  }
+
   const handleOpenBrowser = (indx: number, indx2: number, open: boolean) => {
     setOpenAssetBrowser(open);
     setIndexCampaign(indx);
@@ -591,6 +696,7 @@ export const Clone = ({
       if (campaign.zps_action != "no_change_anyway") {
 
         const checkGame = filteredGames.find((game: any) => game.appNameID === campaign.nameObj.appCode);
+
         if (!checkGame) {
           valid = false;
           errorMessage = "Permission denied for game " + campaign.nameObj.appCode;
@@ -624,7 +730,6 @@ export const Clone = ({
           });
 
           if (campaign.adsets.length == 1) {
-            console.log(campaign);
             valid = false;
 
             errorMessage = "Ad set budget not available for campaigns with a single ad set";
@@ -700,6 +805,8 @@ export const Clone = ({
       create: "Create Campaign(s)",
       edit: "Edit Campaign",
     }[action] || "Clone Campaign(s)";
+
+
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-6 p-6">
@@ -866,6 +973,7 @@ export const Clone = ({
               ? `Campaign budget: ${formatCurrency(totalBudget)}`
               : `Total adset budget: ${formatCurrency(totalBudget)}`;
 
+
           return (
             <Card key={`camp-${indx}`} className="relative mb-4">
               <CardHeader className="light:bg-sky-50 flex flex-row items-center justify-between rounded-t-xl pb-0">
@@ -889,14 +997,14 @@ export const Clone = ({
                       {camp.storeAppInfo?.name}
                     </small>
                   )}
-                  <small
+                  <span
                     className={cn(
                       "mt-1",
                       totalCampaignBudget <= 0 && totalAdsetBudget <= 0 && "text-red-500",
                     )}
                   >
                     {totalBudgetText}
-                  </small>
+                  </span>
                 </div>
                 <div className="flex items-center gap-2">
                   {camp.zps_action != "no_change_anyway" && (
@@ -1049,6 +1157,7 @@ export const Clone = ({
         setOpen={setOpenAssetBrowser}
         handleAddAd={handleAddAd}
         selectAdset={cloneCampaigns[indexCampaign]?.adsets[indexAdset]}
+        handleAddAds={handleAddAds}
       />
     </div>
   );

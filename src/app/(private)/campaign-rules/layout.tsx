@@ -1,9 +1,10 @@
 "use client";
-import { useApiAuthentication } from "@/lib/hooks/use-api-authentication";
+import AppSidebar from "@/components/app-sidebar";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
+import { usePreventNumberInputScroll } from "@/hooks/use-prevent-number-input-scroll";
+import { useApiAuthentication } from "@/lib/hooks/use-api-authentication";
 import { useEffectOnce } from "@/lib/hooks/use-general";
 import { useKeys } from "@/providers/keys-provider";
-import AppSidebar from "@/components/app-sidebar";
 import { useRouter } from "next/navigation"; // For Client
 import { useEffect } from "react";
 
@@ -45,6 +46,8 @@ export default function RootLayout({
       fetchInfo();
     },
   });
+
+  usePreventNumberInputScroll();
 
   return (
     <>

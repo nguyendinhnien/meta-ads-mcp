@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { useState } from "react";
 
-import { CheckIcon, MoreHorizontalIcon, TagsIcon, EditIcon, TrashIcon, CircleCheckBigIcon } from "lucide-react";
+import { CheckIcon, MoreHorizontalIcon, TagsIcon, EditIcon, TrashIcon, CircleCheckBigIcon, ImageIcon, VideoIcon } from "lucide-react";
 
 import {
   DropdownMenu,
@@ -28,16 +28,25 @@ import {
   CommandList,
 } from "@/components/ui/command";
 import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch"
+import { FeaturesConst } from "@/constants/build-config";
+
 
 interface AssetComponentProps extends React.HTMLAttributes<HTMLDivElement> {
   asset: AssetConfig;
   tags: TagConfig[];
   handleOpenEditCreativeModal: (asset: AssetConfig) => void;
   handleRemove: (asset: AssetConfig) => void;
+  handleApplyChangeShared: (asset: AssetConfig) => void;
   handleApplyTag: (asset: AssetConfig, tag: TagConfig) => void;
   handleOpenCreateTagModal: (asset: AssetConfig) => void;
   handleAddAd?: (asset: AssetConfig) => void;
+  handleSelectAd?: (asset: AssetConfig) => void;
+  assetSelect?: (asset: AssetConfig, isSelected: boolean) => void;
   selected?: boolean;
+  asset_selected?: boolean;
+  view?: string;
+  assetsSelected?: AssetConfig[];
 }
 
 export function AssetComponent({
@@ -46,10 +55,16 @@ export function AssetComponent({
   tags,
   handleOpenEditCreativeModal,
   handleRemove,
+  handleApplyChangeShared,
   handleApplyTag,
   handleOpenCreateTagModal,
   handleAddAd,
+  assetSelect,
   selected,
+  asset_selected,
+  view,
+  assetsSelected,
+  handleSelectAd,
   ...props
 }: AssetComponentProps) {
   /* const handleOpenEditCreativeModal = (
@@ -61,16 +76,38 @@ export function AssetComponent({
   };
  */
   const [open, setOpen] = useState(false);
+  const [test_select, setTestSelect] = useState(false);
+  const [isHovered, setIsHovered] = useState(false);
 
   const handleTag = (asset: AssetConfig, tag: TagConfig) => {
     // setOpen(false);
     handleApplyTag(asset, tag);
   };
+  const handleChangeShared = (asset: AssetConfig, isShared: boolean) => {
+    // setOpen(false);
+    const formattedAsset = {
+      ...asset,
+      isShared: isShared,
+    };
+    handleApplyChangeShared(formattedAsset);
+  };
 
-  const handleClick = (e: React.MouseEvent<HTMLAnchorElement, MouseEvent>, asset: AssetConfig) => {
+  const handleClick = (
+    e: React.MouseEvent<HTMLAnchorElement, MouseEvent>,
+    asset: AssetConfig
+  ) => {
     e.preventDefault();
-    if (handleAddAd) {
-      handleAddAd(asset);
+    // Nếu giữ Ctrl thì gọi assetSelect
+    if (e.ctrlKey && assetSelect) {
+      // asset_selected = !asset_selected;
+      setTestSelect(!test_select);
+      assetSelect(asset, !test_select);
+      return;
+    }
+    if (handleAddAd && handleSelectAd) {
+      // handleAddAd(asset);
+      handleSelectAd(asset);
+
     } else {
       handleOpenEditCreativeModal(asset);
     }
@@ -94,15 +131,17 @@ export function AssetComponent({
   const thumbImage = (asset.assetType == "image" && asset.thumbPathFull) ? asset.thumbPathFull : asset.videoThumbnailPathFull;
 
   return (
-    <div className={cn("h-full space-y-3", className)} {...props}>
-      <div className="relative flex min-h-[130px] flex-col overflow-hidden rounded-lg border border-gray-300">
-        {/* <a className="shrink-0" href={asset.filePathFull} data-fancybox="gallery"></a> */}
-
+    <div className={cn("h-full space-y-3", className)} {...props} >
+      <div
+        className="mb-0 relative flex min-h-[130px] flex-col overflow-hidden rounded-lg border border-gray-300 bg-white shadow-sm transition-all hover:shadow-md"
+        onMouseEnter={() => setIsHovered(true)}
+        onMouseLeave={() => setIsHovered(false)}
+      >
         <a
           className={cn(
             "grow",
-            asset.status != "done" && "blur-xs",
-            selected && "border-5 border-blue-500",
+            asset.status != "done" && "blur-xs pointer-events-none",
+            // selected && "border-5 border-blue-500",
           )}
           href="#"
           onClick={(e) => handleClick(e, asset)}
@@ -112,6 +151,12 @@ export function AssetComponent({
             backgroundPosition: "center center",
           }}
         >
+          {asset.assetType == "video" && (
+            <div className="absolute bottom-2 left-2 rounded-full border bg-white p-1 opacity-80">
+              <VideoIcon />
+            </div>
+          )}
+
           {asset.assetType == "image" ? (
             <div className="h-full w-full bg-red-200">
               {/* <Image
@@ -147,9 +192,22 @@ export function AssetComponent({
             </div>
           )}
         </a>
-        {selected && (
+        {assetsSelected && assetsSelected?.find((as: AssetConfig) => asset.assetCode == as.assetCode) && (
           <div className="absolute top-2 right-2 rounded-full border bg-white p-1 text-blue-500">
             <CircleCheckBigIcon />
+          </div>
+        )}
+        {FeaturesConst.libraryShared && view == 'personal' && <div className="absolute bottom-2 right-2 rounded-xl bg-white/30 p-1 h-[30px]">
+          <Switch checked={asset.isShared} onCheckedChange={(checked) => handleChangeShared(asset, checked)} />
+        </div>}
+        {(
+          <div className="absolute top-2 left-2 z-10">
+            <input
+              type="checkbox"
+              checked={test_select}
+              onChange={(e) => { if (assetSelect) assetSelect(asset, e.target.checked); setTestSelect(!test_select); }} // bạn phải tự tạo hàm này
+              className="h-4 w-4 accent-blue-500"
+            />
           </div>
         )}
         {false && creativePlacements.map((placement) => (
@@ -185,8 +243,8 @@ export function AssetComponent({
         ))}
       </div>
 
-      <div className="mt-2 flex items-center justify-between gap-2 text-sm">
-        <h3 className="truncate leading-none font-medium">{asset.imageSize}</h3>
+      <div className="flex items-center justify-between gap-2 text-sm">
+        {/* <h3 className="truncate leading-none font-medium">{asset.imageSize}</h3> */}
 
         <div className="flex items-center gap-2">
           {asset.tags && // limit to 1 tags

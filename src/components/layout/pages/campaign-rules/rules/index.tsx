@@ -10,15 +10,13 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import {
-  Pagination,
-  PaginationContent,
-  PaginationItem,
-  PaginationLink,
-  PaginationNext,
-  PaginationPrevious,
-} from "@/components/ui/pagination";
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+
 import { Switch } from "@/components/ui/switch";
 import {
   Table,
@@ -29,10 +27,19 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useApiRule } from "@/lib/hooks/use-api-rule";
-import { DecreaseBudgetParams, IncreaseBudgetParams, PaginatedResponse, RebalanceBudgetParams, Rule, RuleAction } from "@/lib/types-rule";
-import { MoreVerticalIcon } from "lucide-react";
-import { useEffect, useState } from "react";
+import { DecreaseBudgetParams, GeneralFilter, IncreaseBudgetParams, PaginatedResponse, RebalanceBudgetParams, Rule, RuleAction } from "@/lib/types-rule";
+
+import NameIdCell from "@/components/custom/campaign-rules/name-id-cell";
+import PaginationComponent from "@/components/custom/campaign-rules/PaginationComponent";
+import { OptimizerFilter, OptimizerFilterOptions, OptimizerFilterType, OptimizerFilters, createDefaultFilters } from "@/components/custom/campaign-rules/rule-filter";
+import { getEnabledOptions } from "@/lib/campaign-rules";
+import { truncateText } from "@/lib/utils";
+import { useKeys } from "@/providers/keys-provider";
+import { CopyIcon, NotepadTextIcon, PencilIcon, PlayIcon, SlidersHorizontalIcon, Trash2Icon } from "lucide-react";
+import { useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
+import { AccountSelector } from "../../campaigns/account-selector";
 import CreateEditRuleModal from "./create-edit-rule-modal";
 import SelectAdModal from "./select-ad-modal";
 import SelectAdsetModal from "./select-adset-modal";
@@ -42,10 +49,25 @@ import { ViewHistoriesModal } from "./view-histories-modal";
 const ITEMS_PER_PAGE = 50;
 
 export default function ManageRules() {
-  const { getRules, updateRuleStatus, deleteRule, updateRuleMappings, triggerOptimizerSync } = useApiRule();
+
+  const { keys } = useKeys();
+  const games = keys.games || [];
+  const user = keys.userInfo || { username: "unknown" };
+  const members = keys.workspace?.members || [];
+  const adAccounts = keys.workspace?.manageAdAccounts || [];
+  const defaultAdAccountId = adAccounts?.[0].id ?? "";
+
+  const searchParams = useSearchParams();
+  const [params, setParams] = useState(new URLSearchParams(searchParams));
+  // Sync state with URL on external changes (e.g., browser back button)
+  useEffect(() => {
+    setParams(new URLSearchParams(searchParams));
+  }, [searchParams]);
+  const adAccountId = params.get("adAccountId") ?? "";
+
+  const { getRules, updateRuleStatus, deleteRule, updateRuleMappings, updateRuleMappingsByFilter, triggerRule } = useApiRule();
   const [data, setData] = useState<PaginatedResponse<Rule>>({ items: [], metadata: { page: 1, page_size: 20, total: 0, pages: 0, has_next: false, has_prev: false } });
   const [isLoading, setIsLoading] = useState(true);
-  const [searchQuery, setSearchQuery] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedRule, setSelectedRule] = useState<Rule | undefined>();
@@ -61,17 +83,36 @@ export default function ManageRules() {
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [ruleToDelete, setRuleToDelete] = useState<Rule | null>(null);
 
+  // State for filter visibility toggle
+  const [showFilters, setShowFilters] = useState(true);
+
+  // State for new reusable filter component
+  const [ruleFilters, setRuleFilters] = useState<OptimizerFilters>(createDefaultFilters);
+
   useEffect(() => {
     const fetchRules = async () => {
       setIsLoading(true);
       try {
+        // Build filters object for multi-select arrays
+        const activeFilters: GeneralFilter = {};
+        if (ruleFilters.ruleName && ruleFilters.ruleName.length > 0) {
+          activeFilters.ruleNamesOrIds = [ruleFilters.ruleName];
+        }
+        if (ruleFilters.target.length > 0) activeFilters.target = ruleFilters.target;
+        if (ruleFilters.status.length > 0) {
+          activeFilters.enabled = ruleFilters.status.map(status => status === 'enabled');
+        }
+        if (ruleFilters.createdBy.length > 0) activeFilters.created_by = ruleFilters.createdBy;
+        if (ruleFilters.updatedBy.length > 0) activeFilters.updated_by = ruleFilters.updatedBy;
+        if (ruleFilters.game.length > 0) activeFilters.ruleGames = ruleFilters.game;
+        if (ruleFilters.ruleCampaigns.length > 0) activeFilters.ruleCampaigns = ruleFilters.ruleCampaigns;
+
         const response = await getRules({
-          enabled_only: false,
           page: currentPage,
           page_size: ITEMS_PER_PAGE,
           sort_by: "created_at",
           sort_order: "desc",
-          search: searchQuery || undefined
+          filters: activeFilters
         });
         setData(response);
       } catch (error) {
@@ -83,9 +124,9 @@ export default function ManageRules() {
     };
 
     // Add a small delay when searching to prevent too many API calls
-    const timeoutId = setTimeout(fetchRules, searchQuery ? 300 : 0);
+    const timeoutId = setTimeout(fetchRules, ruleFilters.ruleName ? 300 : 0);
     return () => clearTimeout(timeoutId);
-  }, [currentPage, searchQuery]);
+  }, [currentPage, getRules, ruleFilters, adAccountId]);
 
   const toggleStatus = async (rule: Rule) => {
     try {
@@ -124,7 +165,7 @@ export default function ManageRules() {
     }
   };
 
-  const handleRuleSuccess = (updatedRule: Rule) => {
+  const handleEditRuleSuccess = (updatedRule: Rule) => {
     if (modalMode === 'edit') {
       // Update existing rule
       setData(prev => ({
@@ -148,16 +189,83 @@ export default function ManageRules() {
     setSelectedRule(undefined);
   };
 
-  // Reset to first page when search query changes
-  useEffect(() => {
-    if (searchQuery && currentPage !== 1) {
-      setCurrentPage(1);
-    }
-  }, [searchQuery]);
+  // Server handles filtering, no client-side filtering needed
+  // Get unique values for filter options
+  const getMembersOptions = () => {
+    return members.sort((a, b) => a.username.localeCompare(b.username)).map(member => ({
+      value: member.username,
+      label: member.username
+    }));
+  }
 
-  // No client-side filtering - use server's pagination
+  const getFilterStatusOptions = () => {
+    return [
+      { value: 'enabled', label: 'Enabled' },
+      { value: 'disabled', label: 'Disabled' }
+    ];
+  }
+
+  const filterOptions: OptimizerFilterOptions = {
+    gameOptions: games.map(game => ({
+      value: game.appNameID,
+      label: `${game.appNameID} (${game.appName})`
+    })),
+    targetOptions: getEnabledOptions('typeTarget'),
+    statusOptions: getFilterStatusOptions(),
+    createdByOptions: getMembersOptions(),
+    updatedByOptions: getMembersOptions(),
+    campaignOptions: [],
+  };
+
+  const enabledFilters: OptimizerFilterType[] = [
+    'ruleName', 'target', 'status', 'createdBy', 'updatedBy', 'game', 'ruleCampaigns'
+  ];
+
+  // Check if any filters are active (check array lengths)
+  const hasActiveFilters = () => {
+    return ruleFilters.ruleName.length > 0 ||
+      Object.entries(ruleFilters)
+        .filter(([key]) => key !== 'ruleName')
+        .some(([, value]) => Array.isArray(value) && value.length > 0);
+  };
+
+  // Handle filter changes from the reusable component
+  const handleFiltersChange = useCallback((newFilters: OptimizerFilters) => {
+    setRuleFilters(newFilters);
+  }, []);
+
+  // Server handles filtering and pagination
   const currentItems = data.items;
   const totalPages = data.metadata.pages;
+
+  const hasCustomSchedule = (scheduleConfig: Record<string, number[]>): boolean => {
+    return Object.values(scheduleConfig).some(times => times.length > 0);
+  };
+
+  const formatCustomSchedule = (scheduleConfig: Record<string, number[]>): string => {
+    const daysMap = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+
+    const parts: string[] = [];
+
+    for (const [day, hours] of Object.entries(scheduleConfig)) {
+      if (hours.length === 0) continue;
+
+      const dayName = daysMap[parseInt(day)];
+      const hourStrings = hours
+        .sort((a, b) => a - b)
+        .map(hour => {
+          const h = hour % 24;
+          const ampm = h >= 12 ? 'PM' : 'AM';
+          const hr = h % 12 === 0 ? 12 : h % 12;
+          return `${hr}${ampm}`;
+        });
+
+      const dayString = `${dayName} at ${hourStrings.join(', ')}`;
+      parts.push(truncateText(dayString, 20));
+    }
+
+    return parts.join('\n');
+  };
 
   const formatFrequency = (minutes: number): string => {
     if (minutes < 60) {
@@ -189,6 +297,20 @@ export default function ManageRules() {
     setIsModalOpen(true);
   };
 
+  const handleRun = async (rule: Rule) => {
+    try {
+      if (rule.enabled) {
+        const triggerData = await triggerRule(rule.id);
+        toast.success(`Trigger rule ${rule.name} success ${triggerData.message}`);
+      } else {
+        toast.error(`Rule ${rule.name} is disabled. Please enable it before triggering.`);
+      }
+    } catch (error) {
+      console.error('Failed to trigger rule:', error);
+      toast.error('Failed to trigger rule. Please try again.');
+    }
+  };
+
   const formatCondition = (rule: Rule): string => {
     if (rule.format === 'switch_budget') {
       const srcConditions = rule.conditions.filter(c => c.group === 'src')
@@ -206,7 +328,6 @@ export default function ManageRules() {
     return rule.actions.map((action: RuleAction) => {
       let valueText = "";
       const value = action.params?.value;
-      console.log("action =", action);
       const params = action.params as (IncreaseBudgetParams | DecreaseBudgetParams | RebalanceBudgetParams | null);
 
       switch (action.type) {
@@ -223,14 +344,14 @@ export default function ManageRules() {
 
         case 'rebalance_budget':
           if (params?.method === 'shift') {
-            valueText = 'Shift';
-          } else if (typeof value === 'number') {
-            const unit = params?.method === 'percentage' ? '%' : '';
-            valueText = `${value}${unit}`;
+            return `Switch Budget: Shift`;
+          } else if (params?.method === 'percentage') {
+            return `Switch Budget: ${value}%`;
+          } else if (params?.method === 'value') {
+            return `Switch Budget: ${value}`;
           } else {
-            valueText = '[Invalid Value]';
+            return '[Invalid Value]';
           }
-          return `Switch Budget: ${valueText}`;
 
         case 'set_budget':
           if (typeof value === 'number') {
@@ -274,337 +395,469 @@ export default function ManageRules() {
     }
   };
 
+  const handleShowTarget = async (rule: Rule) => {
+    setSelectedRuleForTarget(rule);
+    if (rule.target === 'adset') {
+      setIsAdsetModalOpen(true);
+    } else if (rule.target === 'ad') {
+      setIsAdModalOpen(true);
+    } else {
+      setIsCampaignModalOpen(true);
+    }
+  };
+
+  const handleChangeAdAccount = (adAccountId: string) => {
+    // change state address bar
+    const url = new URL(window.location.href);
+    url.searchParams.set("adAccountId", adAccountId);
+    window.history.pushState({}, "", url.toString());
+  };
+
   return (
-    <div className="container mx-auto py-6 pl-6 pr-6">
-      <div className="mb-6 space-y-4">
-        <div className="flex justify-between items-center">
+    <TooltipProvider>
+      <div className="py-6 px-6 ">
+        {/* Header with Filter Toggle */}
+        <div className="mb-6 flex justify-between items-center">
           <h1 className="text-2xl font-bold">Campaign Rules</h1>
           <div className="flex items-center gap-2">
+            <AccountSelector
+              adAccounts={adAccounts}
+              handleChangeAdAccount={handleChangeAdAccount}
+              defaultAdAccountId={adAccountId ?? defaultAdAccountId}
+            />
+            <Button
+              variant="outline"
+              onClick={() => setShowFilters(!showFilters)}
+            >
+              <SlidersHorizontalIcon className="mr-2 h-4 w-4" />
+              Filters
+            </Button>
             <Button onClick={handleCreate}>+ Create Rule</Button>
           </div>
         </div>
 
-        {/* <div className="flex flex-wrap gap-4">
-          <div className="flex-1 min-w-[200px]">
-            <Input
-              placeholder="Search rules..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full"
-            />
-          </div>
-        </div> */}
-      </div>
+        <OptimizerFilter
+          filters={ruleFilters}
+          onFiltersChange={handleFiltersChange}
+          enabledFilters={enabledFilters}
+          filterOptions={filterOptions}
+          isVisible={showFilters}
+          onToggleVisibility={() => setShowFilters(!showFilters)}
+          onSearch={() => {
+            if (currentPage !== 1) setCurrentPage(1);
+          }}
+          onClear={() => {
+            setCurrentPage(1);
+          }}
+        />
 
-      {/* {error && (
+        {/* {error && (
         <div className="mb-4 p-4 text-red-500 bg-red-50 rounded-md border border-red-200">
           {error}
         </div>
       )} */}
 
-      <div className="rounded-md border">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Rule Name</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead>Target</TableHead>
-              <TableHead>Conditions</TableHead>
-              <TableHead>Actions Rule</TableHead>
-              <TableHead>Frequency</TableHead>
-              <TableHead className="w-[150px]"></TableHead>
-              <TableHead className="w-[150px]"></TableHead>
-              <TableHead className="w-[100px]"></TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {isLoading ? (
+        <div className="rounded-md border">
+          <Table>
+            <TableHeader>
               <TableRow>
-                <TableCell colSpan={9} className="text-center py-8">
-                  Loading...
-                </TableCell>
+                <TableHead>Rule</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead>Conditions</TableHead>
+                <TableHead>Actions Rule</TableHead>
+                <TableHead>Frequency</TableHead>
+                <TableHead>Created By</TableHead>
+                <TableHead>Updated By</TableHead>
+                <TableHead>Target</TableHead>
+                <TableHead>Action Group</TableHead>
               </TableRow>
-            ) : currentItems.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={9} className="text-center py-8">
-                  No rules found
-                </TableCell>
-              </TableRow>
-            ) : (
-              currentItems.map((rule) => (
-                <TableRow key={rule.id}>
-                  <TableCell>{rule.name}</TableCell>
-                  <TableCell>
-                    <Switch
-                      checked={rule.enabled}
-                      onCheckedChange={() => toggleStatus(rule)}
-                    />
-                  </TableCell>
-                  <TableCell>{rule.target}</TableCell>
-                  <TableCell className="whitespace-pre-line">{formatCondition(rule)}</TableCell>
-                  <TableCell>{formatAction(rule)}</TableCell>
-                  <TableCell>{formatFrequency(rule.frequency)}</TableCell>
-                  <TableCell className="w-[150px] whitespace-nowrap">
-                    <div>
-                      <Button
-                        className="w-full center"
-                        variant="outline"
-                        size="sm"
-                        onClick={() => handleUpdateTarget(rule)}
-                        disabled={rule.filter_mode === "FILTER"}
-                        aria-disabled={rule.filter_mode === "FILTER"}
-                        tabIndex={rule.filter_mode === "FILTER" ? -1 : 0}
-                        title={
-                          rule.filter_mode === "FILTER"
-                            ? "Update target is disabled when filter mode is FILTER"
-                            : undefined
-                        }
-                      >
-                        Update target {rule.target}
-                      </Button>
-                    </div>
-                  </TableCell>
-                  <TableCell className="w-[150px] whitespace-nowrap">
-                    <div>
-                      <Button className="w-full center"
-                        variant="outline"
-                        size="sm"
-                        onClick={() => {
-                          setSelectedRuleForHistories(rule);
-                          setIsHistoriesModalOpen(true);
-                        }}
-                      >
-                        Logs Execution
-                      </Button>
-                    </div>
-                  </TableCell>
-                  <TableCell className="w-[100px] whitespace-nowrap">
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="outline" className="h-8 w-8 p-0">
-                          <MoreVerticalIcon className="h-4 w-4" />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="center">
-                        <DropdownMenuItem onClick={() => handleEdit(rule)}>
-                          Edit
-                        </DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => handleClone(rule)}>
-                          Clone
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                          onClick={() => {
-                            setRuleToDelete(rule);
-                            setIsDeleteDialogOpen(true);
-                          }}
-                          className="text-red-500"
-                        >
-                          Delete
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
+            </TableHeader>
+
+            <TableBody>
+              {isLoading ? (
+                <TableRow>
+                  <TableCell colSpan={9} className="text-center py-8">
+                    Loading...
                   </TableCell>
                 </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
-      </div>
+              ) : currentItems.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={9} className="text-center py-8">
+                    {hasActiveFilters() ? 'No rules match the current filters' : 'No rules found'}
+                  </TableCell>
+                </TableRow>
+              ) : (
+                currentItems.map((rule) => (
+                  <TableRow key={rule.id}>
+                    <TableCell>
+                      <NameIdCell maxLength={40} name={rule.name} id={rule.id} />
+                    </TableCell>
+                    <TableCell>
+                      <Switch
+                        checked={rule.enabled}
+                        disabled={rule.created_by !== user.username}
+                        onCheckedChange={() => toggleStatus(rule)}
+                      />
+                    </TableCell>
+                    <TableCell className="whitespace-pre-line">{formatCondition(rule)}</TableCell>
+                    <TableCell className="truncate">{formatAction(rule)}</TableCell>
+                    <TableCell className="whitespace-pre-line">
+                      {hasCustomSchedule(rule.schedule_config ?? {})
+                        ? formatCustomSchedule(rule.schedule_config ?? {})
+                        : formatFrequency(rule.frequency)}
+                    </TableCell>
+                    <TableCell>{rule.created_by}</TableCell>
+                    <TableCell>{rule.updated_by}</TableCell>
+                    <TableCell>
+                      <Button
+                        className="w-full"
+                        variant="outline"
+                        size="sm"
+                        onClick={() =>
+                          rule.filter_mode === 'FILTER'
+                            ? handleShowTarget(rule)
+                            : handleUpdateTarget(rule)
+                        }
+                      >
+                        {rule.filter_mode === 'FILTER'
+                          ? `View target ${rule.target}`
+                          : `Select target ${rule.target}`}
+                      </Button>
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap">
+                      <div className="flex gap-1 flex-wrap">
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => {
+                                setSelectedRuleForHistories(rule);
+                                setIsHistoriesModalOpen(true);
+                              }}
+                              aria-label="Logs Execution"
+                            >
+                              <NotepadTextIcon className="h-4 w-4" />
+                            </Button>
+                          </TooltipTrigger>
+                          <TooltipContent>
+                            <p>Logs Execution</p>
+                          </TooltipContent>
+                        </Tooltip>
 
-      {totalPages > 1 && (
-        <div className="mt-4 flex justify-center">
-          <Pagination>
-            <PaginationContent>
-              {currentPage > 1 && (
-                <PaginationItem>
-                  <PaginationPrevious
-                    onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
-                  />
-                </PaginationItem>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => handleEdit(rule)}
+                              aria-label="Edit rule"
+                              disabled={rule.created_by != user.username}
+                            >
+                              <PencilIcon className="h-4 w-4" />
+                            </Button>
+                          </TooltipTrigger>
+                          <TooltipContent>
+                            <p>Edit</p>
+                          </TooltipContent>
+                        </Tooltip>
+
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => handleClone(rule)}
+                              aria-label="Clone rule"
+                            >
+                              <CopyIcon className="h-4 w-4" />
+                            </Button>
+                          </TooltipTrigger>
+                          <TooltipContent>
+                            <p>Clone</p>
+                          </TooltipContent>
+                        </Tooltip>
+
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => handleRun(rule)}
+                              aria-label="Run rule"
+                              disabled={rule.created_by != user.username}
+                            >
+                              <PlayIcon className="h-4 w-4" />
+                            </Button>
+                          </TooltipTrigger>
+                          <TooltipContent>
+                            <p>Run</p>
+                          </TooltipContent>
+                        </Tooltip>
+
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              disabled={rule.created_by != user.username}
+                              onClick={() => {
+                                setRuleToDelete(rule);
+                                setIsDeleteDialogOpen(true);
+                              }}
+                              className="text-red-500 hover:text-red-600"
+                              aria-label="Delete rule"
+                            >
+                              <Trash2Icon className="h-4 w-4" />
+                            </Button>
+                          </TooltipTrigger>
+                          <TooltipContent>
+                            <p>Delete</p>
+                          </TooltipContent>
+                        </Tooltip>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))
               )}
-
-              {Array.from({ length: totalPages }, (_, i) => i + 1).map((pageNum) => (
-                <PaginationItem key={pageNum}>
-                  <PaginationLink
-                    onClick={() => setCurrentPage(pageNum)}
-                    isActive={currentPage === pageNum}
-                  >
-                    {pageNum}
-                  </PaginationLink>
-                </PaginationItem>
-              ))}
-
-              {currentPage < totalPages && (
-                <PaginationItem>
-                  <PaginationNext
-                    onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
-                  />
-                </PaginationItem>
-              )}
-            </PaginationContent>
-          </Pagination>
+            </TableBody>
+          </Table>
         </div>
-      )}
 
-      <div className="mt-2 text-center text-sm text-muted-foreground">
-        Showing {((currentPage - 1) * ITEMS_PER_PAGE) + 1} to {Math.min(currentPage * ITEMS_PER_PAGE, data.metadata.total)} of {data.metadata.total} entries
+        <PaginationComponent
+          currentPage={currentPage}
+          totalPages={totalPages}
+          totalItems={data.metadata.total}
+          onPageChange={setCurrentPage}
+        />
+
+        <CreateEditRuleModal
+          isOpen={isModalOpen}
+          onClose={() => {
+            setIsModalOpen(false);
+            setSelectedRule(undefined);
+          }}
+          onSuccess={handleEditRuleSuccess}
+          initialData={selectedRule}
+          mode={modalMode}
+        />
+
+        <SelectCampaignModal
+          isOpen={isCampaignModalOpen}
+          onClose={() => {
+            setIsCampaignModalOpen(false);
+            setSelectedRuleForTarget(null);
+          }}
+          ruleName={selectedRuleForTarget?.name || ''}
+          ruleId={selectedRuleForTarget?.id || ''}
+          ruleCreatedBy={selectedRuleForTarget?.created_by || ''}
+          targetType={selectedRuleForTarget?.target || ''}
+          filterMode={selectedRuleForTarget?.filter_mode}
+          onSelect={async ({ addCampaigns, removeCampaigns }) => {
+            if (addCampaigns.length === 0 && removeCampaigns.length === 0) {
+              toast.warning('No campaigns changed');
+              return;
+            }
+            if (!selectedRuleForTarget) return;
+            try {
+              const updatedRule = await updateRuleMappings(
+                selectedRuleForTarget.id,
+                addCampaigns,
+                removeCampaigns
+              );
+              setData(prev => ({
+                ...prev,
+                items: prev.items.map(item =>
+                  item.id === updatedRule.id ? updatedRule : item
+                )
+              }));
+              toast.success(`Update rule ${selectedRuleForTarget.name} campaign success`);
+            } catch (error) {
+              console.error('Failed to update rule campaign:', error);
+              toast.error('Failed to update rule campaign. Please try again.');
+            }
+          }}
+          onToggleAll={async ({ filters, isSelect }) => {
+            if (!selectedRuleForTarget) return;
+            try {
+              const updatedRule = await updateRuleMappingsByFilter(
+                selectedRuleForTarget.id,
+                selectedRuleForTarget.target,
+                isSelect ? 'select' : 'deselect',
+                filters
+              );
+              // Update the rule in the local state
+              setData(prev => ({
+                ...prev,
+                items: prev.items.map(item =>
+                  item.id === updatedRule.id ? updatedRule : item
+                )
+              }));
+              toast.success(`Update rule ${selectedRuleForTarget.name} campaign success`);
+            } catch (error) {
+              console.error('Failed to update rule campaign:', error);
+              toast.error('Failed to update rule campaign. Please try again.');
+            }
+          }}
+        />
+
+        <SelectAdsetModal
+          isOpen={isAdsetModalOpen}
+          onClose={() => {
+            setIsAdsetModalOpen(false);
+            setSelectedRuleForTarget(null);
+          }}
+          ruleName={selectedRuleForTarget?.name || ''}
+          ruleId={selectedRuleForTarget?.id || ''}
+          ruleCreatedBy={selectedRuleForTarget?.created_by || ''}
+          targetType={selectedRuleForTarget?.target || ''}
+          filterMode={selectedRuleForTarget?.filter_mode}
+          onSelect={async ({ addAdsets, removeAdsets }) => {
+            if (addAdsets.length === 0 && removeAdsets.length === 0) {
+              toast.warning('No adsets changed');
+              return;
+            }
+            if (!selectedRuleForTarget) return;
+            try {
+              const updatedRule = await updateRuleMappings(
+                selectedRuleForTarget.id,
+                addAdsets,
+                removeAdsets
+              );
+              // Update the rule in the local state
+              setData(prev => ({
+                ...prev,
+                items: prev.items.map(item =>
+                  item.id === updatedRule.id ? updatedRule : item
+                )
+              }));
+              toast.success(`Update rule ${selectedRuleForTarget.name} adset success`);
+            } catch (error) {
+              console.error('Failed to update rule adset:', error);
+              toast.error('Failed to update rule adset. Please try again.');
+            }
+          }}
+          onToggleAll={async ({ filters, isSelect }) => {
+            if (!selectedRuleForTarget) return;
+            try {
+              const updatedRule = await updateRuleMappingsByFilter(
+                selectedRuleForTarget.id,
+                selectedRuleForTarget.target,
+                isSelect ? 'select' : 'deselect',
+                filters
+              );
+              // Update the rule in the local state
+              setData(prev => ({
+                ...prev,
+                items: prev.items.map(item =>
+                  item.id === updatedRule.id ? updatedRule : item
+                )
+              }));
+              toast.success(`Update rule ${selectedRuleForTarget.name} campaign success`);
+            } catch (error) {
+              console.error('Failed to update rule campaign:', error);
+              toast.error('Failed to update rule campaign. Please try again.');
+            }
+          }}
+        />
+
+        <SelectAdModal
+          isOpen={isAdModalOpen}
+          onClose={() => {
+            setIsAdModalOpen(false);
+            setSelectedRuleForTarget(null);
+          }}
+          ruleName={selectedRuleForTarget?.name || ''}
+          ruleId={selectedRuleForTarget?.id || ''}
+          targetType={selectedRuleForTarget?.target || ''}
+          onSelect={async ({ addAds, removeAds }) => {
+            if (addAds.length === 0 && addAds.length === 0) {
+              toast.warning('No ads changed');
+              return;
+            }
+            if (!selectedRuleForTarget) return;
+            try {
+              const updatedRule = await updateRuleMappings(
+                selectedRuleForTarget.id,
+                addAds,
+                removeAds
+              );
+              // Update the rule in the local state
+              setData(prev => ({
+                ...prev,
+                items: prev.items.map(item =>
+                  item.id === updatedRule.id ? updatedRule : item
+                )
+              }));
+              toast.success(`Update rule ${selectedRuleForTarget.name} ad success`);
+            } catch (error) {
+              console.error('Failed to update rule ad:', error);
+              toast.error('Failed to update rule ad. Please try again.');
+            }
+          }}
+          onToggleAll={async ({ filters, isSelect }) => {
+            if (!selectedRuleForTarget) return;
+            try {
+              const updatedRule = await updateRuleMappingsByFilter(
+                selectedRuleForTarget.id,
+                selectedRuleForTarget.target,
+                isSelect ? 'select' : 'deselect',
+                filters
+              );
+              // Update the rule in the local state
+              setData(prev => ({
+                ...prev,
+                items: prev.items.map(item =>
+                  item.id === updatedRule.id ? updatedRule : item
+                )
+              }));
+              toast.success(`Update rule ${selectedRuleForTarget.name} campaign success`);
+            } catch (error) {
+              console.error('Failed to update rule campaign:', error);
+              toast.error('Failed to update rule campaign. Please try again.');
+            }
+          }}
+        />
+
+        <ViewHistoriesModal
+          isOpen={isHistoriesModalOpen}
+          onClose={() => {
+            setIsHistoriesModalOpen(false);
+            setSelectedRuleForHistories(null);
+          }}
+          ruleName={selectedRuleForHistories?.name || ''}
+          ruleId={selectedRuleForHistories?.id || ''}
+        />
+
+        {/* Delete Confirmation Dialog */}
+        <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+              <AlertDialogDescription>
+                This action cannot be undone. This will permanently delete the rule{" "}
+                <span className="font-medium break-all">`{ruleToDelete?.name}`</span>{" "}
+                and all associated data.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel onClick={() => setRuleToDelete(null)}>Cancel</AlertDialogCancel>
+              <AlertDialogAction
+                onClick={() => {
+                  if (ruleToDelete) {
+                    handleDelete(ruleToDelete);
+                    setRuleToDelete(null);
+                  }
+                }}
+                className="bg-red-600 hover:bg-red-700"
+              >
+                Delete
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </div>
-
-      <CreateEditRuleModal
-        isOpen={isModalOpen}
-        onClose={() => {
-          setIsModalOpen(false);
-          setSelectedRule(undefined);
-        }}
-        onSuccess={handleRuleSuccess}
-        initialData={selectedRule}
-        mode={modalMode}
-      />
-
-      <SelectCampaignModal
-        isOpen={isCampaignModalOpen}
-        onClose={() => {
-          setIsCampaignModalOpen(false);
-          setSelectedRuleForTarget(null);
-        }}
-        ruleName={selectedRuleForTarget?.name || ''}
-        ruleId={selectedRuleForTarget?.id || ''}
-        targetType={selectedRuleForTarget?.target || ''}
-        onSelect={async ({ addCampaigns, removeCampaigns }) => {
-          if (addCampaigns.length === 0 && removeCampaigns.length === 0) {
-            toast.warning('No campaigns changed');
-            return;
-          }
-          if (!selectedRuleForTarget) return;
-          try {
-            const updatedRule = await updateRuleMappings(
-              selectedRuleForTarget.id,
-              addCampaigns,
-              removeCampaigns
-            );
-            // Update the rule in the local state
-            setData(prev => ({
-              ...prev,
-              items: prev.items.map(item =>
-                item.id === updatedRule.id ? updatedRule : item
-              )
-            }));
-            toast.success(`Update rule ${selectedRuleForTarget.name} campaign success`);
-          } catch (error) {
-            console.error('Failed to update rule campaign:', error);
-            toast.error('Failed to update rule campaign. Please try again.');
-          }
-        }}
-      />
-
-      <SelectAdsetModal
-        isOpen={isAdsetModalOpen}
-        onClose={() => {
-          setIsAdsetModalOpen(false);
-          setSelectedRuleForTarget(null);
-        }}
-        ruleName={selectedRuleForTarget?.name || ''}
-        ruleId={selectedRuleForTarget?.id || ''}
-        targetType={selectedRuleForTarget?.target || ''}
-        onSelect={async ({ addAdsets, removeAdsets }) => {
-          if (addAdsets.length === 0 && removeAdsets.length === 0) {
-            toast.warning('No adsets changed');
-            return;
-          }
-          if (!selectedRuleForTarget) return;
-          try {
-            const updatedRule = await updateRuleMappings(
-              selectedRuleForTarget.id,
-              addAdsets,
-              removeAdsets
-            );
-            // Update the rule in the local state
-            setData(prev => ({
-              ...prev,
-              items: prev.items.map(item =>
-                item.id === updatedRule.id ? updatedRule : item
-              )
-            }));
-            toast.success(`Update rule ${selectedRuleForTarget.name} adset success`);
-          } catch (error) {
-            console.error('Failed to update rule adset:', error);
-            toast.error('Failed to update rule adset. Please try again.');
-          }
-        }}
-      />
-
-      <SelectAdModal
-        isOpen={isAdModalOpen}
-        onClose={() => {
-          setIsAdModalOpen(false);
-          setSelectedRuleForTarget(null);
-        }}
-        ruleName={selectedRuleForTarget?.name || ''}
-        ruleId={selectedRuleForTarget?.id || ''}
-        targetType={selectedRuleForTarget?.target || ''}
-        onSelect={async ({ addAds, removeAds }) => {
-          if (addAds.length === 0 && addAds.length === 0) {
-            toast.warning('No ads changed');
-            return;
-          }
-          if (!selectedRuleForTarget) return;
-          try {
-            const updatedRule = await updateRuleMappings(
-              selectedRuleForTarget.id,
-              addAds,
-              removeAds
-            );
-            // Update the rule in the local state
-            setData(prev => ({
-              ...prev,
-              items: prev.items.map(item =>
-                item.id === updatedRule.id ? updatedRule : item
-              )
-            }));
-            toast.success(`Update rule ${selectedRuleForTarget.name} ad success`);
-          } catch (error) {
-            console.error('Failed to update rule ad:', error);
-            toast.error('Failed to update rule ad. Please try again.');
-          }
-        }}
-      />
-
-      <ViewHistoriesModal
-        isOpen={isHistoriesModalOpen}
-        onClose={() => {
-          setIsHistoriesModalOpen(false);
-          setSelectedRuleForHistories(null);
-        }}
-        ruleName={selectedRuleForHistories?.name || ''}
-        ruleId={selectedRuleForHistories?.id || ''}
-      />
-
-      {/* Delete Confirmation Dialog */}
-      <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
-            <AlertDialogDescription>
-              This action cannot be undone. This will permanently delete the rule
-              {ruleToDelete?.name} and all associated data.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel onClick={() => setRuleToDelete(null)}>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => {
-                if (ruleToDelete) {
-                  handleDelete(ruleToDelete);
-                  setRuleToDelete(null);
-                }
-              }}
-              className="bg-red-600 hover:bg-red-700"
-            >
-              Delete
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-    </div>
+    </TooltipProvider>
   );
 }
+

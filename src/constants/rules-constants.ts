@@ -4,9 +4,9 @@ export const SelectCampaignConst = {
     countries: ["us", "vn", "mm", "th", "ph", "id"],
     statusAds: [
         {value: "*", label: "All"},
-        {value: "PAUSE", label: "PAUSE"},
+        {value: "PAUSED", label: "PAUSED"},
         {value: "ACTIVE", label: "ACTIVE"},
-        {value: "CAMPAIGN_ACTIVE", label: "CAMPAIGN ACTIVE"}
+        // {value: "CAMPAIGN_ACTIVE", label: "CAMPAIGN ACTIVE"}
     ]
 }
 
@@ -55,11 +55,11 @@ export const CreateRuleConst = {
         {
             label: "Platform",
             options: [
-                { value: "cpc", label: "Cost per Click", disabled: false },
-                { value: "cpi", label: "Cost per Install", disabled: false },
-                { value: "cpm", label: "Cost per Thousand Impressions", disabled: false },
-                { value: "ctr", label: "Click-Through Rate", disabled: false },
-                { value: "cti", label: "Click-Through to Install Rate", disabled: false },
+                { value: "cpc", label: "Cost per Click (CPC)", disabled: false },
+                { value: "cpi", label: "Cost per Install (CPI)", disabled: false },
+                { value: "cpm", label: "Cost per Thousand Impressions (CPM)", disabled: false },
+                { value: "ctr", label: "Click-Through Rate (CTR)", disabled: false },
+                { value: "cti", label: "Click-Through to Install Rate (CTI)", disabled: false },
                 { value: "spend", label: "Ad Spend", disabled: false },
                 { value: "clicks", label: "Clicks", disabled: false },
                 { value: "installs", label: "Installs", disabled: false },
@@ -112,14 +112,14 @@ export const CreateRuleConst = {
     typeTarget: [
         { value: "campaign", label: "Campaign" },
         { value: "adset", label: "Ad Set" },
-        { value: "ad", label: "Ad" }
+        { value: "ad", label: "Ad", disabled: true },
     ],
     actionType: [
         {
             label: "General",
             options: [
                 { value: "pause", label: "Pause" },
-                { value: "start", label: "Start" },
+                { value: "start", label: "Start", disabled: true },
                 { value: "delete", label: "Delete", disabled: true },
                 { value: "duplicate", label: "Duplicate", disabled: true },
             ]

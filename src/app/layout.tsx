@@ -84,8 +84,8 @@ export default async function RootLayout({
       <body className={cn(`${geistSans.variable} ${geistMono.variable} antialiased`)}>
         <ServiceWorker />
         <GoogleAnalytics />
+        <Toaster visibleToasts={1} richColors />
         <AppInitializer />
-        <Toaster richColors />
 
         <KeysProvider>{children}</KeysProvider>
       </body>

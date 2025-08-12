@@ -22,12 +22,14 @@ interface CountrySelectorProps extends PopoverProps {
   countries?: CountryConfig[];
   handleChangeCountry: (countryId: string) => void;
   defaultCountry: string;
+  isActive?: boolean;
 }
 
 export function CountrySelector({
   countries,
   handleChangeCountry,
   defaultCountry,
+  isActive = false,
   ...props
 }: CountrySelectorProps) {
   const [open, setOpen] = React.useState(false);
@@ -68,7 +70,7 @@ export function CountrySelector({
           role="combobox"
           aria-label="Load a account..."
           aria-expanded={open}
-          className="flex-1 justify-between md:max-w-[100px] lg:max-w-[300px]"
+          className={cn("flex-1 justify-between md:max-w-[100px] lg:max-w-[300px]", isActive ? "bg-white dark:bg-slate-800" : "")}
         >
           <span className="w-[90px] truncate">
             {selectedCountry

@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useState, useEffect } from "react";
 import { DateRange } from "react-day-picker";
 import { addDays, format } from "date-fns";
-import { GameSelector } from "../../../custom/game-selector";
+import { GameSelector } from "@/components/custom/game-selector";
 import { Button } from "@/components/ui/button";
 import { useKeys } from "@/providers/keys-provider";
 import {
@@ -15,8 +15,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from "@/components/ui/select";
-import { CountrySelector } from "../campaigns/country-selector";
-import { CampaignMultiSelect } from "../asset-library/campaign-multi-selector";
+import { CountrySelector } from "@/components/custom/country-selector";
 import {
     Table,
     TableBody,
@@ -37,8 +36,62 @@ import { cn, formatNumberWithThousandSeparator, formatCurrency } from "@/lib/uti
 import { Label } from "@/components/ui/label";
 import { getDetailCampaign, getTrackingCampaignsApi, getTrackingSummaryApi } from "@/lib/api";
 import { useFilterTrackingContext } from "./FilterContextTracking";
+
+import { useChartContext } from "./ChartContext";
+
 import { toast } from "sonner";
 import { CampaignDetailModal } from "./CampaignDetailModal";
+import { MultiSelect, MultiSelectOption } from "@/components/ui/multi-select";
+
+import { TagInput } from "@/components/ui/tag-input"
+
+// MetricCard component - moved to top to fix declaration order
+interface MetricCardProps {
+    title: string;
+    value: number;
+    change: number;
+    format: 'currency' | 'percentage' | 'number' | 'decimal';
+}
+
+const MetricCard = ({ title, value, change, format }: MetricCardProps) => {
+    const formatValue = (val: number | null | undefined, type: string) => {
+        if (val === null || val === undefined) {
+            return "_ _";
+        }
+        switch (type) {
+            case 'currency':
+                return new Intl.NumberFormat('en-US', {
+                    style: 'currency',
+                    currency: 'USD',
+                    maximumFractionDigits: 2
+                }).format(val);
+            case 'percentage':
+                return val.toFixed(1) + '%';
+            case 'number':
+                return new Intl.NumberFormat('en-US').format(val);
+            case 'decimal':
+                return val.toFixed(2);
+            default:
+                return val.toString();
+        }
+    };
+
+    return (
+        <div className="bg-white dark:bg-input/30 p-4 rounded-lg shadow-sm border border-gray-100 dark:border-input">
+            <p className="text-sm text-gray-600 dark:text-gray-200 font-medium">{title}</p>
+            <p className="text-2xl font-semibold mt-1">{formatValue(value, format)}</p>
+            <div className={`flex items-center mt-2 text-sm font-bold ${change >= 0
+                ? 'text-green-700 dark:text-green-500'
+                : 'text-red-600 dark:text-red-500'
+                }`}>
+                <span className="mr-1">
+                    {change >= 0 ? '↑' : '↓'}
+                </span>
+                <h3>{Math.abs(change).toFixed(1)}%</h3>
+            </div>
+        </div>
+    );
+};
 
 interface MetricValue {
     value: number;
@@ -63,6 +116,7 @@ interface MetricsData {
         cpc: MetricValue;
         installs: MetricValue;
         cpi: MetricValue;
+        cti: MetricValue;
         conversion_rate?: MetricValue;
         roas?: MetricValue;
         [key: string]: MetricValue | any;
@@ -79,6 +133,7 @@ interface CampaignMetrics {
     cpc: number;
     installs: number;
     cpi: number;
+    cti: number;
     roas?: number;
     [key: string]: number | any;
 }
@@ -87,6 +142,10 @@ interface CampaignMetrics {
 interface CampaignItem {
     campaign_id: string;
     campaign_name: string;
+    adset_id?: string;
+    adset_name?: string;
+    ad_id?: string;
+    ad_name?: string;
     status: string;
     metrics: CampaignMetrics;
 }
@@ -117,13 +176,14 @@ export const FormFilter = () => {
     const [status, setStatus] = useState<string>("all");
     const [campaignDetail, setCampaignDetail] = useState<any>(null);
     const [showDetailModal, setShowDetailModal] = useState(false);
+    const [selectedCampaigns, setSelectedCampaigns] = useState<string[]>([]);
 
     const { filters, setFilters } = useFilterTrackingContext();
 
     const handleFilterChange = (newFilters: Record<string, any>) => {
         setFilters((prevFilters) => ({
             ...prevFilters,
-            ...newFilters,
+            ...newFilters
         }));
     }
 
@@ -136,9 +196,6 @@ export const FormFilter = () => {
     const params = new URLSearchParams(searchParams.toString());
     const defaultFromDate = addDays(new Date(), -7);
 
-    const workspaceCode = params.get("workspaceCode") ?? "";
-    const adAccountId = params.get("adAccountId") ?? "";
-
     const gameId = params.get("gameId") ?? "";
     const from_date = params.get("from") ? new Date(params.get("from")!) : defaultFromDate;
     const to_date = params.get("to") ? new Date(params.get("to")!) : new Date();
@@ -148,7 +205,7 @@ export const FormFilter = () => {
         from: filters.date.from, // 90 days ago
         to: filters.date.to, // today
     });
-    const [selectedCampaignIds, setSelectedCampaignIds] = useState<string[]>([]);
+    const [campaignNamesContains, setcampaignNamesContains] = useState<string[]>([])
 
     const [metricsData, setMetricsData] = useState<MetricsData>({
         current_period: {
@@ -192,6 +249,10 @@ export const FormFilter = () => {
                 value: 0,
                 change_ratio: 0
             },
+            cti: {
+                value: 0,
+                change_ratio: 0
+            },
             conversion_rate: {
                 value: 0,
                 change_ratio: 0
@@ -226,6 +287,7 @@ export const FormFilter = () => {
             //         cpc: 0.25,
             //         installs: 4328,
             //         cpi: 1.26,
+            //         cti: 1.26,
             //         roas: 3.2
             //     }
             // }
@@ -277,7 +339,7 @@ export const FormFilter = () => {
                 platform: platform === "all" ? undefined : platform,
                 country: country === "all" ? undefined : country,
                 deliveryStatus: status === "all" ? undefined : status,
-                campaignIds: selectedCampaignIds.length > 0 ? selectedCampaignIds.join(",") : undefined
+                campaignNamesContains: campaignNamesContains.length > 0 ? campaignNamesContains : undefined,
             });
 
             return response;
@@ -287,7 +349,8 @@ export const FormFilter = () => {
         }
     };
 
-    const fetchCampaignsData = async () => {
+    // Update fetchCampaignsData to accept a page parameter
+    const fetchCampaignsData = async (pageOverride?: number) => {
         try {
             const fromDate = date?.from ? format(date.from, "yyyy-MM-dd") : format(defaultFromDate, "yyyy-MM-dd");
             const toDate = date?.to ? format(date.to, "yyyy-MM-dd") : format(new Date(), "yyyy-MM-dd");
@@ -299,12 +362,14 @@ export const FormFilter = () => {
                 platform: platform === "all" ? undefined : platform,
                 country: country === "all" ? undefined : country,
                 deliveryStatus: status === "all" ? undefined : status,
-                campaignName: selectedCampaignIds.length > 0 ? selectedCampaignIds.join(",") : undefined,
-                page: campaignResponse.metadata.page,
+                campaignNamesContains: campaignNamesContains.length > 0 ? campaignNamesContains : undefined,
+                page: pageOverride ?? campaignResponse.metadata.page,
                 pageSize: limit,
                 sortBy: sortField,
-                sortOrder: sortDirection
+                sortOrder: sortDirection,
+                entityTypes: selectedEntityTypes
             });
+            console.log("Campaigns Response:", response);
 
             return response;
         } catch (error) {
@@ -312,7 +377,8 @@ export const FormFilter = () => {
         }
     };
 
-    const fetchData = async () => {
+    // Update fetchData to accept a page parameter
+    const fetchData = async (pageOverride?: number) => {
         try {
             //  Fetch metrics data
             const metricsResponse = await fetchMetricsData();
@@ -329,7 +395,7 @@ export const FormFilter = () => {
             setMetricsData(sanitizedMetrics);
 
             // Fetch campaign data
-            const campaignsResponse = await fetchCampaignsData();
+            const campaignsResponse = await fetchCampaignsData(pageOverride);
             if (campaignsResponse) {
                 setCampaignResponse(campaignsResponse);
             } else {
@@ -367,28 +433,60 @@ export const FormFilter = () => {
         setCountry(country)
     };
 
-    const handleFilter = () => {
-        fetchData();
-        handleFilterChange({
-            date,
-            gameId: gameIdSelected,
-            platform,
-            status,
-            country,
-            selectedCampaignIds,
-        });
-    }
+    const { refreshChartData } = useChartContext();
+
+    // In handleFilter, call fetchData(1) to always use page 1
+    const handleFilter = async () => {
+        try {
+            // Show loading state
+            const loadingToast = toast.loading("Updating data...");
+
+            // Fetch form data with page 1
+            await fetchData(1);
+
+            // Update filters
+            handleFilterChange({
+                date,
+                gameId: gameIdSelected,
+                platform,
+                status,
+                country,
+                selectedEntityTypes,
+                campaignNamesContains,
+            });
+
+            // Explicitly await chart refresh
+            console.log("Triggering chart refresh");
+            setTimeout(async () => {
+                await refreshChartData();
+                toast.dismiss(loadingToast);
+                toast.success("Data updated successfully");
+            }, 100); 
+
+            // Show success message
+            toast.dismiss(loadingToast);
+            toast.success("Data updated successfully");
+
+        } catch (error) {
+            console.error("Error in handleFilter:", error);
+            toast.error("Failed to update data");
+        }
+    };
 
     const handleSort = (field: string) => {
+        let newSortDirection: "desc" | "asc" = "desc";
+
         if (sortField === field) {
-            setSortDirection(sortDirection === "asc" ? "desc" : "asc");
+            newSortDirection = sortDirection === "asc" ? "desc" : "asc";
         } else {
-            setSortField(field);
-            setSortDirection("asc");
+            newSortDirection = "asc";
         }
 
+        setSortField(field);
+        setSortDirection(newSortDirection);
+
         const sortedItems = [...campaignResponse.items].sort((a, b) => {
-            const multiplier = sortDirection === "asc" ? 1 : -1;
+            const multiplier = newSortDirection === "asc" ? -1 : 1;
 
             if (field === "campaign_name") {
                 return multiplier * a.campaign_name.localeCompare(b.campaign_name);
@@ -426,11 +524,12 @@ export const FormFilter = () => {
                         platform: platform === "all" ? undefined : platform,
                         country: country === "all" ? undefined : country,
                         deliveryStatus: status === "all" ? undefined : status,
-                        campaignName: selectedCampaignIds.length > 0 ? selectedCampaignIds.join(",") : undefined,
+                        campaignNamesContains: campaignNamesContains.length > 0 ? campaignNamesContains : undefined, // Updated parameter
                         page: pageNumber,
                         pageSize: limit,
                         sortBy: sortField,
-                        sortOrder: sortDirection
+                        sortOrder: sortDirection,
+                        entityTypes: selectedEntityTypes
                     });
                 };
 
@@ -481,11 +580,12 @@ export const FormFilter = () => {
                         platform: platform === "all" ? undefined : platform,
                         country: country === "all" ? undefined : country,
                         deliveryStatus: status === "all" ? undefined : status,
-                        campaignName: selectedCampaignIds.length > 0 ? selectedCampaignIds.join(",") : undefined,
+                        campaignNamesContains: campaignNamesContains.length > 0 ? campaignNamesContains : undefined, // Updated parameter
                         page: newPage,
                         pageSize: newLimit,
                         sortBy: sortField,
-                        sortOrder: sortDirection
+                        sortOrder: sortDirection,
+                        entityTypes: selectedEntityTypes
                     });
                 };
 
@@ -518,6 +618,36 @@ export const FormFilter = () => {
             toast.error("Failed to load campaign details");
         } finally {
             setIsLoading(false);
+        }
+    };
+
+    // Define options for entity types
+    const entityTypeOptions: MultiSelectOption[] = [
+        { label: "Campaign", value: "campaign" },
+        { label: "Adset", value: "adset" },
+        { label: "Ad", value: "ad" },
+    ];
+
+    // State for selected entity types
+    const [selectedEntityTypes, setSelectedEntityTypes] = useState<string[]>(["campaign"]);
+
+    // Add function to handle campaign selection
+    const handleCampaignSelection = (campaignId: string) => {
+        setSelectedCampaigns(prev => {
+            if (prev.includes(campaignId)) {
+                return prev.filter(id => id !== campaignId);
+            } else {
+                return [...prev, campaignId];
+            }
+        });
+    };
+
+    // Add function to select all campaigns
+    const handleSelectAllCampaigns = () => {
+        if (selectedCampaigns.length === campaignResponse.items.length) {
+            setSelectedCampaigns([]);
+        } else {
+            setSelectedCampaigns(campaignResponse.items.map(item => item.campaign_id));
         }
     };
 
@@ -585,14 +715,26 @@ export const FormFilter = () => {
                         </div>
                         <div className="flex flex-col min-w-[120px] md:max-w-[300px]">
                             <label className="text-sm font-medium text-gray-700 dark:text-gray-200">
-                                Search
+                                Search Campaigns
                             </label>
-                            <CampaignMultiSelect
-                                workspaceCode={workspaceCode}
-                                adAccountId={adAccountId}
-                                selectedCampaigns={selectedCampaignIds}
-                                onSelectionChange={setSelectedCampaignIds}
-                                placeholder="Choose campaigns..."
+                            <TagInput
+                                value={campaignNamesContains}
+                                onChange={setcampaignNamesContains}
+                                placeholder="Campaign name contains..."
+                                className="w-full"
+                            />
+                        </div>
+                        <div className="flex flex-col min-w-[180px] md:max-w-[320px]">
+                            <label className="text-sm font-medium text-gray-700 dark:text-gray-200">
+                                Group by
+                            </label>
+                            <MultiSelect
+                                options={entityTypeOptions}
+                                values={selectedEntityTypes}
+                                onChange={setSelectedEntityTypes}
+                                placeholder="Select entity types..."
+                                searchPlaceholder="Search entity types..."
+                                className="w-full"
                             />
                         </div>
                         <div className="flex flex-col min-w-[120px] justify-end">
@@ -609,7 +751,7 @@ export const FormFilter = () => {
                             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                                 <MetricCard
                                     title="Total Spend"
-                                    value={metricsData.metrics.spend.value}
+                                    value={metricsData.metrics.spend.value / 100} // Assuming value is in cents
                                     change={metricsData.metrics.spend.change_ratio}
                                     format="currency"
                                 />
@@ -639,20 +781,26 @@ export const FormFilter = () => {
                                 />
                                 <MetricCard
                                     title="CPM"
-                                    value={metricsData.metrics.cpm.value}
+                                    value={metricsData.metrics.cpm.value / 100}
                                     change={metricsData.metrics.cpm.change_ratio}
                                     format="currency"
                                 />
                                 <MetricCard
                                     title="CPC"
-                                    value={metricsData.metrics.cpc.value}
+                                    value={metricsData.metrics.cpc.value / 100}
                                     change={metricsData.metrics.cpc.change_ratio}
                                     format="currency"
                                 />
                                 <MetricCard
                                     title="CPI"
-                                    value={metricsData.metrics.cpi.value}
+                                    value={metricsData.metrics.cpi.value / 100}
                                     change={metricsData.metrics.cpi.change_ratio}
+                                    format="currency"
+                                />
+                                <MetricCard
+                                    title="CTI"
+                                    value={metricsData.metrics.cti.value / 100}
+                                    change={metricsData.metrics.cti.change_ratio}
                                     format="currency"
                                 />
                                 {metricsData.metrics.conversion_rate && (
@@ -692,6 +840,28 @@ export const FormFilter = () => {
                                                     <div className="flex flex-nowrap items-center">
                                                         Campaign
                                                         {sortField === "campaign_name" && (
+                                                            <ChevronDownIcon className={cn(
+                                                                "ml-1 h-4 w-8",
+                                                                sortDirection === "desc" && "rotate-180 transform"
+                                                            )} />
+                                                        )}
+                                                    </div>
+                                                </TableHead>
+                                                <TableHead className="cursor-pointer" onClick={() => handleSort("adset_name")}>
+                                                    <div className="flex flex-nowrap items-center">
+                                                        Adset
+                                                        {sortField === "adset_name" && (
+                                                            <ChevronDownIcon className={cn(
+                                                                "ml-1 h-4 w-8",
+                                                                sortDirection === "desc" && "rotate-180 transform"
+                                                            )} />
+                                                        )}
+                                                    </div>
+                                                </TableHead>
+                                                <TableHead className="cursor-pointer" onClick={() => handleSort("ad_name")}>
+                                                    <div className="flex flex-nowrap items-center">
+                                                        Ad
+                                                        {sortField === "ad_name" && (
                                                             <ChevronDownIcon className={cn(
                                                                 "ml-1 h-4 w-8",
                                                                 sortDirection === "desc" && "rotate-180 transform"
@@ -798,6 +968,17 @@ export const FormFilter = () => {
                                                         )}
                                                     </div>
                                                 </TableHead>
+                                                <TableHead className="cursor-pointer text-right" onClick={() => handleSort("metrics.cti")}>
+                                                    <div className="flex flex-nowrap items-center justify-end">
+                                                        CTI
+                                                        {sortField === "metrics.cti" && (
+                                                            <ChevronDownIcon className={cn(
+                                                                "ml-1 h-4 w-4",
+                                                                sortDirection === "desc" && "rotate-180 transform"
+                                                            )} />
+                                                        )}
+                                                    </div>
+                                                </TableHead>
                                             </TableRow>
                                         </TableHeader>
                                         <TableBody>
@@ -809,9 +990,21 @@ export const FormFilter = () => {
                                                 </TableRow>
                                             ) : (
                                                 campaignResponse.items.map((campaign, index) => (
-                                                    <TableRow key={campaign.campaign_id} className={index % 2 === 0 ? '' : 'bg-gray-100 dark:bg-input'}>
-                                                        <TableCell className="text-gray-700 dark:text-gray-100 text-base cursor-pointer" onClick={() => handViewCampaignDetail(campaign.campaign_id)}>
-                                                            {campaign.campaign_name}
+                                                    <TableRow
+                                                        key={getUniqueRowKey(campaign)}
+                                                        className={index % 2 === 0 ? '' : 'bg-gray-100 dark:bg-input'}
+                                                    >
+                                                        <TableCell
+                                                            className="text-gray-700 dark:text-gray-100 text-base cursor-pointer"
+                                                            // onClick={() => handViewCampaignDetail(campaign.campaign_id)}
+                                                        >
+                                                            {campaign.campaign_name ? campaign.campaign_name : "-"}
+                                                        </TableCell>
+                                                        <TableCell className="text-gray-700 dark:text-gray-100 text-base cursor-pointer">
+                                                            {campaign.adset_name ? campaign.adset_name : "-"}
+                                                        </TableCell>
+                                                        <TableCell className="text-gray-700 dark:text-gray-100 text-base cursor-pointer">
+                                                            {campaign.ad_name ? campaign.ad_name : "-"}
                                                         </TableCell>
                                                         <TableCell>
                                                             <span className={`px-2 py-1 rounded-full text-xs ${campaign.status === 'active' ? 'bg-green-100 text-green-800' :
@@ -844,6 +1037,9 @@ export const FormFilter = () => {
                                                         </TableCell>
                                                         <TableCell className="text-right">
                                                             {formatCurrency(campaign.metrics.cpi)}
+                                                        </TableCell>
+                                                        <TableCell className="text-right">
+                                                            {formatCurrency(campaign.metrics.cti)}
                                                         </TableCell>
                                                     </TableRow>
                                                 ))
@@ -899,7 +1095,7 @@ export const FormFilter = () => {
                                             variant="outline"
                                             className="h-8 w-8 p-0"
                                             onClick={(e) => handlePage(e, campaignResponse.metadata.page + 1)}
-                                            disabled={campaignResponse.metadata.page + 1 >= campaignResponse.metadata.total_pages}
+                                            disabled={campaignResponse.metadata.page + 1 > campaignResponse.metadata.total_pages}
                                         >
                                             <span className="sr-only">Go to next page</span>
                                             <ChevronRightIcon className="h-4 w-4" />
@@ -908,7 +1104,7 @@ export const FormFilter = () => {
                                             variant="outline"
                                             className="h-8 w-8 p-0"
                                             onClick={(e) => handlePage(e, campaignResponse.metadata.total_pages)}
-                                            disabled={campaignResponse.metadata.page + 1 >= campaignResponse.metadata.total_pages}
+                                            disabled={campaignResponse.metadata.page + 1 > campaignResponse.metadata.total_pages}
                                         >
                                             <span className="sr-only">Go to last page</span>
                                             <ChevronsRightIcon className="h-4 w-4" />
@@ -924,50 +1120,13 @@ export const FormFilter = () => {
     );
 }
 
-// MetricCard component
-interface MetricCardProps {
-    title: string;
-    value: number;
-    change: number;
-    format: 'currency' | 'percentage' | 'number' | 'decimal';
-}
+// Helper function to generate unique row key
+const getUniqueRowKey = (campaign: CampaignItem): string => {
+    const parts = [
+        campaign.campaign_id,
+        campaign.adset_id,
+        campaign.ad_id
+    ].filter(Boolean); // Remove any undefined/null values
 
-const MetricCard = ({ title, value, change, format }: MetricCardProps) => {
-    const formatValue = (val: number | null | undefined, type: string) => {
-        if (val === null || val === undefined) {
-            return "_ _";
-        }
-        switch (type) {
-            case 'currency':
-                return new Intl.NumberFormat('en-US', {
-                    style: 'currency',
-                    currency: 'USD',
-                    maximumFractionDigits: 2
-                }).format(val);
-            case 'percentage':
-                return val.toFixed(1) + '%';
-            case 'number':
-                return new Intl.NumberFormat('en-US').format(val);
-            case 'decimal':
-                return val.toFixed(2);
-            default:
-                return val.toString();
-        }
-    };
-
-    return (
-        <div className="bg-white dark:bg-input/30 p-4 rounded-lg shadow-sm border border-gray-100 dark:border-input">
-            <p className="text-sm text-gray-600 dark:text-gray-200 font-medium">{title}</p>
-            <p className="text-2xl font-semibold mt-1">{formatValue(value, format)}</p>
-            <div className={`flex items-center mt-2 text-sm font-bold ${change >= 0
-                ? 'text-green-700 dark:text-green-500'
-                : 'text-red-600 dark:text-red-500'
-                }`}>
-                <span className="mr-1">
-                    {change >= 0 ? '↑' : '↓'}
-                </span>
-                <h3>{Math.abs(change).toFixed(1)}%</h3>
-            </div>
-        </div>
-    );
+    return parts.join(",") || `row-${Math.random()}`; // Fallback to random if no ids
 };
