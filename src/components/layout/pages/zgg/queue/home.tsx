@@ -37,6 +37,7 @@ import {
     XCircleIcon,
     AlertCircleIcon,
 } from "lucide-react";
+import { Header } from "./header";
 
 export const GGQueueSection = () => {
     return (
@@ -62,6 +63,7 @@ function MainComponent() {
     const status = params.get("status") ?? "";
     const from = params.get("from") ?? "";
     const to = params.get("to") ?? "";
+    const action = params.get("action") ?? "";
     const limit = parseInt(params.get("limit") ?? "10");
     const userInfo = keys.userInfo;
 
@@ -90,6 +92,7 @@ function MainComponent() {
             status,
             from,
             to,
+            action,
         });
 
         const jobs = responseData?.jobs ?? [];
@@ -99,7 +102,7 @@ function MainComponent() {
         setQueueJobs(jobs);
         setTotalPages(totalPages);
         setTotalRecords(totalRecords);
-    }, [workspaceCode, adAccountId, page, limit, search, status, from, to]);
+    }, [workspaceCode, adAccountId, page, limit, search, status, from, to, action]);
 
     useEffect(() => {
         if (!userInfo || !workspaceCode) return;
@@ -125,8 +128,9 @@ function MainComponent() {
         url.searchParams.set("workspaceCode", workspaceCode);
         url.searchParams.set("adAccountId", adAccountId);
         url.searchParams.set("limit", limit.toString());
+        url.searchParams.set("action", action);
         window.history.pushState({}, "", url.toString());
-    }, [adAccountId, page, search, from, to, status, workspaceCode, limit]);
+    }, [adAccountId, page, search, from, to, status, workspaceCode, limit, action]);
 
     const handlePage = (e: any, newPage: number) => {
         e.preventDefault();
@@ -215,10 +219,11 @@ function MainComponent() {
                 job={selectedJob}
             />
 
+            <Header />
             <div className="bg-muted/30 mx-4 mb-4 flex min-h-[100vh] flex-1 flex-row gap-4 rounded-xl md:min-h-min">
                 <div className="light:bg-white relative w-full rounded-xl p-3 shadow-md">
                     <div className="flex items-center justify-between mb-4">
-                        <h2 className="text-2xl font-bold">Google Ads Queue</h2>
+                        {/* <h2 className="text-2xl font-bold">Google Ads Queue</h2> */}
                         <Button
                             onClick={fetchQueueJobs}
                             disabled={isLoading}
@@ -234,6 +239,7 @@ function MainComponent() {
                         <Table className="table-fixedx">
                             <TableHeader>
                                 <TableRow>
+                                    <TableHead>Job ID</TableHead>
                                     <TableHead>Queue ID</TableHead>
                                     <TableHead>Job Class</TableHead>
                                     <TableHead>Status</TableHead>
@@ -275,6 +281,9 @@ function MainComponent() {
 
                                 {queueJobs.map((job) => (
                                     <TableRow key={job.id}>
+                                        <TableCell className="font-mono text-sm">
+                                            {String(job.id).padStart(5, '0')}
+                                        </TableCell>
                                         <TableCell className="font-mono text-sm">
                                             {job.queue}
                                         </TableCell>

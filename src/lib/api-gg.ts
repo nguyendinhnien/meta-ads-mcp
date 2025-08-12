@@ -232,6 +232,7 @@ export async function getListGGQueueApi({
   to,
   status,
   limit,
+  action,
 }: {
   workspaceCode: string;
   adAccountId?: string;
@@ -241,6 +242,7 @@ export async function getListGGQueueApi({
   to?: string;
   status?: string;
   limit?: number;
+  action?: string;
 }) {
   const url = generateBaseApiUrl() + `/v1/gg/queue`;
 
@@ -253,6 +255,7 @@ export async function getListGGQueueApi({
     to,
     status,
     limit,
+    action,
   };
   const query = qs.stringify(fields);
 

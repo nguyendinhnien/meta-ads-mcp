@@ -243,16 +243,25 @@ export const JobLog = ({ open, onOpenChange, job }: JobLogProps) => {
                     </div>
 
                     {/* Raw Log Data */}
-                    {/* <div className="border rounded-lg">
+                    <div className="border rounded-lg">
                         <div className="bg-gray-50 px-4 py-2 border-b">
                             <h3 className="font-medium">Raw Log Data</h3>
                         </div>
                         <div className="p-4">
-                            <pre className="text-xs bg-gray-50 p-3 rounded border overflow-x-auto max-h-40">
-                                {job.logs || "No log data available"}
-                            </pre>
+                            <div className="w-full overflow-x-auto">
+                                <pre className="text-xs bg-gray-50 p-3 rounded border whitespace-pre-wrap break-words">
+                                    {job.logs ? (() => {
+                                        try {
+                                            const parsed = JSON.parse(job.logs);
+                                            return JSON.stringify(parsed, null, 2);
+                                        } catch {
+                                            return job.logs;
+                                        }
+                                    })() : "No log data available"}
+                                </pre>
+                            </div>
                         </div>
-                    </div> */}
+                    </div>
                 </div>
             </DialogContent>
         </Dialog>

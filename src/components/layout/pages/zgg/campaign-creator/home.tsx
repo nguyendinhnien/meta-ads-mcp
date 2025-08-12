@@ -23,6 +23,7 @@ import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from "@/comp
 import { useApiGGCampaign } from "@/lib/hooks/use-api-gg-campaign";
 import { GoogleCampaignData, GoogleStatus, GoogleCampaignPlatform } from "@/lib/types-gg";
 import { getCountryNamesByIds, getLanguageNamesByIds, getAppOptions, getAppNameById, getGameOptions } from '@/lib/gg-constants';
+import { useRouter, useSearchParams } from "next/navigation";
 
 // Step 1: Campaign Information
 const CampaignInformation: React.FC<{ onDataChange: (data: any) => void; initialData?: any; validationErrors?: string[] }> = ({ onDataChange, initialData, validationErrors = [] }) => {
@@ -1032,6 +1033,17 @@ export const GGCampaignCreatorSection = () => {
 
 // Main Campaign Creator Home Component
 function MainComponent() {
+    const router = useRouter();
+    const searchParams = useSearchParams();
+    const [params, setParams] = useState(new URLSearchParams(searchParams));
+    // Sync state with URL on external changes (e.g., browser back button)
+    useEffect(() => {
+        setParams(new URLSearchParams(searchParams));
+    }, [searchParams]);
+
+    const workspaceCode = params.get("workspaceCode") ?? "";
+    const adAccountId = params.get("adAccountId") ?? "";
+
     const [campaignData, setCampaignData] = useState<any>({});
     const [currentStepData, setCurrentStepData] = useState<any>({});
     const [validationErrors, setValidationErrors] = useState<string[]>([]);
@@ -1189,6 +1201,9 @@ function MainComponent() {
             console.log("Active combinations:", activeCombinations);
             console.log("Google Campaigns:", googleCampaigns);
 
+            router.push(
+                `/gg/queue/?workspaceCode=${workspaceCode}&action=create&adAccountId=${adAccountId}`,
+            );
         } catch (error) {
             console.error("Error creating campaigns:", error);
             toast.error("Failed to create campaigns. Please try again.");

@@ -16,6 +16,7 @@ export const useApiGGQueue = () => {
     to,
     status,
     limit,
+    action,
   }: {
     workspaceCode: string;
     adAccountId?: string;
@@ -25,6 +26,7 @@ export const useApiGGQueue = () => {
     to?: string;
     status?: string;
     limit?: number;
+    action?: string;
   }) => {
     setIsLoading(true);
     try {
@@ -37,6 +39,7 @@ export const useApiGGQueue = () => {
         to,
         status,
         limit,
+        action,
       });
       
       return {

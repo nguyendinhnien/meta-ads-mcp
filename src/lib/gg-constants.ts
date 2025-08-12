@@ -86,7 +86,7 @@ export const isCacheValid = (): boolean => {
 
 // Initialize GoogleAdsConstants - check cache and update if needed
 export const initializeGoogleAdsConstants = async (updateGGConstantsApi: () => Promise<any>) => {
-    console.log(getCachedConstants());
+    // console.log(getCachedConstants());
   try {
     if (!isCacheValid()) {
       // Cache is invalid or doesn't exist, fetch new data
