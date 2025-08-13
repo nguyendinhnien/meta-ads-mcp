@@ -71,10 +71,10 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
         }
     };
 
-    const handleChange = (field: string, index: number, value: string) => {
+    const handleChange = (field: keyof Pick<typeof formData, 'headlines' | 'descriptions' | 'images' | 'videos'>, index: number, value: string) => {
         setFormData(prev => ({
             ...prev,
-            [field]: prev[field as keyof typeof prev].map((item, i) =>
+            [field]: (prev[field] as string[]).map((item: string, i: number) =>
                 i === index ? value : item
             )
         }));
@@ -84,7 +84,7 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
         }
     };
 
-    const addItem = (field: string) => {
+    const addItem = (field: keyof Pick<typeof formData, 'headlines' | 'descriptions' | 'images' | 'videos'>) => {
         const maxItems = {
             headlines: 5,
             descriptions: 5,
@@ -92,15 +92,15 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
             videos: 20
         };
 
-        if (formData[field as keyof typeof formData].length < maxItems[field as keyof typeof maxItems]) {
+        if ((formData[field] as string[]).length < maxItems[field]) {
             setFormData(prev => ({
                 ...prev,
-                [field]: [...prev[field as keyof typeof prev], ""]
+                [field]: [...(prev[field] as string[]), ""]
             }));
         }
     };
 
-    const removeItem = (field: string, index: number) => {
+    const removeItem = (field: keyof Pick<typeof formData, 'headlines' | 'descriptions' | 'images' | 'videos'>, index: number) => {
         const minItems = {
             headlines: 2,
             descriptions: 1,
@@ -108,10 +108,10 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
             videos: 0
         };
 
-        if (formData[field as keyof typeof formData].length > minItems[field as keyof typeof minItems]) {
+        if ((formData[field] as string[]).length > minItems[field]) {
             setFormData(prev => ({
                 ...prev,
-                [field]: prev[field as keyof typeof prev].filter((_, i) => i !== index)
+                [field]: (prev[field] as string[]).filter((_: string, i: number) => i !== index)
             }));
         }
     };
@@ -195,7 +195,7 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
     };
 
     const renderSection = (
-        field: string,
+        field: keyof Pick<typeof formData, 'headlines' | 'descriptions' | 'images' | 'videos'>,
         title: string,
         placeholder: string,
         minItems: number,
@@ -204,7 +204,7 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
         isTextarea: boolean = false,
         isUrl: boolean = false
     ) => {
-        const items = formData[field as keyof typeof formData] as string[];
+        const items = formData[field] as string[];
         const hasError = errors.includes(field) || errors.includes(field + "Length");
 
         return (
