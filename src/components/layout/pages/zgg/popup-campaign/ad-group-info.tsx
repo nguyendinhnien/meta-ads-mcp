@@ -5,7 +5,7 @@ import { Separator } from "@/components/ui/separator";
 import { CircleIcon, PlusIcon, Trash2Icon, EditIcon } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { GoogleAdGroupData } from "@/lib/types-gg";
+import { GoogleAdGroupData, GoogleStatus } from "@/lib/types-gg";
 import { Button } from "@/components/ui/button";
 import {
     Select,
@@ -95,12 +95,13 @@ export const AdGroupInfo = ({
     useEffect(() => {
         setAdGroupInfo(currentAdGroupIndex, {
             id,
-            status,
+            status: status as GoogleStatus,
             adGroupName,
             ad: {
                 id: currentAdGroup?.ad.id ?? "0",
                 headlines,
                 descriptions,
+                images: [],
             },
         });
         // }
@@ -110,7 +111,7 @@ export const AdGroupInfo = ({
         if (isInit) {
             setId(currentAdGroup?.id ?? "0");
             setStatus(currentAdGroup?.status ?? "PAUSED");
-            setAdGroupName(currentAdGroup?.name ?? "");
+            setAdGroupName(currentAdGroup?.adGroupName ?? "");
             const headlines = currentAdGroup?.ad.headlines ?? [];
             setHeadlines([...headlines]);
             const descriptions = currentAdGroup?.ad.descriptions ?? [];
@@ -278,7 +279,7 @@ export const AdGroupInfo = ({
                         <Button
                             variant="outline"
                             size="sm"
-                            onClick={() => switchToTab("image-library")}
+                            // onClick={() => switchToTab("image-library")}
                             className={"ml-2 " + (descriptions.length <= MIN_DESCRIPTIONS ? "invisible" : "visible")}
                             disabled={descriptions.length <= MIN_DESCRIPTIONS}
                         >

@@ -53,6 +53,7 @@ import { useApiGGCampaign } from "@/lib/hooks/use-api-gg-campaign";
 import { GGCampaignConfig, TagConfig } from "@/lib/types";
 import { useApiTag } from "@/lib/hooks/use-api-tag";
 import { ActionBar } from "./action-bar";
+import { GoogleCampaignData } from "@/lib/types-gg";
 
 export const ListCampaigns = () => {
   const { keys } = useKeys();
@@ -88,12 +89,12 @@ export const ListCampaigns = () => {
   const userInfo = keys.userInfo;
 
   const [tags, setTags] = useState<TagConfig[]>([]);
-  const [campaigns, setCampaigns] = useState<GGCampaignConfig[]>([]);
+  const [campaigns, setCampaigns] = useState<GoogleCampaignData[]>([]);
   const [campaignIds, setCampaignIds] = useState<string[]>([]);
   const [totalPages, setTotalPages] = useState<number>(0);
   const [totalRecords, setTotalRecords] = useState<number>(0);
 
-  const [currentEditCampaign, setCurrentEditCampaign] = useState<GGCampaignConfig | undefined>(undefined);
+  const [currentEditCampaign, setCurrentEditCampaign] = useState<GoogleCampaignData | undefined>(undefined);
   const [openPopupUpdateCampaign, setOpenPopupUpdateCampaign] = useState<boolean>(false);
 
   const [selectedCampaignIds, setSelectedCampaignIds] = useState<string[]>([]);
@@ -127,7 +128,7 @@ export const ListCampaigns = () => {
   const handleClone = (campaignCode: string) => {
     console.log("handleClone");
   };
-  const handleEdit = (campaign: GGCampaignConfig) => {
+  const handleEdit = (campaign: GoogleCampaignData) => {
     setCurrentEditCampaign(campaign);
   };
 
@@ -183,11 +184,11 @@ export const ListCampaigns = () => {
     fetchTags();
 
     // Collection logs
-    collectLog({
-      userCode: userInfo.userCode,
-      log_action: "LIST_CAMPAIGN",
-      adAccountId,
-    });
+    // collectLog({
+    //   userCode: userInfo.userCode,
+    //   log_action: "LIST_CAMPAIGN",
+    //   adAccountId,
+    // });
   }, [page, limit]); // use once
   // }, [adAccountId, country, gameId, page, search, from, to, workspaceCode, limit, userInfo]);
 
@@ -310,9 +311,9 @@ export const ListCampaigns = () => {
                     <TableCell>
                       <div className="w-[40px] text-center">
                         <Checkbox
-                          checked={selectedCampaignIds.includes(campaign.campaignPlatformId)}
+                          checked={selectedCampaignIds.includes(campaign.appStore)}
                           onCheckedChange={(checked) =>
-                            handleCheckboxChange(campaign.campaignPlatformId, Boolean(checked))
+                            handleCheckboxChange(campaign.appStore, Boolean(checked))
                           }
                         /></div>
                     </TableCell>
@@ -343,16 +344,16 @@ export const ListCampaigns = () => {
                               <EditIcon />
                               <span>Edit</span>
                             </DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => handleClone(campaign.campaignCode)}>
+                            {/* <DropdownMenuItem onClick={() => handleClone(campaign.campaignCode)}>
                               <CopyIcon />
                               <span>Duplicate</span>
-                            </DropdownMenuItem>
+                            </DropdownMenuItem> */}
                           </DropdownMenuGroup>
                         </DropdownMenuContent>
                       </DropdownMenu>
 
                       {false && <div className="flex space-x-2">
-                        {campaign.campaignPlatformId && (
+                        {campaign.appStore && (
                           <Button
                             onClick={() => handleEdit(campaign)}
                             variant="outline"
@@ -361,7 +362,7 @@ export const ListCampaigns = () => {
                             <EditIcon />
                           </Button>
                         )}
-                        {campaign.campaignPlatformId && (
+                        {/* {campaign.appStore && (
                           <Button
                             onClick={() => handleClone(campaign.campaignCode)}
                             variant="outline"
@@ -369,14 +370,16 @@ export const ListCampaigns = () => {
                           >
                             <CopyIcon />
                           </Button>
-                        )}
+                        )} */}
                       </div>}
                     </TableCell>
-                    <TableCell>{formatDateTime(campaign.updatedTime)}</TableCell>
+                    {/* <TableCell>{formatDateTime(campaign.updatedTime)}</TableCell> */}
+                    <TableCell>-</TableCell>
                     {selectedColumns.includes("status") && <TableCell><Status status={campaign.status}></Status></TableCell>}
                     {/* {selectedColumns.includes("dailyBudget") && <TableCell>{campaign.dailyBudget > 0 ? "Campaign" : "Adset"} {campaign.dailyBudget > 0 && <Budget budget={formatCurrencyUSD(campaign.dailyBudget)} />}</TableCell>} */}
-                    {selectedColumns.includes("dailyBudget") && <TableCell>{campaign.dailyBudget > 0 && <Budget budget={formatCurrencyUSD(campaign.dailyBudget)} />}</TableCell>}
-                    {selectedColumns.includes("install") && <TableCell>{campaign.insights?.installs ?? 0}</TableCell>}
+                    {selectedColumns.includes("dailyBudget") && <TableCell>{Number(campaign.campaignBudget.amountMicros) > 0 && <Budget budget={formatCurrencyUSD(Number(campaign.campaignBudget.amountMicros) / 1000000)} />}</TableCell>}
+                    {selectedColumns.includes("install") && <TableCell>-</TableCell>}
+                    {/* {selectedColumns.includes("install") && <TableCell>{campaign.insights?.installs ?? 0}</TableCell>}
                     <TableCell>{campaign.insights?.cpc ?? 0}</TableCell>
                     <TableCell>{campaign.insights?.spend > 0 && formatCurrencyUSD(campaign.insights?.spend ?? "-")}</TableCell>
                     <TableCell>{formatNumberWithThousandSeparator(campaign.insights?.reach ?? "-")}</TableCell>
@@ -384,7 +387,16 @@ export const ListCampaigns = () => {
                     <TableCell>{formatNumberWithThousandSeparator(campaign.insights?.clicks ?? "-")}</TableCell>
                     <TableCell>{formatNumberWithThousandSeparator(campaign.insights?.cpm ?? "-")}</TableCell>
                     <TableCell>{formatNumberWithThousandSeparator(campaign.insights?.ctr ?? "-")}</TableCell>
-                    <TableCell>?</TableCell>
+                    <TableCell>?</TableCell> */}
+
+                    <TableCell>-</TableCell>
+                    <TableCell>-</TableCell>
+                    <TableCell>-</TableCell>
+                    <TableCell>-</TableCell>
+                    <TableCell>-</TableCell>
+                    <TableCell>-</TableCell>
+                    <TableCell>-</TableCell>
+                    <TableCell>-</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
