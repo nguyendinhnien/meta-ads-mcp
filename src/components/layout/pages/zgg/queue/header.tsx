@@ -162,9 +162,10 @@ export const Header = () => {
     setSearchTimeout(timeout);
   };
   const handleCreateCampaign = () => {
-    router.push(
-      `/gg/campaign-manage/?workspaceCode=${workspaceCode}&action=create&adAccountId=${adAccountId}`,
-    );
+    console.log("handleCreateCampaign");
+    // router.push(
+    //   `/gg/campaign-creator/?workspaceCode=${workspaceCode}&action=create&adAccountId=${adAccountId}`,
+    // );
   };
 
   const userInfo = keys.userInfo;

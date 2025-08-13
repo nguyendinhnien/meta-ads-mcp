@@ -150,11 +150,6 @@ export const Header = () => {
 
     setSearchTimeout(timeout);
   };
-  const handleCreateCampaign = () => {
-    router.push(
-      `/gg/campaign-manage/?workspaceCode=${workspaceCode}&action=create&adAccountId=${adAccountId}`,
-    );
-  };
 
   const userInfo = keys.userInfo;
   const workspace = keys.workspace;
@@ -197,7 +192,6 @@ export const Header = () => {
             <Button disabled={isLoading} variant={"outline"} onClick={handleSyncCampaign}>
               {isLoading ? <Loader2Icon className="h-5 w-5 animate-spin" /> : <RefreshCcwIcon />}
             </Button>
-            {/* <Button onClick={handleCreateCampaign}>Create Campaign</Button> */}
           </div>
         </div>
       </div>

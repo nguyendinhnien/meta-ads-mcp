@@ -125,9 +125,7 @@ export const ListCampaigns = () => {
   // const [activeId, setActiveId] = useState<number | null>(null);
 
   const handleClone = (campaignCode: string) => {
-    router.push(
-      `/gg/campaign-manage/?campaignCode=${campaignCode}&workspaceCode=${workspaceCode}&action=copy`,
-    );
+    console.log("handleClone");
   };
   const handleEdit = (campaign: GGCampaignConfig) => {
     setCurrentEditCampaign(campaign);
