@@ -761,7 +761,7 @@ export default function ManageRules() {
           }}
         />
 
-        <SelectAdModal
+        <SelectAdsetModal
           isOpen={isAdModalOpen}
           onClose={() => {
             setIsAdModalOpen(false);
@@ -769,18 +769,20 @@ export default function ManageRules() {
           }}
           ruleName={selectedRuleForTarget?.name || ''}
           ruleId={selectedRuleForTarget?.id || ''}
-          targetType={selectedRuleForTarget?.target || ''}
-          onSelect={async ({ addAds, removeAds }) => {
-            if (addAds.length === 0 && addAds.length === 0) {
-              toast.warning('No ads changed');
+          ruleCreatedBy={selectedRuleForTarget?.created_by || ''}
+          targetType={'adset'}
+          filterMode={selectedRuleForTarget?.filter_mode}
+          onSelect={async ({ addAdsets, removeAdsets }) => {
+            if (addAdsets.length === 0 && removeAdsets.length === 0) {
+              toast.warning('No adsets changed');
               return;
             }
             if (!selectedRuleForTarget) return;
             try {
               const updatedRule = await updateRuleMappings(
                 selectedRuleForTarget.id,
-                addAds,
-                removeAds
+                addAdsets,
+                removeAdsets
               );
               // Update the rule in the local state
               setData(prev => ({
@@ -789,10 +791,10 @@ export default function ManageRules() {
                   item.id === updatedRule.id ? updatedRule : item
                 )
               }));
-              toast.success(`Update rule ${selectedRuleForTarget.name} ad success`);
+              toast.success(`Update rule ${selectedRuleForTarget.name} adset success`);
             } catch (error) {
-              console.error('Failed to update rule ad:', error);
-              toast.error('Failed to update rule ad. Please try again.');
+              console.error('Failed to update rule adset:', error);
+              toast.error('Failed to update rule adset. Please try again.');
             }
           }}
           onToggleAll={async ({ filters, isSelect }) => {

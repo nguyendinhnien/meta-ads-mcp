@@ -311,7 +311,6 @@ function QueueActionDetailTable({
                                 <TableHead className="w-auto">Rule Name</TableHead>
                                 <TableHead className="w-auto">Actions</TableHead>
                                 <TableHead className="w-1/2">Details</TableHead>
-                                <TableHead className="w-auto text-right">Frequency</TableHead>
                                 <TableHead className="w-[180px]"></TableHead>
                             </TableRow>
                         </TableHeader>
@@ -326,11 +325,6 @@ function QueueActionDetailTable({
                                     </TableCell>
                                     <TableCell>
                                         {renderDetailsTable(rule)}
-                                    </TableCell>
-                                    <TableCell className="text-center">
-                                        {rule.actions[0]?.action_frequency
-                                            ? `${rule.actions[0].action_frequency} mins`
-                                            : '-'}
                                     </TableCell>
                                     <TableCell className="text-center">
                                         {renderActionButtons(rule)}

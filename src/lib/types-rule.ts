@@ -75,7 +75,6 @@ export interface RuleAction {
     | RebalanceBudgetParams
     | Record<string, any>
     | null;
-  action_frequency: number | null;
 }
 
 export interface Rule {
@@ -375,7 +374,6 @@ export interface ActionPending {
   type: string;
   value: number;
   params: Record<string, any>;
-  action_frequency: number | null;
 }
 
 export interface ActionRequestStatusResponse {
