@@ -262,7 +262,7 @@ export const ListWorkspaces = ({
                   />
                 </TableCell>
                 <TableCell><span className="text-base font-bold">{workspace.name}</span><br />
-                  <span className="text-sm text-muted">{workspace.workspaceCode}</span></TableCell>
+                  <span className="text-sm">{workspace.workspaceCode}</span></TableCell>
                 <TableCell className="text-center text-base">
                   <ManageMembers
                     role="operator"
