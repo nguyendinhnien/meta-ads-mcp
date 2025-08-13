@@ -15,6 +15,7 @@ import { toast } from "sonner";
 
 // Import the extracted components
 import { MultiSelect } from "@/components/ui/multi-select";
+import { getEnabledOptions } from "@/lib/campaign-rules";
 import { useKeys } from "@/providers/keys-provider";
 import { CheckIcon } from "lucide-react";
 import RuleActionsSection from "./RuleActionsSection";
@@ -171,6 +172,7 @@ export default function CreateEditRuleModal({
           filter_exclude: initialData.filter_exclude,
           global_total_budget_cap: initialData.global_total_budget_cap ?? null,
           global_total_budget_floor: initialData.global_total_budget_floor ?? null,
+          clone_target_from: mode === "clone" ? initialData.id ?? null : null,
         };
         setFormData(initialFormData);
         setTypeScheduleGrid(initialData.schedule_config ? 'CUSTOM' : 'DEFAULT');
@@ -648,6 +650,10 @@ export default function CreateEditRuleModal({
       payload.description = null;
     }
 
+    if (mode === 'clone') {
+      payload.clone_target_from = formData.clone_target_from || null;
+    }
+
     try {
       let response: Rule;
       if (mode === 'edit' && initialData) {
@@ -674,7 +680,7 @@ export default function CreateEditRuleModal({
         <DialogHeader>
           <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
 
-            <DialogTitle className="text-2xl font-semibold text-gray-900 dark:text-white">
+            <DialogTitle className="text-2xl font-semibold text-gray-900 dark:text-white truncate">
               {mode === 'edit' ? `Edit Rule: ${initialData?.name}` :
                 mode === 'clone' ? `Clone Rule: ${initialData?.name}` :
                   "Create Rule"}
@@ -894,6 +900,7 @@ export default function CreateEditRuleModal({
                   id="rule-frequency"
                   type="number"
                   value={formData.frequency}
+                  disabled={formData.schedule_config !== null}
                   onChange={e => {
                     setFormData(prev => ({ ...prev, frequency: Number(e.target.value) }));
                     if (validationErrors.frequency) {
@@ -920,11 +927,35 @@ export default function CreateEditRuleModal({
                 validationErrors={validationErrors}
               />
 
+              {mode === 'clone' && (
+                <div className="flex items-center space-x-2 mt-2">
+                  <Checkbox
+                    id="clone-targets"
+                    checked={!!formData.clone_target_from}
+                    onCheckedChange={(checked) => {
+                      const clone_target_from = checked ? (initialData?.id || null) : null
+                      const filter_mode = checked ? (initialData?.filter_mode || 'MANUAL') : formData.filter_mode
+                      const filter_config = checked ? initialData?.filter_config || null : formData.filter_config
+                      setFormData(prev => ({
+                        ...prev,
+                        filter_mode: filter_mode,
+                        filter_config: filter_config,
+                        clone_target_from: clone_target_from,
+                      }));
+                    }
+                    }
+                  />
+                  <Label htmlFor="clone-targets" className="text-sm font-medium">
+                    Clone Targets
+                  </Label>
+                </div>
+              )}
               <div>
                 <div className="mt-4">
                   <Label>Target campaign selection mode</Label>
                   <Select
                     value={formData.filter_mode}
+                    disabled={Boolean(mode === 'clone' && formData.clone_target_from)}
                     onValueChange={value => setFormData(prev => ({
                       ...prev,
                       filter_mode: value,
@@ -935,13 +966,11 @@ export default function CreateEditRuleModal({
                       <SelectValue placeholder="Select campaign filter mode" />
                     </SelectTrigger>
                     <SelectContent>
-                      {CreateRuleConst.campaignFilterMode
-                        .filter(mode => mode.value === "MANUAL" || mode.value === "FILTER")
-                        .map(mode => (
-                          <SelectItem key={mode.value} value={mode.value}>
-                            {mode.label}
-                          </SelectItem>
-                        ))}
+                      {getEnabledOptions("campaignFilterMode").map(mode => (
+                        <SelectItem key={mode.value} value={mode.value}>
+                          {mode.label}
+                        </SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
                 </div>
@@ -957,6 +986,7 @@ export default function CreateEditRuleModal({
                             <Label>Name contains</Label>
                             <Input
                               value={formData.filter_config?.name_contains?.join(", ") || ""}
+                              disabled={Boolean(mode === 'clone' && formData.clone_target_from)}
                               onChange={e =>
                                 setFormData(prev => ({
                                   ...prev,
@@ -991,7 +1021,7 @@ export default function CreateEditRuleModal({
                                 }))
                               }
                               placeholder="Select platforms"
-                              className="w-full"
+                              className={Boolean(mode === 'clone' && formData.clone_target_from) ? "disabled w-full" : "w-full"}
                               renderValue={selected =>
                                 selected.length
                                   ? CreateRuleConst.platformsDevice
@@ -1028,7 +1058,7 @@ export default function CreateEditRuleModal({
                                 }))
                               }
                               placeholder="Select statuses"
-                              className="w-full"
+                              className={Boolean(mode === 'clone' && formData.clone_target_from) ? "disabled w-full" : "w-full"}
                               renderValue={selected =>
                                 selected.length
                                   ? [
@@ -1057,7 +1087,7 @@ export default function CreateEditRuleModal({
                             <MultiSelect
                               options={apps.map(
                                 (app: { app_name: string; app_name_id: string }) => ({
-                                  label: `${app.app_name}`,
+                                  label: `${app.app_name_id} (${app.app_name})`,
                                   value: app.app_name_id,
                                 })
                               )}
@@ -1071,8 +1101,7 @@ export default function CreateEditRuleModal({
                                   },
                                 }))
                               }
-                              placeholder="Select games"
-                              className="w-full"
+                              placeholder="Select games" className={Boolean(mode === 'clone' && formData.clone_target_from) ? "disabled w-full" : "w-full"}
                               renderValue={(selected: string[]) =>
                                 selected.length
                                   ? apps
@@ -1111,7 +1140,7 @@ export default function CreateEditRuleModal({
                             <MultiSelect
                               options={countries.map(
                                 (country: { name: string; code: string }) => ({
-                                  label: country.name,
+                                  label: `${country.code.toUpperCase()} - ${country.name}`,
                                   value: country.code,
                                 })
                               )}
@@ -1126,7 +1155,7 @@ export default function CreateEditRuleModal({
                                 }))
                               }
                               placeholder="Select countries"
-                              className="w-full"
+                              className={Boolean(mode === 'clone' && formData.clone_target_from) ? "disabled w-full" : "w-full"}
                               renderValue={(selected: string[]) =>
                                 selected.length
                                   ? countries
@@ -1161,6 +1190,7 @@ export default function CreateEditRuleModal({
                               id="budget-min"
                               type="number"
                               value={formData.filter_config?.budget_min ?? ""}
+                              disabled={Boolean(mode === 'clone' && formData.clone_target_from)}
                               onChange={(e) =>
                                 setFormData((prev) => ({
                                   ...prev,
@@ -1183,6 +1213,7 @@ export default function CreateEditRuleModal({
                               id="budget-max"
                               type="number"
                               value={formData.filter_config?.budget_max ?? ""}
+                              disabled={Boolean(mode === 'clone' && formData.clone_target_from)}
                               onChange={(e) =>
                                 setFormData((prev) => ({
                                   ...prev,

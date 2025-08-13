@@ -1,6 +1,7 @@
 /* eslint-disable react/no-unescaped-entities */
 "use client";
 
+import { CountrySelector } from "@/components/custom/country-selector";
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible";
@@ -31,12 +32,11 @@ import {
 } from '@/components/ui/table';
 import { useApiRule } from '@/lib/hooks/use-api-rule';
 import { formatCurrency } from '@/lib/utils';
-import { useKeys } from '@/providers/keys-provider';
 import { CheckIcon, ChevronDownIcon, ChevronRightIcon, RefreshCwIcon, SlidersHorizontalIcon, XCircleIcon } from 'lucide-react';
-import { useSearchParams } from 'next/navigation';
 import React, { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { CountrySelector } from "@/components/custom/country-selector";
+import { AccountSelector } from "../../campaigns/account-selector";
+import { useKeysProvider } from "../hooks/use-keys-provider";
 
 const ITEMS_PER_PAGE = 20;
 
@@ -136,7 +136,23 @@ const initialFilters: CampaignFiltersState = {
 };
 
 export default function ManageCampaigns() {
-    const { getTargets, triggerOptimizerSync } = useApiRule();
+    const {
+        filteredCountries,
+        adAccountId, adAccounts, defaultAdAccountId,
+        handleChangeAdAccount
+    } = useKeysProvider();
+
+    const [country, setCountry] = useState<string>("all");
+
+    const handleChangeCountry = (country: string) => {
+        // change state address bar
+        const url = new URL(window.location.href);
+        url.searchParams.set("country", country);
+        window.history.pushState({}, "", url.toString());
+        setCountry(country);
+        handleFilterChange('country', country)
+    };
+    const { getTargetsV1, triggerOptimizerSync } = useApiRule();
     const [campaignsData, setCampaignsData] = useState<PaginatedCampaignsResponse | null>(null);
     const [isLoadingCampaigns, setIsLoadingCampaigns] = useState(true);
     const [campaignsError, setCampaignsError] = useState<string | null>(null);
@@ -170,7 +186,7 @@ export default function ManageCampaigns() {
             if (appliedFilters.is_active !== 'all') apiParams.is_active = appliedFilters.is_active === 'true';
             if (appliedFilters.has_cbo !== 'all') apiParams.has_cbo = appliedFilters.has_cbo === 'true';
 
-            const response = await getTargets('campaign', apiParams) as unknown as PaginatedCampaignsResponse;
+            const response = await getTargetsV1('campaign', apiParams) as unknown as PaginatedCampaignsResponse;
             setCampaignsData(response);
         } catch (error) {
             console.error('Failed to fetch campaigns:', error);
@@ -184,7 +200,7 @@ export default function ManageCampaigns() {
     useEffect(() => {
         fetchCampaigns(currentCampaignsPage, filters);
         // }, [currentCampaignsPage, filters]); // Keeping filters for now, as user reverted this change. Consider memoizing filters or fetchCampaigns if issues arise.
-    }, [currentCampaignsPage, filters]);
+    }, [currentCampaignsPage, filters, adAccountId]);
 
     const handleFilterChange = (filterName: keyof CampaignFiltersState, value: string) => {
         setFilters(prev => ({ ...prev, [filterName]: value }));
@@ -255,7 +271,7 @@ export default function ManageCampaigns() {
             }));
 
             try {
-                const response = await getTargets('adset', {
+                const response = await getTargetsV1('adset', {
                     campaign_id: campaignId,
                     page: 1,
                     page_size: ITEMS_PER_PAGE,
@@ -302,7 +318,7 @@ export default function ManageCampaigns() {
         }));
 
         try {
-            const response = await getTargets('adset', {
+            const response = await getTargetsV1('adset', {
                 campaign_id: campaignId,
                 page: page,
                 page_size: ITEMS_PER_PAGE,
@@ -331,34 +347,16 @@ export default function ManageCampaigns() {
         }
     };
 
-    const { keys } = useKeys();
-    const searchParams = useSearchParams();
-    const [params, setParams] = useState(new URLSearchParams(searchParams));
-    const countries = keys.countries;
-    const workspace = keys.workspace;
-    const [country, setCountry] = useState<string>("all");
-    const filteredCountries =
-        Array.isArray(countries) &&
-            Array.isArray(workspace?.manageCountries)
-            ? countries.filter(
-                (country: any) =>
-                    workspace.manageCountries.includes(country.code)
-            ).sort((a: any, b: any) => a.code.localeCompare(b.code))
-            : [];
-    const handleChangeCountry = (country: string) => {
-        // change state address bar
-        const url = new URL(window.location.href);
-        url.searchParams.set("country", country);
-        window.history.pushState({}, "", url.toString());
-        setCountry(country);
-        handleFilterChange('country', country)
-    };
-
     return (
         <div className="container mx-auto py-6 pl-6 pr-6">
             <div className="mb-6 flex justify-between items-center">
                 <h1 className="text-2xl font-bold">Campaigns</h1>
                 <div className="flex items-center gap-2">
+                    <AccountSelector
+                        adAccounts={adAccounts}
+                        handleChangeAdAccount={handleChangeAdAccount}
+                        defaultAdAccountId={adAccountId ?? defaultAdAccountId}
+                    />
                     <Button variant="outline" onClick={() => setIsFiltersOpen(!isFiltersOpen)}>
                         <SlidersHorizontalIcon className="mr-2 h-4 w-4" />
                         Filters

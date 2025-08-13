@@ -53,6 +53,7 @@ export const useApiAsset = () => {
       creative_titles: asset.creativeTitles,
       creative_bodies: asset.creativeBodies,
       creative_placements: convertCamelToSnake(asset.creativePlacements),
+      advanced_creative: convertCamelToSnake(asset.advancedCreative),
       is_shared: asset.isShared ? 1 : 0,
     };
     try {
@@ -112,6 +113,7 @@ export const useApiAsset = () => {
     includeStatus,
     view,
     force,
+    limit,
   }: {
     workspaceCode: string;
     adAccountId: string;
@@ -123,6 +125,7 @@ export const useApiAsset = () => {
     includeStatus?: string;
     view?: string;
     force?: number; // Force refresh
+    limit?: number; // Limit for pagination
   }) => {
     setIsLoading(true);
     try {
@@ -137,6 +140,7 @@ export const useApiAsset = () => {
         adAccountId,
         view,
         force,
+        limit,
       });
       if (response.result != "success") {
         toast.error(response.error.description);

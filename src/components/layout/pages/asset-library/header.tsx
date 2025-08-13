@@ -165,6 +165,7 @@ export const Header = ({ tags, isBrowser, selectAdset, handleClose }: {
     );
     const url = new URL(window.location.href);
     url.searchParams.set("page", "1");
+    url.searchParams.set("view", "personal");
     url.searchParams.set("rand", Math.random().toString());
     window.history.pushState({}, "", url.toString());
   };

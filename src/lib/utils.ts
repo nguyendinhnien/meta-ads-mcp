@@ -16,6 +16,7 @@ import {
   TagConfig,
   QueueGroupConfig,
   LimitConfig,
+  AdvantageCreativeConfig,
 } from "@/lib/types";
 import axiosInstance from "@/lib/axios-instance";
 import { clsx, type ClassValue } from "clsx";
@@ -30,8 +31,8 @@ export const generateBaseApiUrl = () => {
   return process.env.NEXT_PUBLIC_URL_API;
 };
 
-export const generateBaseOptimizerUrl = () => {
-  return process.env.NEXT_PUBLIC_URL_OPTIMIZER_API + "/api/v1";
+export const generateBaseOptimizerUrl = (version: "v1" | "v2" = "v1") => {
+  return `${process.env.NEXT_PUBLIC_URL_OPTIMIZER_API}/api/${version}`;
 };
 
 export const generateBaseApiTrackingUrl = () => {
@@ -170,6 +171,16 @@ export const formatLimit = (data: any) => {
   };
 
   return obj as LimitConfig;
+};
+export const formatAdvantageCreative = (data: any) => {
+  const obj = {
+    type: data.type,
+    name: data.name,
+    code: data.code,
+    description: data.description,
+  };
+
+  return obj as AdvantageCreativeConfig;
 };
 
 export const formatCampaign = (data: any) => {
@@ -330,6 +341,9 @@ export const formatAsset = (data: any) => {
     creativePlacements: data.creative_placements
       ? data.creative_placements.map(formatPlacement)
       : [],
+    advancedCreative: data.advanced_creative
+      ? data.advanced_creative.map(formatAdvancedCreative)
+      : [],
     tags: data.tags,
     status: data.status,
     isShared: data.is_shared > 0,
@@ -341,7 +355,7 @@ export const formatPlacement = (data: any) => {
   const obj = {
     fileCode: data.file_code,
     filePath: data.file_path,
-    filePathFull: data.file_path_full,
+    filePathFull: data.file_path_full ?? "",
     videoThumbnailPath: data.video_thumbnail_path ?? "",
     videoThumbnailPathFull: data.video_thumbnail_path_full ?? "",
     fbImageHash: data.fb_image_hash ?? "",
@@ -353,7 +367,14 @@ export const formatPlacement = (data: any) => {
 
   return obj as PlacementConfig;
 };
+export const formatAdvancedCreative = (data: any) => {
+  const obj = {
+    code: data.code,
+    customize: data.customize,
+  };
 
+  return obj as AdvantageCreativeConfig;
+};
 export const formatWorkspace = (data: any) => {
   const obj = {
     workspaceCode: data.workspace_code,
@@ -539,7 +560,7 @@ export const parseCampaignFacebook = (
   overwriteCampaign: any,
   fbAdsets: any,
   fbAds: any,
-  apps: any,
+  apps: AppConfig[] | undefined,
   countries: any,
   pages: any,
 ): any => {
@@ -589,7 +610,14 @@ export const parseCampaignFacebook = (
   }, []); */
   // find promoted_object in first adsets
   const firstAppInAdsets = fbAdsets[0]?.promoted_object ?? {};
-  const appInfo = apps?.find((app: any) => app.applicationId === firstAppInAdsets.application_id);
+  // Find platform by Url
+  const platform = firstAppInAdsets?.object_store_url?.includes("google.com") ? "Android" : "iOS";
+  const appInfo = apps?.find(
+    (app: AppConfig) =>
+      app.applicationId === firstAppInAdsets.application_id && app.platform === platform,
+  );
+  // const appInfo = apps?.find((app: AppConfig) => app.applicationId === firstAppInAdsets.application_id);
+
   // Find country in first adsets
   // const firstCountryInAdsets = adsets[0]?.targeting?.geo_locations?.countries[0] ?? "";
   const firstCountry =
@@ -918,6 +946,12 @@ export const getRoleDisplayName = (role: string): string => {
   return roleDisplayNames[role] || role.charAt(0).toUpperCase() + role.slice(1);
 };
 
+export const getRoleOfUser = (userCode: string, workspace: WorkspaceConfig | undefined) => {
+  if (!workspace) return "";
+  const member = workspace.members.find((m) => m.userCode === userCode);
+  return member ? member.role : "";
+};
+
 export const getCurrentDomain = (): string => {
   // Get current domain in a robust way
   const currentDomain = typeof window !== "undefined" ? window.location.hostname : "";
@@ -967,4 +1001,55 @@ export function fireworks() {
       origin: { x: randomInRange(0.7, 0.9), y: Math.random() - 0.2 },
     });
   }, 250);
+}
+
+export function getGameNameByCode(games: GameConfig[], appNameID: string | null): string {
+  if (!appNameID) return "";
+  return games.find((game) => game.appNameID === appNameID)?.appName || "";
+}
+
+export const truncateText = (text: string, maxLen: number): string => {
+  if (!text) return "";
+  return text.length > maxLen ? text.substring(0, maxLen) + "..." : text;
+};
+
+// Helper function to generate smart pagination range
+export function generatePaginationRange(
+  currentPage: number,
+  totalPages: number,
+  maxVisible: number = 7,
+): (number | string)[] {
+  // If total pages is less than or equal to maxVisible, show all pages
+  if (totalPages <= maxVisible) {
+    return Array.from({ length: totalPages }, (_, i) => i + 1);
+  }
+
+  const sideWidth = Math.floor((maxVisible - 3) / 2); // Pages on each side of current page
+  const leftRange = Math.max(1, currentPage - sideWidth);
+  const rightRange = Math.min(totalPages, currentPage + sideWidth);
+
+  const range: (number | string)[] = [];
+
+  // Always include first page
+  if (leftRange > 1) {
+    range.push(1);
+    if (leftRange > 2) {
+      range.push("ellipsis-start");
+    }
+  }
+
+  // Add pages around current page
+  for (let i = leftRange; i <= rightRange; i++) {
+    range.push(i);
+  }
+
+  // Always include last page
+  if (rightRange < totalPages) {
+    if (rightRange < totalPages - 1) {
+      range.push("ellipsis-end");
+    }
+    range.push(totalPages);
+  }
+
+  return range;
 }

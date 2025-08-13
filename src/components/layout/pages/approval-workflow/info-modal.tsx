@@ -17,8 +17,8 @@ import {
 } from "@/components/ui/dialog";
 
 import { cn, formatCurrency, formatDateTime, formatNameCampaign, truncateName } from "@/lib/utils";
-import { ActivityConfig, CountryConfig, GameConfig, QueueGroupConfig } from "@/lib/types";
-import { ArrowRightIcon, ExternalLinkIcon, ThumbsDownIcon } from "lucide-react";
+import { ActivityConfig, CountryConfig, GameConfig, QueueGroupConfig, UserConfig } from "@/lib/types";
+import { ArrowRightIcon, CopyIcon, ExternalLinkIcon, ThumbsDownIcon, ThumbsUpIcon, Trash2Icon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { InfoList } from "./info-list";
 import { viewItemChanged, viewDetails } from "../activities/list";
@@ -33,6 +33,7 @@ import { useApiActivity } from "@/lib/hooks/use-api-activity";
 
 import { FeaturesConst } from "@/constants/build-config";
 import { toast } from "sonner";
+import CopyId from "@/components/custom/copy-id";
 
 
 export interface InfoModalRef {
@@ -49,6 +50,7 @@ interface InfoModalProps {
   handleAction: (e: React.MouseEvent, group: QueueGroupConfig, action: string) => void;
   isSaving: boolean;
   workspaceCode: string;
+  userInfo?: UserConfig
 }
 
 export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
@@ -61,6 +63,7 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
   handleAction,
   isSaving,
   workspaceCode,
+  userInfo
 }, ref) => {
 
   // Get history
@@ -139,7 +142,7 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
       return acc + parseInt(adset.daily_budget ?? 0);
     }, 0) : 0;
     const total_old_budget_adsets = item?.adsets ? item.adsets.reduce((acc: any, adset: any) => {
-      return acc + parseInt(adset.old_budget ?? 0);
+      return acc + parseInt(adset.old_budget ?? adset.daily_budget);
     }, 0) : 0;
 
     const acc = {
@@ -147,6 +150,7 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
       appName,
       platform,
       country,
+      id: item?.id,
       name: item?.name,
       current_name: item?.current_name ?? '',
       status: item?.status ?? '',
@@ -198,7 +202,7 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
 
 
   const viewActivity = (activity: ActivityConfig) => {
-    if (['submit_commands', 'submit_group_queue', 'group_queue_approved', 'group_queue_approved_l1', 'group_queue_approved_l2', 'group_queue_rejected'].includes(activity.actionCode)) {
+    if (['submit_commands', 'submit_group_queue', 'group_queue_cancelled', 'group_queue_approved', 'group_queue_approved_l1', 'group_queue_approved_l2', 'group_queue_rejected'].includes(activity.actionCode)) {
       return (
         <div>
           Group queue
@@ -315,7 +319,7 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
               </TabsList>
               <TabsContent value="detail">
                 <div className="p-2X">
-                  <ScrollArea className="max-h-[400px] rounded-md border">
+                  <div className="rounded-md border">
                     <div className="p-0">
                       <div className="p-4">
                         {/* <h3 className="mb-3 text-base font-semibold"><span className="uppercase ml-2 text-green-600">Test Truco</span></h3> */}
@@ -345,8 +349,8 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
                                   {
                                     (item?.current_name && item?.name && item?.name != item?.current_name) ? <div className="flex flex-col items-start justify-start">
                                       <span className="line-through">{truncateName(item.current_name)}</span>
-                                      <span className="font-semibold">{truncateName(item.name)}</span>
-                                    </div> : <div>{truncateName(item?.name)}</div>
+                                      <div className=" flex items-center gap-1 font-semibold"><CopyId id={item?.id} /> {truncateName(item.name)}</div>
+                                    </div> : <div className="flex items-center gap-2"><CopyId id={item?.id} /> {truncateName(item?.name)} </div>
                                   }
                                   {
                                     (item?.current_status && item?.status && item?.current_status != item?.status) && <div className="flex items-center justify-start">
@@ -386,7 +390,7 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
                                         (adset?.current_name && adset?.name && adset?.name != adset?.current_name) ? <div className="flex flex-col items-start justify-start">
                                           <span className="line-through">{truncateName(adset.current_name)}</span>
                                           <span className="font-semibold">{truncateName(adset.name)}</span>
-                                        </div> : <div>{truncateName(adset?.name)}</div>
+                                        </div> : <div className="flex gap-2 items-center"><CopyId id={adset?.id} /> {truncateName(adset?.name)}</div>
                                       }
                                       {/* {adset.zps_action != 'no_change' && <><ArrowRightIcon size={12} className="mx-2" /> {adset.zps_action}</>} */}
                                     </div>
@@ -446,12 +450,12 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
                       </div>
                       {/* {index < appNames.length - 1 && <Separator />} */}
                     </div>
-                  </ScrollArea>
+                  </div>
                 </div>
               </TabsContent>
               <TabsContent value="level-1">
                 <div className="p-2X">
-                  <ScrollArea className="max-h-[400px] rounded-md border">
+                  <div className="rounded-md border">
                     <div className="p-0">
                       <div className="p-4">
                         {/* <h3 className="mb-3 text-base font-semibold"><span className="uppercase ml-2 text-green-600">Test Truco</span></h3> */}
@@ -474,9 +478,8 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
                                 <td className="border border-gray-300 p-2">{item?.appName}</td>
                                 <td className="border border-gray-300 p-2">{showPlatform(item?.platform)}</td>
                                 <td className="border border-gray-300 p-2">
-                                  {truncateName(item?.name)}
-                                  <br />
-
+                                  <div className="flex items-center gap-2"><CopyId id={item?.id} />
+                                    {truncateName(item?.name)}</div>
                                   {
                                     (item?.current_status && item?.status && item?.current_status != item?.status) && <div className="flex items-center justify-start">
                                       <span className={cn("font-semibold", { "text-red-500": item.current_status === "PAUSED", "text-green-600": item.current_status === "ACTIVE" })}>{item.current_status}</span>
@@ -515,19 +518,19 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
                           {groupAppsArray.length > 1 && <tfoot>
                             <tr className="border-t">
                               <th colSpan={totalCols - 1}></th>
-                              <th className="border border-gray-300 p-2 text-right">{formatCurrency(group.totalBudget ?? 0)}</th>
+                              {totalBudget > 0 && <th className="border border-gray-300 p-2 text-right">{formatCurrency(totalBudget ?? 0)}</th>}
                             </tr>
                           </tfoot>}
                         </table>
                       </div>
                       {/* {index < appNames.length - 1 && <Separator />} */}
                     </div>
-                  </ScrollArea>
+                  </div>
                 </div>
               </TabsContent>
               <TabsContent value="level-2">
                 <div className="p-2X">
-                  <ScrollArea className="max-h-[400px] rounded-md border">
+                  <div className="rounded-md border">
                     <div className="p-0">
                       <div className="p-4">
                         {/* <h3 className="mb-3 text-base font-semibold"><span className="uppercase ml-2 text-green-600">Test Truco</span></h3> */}
@@ -549,9 +552,8 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
                                 <td className="border border-gray-300 p-2">{item?.appName}</td>
                                 <td className="border border-gray-300 p-2">{showPlatform(item?.platform)}</td>
                                 <td className="border border-gray-300 p-2">
-                                  {truncateName(item?.name)}
-
-                                  <br />
+                                  <div className="flex items-center gap-2"><CopyId id={item?.id} />
+                                    {truncateName(item?.name)}</div>
 
                                   {
                                     (item?.current_status && item?.status && item?.current_status != item?.status) && <div className="flex items-center justify-start">
@@ -589,15 +591,15 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
                           ))}
                           {groupAppsArray.length > 1 && <tfoot>
                             <tr className="border-t">
-                              <th colSpan={totalCols - 2}></th>
-                              {totalBudget > 0 && <th className="border border-gray-300 p-2 text-right">{formatCurrency(group.totalBudget ?? 0)}</th>}
+                              <th colSpan={totalCols - 1}></th>
+                              {totalBudget > 0 && <th className="border border-gray-300 p-2 text-right">{formatCurrency(totalBudget ?? 0)}</th>}
                             </tr>
                           </tfoot>}
                         </table>
                       </div>
                       {/* {index < appNames.length - 1 && <Separator />} */}
                     </div>
-                  </ScrollArea>
+                  </div>
                 </div>
               </TabsContent>
               <TabsContent value="history">
@@ -673,16 +675,17 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
           </div>}
         </div>
         <DialogFooter className="pb-6 px-6 flex justify-between w-full">
-          {FeaturesConst.cloneWorkflow && group.typeQueue == 'booster' && <div className="flex w-full justify-start items-center gap-2">
+          {FeaturesConst.cloneWorkflow && group.typeQueue == 'booster' && group.creationType != '' && <div className="flex w-full justify-start items-center gap-2">
             <Button disabled={isSaving} variant={"outline"} onClick={(e) => handleClone(e, group)}>Clone this workflow <ExternalLinkIcon /></Button>
           </div>}
           <div className="flex w-full justify-end items-center gap-2">
+            {userInfo?.userCode == group?.creatorUser?.userCode && group.statusApprovalWorkflow == 'new' && <><Button disabled={isSaving} variant={"destructive"} onClick={(e) => handleAction(e, group, 'cancel')}><Trash2Icon /> Cancel</Button></>}
             {["approverL1", "approverL2"].includes(role) && group.statusApprovalWorkflow == 'new' && <>
-              <Button disabled={isSaving} variant={"default"} onClick={(e) => handleAction(e, group, 'approve-l1')}>Approve L1</Button>
+              <Button disabled={isSaving} variant={"default"} onClick={(e) => handleAction(e, group, 'approve-l1')}><ThumbsUpIcon /> Approve L1</Button>
               <Button disabled={isSaving} variant={"destructive"} onClick={(e) => handleAction(e, group, 'reject')}><ThumbsDownIcon /></Button>
             </>}
             {role == "approverL2" && group.statusApprovalWorkflow == 'approved-l1' && <>
-              <Button disabled={isSaving} variant={"default"} onClick={(e) => handleAction(e, group, 'approve-l2')}>Approve L2</Button>
+              <Button disabled={isSaving} variant={"default"} onClick={(e) => handleAction(e, group, 'approve-l2')}><ThumbsUpIcon /> Approve L2</Button>
               <Button disabled={isSaving} variant={"destructive"} onClick={(e) => handleAction(e, group, 'reject')}><ThumbsDownIcon /></Button>
             </>}
           </div>

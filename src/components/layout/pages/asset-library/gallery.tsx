@@ -116,6 +116,7 @@ export const GalleryAsset = ({
       includeStatus,
       adAccountId,
       view: FeaturesConst.libraryShared ? view : "shared",
+      limit: 21, // Default limit
     });
     if (responseData?.error) {
       // Force logout if error
@@ -124,7 +125,13 @@ export const GalleryAsset = ({
     }
     const listAsset = responseData?.assets ?? [];
     const totalPages = responseData?.totalPages ?? 0;
-    setListAssetSelected([]);
+    //setListAssetSelected([]);
+    setListAssetSelected(prevSelected => {
+      const currentAssetCodes = new Set(listAsset.map((asset: AssetConfig) => asset.assetCode));
+      return prevSelected.filter(selectedAsset =>
+        currentAssetCodes.has(selectedAsset.assetCode)
+      );
+    });
     setListAsset(listAsset);
     setTotalPages(totalPages);
 
@@ -376,6 +383,7 @@ export const GalleryAsset = ({
           creativeTitles: asset.creativeTitles,
           creativeBodies: asset.creativeBodies,
           creativePlacements: asset.creativePlacements,
+          advancedCreative: asset.advancedCreative,
           status: asset.status,
         }
         : item;
@@ -472,7 +480,7 @@ export const GalleryAsset = ({
             )}
 
             {/* <ScrollArea className="h-[600px] w-full"> */}
-            <div className="grid grid-cols-3 gap-4 pb-4 lg:grid-cols-6 xl:grid-cols-8 overflow-auto h-[60vh]">
+            <div className={cn("grid grid-cols-3 gap-4 pb-4 lg:grid-cols-7 overflow-auto", isBrowser && " h-[60vh]")}>
 
               {listAsset &&
                 listAsset.map((asset) => (
@@ -500,7 +508,7 @@ export const GalleryAsset = ({
             </div>
             {/* <ScrollBar orientation="vertical" />
           </ScrollArea> */}
-            {listAsset && listAsset.length > 0 && (
+            {totalPages > 1 && listAsset && listAsset.length > 0 && (
               <Pagination>
                 <PaginationContent>
                   <PaginationItem>
@@ -510,6 +518,7 @@ export const GalleryAsset = ({
                       onClick={(e) => handlePage(e, "prev")}
                     />
                   </PaginationItem>
+                  <PaginationItem className="text-sm mx-6">{page} / {totalPages}</PaginationItem>
                   <PaginationItem>
                     <PaginationNext
                       className={cn(totalPages <= page && "disabled")}
@@ -540,7 +549,7 @@ export const GalleryAsset = ({
         </AlertDialog>
 
         {assetsSelected.length > 0 && <div className="absolute bottom-0 right-0 pb-2 pr-4 flex items-center gap-2">
-          <div className="shadow-xl rounded"><Button variant={"outline"} onClick={handleClearAssets} ><XIcon /></Button></div>
+          <div className="rounded"><Button variant={"outline"} onClick={handleClearAssets} ><XIcon /></Button></div>
           <div className="shadow-xl rounded"><Button onClick={handleSaveAssets} >Save selected</Button></div>
         </div>}
       </div>
@@ -550,6 +559,7 @@ export const GalleryAsset = ({
           setOpenEditCreative={setOpenEditCreative}
           assetsEdit={assetsEdit}
           handleSave={handleSaveAsset}
+          advantageCreatives={keys?.advantageCreatives}
         />
       )}
       <CreateTag

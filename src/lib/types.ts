@@ -235,6 +235,7 @@ export type AssetConfig = {
   creativeTitles: string[];
   creativeBodies: string[];
   creativePlacements: PlacementConfig[];
+  advancedCreative: AdvantageCreativeConfig[];
   creativeAction: string;
   status: string;
   tags: string[];
@@ -251,6 +252,13 @@ export type PlacementConfig = {
   imageSize: string;
   fileType: string;
   placement: string;
+};
+export type AdvantageCreativeConfig = {
+  code: string;
+  name: string;
+  type: string;
+  description: string;
+  customize: any;
 };
 
 export type WorkspaceConfig = {

@@ -11,40 +11,36 @@ import {
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { PendingActionDetail } from "@/lib/types-rule";
 
-interface CannotApproveDialogProps {
+export interface QueueCannotApproveDialogProps {
     open: boolean;
     onClose: () => void;
     failDetails: PendingActionDetail[];
 }
 
-export const CannotApproveDialog: React.FC<CannotApproveDialogProps> = ({
-    open,
-    onClose,
-    failDetails: failDetails
-}) => {
-
-    const getBlockEnumDescription = (blockEnum: string | null) => {
-        if (!blockEnum) return "";
-        const enumDescriptions: Record<string, string> = {
-            "global_cap": "Please edit budget global cap if you want to apply these actions",
-            "global_floor": "Please edit budget global floor if you want to apply these actions",
-            "local_cap": "Please edit budget local cap if you want to apply these actions",
-            "local_floor": "Please edit budget local floor if you want to apply these actions",
-            "local_limit_value": "Please edit budget local value limit if you want to apply these actions",
-            "local_limit_percentage": "Please edit budget local percentage limit if you want to apply these actions"
-        };
-        return enumDescriptions[blockEnum] || "";
+const getBlockEnumDescription = (blockEnum: string | null) => {
+    if (!blockEnum) return "";
+    const enumDescriptions: Record<string, string> = {
+        "global_cap": "Please edit budget global cap if you want to apply these actions",
+        "global_floor": "Please edit budget global floor if you want to apply these actions",
+        "local_cap": "Please edit budget local cap if you want to apply these actions",
+        "local_floor": "Please edit budget local floor if you want to apply these actions",
+        "local_limit_value": "Please edit budget local value limit if you want to apply these actions",
+        "local_limit_percentage": "Please edit budget local percentage limit if you want to apply these actions"
     };
+    return enumDescriptions[blockEnum] || "";
+};
 
-    const getUniqueBlockReasons = () => {
-        return [...new Set(
-            failDetails
-                .map(item => item.block_enum)
-                .filter(enumValue => Boolean(enumValue))
-                .map(enumValue => getBlockEnumDescription(enumValue))
-                .filter(description => description !== "")
-        )];
-    };
+const getUniqueBlockReasons = (failDetails: PendingActionDetail[]) => {
+    return [...new Set(
+        failDetails
+            .map(item => item.block_enum)
+            .filter(enumValue => Boolean(enumValue))
+            .map(enumValue => getBlockEnumDescription(enumValue))
+            .filter(description => description !== "")
+    )];
+};
+
+function QueueCannotApproveDialog({ open, onClose, failDetails }: QueueCannotApproveDialogProps) {
     return (
         <Dialog open={open} onOpenChange={onClose}>
             <DialogContent
@@ -66,10 +62,10 @@ export const CannotApproveDialog: React.FC<CannotApproveDialogProps> = ({
                         Apply these actions could violate limit change.
                     </div>
                     <div className="py-2 px-4 font-semibold text-lg">
-                        {getUniqueBlockReasons().length > 0 ? (
+                        {getUniqueBlockReasons(failDetails).length > 0 ? (
                             <div>
                                 <ul className="list-disc list-inside space-y-1">
-                                    {getUniqueBlockReasons().map((reason, index) => (
+                                    {getUniqueBlockReasons(failDetails).map((reason, index) => (
                                         <li key={index}>{reason}</li>
                                     ))}
                                 </ul>
@@ -120,6 +116,8 @@ export const CannotApproveDialog: React.FC<CannotApproveDialogProps> = ({
             </DialogContent>
         </Dialog>
     );
-};
+}
 
-export default CannotApproveDialog;
+QueueCannotApproveDialog.displayName = "QueueCannotApproveDialog";
+
+export default QueueCannotApproveDialog;

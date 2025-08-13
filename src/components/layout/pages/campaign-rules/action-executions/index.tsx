@@ -1,21 +1,12 @@
 "use client";
-import { useEffect, useState, useRef } from "react";
-import { DateRange } from "react-day-picker";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import DatePickerWithRange from "@/components/custom/date-picker-with-range";
 import { useApiRule } from "@/lib/hooks/use-api-rule";
 import { convertTimeToGMT7 } from "@/lib/rule-util";
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from "@/components/ui/select";
+import { useCallback, useEffect, useState } from "react";
 
+import NameIdCell from "@/components/custom/campaign-rules/name-id-cell";
+import PaginationComponent from "@/components/custom/campaign-rules/PaginationComponent";
+import { createDefaultFilters, OptimizerFilter, OptimizerFilterOptions, OptimizerFilters, OptimizerFilterType } from "@/components/custom/campaign-rules/rule-filter";
 import {
     Table,
     TableBody,
@@ -24,19 +15,12 @@ import {
     TableHeader,
     TableRow,
 } from "@/components/ui/table";
-import { addDays } from "date-fns";
-import { format } from 'date-fns';
-import {
-    Pagination,
-    PaginationContent,
-    PaginationEllipsis,
-    PaginationItem,
-    PaginationLink,
-    PaginationNext,
-    PaginationPrevious,
-} from "@/components/ui/pagination";
+import { getEnabledOptions } from "@/lib/campaign-rules";
+import { ExecutionFilter } from "@/lib/types-rule";
+import { addDays, format } from "date-fns";
 import { SlidersHorizontalIcon } from "lucide-react";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { AccountSelector } from "../../campaigns/account-selector";
+import { useKeysProvider } from "../hooks/use-keys-provider";
 
 const ITEMS_PER_PAGE = 20;
 
@@ -94,21 +78,13 @@ interface ActionExecution {
     action_type: string;
     target_type: string;
     target_id: string;
+    campaign_id: string | null;
+    campaign_name: string | null;
+    adset_id: string | null;
+    adset_name: string | null;
     rule_id: string;
     requested_at: string;
     requested_by: string;
-}
-
-interface PaginatedResponse<T> {
-    items: T[];
-    metadata: {
-        page: number;
-        page_size: number;
-        total: number;
-        pages: number;
-        has_next: boolean;
-        has_prev: boolean;
-    };
 }
 
 // Component show details of execution result
@@ -141,81 +117,129 @@ const ExecutionResultViewer = ({ result }: { result: ExecutionResult | null }) =
 };
 
 export function ActionExecutionsSection() {
+    const {
+        adAccountId, adAccounts, defaultAdAccountId,
+        handleChangeAdAccount
+    } = useKeysProvider();
+
     const { getActionExecutions } = useApiRule();
-    const [actionType, setActionType] = useState("all");
-    const [status, setStatus] = useState("all");
-    const [targetId, setTargetId] = useState("");
-    const [targetType, setTargetType] = useState("all");
-    const [ruleId, setRuleId] = useState("");
-    const [requestedBy, setRequestedBy] = useState("");
     const [currentPage, setCurrentPage] = useState(1);
     const [itemsPerPage, setItemsPerPage] = useState(ITEMS_PER_PAGE);
-    const [sortBy, setSortBy] = useState("requested_at");
-    const [sortOrder, setSortOrder] = useState("desc");
-    const [dateRange, setDateRange] = useState<DateRange>({
-        from: addDays(new Date(), -7),
-        to: new Date(),
-    });
+
     const [actionExecutions, setActionExecutions] = useState<ActionExecution[]>([]);
     const [totalItems, setTotalItems] = useState(0);
     const [isLoading, setIsLoading] = useState(true);
     const [isFiltersOpen, setIsFiltersOpen] = useState(true);
 
-    const fetchActionExecutions = async (pageToFetch: number) => {
-        setIsLoading(true);
-        try {
-            const requestedAfter = dateRange.from ? format(dateRange.from, 'yyyy-MM-dd') : undefined;
-            const requestedBefore = dateRange.to ? format(dateRange.to, 'yyyy-MM-dd') : undefined;
-
-            const response = await getActionExecutions({
-                page: pageToFetch,
-                size: itemsPerPage,
-                sort_by: sortBy,
-                sort_order: sortOrder,
-                action_type: actionType === "all" ? undefined : actionType,
-                status: status === "all" ? undefined : status,
-                target_id: targetId || undefined,
-                target_type: targetType === "all" ? undefined : targetType,
-                rule_id: ruleId || undefined,
-                requested_after: requestedAfter,
-                requested_before: requestedBefore,
-                requested_by: requestedBy || undefined,
-            });
-            setActionExecutions(response.items);
-            setTotalItems(response.metadata.total);
-        } catch (error) {
-            console.error("Failed to fetch action executions:", error);
-        } finally {
-            setIsLoading(false);
-        }
-    };
-
-    useEffect(() => {
-        fetchActionExecutions(currentPage);
-    }, [currentPage, itemsPerPage, sortBy, sortOrder, actionType, status, targetId, targetType, ruleId, requestedBy, dateRange]);
-
-    useEffect(() => {
-        setCurrentPage(1);
-    }, [actionType, status, targetType, ruleId, requestedBy, dateRange, sortBy, sortOrder, itemsPerPage]);
-
-    const handleClearFilters = () => {
-        setActionType("all");
-        setStatus("all");
-        setTargetId("");
-        setTargetType("all");
-        setRuleId("");
-        setRequestedBy("");
-        setSortBy("requested_at");
-        setSortOrder("desc");
-        setDateRange({
+    // Initialize filters with default values
+    const initialFilters: Partial<OptimizerFilters> = {
+        dateRange: {
             from: addDays(new Date(), -7),
-            to: new Date(),
-        });
+            to: new Date()
+        },
+        sortBy: "requested_at",
+        sortOrder: "desc",
+    }
+    const [ruleFilters, setRuleFilters] = useState<OptimizerFilters>(createDefaultFilters(initialFilters));
+
+    function toExecutionFilter(filters: OptimizerFilters): ExecutionFilter {
+        const requestedAfter = filters.dateRange.from ? format(filters.dateRange.from, 'yyyy-MM-dd') : undefined;
+        const requestedBefore = filters.dateRange.to ? format(filters.dateRange.to, 'yyyy-MM-dd') : undefined;
+        return {
+            actionType: filters.actionType,
+            status: filters.status,
+            targetType: filters.target,
+            ruleNamesOrIds: [filters.ruleName],
+            //target_id: [filters.targetName], //dont send targetNamesOrIds key since not check name in backend
+            target_mixed: [filters.targetName],
+            dateAfter: requestedAfter,
+            dateBefore: requestedBefore
+        };
+    }
+
+    const filterOptions: OptimizerFilterOptions = {
+        actionTypeOptions: [
+            { label: "All action types", value: "*" },
+            { label: "Increase Budget", value: "increase_budget" },
+            { label: "Decrease Budget", value: "decrease_budget" },
+            { label: "Set Budget", value: "set_budget" },
+            { label: "Pause", value: "pause" },
+            { label: "Start", value: "start" },
+        ],
+        statusOptions: [
+            { label: "All Statuses", value: "*" },
+            { label: "Requested", value: "requested" },
+            { label: "Pending Approval", value: "pending_approval" },
+            { label: "Pending Provider Approval", value: "pending_provider_approval" },
+            { label: "Approved", value: "approved" },
+            { label: "Rejected", value: "rejected" },
+            { label: "Pending Execution", value: "pending_execution" },
+            { label: "Executing", value: "executing" },
+            { label: "Completed", value: "completed" },
+            { label: "Failed", value: "failed" },
+            { label: "Failed Validation", value: "failed_validation" },
+            { label: "Skipped", value: "skipped" },
+            { label: "Blocked (Limit)", value: "blocked_limit" },
+            { label: "Blocked (Frequency)", value: "blocked_frequency" },
+            { label: "Expired", value: "expired" }
+        ],
+        targetOptions: getEnabledOptions('typeTarget'),
+        sortByOptions: [
+            { label: "Time Requested", value: "requested_at" },
+            { label: "Time Executed", value: "executed_at" },
+            { label: "Status", value: "status" },
+            { label: "Action Type", value: "action_type" },
+            { label: "Target Type", value: "target_type" }
+        ],
+        sortOrderOptions: [
+            { label: "Ascending", value: "asc" },
+            { label: "Descending", value: "desc" }
+        ]
     };
 
-    const handleApplyFilters = () => {
-        setCurrentPage(1);
+    const enabledFilters: OptimizerFilterType[] = [
+        'actionType', 'status', 'target', 'targetName', 'ruleName', 'dateRange',
+        'sortBy', 'sortOrder'
+    ];
+
+    // Handle filter changes from the reusable component
+    const handleFiltersChange = useCallback((newFilters: OptimizerFilters) => {
+        setRuleFilters(newFilters);
+    }, []);
+
+    // Fetch action executions when component mounts or filters change
+    const [refreshTrigger, setRefreshTrigger] = useState(0);
+
+    const forceRefreshData = () => {
+        setRefreshTrigger(prev => prev + 1);
     };
+
+    useEffect(() => {
+        const fetchData = async () => {
+            setIsLoading(true);
+            try {
+                const sortBy = ruleFilters.sortBy || "requested_at";
+                const sortOrder = ruleFilters.sortOrder || "desc";
+
+                const response = await getActionExecutions({
+                    page: currentPage,
+                    size: itemsPerPage,
+                    sort_by: sortBy,
+                    sort_order: sortOrder,
+                    filters: toExecutionFilter(ruleFilters),
+                });
+                setActionExecutions(response.items);
+                setTotalItems(response.metadata.total);
+
+            } catch (error) {
+                console.error("Failed to fetch action executions:", error);
+            } finally {
+                setIsLoading(false);
+            }
+        };
+
+        fetchData();
+    }, [refreshTrigger, currentPage, ruleFilters, getActionExecutions, itemsPerPage, adAccountId]);
 
     const getStatusBadgeClass = (status: string) => {
         switch (status) {
@@ -273,154 +297,33 @@ export function ActionExecutionsSection() {
         <div className="container mx-auto py-6 pl-6 pr-6">
             <div className="mb-6 flex justify-between items-center">
                 <h1 className="text-2xl font-bold">Action Executions</h1>
-                <Button variant="outline" onClick={() => setIsFiltersOpen(!isFiltersOpen)}>
-                    <SlidersHorizontalIcon className="mr-2 h-4 w-4" />
-                    Filters
-                </Button>
+                <div className="flex items-center gap-2">
+                    <AccountSelector
+                        adAccounts={adAccounts}
+                        handleChangeAdAccount={handleChangeAdAccount}
+                        defaultAdAccountId={adAccountId ?? defaultAdAccountId}
+                    />
+                    <Button variant="outline" onClick={() => setIsFiltersOpen(!isFiltersOpen)}>
+                        <SlidersHorizontalIcon className="mr-2 h-4 w-4" />
+                        Filters
+                    </Button>
+                </div>
             </div>
 
-            <Collapsible open={isFiltersOpen} onOpenChange={setIsFiltersOpen} className="mb-6">
-                <CollapsibleContent>
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>Filter Action Executions</CardTitle>
-                        </CardHeader>
-                        <CardContent className="space-y-4">
-                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                                <div>
-                                    <Label htmlFor="actionType">Action Type</Label>
-                                    <Select value={actionType} onValueChange={setActionType} name="actionType">
-                                        <SelectTrigger id="actionType">
-                                            <SelectValue placeholder="All action types" />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            <SelectItem value="all">All action types</SelectItem>
-                                            <SelectItem value="increase_budget">Increase Budget</SelectItem>
-                                            <SelectItem value="decrease_budget">Decrease Budget</SelectItem>
-                                            <SelectItem value="set_budget">Set Budget</SelectItem>
-                                            <SelectItem value="pause">Pause</SelectItem>
-                                            <SelectItem value="start">Start</SelectItem>
-                                        </SelectContent>
-                                    </Select>
-                                </div>
-
-                                <div>
-                                    <Label htmlFor="status">Status</Label>
-                                    <Select value={status} onValueChange={setStatus} name="status">
-                                        <SelectTrigger id="status">
-                                            <SelectValue placeholder="All statuses" />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            <SelectItem value="all">All statuses</SelectItem>
-                                            <SelectItem value="requested">Requested</SelectItem>
-                                            <SelectItem value="pending_approval">Pending Approval</SelectItem>
-                                            <SelectItem value="pending_provider_approval">Pending Provider Approval</SelectItem>
-                                            <SelectItem value="approved">Approved</SelectItem>
-                                            <SelectItem value="rejected">Rejected</SelectItem>
-                                            <SelectItem value="pending_execution">Pending Execution</SelectItem>
-                                            <SelectItem value="executing">Executing</SelectItem>
-                                            <SelectItem value="completed">Completed</SelectItem>
-                                            <SelectItem value="failed">Failed</SelectItem>
-                                            <SelectItem value="failed_validation">Failed Validation</SelectItem>
-                                            <SelectItem value="skipped">Skipped</SelectItem>
-                                            <SelectItem value="blocked_limit">Blocked (Limit)</SelectItem>
-                                            <SelectItem value="blocked_frequency">Blocked (Frequency)</SelectItem>
-                                            <SelectItem value="expired">Expired</SelectItem>
-                                        </SelectContent>
-                                    </Select>
-                                </div>
-
-                                <div>
-                                    <Label htmlFor="targetType">Target Type</Label>
-                                    <Select value={targetType} onValueChange={setTargetType} name="targetType">
-                                        <SelectTrigger id="targetType">
-                                            <SelectValue placeholder="All target types" />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            <SelectItem value="all">All target types</SelectItem>
-                                            <SelectItem value="campaign">Campaign</SelectItem>
-                                            <SelectItem value="adset">Adset</SelectItem>
-                                            <SelectItem value="ad">Ad</SelectItem>
-                                        </SelectContent>
-                                    </Select>
-                                </div>
-
-                                <div>
-                                    <Label htmlFor="targetId">Target ID</Label>
-                                    <Input
-                                        id="targetId"
-                                        placeholder="Target ID..."
-                                        value={targetId}
-                                        onChange={(e) => setTargetId(e.target.value)}
-                                    />
-                                </div>
-
-                                <div>
-                                    <Label htmlFor="ruleId">Rule ID</Label>
-                                    <Input
-                                        id="ruleId"
-                                        placeholder="Rule ID..."
-                                        value={ruleId}
-                                        onChange={(e) => setRuleId(e.target.value)}
-                                    />
-                                </div>
-
-                                <div>
-                                    <Label htmlFor="requestedBy">Requested By</Label>
-                                    <Input
-                                        id="requestedBy"
-                                        placeholder="Requested by..."
-                                        value={requestedBy}
-                                        onChange={(e) => setRequestedBy(e.target.value)}
-                                    />
-                                </div>
-
-                                <div>
-                                    <Label htmlFor="dateRange">Date Range</Label>
-                                    <DatePickerWithRange
-                                        dateDefault={dateRange}
-                                        handleDate={(date) => setDateRange(date || { from: undefined, to: undefined })}
-                                    />
-                                </div>
-
-                                <div>
-                                    <Label htmlFor="sortBy">Sort By</Label>
-                                    <Select value={sortBy} onValueChange={setSortBy} name="sortBy">
-                                        <SelectTrigger id="sortBy">
-                                            <SelectValue placeholder="Sort by" />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            <SelectItem value="requested_at">Requested At</SelectItem>
-                                            <SelectItem value="executed_at">Executed At</SelectItem>
-                                            <SelectItem value="action_type">Action Type</SelectItem>
-                                            <SelectItem value="status">Status</SelectItem>
-                                        </SelectContent>
-                                    </Select>
-                                </div>
-
-                                <div>
-                                    <Label htmlFor="sortOrder">Sort Order</Label>
-                                    <Select value={sortOrder} onValueChange={setSortOrder} name="sortOrder">
-                                        <SelectTrigger id="sortOrder">
-                                            <SelectValue placeholder="Sort order" />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            <SelectItem value="asc">Ascending</SelectItem>
-                                            <SelectItem value="desc">Descending</SelectItem>
-                                        </SelectContent>
-                                    </Select>
-                                </div>
-                            </div>
-                            <div className="flex justify-end gap-2">
-                                <Button variant="outline" onClick={handleClearFilters}>
-                                    Clear Filters
-                                </Button>
-                                <Button onClick={handleApplyFilters}>Apply Filters</Button>
-                            </div>
-                        </CardContent>
-                    </Card>
-                </CollapsibleContent>
-            </Collapsible>
+            <OptimizerFilter
+                filters={ruleFilters}
+                onFiltersChange={handleFiltersChange}
+                enabledFilters={enabledFilters}
+                filterOptions={filterOptions}
+                isVisible={isFiltersOpen}
+                onToggleVisibility={() => setIsFiltersOpen(!isFiltersOpen)}
+                onSearch={() => {
+                    if (currentPage !== 1) setCurrentPage(1);
+                }}
+                onClear={() => {
+                    setCurrentPage(1);
+                }}
+            />
 
             <div className="rounded-md border">
                 <Table>
@@ -428,11 +331,12 @@ export function ActionExecutionsSection() {
                         <TableRow>
                             <TableHead className="w-[120px]">Time Requested</TableHead>
                             <TableHead className="w-[120px]">Time Executed</TableHead>
-                            <TableHead className="w-[100px]">Status</TableHead>
-                            <TableHead className="w-[150px]">Action Type</TableHead>
-                            <TableHead className="w-[100px]">Target Type</TableHead>
-                            <TableHead className="w-[150px]">Target ID</TableHead>
-                            <TableHead className="w-[200px]">Requested By</TableHead>
+                            <TableHead className="w-[80px]">Status</TableHead>
+                            <TableHead className="w-[100px]">Action Type</TableHead>
+                            <TableHead className="w-[80px]">Target Type</TableHead>
+                            <TableHead className="w-[300px]">Campaign</TableHead>
+                            <TableHead className="w-[300px]">Adset</TableHead>
+                            <TableHead className="w-[100px]">Requested By</TableHead>
                             <TableHead>Execution Result</TableHead>
                         </TableRow>
                     </TableHeader>
@@ -483,8 +387,15 @@ export function ActionExecutionsSection() {
                                     </TableCell>
                                     <TableCell>{renderActionType(item.action_type)}</TableCell>
                                     <TableCell>{item.target_type}</TableCell>
-                                    <TableCell className="text-xs font-mono">{item.target_id}</TableCell>
-                                    <TableCell className="text-xs">{item.requested_by}</TableCell>
+                                    <TableCell className=" w-[300px]">
+                                        <NameIdCell maxLength={50} name={item.campaign_name || ""} id={item.campaign_id || ""} />
+                                    </TableCell>
+                                    <TableCell className="w-[300px]">
+                                        <NameIdCell maxLength={50} name={item.adset_name || ""} id={item.adset_id || ""} />
+                                    </TableCell>
+                                    <TableCell className="text-xs w-[100px]">
+                                        <NameIdCell maxLength={20} name={item.requested_by} id="" />
+                                    </TableCell>
                                     <TableCell>
                                         <ExecutionResultViewer result={item.execution_result} />
                                     </TableCell>
@@ -501,48 +412,12 @@ export function ActionExecutionsSection() {
                 </Table>
             </div>
 
-            {totalItems > 0 && Math.ceil(totalItems / itemsPerPage) > 1 && (
-                <div className="mt-4 flex justify-center">
-                    <Pagination>
-                        <PaginationContent>
-                            {currentPage > 1 && (
-                                <PaginationItem>
-                                    <PaginationPrevious onClick={() => setCurrentPage(prev => prev - 1)} />
-                                </PaginationItem>
-                            )}
-                            {generatePaginationRange(currentPage, Math.ceil(totalItems / itemsPerPage)).map((item, index) => {
-                                if (typeof item === 'string') {
-                                    return (
-                                        <PaginationItem key={`${item}-${index}`}>
-                                            <PaginationEllipsis />
-                                        </PaginationItem>
-                                    );
-                                }
-                                return (
-                                    <PaginationItem key={item}>
-                                        <PaginationLink
-                                            onClick={() => setCurrentPage(item)}
-                                            isActive={currentPage === item}
-                                        >
-                                            {item}
-                                        </PaginationLink>
-                                    </PaginationItem>
-                                );
-                            })}
-                            {currentPage < Math.ceil(totalItems / itemsPerPage) && (
-                                <PaginationItem>
-                                    <PaginationNext onClick={() => setCurrentPage(prev => prev + 1)} />
-                                </PaginationItem>
-                            )}
-                        </PaginationContent>
-                    </Pagination>
-                </div>
-            )}
-            {totalItems > 0 && (
-                <div className="mt-1 text-center text-xs text-muted-foreground">
-                    Page {currentPage} of {Math.ceil(totalItems / itemsPerPage)} ({totalItems} items)
-                </div>
-            )}
+            <PaginationComponent
+                currentPage={currentPage}
+                totalPages={Math.ceil(totalItems / itemsPerPage)}
+                totalItems={totalItems}
+                onPageChange={setCurrentPage}
+            />
         </div>
     );
 }

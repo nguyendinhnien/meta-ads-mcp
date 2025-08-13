@@ -217,7 +217,7 @@ export const ListUsers = ({
 
                 <TableCell className="text-base font-bold">{user.username}</TableCell>
                 <TableCell className="text-base font-bold">{user.fullName}</TableCell>
-                <TableCell className="text-base font-bold text-center">{user.permission.admin ? "All" : user.manageGames.length}</TableCell>
+                <TableCell className="text-base font-bold text-center">{user.permission.admin ? "All" : user.manageGames?.length ?? 0}</TableCell>
                 <TableCell className="text-center text-base">
                   <Badge variant={user.permission.admin ? "default" : "secondary"}>
                     {user.permission.admin ? "Admin" : "Member"}
@@ -228,7 +228,7 @@ export const ListUsers = ({
                 </TableCell> */}
                 <TableCell>
                   <div className="flex space-x-2">
-                    <Button onClick={() => handleEdit(user)} variant="outline" size="sm">
+                    <Button disabled={isLoading} onClick={() => handleEdit(user)} variant="outline" size="sm">
                       <EditIcon />
                     </Button>
                     <Button

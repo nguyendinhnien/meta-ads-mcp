@@ -152,15 +152,26 @@ export const Header = () => {
 
   const [searchTimeout, setSearchTimeout] = useState<NodeJS.Timeout>();
 
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    // skip enter key
+    if (e.key === "Enter") {
+      e.preventDefault();
+      return;
+    }
+  };
+
   const handleSearch = (e: React.ChangeEvent<HTMLInputElement>) => {
+
+
     // Clear any existing timeout
     if (searchTimeout) {
       clearTimeout(searchTimeout);
     }
 
+    setSearchVal(e.target.value);
     // Set new timeout
     const timeout = setTimeout(() => {
-      setSearchVal(e.target.value);
+
       const url = new URL(window.location.href);
       url.searchParams.set("page", "1");
       url.searchParams.set("search", e.target.value);
@@ -168,6 +179,7 @@ export const Header = () => {
     }, 500);
 
     setSearchTimeout(timeout);
+
   };
 
   const handleCreateCampaign = () => {
@@ -184,7 +196,7 @@ export const Header = () => {
 
   const defaultAdAccountId = adAccounts?.[0].id ?? "";
 
-  const userManageGames = userInfo?.permission.admin ? workspace?.manageGames : userInfo?.manageGames ?? [];
+  const userManageGames = userInfo?.permission?.admin ? workspace?.manageGames : userInfo?.manageGames ?? [];
 
   const filteredGames = useMemo(() => {
     if (
@@ -252,7 +264,8 @@ export const Header = () => {
           </div>
         </div>
       </div>
-      <div className="mb-2 flex justify-between gap-2 px-4">
+      <div className="mb-2 px-4">
+        <form className="flex justify-between gap-2" autoComplete="on">
         {/* <Tabs defaultValue={"list"} onValueChange={handleLayoutChange}>
           <TabsList>
             <TabsTrigger value="list">
@@ -285,10 +298,13 @@ export const Header = () => {
         </Select> */}
 
         <Input
-          onChange={handleSearch}
-          type="text"
-          defaultValue={searchVal}
-          placeholder="Search..."
+            id="search"
+            onChange={handleSearch}
+            onKeyDown={handleKeyDown}
+            type="text"
+            value={searchVal}
+            placeholder="By name, id"
+            autoComplete="on"
         />
         <DatePickerWithRange dateDefault={date} handleDate={handleDate} />
 
@@ -326,6 +342,7 @@ export const Header = () => {
             </DropdownMenuGroup>
           </DropdownMenuContent>
         </DropdownMenu> */}
+        </form>
       </div>
     </header>
   );

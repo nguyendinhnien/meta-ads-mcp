@@ -183,7 +183,7 @@ export const FormFilter = () => {
     const handleFilterChange = (newFilters: Record<string, any>) => {
         setFilters((prevFilters) => ({
             ...prevFilters,
-            ...newFilters,
+            ...newFilters
         }));
     }
 
@@ -349,7 +349,8 @@ export const FormFilter = () => {
         }
     };
 
-    const fetchCampaignsData = async () => {
+    // Update fetchCampaignsData to accept a page parameter
+    const fetchCampaignsData = async (pageOverride?: number) => {
         try {
             const fromDate = date?.from ? format(date.from, "yyyy-MM-dd") : format(defaultFromDate, "yyyy-MM-dd");
             const toDate = date?.to ? format(date.to, "yyyy-MM-dd") : format(new Date(), "yyyy-MM-dd");
@@ -362,7 +363,7 @@ export const FormFilter = () => {
                 country: country === "all" ? undefined : country,
                 deliveryStatus: status === "all" ? undefined : status,
                 campaignNamesContains: campaignNamesContains.length > 0 ? campaignNamesContains : undefined,
-                page: campaignResponse.metadata.page,
+                page: pageOverride ?? campaignResponse.metadata.page,
                 pageSize: limit,
                 sortBy: sortField,
                 sortOrder: sortDirection,
@@ -376,7 +377,8 @@ export const FormFilter = () => {
         }
     };
 
-    const fetchData = async () => {
+    // Update fetchData to accept a page parameter
+    const fetchData = async (pageOverride?: number) => {
         try {
             //  Fetch metrics data
             const metricsResponse = await fetchMetricsData();
@@ -393,7 +395,7 @@ export const FormFilter = () => {
             setMetricsData(sanitizedMetrics);
 
             // Fetch campaign data
-            const campaignsResponse = await fetchCampaignsData();
+            const campaignsResponse = await fetchCampaignsData(pageOverride);
             if (campaignsResponse) {
                 setCampaignResponse(campaignsResponse);
             } else {
@@ -433,13 +435,14 @@ export const FormFilter = () => {
 
     const { refreshChartData } = useChartContext();
 
+    // In handleFilter, call fetchData(1) to always use page 1
     const handleFilter = async () => {
         try {
             // Show loading state
             const loadingToast = toast.loading("Updating data...");
 
-            // Fetch form data
-            await fetchData();
+            // Fetch form data with page 1
+            await fetchData(1);
 
             // Update filters
             handleFilterChange({
@@ -471,15 +474,19 @@ export const FormFilter = () => {
     };
 
     const handleSort = (field: string) => {
+        let newSortDirection: "desc" | "asc" = "desc";
+
         if (sortField === field) {
-            setSortDirection(sortDirection === "asc" ? "desc" : "asc");
+            newSortDirection = sortDirection === "asc" ? "desc" : "asc";
         } else {
-            setSortField(field);
-            setSortDirection("asc");
+            newSortDirection = "asc";
         }
 
+        setSortField(field);
+        setSortDirection(newSortDirection);
+
         const sortedItems = [...campaignResponse.items].sort((a, b) => {
-            const multiplier = sortDirection === "asc" ? 1 : -1;
+            const multiplier = newSortDirection === "asc" ? -1 : 1;
 
             if (field === "campaign_name") {
                 return multiplier * a.campaign_name.localeCompare(b.campaign_name);
@@ -989,7 +996,7 @@ export const FormFilter = () => {
                                                     >
                                                         <TableCell
                                                             className="text-gray-700 dark:text-gray-100 text-base cursor-pointer"
-                                                            onClick={() => handViewCampaignDetail(campaign.campaign_id)}
+                                                            // onClick={() => handViewCampaignDetail(campaign.campaign_id)}
                                                         >
                                                             {campaign.campaign_name ? campaign.campaign_name : "-"}
                                                         </TableCell>

@@ -1,14 +1,19 @@
 "use client";
-import { useEffect, useState, useCallback } from "react";
-import { DateRange } from "react-day-picker";
+import NameIdCell from "@/components/custom/campaign-rules/name-id-cell";
+import PaginationComponent from "@/components/custom/campaign-rules/PaginationComponent";
+import DatePickerWithRange from "@/components/custom/date-picker-with-range";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Button } from "@/components/ui/button";
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import DatePickerWithRange from "@/components/custom/date-picker-with-range";
-import { RuleHistory } from "@/lib/types-rule";
-import { useApiRule } from "@/lib/hooks/use-api-rule";
-import { convertTimeToGMT7 } from "@/lib/rule-util";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   Table,
   TableBody,
@@ -17,25 +22,15 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { addDays } from "date-fns";
-import { format } from 'date-fns';
-import {
-  Pagination,
-  PaginationContent,
-  PaginationItem,
-  PaginationLink,
-  PaginationNext,
-  PaginationPrevious,
-} from "@/components/ui/pagination";
+import { useApiRule } from "@/lib/hooks/use-api-rule";
+import { convertTimeToGMT7 } from "@/lib/rule-util";
+import { RuleHistory } from "@/lib/types-rule";
+import { addDays, format } from "date-fns";
 import { SlidersHorizontalIcon } from "lucide-react";
-import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { useCallback, useEffect, useState } from "react";
+import { DateRange } from "react-day-picker";
+import { AccountSelector } from "../../campaigns/account-selector";
+import { useKeysProvider } from "../hooks/use-keys-provider";
 
 const ITEMS_PER_PAGE = 20; // Adjusted for consistency, was 50
 
@@ -172,6 +167,11 @@ const ChangeDetailViewer = ({ changes }: { changes: ChangeDetail[] }) => {
 // --- End Helper Functions and Components ---
 
 export function HistoriesSection() {
+  const {
+    adAccountId, adAccounts, defaultAdAccountId,
+    handleChangeAdAccount
+  } = useKeysProvider();
+
   const { getAllHistories } = useApiRule();
   // Filters State
   const [user, setUser] = useState(""); // Renamed from selectedUser
@@ -210,7 +210,7 @@ export function HistoriesSection() {
     } finally {
       setIsLoading(false);
     }
-  }, [getAllHistories, user, action, ruleName, dateRange]);
+  }, [getAllHistories, user, action, ruleName, dateRange, adAccountId]);
 
   useEffect(() => {
     fetchHistories(currentPage);
@@ -241,10 +241,17 @@ export function HistoriesSection() {
     <div className="container mx-auto py-6 pl-6 pr-6">
       <div className="mb-6 flex justify-between items-center">
         <h1 className="text-2xl font-bold">Rule Update History</h1>
-        <Button variant="outline" onClick={() => setIsFiltersOpen(!isFiltersOpen)}>
-          <SlidersHorizontalIcon className="mr-2 h-4 w-4" />
-          Filters
-        </Button>
+        <div className="flex items-center gap-2">
+          <AccountSelector
+            adAccounts={adAccounts}
+            handleChangeAdAccount={handleChangeAdAccount}
+            defaultAdAccountId={adAccountId ?? defaultAdAccountId}
+          />
+          <Button variant="outline" onClick={() => setIsFiltersOpen(!isFiltersOpen)}>
+            <SlidersHorizontalIcon className="mr-2 h-4 w-4" />
+            Filters
+          </Button>
+        </div>
       </div>
 
       <Collapsible open={isFiltersOpen} onOpenChange={setIsFiltersOpen} className="mb-6">
@@ -313,7 +320,7 @@ export function HistoriesSection() {
               <TableHead className="w-[120px]">Time</TableHead>
               <TableHead className="w-[10%]">User</TableHead>
               <TableHead className="w-[10%]">Action</TableHead>
-              <TableHead className="w-[20%]">Summary</TableHead>
+              <TableHead className="w-[20%]">Rule</TableHead>
               <TableHead>Details</TableHead>
             </TableRow>
           </TableHeader>
@@ -339,9 +346,13 @@ export function HistoriesSection() {
                           );
                         })()}
                       </div>
-                    </TableCell><TableCell>{item.user}</TableCell><TableCell>{item.action}</TableCell><TableCell className="text-sm">
-                      {summary || <span className="text-muted-foreground italic">No summary</span>}
-                    </TableCell><TableCell>
+                    </TableCell>
+                    <TableCell>{item.user}</TableCell>
+                    <TableCell>{item.action}</TableCell>
+                    <TableCell>
+                      <NameIdCell name={item.rules} id="" />
+                    </TableCell>
+                    <TableCell>
                       <ChangeDetailViewer changes={changes} />
                     </TableCell>
                   </TableRow>
@@ -356,39 +367,12 @@ export function HistoriesSection() {
         </Table>
       </div>
 
-      {totalItems > 0 && Math.ceil(totalItems / ITEMS_PER_PAGE) > 1 && (
-        <div className="mt-4 flex justify-center">
-          <Pagination>
-            <PaginationContent>
-              {currentPage > 1 && (
-                <PaginationItem>
-                  <PaginationPrevious onClick={() => setCurrentPage(prev => prev - 1)} />
-                </PaginationItem>
-              )}
-              {Array.from({ length: Math.ceil(totalItems / ITEMS_PER_PAGE) }, (_, i) => i + 1).map(pageNum => (
-                <PaginationItem key={pageNum}>
-                  <PaginationLink
-                    onClick={() => setCurrentPage(pageNum)}
-                    isActive={currentPage === pageNum}
-                  >
-                    {pageNum}
-                  </PaginationLink>
-                </PaginationItem>
-              ))}
-              {currentPage < Math.ceil(totalItems / ITEMS_PER_PAGE) && (
-                <PaginationItem>
-                  <PaginationNext onClick={() => setCurrentPage(prev => prev + 1)} />
-                </PaginationItem>
-              )}
-            </PaginationContent>
-          </Pagination>
-        </div>
-      )}
-      {totalItems > 0 && (
-        <div className="mt-1 text-center text-xs text-muted-foreground">
-          Page {currentPage} of {Math.ceil(totalItems / ITEMS_PER_PAGE)} ({totalItems} items)
-        </div>
-      )}
+      <PaginationComponent
+        currentPage={currentPage}
+        totalPages={Math.ceil(totalItems / ITEMS_PER_PAGE)}
+        totalItems={totalItems}
+        onPageChange={setCurrentPage}
+      />
     </div>
   );
 }

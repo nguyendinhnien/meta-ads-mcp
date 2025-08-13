@@ -185,8 +185,12 @@ export const Clone = ({
     handleChangeAccount(accountId);
     if (action == "copy") {
       setCloneCampaigns([]);
-      setOpenChangeAccountDialog(false);
     }
+    const url = new URL(window.location.href);
+    url.searchParams.set("adAccountId", accountId);
+    window.history.pushState({}, "", url.toString());
+    setOpenChangeAccountDialog(false);
+
   };
 
   const handleSelectAccount = (value: string) => {
@@ -196,9 +200,7 @@ export const Clone = ({
     } else {
       setOpenChangeAccountDialog(true);
     }
-    const url = new URL(window.location.href);
-    url.searchParams.set("adAccountId", value);
-    window.history.pushState({}, "", url.toString());
+
   };
   const handleCancelSelectAccount = () => {
     setOpenChangeAccountDialog(false);
@@ -301,13 +303,11 @@ export const Clone = ({
 
     setCloneCampaigns((campaigns) => [...campaigns, newCampaign]);
   };
-
   const handleCopyNow = async () => {
     // DEBUG: check values
     if (1 != 1) {
       console.log(cloneCampaigns);
     } else {
-
 
       // Start create queue
       const res = await doCreateQueueFacebook({
@@ -316,7 +316,7 @@ export const Clone = ({
         originalAdAccountId: campaign.adAccountId,
         fbCampaign,
         cloneCampaigns,
-        logType: 'manage-campaign',
+        logType: action == 'edit' ? '' : 'manage-campaign',
         dataConfig: cloneCampaigns,
       });
       if (res.result === "success") {
@@ -451,7 +451,15 @@ export const Clone = ({
       }
 
       const firstAppInAdsets = adset?.promoted_object ?? {};
-      const appInfo = apps?.find((app: any) => app.applicationId === firstAppInAdsets.application_id);
+      // const appInfo = apps?.find((app: any) => app.applicationId === firstAppInAdsets.application_id);
+      const platform = firstAppInAdsets?.object_store_url?.includes("play.google.com")
+        ? "Android"
+        : "iOS";
+      const appInfo =
+        apps?.find(
+          (app: AppConfig) =>
+            app.applicationId === firstAppInAdsets.application_id && app.platform === platform,
+        ) ?? {};
 
       const firstPageInAd = adset.ads[0]?.creative?.object_story_spec ?? {};
       const pageInfo = pages?.find((page: any) => page.pageId === firstPageInAd.page_id);
