@@ -162,29 +162,6 @@ export const useApiQueue = () => {
       setIsLoading(false);
     }
   };
-  const getQueueGroup = async ({ idQueueGroup }: { idQueueGroup: number }) => {
-    setIsLoading(true);
-    try {
-      const response = await getQueueGroupApi({
-        idQueueGroup,
-      });
-      if (response.result != "success") {
-        toast.error(response.error.description);
-        throw new Error(response.errorMessage);
-      }
-      return {
-        queueGroup: formatQueueGroup(response.queue_group),
-        dataConfig: response.data_config,
-      };
-    } catch (error) {
-      setIsError(true);
-      console.error("Error fetch:", error);
-      return {};
-      // toast.error("Failed to fetch");
-    } finally {
-      setIsLoading(false);
-    }
-  };
   const getStatsFacebookQueue = async ({ workspaceCode }: { workspaceCode: string }) => {
     try {
       const response = await getStatsFacebookQueueByIdApi({ workspaceCode });

@@ -108,18 +108,6 @@ export function ViewHistoriesModal({
   const [tempDateRange, setTempDateRange] = useState<DateRange>(defaultTimeRange);
 
   const fetchHistories = useCallback(async () => {
-    console.log("Fetching histories with filters:", {
-      ruleId,
-      target_id: filters.target_id,
-      status: filters.status,
-      // execution_type: filters.execution_type,
-      from_date: dateRange.from?.toISOString(),
-      to_date: dateRange.to?.toISOString(),
-      page: filters.page,
-      page_size: filters.page_size,
-      sort_by: filters.sort_by,
-      sort_direction: filters.sort_direction,
-    });
     if (!isOpen || !ruleId) return;
 
     setIsLoading(true);

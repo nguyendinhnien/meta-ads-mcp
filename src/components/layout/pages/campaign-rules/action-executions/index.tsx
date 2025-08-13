@@ -24,43 +24,6 @@ import { useKeysProvider } from "../hooks/use-keys-provider";
 
 const ITEMS_PER_PAGE = 20;
 
-// Helper function to generate smart pagination range
-const generatePaginationRange = (currentPage: number, totalPages: number, maxVisible: number = 7) => {
-    // If total pages is less than or equal to maxVisible, show all pages
-    if (totalPages <= maxVisible) {
-        return Array.from({ length: totalPages }, (_, i) => i + 1);
-    }
-
-    const sideWidth = Math.floor((maxVisible - 3) / 2); // Pages on each side of current page
-    const leftRange = Math.max(1, currentPage - sideWidth);
-    const rightRange = Math.min(totalPages, currentPage + sideWidth);
-
-    const range: (number | string)[] = [];
-
-    // Always include first page
-    if (leftRange > 1) {
-        range.push(1);
-        if (leftRange > 2) {
-            range.push('ellipsis-start');
-        }
-    }
-
-    // Add pages around current page
-    for (let i = leftRange; i <= rightRange; i++) {
-        range.push(i);
-    }
-
-    // Always include last page
-    if (rightRange < totalPages) {
-        if (rightRange < totalPages - 1) {
-            range.push('ellipsis-end');
-        }
-        range.push(totalPages);
-    }
-
-    return range;
-};
-
 // Định nghĩa các loại dữ liệu
 interface ExecutionResult {
     success: boolean;
