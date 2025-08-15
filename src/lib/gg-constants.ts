@@ -55,7 +55,7 @@ export const fetchAndCacheConstants = async (updateGGConstantsApi: () => Promise
 
 // Check if cache is valid (exists, not expired, and has required data)
 export const isCacheValid = (): boolean => {
-  // return false;
+  return false;
   try {
     const cachedData = localStorage.getItem(CACHE_KEY);
     if (!cachedData) return false;

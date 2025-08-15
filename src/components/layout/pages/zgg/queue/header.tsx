@@ -206,9 +206,9 @@ export const Header = () => {
               handleChangeAdAccount={handleChangeAdAccount}
               defaultAdAccountId={adAccountId ?? defaultAdAccountId}
             /> */}
-            <Button disabled={isLoading} variant={"outline"} onClick={handleSyncCampaign}>
+            {/* <Button disabled={isLoading} variant={"outline"} onClick={handleSyncCampaign}>
               {isLoading ? <Loader2Icon className="h-5 w-5 animate-spin" /> : <RefreshCcwIcon />}
-            </Button>
+            </Button> */}
             {/* <Button onClick={handleCreateCampaign}>Create Campaign</Button> */}
           </div>
         </div>
