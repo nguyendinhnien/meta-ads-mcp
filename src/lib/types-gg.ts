@@ -37,6 +37,7 @@ export interface GoogleAdData {
   headlines: string[],
   descriptions: string[],
   images: string[],
+  youtubeVideos: string[],
 }
 
 export interface GoogleAdGroupData {

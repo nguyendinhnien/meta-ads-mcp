@@ -53,15 +53,13 @@ function MainComponent() {
   // const userInfo = keys.userInfo;
   // const adAccounts = userInfo?.manageAdAccounts;
   const workspace = keys.workspace;
-  const adAccounts = workspace?.manageAdAccounts;
-  // console.log(adAccounts);
-
+  const adAccounts = workspace?.manageAdAccounts.filter((adAccount) => adAccount.id.length == 10);
   const defaultId = adAccounts?.[0] ? adAccounts?.[0].id : "";
   const adAccountId = params.get("adAccountId") ?? "";
   const workspaceCode = params.get("workspaceCode") ?? "";
 
   useEffect(() => {
-    if (adAccountId != "") return;
+    if (adAccountId != "" && adAccountId.length === 10) return;
     const url = new URL(window.location.href);
     url.searchParams.set("adAccountId", defaultId);
     window.history.pushState({}, "", url.toString());
@@ -91,12 +89,12 @@ function MainComponent() {
   }
 
   if (adAccounts?.length == 0) {
-    // return (
-    //   <div className="mt-10 text-center">
-    //     <h1 className="text-2xl font-bold">No ad account found</h1>
-    //     <p className="mt-2 text-gray-500">Please add an ad account to continue</p>
-    //   </div>
-    // );
+    return (
+      <div className="mt-10 text-center">
+        <h1 className="text-2xl font-bold">No ad account found</h1>
+        <p className="mt-2 text-gray-500">Please add an ad account to continue</p>
+      </div>
+    );
   }
 
   return (

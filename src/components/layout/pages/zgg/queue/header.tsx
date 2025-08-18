@@ -172,7 +172,7 @@ export const Header = () => {
   const workspace = keys.workspace;
   const games = keys.games;
   const countries = keys.countries;
-  const adAccounts = workspace?.manageAdAccounts;
+  const adAccounts = workspace?.manageAdAccounts.filter((adAccount) => adAccount.id.length == 10);
   const defaultAdAccountId = adAccounts?.[0]?.id ?? "";
 
   // if (!userInfo || !adAccounts || !adAccountId) {

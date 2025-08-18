@@ -270,7 +270,7 @@ export type WorkspaceConfig = {
   createdAt: number;
   updatedAt: number;
   isActive: boolean;
-  manageAdAccounts: Array<{ name: string; id: string }>;
+  manageAdAccounts: Array<{ name: string; id: string; adAccountType: string }>;
   members: UserConfig[];
   managePages: string[];
   manageApps: string[];

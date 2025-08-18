@@ -18,6 +18,7 @@ export const useApiAdAccount = () => {
       ad_account_name: adAccount.adAccountName,
       ad_account_id: adAccount.adAccountId,
       config: adAccount.config,
+      ad_account_type: adAccount.adAccountType,
     };
     try {
       const response = await createAdAccountApi({ adAccount: formatted });
@@ -51,6 +52,7 @@ export const useApiAdAccount = () => {
       ad_account_name: adAccount.adAccountName,
       ad_account_id: adAccount.adAccountId,
       config: adAccount.config,
+      ad_account_type: adAccount.adAccountType,
     };
     try {
       const response = await updateAdAccountApi({ adAccount: formatted });

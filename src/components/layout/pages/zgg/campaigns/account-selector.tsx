@@ -15,6 +15,7 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { GoogleAdsIcon } from "@/components/custom/icons";
 
 interface AdAccount {
   id: string;
@@ -54,7 +55,8 @@ export function GGAccountSelector({
           aria-expanded={open}
           className="flex-1 justify-between md:max-w-[200px] lg:max-w-[300px]"
         >
-          <span className="w-[200px] truncate">
+          <span className="w-[200px] truncate flex items-center gap-2">
+            <GoogleAdsIcon size={16} />
             {selectedAdAccount
               ? `${selectedAdAccount.name} (${selectedAdAccount.id})`
               : "Load a account..."}
@@ -70,7 +72,10 @@ export function GGAccountSelector({
             <CommandGroup heading="Ad Accounts">
               {adAccounts.map((adAccount) => (
                 <CommandItem key={adAccount.id} onSelect={handleChangeAdAccountLocal(adAccount)}>
-                  {adAccount.name} ({adAccount.id})
+                  <div className="flex items-center gap-2">
+                    <GoogleAdsIcon size={16} />
+                    {adAccount.name} ({adAccount.id})
+                  </div>
                   <CheckIcon
                     className={cn(
                       "ml-auto",

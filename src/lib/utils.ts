@@ -228,12 +228,12 @@ export const formatGGCampaign = (data: any) => {
     name: data.campaign_name,
     status: data.status, //GoogleStatus,
     campaignBudget: {
-      id: data.budget.budget_id,
-      name: data.budget.budget_name,
-      amountMicros: data.budget.amount_micros,
+      id: data.budget?.budget_id ?? "0",
+      name: data.budget?.budget_name ?? "",
+      amountMicros: data.budget?.amount_micros ?? 0,
     },
-    appId: "com.zps.ctp2", //data.app_id,
-    appStore: GoogleCampaignPlatform.GOOGLE,
+    appId: data.app_id,
+    appStore: data.app_store as GoogleCampaignPlatform,
     targetCpaMicros: data.target_cpa_micros,
     criteria: {
       locations: data.criteria.filter((criterion: any) => criterion.type == "LOCATION" && !criterion.negative)
@@ -254,9 +254,13 @@ export const formatGGCampaign = (data: any) => {
       adGroupName: ad_group_name,
       ad: {
         id: ad?.ad_id ?? "0",
-        headlines: ad?.ad_assets?.filter((asset: any) => asset.type === "HEADLINE").map((asset: any) => asset.content) ?? [],
-        descriptions: ad?.ad_assets?.filter((asset: any) => asset.type === "DESCRIPTION").map((asset: any) => asset.content) ?? [],
-        images: ad?.ad_assets?.filter((asset: any) => asset.type === "IMAGE").map((asset: any) => asset.content) ?? [],
+        // headlines: ad?.ad_assets?.filter((asset: any) => asset.type === "HEADLINE").map((asset: any) => asset.content) ?? [],
+        // descriptions: ad?.ad_assets?.filter((asset: any) => asset.type === "DESCRIPTION").map((asset: any) => asset.content) ?? [],
+        // images: ad?.ad_assets?.filter((asset: any) => asset.type === "IMAGE").map((asset: any) => asset.content) ?? [],
+        headlines: ad?.headlines ?? [],
+        descriptions: ad?.descriptions ?? [],
+        images: ad?.images ?? [],
+        youtubeVideos: ad?.youtube_videos ?? [],
       }
     })),
     startTime: data.start_date,

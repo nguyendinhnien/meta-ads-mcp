@@ -25,6 +25,13 @@ import { AdAccountConfig } from "@/lib/types";
 import { toast } from "sonner";
 import { z } from "zod";
 import { Textarea } from "@/components/ui/textarea";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 interface CreateAdAccountProps {
   openCreateAdAccount: boolean;
@@ -37,6 +44,7 @@ interface CreateAdAccountProps {
 const formSchema = z.object({
   adAccountName: z.string({ required_error: "Name is required" }).min(1, "Name cannot be empty"),
   adAccountId: z.string({ required_error: "AdAccount Id is required" }).min(1, "AdAccount Id cannot be empty"),
+  adAccountType: z.enum(["facebook", "google"], { required_error: "AdAccount Type is required" }),
   config: z.string(),
 });
 
@@ -55,6 +63,7 @@ export const CreateUpdateAdAccount = ({
     defaultValues: {
       adAccountName: "",
       adAccountId: "",
+      adAccountType: "facebook",
       config: "",
     },
   });
@@ -63,6 +72,7 @@ export const CreateUpdateAdAccount = ({
       form.reset({
         adAccountName: adAccountSelect.adAccountName,
         adAccountId: adAccountSelect.adAccountId,
+        adAccountType: adAccountSelect.adAccountType || "facebook",
         config: JSON.stringify(adAccountSelect.config || {}, null, 2),
       });
     }
@@ -82,6 +92,7 @@ export const CreateUpdateAdAccount = ({
     const payload = {
       adAccountName: values.adAccountName,
       adAccountId: values.adAccountId,
+      adAccountType: values.adAccountType,
       config: JSON.parse(values.config || "{}"),
     };
 
@@ -184,6 +195,27 @@ export const CreateUpdateAdAccount = ({
                         }}
                         value={field.value}
                       />
+                    </FormControl>
+                    <FormMessage className="col-span-2 col-start-2" />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="adAccountType"
+                render={({ field }) => (
+                  <FormItem className="grid grid-cols-4 items-center">
+                    <FormLabel className="text-right">Type *</FormLabel>
+                    <FormControl>
+                      <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <SelectTrigger className="col-span-3">
+                          <SelectValue placeholder="Select ad account type" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="facebook">Facebook</SelectItem>
+                          <SelectItem value="google">Google</SelectItem>
+                        </SelectContent>
+                      </Select>
                     </FormControl>
                     <FormMessage className="col-span-2 col-start-2" />
                   </FormItem>

@@ -202,11 +202,10 @@ export const ListCampaigns = () => {
     url.searchParams.set("country", country);
     url.searchParams.set("gameId", gameId);
     url.searchParams.set("workspaceCode", workspaceCode);
-    url.searchParams.set("adAccountId", adAccountId);
     url.searchParams.set("visible", selectedColumns.join(","));
     url.searchParams.set("limit", limit.toString());
     window.history.pushState({}, "", url.toString());
-  }, [adAccountId, country, gameId, page, search, from, to, workspaceCode, limit, userInfo, selectedColumns]);
+  }, [country, gameId, page, search, from, to, workspaceCode, limit, userInfo, selectedColumns]);
 
   const handlePage = (e: any, newPage: number) => {
     e.preventDefault();

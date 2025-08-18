@@ -155,7 +155,7 @@ export const Header = () => {
   const workspace = keys.workspace;
   const games = keys.games;
   const countries = keys.countries;
-  const adAccounts = workspace?.manageAdAccounts;
+  const adAccounts = workspace?.manageAdAccounts.filter((adAccount) => adAccount.id.length === 10); // .filter((adAccount) => adAccount.adAccountType === "google");
   const defaultAdAccountId = adAccounts?.[0]?.id ?? "";
 
   // if (!userInfo || !adAccounts || !adAccountId) {
@@ -184,14 +184,14 @@ export const Header = () => {
             </Breadcrumb>
           </div>
           <div className="flex items-center gap-2">
-            {/* <GGAccountSelector
-              adAccounts={adAccounts}
+            <GGAccountSelector
+              adAccounts={adAccounts ?? []}
               handleChangeAdAccount={handleChangeAdAccount}
               defaultAdAccountId={adAccountId ?? defaultAdAccountId}
-            /> */}
-            <Button disabled={isLoading} variant={"outline"} onClick={handleSyncCampaign}>
+            />
+            {/* <Button disabled={isLoading} variant={"outline"} onClick={handleSyncCampaign}>
               {isLoading ? <Loader2Icon className="h-5 w-5 animate-spin" /> : <RefreshCcwIcon />}
-            </Button>
+            </Button> */}
           </div>
         </div>
       </div>
