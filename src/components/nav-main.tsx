@@ -54,6 +54,8 @@ function getActiveTab(path: string) {
     path.includes("/fb/asset-library") ||
     path.includes("/fb/activities") ||
     path.includes("/fb/users") ||
+    path.includes("/fb/adset-creator") ||
+    path.includes("/fb/ad-creator") ||
     path.includes("/fb/campaign-creator")
   ) return TABS.FACEBOOK;
   if (path.includes("/campaign-rules")) return TABS.RULES;

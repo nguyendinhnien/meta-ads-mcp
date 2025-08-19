@@ -57,7 +57,7 @@ function MainComponent() {
   // const searchParams = useSearchParams();
   // const params = new URLSearchParams(searchParams.toString());
   // const workspaceCode = params.get("workspaceCode") ?? "";
-  // const router = useRouter();
+  const router = useRouter();
   const { keys, setKeys } = useKeys();
 
   const limits = keys?.limits ?? [];
@@ -1413,6 +1413,11 @@ function MainComponent() {
     return newNameCampaigns;
   }
 
+  const gotoUrl = (str: string) => {
+    const url = `${str}/?workspaceCode=${workspaceCode}&adAccountId=${tempChangeAccountId}`;
+    router.push(url);
+  };
+
   return (
     <>
       {isLoading ? (
@@ -1431,46 +1436,83 @@ function MainComponent() {
                     <p className="text-sm text-gray-500 mb-4">
                       Create and manage your campaigns with ease. Use our intuitive interface to set up your campaigns quickly and efficiently.
                     </p>
-                    <div className="flex items-center justify-center gap-2 m-2 p-4 rounded-lg mb-2">
+                      <div className="flex items-center justify-center gap-2 m-2 p-4 rounded-lg mb-2">
+                        <Button
+                          disabled={isLoadingCampaign}
+                          variant="outline"
+                          size="sm"
+                          className={cn("flex items-center gap-2", "relative group")}
+                          // onClick={() => buttonUpdateCampaignModalRef.current?.openModal(true)}
+                          onClick={() => setOpenEditDefineCampaigns(true)}
+                        >
+                          {isLoadingCampaign ? <Loader2Icon className="h-4 w-4 animate-spin" /> : <LightbulbIcon className="w-4 h-4" />}
+                          Start by defining your campaigns
+
+                          {/* Sparkle effects */}
+                          <div className="absolute inset-0 group-hover:opacity-0 opacity-100 transition-opacity duration-300">
+                            <div className="absolute top-1 left-2 w-1 h-1 bg-yellow-400 rounded-full animate-ping"></div>
+                            <div
+                              className="absolute top-3 right-3 w-1 h-1 bg-blue-400 rounded-full animate-ping"
+                              style={{ animationDelay: "0.5s" }}
+                            ></div>
+                            <div
+                              className="absolute bottom-2 left-4 w-1 h-1 bg-purple-400 rounded-full animate-ping"
+                              style={{ animationDelay: "1s" }}
+                            ></div>
+                            <div
+                              className="absolute bottom-1 right-2 w-1 h-1 bg-pink-400 rounded-full animate-ping"
+                              style={{ animationDelay: "1.5s" }}
+                            ></div>
+                            <div
+                              className="absolute top-2 left-1/2 w-1 h-1 bg-green-400 rounded-full animate-ping"
+                              style={{ animationDelay: "0.3s" }}
+                            ></div>
+                          </div>
+
+                          {/* Shimmer effect */}
+                          <div className="absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-1000 bg-gradient-to-r from-transparent via-white/20 to-transparent"></div>
 
 
+                        </Button>
+                      </div>
+                    </div>
+                  </div>}
+                  {!validDataConfig() && <div className="w-full flex items-center justify-center mb-4 mt-10">
+                    <div className="min-w-[340px] max-w-[70%] rounded-lg shadow p-4 bg-secondary/30 text-center">
+                      <h1 className="text-2xl font-bold mb-4">Adset Creator</h1>
+                      <div className="flex items-center justify-center gap-2 m-2 p-4 rounded-lg mb-2">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className={cn("flex items-center gap-2", "relative group")}
+                          onClick={() => gotoUrl('/fb/adset-creator')}
+                        >
+                          <LightbulbIcon className="w-4 h-4" />
+                          Start by defining your adsets
 
-                      <Button
-                        disabled={isLoadingCampaign}
-                        variant="outline"
-                        size="sm"
-                        className={cn("flex items-center gap-2", "relative group")}
-                        // onClick={() => buttonUpdateCampaignModalRef.current?.openModal(true)}
-                        onClick={() => setOpenEditDefineCampaigns(true)}
-                      >
-                        {isLoadingCampaign ? <Loader2Icon className="h-4 w-4 animate-spin" /> : <LightbulbIcon className="w-4 h-4" />}
-                        Start by defining your campaigns
+                          {/* Sparkle effects */}
+                          <div className="absolute inset-0 group-hover:opacity-0 opacity-100 transition-opacity duration-300">
+                            <div className="absolute top-1 left-2 w-1 h-1 bg-yellow-400 rounded-full animate-ping"></div>
+                            <div
+                              className="absolute top-3 right-3 w-1 h-1 bg-blue-400 rounded-full animate-ping"
+                              style={{ animationDelay: "0.5s" }}
+                            ></div>
+                            <div
+                              className="absolute bottom-2 left-4 w-1 h-1 bg-purple-400 rounded-full animate-ping"
+                              style={{ animationDelay: "1s" }}
+                            ></div>
+                            <div
+                              className="absolute bottom-1 right-2 w-1 h-1 bg-pink-400 rounded-full animate-ping"
+                              style={{ animationDelay: "1.5s" }}
+                            ></div>
+                            <div
+                              className="absolute top-2 left-1/2 w-1 h-1 bg-green-400 rounded-full animate-ping"
+                              style={{ animationDelay: "0.3s" }}
+                            ></div>
+                          </div>
 
-                        {/* Sparkle effects */}
-                        <div className="absolute inset-0 group-hover:opacity-0 opacity-100 transition-opacity duration-300">
-                          <div className="absolute top-1 left-2 w-1 h-1 bg-yellow-400 rounded-full animate-ping"></div>
-                          <div
-                            className="absolute top-3 right-3 w-1 h-1 bg-blue-400 rounded-full animate-ping"
-                            style={{ animationDelay: "0.5s" }}
-                          ></div>
-                          <div
-                            className="absolute bottom-2 left-4 w-1 h-1 bg-purple-400 rounded-full animate-ping"
-                            style={{ animationDelay: "1s" }}
-                          ></div>
-                          <div
-                            className="absolute bottom-1 right-2 w-1 h-1 bg-pink-400 rounded-full animate-ping"
-                            style={{ animationDelay: "1.5s" }}
-                          ></div>
-                          <div
-                            className="absolute top-2 left-1/2 w-1 h-1 bg-green-400 rounded-full animate-ping"
-                            style={{ animationDelay: "0.3s" }}
-                          ></div>
-                        </div>
-
-                        {/* Shimmer effect */}
-                        <div className="absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-1000 bg-gradient-to-r from-transparent via-white/20 to-transparent"></div>
-
-
+                          {/* Shimmer effect */}
+                          <div className="absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-1000 bg-gradient-to-r from-transparent via-white/20 to-transparent"></div>
                       </Button>
                     </div>
                   </div>

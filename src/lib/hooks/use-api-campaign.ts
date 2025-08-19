@@ -43,6 +43,9 @@ export const useApiCampaign = () => {
     ids,
     budgetStrategy,
     platform,
+    countries,
+    games,
+    status,
   }: {
     workspaceCode: string;
     adAccountId: string;
@@ -56,6 +59,9 @@ export const useApiCampaign = () => {
     ids?: string[];
     budgetStrategy?: string;
     platform?: string;
+    countries?: string[];
+    games?: string[];
+    status?: string;
   }) => {
     setIsLoading(true);
     try {
@@ -72,6 +78,9 @@ export const useApiCampaign = () => {
         ids,
         budgetStrategy,
         platform,
+        countries,
+        games,
+        status,
       });
       if (response.result != "success") {
         throw new Error(response.errorMessage);

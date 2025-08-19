@@ -10,6 +10,12 @@ export type DataConfigCreator = {
   adGroupConfig: any;
   restructureMode: string;
 };
+export type DataConfigCreatorAdset = {
+  campaigns: any[];
+  adsetConfig: any;
+  adGroupConfig: any;
+  restructureMode: string;
+};
 export type UserConfig = {
   userCode: string;
   firstName: string;
