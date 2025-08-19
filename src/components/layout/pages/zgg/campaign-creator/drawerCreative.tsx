@@ -236,6 +236,23 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
     };
 
     const handleImageSelect = (imageUrl: string) => {
+        // Check if image is already selected
+        if (formData.images.includes(imageUrl)) {
+            // If already selected, unselect it
+            setFormData(prev => ({
+                ...prev,
+                images: prev.images.filter(img => img !== imageUrl)
+            }));
+            toast.success("Image has been removed from selection");
+            return;
+        }
+
+        // Check if max images limit reached
+        if (formData.images.filter(img => img.trim().length > 0).length >= 20) {
+            toast.error("Maximum 20 images allowed");
+            return;
+        }
+
         // Add the selected image to the images array
         setFormData(prev => ({
             ...prev,
@@ -249,6 +266,10 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
             ...prev,
             images: prev.images.filter((_, i) => i !== index)
         }));
+    };
+
+    const isImageSelected = (imageUrl: string) => {
+        return formData.images.includes(imageUrl);
     };
 
     const loadImagesFromLibraryWithLimit = async (page: number, limit: number) => {
@@ -296,7 +317,6 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
     };
 
     const handlePageChange = (newPage: number) => {
-        console.log(newPage);
         if (newPage >= 1 && newPage <= totalPages) {
             setCurrentPage(newPage);
             loadImagesFromLibrary(newPage);
@@ -400,6 +420,7 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
     const renderImagesSection = () => {
         const items = formData.images as string[];
         const hasError = errors.includes("images");
+        const selectedImages = items.filter(item => item.trim().length > 0);
 
         return (
             <div className="space-y-3">
@@ -408,38 +429,53 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
                         Images
                     </Label>
                     <div className="text-sm text-muted-foreground">
-                        {items.filter(item => item.trim().length > 0).length}/20
+                        {selectedImages.length}/20
                     </div>
                 </div>
 
-                {/* Image Input Fields */}
-                {items.map((item, index) => (
-                    <div key={index} className="flex gap-2">
-                        <Input
-                            type="url"
-                            placeholder="Enter image URL"
-                            value={item}
-                            onChange={(e) => handleChange("images", index, e.target.value)}
-                            className={`flex-1 ${hasError ? "border-destructive focus-visible:ring-destructive" : ""}`}
-                            maxLength={500}
-                        />
-                        <Button
-                            type="button"
-                            variant="outline"
-                            size="icon"
-                            onClick={() => handleRemoveImage(index)}
-                            disabled={items.length <= 0}
-                        >
-                            <TrashIcon className="w-4 h-4" />
-                        </Button>
+                {/* Selected Images Grid */}
+                {selectedImages.length > 0 && (
+                    <div className="grid grid-cols-4 gap-2 mb-4">
+                        {selectedImages.map((imageUrl, index) => (
+                            <div key={index} className="relative group">
+                                <div className="aspect-square bg-gray-100 rounded border overflow-hidden">
+                                    <img
+                                        src={imageUrl}
+                                        alt={`Selected Image ${index + 1}`}
+                                        className="w-full h-full object-cover"
+                                        onError={(e) => {
+                                            e.currentTarget.style.display = 'none';
+                                            e.currentTarget.nextElementSibling?.classList.remove('hidden');
+                                        }}
+                                    />
+                                    <div className={`w-full h-full flex items-center justify-center text-center text-xs text-gray-500 ${imageUrl ? 'hidden' : ''}`}>
+                                        <div>
+                                            <ImageIcon className="w-4 h-4 mx-auto mb-1" />
+                                            <p>No Preview</p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {/* Remove button overlay */}
+                                <Button
+                                    type="button"
+                                    variant="destructive"
+                                    size="icon"
+                                    className="absolute -top-2 -right-2 h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity"
+                                    onClick={() => handleRemoveImage(index)}
+                                >
+                                    <XIcon className="w-3 h-3" />
+                                </Button>
+                            </div>
+                        ))}
                     </div>
-                ))}
+                )}
 
                 <Button
                     type="button"
                     variant="outline"
                     onClick={() => addItem("images")}
-                    disabled={items.length >= 20}
+                    disabled={selectedImages.length >= 20}
                     className="w-full"
                 >
                     <PlusIcon className="w-4 h-4 mr-2" />
@@ -584,38 +620,49 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
                                 {/* Image Grid - 5 columns */}
                                 {libraryImages.length > 0 ? (
                                     <div className="grid grid-cols-5 gap-2">
-                                        {libraryImages.map((image, index) => (
-                                            <div
-                                                key={image.id || index}
-                                                className="aspect-square bg-gray-100 rounded border cursor-pointer hover:border-blue-500 hover:shadow-md transition-all"
-                                                onClick={() => {
-                                                    if (image.url) {
-                                                        handleImageSelect(image.url);
-                                                    } else {
-                                                        toast.error("Cannot get image URL");
-                                                    }
-                                                }}
-                                                title={`${image.name || 'Image'} - ${image.width}x${image.height}`}
-                                            >
-                                                {image.url ? (
-                                                    <img
-                                                        src={image.url}
-                                                        alt={image.name || `Image ${index + 1}`}
-                                                        className="w-full h-full object-cover rounded"
-                                                        onError={(e) => {
-                                                            e.currentTarget.style.display = 'none';
-                                                            e.currentTarget.nextElementSibling?.classList.remove('hidden');
-                                                        }}
-                                                    />
-                                                ) : null}
-                                                <div className={`w-full h-full flex items-center justify-center text-center text-xs text-gray-500 ${image.url ? 'hidden' : ''}`}>
-                                                    <div>
-                                                        <ImageIcon className="w-4 h-4 mx-auto mb-1" />
-                                                        <p>No Preview</p>
+                                        {libraryImages.map((image, index) => {
+                                            const isSelected = isImageSelected(image.url);
+                                            return (
+                                                <div
+                                                    key={image.id || index}
+                                                    className={`relative aspect-square bg-gray-100 rounded border cursor-pointer hover:border-blue-500 hover:shadow-md transition-all ${isSelected ? 'ring-2 ring-blue-500 ring-offset-2' : ''
+                                                        }`}
+                                                    onClick={() => {
+                                                        if (image.url) {
+                                                            handleImageSelect(image.url);
+                                                        } else {
+                                                            toast.error("Cannot get image URL");
+                                                        }
+                                                    }}
+                                                    title={`${image.name || 'Image'} - ${image.width}x${image.height}${isSelected ? ' (Selected)' : ''}`}
+                                                >
+                                                    {image.url ? (
+                                                        <img
+                                                            src={image.url}
+                                                            alt={image.name || `Image ${index + 1}`}
+                                                            className="w-full h-full object-cover rounded"
+                                                            onError={(e) => {
+                                                                e.currentTarget.style.display = 'none';
+                                                                e.currentTarget.nextElementSibling?.classList.remove('hidden');
+                                                            }}
+                                                        />
+                                                    ) : null}
+                                                    <div className={`w-full h-full flex items-center justify-center text-center text-xs text-gray-500 ${image.url ? 'hidden' : ''}`}>
+                                                        <div>
+                                                            <ImageIcon className="w-4 h-4 mx-auto mb-1" />
+                                                            <p>No Preview</p>
+                                                        </div>
                                                     </div>
+
+                                                    {/* Selection indicator */}
+                                                    {isSelected && (
+                                                        <div className="absolute bottom-1 right-1 bg-blue-500 text-white rounded-full w-5 h-5 flex items-center justify-center">
+                                                            <span className="text-xs">✓</span>
+                                                        </div>
+                                                    )}
                                                 </div>
-                                            </div>
-                                        ))}
+                                            );
+                                        })}
                                     </div>
                                 ) : (
                                     <div className="text-center py-8 text-gray-500">
