@@ -223,6 +223,86 @@ export async function updateGGConstantsApi() {
   }
 }
 
+export async function getListGGImagesApi({
+  workspaceCode,
+  adAccountId,
+  page,
+  search,
+  limit,
+}: {
+  workspaceCode: string;
+  adAccountId?: string;
+  page?: number;
+  search?: string;
+  limit?: number;
+}) {
+  const url = generateBaseApiUrl() + `/v1/gg/assets/images`;
+
+  const fields = {
+    workspace_code: workspaceCode,
+    ad_account_id: adAccountId,
+    page,
+    search,
+    limit,
+  };
+  const query = qs.stringify(fields);
+
+  try {
+    const response = await axiosInstance.get(`${url}?${query}`, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("getListGGImagesApi Error:", error);
+    throw error;
+  }
+}
+
+export async function getListGGYoutubeVideosApi({
+  workspaceCode,
+  adAccountId,
+  page,
+  search,
+  limit,
+}: {
+  workspaceCode: string;
+  adAccountId?: string;
+  page?: number;
+  search?: string;
+  limit?: number;
+}) {
+  const url = generateBaseApiUrl() + `/v1/gg/assets/youtube-videos`;
+
+  const fields = {
+    workspace_code: workspaceCode,
+    ad_account_id: adAccountId,
+    page,
+    search,
+    limit,
+  };
+  const query = qs.stringify(fields);
+
+  try {
+    const response = await axiosInstance.get(`${url}?${query}`, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("getListGGYoutubeVideosApi Error:", error);
+    throw error;
+  }
+}
+
 export async function getListGGQueueApi({
   workspaceCode,
   adAccountId,
