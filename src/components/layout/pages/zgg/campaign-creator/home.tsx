@@ -24,6 +24,7 @@ import { useApiGGCampaign } from "@/lib/hooks/use-api-gg-campaign";
 import { GoogleCampaignData, GoogleStatus, GoogleCampaignPlatform } from "@/lib/types-gg";
 import { getCountryNamesByIds, getLanguageNamesByIds, getAppOptions, getAppNameById, getGameOptions } from '@/lib/gg-constants';
 import { useRouter, useSearchParams } from "next/navigation";
+import { ImageIcon } from "lucide-react";
 
 // Step 1: Campaign Information
 const CampaignInformation: React.FC<{ onDataChange: (data: any) => void; initialData?: any; validationErrors?: string[] }> = ({ onDataChange, initialData, validationErrors = [] }) => {
@@ -647,8 +648,66 @@ const AdCreative: React.FC<{ onDataChange: (data: any) => void; initialData?: an
                                         </div>
                                     </TableCell>
                                     <TableCell>
-                                        <div className="text-sm">
-                                            {item.images?.length || 0} images
+                                        <div className="flex flex-wrap gap-1">
+                                            {item.images?.length > 0 ? (
+                                                item.images.slice(0, 3).map((imageData: any, imgIndex: number) => {
+                                                    // Handle both old and new format
+                                                    const resourceName = typeof imageData === 'string' ? imageData : imageData.resource_name;
+                                                    const imageUrl = typeof imageData === 'string' ? null : imageData.url;
+
+                                                    return (
+                                                        <TooltipProvider key={imgIndex}>
+                                                            <Tooltip>
+                                                                <TooltipTrigger asChild>
+                                                                    <div className="w-12 h-12 bg-gray-100 rounded border flex items-center justify-center cursor-help overflow-hidden">
+                                                                        {imageUrl ? (
+                                                                            <img
+                                                                                src={imageUrl}
+                                                                                alt={`Image ${imgIndex + 1}`}
+                                                                                className="w-full h-full object-cover"
+                                                                                onError={(e) => {
+                                                                                    e.currentTarget.style.display = 'none';
+                                                                                    e.currentTarget.nextElementSibling?.classList.remove('hidden');
+                                                                                }}
+                                                                            />
+                                                                        ) : null}
+                                                                        <div className={`w-full h-full flex items-center justify-center text-center text-xs text-gray-500 ${imageUrl ? 'hidden' : ''}`}>
+                                                                            <div>
+                                                                                <ImageIcon className="w-4 h-4 mx-auto mb-1" />
+                                                                                <span className="text-[8px] leading-none">
+                                                                                    {resourceName && resourceName.length > 8 ? resourceName.substring(0, 8) + '...' : resourceName || 'No name'}
+                                                                                </span>
+                                                                            </div>
+                                                                        </div>
+                                                                    </div>
+                                                                </TooltipTrigger>
+                                                                <TooltipContent side="top" className="max-w-xs bg-white">
+                                                                    <div className="text-center">
+                                                                        {imageUrl && (
+                                                                            <div className="mt-2">
+                                                                                <img
+                                                                                    src={imageUrl}
+                                                                                    alt={`Preview ${imgIndex + 1}`}
+                                                                                    className="max-w-[500px] max-h-[500px] object-cover rounded border"
+                                                                                />
+                                                                            </div>
+                                                                        )}
+                                                                    </div>
+                                                                </TooltipContent>
+                                                            </Tooltip>
+                                                        </TooltipProvider>
+                                                    );
+                                                })
+                                            ) : (
+                                                <div className="text-sm text-muted-foreground">No images</div>
+                                            )}
+                                            {item.images?.length > 3 && (
+                                                <div className="w-12 h-12 bg-gray-200 rounded border flex items-center justify-center">
+                                                    <span className="text-xs font-medium text-gray-600">
+                                                        +{item.images.length - 3}
+                                                    </span>
+                                                </div>
+                                            )}
                                         </div>
                                     </TableCell>
                                     <TableCell>
@@ -879,15 +938,68 @@ const ReviewAndConfirm: React.FC<{ campaignData: any; combinations: any[]; onTog
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                                         <div>
                                             <span className="font-medium text-xs">Images ({item.images?.length || 0}):</span>
-                                            <div className="mt-1 space-y-1">
-                                                {item.images?.slice(0, 3).map((image: string, i: number) => (
-                                                    <div key={i} className="text-xs text-muted-foreground bg-background p-2 rounded truncate">
-                                                        {image}
-                                                    </div>
-                                                ))}
-                                                {item.images?.length > 3 && (
-                                                    <div className="text-xs text-muted-foreground">
-                                                        +{item.images.length - 3} more images
+                                            <div className="mt-1 flex flex-wrap gap-1">
+                                                {item.images?.length > 0 ? (
+                                                    item.images.slice(0, 5).map((imageData: any, imgIndex: number) => {
+                                                        // Handle both old and new format
+                                                        const resourceName = typeof imageData === 'string' ? imageData : imageData.resource_name;
+                                                        const imageUrl = typeof imageData === 'string' ? null : imageData.url;
+
+                                                        return (
+                                                            <TooltipProvider key={imgIndex}>
+                                                                <Tooltip>
+                                                                    <TooltipTrigger asChild>
+                                                                        <div className="w-8 h-8 bg-gray-100 rounded border flex items-center justify-center cursor-help overflow-hidden">
+                                                                            {imageUrl ? (
+                                                                                <img
+                                                                                    src={imageUrl}
+                                                                                    alt={`Image ${imgIndex + 1}`}
+                                                                                    className="w-full h-full object-cover"
+                                                                                    onError={(e) => {
+                                                                                        e.currentTarget.style.display = 'none';
+                                                                                        e.currentTarget.nextElementSibling?.classList.remove('hidden');
+                                                                                    }}
+                                                                                />
+                                                                            ) : null}
+                                                                            <div className={`w-full h-full flex items-center justify-center text-center text-[6px] text-gray-500 ${imageUrl ? 'hidden' : ''}`}>
+                                                                                <div>
+                                                                                    <ImageIcon className="w-2 h-2" />
+                                                                                    <span className="leading-none">
+                                                                                        {resourceName && resourceName.length > 6 ? resourceName.substring(0, 6) + '...' : resourceName || 'No name'}
+                                                                                    </span>
+                                                                                </div>
+                                                                            </div>
+                                                                        </div>
+                                                                    </TooltipTrigger>
+                                                                    <TooltipContent side="top" className="max-w-xs bg-white">
+                                                                        <div className="text-center">
+                                                                            {/* <div className="font-medium mb-1">Image {imgIndex + 1}</div>
+                                                                            <div className="text-xs text-muted-foreground break-all">
+                                                                                {resourceName || 'No resource name'}
+                                                                            </div> */}
+                                                                            {imageUrl && (
+                                                                                <div className="mt-2">
+                                                                                    <img
+                                                                                        src={imageUrl}
+                                                                                        alt={`Preview ${imgIndex + 1}`}
+                                                                                        className="max-w-[500px] max-h-[500px] object-cover rounded border"
+                                                                                    />
+                                                                                </div>
+                                                                            )}
+                                                                        </div>
+                                                                    </TooltipContent>
+                                                                </Tooltip>
+                                                            </TooltipProvider>
+                                                        );
+                                                    })
+                                                ) : (
+                                                    <div className="text-xs text-muted-foreground">No images</div>
+                                                )}
+                                                {item.images?.length > 5 && (
+                                                    <div className="w-8 h-8 bg-gray-200 rounded border flex items-center justify-center">
+                                                        <span className="text-[6px] font-medium text-gray-600">
+                                                            +{item.images.length - 5}
+                                                        </span>
                                                     </div>
                                                 )}
                                             </div>

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { getListGGImagesApi, getListGGYoutubeVideosApi } from "@/lib/api-gg";
+import { getListGGImagesApi, getListGGYoutubeVideosApi, generateContentApi } from "@/lib/api-gg";
 import { toast } from "sonner";
 
 export const useApiGGAsset = () => {
@@ -12,12 +12,14 @@ export const useApiGGAsset = () => {
     page,
     search,
     limit,
+    aspectRatio,
   }: {
     workspaceCode: string;
     adAccountId?: string;
     page?: number;
     search?: string;
     limit?: number;
+    aspectRatio?: string;
   }) => {
     setIsLoading(true);
     try {
@@ -27,8 +29,8 @@ export const useApiGGAsset = () => {
         page,
         search,
         limit,
+        aspectRatio,
       });
-      
       return {
         currentPage: Number(response.meta?.current_page),
         totalPages: Number(response.meta?.last_page),
@@ -40,7 +42,7 @@ export const useApiGGAsset = () => {
     } catch (error) {
       setIsError(true);
       console.error("Error fetching GG images:", error);
-      toast.error("Không thể tải danh sách hình ảnh");
+      toast.error("Cannot load image list");
       return {};
     } finally {
       setIsLoading(false);
@@ -69,7 +71,6 @@ export const useApiGGAsset = () => {
         search,
         limit,
       });
-      
       return {
         currentPage: Number(response.meta?.current_page),
         totalPages: Number(response.meta?.last_page),
@@ -81,8 +82,41 @@ export const useApiGGAsset = () => {
     } catch (error) {
       setIsError(true);
       console.error("Error fetching GG YouTube videos:", error);
-      toast.error("Không thể tải danh sách video YouTube");
+      toast.error("Cannot load YouTube video list");
       return {};
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const generateContent = async ({
+    workspaceCode,
+    adAccountId,
+    contentType,
+    prompt,
+    language,
+  }: {
+    workspaceCode: string;
+    adAccountId?: string;
+    contentType: string;
+    prompt: string;
+    language?: string;
+  }) => {
+    setIsLoading(true);
+    try {
+      const response = await generateContentApi({
+        workspaceCode,
+        adAccountId,
+        contentType,
+        prompt,
+        language,
+      });
+      return response;
+    } catch (error) {
+      setIsError(true);
+      console.error("Error generating content:", error);
+      toast.error("Cannot generate content");
+      return null;
     } finally {
       setIsLoading(false);
     }
@@ -93,5 +127,6 @@ export const useApiGGAsset = () => {
     isError,
     getListGGImages,
     getListGGYoutubeVideos,
+    generateContent,
   };
 }; 

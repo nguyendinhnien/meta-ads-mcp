@@ -6,10 +6,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-import { PlusIcon, TrashIcon, ImageIcon, XIcon, ChevronLeftIcon, ChevronRightIcon, ChevronsLeftIcon, ChevronsRightIcon } from "lucide-react";
+import { PlusIcon, TrashIcon, ImageIcon, XIcon, ChevronLeftIcon, ChevronRightIcon, ChevronsLeftIcon, ChevronsRightIcon, FileTextIcon, VideoIcon } from "lucide-react";
 import { toast } from "sonner";
 import { useApiGGAsset } from "@/lib/hooks/use-api-gg-asset";
 import { useSearchParams } from "next/navigation";
+import { getLanguageOptions } from "@/lib/gg-constants";
 import {
     Select,
     SelectContent,
@@ -17,13 +18,15 @@ import {
     SelectTrigger,
     SelectValue,
 } from "@/components/ui/select";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { DrawerUploadCreative } from "./drawerUploadCreative";
 
 interface CreativeData {
     id: string;
     adGroupName: string;
     headlines: string[];
     descriptions: string[];
-    images: string[];
+    images: Array<{ resource_name: string; url: string | null }>;
     videos: string[];
 }
 
@@ -66,12 +69,18 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
     const adAccountId = searchParams.get("adAccountId") ?? "";
     const workspaceCode = searchParams.get("workspaceCode") ?? "";
 
-    const [formData, setFormData] = useState({
+    const [formData, setFormData] = useState<{
+        adGroupName: string;
+        headlines: string[];
+        descriptions: string[];
+        images: string[];
+        videos: string[];
+    }>({
         adGroupName: "",
         headlines: ["", ""],
         descriptions: [""],
-        images: [""],
-        videos: [""]
+        images: [],
+        videos: []
     });
     const [errors, setErrors] = useState<string[]>([]);
     const [libraryImages, setLibraryImages] = useState<ImageAsset[]>([]);
@@ -80,30 +89,48 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
     const [totalPages, setTotalPages] = useState(0);
     const [totalRecords, setTotalRecords] = useState(0);
     const [pageLimit, setPageLimit] = useState(20);
+    const [aspectRatio, setAspectRatio] = useState("all");
+    const [activeTab, setActiveTab] = useState("content");
+    const [uploadDrawerOpen, setUploadDrawerOpen] = useState(false);
 
-    const { getListGGImages, isLoading: isLoadingImages } = useApiGGAsset();
+    const { getListGGImages, isLoading: isLoadingImages, generateContent } = useApiGGAsset();
 
     // Initialize form data when editData changes
     React.useEffect(() => {
         if (editData && mode === 'edit') {
+            // Transform images back to resource_name array for editing
+            const imageResourceNames = editData.images?.map((img: any) =>
+                typeof img === 'string' ? img : img.resource_name
+            ) || [];
+
             setFormData({
                 adGroupName: editData.adGroupName || "",
                 headlines: editData.headlines.length > 0 ? editData.headlines : ["", ""],
                 descriptions: editData.descriptions.length > 0 ? editData.descriptions : [""],
-                images: editData.images.length > 0 ? editData.images : [""],
-                videos: editData.videos.length > 0 ? editData.videos : [""]
+                images: imageResourceNames,
+                videos: editData.videos.length > 0 ? editData.videos : []
             });
         } else {
             setFormData({
                 adGroupName: "",
                 headlines: ["", ""],
                 descriptions: [""],
-                images: [""],
-                videos: [""]
+                images: [],
+                videos: []
             });
         }
         setErrors([]);
     }, [editData, mode, open]);
+
+    // Content generation states
+    const [contentType, setContentType] = useState("all");
+    const [contentPrompt, setContentPrompt] = useState("");
+    const [selectedLanguage, setSelectedLanguage] = useState("");
+    const [generatedContent, setGeneratedContent] = useState<any>(null);
+    const [isGenerating, setIsGenerating] = useState(false);
+
+    // Get language options
+    const languageOptions = getLanguageOptions();
 
     const handleFieldChange = (field: string, value: string) => {
         setFormData(prev => ({ ...prev, [field]: value }));
@@ -197,12 +224,22 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
             return;
         }
 
+        // Transform images to include both resource_name and url
+        const transformedImages = formData.images.map(resourceName => {
+            // Find the image asset to get URL
+            const imageAsset = libraryImages.find(img => img.resource_name === resourceName);
+            return {
+                resource_name: resourceName,
+                url: imageAsset?.url || null
+            };
+        });
+
         const newData: CreativeData = {
             id: mode === 'edit' && editData ? editData.id : Date.now().toString(),
             adGroupName: formData.adGroupName.trim(),
             headlines: formData.headlines.filter(h => h.trim().length > 0),
             descriptions: formData.descriptions.filter(d => d.trim().length > 0),
-            images: formData.images.filter(i => i.trim().length > 0),
+            images: transformedImages,
             videos: formData.videos.filter(v => v.trim().length > 0)
         };
 
@@ -213,8 +250,8 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
             adGroupName: "",
             headlines: ["", ""],
             descriptions: [""],
-            images: [""],
-            videos: [""]
+            images: [],
+            videos: []
         });
         setErrors([]);
 
@@ -228,22 +265,22 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
             adGroupName: "",
             headlines: ["", ""],
             descriptions: [""],
-            images: [""],
-            videos: [""]
+            images: [],
+            videos: []
         });
         setErrors([]);
         onOpenChange(false);
     };
 
-    const handleImageSelect = (imageUrl: string) => {
-        // Check if image is already selected
-        if (formData.images.includes(imageUrl)) {
+    const handleImageSelect = (image: ImageAsset) => {
+        // Check if image is already selected by resource_name
+        if (formData.images.includes(image.resource_name)) {
             // If already selected, unselect it
             setFormData(prev => ({
                 ...prev,
-                images: prev.images.filter(img => img !== imageUrl)
+                images: prev.images.filter(img => img !== image.resource_name)
             }));
-            toast.success("Image has been removed from selection");
+            // toast.success("Image has been removed from selection");
             return;
         }
 
@@ -253,12 +290,12 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
             return;
         }
 
-        // Add the selected image to the images array
+        // Add the selected image resource_name to the images array
         setFormData(prev => ({
             ...prev,
-            images: [...prev.images, imageUrl]
+            images: [...prev.images, image.resource_name]
         }));
-        toast.success("Image has been added to the list");
+        // toast.success("Image has been added to the list");
     };
 
     const handleRemoveImage = (index: number) => {
@@ -268,8 +305,8 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
         }));
     };
 
-    const isImageSelected = (imageUrl: string) => {
-        return formData.images.includes(imageUrl);
+    const isImageSelected = (resourceName: string) => {
+        return formData.images.includes(resourceName);
     };
 
     const loadImagesFromLibraryWithLimit = async (page: number, limit: number) => {
@@ -284,7 +321,8 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
                 workspaceCode,
                 adAccountId,
                 page,
-                limit
+                limit,
+                aspectRatio
             });
 
             if (result.images && result.images.length > 0) {
@@ -292,13 +330,13 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
                 setCurrentPage(result.currentPage || page);
                 setTotalPages(result.totalPages || 0);
                 setTotalRecords(result.totalRecords || 0);
-                toast.success(`Loaded ${result.images.length} images`);
+                // toast.success(`Loaded ${result.images.length} images`);
             } else {
                 setLibraryImages([]);
                 setCurrentPage(1);
                 setTotalPages(0);
                 setTotalRecords(0);
-                toast.info("No images found");
+                // toast.info("No images found");
             }
         } catch (error) {
             setLibraryImages([]);
@@ -330,6 +368,97 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
         loadImagesFromLibraryWithLimit(1, newLimit);
     };
 
+    const handleAspectRatioChange = (newAspectRatio: string) => {
+        setAspectRatio(newAspectRatio);
+        setCurrentPage(1);
+        loadImagesFromLibrary(1);
+    };
+
+    const handleGenerateContent = async () => {
+        if (!contentPrompt.trim()) {
+            toast.error("Please enter a prompt");
+            return;
+        }
+
+        if (!workspaceCode.trim()) {
+            toast.error("Missing workspace code");
+            return;
+        }
+
+        if (!selectedLanguage) {
+            toast.error("Please select a language");
+            return;
+        }
+
+        // Get language label from selected language ID
+        const selectedLang = languageOptions.find(lang => lang.value === selectedLanguage);
+        if (!selectedLang) {
+            toast.error("Invalid language selection");
+            return;
+        }
+
+        setIsGenerating(true);
+        try {
+            const result = await generateContent({
+                workspaceCode,
+                adAccountId,
+                contentType,
+                prompt: contentPrompt.trim(),
+                language: selectedLang.label, // Use language label instead of ID
+            });
+
+            if (result && result.success) {
+                setGeneratedContent(result.data);
+                toast.success("Content generated successfully!");
+            } else {
+                toast.error("No content generated");
+            }
+        } catch (error) {
+            console.error("Error generating content:", error);
+            toast.error("Failed to generate content");
+        } finally {
+            setIsGenerating(false);
+        }
+    };
+
+    const applyGeneratedContent = (content: string, field: 'headlines' | 'descriptions') => {
+        const maxItems = field === 'headlines' ? 5 : 5; // Both have max 5 items
+        const currentItems = formData[field];
+
+        // Check if content already exists (case-insensitive)
+        const isDuplicate = currentItems.some(item =>
+            item.trim().toLowerCase() === content.trim().toLowerCase()
+        );
+
+        if (isDuplicate) {
+            toast.error(`This ${field.slice(0, -1)} already exists in the ${field} section`);
+            return;
+        }
+
+        // Find first empty field to fill
+        const firstEmptyIndex = currentItems.findIndex(item => item.trim() === '');
+
+        if (firstEmptyIndex !== -1) {
+            // Fill the first empty field
+            setFormData(prev => ({
+                ...prev,
+                [field]: prev[field].map((item: string, index: number) =>
+                    index === firstEmptyIndex ? content : item
+                )
+            }));
+            toast.success(`Generated ${field.slice(0, -1)} applied to empty field`);
+        } else if (currentItems.length < maxItems) {
+            // Append new item if not at maximum
+            setFormData(prev => ({
+                ...prev,
+                [field]: [...prev[field], content]
+            }));
+            toast.success(`Generated ${field.slice(0, -1)} appended to ${field}`);
+        } else {
+            // Already at maximum
+            toast.error(`${field.charAt(0).toUpperCase() + field.slice(1)} section is full (maximum ${maxItems} items)`);
+        }
+    };
 
 
     // Load images when component mounts or when adAccountId/workspaceCode changes
@@ -398,7 +527,13 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
                 <Button
                     type="button"
                     variant="outline"
-                    onClick={() => addItem(field)}
+                    onClick={() => {
+                        addItem(field);
+                        // Auto-switch to appropriate tab for media fields
+                        if (field === "videos") {
+                            setActiveTab("videos");
+                        }
+                    }}
                     disabled={items.length >= maxItems}
                     className="w-full"
                 >
@@ -436,45 +571,56 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
                 {/* Selected Images Grid */}
                 {selectedImages.length > 0 && (
                     <div className="grid grid-cols-4 gap-2 mb-4">
-                        {selectedImages.map((imageUrl, index) => (
-                            <div key={index} className="relative group">
-                                <div className="aspect-square bg-gray-100 rounded border overflow-hidden">
-                                    <img
-                                        src={imageUrl}
-                                        alt={`Selected Image ${index + 1}`}
-                                        className="w-full h-full object-cover"
-                                        onError={(e) => {
-                                            e.currentTarget.style.display = 'none';
-                                            e.currentTarget.nextElementSibling?.classList.remove('hidden');
-                                        }}
-                                    />
-                                    <div className={`w-full h-full flex items-center justify-center text-center text-xs text-gray-500 ${imageUrl ? 'hidden' : ''}`}>
-                                        <div>
-                                            <ImageIcon className="w-4 h-4 mx-auto mb-1" />
-                                            <p>No Preview</p>
+                        {selectedImages.map((resourceName, index) => {
+                            // Find the image asset to get URL for display
+                            const imageAsset = libraryImages.find(img => img.resource_name === resourceName);
+                            const imageUrl = imageAsset?.url || '';
+
+                            return (
+                                <div key={index} className="relative group">
+                                    <div className="aspect-square bg-gray-100 rounded border overflow-hidden">
+                                        {imageUrl ? (
+                                            <img
+                                                src={imageUrl}
+                                                alt={`Selected Image ${index + 1}`}
+                                                className="w-full h-full object-cover"
+                                                onError={(e) => {
+                                                    e.currentTarget.style.display = 'none';
+                                                    e.currentTarget.nextElementSibling?.classList.remove('hidden');
+                                                }}
+                                            />
+                                        ) : null}
+                                        <div className={`w-full h-full flex items-center justify-center text-center text-xs text-gray-500 ${imageUrl ? 'hidden' : ''}`}>
+                                            <div>
+                                                <ImageIcon className="w-4 h-4 mx-auto mb-1" />
+                                                <p>No Preview</p>
+                                            </div>
                                         </div>
                                     </div>
-                                </div>
 
-                                {/* Remove button overlay */}
-                                <Button
-                                    type="button"
-                                    variant="destructive"
-                                    size="icon"
-                                    className="absolute -top-2 -right-2 h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity"
-                                    onClick={() => handleRemoveImage(index)}
-                                >
-                                    <XIcon className="w-3 h-3" />
-                                </Button>
-                            </div>
-                        ))}
+                                    {/* Remove button overlay */}
+                                    <Button
+                                        type="button"
+                                        variant="destructive"
+                                        size="icon"
+                                        className="absolute -top-2 -right-2 h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity"
+                                        onClick={() => handleRemoveImage(index)}
+                                    >
+                                        <XIcon className="w-3 h-3" />
+                                    </Button>
+                                </div>
+                            );
+                        })}
                     </div>
                 )}
 
                 <Button
                     type="button"
                     variant="outline"
-                    onClick={() => addItem("images")}
+                    onClick={() => {
+                        addItem("images");
+                        setActiveTab("images");
+                    }}
                     disabled={selectedImages.length >= 20}
                     className="w-full"
                 >
@@ -485,6 +631,153 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
         );
     };
 
+    const renderContentGenerator = () => {
+        return (
+            <div className="space-y-4">
+                <div className="space-y-4">
+                    <div className="grid grid-cols-2 gap-4">
+                        <div>
+                            <Label htmlFor="content-type" className="text-sm font-medium">Content Type</Label>
+                            <Select value={contentType} onValueChange={setContentType}>
+                                <SelectTrigger className="w-full">
+                                    <SelectValue placeholder="Select content type" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="all">Headlines & Descriptions</SelectItem>
+                                    <SelectItem value="headlines">Headlines</SelectItem>
+                                    <SelectItem value="descriptions">Descriptions</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </div>
+
+                        <div>
+                            <Label htmlFor="language" className="text-sm font-medium">Language</Label>
+                            <Select value={selectedLanguage} onValueChange={setSelectedLanguage}>
+                                <SelectTrigger className="w-full">
+                                    <SelectValue placeholder="Select language" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {languageOptions.map((lang) => (
+                                        <SelectItem key={lang.value} value={lang.value}>
+                                            {lang.label}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        </div>
+                    </div>
+
+                    <div>
+                        <Label htmlFor="content-prompt" className="text-sm font-medium">Prompt</Label>
+                        <Textarea
+                            id="content-prompt"
+                            placeholder="Describe what kind of content you want to generate..."
+                            className="min-h-[100px]"
+                            value={contentPrompt}
+                            onChange={(e) => setContentPrompt(e.target.value)}
+                        />
+                    </div>
+
+                    <Button
+                        className="w-full"
+                        onClick={handleGenerateContent}
+                        disabled={isGenerating || !contentPrompt.trim() || !selectedLanguage}
+                    >
+                        {isGenerating ? "Generating..." : "Generate Content"}
+                    </Button>
+
+                    {/* Generated Content Display */}
+                    {generatedContent && (
+                        <div className="space-y-4 mt-6 p-4 bg-gray-50 rounded-lg">
+                            <h3 className="font-medium text-gray-900">Generated Content</h3>
+
+                            {generatedContent.headlines && generatedContent.headlines.length > 0 && (
+                                <div className="space-y-2">
+                                    <Label className="text-sm font-medium text-gray-700">Headlines</Label>
+                                    {generatedContent.headlines.map((headline: string, index: number) => {
+                                        const isDuplicate = formData.headlines.some(item =>
+                                            item.trim().toLowerCase() === headline.trim().toLowerCase()
+                                        );
+                                        return (
+                                            <div key={index} className="flex items-center justify-between p-2 bg-white rounded border">
+                                                <span className="text-sm text-gray-800 flex-1">{headline}</span>
+                                                <Button
+                                                    size="sm"
+                                                    variant={isDuplicate ? "ghost" : "outline"}
+                                                    onClick={() => applyGeneratedContent(headline, 'headlines')}
+                                                    disabled={isDuplicate}
+                                                    className="ml-2"
+                                                >
+                                                    {isDuplicate ? "Applied" : "Apply"}
+                                                </Button>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            )}
+
+                            {generatedContent.descriptions && generatedContent.descriptions.length > 0 && (
+                                <div className="space-y-2">
+                                    <Label className="text-sm font-medium text-gray-700">Descriptions</Label>
+                                    {generatedContent.descriptions.map((description: string, index: number) => {
+                                        const isDuplicate = formData.descriptions.some(item =>
+                                            item.trim().toLowerCase() === description.trim().toLowerCase()
+                                        );
+                                        return (
+                                            <div key={index} className="flex items-center justify-between p-2 bg-white rounded border">
+                                                <span className="text-sm text-gray-800 flex-1">{description}</span>
+                                                <Button
+                                                    size="sm"
+                                                    variant={isDuplicate ? "ghost" : "outline"}
+                                                    onClick={() => applyGeneratedContent(description, 'descriptions')}
+                                                    disabled={isDuplicate}
+                                                    className="ml-2"
+                                                >
+                                                    {isDuplicate ? "Applied" : "Apply"}
+                                                </Button>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            )}
+                        </div>
+                    )}
+                </div>
+            </div >
+        );
+    };
+
+    const renderVideoLibrary = () => {
+        return (
+            <div className="space-y-4">
+                <div className="text-center py-8 text-gray-500">
+                    <VideoIcon className="w-12 h-12 mx-auto mb-3 text-gray-300" />
+                    <p>Video Library</p>
+                    <p className="text-sm">Manage and select video assets</p>
+                </div>
+
+                <div className="space-y-4">
+                    <div>
+                        <Label htmlFor="video-search" className="text-sm font-medium">Search Videos</Label>
+                        <Input
+                            id="video-search"
+                            placeholder="Search for videos..."
+                            className="w-full"
+                        />
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2">
+                        <div className="aspect-video bg-gray-100 rounded border flex items-center justify-center">
+                            <div className="text-center text-sm text-gray-500">
+                                <VideoIcon className="w-8 h-8 mx-auto mb-2" />
+                                <p>No videos yet</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        );
+    };
 
 
     return (
@@ -516,6 +809,7 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
                                         <p className="text-sm text-destructive mt-1">Ad Group Name is required</p>
                                     )}
                                 </div>
+
                                 {renderSection("headlines", "Headlines", "Enter headline", 2, 5, 30)}
                                 {renderSection("descriptions", "Descriptions", "Enter description", 1, 5, 90, true)}
                                 {renderImagesSection()}
@@ -537,146 +831,233 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
                         </div>
                     </div>
 
-                    {/* Image Library Panel */}
+                    {/* Right Side Panel with Tabs */}
                     <div className="w-2/3 border-l bg-gray-50 flex flex-col h-full">
                         <div className="p-4 border-b bg-white flex-shrink-0">
-                            <h3 className="text-lg font-semibold">Image Library</h3>
+                            <div className="flex space-x-1">
+                                <button
+                                    onClick={() => setActiveTab("content")}
+                                    className={`flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium transition-colors ${activeTab === "content"
+                                        ? "bg-blue-100 text-blue-700 border border-blue-200"
+                                        : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
+                                        }`}
+                                >
+                                    <FileTextIcon className="w-4 h-4" />
+                                    Content Generator
+                                </button>
+                                <button
+                                    onClick={() => setActiveTab("images")}
+                                    className={`flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium transition-colors ${activeTab === "images"
+                                        ? "bg-blue-100 text-blue-700 border border-blue-200"
+                                        : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
+                                        }`}
+                                >
+                                    <ImageIcon className="w-4 h-4" />
+                                    Image Library
+                                </button>
+                                <button
+                                    onClick={() => setActiveTab("videos")}
+                                    className={`flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium transition-colors ${activeTab === "videos"
+                                        ? "bg-blue-100 text-blue-700 border border-blue-200"
+                                        : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
+                                        }`}
+                                >
+                                    <VideoIcon className="w-4 h-4" />
+                                    Video Library
+                                </button>
+                            </div>
                         </div>
 
-                        <div className="flex-1 p-4 overflow-y-auto min-h-0">
-                            <div className="space-y-4">
-                                {/* Pagination Controls - Always on top */}
-                                {totalPages > 1 && (
-                                    <div className="flex items-center justify-between pb-4 border-b">
-                                        {/* Left side: Items per page */}
-                                        <div className="flex items-center gap-2">
-                                            <Label htmlFor="rows-per-page" className="text-sm font-medium">
-                                                Images per page
-                                            </Label>
-                                            <Select
-                                                value={pageLimit.toString()}
-                                                onValueChange={(value) => handleLimitChange(Number(value))}
-                                            >
-                                                <SelectTrigger className="w-20" id="rows-per-page">
-                                                    <SelectValue placeholder={pageLimit} />
-                                                </SelectTrigger>
-                                                <SelectContent side="top">
-                                                    {[10, 20, 30, 40, 50].map((pageSize) => (
-                                                        <SelectItem key={pageSize} value={`${pageSize}`}>
-                                                            {pageSize}
-                                                        </SelectItem>
-                                                    ))}
-                                                </SelectContent>
-                                            </Select>
-                                        </div>
+                        {/* Tab Content */}
+                        <div className="flex-1 overflow-hidden">
+                            {activeTab === "images" && (
+                                <div className="h-full flex flex-col">
+                                    <div className="flex-1 overflow-y-auto p-4">
+                                        <div className="space-y-4">
+                                            {/* Pagination Controls - Always on top */}
+                                            {totalPages > 1 && (
+                                                <div className="flex items-center justify-between pb-4 border-b">
+                                                    {/* Left side: Items per page */}
+                                                    <div className="flex items-center gap-2">
+                                                        <Label htmlFor="aspect-ratio" className="text-sm font-medium">
+                                                            Aspect Ratio
+                                                        </Label>
+                                                        <Select
+                                                            value={aspectRatio}
+                                                            onValueChange={(value) => handleAspectRatioChange(value)}
+                                                        >
+                                                            <SelectTrigger className="w-40">
+                                                                <SelectValue placeholder="All" />
+                                                            </SelectTrigger>
+                                                            <SelectContent>
+                                                                <SelectItem value="all">All</SelectItem>
+                                                                <SelectItem value="portrait">Portrait</SelectItem>
+                                                                <SelectItem value="landscape">Landscape</SelectItem>
+                                                                <SelectItem value="square">Square</SelectItem>
+                                                            </SelectContent>
+                                                        </Select>
 
-                                        {/* Center: Page status */}
-                                        <div className="flex items-center justify-center text-sm font-medium">
-                                            Page {currentPage} of {totalPages}
-                                        </div>
-
-                                        {/* Right side: Navigation buttons */}
-                                        <div className="flex items-center gap-2">
-                                            <Button
-                                                variant="outline"
-                                                className="h-8 w-8 p-0"
-                                                onClick={() => handlePageChange(1)}
-                                                disabled={currentPage <= 1}
-                                            >
-                                                <span className="sr-only">Go to first page</span>
-                                                <ChevronsLeftIcon className="w-4 h-4" />
-                                            </Button>
-                                            <Button
-                                                variant="outline"
-                                                className="h-8 w-8 p-0"
-                                                onClick={() => handlePageChange(currentPage - 1)}
-                                                disabled={currentPage <= 1}
-                                            >
-                                                <span className="sr-only">Go to previous page</span>
-                                                <ChevronLeftIcon className="w-4 h-4" />
-                                            </Button>
-                                            <Button
-                                                variant="outline"
-                                                className="h-8 w-8 p-0"
-                                                onClick={() => handlePageChange(currentPage + 1)}
-                                                disabled={currentPage >= totalPages}
-                                            >
-                                                <span className="sr-only">Go to next page</span>
-                                                <ChevronRightIcon className="w-4 h-4" />
-                                            </Button>
-                                            <Button
-                                                variant="outline"
-                                                className="h-8 w-8 p-0"
-                                                onClick={() => handlePageChange(totalPages)}
-                                                disabled={currentPage >= totalPages}
-                                            >
-                                                <span className="sr-only">Go to last page</span>
-                                                <ChevronsRightIcon className="w-4 h-4" />
-                                            </Button>
-                                        </div>
-                                    </div>
-                                )}
-
-                                {/* Image Grid - 5 columns */}
-                                {libraryImages.length > 0 ? (
-                                    <div className="grid grid-cols-5 gap-2">
-                                        {libraryImages.map((image, index) => {
-                                            const isSelected = isImageSelected(image.url);
-                                            return (
-                                                <div
-                                                    key={image.id || index}
-                                                    className={`relative aspect-square bg-gray-100 rounded border cursor-pointer hover:border-blue-500 hover:shadow-md transition-all ${isSelected ? 'ring-2 ring-blue-500 ring-offset-2' : ''
-                                                        }`}
-                                                    onClick={() => {
-                                                        if (image.url) {
-                                                            handleImageSelect(image.url);
-                                                        } else {
-                                                            toast.error("Cannot get image URL");
-                                                        }
-                                                    }}
-                                                    title={`${image.name || 'Image'} - ${image.width}x${image.height}${isSelected ? ' (Selected)' : ''}`}
-                                                >
-                                                    {image.url ? (
-                                                        <img
-                                                            src={image.url}
-                                                            alt={image.name || `Image ${index + 1}`}
-                                                            className="w-full h-full object-cover rounded"
-                                                            onError={(e) => {
-                                                                e.currentTarget.style.display = 'none';
-                                                                e.currentTarget.nextElementSibling?.classList.remove('hidden');
-                                                            }}
-                                                        />
-                                                    ) : null}
-                                                    <div className={`w-full h-full flex items-center justify-center text-center text-xs text-gray-500 ${image.url ? 'hidden' : ''}`}>
-                                                        <div>
-                                                            <ImageIcon className="w-4 h-4 mx-auto mb-1" />
-                                                            <p>No Preview</p>
+                                                        <div className="flex items-end">
+                                                            <Button
+                                                                variant="outline"
+                                                                className="w-full"
+                                                                onClick={() => setUploadDrawerOpen(true)}
+                                                            >
+                                                                Upload
+                                                            </Button>
                                                         </div>
+                                                        {/* </div> */}
                                                     </div>
 
-                                                    {/* Selection indicator */}
-                                                    {isSelected && (
-                                                        <div className="absolute bottom-1 right-1 bg-blue-500 text-white rounded-full w-5 h-5 flex items-center justify-center">
-                                                            <span className="text-xs">✓</span>
+                                                    {/* Right side: Navigation buttons */}
+                                                    <div className="flex items-center gap-2">
+                                                        <Label htmlFor="rows-per-page" className="text-sm font-medium">
+                                                            Images per page
+                                                        </Label>
+                                                        <Select
+                                                            value={pageLimit.toString()}
+                                                            onValueChange={(value) => handleLimitChange(Number(value))}
+                                                        >
+                                                            <SelectTrigger className="w-20" id="rows-per-page">
+                                                                <SelectValue placeholder={pageLimit} />
+                                                            </SelectTrigger>
+                                                            <SelectContent side="top">
+                                                                {[10, 20, 30, 40, 50].map((pageSize) => (
+                                                                    <SelectItem key={pageSize} value={`${pageSize}`}>
+                                                                        {pageSize}
+                                                                    </SelectItem>
+                                                                ))}
+                                                            </SelectContent>
+                                                        </Select>
+                                                        <Button
+                                                            variant="outline"
+                                                            className="h-8 w-8 p-0"
+                                                            onClick={() => handlePageChange(1)}
+                                                            disabled={currentPage <= 1}
+                                                        >
+                                                            <span className="sr-only">Go to first page</span>
+                                                            <ChevronsLeftIcon className="w-4 h-4" />
+                                                        </Button>
+                                                        <Button
+                                                            variant="outline"
+                                                            className="h-8 w-8 p-0"
+                                                            onClick={() => handlePageChange(currentPage - 1)}
+                                                            disabled={currentPage <= 1}
+                                                        >
+                                                            <span className="sr-only">Go to previous page</span>
+                                                            <ChevronLeftIcon className="w-4 h-4" />
+                                                        </Button>
+                                                        {/* Center: Page status */}
+                                                        <div className="px-2 flex items-center justify-center text-sm font-medium">
+                                                            Page {currentPage} of {totalPages}
                                                         </div>
-                                                    )}
+                                                        <Button
+                                                            variant="outline"
+                                                            className="h-8 w-8 p-0"
+                                                            onClick={() => handlePageChange(currentPage + 1)}
+                                                            disabled={currentPage >= totalPages}
+                                                        >
+                                                            <span className="sr-only">Go to next page</span>
+                                                            <ChevronRightIcon className="w-4 h-4" />
+                                                        </Button>
+                                                        <Button
+                                                            variant="outline"
+                                                            className="h-8 w-8 p-0"
+                                                            onClick={() => handlePageChange(totalPages)}
+                                                            disabled={currentPage >= totalPages}
+                                                        >
+                                                            <span className="sr-only">Go to last page</span>
+                                                            <ChevronsRightIcon className="w-4 h-4" />
+                                                        </Button>
+                                                    </div>
                                                 </div>
-                                            );
-                                        })}
+                                            )}
+
+                                            {/* Image Grid - 5 columns */}
+                                            {libraryImages.length > 0 ? (
+                                                <div className="grid grid-cols-5 gap-2">
+                                                    {libraryImages.map((image, index) => {
+                                                        const isSelected = isImageSelected(image.resource_name);
+                                                        return (
+                                                            <div
+                                                                key={image.id || index}
+                                                                className={`relative aspect-square bg-gray-100 rounded border cursor-pointer hover:border-blue-500 hover:shadow-md transition-all ${isSelected ? 'ring-2 ring-blue-500 ring-offset-2' : ''
+                                                                    }`}
+                                                                onClick={() => {
+                                                                    if (image.resource_name) {
+                                                                        handleImageSelect(image);
+                                                                    } else {
+                                                                        toast.error("Cannot get image resource name");
+                                                                    }
+                                                                }}
+                                                                title={`${image.name || 'Image'} - ${image.width}x${image.height}${isSelected ? ' (Selected)' : ''}`}
+                                                            >
+                                                                {image.url ? (
+                                                                    <img
+                                                                        src={image.url}
+                                                                        alt={image.name || `Image ${index + 1}`}
+                                                                        className="w-full h-full object-cover rounded"
+                                                                        onError={(e) => {
+                                                                            e.currentTarget.style.display = 'none';
+                                                                            e.currentTarget.nextElementSibling?.classList.remove('hidden');
+                                                                        }}
+                                                                    />
+                                                                ) : null}
+                                                                <div className={`w-full h-full flex items-center justify-center text-center text-xs text-gray-500 ${image.url ? 'hidden' : ''}`}>
+                                                                    <div>
+                                                                        <ImageIcon className="w-4 h-4 mx-auto mb-1" />
+                                                                        <p>No Preview</p>
+                                                                    </div>
+                                                                </div>
+
+                                                                {/* Selection indicator */}
+                                                                {isSelected && (
+                                                                    <div className="absolute bottom-1 right-1 bg-blue-500 text-white rounded-full w-5 h-5 flex items-center justify-center">
+                                                                        <span className="text-xs">✓</span>
+                                                                    </div>
+                                                                )}
+                                                            </div>
+                                                        );
+                                                    })}
+                                                </div>
+                                            ) : (
+                                                <div className="text-center py-8 text-gray-500">
+                                                    <ImageIcon className="w-12 h-12 mx-auto mb-3 text-gray-300" />
+                                                    <p>No images found</p>
+                                                    <p className="text-sm">Images will load automatically from your ad account</p>
+                                                </div>
+                                            )}
+                                        </div>
                                     </div>
-                                ) : (
-                                    <div className="text-center py-8 text-gray-500">
-                                        <ImageIcon className="w-12 h-12 mx-auto mb-3 text-gray-300" />
-                                        <p>No images found</p>
-                                        <p className="text-sm">Images will load automatically from your ad account</p>
-                                    </div>
-                                )}
-                            </div>
+                                </div>
+                            )}
+
+                            {activeTab === "content" && (
+                                <div className="h-full overflow-y-auto p-4">
+                                    {renderContentGenerator()}
+                                </div>
+                            )}
+
+                            {activeTab === "videos" && (
+                                <div className="h-full overflow-y-auto p-4">
+                                    {renderVideoLibrary()}
+                                </div>
+                            )}
                         </div>
                     </div>
                 </div>
             </DialogContent>
 
+            {/* Upload Creative Drawer */}
+            <DrawerUploadCreative
+                open={uploadDrawerOpen}
+                onOpenChange={setUploadDrawerOpen}
+                onUpload={(uploadedData: any) => {
+                    // Handle uploaded creative data
+                    console.log("Uploaded data:", uploadedData);
+                    setUploadDrawerOpen(false);
+                }}
+            />
         </Dialog>
     );
 }; 

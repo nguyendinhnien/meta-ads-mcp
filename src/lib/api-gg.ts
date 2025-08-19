@@ -229,12 +229,14 @@ export async function getListGGImagesApi({
   page,
   search,
   limit,
+  aspectRatio,
 }: {
   workspaceCode: string;
   adAccountId?: string;
   page?: number;
   search?: string;
   limit?: number;
+  aspectRatio?: string;
 }) {
   const url = generateBaseApiUrl() + `/v1/gg/assets/images`;
 
@@ -244,6 +246,7 @@ export async function getListGGImagesApi({
     page,
     search,
     limit,
+    aspect_ratio: aspectRatio,
   };
   const query = qs.stringify(fields);
 
@@ -351,6 +354,40 @@ export async function getListGGQueueApi({
     return data;
   } catch (error) {
     console.error("getListGGQueueApi Error:", error);
+    throw error;
+  }
+}
+
+export async function generateContentApi({
+  workspaceCode,
+  adAccountId,
+  contentType,
+  prompt,
+  language,
+}: {
+  workspaceCode: string;
+  adAccountId?: string;
+  contentType: string;
+  prompt: string;
+  language?: string;
+}) {
+  const url = generateBaseApiUrl() + `/v1/gg/assets/text-generation`;
+  const fields = {
+    workspace_code: workspaceCode,
+    ad_account_id: adAccountId,
+    content_type: contentType,
+    prompt,
+    language,
+  };
+  const query = qs.stringify(fields);
+  try {
+    const response = await axiosInstance.get(`${url}?${query}`, {
+      headers: { "Content-Type": "application/json" },
+    });
+    const data = response.data;
+    return data;
+  } catch (error) {
+    console.error("generateContentApi Error:", error);
     throw error;
   }
 }
