@@ -24,6 +24,29 @@ export async function getListGGImageAssetsApi() {
   }
 }
 
+export async function uploadGGImageApi(workspaceCode: string, adAccountId: string, file: File) {
+  const url = generateBaseApiUrl() + `/v1/gg/assets/images`;
+  
+  const formData = new FormData();
+  formData.append('image', file);
+  formData.append('workspace_code', workspaceCode);
+  formData.append('ad_account_id', adAccountId);
+  formData.append('asset_name', file.name);
+
+  try {
+    const response = await axiosInstance.post(url, formData, {
+      headers: {
+        "Content-Type": "multipart/form-data",
+      },
+    });
+    const data = response.data;
+    return data;
+  } catch (error) {
+    console.error("uploadGGImageApi Error:", error);
+    throw error;
+  }
+}
+
 export async function updateGGCampaignApi(data: { [key: string]: GoogleCampaignData[] }) {
   const url = generateBaseApiUrl() + `/v1/gg/campaigns`;
   const fields = convertKeysToSnakeCase(data);

@@ -1,0 +1,338 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { FiSearch, FiUpload, FiFilter, FiGrid, FiList, FiChevronLeft, FiChevronRight, FiChevronsLeft, FiChevronsRight } from "react-icons/fi";
+import { useSearchParams } from "next/navigation";
+import { useApiGGAsset } from "@/lib/hooks/use-api-gg-asset";
+import { toast } from "sonner";
+import { DialogImageUploader } from "./dialogImageUploader";
+
+interface ImageAsset {
+    id: string;
+    resource_name: string;
+    name: string;
+    url: string;
+    type: string;
+    size: number;
+    width: number;
+    height: number;
+}
+
+export const ImageLibrary = () => {
+    const searchParams = useSearchParams();
+    const adAccountId = searchParams.get("adAccountId") ?? "";
+    const workspaceCode = searchParams.get("workspaceCode") ?? "";
+
+    const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+    const [searchQuery, setSearchQuery] = useState('');
+    const [libraryImages, setLibraryImages] = useState<ImageAsset[]>([]);
+    const [isLoadingLibrary, setIsLoadingLibrary] = useState(false);
+    const [currentPage, setCurrentPage] = useState(1);
+    const [totalPages, setTotalPages] = useState(0);
+    const [totalRecords, setTotalRecords] = useState(0);
+    const [pageLimit, setPageLimit] = useState(20);
+    const [aspectRatio, setAspectRatio] = useState("all");
+    const [searchTerm, setSearchTerm] = useState("");
+    const [uploadDialogOpen, setUploadDialogOpen] = useState(false);
+
+    const { getListGGImages } = useApiGGAsset();
+
+    const loadImagesFromLibrary = async (page: number = 1) => {
+        if (!workspaceCode.trim() || !adAccountId.trim()) {
+            toast.error("Missing workspace code or ad account ID");
+            return;
+        }
+
+        setIsLoadingLibrary(true);
+        try {
+            const result = await getListGGImages({
+                workspaceCode,
+                adAccountId,
+                page,
+                limit: pageLimit,
+                aspectRatio,
+                search: searchTerm || undefined
+            });
+
+            if (result.images && result.images.length > 0) {
+                setLibraryImages(result.images);
+                setCurrentPage(result.currentPage || page);
+                setTotalPages(result.totalPages || 0);
+                setTotalRecords(result.totalRecords || 0);
+            } else {
+                setLibraryImages([]);
+                setCurrentPage(1);
+                setTotalPages(0);
+                setTotalRecords(0);
+            }
+        } catch (error) {
+            setLibraryImages([]);
+            setCurrentPage(1);
+            setTotalPages(0);
+            setTotalRecords(0);
+            toast.error("Cannot load image list");
+        } finally {
+            setIsLoadingLibrary(false);
+        }
+    };
+
+    const handlePageChange = (newPage: number) => {
+        if (newPage >= 1 && newPage <= totalPages) {
+            setCurrentPage(newPage);
+            loadImagesFromLibrary(newPage);
+        }
+    };
+
+    const handleLimitChange = (newLimit: number) => {
+        setPageLimit(newLimit);
+        setCurrentPage(1);
+        loadImagesFromLibrary(1);
+    };
+
+    const handleAspectRatioChange = (newAspectRatio: string) => {
+        setAspectRatio(newAspectRatio);
+        setCurrentPage(1);
+        loadImagesFromLibrary(1);
+    };
+
+    const handleSearch = () => {
+        setSearchTerm(searchQuery);
+        setCurrentPage(1);
+        loadImagesFromLibrary(1);
+    };
+
+    const handleKeyPress = (e: React.KeyboardEvent) => {
+        if (e.key === 'Enter') {
+            handleSearch();
+        }
+    };
+
+    const handleUpload = (data: any) => {
+        // Handle upload logic here
+        console.log("Upload data:", data);
+        toast.success("Images uploaded successfully!");
+        setUploadDialogOpen(false);
+        // Refresh the image library
+        loadImagesFromLibrary(1);
+    };
+
+    // Load images when component mounts or when adAccountId/workspaceCode changes
+    useEffect(() => {
+        if (workspaceCode && adAccountId) {
+            loadImagesFromLibrary(1);
+        }
+    }, [workspaceCode, adAccountId]);
+
+    return (
+        <div className="space-y-6">
+            <div className="flex items-center justify-between">
+                <div className="flex items-center space-x-4">
+                    <div className="relative">
+                        <FiSearch className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+                        <Input
+                            placeholder="Search images..."
+                            value={searchQuery}
+                            onChange={(e) => setSearchQuery(e.target.value)}
+                            onKeyPress={handleKeyPress}
+                            className="pl-10 w-80"
+                        />
+                        <Button 
+                            variant="outline" 
+                            size="sm" 
+                            className="ml-2"
+                            onClick={handleSearch}
+                        >
+                            Search
+                        </Button>
+                    </div>
+                    <Select value={aspectRatio} onValueChange={handleAspectRatioChange}>
+                        <SelectTrigger className="w-32">
+                            <SelectValue placeholder="Aspect Ratio" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="all">All Ratios</SelectItem>
+                            <SelectItem value="1:1">1:1 (Square)</SelectItem>
+                            <SelectItem value="16:9">16:9 (Landscape)</SelectItem>
+                            <SelectItem value="9:16">9:16 (Portrait)</SelectItem>
+                            <SelectItem value="4:3">4:3 (Standard)</SelectItem>
+                            <SelectItem value="3:4">3:4 (Portrait)</SelectItem>
+                        </SelectContent>
+                    </Select>
+                    <Select value={pageLimit.toString()} onValueChange={(value) => handleLimitChange(Number(value))}>
+                        <SelectTrigger className="w-24">
+                            <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="10">10</SelectItem>
+                            <SelectItem value="20">20</SelectItem>
+                            <SelectItem value="50">50</SelectItem>
+                            <SelectItem value="100">100</SelectItem>
+                        </SelectContent>
+                    </Select>
+                </div>
+                <div className="flex items-center space-x-2">
+                    <Button
+                        variant={viewMode === 'grid' ? 'default' : 'outline'}
+                        size="sm"
+                        onClick={() => setViewMode('grid')}
+                    >
+                        <FiGrid className="h-4 w-4" />
+                    </Button>
+                    <Button
+                        variant={viewMode === 'list' ? 'default' : 'outline'}
+                        size="sm"
+                        onClick={() => setViewMode('list')}
+                    >
+                        <FiList className="h-4 w-4" />
+                    </Button>
+                    <Button onClick={() => setUploadDialogOpen(true)}>
+                        <FiUpload className="h-4 w-4 mr-2" />
+                        Upload
+                    </Button>
+                </div>
+            </div>
+
+            {isLoadingLibrary ? (
+                <div className="flex items-center justify-center py-12">
+                    <div className="text-center">
+                        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900 mx-auto mb-4"></div>
+                        <p className="text-gray-500">Loading images...</p>
+                    </div>
+                </div>
+            ) : libraryImages.length > 0 ? (
+                <>
+                    {viewMode === 'grid' ? (
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4">
+                            {libraryImages.map((image) => (
+                                <Card key={image.id} className="overflow-hidden hover:shadow-lg transition-shadow">
+                                    <div className="aspect-square bg-gray-200 flex items-center justify-center overflow-hidden">
+                                        {image.url ? (
+                                            <img
+                                                src={image.url}
+                                                alt={image.name || `Image ${image.id}`}
+                                                className="w-full h-full object-cover"
+                                                onError={(e) => {
+                                                    e.currentTarget.style.display = 'none';
+                                                    e.currentTarget.nextElementSibling?.classList.remove('hidden');
+                                                }}
+                                            />
+                                        ) : null}
+                                        <div className={`w-full h-full flex items-center justify-center text-center text-xs text-gray-500 ${image.url ? 'hidden' : ''}`}>
+                                            <div>
+                                                <div className="text-gray-400 mb-1">No Preview</div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <CardContent className="p-3">
+                                        <div className="text-sm font-medium truncate">{image.name || `image_${image.id}.jpg`}</div>
+                                        <div className="text-xs text-gray-500">
+                                            {(image.size / 1024 / 1024).toFixed(1)} MB • {image.width}x{image.height}
+                                        </div>
+                                    </CardContent>
+                                </Card>
+                            ))}
+                        </div>
+                    ) : (
+                        <div className="space-y-3">
+                            {libraryImages.map((image) => (
+                                <Card key={image.id} className="hover:shadow-lg transition-shadow">
+                                    <CardContent className="p-4">
+                                        <div className="flex items-center space-x-4">
+                                            <div className="w-16 h-16 bg-gray-200 rounded flex items-center justify-center flex-shrink-0 overflow-hidden">
+                                                {image.url ? (
+                                                    <img
+                                                        src={image.url}
+                                                        alt={image.name || `Image ${image.id}`}
+                                                        className="w-full h-full object-cover"
+                                                        onError={(e) => {
+                                                            e.currentTarget.style.display = 'none';
+                                                            e.currentTarget.nextElementSibling?.classList.remove('hidden');
+                                                        }}
+                                                    />
+                                                ) : null}
+                                                <div className={`w-full h-full flex items-center justify-center text-center text-xs text-gray-500 ${image.url ? 'hidden' : ''}`}>
+                                                    <div>No Preview</div>
+                                                </div>
+                                            </div>
+                                            <div className="flex-1 min-w-0">
+                                                <div className="text-sm font-medium truncate">{image.name || `image_${image.id}.jpg`}</div>
+                                                <div className="text-xs text-gray-500">
+                                                    {(image.size / 1024 / 1024).toFixed(1)} MB • {image.width}x{image.height} • {image.type}
+                                                </div>
+                                            </div>
+                                            <div className="flex items-center space-x-2">
+                                                <Button variant="outline" size="sm">View</Button>
+                                                <Button variant="outline" size="sm">Download</Button>
+                                            </div>
+                                        </div>
+                                    </CardContent>
+                                </Card>
+                            ))}
+                        </div>
+                    )}
+
+                    {/* Pagination */}
+                    {totalPages > 1 && (
+                        <div className="flex items-center justify-between mt-6">
+                            <div className="text-sm text-gray-500">
+                                Showing {((currentPage - 1) * pageLimit) + 1} to {Math.min(currentPage * pageLimit, totalRecords)} of {totalRecords} results
+                            </div>
+                            <div className="flex items-center space-x-2">
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => handlePageChange(1)}
+                                    disabled={currentPage === 1}
+                                >
+                                    <FiChevronsLeft className="h-4 w-4" />
+                                </Button>
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => handlePageChange(currentPage - 1)}
+                                    disabled={currentPage === 1}
+                                >
+                                    <FiChevronLeft className="h-4 w-4" />
+                                </Button>
+                                <span className="text-sm text-gray-500 px-2">
+                                    Page {currentPage} of {totalPages}
+                                </span>
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => handlePageChange(currentPage + 1)}
+                                    disabled={currentPage === totalPages}
+                                >
+                                    <FiChevronRight className="h-4 w-4" />
+                                </Button>
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => handlePageChange(totalPages)}
+                                    disabled={currentPage === totalPages}
+                                >
+                                    <FiChevronsRight className="h-4 w-4" />
+                                </Button>
+                            </div>
+                        </div>
+                    )}
+                </>
+            ) : (
+                <div className="text-center text-gray-500 py-12">
+                    <div className="text-gray-400 mb-2">No images found</div>
+                    <p className="text-sm">Try adjusting your search or filters</p>
+                </div>
+            )}
+
+            <DialogImageUploader
+                open={uploadDialogOpen}
+                onOpenChange={setUploadDialogOpen}
+                onUpload={handleUpload}
+            />
+        </div>
+    );
+}; 

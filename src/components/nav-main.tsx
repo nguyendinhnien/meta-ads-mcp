@@ -199,8 +199,6 @@ export const NavMain = ({ userInfo }: { userInfo?: UserConfig }) => {
           </SidebarMenuItem>
         </Collapsible>
 
-
-        {/* lontpt */}
         <Collapsible asChild
           open={openTabs.includes(TABS.GOOGLE)}
           onOpenChange={open => handleOpenTab(TABS.GOOGLE)}
@@ -222,6 +220,16 @@ export const NavMain = ({ userInfo }: { userInfo?: UserConfig }) => {
                       className="flex flex-nowrap gap-2"
                     >
                       <span>Campaigns</span> <LoadingIndicator />
+                    </Link>
+                  </SidebarMenuSubButton>
+                </SidebarMenuSubItem>
+                <SidebarMenuSubItem>
+                  <SidebarMenuSubButton asChild isActive={pathname.startsWith("/gg/media-library")}>
+                    <Link
+                      href={`/gg/media-library/?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
+                      className="flex flex-nowrap gap-2"
+                    >
+                      <span>Media Library</span> <LoadingIndicator />
                     </Link>
                   </SidebarMenuSubButton>
                 </SidebarMenuSubItem>

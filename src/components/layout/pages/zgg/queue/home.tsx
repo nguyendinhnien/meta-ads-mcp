@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState, useRef, useCallback } from "react";
+import { useEffect, useState, useRef, useCallback, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { useKeys } from "@/providers/keys-provider";
 import { useApiGGQueue } from "@/lib/hooks/use-api-gg-queue";
@@ -41,7 +41,9 @@ import { Header } from "./header";
 
 export const GGQueueSection = () => {
     return (
-        <MainComponent />
+        <Suspense>
+            <MainComponent />
+        </Suspense>
     );
 };
 
