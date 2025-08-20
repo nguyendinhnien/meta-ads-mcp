@@ -41,7 +41,6 @@ import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { AccountSelector } from "../../campaigns/account-selector";
 import CreateEditRuleModal from "./create-edit-rule-modal";
-import SelectAdModal from "./select-ad-modal";
 import SelectAdsetModal from "./select-adset-modal";
 import SelectCampaignModal from "./select-campaign-modal";
 import { ViewHistoriesModal } from "./view-histories-modal";

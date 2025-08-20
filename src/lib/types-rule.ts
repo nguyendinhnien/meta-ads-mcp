@@ -148,7 +148,6 @@ export interface RuleExecuteHistory {
   target_id: string;
   target_name: string;
   target_type: string;
-  mapping_id: string | null;
   triggered_at: string;
   changes: RuleExecuteHistoryChange[];
   status: string;
@@ -288,7 +287,6 @@ export interface ActionPendingData {
   request_data: object;
   trigger_context: object;
   rule_id: string;
-  mapping_id: string;
   requires_approval: boolean;
   requested_by: string;
   approver_info: string;

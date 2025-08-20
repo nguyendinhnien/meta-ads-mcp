@@ -219,6 +219,7 @@ export default function CreateEditRuleModal({
     setFormData(prev => ({
       ...prev,
       format,
+      target: "campaign",
       conditions: updateConditions,
       actions: updateActions,
     }));
@@ -790,6 +791,8 @@ export default function CreateEditRuleModal({
                   <SelectContent>
                     {CreateRuleConst.typeTarget
                       .filter(target => target.disabled !== true)
+                      //filter if type switch budget then can not select ad
+                      .filter(target => ruleFormat === "standard" || target.value !== 'ad')
                       .map(target => (
                         <SelectItem key={target.value} value={target.value}>
                           {target.label}
