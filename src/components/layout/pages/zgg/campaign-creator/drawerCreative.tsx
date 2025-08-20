@@ -682,7 +682,6 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
                         type="button"
                         variant="outline"
                         onClick={() => {
-                            addItem(field);
                             setActiveTab("videos");
                         }}
                         disabled={selectedVideos.length >= maxItems}
@@ -834,7 +833,6 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
                     type="button"
                     variant="outline"
                     onClick={() => {
-                        addItem("images");
                         setActiveTab("images");
                     }}
                     disabled={selectedImages.length >= 20}
@@ -1420,13 +1418,16 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
             {/* Inline YouTube Video Player */}
             {selectedVideoToPlay && (
                 <Dialog open={!!selectedVideoToPlay} onOpenChange={() => closeVideoPlayer()}>
-                    <DialogContent className="max-w-4xl max-h-[80vh] p-0">
+                    <DialogContent className="max-w-4xl max-h-[80vh] p-5">
+                        <DialogHeader>
+                            <DialogTitle>YouTube Video Player</DialogTitle>
+                        </DialogHeader>
                         <div className="relative">
                             {/* Close button */}
                             <Button
                                 variant="ghost"
                                 size="icon"
-                                className="absolute top-2 right-2 z-10 bg-black bg-opacity-50 text-white hover:bg-black hover:bg-opacity-70"
+                                className="absolute top-16 right-2 z-10 bg-black bg-opacity-50 text-white hover:bg-black hover:bg-opacity-70"
                                 onClick={closeVideoPlayer}
                             >
                                 <XIcon className="w-4 h-4" />
@@ -1437,7 +1438,7 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
                                 <iframe
                                     src={`https://www.youtube.com/embed/${selectedVideoToPlay}?autoplay=1&rel=0`}
                                     title="YouTube video player"
-                                    frameBorder="0"
+                                    frameBorder="2"
                                     allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                                     allowFullScreen
                                     className="w-full h-full"

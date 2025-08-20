@@ -55,7 +55,6 @@ const CampaignInformation: React.FC<{ onDataChange: (data: any) => void; initial
         const loadAppOptions = () => {
             try {
                 const apps = getAppOptions();
-                console.log(apps);
                 if (apps.length > 0) {
                     setAppOptions(apps);
                 }
@@ -72,7 +71,6 @@ const CampaignInformation: React.FC<{ onDataChange: (data: any) => void; initial
         const loadGameOptions = () => {
             try {
                 const games = getGameOptions();
-                console.log(games);
                 if (games.length > 0) {
                     setGameOptions(games);
                     setFilteredGameOptions(games); // Initialize filtered games with all games
@@ -1007,11 +1005,17 @@ const ReviewAndConfirm: React.FC<{ campaignData: any; combinations: any[]; onTog
                                         <div>
                                             <span className="font-medium text-xs">Videos ({item.videos?.length || 0}):</span>
                                             <div className="mt-1 space-y-1">
-                                                {item.videos?.slice(0, 3).map((video: string, i: number) => (
-                                                    <div key={i} className="text-xs text-muted-foreground bg-background p-2 rounded truncate">
-                                                        {video}
-                                                    </div>
-                                                ))}
+                                                {item.videos?.slice(0, 3).map((video: any, i: number) => {
+                                                    // Handle both old and new format
+                                                    const videoTitle = typeof video === 'string' ? video : video.youtube_video_title;
+                                                    const videoId = typeof video === 'string' ? video : video.youtube_video_id;
+
+                                                    return (
+                                                        <div key={i} className="text-xs text-muted-foreground bg-background p-2 rounded truncate">
+                                                            {videoTitle || videoId || 'Unknown video'}
+                                                        </div>
+                                                    );
+                                                })}
                                                 {item.videos?.length > 3 && (
                                                     <div className="text-xs text-muted-foreground">
                                                         +{item.videos.length - 3} more videos
@@ -1265,14 +1269,15 @@ function MainComponent() {
 
             // Convert creatives to ad groups format
             const adGroups = creativeList.map((creative: any, creativeIndex: number) => ({
-                id: "-1", // creative.id || `ad-group-${creativeIndex}`,
+                id: "-1",
                 adGroupName: creative.adGroupName || `Ad Group ${creativeIndex + 1}`,
                 status: GoogleStatus.PAUSED,
                 ad: {
-                    id: "-1", //creative.id || `ad-${creativeIndex}`,
+                    id: "-1",
                     headlines: creative.headlines || [],
                     descriptions: creative.descriptions || [],
-                    images: creative.images || [],
+                    images: creative.images.map((image: any) => image.resource_name) || [],
+                    videos: creative.videos.map((video: any) => video.resource_name) || [],
                 }
             }));
 
