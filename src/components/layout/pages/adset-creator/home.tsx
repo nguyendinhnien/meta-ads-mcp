@@ -396,6 +396,7 @@ function MainComponent() {
         name: camp.campaignName,
         nameObj: formatNameCampaign(camp.campaignName.split("|")) as any,
         country: camp.campaignNameObj.country,
+        game: camp.campaignNameObj.appCode,
         daily_budget: camp.dailyBudget,
         total_adsets: camp.totalAdsets,
         status: camp.status,
@@ -766,6 +767,13 @@ function MainComponent() {
     });
   }
 
+  const haveInvalidCampaignBudget = () => {
+
+    const campaignsHaveBudget = dataConfig?.campaigns?.filter((campaign: any) => (campaign.daily_budget ?? 0) > 0).length ?? 0;
+    const campaignsHaveAdsetBudget = dataConfig?.campaigns?.filter((campaign: any) => (campaign.daily_budget ?? 0) === 0).length ?? 0;
+    return (campaignsHaveBudget > 0 && campaignsHaveAdsetBudget > 0)
+  }
+
   const validPublish = (): [boolean, string] => {
     let message = "";
     let valid = true;
@@ -781,7 +789,13 @@ function MainComponent() {
       message = "Please reduce campaigns below 20";
       valid = false;
     } */
-    if (totalAdsets === 0) {
+
+
+
+    if (haveInvalidCampaignBudget()) {
+      message = "Please ensure that all campaigns have same budget level";
+      valid = false;
+    } else if (totalAdsets === 0) {
       message = "Please add at least one ad set";
       valid = false;
     } else if (totalAds === 0) {
@@ -1424,6 +1438,21 @@ function MainComponent() {
   const handleSelectCampaigns = () => {
     setIsCampaignModalOpen(true);
   };
+  const campaignsData = () => {
+
+    const data: {
+      countries: string[];
+      games: string[];
+    } = {
+      countries: [],
+      games: [],
+    };
+
+    data.countries = [...new Set(dataConfig?.campaigns?.map((camp: any) => camp.country.toUpperCase()) ?? [])];
+    data.games = [...new Set(dataConfig?.campaigns?.map((camp: any) => camp.game) ?? [])];
+
+    return data;
+  }
 
   return (
     <>
@@ -1547,7 +1576,7 @@ function MainComponent() {
                           <div className="flex items-center gap-2 truncate mr-2">
                             {/* <span className="text-sm" dangerouslySetInnerHTML={{ __html: styleName(camp.name) }}></span> */}
                             <Badge variant="secondary">{camp.nameObj.country}</Badge>
-                            {camp.daily_budget > 0 && <Badge variant="secondary">{formatCurrency(camp.daily_budget, false)}</Badge>}
+                            {camp.daily_budget > 0 && <Badge variant="secondary" className={haveInvalidCampaignBudget() ? "text-destructive" : ""}>{formatCurrency(camp.daily_budget, false)}</Badge>}
                             <span className="text-sm">{camp.nameObj.note}</span>
                           </div>
                           <div className="flex items-center">
@@ -1600,9 +1629,9 @@ function MainComponent() {
                                 <span className="text-sm font-medium">•</span>
                                 <span className="text-sm font-medium">Countries:</span>
                                 <span className="text-sm text-gray-600 flex flex-wrap gap-1">
-                                  {/* {dataConfig?.countries?.map((country, indx) => (
-                                    <Badge key={`country-${country.code}-${indx}`} variant="secondary">{country.name}</Badge>
-                                  ))} */}
+                                    {campaignsData()?.countries.map((country, indx) => (
+                                      <Badge key={`country-${indx}`} variant="secondary">{country}</Badge>
+                                    ))}
                                 </span>
                               </div>
                               <div className="flex  items-start gap-2">
@@ -1630,6 +1659,9 @@ function MainComponent() {
                                 <span className="text-sm font-medium">Game:</span>
                                 <span className="text-sm text-gray-600">
                                   {/* {dataConfig?.game?.appName} */}
+                                    {campaignsData()?.games.map((game, indx) => (
+                                      <Badge key={`game-${indx}`} variant="secondary">{game}</Badge>
+                                    ))}
                                 </span>
                               </div>
                               <div className="flex items-start gap-2">
