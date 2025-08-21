@@ -20,6 +20,7 @@ import {
 } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DrawerUploadCreative } from "./drawerUploadCreative";
+import { DialogImageUploader } from "../media-library/dialogImageUploader";
 
 interface CreativeData {
     id: string;
@@ -627,7 +628,7 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
 
                     {/* Display selected videos */}
                     {selectedVideos.length > 0 && (
-                        <div className="grid grid-cols-2 gap-2 mb-4">
+                        <div className="grid grid-cols-3 gap-2 mb-4">
                             {selectedVideos.map((resourceName, index) => {
                                 // Find the video asset to get details
                                 const videoAsset = libraryVideos.find(video => video.resource_name === resourceName);
@@ -785,7 +786,7 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
 
                 {/* Selected Images Grid */}
                 {selectedImages.length > 0 && (
-                    <div className="grid grid-cols-4 gap-2 mb-4">
+                    <div className="grid grid-cols-5 gap-2 mb-4">
                         {selectedImages.map((resourceName, index) => {
                             // Find the image asset to get URL for display
                             const imageAsset = libraryImages.find(img => img.resource_name === resourceName);
@@ -798,7 +799,7 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
                                             <img
                                                 src={imageUrl}
                                                 alt={`Selected Image ${index + 1}`}
-                                                className="w-full h-full object-cover"
+                                                className="w-full h-full object-contain"
                                                 onError={(e) => {
                                                     e.currentTarget.style.display = 'none';
                                                     e.currentTarget.nextElementSibling?.classList.remove('hidden');
@@ -1037,7 +1038,7 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
 
                 {/* Video Grid */}
                 {libraryVideos.length > 0 ? (
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-4 gap-2">
                         {libraryVideos.map((video, index) => {
                             const isSelected = isVideoSelected(video.resource_name);
                             const thumbnailUrl = `https://img.youtube.com/vi/${video.youtube_video_id}/mqdefault.jpg`;
@@ -1231,7 +1232,7 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
                                     <div className="flex-1 overflow-y-auto p-4">
                                         <div className="space-y-4">
                                             {/* Pagination Controls - Always on top */}
-                                            {totalPages > 1 && (
+                                            {totalPages >= 0 && (
                                                 <div className="flex items-center justify-between pb-4 border-b">
                                                     {/* Left side: Items per page */}
                                                     <div className="flex items-center gap-2">
@@ -1352,7 +1353,7 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
                                                                     <img
                                                                         src={image.url}
                                                                         alt={image.name || `Image ${index + 1}`}
-                                                                        className="w-full h-full object-cover rounded"
+                                                                        className="w-full h-full object-contain rounded"
                                                                         onError={(e) => {
                                                                             e.currentTarget.style.display = 'none';
                                                                             e.currentTarget.nextElementSibling?.classList.remove('hidden');
@@ -1405,12 +1406,13 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
             </DialogContent>
 
             {/* Upload Creative Drawer */}
-            <DrawerUploadCreative
+            <DialogImageUploader
                 open={uploadDrawerOpen}
                 onOpenChange={setUploadDrawerOpen}
                 onUpload={(uploadedData: any) => {
                     // Handle uploaded creative data
                     console.log("Uploaded data:", uploadedData);
+                    loadImagesFromLibrary(1);
                     setUploadDrawerOpen(false);
                 }}
             />

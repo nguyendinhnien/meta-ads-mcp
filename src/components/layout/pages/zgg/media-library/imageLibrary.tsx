@@ -131,7 +131,7 @@ export const ImageLibrary = () => {
         <div className="space-y-6">
             <div className="flex items-center justify-between">
                 <div className="flex items-center space-x-4">
-                    <div className="relative">
+                    {/* <div className="relative">
                         <FiSearch className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
                         <Input
                             placeholder="Search images..."
@@ -140,15 +140,15 @@ export const ImageLibrary = () => {
                             onKeyPress={handleKeyPress}
                             className="pl-10 w-80"
                         />
-                        <Button 
-                            variant="outline" 
-                            size="sm" 
+                        <Button
+                            variant="outline"
+                            size="sm"
                             className="ml-2"
                             onClick={handleSearch}
                         >
                             Search
                         </Button>
-                    </div>
+                    </div> */}
                     <Select value={aspectRatio} onValueChange={handleAspectRatioChange}>
                         <SelectTrigger className="w-32">
                             <SelectValue placeholder="Aspect Ratio" />
@@ -206,7 +206,7 @@ export const ImageLibrary = () => {
             ) : libraryImages.length > 0 ? (
                 <>
                     {viewMode === 'grid' ? (
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4">
+                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-6 gap-4">
                             {libraryImages.map((image) => (
                                 <Card key={image.id} className="overflow-hidden hover:shadow-lg transition-shadow">
                                     <div className="aspect-square bg-gray-200 flex items-center justify-center overflow-hidden">
@@ -214,7 +214,7 @@ export const ImageLibrary = () => {
                                             <img
                                                 src={image.url}
                                                 alt={image.name || `Image ${image.id}`}
-                                                className="w-full h-full object-cover"
+                                                className="w-full h-full object-contain"
                                                 onError={(e) => {
                                                     e.currentTarget.style.display = 'none';
                                                     e.currentTarget.nextElementSibling?.classList.remove('hidden');
@@ -230,7 +230,10 @@ export const ImageLibrary = () => {
                                     <CardContent className="p-3">
                                         <div className="text-sm font-medium truncate">{image.name || `image_${image.id}.jpg`}</div>
                                         <div className="text-xs text-gray-500">
-                                            {(image.size / 1024 / 1024).toFixed(1)} MB • {image.width}x{image.height}
+                                            {image.size > 1024 * 1024 ?
+                                                `${(image.size / 1024 / 1024).toFixed(1)} MB ` :
+                                                `${(image.size / 1024).toFixed(1)} KB `}
+                                            • {image.width}x{image.height}
                                         </div>
                                     </CardContent>
                                 </Card>
@@ -247,7 +250,7 @@ export const ImageLibrary = () => {
                                                     <img
                                                         src={image.url}
                                                         alt={image.name || `Image ${image.id}`}
-                                                        className="w-full h-full object-cover"
+                                                        className="w-full h-full object-contain"
                                                         onError={(e) => {
                                                             e.currentTarget.style.display = 'none';
                                                             e.currentTarget.nextElementSibling?.classList.remove('hidden');

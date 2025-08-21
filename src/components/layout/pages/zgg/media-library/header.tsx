@@ -30,6 +30,7 @@ import DatePickerWithRange from "@/components/custom/date-picker-with-range";
 import { useKeys } from "@/providers/keys-provider";
 import { useSearchParams } from "next/navigation";
 import { useRouter } from "next/navigation"; // For Client
+import { GGAccountSelector } from "../campaigns/account-selector";
 
 export const Header = () => {
   const { keys } = useKeys();
@@ -123,6 +124,13 @@ export const Header = () => {
   //   return null;
   // }
 
+  const handleChangeAdAccount = (adAccountId: string) => {
+    // change state address bar
+    const url = new URL(window.location.href);
+    url.searchParams.set("adAccountId", adAccountId);
+    window.history.pushState({}, "", url.toString());
+  };
+
   return (
     <header className="items-centerX mt-2 flex shrink-0 flex-col items-start gap-2">
       <div className="w-full px-4">
@@ -145,6 +153,11 @@ export const Header = () => {
             </Breadcrumb>
           </div>
           <div className="flex items-center gap-2">
+            <GGAccountSelector
+              adAccounts={adAccounts ?? []}
+              handleChangeAdAccount={handleChangeAdAccount}
+              defaultAdAccountId={adAccountId ?? defaultAdAccountId}
+            />
           </div>
         </div>
       </div>
