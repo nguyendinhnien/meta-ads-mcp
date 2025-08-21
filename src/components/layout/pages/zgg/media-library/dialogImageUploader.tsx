@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Progress } from "@/components/ui/progress";
-import { UploadIcon, XIcon, CheckIcon, AlertCircleIcon } from "lucide-react";
+import { UploadIcon, XIcon, CheckIcon, AlertCircleIcon, RefreshCwIcon } from "lucide-react";
 import { toast } from "sonner";
 import { useSearchParams } from "next/navigation";
 import { useApiAsset } from "@/lib/hooks/use-api-asset";
@@ -42,13 +42,29 @@ export const DialogImageUploader: React.FC<DialogImageUploaderProps> = ({
         const newFiles = Array.from(e.target.files || []);
         setFiles(prev => [...prev, ...newFiles]);
         
-        // Initialize progress for new files
+        // Initialize progress for new files with progress bar visible
         const newProgress: UploadProgress[] = newFiles.map(file => ({
             file,
             progress: 0,
             status: 'pending'
         }));
         setUploadProgress(prev => [...prev, ...newProgress]);
+    };
+
+    const retryUpload = async (index: number) => {
+        const file = files[index];
+        if (!file) return;
+
+        // Reset progress for retry
+        setUploadProgress(prev => prev.map((item, i) =>
+            i === index ? { ...item, progress: 0, status: 'pending', error: undefined } : item
+        ));
+
+        try {
+            await uploadImageToAPI(file, index);
+        } catch (error) {
+            console.error("Retry upload failed:", error);
+        }
     };
 
     const removeFile = (index: number) => {
@@ -185,7 +201,16 @@ export const DialogImageUploader: React.FC<DialogImageUploaderProps> = ({
                                                         <CheckIcon className="h-4 w-4 text-green-500" />
                                                     )}
                                                     {progress?.status === 'error' && (
-                                                        <AlertCircleIcon className="h-4 w-4 text-red-500" />
+                                                        <Button
+                                                            type="button"
+                                                            variant="ghost"
+                                                            size="sm"
+                                                            onClick={() => retryUpload(index)}
+                                                            disabled={isUploading}
+                                                            className="ml-2"
+                                                        >
+                                                            <RefreshCwIcon className="h-4 w-4" />
+                                                        </Button>
                                                     )}
                                                     <Button
                                                         type="button"
@@ -195,31 +220,29 @@ export const DialogImageUploader: React.FC<DialogImageUploaderProps> = ({
                                                         disabled={isUploading}
                                                         className="ml-2"
                                                     >
-                                                        <XIcon className="w-4 w-4" />
+                                                        <XIcon className="h-4 w-4" />
                                                     </Button>
                                                 </div>
                                             </div>
                                             
-                                            {/* Progress Bar */}
-                                            {progress && (
-                                                <div className="space-y-2">
-                                                    <div className="flex justify-between text-xs text-gray-500">
-                                                        <span>
-                                                            {progress.status === 'pending' && 'Pending'}
-                                                            {progress.status === 'uploading' && 'Uploading...'}
-                                                            {progress.status === 'completed' && 'Completed'}
-                                                            {progress.status === 'error' && 'Error'}
-                                                        </span>
-                                                        {progress.status === 'uploading' && (
-                                                            <span>{Math.round(progress.progress)}%</span>
-                                                        )}
-                                                    </div>
-                                                    <Progress value={progress.progress} className="h-2" />
-                                                    {progress.status === 'error' && progress.error && (
-                                                        <p className="text-xs text-red-500">{progress.error}</p>
+                                            {/* Progress Bar - Always visible */}
+                                            <div className="space-y-2">
+                                                <div className="flex justify-between text-xs text-gray-500">
+                                                    <span>
+                                                        {progress.status === 'pending' && 'Pending'}
+                                                        {progress.status === 'uploading' && 'Uploading...'}
+                                                        {progress.status === 'completed' && 'Completed'}
+                                                        {progress.status === 'error' && 'Error'}
+                                                    </span>
+                                                    {progress.status === 'uploading' && (
+                                                        <span>{Math.round(progress.progress)}%</span>
                                                     )}
                                                 </div>
-                                            )}
+                                                <Progress value={progress.progress} className="h-2" />
+                                                {progress.status === 'error' && progress.error && (
+                                                    <p className="text-xs text-red-500">{progress.error}</p>
+                                                )}
+                                            </div>
                                         </div>
                                     );
                                 })}

@@ -21,8 +21,8 @@ function MainComponent() {
             <div className="p-6">
                 <Tabs defaultValue="image" className="w-full">
                     <TabsList className="grid w-full grid-cols-2">
-                        <TabsTrigger value="image">Hình ảnh</TabsTrigger>
-                        <TabsTrigger value="video">Video</TabsTrigger>
+                        <TabsTrigger value="image">Images</TabsTrigger>
+                        <TabsTrigger value="video">Videos</TabsTrigger>
                     </TabsList>
                     <TabsContent value="image" className="mt-6">
                         <ImageLibrary />
