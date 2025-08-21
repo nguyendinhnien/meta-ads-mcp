@@ -75,7 +75,7 @@ export type AdAccountConfig = {
   adAccountCode: string;
   adAccountId: string;
   adAccountName: string;
-  adAccountType: string;
+  adAccountType: "facebook" | "google";
   config: any;
   isActive: boolean;
 };
@@ -270,7 +270,7 @@ export type WorkspaceConfig = {
   createdAt: number;
   updatedAt: number;
   isActive: boolean;
-  manageAdAccounts: Array<{ name: string; id: string; adAccountType: string }>;
+  manageAdAccounts: Array<{ name: string; id: string; adAccountType: "facebook" | "google" }>;
   members: UserConfig[];
   managePages: string[];
   manageApps: string[];
