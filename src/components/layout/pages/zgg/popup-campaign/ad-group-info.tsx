@@ -41,6 +41,7 @@ export const AdGroupInfo = ({
     const [headlines, setHeadlines] = useState<string[]>([]);
     const [descriptions, setDescriptions] = useState<string[]>([]);
     const [images, setImages] = useState<string[]>([]);
+    const [youtubeVideos, setYoutubeVideos] = useState<string[]>([]);
     const [isInit, setIsInit] = useState<boolean>(true);
     const [isShowRemoveHeadline, setIsShowRemoveHeadline] = useState<boolean>(false);
     const [isShowRemoveDescription, setIsShowRemoveDescription] = useState<boolean>(false);
@@ -102,10 +103,11 @@ export const AdGroupInfo = ({
                 headlines,
                 descriptions,
                 images: [],
+                youtubeVideos: [],
             },
         });
         // }
-    }, [id, status, adGroupName, headlines, descriptions]);
+    }, [id, status, adGroupName, headlines, descriptions, youtubeVideos]);
 
     useEffect(() => {
         if (isInit) {
@@ -116,6 +118,8 @@ export const AdGroupInfo = ({
             setHeadlines([...headlines]);
             const descriptions = currentAdGroup?.ad.descriptions ?? [];
             setDescriptions([...descriptions]);
+            const youtubeVideos = currentAdGroup?.ad.youtubeVideos ?? [];
+            setYoutubeVideos([...youtubeVideos]);
             setIsInit(false);
         }
     }, [currentAdGroup, isInit])
