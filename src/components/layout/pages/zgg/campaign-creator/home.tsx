@@ -1277,7 +1277,7 @@ function MainComponent() {
                     headlines: creative.headlines || [],
                     descriptions: creative.descriptions || [],
                     images: creative.images.map((image: any) => image.resource_name) || [],
-                    videos: creative.videos.map((video: any) => video.resource_name) || [],
+                    youtubeVideos: creative.videos.map((video: any) => video.resource_name) || [],
                 }
             }));
 

@@ -42,6 +42,7 @@ export const ListAdGroupsInfo = ({
                 headlines: ["", ""],
                 descriptions: [""],
                 images: [],
+                youtubeVideos: [],
             },
         });
         setNewGroupId(newGroupId - 1);

@@ -113,6 +113,7 @@ export const PopupCampaign = ({
       headlines: [],
       descriptions: [],
       images: [],
+      youtubeVideos: [],
     }
   });
 
