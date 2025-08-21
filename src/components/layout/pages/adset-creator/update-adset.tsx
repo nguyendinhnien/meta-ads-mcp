@@ -77,7 +77,7 @@ export const ButtonUpdateAdsetModal = forwardRef<ButtonUpdateAdsetModalRef, Butt
   }));
 
   const [savedAudiencesSelected, setSavedAudiencesSelected] = useState<any[]>(dataConfig?.adsetConfig?.savedAudiences ?? []);
-  const [budgetsSelected, setBudgetsSelected] = useState<number[]>(dataConfig?.adsetConfig?.budgets.map((budget: number) => budget / 100) ?? []);
+  const [budgetsSelected, setBudgetsSelected] = useState<number[]>(dataConfig?.adsetConfig?.budgets?.map((budget: number) => budget / 100) ?? []);
   const [dailyBudget, setDailyBudget] = useState<number>(0);
 
   const listBudgets = [5_00, 10_00, 25_00, 50_00, 100_00, 200_00, 300_00, 400_00, 500_00];
@@ -180,7 +180,7 @@ export const ButtonUpdateAdsetModal = forwardRef<ButtonUpdateAdsetModalRef, Butt
 
   const validSave = () =>
     !!(
-      ((dataConfig?.budgets.length == 0 && budgetsSelected.length > 0) || dataConfig?.budgets.length > 0) &&
+      (budgetsSelected.length > 0) &&
       savedAudiencesSelected.length
     );
 

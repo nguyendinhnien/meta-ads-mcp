@@ -96,7 +96,7 @@ export const useApiAuthentication = () => {
     }
   };
 
-  const getUserInfo = async () => {
+  const getUserInfo = async (params?: { force: boolean }) => {
     try {
       const res = await getUserInfoApi();
 
@@ -117,7 +117,7 @@ export const useApiAuthentication = () => {
             workspaces: user.workspaces,
           };
 
-          const res = await getGeneralDataApi();
+          const res = await getGeneralDataApi(params);
           /* setKeys((prevKeys) => ({
             ...prevKeys,
             userInfo: formatUser(u) || undefined,

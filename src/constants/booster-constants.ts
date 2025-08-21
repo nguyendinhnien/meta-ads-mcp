@@ -14,8 +14,10 @@ export const QueueActionConst = [
   // Optimizer
   { value: "change_status_campaign", label: "Change Status Campaign" },
   { value: "change_budget_adset", label: "Change Budget Ad Set" },
+  { value: "switch_budget_adset", label: "Switch Budget Ad Set" },
   { value: "change_status_adset", label: "Change Status Ad Set" },
   { value: "change_budget_campaign", label: "Change Budget Campaign" },
+  { value: "switch_budget_campaign", label: "Switch Budget Campaign" },
   // No change
   { value: "no_change_campaign", label: "No Change Campaign" },
   { value: "no_change_adset", label: "No Change Ad Set" },
@@ -36,6 +38,8 @@ export const MainQueueActionConst = [
   { value: "rule_decrease", label: "Rule Decrease" },
   { value: "rule_turn_off_campaign", label: "Rule Turn Off Campaign" },
   { value: "rule_turn_off_adset", label: "Rule Turn Off Ad Set" },
+  { value: "switch_budget_adset", label: "Switch Budget Ad Set" },
+  { value: "switch_budget_campaign", label: "Switch Budget Campaign" },
 ];
 export const GroupQueueStatusConst = [
   { value: "new", label: "New" },

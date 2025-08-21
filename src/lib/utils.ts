@@ -211,6 +211,10 @@ export const formatCampaign = (data: any) => {
     totalAdsets: data.total_adsets,
     startTime: data.start_time,
     endTime: data.end_time,
+    applicationId: data.application_id,
+    storeUrl: data.store_url,
+    fbPageId: data.fb_page_id,
+    fbInstagramUserId: data.fb_instagram_user_id,
   };
 
   return obj as CampaignConfig;
@@ -279,6 +283,7 @@ export const formatQueueGroup = (data: any) => {
     workflowUser: formatUser(data.workflow_user),
     queues: data.queues.map(formatQueue),
     mainAction: data.main_action,
+    optimizerAction: data.optimizer_action,
     groupInformation: data.group_information,
     approvalData: data.approval_data,
     creationType: data.creation_type,

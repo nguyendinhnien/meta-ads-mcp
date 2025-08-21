@@ -74,6 +74,10 @@ export type CampaignConfig = {
   totalAdsets: number;
   startTime: string;
   endTime: string;
+  applicationId: string;
+  storeUrl: string;
+  fbPageId: string;
+  fbInstagramUserId: string;
 };
 export type AdAccountConfig = {
   adAccountCode: string;
@@ -174,6 +178,7 @@ export type QueueGroupConfig = {
   workflowUser: UserConfig;
   queues: QueueConfig[];
   mainAction: string;
+  optimizerAction: string;
   groupInformation: any;
   approvalData: any;
   creationType: string;

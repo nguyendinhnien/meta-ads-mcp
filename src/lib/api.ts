@@ -80,10 +80,10 @@ export async function getUserInfoApi() {
     // throw error;
   }
 }
-export async function getGeneralDataApi() {
+export async function getGeneralDataApi(params?: { force: boolean }) {
   // version default v1
   const url = generateBaseApiUrl() + `/v1/general/data`;
-  const query = qs.stringify({});
+  const query = qs.stringify(params ?? {});
 
   try {
     if (!url) {
@@ -779,6 +779,36 @@ export async function getFbCampaignApi({
 }) {
   const url =
     generateBaseApiUrl() + `/v1/facebook/campaigns/${workspaceCode}/${adAccountId}/${campaignId}`;
+  const fields = {};
+  const query = qs.stringify(fields);
+
+  try {
+    const response = await axiosInstance.get(`${url}?${query}`, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("getFbCampaignApi Error:", error);
+    throw error;
+  }
+}
+export async function getFbCampaignCreatorApi({
+  workspaceCode,
+  adAccountId,
+  campaignId,
+}: {
+  workspaceCode: string;
+  adAccountId: string;
+  campaignId: string;
+}) {
+  const url =
+    generateBaseApiUrl() +
+    `/v1/facebook/campaigns/${workspaceCode}/${adAccountId}/${campaignId}/creator/`;
   const fields = {};
   const query = qs.stringify(fields);
 

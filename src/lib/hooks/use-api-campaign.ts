@@ -13,6 +13,7 @@ import {
   doSyncCampaignApi,
   getGeneralDataApi,
   getCheckAppPageApi,
+  getFbCampaignCreatorApi,
 } from "@/lib/api";
 import {
   formatApp,
@@ -214,6 +215,35 @@ export const useApiCampaign = () => {
       setIsLoading(false);
     }
   };
+  const getFbCampaignCreator = async ({
+    workspaceCode,
+    adAccountId,
+    campaignId,
+  }: {
+    workspaceCode: string;
+    adAccountId: string;
+    campaignId: string;
+  }) => {
+    setIsLoading(true);
+    try {
+      const response = await getFbCampaignCreatorApi({ workspaceCode, adAccountId, campaignId });
+      if (response.result != "success") {
+        toast.error(response.error.description);
+        return {};
+      }
+      return {
+        result: response.result,
+        campaign: formatCampaign(response.campaign),
+      };
+    } catch (error) {
+      setIsError(true);
+      console.error("Error fetch:", error);
+      return {};
+      // toast.error("Failed to fetch");
+    } finally {
+      setIsLoading(false);
+    }
+  };
   const getFbListAdsets = async ({
     workspaceCode,
     adAccountId,
@@ -309,6 +339,7 @@ export const useApiCampaign = () => {
   }) => {
     setIsLoading(true);
     try {
+      // Update cache data
       const res = await getGeneralDataApi();
       setKeys((prevKeys) => ({
         ...prevKeys,
@@ -427,6 +458,7 @@ export const useApiCampaign = () => {
     getOverviewCampaigns,
     getCampaign,
     getFbCampaign,
+    getFbCampaignCreator,
     getFbListAdsets,
     getFbListAds,
     getFbAudiences,

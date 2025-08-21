@@ -65,6 +65,10 @@ function MainComponent() {
   const limitBudgetCampaignInput = (Number(limits?.find(l => l.code === 'campaign_budget')?.maxValue) ?? 20000) / 100;
   const limitBudgetAdsetInput = (Number(limits?.find(l => l.code === 'adset_budget')?.maxValue) ?? 20000) / 100;
 
+  const {
+    isLoading: isLoadingCampaignCreator,
+    getFbCampaignCreator,
+  } = useApiCampaign();
 
   // Refs for the modals
   const buttonUpdateCampaignModalRef = useRef<ButtonUpdateCampaignModalRef>(null);
@@ -239,7 +243,6 @@ function MainComponent() {
 
   }, [adAccountId, workspaceCode]);
 
-
   // const [isExpanded, setIsExpanded] = useState(true)
   const [tempChangeAccountId, setTempChangeAccountId] = useState(adAccountId);
 
@@ -387,7 +390,24 @@ function MainComponent() {
       creator_adset: { ...newData }
     }));
   } */
-  const handleUpdateSelectedCampaigns = (campaigns: CampaignConfig[]) => {
+  const handleUpdateSelectedCampaigns = async (campaigns: CampaignConfig[]) => {
+
+
+    // Fetch App/Page from campaigns
+    for (let i = 0; i < campaigns.length; i++) {
+      const campaignId = campaigns[i]?.campaignPlatformId ?? '';
+      // Get campaign
+      const fbCampaignResponse = await getFbCampaignCreator({
+        workspaceCode,
+        adAccountId,
+        campaignId,
+      });
+      if (fbCampaignResponse?.result === "success") {
+        campaigns[i] = fbCampaignResponse?.campaign ?? campaigns[i];
+      }
+    }
+
+
     //.filter(camp => dataConfig?.campaigns.some(existingCamp => existingCamp.id !== camp.id) )
     const newCampaigns = campaigns.map(camp => {
       return {
@@ -440,15 +460,14 @@ function MainComponent() {
     const nameObj = formatNameCampaign(name.split("|")) as any;
     nameObj.country = `<b>${nameObj.country}</b>`;
 
-    return truncateName(joinNameCampaign(nameObj, 0),30);
+    return truncateName(joinNameCampaign(nameObj, 0), 30);
   }
 
-  const totalCampaigns = dataConfig?.campaigns?.filter((campaign: any) => campaign.status == "ACTIVE")?.length ?? 0;
+  const totalCampaigns = dataConfig?.campaigns?.length ?? 0;
   const totalCampaignBudget = dataConfig?.campaigns
-    ?.filter((campaign: any) => campaign.status === "ACTIVE")
     ?.reduce((acc: number, campaign: any) => acc + (campaign.daily_budget || 0), 0) ?? 0;
 
-  const totalAdsets = dataConfig?.campaigns?.filter((campaign: any) => campaign.status == "ACTIVE").reduce((acc: number, campaign: any) => {
+  const totalAdsets = dataConfig?.campaigns?.reduce((acc: number, campaign: any) => {
     if (campaign.adsets) {
       return acc + campaign.adsets.filter((adset: any) => adset.status == "ACTIVE")?.length;
     }
@@ -1235,119 +1254,6 @@ function MainComponent() {
 
     return newNameCampaigns;
   }
-  /* const generateCampaignsModeC = (data: any) => {
-
-
-    const campaignTemplates: any[] = [];
-    const adsetTemplates: any[] = [];
-    const adGroupTemplates: any[] = [];
-    const newNameCampaigns: any[] = [];
-
-    // Not Work
-
-    // AdsetsV = TA*Budget
-    // Campaigns = Countries*CampBudget*AdsetsV
-    const totalAdsetGroup = (data?.adsetConfig?.budgets?.length || 1) * (data?.adsetConfig?.savedAudiences?.length || 1);
-    const totalAdGroups = data?.adGroupConfig?.groups?.length || 1;
-    const totalCampaigns = (data?.countries?.length || 1) * (data?.budgets?.length || 1);
-
-    // Create Campaign Templates
-    for (let i = 0; i < totalCampaigns; i++) {
-      data?.countries.forEach((country: any) => {
-
-        const newCampaign: any = {
-          name: data?.temporaryName,
-          country,
-          adsets: [],
-          status: "ACTIVE",
-        };
-
-        if (data?.budgets?.length > 0) {
-          data?.budgets.forEach((budget: any) => {
-            newCampaign.daily_budget = budget;
-            campaignTemplates.push({ ...newCampaign });
-          });
-        } else {
-          campaignTemplates.push({ ...newCampaign });
-        }
-
-      });
-    }
-    // Create Adset Templates
-    if (data?.adsetConfig?.savedAudiences?.length > 0) {
-      data?.adsetConfig?.savedAudiences.forEach((audience: any) => {
-        const savedAudience = fbSavedAudiences.find((a: any) => a.id === audience.id);
-        const adset: any = {
-          name: savedAudience.name,
-          savedAudienceId: savedAudience.id,
-          ...(savedAudience && { targeting: savedAudience.targeting }),
-          status: "ACTIVE",
-          adGroups: [],
-          saved_audience: savedAudience,
-        };
-
-        if (data?.adsetConfig?.budgets?.length > 0) {
-          data?.adsetConfig?.budgets.forEach((budget: number) => {
-            adsetTemplates.push({
-              ...adset,
-              daily_budget: budget,
-            });
-          });
-        } else {
-          adsetTemplates.push({
-            ...adset
-          });
-        }
-
-
-      });
-    }
-    // Create AdGroup Templates
-    if (data?.adGroupConfig?.groups?.length > 0) {
-      data?.adGroupConfig?.groups.forEach((group: any) => {
-        adGroupTemplates.push({ ...group, status: "ACTIVE" });
-      });
-    }
-    console.log(campaignTemplates);
-
-    let indexCampaign = 0;
-    for (let i = 0; i < totalCampaigns; i++) {
-
-      console.log('------- #' + indexCampaign);
-      // Deep clone campaign to avoid object reuse across campaigns
-      const campaign = JSON.parse(JSON.stringify(campaignTemplates[indexCampaign]));
-      const n = formatNameCampaign(campaign.name.split("|"));
-      n.country = campaign.country.code.toUpperCase();
-      n.note = n.note + " #" + (indexCampaign + 1);
-      campaign.nameObj = n;
-      campaign.name = joinNameCampaign(n, 0);
-
-      // console.log('#' + (indexCampaign + 1) + ' Campaign' + " " + campaign.country.code.toUpperCase());
-      indexCampaign++;
-
-      for (let indexAdset = 0; indexAdset < totalAdsetGroup; indexAdset++) {
-        // Deep clone adset to avoid object reuse across campaigns/adsets
-        const adset = JSON.parse(JSON.stringify(adsetTemplates[indexAdset]));
-
-        for (let indexAdGroup = 0; indexAdGroup < totalAdGroups; indexAdGroup++) {
-          if (!adGroupTemplates[indexAdGroup]) {
-            continue;
-          }
-          // Deep clone adGroup to avoid object reuse across adsets
-          const adGroup = JSON.parse(JSON.stringify(adGroupTemplates[indexAdGroup]));
-
-          adset.adGroups.push(adGroup);
-        }
-        campaign.adsets.push(adset);
-      }
-      newNameCampaigns.push(campaign);
-
-    }
-
-    console.log(newNameCampaigns);
-
-    return newNameCampaigns;
-  } */
 
   const generateCampaignsNonRestructure = (data: any) => {
     const camps: any[] = [];
@@ -1454,6 +1360,14 @@ function MainComponent() {
     return data;
   }
 
+  const checkErrorsCampaign = (campaign: any) => {
+    let errors = [];
+    if (campaign.total_ads == 0) {
+      errors.push("No ads found");
+    }
+    return errors;
+  }
+
   return (
     <>
       {isLoading ? (
@@ -1517,40 +1431,40 @@ function MainComponent() {
                   </div>
                 </div>}
 
-                <div className="grid grid-cols-1 lg:grid-cols-4 gap-3">
-                  {/* Left sidebar */}
-                  <div className={cn("light:bg-white rounded-lg shadow ", !validDataConfig() && "hidden")}>
-                    <h2 className="text-lg font-medium mb-4 px-4 pt-4">New Campaign{totalCampaigns > 1 ? "s" : ""} ({totalCampaigns})</h2>
-                    <div className="">
-                      {
-                        !validDataConfig() && (
-                          <div className="flex items-center gap-2 m-2 p-4 bg-red-50 text-red-800 rounded-lg mb-2">
-                            <LightbulbIcon className="h-5 w-5 text-red-600 mt-1 flex-shrink-0" />
-                            <p className="text-sm ">
-                              Please click <EditIcon className="w-4 h-4 inline" /> to fill in all required fields before proceeding.
-                            </p>
+                  <div className="flex flex-col gap-4">
+                    <div className="flex items-start gap-4">
+                      <div className={cn("w-[50%] light:bg-white rounded-lg shadow ", !validDataConfig() && "hidden")}>
+                        <h2 className="text-lg font-medium mb-4 px-4 pt-4">Campaign{totalCampaigns > 1 ? "s" : ""} ({totalCampaigns})</h2>
+                        <div className="">
+                          {
+                            !validDataConfig() && (
+                              <div className="flex items-center gap-2 m-2 p-4 bg-red-50 text-red-800 rounded-lg mb-2">
+                                <LightbulbIcon className="h-5 w-5 text-red-600 mt-1 flex-shrink-0" />
+                                <p className="text-sm ">
+                                  Please click <EditIcon className="w-4 h-4 inline" /> to fill in all required fields before proceeding.
+                                </p>
 
-                          </div>
-                        )
-                      }
-                      <div onClick={() => setViewCampaignId(-1)} className={cn("px-4 py-1 mb-2 flex items-center justify-between cursor-pointer ", !selectedCampaign && "bg-card bg-secondary/50 dark:bg-secondary/10 dark:rounded")}>
+                              </div>
+                            )
+                          }
+                          <div onClick={() => setViewCampaignId(-1)} className={cn("px-4 py-1 mb-2 flex items-center justify-between cursor-pointer ", !selectedCampaign && "bg-secondary/50 dark:bg-secondary/10 dark:rounded", isLoadingCampaignCreator && "opacity-50 cursor-not-allowed")}>
 
-                        <div className="flex items-center gap-2">
-                          {/* <Database className="h-4 w-4 text-gray-500" /> */}
-                          <span className="text-sm">Select Campaigns</span>
-                        </div>
-                        <Button
-                          disabled={isLoadingCampaign}
-                          variant="outline"
-                          size="sm"
-                          className={cn("flex items-center gap-2", !validDataConfig() && "text-red-500")}
-                          // onClick={() => buttonUpdateCampaignModalRef.current?.openModal(true)}
-                          // onClick={() => setOpenEditDefineCampaigns(true)}
-                          onClick={handleSelectCampaigns}
-                        >
-                          {isLoadingCampaign ? <Loader2Icon className="h-4 w-4 animate-spin" /> : <EditIcon className="w-4 h-4" />}
-                        </Button>
-                        {/* {openEditDefineCampaigns && <ButtonUpdateCampaignModal
+                            <div className="flex items-center gap-2">
+                              {/* <Database className="h-4 w-4 text-gray-500" /> */}
+                              <span className="text-sm">Select Campaigns</span>
+                            </div>
+                            <Button
+                              disabled={isLoadingCampaign}
+                              variant="outline"
+                              size="sm"
+                              className={cn("flex items-center gap-2", !validDataConfig() && "text-red-500")}
+                              // onClick={() => buttonUpdateCampaignModalRef.current?.openModal(true)}
+                              // onClick={() => setOpenEditDefineCampaigns(true)}
+                              onClick={handleSelectCampaigns}
+                            >
+                              {isLoadingCampaign ? <Loader2Icon className="h-4 w-4 animate-spin" /> : <EditIcon className="w-4 h-4" />}
+                            </Button>
+                            {/* {openEditDefineCampaigns && <ButtonUpdateCampaignModal
                           ref={buttonUpdateCampaignModalRef}
                           open={openEditDefineCampaigns}
                           setOpen={setOpenEditDefineCampaigns}
@@ -1568,56 +1482,55 @@ function MainComponent() {
                         />} */}
 
 
-                      </div>
-                      {/* <div className="text-xs color-grey-100 px-2 italic mb-2">{dataConfig?.temporaryName}</div> */}
-
-                      {dataConfig?.campaigns?.map((camp, i) => (
-                        <div onClick={() => setViewCampaignId(i)} key={`campaign-bid-${i}`} className={cn("group cursor-pointer px-2 py-1 mb-2 flex items-center justify-between", i == viewCampaignId ? "bg-card bg-secondary/50  dark:bg-secondary/10 dark:rounded" : "light:bg-white")}>
-                          <div className="flex items-center gap-2 truncate mr-2">
-                            {/* <span className="text-sm" dangerouslySetInnerHTML={{ __html: styleName(camp.name) }}></span> */}
-                            <Badge variant="secondary">{camp.nameObj.country}</Badge>
-                            {camp.daily_budget > 0 && <Badge variant="secondary" className={haveInvalidCampaignBudget() ? "text-destructive" : ""}>{formatCurrency(camp.daily_budget, false)}</Badge>}
-                            <span className="text-sm">{camp.nameObj.note}</span>
                           </div>
-                          <div className="flex items-center">
-                            <Button
-                              disabled={isLoadingCampaign}
-                              variant="ghost"
-                              size="sm"
-                              className="h-5 hidden group-hover:block"
-                              onClick={(e) => handleOpenEditCampaign(e, i)}
-                            >
-                              <EditIcon className="w-4 h-4" />
-                            </Button>
+                          {/* <div className="text-xs color-grey-100 px-2 italic mb-2">{dataConfig?.temporaryName}</div> */}
+
+                          <div className={cn(isLoadingCampaignCreator && "relative cursor-not-allowed")}>
+                            <div className={cn(isLoadingCampaignCreator ? "absolute w-full h-full flex items-center justify-center bg-white/70" : "hidden")}>
+                              <Loader2Icon className="h-12 w-12 animate-spin" />
+                            </div>
+                            {dataConfig?.campaigns?.map((camp, i) => (
+                              <div className="flex flex-col px-2 py-1 mb-2 " key={`campaign-bid-${i}`}>
+                                <div onClick={() => setViewCampaignId(i)} className={cn("group cursor-pointer flex items-center justify-between", i == viewCampaignId ? "bg-secondary/50  dark:bg-secondary/10 dark:rounded" : "light:bg-white")}>
+                                  <div className="flex items-center gap-2 truncate mr-2">
+                                    {/* <span className="text-sm" dangerouslySetInnerHTML={{ __html: styleName(camp.name) }}></span> */}
+                                    <Badge variant="secondary">{camp.nameObj.country}</Badge>
+                                    {camp.daily_budget > 0 && <Badge variant="secondary" className={haveInvalidCampaignBudget() ? "text-destructive" : ""}>{formatCurrency(camp.daily_budget, false)}</Badge>}
+                                    <span className="text-sm">{camp.name}</span>
+                                  </div>
+                                  <div className="flex items-center">
+                                    <Button
+                                      disabled={isLoadingCampaign}
+                                      variant="ghost"
+                                      size="sm"
+                                      className="h-5 hidden group-hover:block"
+                                      onClick={(e) => handleOpenEditCampaign(e, i)}
+                                    >
+                                      <EditIcon className="w-4 h-4" />
+                                    </Button>
+                                  </div>
+
+                                </div>
+                                {checkErrorsCampaign(camp).length > 0 && <div className="text-destructive text-sm">
+                                  {checkErrorsCampaign(camp).map((error, index) => (
+                                    <div key={index}>{error}</div>
+                                  ))}
+                                </div>
+                                }
+                              </div>
+                            ))}
                           </div>
                         </div>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Main content */}
-                  <div className={cn("col-span-3 space-y-3", !validDataConfig() && "hidden")} >
-                    <div className="flex items-top flex-row gap-4">
-                      {/* Campaign section */}
-                      <Card>
+                      </div>
+                      <div className="w-[50%] flex flex-col  gap-4">
+                        {/* Campaign section */}
+                        <Card className="w-full">
                         <CardHeader className="p-4 pb-2">
                           <div className="flex items-center justify-between gap-2">
                             <div className="flex items-center gap-2">
                               <EyeIcon className="h-8 w-8 bg-primary text-white p-1 rounded" />
                               <CardTitle>Campaign Variations</CardTitle>
-                            </div>
-                            <Select value={tempChangeAccountId} onValueChange={handleSelectAccount}>
-                              <SelectTrigger className="w-[230px] overflow-hidden text-nowrap">
-                                <SelectValue placeholder="" />
-                              </SelectTrigger>
-                              <SelectContent>
-                                {workspace.manageAdAccounts?.map((adAccount) => (
-                                  <SelectItem key={adAccount.id} value={adAccount.id}>
-                                    {adAccount.name} ({adAccount.id})
-                                  </SelectItem>
-                                ))}
-                              </SelectContent>
-                            </Select>
+                              </div>
                           </div>
                         </CardHeader>
                         <CardContent className="p-4 pt-0">
@@ -1634,16 +1547,16 @@ function MainComponent() {
                                     ))}
                                 </span>
                               </div>
-                              <div className="flex  items-start gap-2">
+                                {/* <div className="flex  items-start gap-2">
                                 <span className="text-sm font-medium">•</span>
                                 <span className="text-sm font-medium">Budgets:</span>
                                 <span className="text-sm text-gray-600 flex flex-wrap gap-1">
-                                  {/* {dataConfig?.budgets?.length == 0 && <span >No budgets</span>}
+                                  {dataConfig?.budgets?.length == 0 && <span >No budgets</span>}
                                   {dataConfig?.budgets?.map((budget: number, indx) => (
                                     <Badge key={`budget-${indx}`} variant="secondary">{formatCurrency(budget, false)}</Badge>
-                                  ))} */}
+                                  ))}
                                 </span>
-                              </div>
+                              </div> */}
                             </div>
                             <div className="space-y-2">
                               <div className="flex items-start gap-2">
@@ -1664,27 +1577,27 @@ function MainComponent() {
                                     ))}
                                 </span>
                               </div>
-                              <div className="flex items-start gap-2">
+                                {/* <div className="flex items-start gap-2">
                                 <span className="text-sm font-medium">•</span>
                                 <span className="text-sm font-medium">App:</span>
                                 <span className="text-sm text-gray-600 truncate">
-                                  {/* {dataConfig?.storeAppInfo?.name} */}
+                                  {dataConfig?.storeAppInfo?.name}
                                 </span>
-                              </div>
-                              <div className="flex items-start gap-2">
+                              </div> */}
+                                {/* <div className="flex items-start gap-2">
                                 <span className="text-sm font-medium">•</span>
                                 <span className="text-sm font-medium">Page:</span>
                                 <span className="text-sm text-gray-600 truncate">
-                                  {/* {dataConfig?.pageInfo?.name} */}
+                                  {dataConfig?.pageInfo?.name}
                                 </span>
-                              </div>
+                              </div> */}
                             </div>
                           </div>
                         </CardContent>
                       </Card>
 
                       {/* Configuration section */}
-                      <Card className={cn(restructureMode != '' && "bg-yellow-50/25 dark:bg-yellow-50/10")}>
+                        <Card className={cn("w-full pointer-events-none opacity-20", restructureMode != '' && "bg-yellow-50/25 dark:bg-yellow-50/10")}>
                         <CardHeader className="p-4 pb-2">
                           <div className="flex items-center justify-between gap-2">
                             <div className="w-full flex items-center gap-2">
@@ -1710,35 +1623,13 @@ function MainComponent() {
                             </div> */}
                             <div className="flex items-center gap-2 mb-0">
                               <ToggleGroup onValueChange={handleRestructureMode} size={"sm"} value={`${restructureMode}`} type="single" disabled={restructureMode == ''}>
-                                <ToggleGroupItem value="A" aria-label="Toggle bold" className={cn(restructureMode == 'A' && "font-bold")}>
+                                  {/* <ToggleGroupItem value="A" aria-label="Toggle bold" className={cn(restructureMode == 'A' && "font-bold")}>
                                   Split by Adset
-                                </ToggleGroupItem>
+                                </ToggleGroupItem> */}
                                 <ToggleGroupItem value={`B`} aria-label="Toggle italic" className={cn(restructureMode == 'B' && "font-bold")}>
                                   Split by Ad Group
-                                </ToggleGroupItem>
-                                {/* <ToggleGroupItem value={`C`} aria-label="Toggle italic" className={cn(restructureMode == 'C' && "font-bold")}>
-                                  Mode C
-                                </ToggleGroupItem> */}
-                              </ToggleGroup>
-
-                              {/* <ToggleGroup onValueChange={handleRestructureAdset} size={"sm"} value={`${restructureAdset > 0 ? restructureAdset : totalAdsetGroup}`} type="single" disabled={!restructure}>
-                                <ToggleGroupItem value="1" aria-label="Toggle bold" className={cn(restructureAdset == 1 && "font-bold")}>
-                                  1
-                                </ToggleGroupItem>
-                                <ToggleGroupItem value={`${totalAdsetGroup}`} aria-label="Toggle italic" className={cn(restructureAdset == totalAdsetGroup && "font-bold")}>
-                                  {totalAdsetGroup}
-                                </ToggleGroupItem>
-                              </ToggleGroup>
-                              <span className="text-sm">Ad Sets and</span>
-                              <ToggleGroup onValueChange={handleRestructureAdGroup} size={"sm"} value={`${restructureAdGroup > 0 ? restructureAdGroup : totalAdGroups}`} type="single" disabled={!restructure}>
-                                <ToggleGroupItem value="1" aria-label="Toggle bold">
-                                  1
-                                </ToggleGroupItem>
-                                <ToggleGroupItem value={`${totalAdGroups}`} aria-label="Toggle italic">
-                                  {totalAdGroups}
-                                </ToggleGroupItem>
-                              </ToggleGroup>
-                              <span className="text-sm">Ad Groups for <br />each Ad Set</span> */}
+                                  </ToggleGroupItem>
+                                </ToggleGroup>
                             </div>
 
                             <div className="text-sm">
@@ -1746,8 +1637,13 @@ function MainComponent() {
                             </div>
                           </div>
                         </CardContent>
-                      </Card>
+                        </Card>
+                      </div>
                     </div>
+
+                    {/* Main content */}
+                    <div className={cn("col-span-3 space-y-3", !validDataConfig() && "hidden")} >
+
                     <div>
                       {/* Ad Sets and Ads section */}
                       <Card>
