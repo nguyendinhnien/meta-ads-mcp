@@ -521,51 +521,48 @@ export interface GameMetricsConverted {
   rr30: number;
 }
 
-export interface FakeCampaign {
-  product_name: string;
-  product_code: string;
-  plan_code: string;
-  platform: string;
-  campaign_type: string;
-  app_code: string;
-  target_code: string;
-  date_created: string;
-  is_youtube: boolean;
-  country_code: string;
-  is_appsflyer: boolean;
-  is_active: boolean;
-  is_campaign_budget: boolean;
-  daily_budget: number;
-  note: string;
-  objective: string;
-  primary_attribution: string;
-  budget_remaining: number;
-  buying_type: string;
+export interface FakeAd {
+  workspace_id: string;
+  ad_account_id: string;
+  ad_id: string;
+  ad_name: string;
+  adset_id: string;
   status: string;
-  enabled: boolean;
-  id: string;
   created_at: string;
-  updated_at: string;
   metrics?: TargetMetrics[];
 }
 
 export interface FakeAdset {
-  name: string;
+  workspace_id: string;
+  ad_account_id: string;
+  adset_id: string;
+  adset_name: string;
   campaign_id: string;
-  account_id: string | null;
-  workspace_id: string | null;
-  status: string | null;
-  daily_budget: number | null;
-  lifetime_budget: number | null;
-  billing_event: string | null;
-  optimization_goal: string | null;
-  targeting: Record<string, any> | null;
-  start_time: string | null;
-  end_time: string | null;
-  id: string;
-  created_at: string | null;
-  updated_at: string | null;
-  metrics?: Array<Record<string, any>> | null;
+  status: string;
+  daily_budget: number;
+  created_at: string;
+  ads: FakeAd[];
+  metrics?: TargetMetrics[];
+}
+
+export interface FakeCampaign {
+  workspace_id: string;
+  ad_account_id: string;
+  campaign_id: string;
+  campaign_name: string;
+  platform: string;
+  country_code: string;
+  app_code: string;
+  status: string;
+  daily_budget: number;
+  created_at: string;
+  adsets: FakeAdset[];
+  metrics?: TargetMetrics[];
+}
+
+export interface FakeFacebookHierarchicalResponse {
+  campaigns: FakeCampaign[];
+  metadata: PaginatedResponse<any>["metadata"];
 }
 
 // Temporary fake data for development

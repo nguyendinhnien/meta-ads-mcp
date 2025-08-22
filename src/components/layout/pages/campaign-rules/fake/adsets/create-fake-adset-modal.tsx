@@ -20,7 +20,7 @@ import {
 import { useApiRule } from "@/lib/hooks/use-api-rule";
 import { calculateDerivedMetrics, generateRandomTargetMetrics } from "@/lib/rule-util";
 import { FakeAdset, FakeCampaign, TargetMetrics } from "@/lib/types-rule";
-import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { ExternalToast, toast } from "sonner";
 
 const toastOptions: ExternalToast = { position: "bottom-left" };
@@ -31,14 +31,16 @@ export interface CreateFakeAdsetModalRef {
 
 interface CreateFakeAdsetModalProps {
     onSuccess?: () => void;
-    initialData?: FakeAdset | null;
+    initialData?: FakeAdset;
     mode?: 'create' | 'edit' | 'clone';
     showButton?: boolean;
+    workspaceId?: string;
+    adAccountId?: string;
 }
 
 export const CreateFakeAdsetModal = forwardRef<CreateFakeAdsetModalRef, CreateFakeAdsetModalProps>(
-    ({ onSuccess, initialData = null, mode = 'create', showButton = true }, ref) => {
-        const { createFakeAdsets, updateFakeAdset, getFakeCampaigns } = useApiRule();
+    ({ onSuccess, initialData = null, mode = 'create', showButton = true, workspaceId = 'default-workspace-id', adAccountId = 'default-ad-account-id' }, ref) => {
+        const { createFakeTarget, updateFakeTarget, getFakeCampaigns } = useApiRule();
         const [isOpen, setIsOpen] = useState(false);
         const [isLoading, setIsLoading] = useState(false);
         const buttonRef = useRef<HTMLButtonElement>(null);
@@ -53,142 +55,127 @@ export const CreateFakeAdsetModal = forwardRef<CreateFakeAdsetModalRef, CreateFa
         // Default metrics data
         const defaultMetrics: TargetMetrics = generateRandomTargetMetrics();
 
-        const [formData, setFormData] = useState<Partial<FakeAdset>>({
-            name: "Test_adset",
-            campaign_id: "Test_campaign",
+        // Default values for a new fake adset
+        const defaultAdset: Partial<FakeAdset> = {
+            workspace_id: workspaceId,
+            ad_account_id: adAccountId,
+            adset_name: "Test_adset",
             status: "ACTIVE",
-            daily_budget: 100,
-            lifetime_budget: 10,
-            billing_event: "IMPRESSIONS",
-            optimization_goal: "REACH",
-            targeting: {
-                platform: "facebook",
-                age_min: 18,
-                age_max: 65,
-                genders: ["male", "female"],
-                locations: [],
-                interests: [],
-                behaviors: [],
-                custom_audiences: [],
-                excluded_custom_audiences: [],
-                lookalike_audiences: [],
-                excluded_lookalike_audiences: [],
-            },
-            metrics: [defaultMetrics],
-            start_time: new Date().toISOString().slice(0, 16), // Current date and time in YYYY-MM-DDThh:mm format
-            end_time: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().slice(0, 16) // 7 days from now
+            daily_budget: 10,
+            metrics: [defaultMetrics]
+        };
+
+        // Initialize form data with initialData if provided (for edit/clone) or default values (for create)
+        const [formData, setFormData] = useState<Partial<FakeAdset>>(() => {
+            if (initialData) {
+                // For clone mode, remove the adset_id to create a new adset
+                if (mode === 'clone') {
+                    const { adset_id, ...rest } = initialData;
+                    return rest;
+                }
+                // For edit mode, use the initialData as is
+                return initialData;
+            }
+            // For create mode, use the default adset
+            return defaultAdset;
         });
 
+        // Expose the openModal method to parent components
         useImperativeHandle(ref, () => ({
             openModal: () => {
-                if (initialData) {
-                    // For clone mode, remove the id to create a new ad set
-                    if (mode === 'clone') {
-                        const { id, ...rest } = initialData;
-                        setFormData({
-                            ...rest,
-                            metrics: rest.metrics && rest.metrics.length > 0
-                                ? rest.metrics.map((metric: any) => ({
-                                    ...defaultMetrics,
-                                    ...metric
-                                }))
-                                : [defaultMetrics]
-                        });
-                    } else {
-                        // For edit mode, use the initialData as is
-                        setFormData({
-                            ...initialData,
-                            metrics: initialData.metrics && initialData.metrics.length > 0
-                                ? initialData.metrics.map((metric: any) => ({
-                                    ...defaultMetrics,
-                                    ...metric
-                                }))
-                                : [defaultMetrics]
-                        });
-                    }
-                } else {
-                    setFormData({
-                        name: "Test_adset",
-                        campaign_id: "Test_campaign",
-                        status: "ACTIVE",
-                        daily_budget: 100,
-                        lifetime_budget: 10,
-                        billing_event: "IMPRESSIONS",
-                        optimization_goal: "REACH",
-                        targeting: {
-                            platform: "facebook",
-                            age_min: 18,
-                            age_max: 65,
-                            genders: ["male", "female"],
-                            locations: [],
-                            interests: [],
-                            behaviors: [],
-                            custom_audiences: [],
-                            excluded_custom_audiences: [],
-                            lookalike_audiences: [],
-                            excluded_lookalike_audiences: [],
-                        },
-                        metrics: [defaultMetrics]
-                    });
+                // If it's the create modal, reset the form data to defaults
+                if (mode === 'create') {
+                    setFormData(defaultAdset);
                 }
                 setIsOpen(true);
             }
         }));
 
-        const handleSubmit = async (e: React.FormEvent) => {
-            e.preventDefault();
-            setIsLoading(true);
+        // Update form data when initialData changes or when the modal is opened
+        useEffect(() => {
+            if (initialData) {
+                // Deep copy metrics and calculate derived values
+                const initialMetrics = (Array.isArray(initialData.metrics) ? initialData.metrics : []).map(m => ({
+                    ...m,
+                    ...calculateDerivedMetrics(m)
+                }));
 
-            try {
-                // Calculate derived metrics for all metrics entries
-                const updatedFormData = {
-                    ...formData,
-                    metrics: formData.metrics?.map((metric: any) => ({
-                        ...metric,
-                        ...calculateDerivedMetrics(metric as TargetMetrics)
-                    }))
-                };
-
-                if (mode === 'create' || mode === 'clone') {
-                    await createFakeAdsets(updatedFormData as FakeAdset);
-                    toast.success('Ad set created successfully', toastOptions);
+                // For clone mode, remove the adset_id to create a new adset
+                if (mode === 'clone') {
+                    const { adset_id, ...rest } = initialData;
+                    setFormData({
+                        ...rest,
+                        metrics: initialMetrics
+                    });
                 } else {
-                    if (!formData.id) {
-                        throw new Error('Ad set ID is required for editing');
-                    }
-                    await updateFakeAdset(formData.id, updatedFormData as FakeAdset);
-                    toast.success('Ad set updated successfully', toastOptions);
+                    // For edit mode, use the initialData as is but with calculated metrics
+                    setFormData({
+                        ...initialData,
+                        metrics: initialMetrics
+                    });
                 }
+            } else if (mode === 'create') {
+                // Calculate initial derived metrics for default adset
+                const calculatedDefaultMetrics = calculateDerivedMetrics(defaultMetrics);
+                const initialDefaultAdset = {
+                    ...defaultAdset,
+                    metrics: [{ ...defaultMetrics, ...calculatedDefaultMetrics }],
+                };
+                setFormData(initialDefaultAdset);
+            }
+        }, [initialData, mode]); // Remove problematic dependencies
+
+        const handleSubmit = async () => {
+            setIsLoading(true);
+            try {
+                console.log("handleSubmit", formData);
+                // Add required fields if they're missing
+                const now = new Date().toISOString();
+                const adsetData = {
+                    ...formData,
+                    ads: formData.ads || []
+                } as FakeAdset;
+
+                // For create and clone modes, add created_at
+                if (mode === 'create' || mode === 'clone') {
+                    adsetData.created_at = now;
+                }
+
+                // Remove empty metrics array
+                if (adsetData.metrics?.length === 0) {
+                    delete adsetData.metrics;
+                }
+
+                let successMessage;
+
+                if (mode === 'edit' && initialData?.adset_id) {
+                    // Update existing adset
+                    await updateFakeTarget('adset', initialData.adset_id, adsetData);
+                    successMessage = "Fake ad set updated successfully";
+                } else {
+                    // Create new adset (for both create and clone modes)
+                    await createFakeTarget('adset', adsetData, workspaceId, adAccountId);
+                    successMessage = mode === 'clone'
+                        ? "Fake ad set cloned successfully"
+                        : "Fake ad set created successfully";
+                }
+
+                toast.success(successMessage, toastOptions);
                 setIsOpen(false);
+                setFormData(defaultAdset);
                 onSuccess?.();
             } catch (error) {
-                console.error('Failed to save ad set:', error);
-                toast.error('Failed to save ad set', toastOptions);
+                console.error(`Error ${mode === 'edit' ? 'updating' : mode === 'clone' ? 'cloning' : 'creating'} fake ad set:`, error);
+                toast.error(`Failed to ${mode === 'edit' ? 'update' : mode === 'clone' ? 'clone' : 'create'} fake ad set`, toastOptions);
             } finally {
                 setIsLoading(false);
             }
         };
 
-        const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-            const { name, value } = e.target;
+        const handleChange = (field: keyof FakeAdset, value: any) => {
             setFormData(prev => ({
                 ...prev,
-                [name]: value
-            }));
-        };
-
-        const handleNumberChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-            const { name, value } = e.target;
-            setFormData(prev => ({
-                ...prev,
-                [name]: parseFloat(value) || 0
-            }));
-        };
-
-        const handleSelectChange = (name: string, value: string) => {
-            setFormData(prev => ({
-                ...prev,
-                [name]: value
+                [field]: value
             }));
         };
 
@@ -280,7 +267,7 @@ export const CreateFakeAdsetModal = forwardRef<CreateFakeAdsetModalRef, CreateFa
                         metrics
                     };
                 });
-            } catch (error) {
+            } catch {
                 toast.error('Failed to set metrics date', toastOptions);
             }
         };
@@ -380,17 +367,15 @@ export const CreateFakeAdsetModal = forwardRef<CreateFakeAdsetModalRef, CreateFa
                             </DialogDescription>
                         </DialogHeader>
 
-                        <form onSubmit={handleSubmit} className="space-y-4">
+                        <div className="space-y-4">
                             <div className="grid grid-cols-2 gap-4">
                                 <div className="space-y-2">
-                                    <Label htmlFor="name">Ad Set Name</Label>
+                                    <Label htmlFor="adset_name">Ad Set Name</Label>
                                     <Input
-                                        id="name"
-                                        name="name"
-                                        value={formData.name || ''}
-                                        onChange={handleChange}
+                                        id="adset_name"
+                                        value={formData.adset_name || ""}
+                                        onChange={(e) => handleChange("adset_name", e.target.value)}
                                         placeholder="Enter ad set name"
-                                        required
                                     />
                                 </div>
 
@@ -398,7 +383,7 @@ export const CreateFakeAdsetModal = forwardRef<CreateFakeAdsetModalRef, CreateFa
                                     <Label htmlFor="campaign_id">Campaign</Label>
                                     <Select
                                         value={formData.campaign_id || ''}
-                                        onValueChange={(value) => handleSelectChange("campaign_id", value)}
+                                        onValueChange={(value) => handleChange("campaign_id", value)}
                                     >
                                         <SelectTrigger id="campaign_id" className="w-full">
                                             <SelectValue placeholder="Select a campaign" />
@@ -409,8 +394,8 @@ export const CreateFakeAdsetModal = forwardRef<CreateFakeAdsetModalRef, CreateFa
                                             className="max-h-[300px]"
                                         >
                                             {campaigns.map((campaign) => (
-                                                <SelectItem key={campaign.id} value={campaign.id}>
-                                                    {campaign.product_name + " - " + campaign.id}
+                                                <SelectItem key={campaign.campaign_id} value={campaign.campaign_id}>
+                                                    {campaign.campaign_name + " - " + campaign.campaign_id}
                                                 </SelectItem>
                                             ))}
                                             {isLoadingCampaigns && (
@@ -433,7 +418,7 @@ export const CreateFakeAdsetModal = forwardRef<CreateFakeAdsetModalRef, CreateFa
                                     <Label htmlFor="status">Status</Label>
                                     <Select
                                         value={formData.status || "ACTIVE"}
-                                        onValueChange={(value) => handleSelectChange("status", value)}
+                                        onValueChange={(value) => handleChange("status", value)}
                                     >
                                         <SelectTrigger id="status">
                                             <SelectValue placeholder="Select status" />
@@ -441,88 +426,25 @@ export const CreateFakeAdsetModal = forwardRef<CreateFakeAdsetModalRef, CreateFa
                                         <SelectContent>
                                             <SelectItem value="ACTIVE">Active</SelectItem>
                                             <SelectItem value="PAUSED">Paused</SelectItem>
-                                            <SelectItem value="DELETED">Deleted</SelectItem>
                                         </SelectContent>
                                     </Select>
                                 </div>
 
-                                <div className="space-y-2">
-                                    <Label htmlFor="billing_event">Billing Event</Label>
-                                    <Select
-                                        value={formData.billing_event || "IMPRESSIONS"}
-                                        onValueChange={(value) => handleSelectChange("billing_event", value)}
-                                    >
-                                        <SelectTrigger id="billing_event">
-                                            <SelectValue placeholder="Select billing event" />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            <SelectItem value="IMPRESSIONS">Impressions</SelectItem>
-                                            <SelectItem value="LINK_CLICKS">Link Clicks</SelectItem>
-                                            <SelectItem value="REACH">Reach</SelectItem>
-                                            <SelectItem value="VIDEO_VIEWS">Video Views</SelectItem>
-                                        </SelectContent>
-                                    </Select>
-                                </div>
                             </div>
 
-                            <div className="grid grid-cols-2 gap-4">
-                                <div className="space-y-2">
-                                    <Label htmlFor="optimization_goal">Optimization Goal</Label>
-                                    <Select
-                                        value={formData.optimization_goal || "REACH"}
-                                        onValueChange={(value) => handleSelectChange("optimization_goal", value)}
-                                    >
-                                        <SelectTrigger id="optimization_goal">
-                                            <SelectValue placeholder="Select optimization goal" />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            <SelectItem value="REACH">Reach</SelectItem>
-                                            <SelectItem value="LINK_CLICKS">Link Clicks</SelectItem>
-                                            <SelectItem value="VIDEO_VIEWS">Video Views</SelectItem>
-                                            <SelectItem value="APP_INSTALLS">App Installs</SelectItem>
-                                        </SelectContent>
-                                    </Select>
-                                </div>
-
-                                <div className="space-y-2">
-                                    <Label htmlFor="daily_budget">Daily Budget</Label>
-                                    <Input
-                                        id="daily_budget"
-                                        name="daily_budget"
-                                        type="number"
-                                        value={formData.daily_budget || 0}
-                                        onChange={handleNumberChange}
-                                        placeholder="Enter daily budget"
-                                        required
-                                    />
-                                </div>
+                            <div className="space-y-2">
+                                <Label htmlFor="daily_budget">Daily Budget</Label>
+                                <Input
+                                    id="daily_budget"
+                                    name="daily_budget"
+                                    type="number"
+                                    value={formData.daily_budget || 0}
+                                    onChange={(e) => handleChange("daily_budget", parseFloat(e.target.value))}
+                                    placeholder="Enter daily budget"
+                                    required
+                                />
                             </div>
 
-                            <div className="grid grid-cols-2 gap-4">
-                                <div className="space-y-2">
-                                    <Label htmlFor="start_time">Start Time</Label>
-                                    <Input
-                                        id="start_time"
-                                        name="start_time"
-                                        type="datetime-local"
-                                        value={formData.start_time || ''}
-                                        onChange={handleChange}
-                                        placeholder="Select start time"
-                                    />
-                                </div>
-
-                                <div className="space-y-2">
-                                    <Label htmlFor="end_time">End Time</Label>
-                                    <Input
-                                        id="end_time"
-                                        name="end_time"
-                                        type="datetime-local"
-                                        value={formData.end_time || ''}
-                                        onChange={handleChange}
-                                        placeholder="Select end time"
-                                    />
-                                </div>
-                            </div>
 
                             <div className="space-y-4 mt-4">
                                 <div className="flex justify-between items-center">
@@ -674,19 +596,17 @@ export const CreateFakeAdsetModal = forwardRef<CreateFakeAdsetModalRef, CreateFa
                             </div>
 
                             <DialogFooter>
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    onClick={() => setIsOpen(false)}
-                                    disabled={isLoading}
-                                >
+                                <Button variant="outline" onClick={() => setIsOpen(false)}>
                                     Cancel
                                 </Button>
-                                <Button type="submit" disabled={isLoading}>
-                                    {isLoading ? 'Saving...' : mode === 'create' ? 'Create' : mode === 'edit' ? 'Save Changes' : 'Clone'}
+                                <Button onClick={handleSubmit} disabled={isLoading}>
+                                    {isLoading
+                                        ? (mode === 'edit' ? "Updating..." : mode === 'clone' ? "Cloning..." : "Creating...")
+                                        : (mode === 'edit' ? "Update Ad Set" : mode === 'clone' ? "Clone Ad Set" : "Create Ad Set")
+                                    }
                                 </Button>
                             </DialogFooter>
-                        </form>
+                        </div>
                     </DialogContent>
                 </Dialog>
             </>

@@ -1,4 +1,3 @@
-import axiosInstance from "@/lib/axios-instance";
 import {
   ActionPendingData,
   ActionRequestStatusResponse,
@@ -13,8 +12,10 @@ import {
   ConflictingPendingActionsResponse,
   DeleteGameMetricInput,
   ExecutionFilter,
+  FakeAd,
   FakeAdset,
   FakeCampaign,
+  FakeFacebookHierarchicalResponse,
   fakeDashboardData,
   FakeMetrics,
   GameMetrics,
@@ -32,9 +33,10 @@ import {
   RuleTrigger,
   TargetHasActionPendingData,
 } from "@/lib/types-rule";
-import { generateBaseOptimizerUrl } from "@/lib/utils";
-import { useCallback, useMemo } from "react";
 import { getEnabledOptionsKey } from "../campaign-rules";
+import { generateBaseOptimizerUrl } from "@/lib/utils";
+import axiosInstance from "@/lib/axios-instance";
+import { useCallback, useMemo } from "react";
 
 export const useApiRule = () => {
   const getRulesV2 = useCallback(
@@ -564,6 +566,62 @@ export const useApiRule = () => {
     return response.data;
   }, []);
 
+  const getFakeFacebookTargets = useCallback(
+    async (params: {
+      page?: number;
+      page_size?: number;
+      sort_by?: string;
+      sort_order?: "asc" | "desc";
+      platform?: string;
+      country_code?: string;
+    }): Promise<FakeFacebookHierarchicalResponse> => {
+      const response = await axiosInstance.get(
+        `${generateBaseOptimizerUrl()}/fake-facebook/hierarchical`,
+        {
+          params,
+        },
+      );
+      console.log("Response from getFakeCampaignsHierarchical:", response.data);
+      return response.data;
+    },
+    [],
+  );
+
+  const getFakeAds = useCallback(
+    async (params: {
+      page?: number;
+      page_size?: number | 50;
+      sort_by?: string;
+      sort_order?: "asc" | "desc";
+      adset_id?: string | undefined;
+    }): Promise<PaginatedResponse<FakeAd>> => {
+      const response = await axiosInstance.get(`${generateBaseOptimizerUrl()}/fake-ads`, {
+        params,
+      });
+      console.log("Response from getFakeAds:", response.data);
+      return response.data;
+    },
+    [],
+  );
+
+  const createFakeAds = useCallback(async (data: object): Promise<FakeAd> => {
+    const response = await axiosInstance.post(`${generateBaseOptimizerUrl()}/fake-ads`, data);
+    console.log("Response from createFakeAd:", data, response.data);
+    return response.data;
+  }, []);
+
+  const updateFakeAd = useCallback(async (id: string, data: object): Promise<FakeAd> => {
+    const response = await axiosInstance.put(`${generateBaseOptimizerUrl()}/fake-ads/${id}`, data);
+    console.log("Response from updateFakeAd:", data, response.data);
+    return response.data;
+  }, []);
+
+  const deleteFakeAd = useCallback(async (id: string): Promise<void> => {
+    const response = await axiosInstance.delete(`${generateBaseOptimizerUrl()}/fake-ads/${id}`);
+    console.log("Response from deleteFakeAd:", response.data);
+    return response.data;
+  }, []);
+
   const getGameMetricsByGameId = useCallback(
     async (gameId: string): Promise<GameMetricsConverted[]> => {
       const response = await axiosInstance.get(
@@ -700,6 +758,66 @@ export const useApiRule = () => {
     [],
   );
 
+  const createFakeTarget = useCallback(
+    async (
+      targetType: "campaign" | "adset" | "ad",
+      data: any,
+      workspaceId: string,
+      adAccountId: string,
+    ): Promise<FakeCampaign | FakeAdset | FakeAd> => {
+      const response = await axiosInstance.post(
+        `${generateBaseOptimizerUrl()}/fake-facebook/${targetType}`,
+        data,
+        {
+          params: {
+            workspace_id: workspaceId,
+            ad_account_id: adAccountId,
+          },
+        },
+      );
+      console.log("Response from createFakeTarget:", targetType, data, response.data);
+      return response.data;
+    },
+    [],
+  );
+
+  const updateFakeTarget = useCallback(
+    async (
+      targetType: "campaign" | "adset" | "ad",
+      targetId: string,
+      data: any,
+    ): Promise<FakeCampaign | FakeAdset | FakeAd> => {
+      const response = await axiosInstance.put(
+        `${generateBaseOptimizerUrl()}/fake-facebook/${targetType}/${targetId}`,
+        data,
+      );
+      console.log("Response from updateFakeTarget:", targetType, targetId, data, response.data);
+      return response.data;
+    },
+    [],
+  );
+
+  const deleteFakeTarget = useCallback(
+    async (
+      targetType: "campaign" | "adset" | "ad",
+      targetId: string,
+      workspaceId: string,
+      adAccountId: string,
+    ): Promise<void> => {
+      await axiosInstance.delete(
+        `${generateBaseOptimizerUrl()}/fake-facebook/${targetType}/${targetId}`,
+        {
+          params: {
+            workspace_id: workspaceId,
+            ad_account_id: adAccountId,
+          },
+        },
+      );
+      console.log("Response from deleteFakeTarget:", targetType, targetId);
+    },
+    [],
+  );
+
   return {
     getRules: getRulesV2,
     triggerRule,
@@ -736,6 +854,10 @@ export const useApiRule = () => {
     createFakeAdsets,
     updateFakeAdset,
     deleteFakeAdset,
+    getFakeAds,
+    createFakeAds,
+    updateFakeAd,
+    deleteFakeAd,
     fakeGameMetrics,
     deleteFakeGameMetrics,
     getGameMetricsByGameId,
@@ -750,5 +872,11 @@ export const useApiRule = () => {
     // Metrics API Functions
     getAggregatedMetrics,
     getAggregatedGameMetrics,
+    // Hierarchical fake data API
+    getFakeFacebookTargets,
+    // Unified fake target API
+    createFakeTarget,
+    updateFakeTarget,
+    deleteFakeTarget,
   };
 };
