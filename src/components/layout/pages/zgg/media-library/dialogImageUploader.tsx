@@ -23,6 +23,14 @@ interface UploadProgress {
     error?: string;
 }
 
+// Validation constants
+const MIN_DIMENSION = 300;
+const VALID_RATIOS = [
+    { width: 1.91, height: 1, name: "1.91:1" },
+    { width: 1, height: 1, name: "1:1" },
+    { width: 4, height: 5, name: "4:5" }
+];
+
 export const DialogImageUploader: React.FC<DialogImageUploaderProps> = ({
     open,
     onOpenChange,
@@ -38,17 +46,94 @@ export const DialogImageUploader: React.FC<DialogImageUploaderProps> = ({
 
     const { uploadGGImage } = useApiAsset();
 
-    const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    // Validate image dimensions and aspect ratio
+    const validateImage = (file: File): Promise<{ isValid: boolean; error?: string }> => {
+        return new Promise((resolve) => {
+            const img = new Image();
+            const url = URL.createObjectURL(file);
+
+            img.onload = () => {
+                URL.revokeObjectURL(url);
+
+                const { width, height } = img;
+
+                // Check minimum dimensions
+                if (width < MIN_DIMENSION || height < MIN_DIMENSION) {
+                    resolve({
+                        isValid: false,
+                        error: `Image dimensions must be at least ${MIN_DIMENSION}x${MIN_DIMENSION} pixels. Current: ${width}x${height}`
+                    });
+                    return;
+                }
+
+                // Check aspect ratio
+                const aspectRatio = width / height;
+                const isValidRatio = VALID_RATIOS.some(ratio => {
+                    const targetRatio = ratio.width / ratio.height;
+                    const tolerance = 0.01; // Allow small tolerance for rounding errors
+                    return Math.abs(aspectRatio - targetRatio) <= tolerance;
+                });
+
+                if (!isValidRatio) {
+                    const validRatioNames = VALID_RATIOS.map(r => r.name).join(", ");
+                    resolve({
+                        isValid: false,
+                        error: `Image aspect ratio must be one of: ${validRatioNames}. Current ratio: ${aspectRatio.toFixed(2)}`
+                    });
+                    return;
+                }
+
+                resolve({ isValid: true });
+            };
+
+            img.onerror = () => {
+                URL.revokeObjectURL(url);
+                resolve({
+                    isValid: false,
+                    error: "Failed to load image for validation"
+                });
+            };
+
+            img.src = url;
+        });
+    };
+
+    const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
         const newFiles = Array.from(e.target.files || []);
-        setFiles(prev => [...prev, ...newFiles]);
-        
-        // Initialize progress for new files with progress bar visible
-        const newProgress: UploadProgress[] = newFiles.map(file => ({
-            file,
-            progress: 0,
-            status: 'pending'
-        }));
-        setUploadProgress(prev => [...prev, ...newProgress]);
+
+        // Validate each file
+        for (const file of newFiles) {
+            const validation = await validateImage(file);
+
+            if (!validation.isValid) {
+                toast.error(`${file.name}: ${validation.error}`);
+                continue; // Skip invalid files
+            }
+        }
+
+        // Only add valid files
+        const validFiles: File[] = [];
+        for (const file of newFiles) {
+            const validation = await validateImage(file);
+            if (validation.isValid) {
+                validFiles.push(file);
+            }
+        }
+
+        if (validFiles.length > 0) {
+            setFiles(prev => [...prev, ...validFiles]);
+
+            // Initialize progress for valid files
+            const newProgress: UploadProgress[] = validFiles.map(file => ({
+                file,
+                progress: 0,
+                status: 'pending'
+            }));
+            setUploadProgress(prev => [...prev, ...newProgress]);
+        }
+
+        // Reset input value to allow selecting the same file again
+        e.target.value = '';
     };
 
     const retryUpload = async (index: number) => {
@@ -180,6 +265,12 @@ export const DialogImageUploader: React.FC<DialogImageUploaderProps> = ({
                                 </Label>
                                 <p className="text-xs text-gray-500 mt-1">
                                     Images up to 10MB (JPG, PNG, GIF)
+                                </p>
+                                <p className="text-xs text-gray-500">
+                                    Minimum dimensions: 300x300 pixels
+                                </p>
+                                <p className="text-xs text-gray-500">
+                                    Supported ratios: 1.91:1, 1:1, 4:5
                                 </p>
                             </div>
                         </div>
