@@ -178,10 +178,15 @@ export const ButtonUpdateAdsetModal = forwardRef<ButtonUpdateAdsetModalRef, Butt
   };
 
 
+
+  // Check Budget Level
+  const isCampaignBudgetLevel = dataConfig?.campaigns.filter((camp: any) => camp.daily_budget > 0).length > 0;
+
+
   const validSave = () =>
     !!(
-      (budgetsSelected.length > 0) &&
-      savedAudiencesSelected.length
+      (budgetsSelected.length > 0 || isCampaignBudgetLevel) &&
+      savedAudiencesSelected.length > 0
     );
 
   return (
@@ -199,7 +204,7 @@ export const ButtonUpdateAdsetModal = forwardRef<ButtonUpdateAdsetModalRef, Butt
           </DialogDescription>
         </DialogHeader>
         <div className="grid gap-4 py-4">
-          <div className={cn("grid grid-cols-4 items-center gap-4", dataConfig?.budgets.length > 0 && "hidden")} >
+          <div className={cn("grid grid-cols-4 items-center gap-4", isCampaignBudgetLevel && "hidden")} >
             <Label
               htmlFor="budgets"
               className={cn("text-right")}

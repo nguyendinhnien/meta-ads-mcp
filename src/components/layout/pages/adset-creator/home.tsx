@@ -519,7 +519,8 @@ function MainComponent() {
         return acc;
       }, 0) ?? 0;
 
-  const totalDailyBudget = totalCampaignBudget + totalAdsetBudget;
+  // const totalDailyBudget = totalCampaignBudget + totalAdsetBudget;
+  const totalDailyBudget = totalAdsetBudget;
 
   // const totalAdsetGroup = (dataConfig?.adsetConfig?.budgets?.length || 1) * (dataConfig?.adsetConfig?.savedAudiences?.length || 1);
   // const totalAdGroups = dataConfig?.adGroupConfig?.groups?.length || 1;
@@ -827,6 +828,9 @@ function MainComponent() {
     return errors;
   }
 
+  // Check Budget Level
+  const isCampaignBudgetLevel = dataConfig?.campaigns && dataConfig?.campaigns.filter((camp: any) => camp.daily_budget > 0).length > 0;
+
 
   const validPublish = (): [boolean, string] => {
     let message = "";
@@ -856,7 +860,7 @@ function MainComponent() {
       message = "Please add at least one ad group";
       valid = false;
     }
-    if (dataConfig?.adsetConfig?.budgets?.length == 0) {
+    if (!isCampaignBudgetLevel && dataConfig?.adsetConfig?.budgets?.length == 0) {
       message = "Please add at least one budget for Ad set";
       valid = false;
     }
@@ -867,7 +871,7 @@ function MainComponent() {
       valid = false;
     } */
 
-    if ((totalDailyBudget / 100) < totalAds) {
+    if (!isCampaignBudgetLevel && (totalDailyBudget / 100) < totalAds) {
       message = "Total daily budget must be greater than or equal to the number of ads.";
       valid = false;
     }
@@ -901,7 +905,7 @@ function MainComponent() {
       valid = false;
     }
 
-    // Each campaign in the group must have a daily budget less than $300
+    /* // Each campaign in the group must have a daily budget less than $300
     const limitCampaignBudget = keys?.limits?.find(l => l.code === 'campaign_budget')?.maxValue ?? 300_00;
     // Check if any campaign's daily budget exceeds the limit
     const overBudgetCampaign = dataConfig?.campaigns?.find(
@@ -911,7 +915,7 @@ function MainComponent() {
     if (overBudgetCampaign) {
       message = `Please reduce campaign budget below ${formatCurrency(Number(limitCampaignBudget))} for all campaigns.`;
       valid = false;
-    }
+    } */
 
     // Each adset in the group must have a daily budget less than $300
     const limitAdsetBudget = keys?.limits?.find(l => l.code === 'adset_budget')?.maxValue ?? 300_00;
