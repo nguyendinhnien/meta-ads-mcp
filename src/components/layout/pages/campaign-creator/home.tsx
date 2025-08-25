@@ -1430,12 +1430,12 @@ function MainComponent() {
 
               <div className="p-3 light:bg-gray-50">
 
-                  <div className="flex items-start justify-between gap-10 mt-10">
+                  <div className="flex items-start justify-between gap-5 mt-10">
                     {!validDataConfig() &&
                       <div className="rounded-lg w-[33%] shadow p-4 bg-secondary/30 text-center">
                         <h1 className="text-2xl font-bold mb-4">Campaign Creator</h1>
                         <p className="text-sm text-gray-500 mb-4">
-                          Create and manage your campaigns with ease. Create bulk campaigns, ad sets, ad groups.
+                          Create bulk campaigns, ad sets, ad groups.
                         </p>
                       <div className="flex items-center justify-center gap-2 m-2 p-4 rounded-lg mb-2">
                         <Button
@@ -1482,10 +1482,11 @@ function MainComponent() {
                       <div className="rounded-lg w-[33%] shadow p-4 bg-secondary/30 text-center">
                       <h1 className="text-2xl font-bold mb-4">Adset Creator</h1>
                         <p className="text-sm text-gray-500 mb-4">
-                          Create and manage your ad sets with ease. Create bulk ad sets, ad groups.
+                          Create bulk ad sets, ad groups.
                         </p>
                       <div className="flex items-center justify-center gap-2 m-2 p-4 rounded-lg mb-2">
                         <Button
+                            disabled={isLoadingCampaign}
                           variant="outline"
                           size="sm"
                           className={cn("flex items-center gap-2", "relative group")}
@@ -1525,7 +1526,7 @@ function MainComponent() {
                       <div className="rounded-lg w-[33%] shadow p-4 bg-secondary/30 text-center">
                         <h1 className="text-2xl font-bold mb-4">Ad Creator</h1>
                         <p className="text-sm text-gray-500 mb-4">
-                          Create and manage your ads with ease. Create bulk ad groups.
+                          Create bulk ad groups.
                         </p>
                         <div className="flex items-center justify-center gap-2 m-2 p-4 rounded-lg mb-2">
                           <Button

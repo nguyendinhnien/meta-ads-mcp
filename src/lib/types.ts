@@ -12,6 +12,7 @@ export type DataConfigCreator = {
 };
 export type DataConfigCreatorAdset = {
   campaigns: any[];
+  budgets: number[];
   adsetConfig: any;
   adGroupConfig: any;
   restructureMode: string;
