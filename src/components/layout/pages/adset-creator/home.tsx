@@ -4,7 +4,7 @@ import { useEffect, useState, Suspense, useRef } from "react";
 import { useSearchParams } from "next/navigation";
 import { Header } from "./header";
 import { AppleIcon, GoogleIcon } from "@/components/custom/icons";
-import { EyeIcon, PlusIcon, XIcon, Loader2Icon, CheckCircle2Icon, SlashIcon, EditIcon, LightbulbIcon, SettingsIcon, DatabaseIcon } from "lucide-react"
+import { EyeIcon, PlusIcon, XIcon, Loader2Icon, CheckCircle2Icon, SlashIcon, EditIcon, LightbulbIcon, SettingsIcon, DatabaseIcon, Trash2Icon } from "lucide-react"
 import { Switch } from "@/components/ui/switch"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -19,6 +19,8 @@ import { CreateQueue } from "@/components/layout/pages/campaign-manage/create-qu
 import { useApiQueue } from "@/lib/hooks/use-api-queue";
 import { useRouter } from "next/navigation";
 import SelectCampaignModal from "./select-campaign-modal";
+import HoverZoomImage from "@/components/custom/hover-zoom-image";
+
 import {
   Select,
   SelectContent,
@@ -291,9 +293,13 @@ function MainComponent() {
   useEffect(() => {
     if (inited) return;
     setInited(true);
+
+    // Show modal choose campaigns first time if no campaigns
+    if (dataConfig?.campaigns?.length == 0) {
+      setIsCampaignModalOpen(true);
+    }
+
   }, [inited]);
-
-
 
 
 
@@ -367,6 +373,30 @@ function MainComponent() {
 
     setCampaignIndex(index);
   }
+  const handleRemoveCampaign = (e: React.MouseEvent, index: number) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!dataConfig) return;
+
+    const newCampaigns = [...dataConfig.campaigns];
+    newCampaigns.splice(index, 1);
+
+    const newData = {
+      adsetConfig: dataConfig?.adsetConfig ?? {},
+      adGroupConfig: dataConfig?.adGroupConfig ?? {},
+      restructureMode: dataConfig?.restructureMode ?? '',
+      campaigns: newCampaigns,
+      budgets: []
+    };
+    setDataConfig(newData);
+
+    // save to local storage
+    setKeys((prev) => ({
+      ...prev,
+      creator_adset: { ...newData }
+    }));
+
+  }
   const handleOpenEditAdset = (e: React.MouseEvent, index: number) => {
     e.preventDefault();
     e.stopPropagation();
@@ -413,8 +443,6 @@ function MainComponent() {
     setLoadingCampaignPercent(0);
 
 
-
-
     //.filter(camp => dataConfig?.campaigns.some(existingCamp => existingCamp.id !== camp.id) )
     const newCampaigns = campaigns.map(camp => {
       const platform = camp.storeUrl?.includes('google.com') ? 'Android' : 'iOS';
@@ -432,6 +460,7 @@ function MainComponent() {
         game: camp.campaignNameObj.appCode,
         daily_budget: camp.dailyBudget,
         total_adsets: camp.totalAdsets,
+        total_ads: camp.totalAds,
         status: camp.status,
         // platform: camp.storeUrl?.inludes('google.com') ? 'Android' : 'iOS',
         storeAppInfo: {
@@ -463,6 +492,8 @@ function MainComponent() {
       ...prev,
       creator_adset: { ...newData }
     }));
+
+    handleUpdateConfig(newData);
   }
   const handleUpdateAdset = (data: any) => {
     if (!dataConfig || !dataConfig.campaigns) return;
@@ -499,6 +530,15 @@ function MainComponent() {
     }
     return acc;
   }, 0);
+
+  const totalAllAdsets = dataConfig?.campaigns?.reduce((acc: number, campaign: any) => {
+    if (campaign.adsets) {
+      return acc + campaign.adsets.filter((adset: any) => adset.status == "ACTIVE")?.length + campaign?.total_adsets;
+    }
+    return acc;
+  }, 0);
+
+
 
   // Calculate total ad set budget (sum of all active adset daily budgets)
   const totalAdsetBudget =
@@ -544,6 +584,13 @@ function MainComponent() {
     }
     return acc;
   }, 0);
+  const totalCampaignAds = dataConfig?.campaigns?.reduce((acc: number, campaign: any) => {
+    if (campaign.total_ads) {
+      return acc + campaign.total_ads;
+    }
+    return acc;
+  }, 0);
+  const totalAllAds = totalAds + totalCampaignAds;
 
   const handleCreateGroupAd = () => {
     setOpenAssetBrowser(true);
@@ -825,6 +872,14 @@ function MainComponent() {
     if (campaign.total_ads == 0) {
       errors.push("No ads found");
     }
+    if (campaign.total_adsets == 0) {
+      errors.push("No ad sets found");
+    }
+    const total_all_adsets = (campaign?.total_adsets ?? 0) + (campaign?.adsets?.length ?? 0);
+    if (campaign?.storeAppInfo?.platform == 'iOS' && total_all_adsets > 5) {
+      errors.push(`Exceeded maximum ad sets (5/${total_all_adsets}) for iOS`);
+    }
+    // total_adsets
     return errors;
   }
 
@@ -847,8 +902,13 @@ function MainComponent() {
       message = "Please reduce campaigns below 20";
       valid = false;
     } */
-
-
+    dataConfig?.campaigns.forEach((campaign: any) => {
+      const errors = checkErrorsCampaign(campaign);
+      if (errors.length > 0) {
+        message = `Campaign ${campaign.id} has errors: ${errors.join(", ")}`;
+        valid = false;
+      }
+    });
 
     if (haveInvalidCampaignBudget()) {
       message = "Please ensure that all campaigns have same budget level";
@@ -884,16 +944,16 @@ function MainComponent() {
       valid = false;
     }
 
-    // Mỗi group campaign có số adset <= 100
+    // Mỗi group campaign có số adset <= 100, kể cả adsets đã tạo trước đó.
     const limitAdset = keys?.limits?.find(l => l.code === 'group_adset')?.maxValue ?? 100;
-    if (totalAdsets > Number(limitAdset)) {
+    if (totalAllAdsets > Number(limitAdset)) {
       message = `Please reduce adsets below ${limitAdset}`;
       valid = false;
     }
 
     // Mỗi group campaign có số ads <= 1,000
     const limitAds = keys?.limits?.find(l => l.code === 'group_ad')?.maxValue ?? 1000;
-    if (totalAds > Number(limitAds)) {
+    if (totalAllAds > Number(limitAds)) {
       message = `Please reduce ads below ${limitAds}`;
       valid = false;
     }
@@ -1426,15 +1486,18 @@ function MainComponent() {
 
 
                       <Button
-                        disabled={isLoadingCampaign}
+                          disabled={isLoadingCampaign || isLoadingCampaignCreator}
                         variant="outline"
                         size="sm"
                         className={cn("flex items-center gap-2", "relative group")}
                         // onClick={() => buttonUpdateCampaignModalRef.current?.openModal(true)}
                         onClick={handleSelectCampaigns}
                       >
-                        {isLoadingCampaign ? <Loader2Icon className="h-4 w-4 animate-spin" /> : <LightbulbIcon className="w-4 h-4" />}
+                          {isLoadingCampaignCreator && `${loadingCampaignPercent}% `}
+
+                          {isLoadingCampaign || isLoadingCampaignCreator ? <Loader2Icon className="h-4 w-4 animate-spin" /> : <LightbulbIcon className="w-4 h-4" />}
                         Start by select your campaigns
+
 
                         {/* Sparkle effects */}
                         <div className="absolute inset-0 group-hover:opacity-0 opacity-100 transition-opacity duration-300">
@@ -1468,7 +1531,7 @@ function MainComponent() {
 
                   <div className="flex flex-col gap-4">
                     <div className={cn("flex items-start gap-4", !validDataConfig() && "hidden")}>
-                      <div className={cn("w-[50%] light:bg-white rounded-lg shadow border ")}>
+                      <div className={cn("w-[50%] light:bg-white rounded-lg shadow border")}>
                         <h2 className="text-lg font-medium mb-4 px-4 pt-4">Campaign{totalCampaigns > 1 ? "s" : ""} ({totalCampaigns})</h2>
                         <div className="">
                           {
@@ -1528,13 +1591,14 @@ function MainComponent() {
                             {dataConfig?.campaigns?.map((camp, i) => (
                               <div className="flex flex-col px-2 py-1 mb-2 " key={`campaign-bid-${i}`}>
                                 <div onClick={() => setViewCampaignId(i)} className={cn("group cursor-pointer flex items-center justify-between", i == viewCampaignId ? "bg-secondary/50  dark:bg-secondary/10 dark:rounded" : "light:bg-white")}>
-                                  <div className="flex items-center gap-2 truncate mr-2">
+                                  <div className="flex items-center gap-2 truncate ml-2 mr-2">
                                     {/* <span className="text-sm" dangerouslySetInnerHTML={{ __html: styleName(camp.name) }}></span> */}
-                                    <Badge variant="secondary">{camp.nameObj.country}</Badge>
+                                    {/* <Badge variant="secondary">{camp.nameObj.country}</Badge> */}
+                                    <span className="text-sm font-medium">•</span>
                                     {camp.daily_budget > 0 && <Badge variant="secondary" className={haveInvalidCampaignBudget() ? "text-destructive" : ""}>{formatCurrency(camp.daily_budget, false)}</Badge>}
                                     <span className="text-sm">{camp.name}</span>
                                   </div>
-                                  <div className="flex items-center">
+                                  {/* <div className="flex items-center">
                                     <Button
                                       disabled={isLoadingCampaign}
                                       variant="ghost"
@@ -1544,7 +1608,18 @@ function MainComponent() {
                                     >
                                       <EditIcon className="w-4 h-4" />
                                     </Button>
-                                  </div>
+                                  </div> */}
+                                  {<div className="flex items-center">
+                                    <Button
+                                      disabled={isLoadingCampaign}
+                                      variant="ghost"
+                                      size="sm"
+                                      className="h-5 hidden group-hover:block"
+                                      onClick={(e) => handleRemoveCampaign(e, i)}
+                                    >
+                                      <Trash2Icon className="w-4 h-4" />
+                                    </Button>
+                                  </div>}
 
                                 </div>
                                 {checkErrorsCampaign(camp).length > 0 && <div className="text-destructive text-sm">
@@ -1572,10 +1647,10 @@ function MainComponent() {
                         </CardHeader>
                         <CardContent className="p-4 pt-0">
                           {/* <h3 className="font-medium mb-2">New CampaignBid Cap</h3> */}
-                            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 pt-2">
+                            <div className="pt-2">
 
-                            <div className="space-y-2">
-                              <div className="flex items-start gap-2">
+                              <div className="space-y-2 flex w-full">
+                                <div className="flex items-start gap-1">
                                 <span className="text-sm font-medium">•</span>
                                 <span className="text-sm font-medium">Countries:</span>
                                 <span className="text-sm text-gray-600 flex flex-wrap gap-1">
@@ -1584,25 +1659,23 @@ function MainComponent() {
                                     ))}
                                 </span>
                                 </div>
-                            </div>
-                            <div className="space-y-2">
-                              <div className="flex items-start gap-2">
+
+                                <div className="flex items-start gap-1 ml-3">
                                 <span className="text-sm font-medium">•</span>
                                 <span className="text-sm font-medium">Platform:</span>
                                 <span className="text-sm text-gray-600 flex gap-2">
                                     {campaignsData()?.platforms.map((platform, indx) => (
-                                      <Badge key={`platform-${indx}`} variant="secondary">
+                                      <div key={`platform-${indx}`}>
                                         {platform == "iOS" && <><AppleIcon size={18} /></>}
                                         {platform == "Android" && <><GoogleIcon size={16} /></>}
-                                      </Badge>
+                                      </div>
                                     ))}
                                 </span>
                               </div>
 
-                              </div>
-                              <div className="space-y-2">
 
-                              <div className="flex items-start gap-2">
+
+                                <div className="flex items-start gap-1 ml-3">
                                 <span className="text-sm font-medium">•</span>
                                 <span className="text-sm font-medium">Game:</span>
                                 <span className="text-sm text-gray-600">
@@ -1707,7 +1780,7 @@ function MainComponent() {
                                             className={cn((dataConfig?.adsetConfig?.budgets?.length == 0) || (totalAdsets == 0) && "text-red-500")}
                                             onClick={() => setOpenEditDefineAdsets(true)}
                                           >
-                                            <EditIcon className="w-4 h-4" />
+                                              <EditIcon className="w-4 h-4" />
                                           </Button>
                                           {openEditDefineAdsets && <ButtonUpdateAdsetModal
                                             ref={buttonUpdateAdsetModalRef}
@@ -1805,8 +1878,9 @@ function MainComponent() {
                                                         if (!asset) return null;
                                                         const thumbImage = asset.assetType == "image" ? asset.filePathFull : asset.videoThumbnailPathFull;
                                                         return (
-                                                          <div key={`ad-${i}-${j}`} className="w-8 h-8 bg-gray-200 rounded flex-shrink-0">
-                                                            <img src={thumbImage} alt="Ad preview" className="w-full h-full object-cover rounded" />
+                                                          <div key={`ad-${i}-${j}`} className="w-8 h-8 flex-shrink-0">
+                                                            <HoverZoomImage width={30} height={30} src={thumbImage} alt={""} />
+                                                            {/* <img src={thumbImage} alt="Ad preview" className="w-full h-full object-cover rounded" /> */}
                                                           </div>
                                                         )
                                                       })}
@@ -1889,8 +1963,9 @@ function MainComponent() {
                                                 if (!asset) return null;
                                                 const thumbImage = asset.assetType == "image" ? asset.filePathFull : asset.videoThumbnailPathFull;
                                                 return (
-                                                  <div key={`ad-${i}-${j}`} className="w-8 h-8 bg-gray-200 rounded flex-shrink-0">
-                                                    <img src={thumbImage} alt="Ad preview" className="w-full h-full object-cover rounded" />
+                                                  <div key={`ad-${i}-${j}`} className="flex-shrink-0">
+                                                    <HoverZoomImage width={30} height={30} src={thumbImage} alt={""} />
+                                                    {/* <img src={thumbImage} alt="Ad preview" className="w-full h-full object-cover rounded" /> */}
                                                   </div>
                                                 )
                                               })}
@@ -1925,8 +2000,9 @@ function MainComponent() {
                                                 if (!asset) return null;
                                                 const thumbImage = asset.assetType == "image" ? asset.filePathFull : asset.videoThumbnailPathFull;
                                                 return (
-                                                  <div key={`ad-${i}-${j}`} className="w-8 h-8 bg-gray-200 rounded flex-shrink-0">
-                                                    <img src={thumbImage} alt="Ad preview" className="w-full h-full object-cover rounded" />
+                                                  <div key={`ad-${i}-${j}`} className="w-8 h-8 flex-shrink-0">
+                                                    {/* <img src={thumbImage} alt="Ad preview" className="w-full h-full object-cover rounded" /> */}
+                                                    <HoverZoomImage width={30} height={30} src={thumbImage} alt={""} />
                                                   </div>
                                                 )
                                               })}
@@ -1961,7 +2037,7 @@ function MainComponent() {
                 <Breadcrumb>
                   <BreadcrumbList>
                     <BreadcrumbItem>
-                      <CheckCircle2Icon className="h-4 w-4 text-primary" /> Setup Campaigns Variations
+                        <CheckCircle2Icon className="h-4 w-4 text-primary" /> Setup Adset Variations
                     </BreadcrumbItem>
                     <BreadcrumbSeparator>
                       <SlashIcon />

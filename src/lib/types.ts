@@ -73,6 +73,7 @@ export type CampaignConfig = {
   adAccount: AdAccountConfig;
   insights: any;
   totalAdsets: number;
+  totalAds: number;
   startTime: string;
   endTime: string;
   applicationId: string;

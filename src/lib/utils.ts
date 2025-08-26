@@ -209,6 +209,7 @@ export const formatCampaign = (data: any) => {
     dailyBudget: parseFloat(data.daily_budget),
     totalDailyBudget: parseFloat(data.total_daily_budget),
     totalAdsets: data.total_adsets,
+    totalAds: data.total_ads,
     startTime: data.start_time,
     endTime: data.end_time,
     applicationId: data.application_id,
