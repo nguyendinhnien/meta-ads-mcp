@@ -202,6 +202,75 @@ export async function getListCampaignsApi({
     throw error;
   }
 }
+export async function getListAdsetsApi({
+  workspaceCode,
+  adAccountId,
+  gameId,
+  country,
+  page,
+  search,
+  from,
+  to,
+  limit,
+  ids,
+  budgetStrategy,
+  platform,
+  countries,
+  games,
+  status,
+}: {
+  workspaceCode: string;
+  adAccountId: string;
+  country?: string;
+  gameId?: string;
+  page?: number;
+  search?: string;
+  from?: string;
+  to?: string;
+  limit?: number;
+  ids?: string[];
+  budgetStrategy?: string;
+  platform?: string;
+  countries?: string[];
+  games?: string[];
+  status?: string;
+}) {
+  const url = generateBaseApiUrl() + `/v1/campaigns/adsets/`;
+
+  const fields = {
+    ad_account_id: adAccountId,
+    workspace_code: workspaceCode,
+    game_id: gameId,
+    country,
+    page,
+    search,
+    from,
+    to,
+    limit,
+    ids,
+    budget_strategy: budgetStrategy,
+    platform,
+    countries,
+    games,
+    status,
+  };
+  const query = qs.stringify(fields);
+
+  try {
+    const response = await axiosInstance.get(`${url}?${query}`, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("getListCampaignsApi Error:", error);
+    throw error;
+  }
+}
 export async function getOverviewCampaignsApi({
   workspaceCode,
   adAccountId,

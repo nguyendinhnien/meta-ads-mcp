@@ -3,6 +3,7 @@ import { useState } from "react";
 
 import {
   getListCampaignsApi,
+  getListAdsetsApi,
   getOverviewCampaignsApi,
   getCampaignByCampaignIdApi,
   getFbCampaignApi,
@@ -18,6 +19,7 @@ import {
 import {
   formatApp,
   formatCampaign,
+  formatAdsetCreator,
   formatCountry,
   formatGame,
   formatLimit,
@@ -105,6 +107,82 @@ export const useApiCampaign = () => {
       setIsLoading(false);
     }
   };
+  const getListAdsets = async ({
+    workspaceCode,
+    adAccountId,
+    country,
+    gameId,
+    page,
+    search,
+    from,
+    to,
+    limit,
+    ids,
+    budgetStrategy,
+    platform,
+    countries,
+    games,
+    status,
+  }: {
+    workspaceCode: string;
+    adAccountId: string;
+    country?: string;
+    gameId?: string;
+    page?: number;
+    search?: string;
+    from?: string;
+    to?: string;
+    limit?: number;
+    ids?: string[];
+    budgetStrategy?: string;
+    platform?: string;
+    countries?: string[];
+    games?: string[];
+    status?: string;
+  }) => {
+    setIsLoading(true);
+    try {
+      const response = await getListAdsetsApi({
+        workspaceCode,
+        adAccountId,
+        gameId,
+        country,
+        page,
+        search,
+        from,
+        to,
+        limit,
+        ids,
+        budgetStrategy,
+        platform,
+        countries,
+        games,
+        status,
+      });
+      if (response.result != "success") {
+        throw new Error(response.errorMessage);
+      }
+      return {
+        currentPage: response.data.current_page,
+        totalPages: response.data.total_pages,
+        pageLimit: response.data.page_limit,
+        totalRecords: response.data.total_records,
+        campaigns: response.data.records.map(formatCampaign),
+        adsets: response.data.adsets.map(formatAdsetCreator),
+        ids: response.data.ids,
+      };
+    } catch (error) {
+      setIsError(true);
+      console.error("Error fetch:", error);
+      return {
+        error: "Failed to fetch campaigns",
+      };
+      // toast.error("Failed to fetch");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   const getOverviewCampaigns = async ({
     workspaceCode,
     adAccountId,
@@ -455,6 +533,7 @@ export const useApiCampaign = () => {
     isLoading,
     isError,
     getListCampaigns,
+    getListAdsets,
     getOverviewCampaigns,
     getCampaign,
     getFbCampaign,

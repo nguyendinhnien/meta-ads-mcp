@@ -1,0 +1,439 @@
+import NameIdCell from "@/components/custom/campaign-rules/name-id-cell";
+import { createDefaultFilters, FilterOptions, TargetFilter, TargetFilters, TargetFilterType } from "@/components/custom/campaign-rules/target-filter";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import {
+    Pagination,
+    PaginationContent,
+    PaginationItem,
+    PaginationLink,
+    PaginationNext,
+    PaginationPrevious,
+} from "@/components/ui/pagination";
+import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from "@/components/ui/table";
+import { getEnabledOptions } from "@/lib/campaign-rules";
+import { useApiCampaign } from "@/lib/hooks/use-api-campaign";
+import { useApiRule } from "@/lib/hooks/use-api-rule";
+import { AdsetConfig } from "@/lib/types";
+import { AdSet, AdsetFilter, PaginatedResponse, RuleTarget } from "@/lib/types-rule";
+import { getGameNameByCode } from "@/lib/utils";
+import { useKeys } from "@/providers/keys-provider";
+import { useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useRef, useState } from "react";
+
+interface SelectAdsetModalProps {
+    isOpen: boolean;
+    onClose: () => void;
+    onSelect: (adsets: AdsetConfig[]) => void;
+    initialSelectedIds?: string[];
+}
+
+export default function SelectAdsetModal({
+    isOpen,
+    onClose,
+    onSelect,
+    initialSelectedIds,
+}: SelectAdsetModalProps) {
+    const {
+        getTargets,
+        getTargetsByFilter,
+        getRuleMappings,
+    } = useApiRule();
+
+    const { keys } = useKeys();
+    const games = keys.games || [];
+    const user = keys.userInfo || { username: "unknown" };
+
+    const [selectedAdsets, setSelectedAdsets] = useState<AdsetConfig[]>([]);
+    const [currentPage, setCurrentPage] = useState(1);
+    const [isLoading, setIsLoading] = useState(false);
+    const [isBulkLoading, setIsBulkLoading] = useState(false);
+    const [existingRuleAdsets, setExistingRuleAdsets] = useState<RuleTarget[]>([]);
+    const [data, setData] = useState<PaginatedResponse<AdsetConfig>>({
+        items: [],
+        metadata: {
+            page: 1,
+            page_size: 20,
+            total: 0,
+            pages: 0,
+            has_next: false,
+            has_prev: false
+        }
+    });
+
+    const searchParams = useSearchParams();
+    const [params, setParams] = useState(new URLSearchParams(searchParams));
+    // Sync state with URL on external changes (e.g., browser back button)
+    useEffect(() => {
+        setParams(new URLSearchParams(searchParams));
+    }, [searchParams]);
+
+    const workspaceCode = params.get("workspaceCode") ?? "";
+    const adAccountId = params.get("adAccountId") ?? "";
+
+    const [adsets, setAdsets] = useState<AdsetConfig[]>([]);
+
+
+    const initialFilters: Partial<TargetFilters> = {
+        status: ["ACTIVE"],
+    };
+    const [targetFilters, setTargetFilters] = useState<TargetFilters>(createDefaultFilters(
+        initialFilters
+    ));
+
+    // Filter options for RuleFilter component
+    const filterOptions: FilterOptions = {
+        statusOptions: getEnabledOptions("statusAds"),
+        platformOptions: getEnabledOptions("platformsDevice"),
+        gameOptions: games?.map(game => ({
+            value: game.appNameID,
+            label: `${game.appNameID} (${game.appName})`
+        })) || [],
+    };
+
+    // Enabled filter types - mapping them to campaign-specific meanings
+    const enabledFilters: TargetFilterType[] = [
+        'game', 'campaignName', 'adsetName', 'platform', 'status'
+    ];
+
+    // Handle filter changes
+    const handleFiltersChange = (newFilters: TargetFilters) => {
+        setTargetFilters(newFilters);
+    };
+
+    function toAdsetFilter(filters: TargetFilters): AdsetFilter {
+        return {
+            campaignNamesOrIds: [filters.campaignName],
+            adsetNamesOrIds: [filters.adsetName],
+            platform: filters.platform || null,
+            appCode: filters.game || null,
+            status: filters.status || null,
+        };
+    }
+
+    const {
+        isLoading: isLoadingCampaign,
+        isError: isErrorCampaign,
+        getListAdsets,
+    } = useApiCampaign();
+    const getListAdsetsRef = useRef(getListAdsets);
+    // Update the ref when getListAdsets changes
+    useEffect(() => {
+        getListAdsetsRef.current = getListAdsets;
+    }, [getListAdsets]);
+
+    useEffect(() => {
+        if (!adAccountId || !workspaceCode) return;
+
+        const fetchAdsets = async () => {
+            const responseData = await getListAdsetsRef.current({
+                workspaceCode,
+                adAccountId,
+                games: targetFilters.game,
+                countries: targetFilters.countryCode,
+                page: currentPage,
+                platform: Array.isArray(targetFilters.platform) ? targetFilters.platform[0] : targetFilters.platform,
+                search: targetFilters.campaignName,
+                status: Array.isArray(targetFilters.status) ? targetFilters.status[0] : targetFilters.status,
+                budgetStrategy: Array.isArray(targetFilters.hasCbo) ? targetFilters.hasCbo[0] : targetFilters.hasCbo ? "campaign" : "adset",
+            });
+            if (responseData?.error) {
+                // Force logout if error
+                document.location.href = "/login";
+                return;
+            }
+            const adsets = responseData?.adsets ?? [];
+            /* const ids = responseData?.ids ?? [];
+            const totalPages = responseData?.totalPages ?? 0;
+            const totalRecords = responseData?.totalRecords ?? 0; */
+
+            // sort with active
+            /* adsets.sort((a: CampaignConfig, b: CampaignConfig) =>
+              a.isActive === b.isActive ? 0 : a.isActive ? -1 : 1
+            ); */
+            setAdsets(adsets);
+
+
+            /* setCampaignIds(ids);
+            setTotalPages(totalPages);
+            setTotalRecords(totalRecords); */
+        };
+        fetchAdsets();
+
+    }, [isOpen, adAccountId, targetFilters, currentPage, workspaceCode]);
+
+    // Initial load when modal opens
+    /* useEffect(() => {
+        if (!isOpen) return;
+        async function loadInitialData() {
+            try {
+                await fetchRuleAdsets();
+                setCurrentPage(1);
+            } catch (error) {
+                console.error("Error loading initial data:", error);
+            }
+        }
+
+        loadInitialData();
+    }, [isOpen]); */
+
+    // Handle pagination and filter changes
+    /* useEffect(() => {
+        const fetchData = async () => {
+            if (!isOpen) return;
+            setIsLoading(true);
+            try {
+                let response;
+                if (filterMode === 'FILTER') {
+                    response = await getTargetsByFilter(targetType, ruleId,
+                        {
+                            page: currentPage,
+                            page_size: 20,
+                            sort_by: "created_at",
+                            sort_order: "desc",
+                            filters: toAdsetFilter(targetFilters),
+                        });
+                } else {
+                    response = await getTargets(targetType, {
+                        page: currentPage,
+                        page_size: 20,
+                        sort_by: "created_at",
+                        sort_order: "desc",
+                        rule_id: ruleId,
+                        filters: toAdsetFilter(targetFilters),
+                    });
+                }
+                setData(response as PaginatedResponse<AdSet>);
+            } catch (error) {
+                console.error("Error fetching adsets:", error);
+            } finally {
+                setIsLoading(false);
+            }
+        };
+        fetchData();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [currentPage, isOpen, targetFilters, ruleId]); */
+
+    useEffect(() => {
+        /* if (isOpen) {
+            if (initialSelectedAdsets) {
+                setSelectedAdsets(initialSelectedAdsets);
+            } else if (existingRuleAdsets.length > 0) {
+                const existingAdsetIds = existingRuleAdsets.map(ra => ra.target_id);
+                const existingAdsets = data.items.filter(a => existingAdsetIds.includes(a.id));
+                setSelectedAdsets(prev => [...prev, ...existingAdsets.filter(a => !prev.some(sa => sa.id === a.id))]);
+            }
+        } */
+    }, [isOpen, initialSelectedIds, existingRuleAdsets, data.items]);
+
+    const handleToggleSelection = (adset: AdsetConfig) => {
+        setSelectedAdsets(prev => {
+            const isSelected = prev.some(a => a.id === adset.id);
+            if (isSelected) {
+                return prev.filter(a => a.id !== adset.id);
+            }
+            return [...prev, adset];
+        });
+    };
+
+    const handleToggleAll = () => {
+        const currentPageAdsets = data.items;
+        const areAllSelected = currentPageAdsets.every(a => selectedAdsets.some(sa => sa.id === a.id));
+
+        if (areAllSelected) {
+            setSelectedAdsets(prev => prev.filter(a => !currentPageAdsets.some(ca => ca.id === a.id)));
+        } else {
+            setSelectedAdsets(prev => [...prev, ...currentPageAdsets.filter(a => !prev.some(sa => sa.id === a.id))]);
+        }
+    };
+
+    /* const handleToggleAll = async (isSelect: boolean) => {
+        setIsBulkLoading(true);
+        // await onToggleAll({ filters: toAdsetFilter(targetFilters), isSelect });
+        setIsBulkLoading(false);
+        handleClose();
+    }; */
+
+    const handleClose = () => {
+        setSelectedAdsets([]);
+        setExistingRuleAdsets([]);
+        setCurrentPage(1);
+        setTargetFilters(createDefaultFilters(initialFilters));
+        onClose();
+    };
+
+    return (
+        <Sheet open={isOpen} onOpenChange={handleClose}>
+            <SheetContent
+                side="bottom"
+                hideCloseButton={true}
+                className="h-screen w-screen p-0 gap-0 max-h-screen"
+                style={{ height: '100vh' }}
+                aria-describedby="adset-selection-description"
+            >
+                <div id="adset-selection-description" className="sr-only">
+                    Modal for selecting adsets
+                </div>
+                <div className="h-full flex flex-col">
+                    <div className="border-b bg-card">
+                        <div className="flex justify-between items-center px-8 py-6">
+                            <SheetTitle className="truncate">
+                                Select Adsets
+                            </SheetTitle>
+                            <div className="flex gap-2">
+                                <Button variant="outline" onClick={handleClose}>Cancel</Button>
+                                <Button
+                                    onClick={() => {
+                                        onSelect(selectedAdsets);
+                                        handleClose();
+                                    }}>
+                                    Update Selected
+                                </Button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="flex flex-1 overflow-hidden">
+                        <TargetFilter
+                            filters={targetFilters}
+                            onFiltersChange={handleFiltersChange}
+                            enabledFilters={enabledFilters}
+                            filterOptions={filterOptions}
+                            onSearch={() => {
+                                if (currentPage !== 1) setCurrentPage(1);
+                            }}
+                            onClear={() => {
+                                setCurrentPage(1);
+                            }}
+                            className="w-[300px] border-r px-8 py-6 space-y-6 overflow-y-auto bg-card"
+                        />
+
+                        <div className="flex-1 overflow-hidden flex flex-col">
+                            <div className="px-8 py-6 flex-1 overflow-y-auto">
+                                <Table>
+                                    <TableHeader>
+                                        <TableRow>
+                                            <TableHead>Game</TableHead>
+                                            <TableHead>Campaign</TableHead>
+                                            <TableHead>Adset</TableHead>
+                                            <TableHead>Platform</TableHead>
+                                            <TableHead>Type</TableHead>
+                                            <TableHead>Country</TableHead>
+                                            <TableHead>Status</TableHead>
+                                            <TableHead>Created Time</TableHead>
+                                            <TableHead>
+                                                <div className="flex items-center gap-2">
+                                                    <Checkbox
+                                                        checked={adsets.length > 0 && adsets.every(c => selectedAdsets.some(sc => sc.id === c.id))}
+                                                        onCheckedChange={() => handleToggleAll()}
+                                                    />
+                                                    <span>All</span>
+                                                </div>
+                                            </TableHead>
+                                        </TableRow>
+                                    </TableHeader>
+                                    <TableBody>
+                                        {isLoading ? (
+                                            <TableRow>
+                                                <TableCell colSpan={6} className="text-center py-4">Loading...</TableCell>
+                                            </TableRow>
+                                        ) : data.items.length === 0 ? (
+                                            <TableRow>
+                                                <TableCell colSpan={6} className="text-center py-4">No ad sets found</TableCell>
+                                            </TableRow>
+                                        ) : (
+                                            data.items.map((adSet) => (
+                                                <TableRow key={adSet.id}
+                                                    className={selectedAdsets.some((a) => a.id === adSet.id) ? "bg-accent/30 cursor-pointer" : "cursor-pointer"}
+                                                    onClick={(e) => {
+                                                        // Prevent toggling if the click originated from the checkbox
+                                                        if (
+                                                            (e.target as HTMLElement).closest("button,input[type=checkbox],[role=checkbox]")
+                                                        ) {
+                                                            return;
+                                                        }
+
+                                                        // Prevent toggling if there's an active text selection
+                                                        const selection = window.getSelection();
+                                                        if (selection && selection.toString().length > 0) {
+                                                            return;
+                                                        }
+
+                                                        handleToggleSelection(adSet);
+                                                    }}
+                                                >
+                                                    <TableCell>
+                                                        <div className="font-medium">{getGameNameByCode(games, adSet.campaign_app_code)}</div>
+                                                    </TableCell>
+                                                    <TableCell>
+                                                        <NameIdCell maxLength={50} name={adSet.campaign_name || ""} id={adSet.campaign_id} />
+                                                    </TableCell>
+                                                    <TableCell>
+                                                        <NameIdCell maxLength={30} name={adSet.name || ""} id={adSet.id} />
+                                                    </TableCell>
+                                                    <TableCell>{adSet.campaign_platform}</TableCell>
+                                                    <TableCell>{adSet.campaign_type}</TableCell>
+                                                    <TableCell>{adSet.campaign_country_code}</TableCell>
+                                                    <TableCell>{adSet.status}</TableCell>
+                                                    <TableCell>{adSet.created_time}</TableCell>
+                                                    <TableCell>
+                                                        <Checkbox
+                                                            checked={selectedAdsets.some((c) => c.id === adSet.id)}
+                                                            onCheckedChange={() => handleToggleSelection(adSet)}
+                                                        />
+                                                    </TableCell>
+                                                </TableRow>
+                                            ))
+                                        )}
+                                    </TableBody>
+                                </Table>
+                            </div>
+
+                            {data.metadata.pages > 1 && (
+                                <div className="px-8 py-4 border-t flex justify-center bg-card">
+                                    <Pagination>
+                                        <PaginationContent>
+                                            {currentPage > 1 && (
+                                                <PaginationItem>
+                                                    <PaginationPrevious
+                                                        onClick={() => setCurrentPage(prev => prev - 1)}
+                                                    />
+                                                </PaginationItem>
+                                            )}
+                                            {Array.from({ length: data.metadata.pages }, (_, i) => i + 1)
+                                                .map((page) => (
+                                                    <PaginationItem key={page}>
+                                                        <PaginationLink
+                                                            isActive={currentPage === page}
+                                                            onClick={() => setCurrentPage(page)}
+                                                        >
+                                                            {page}
+                                                        </PaginationLink>
+                                                    </PaginationItem>
+                                                ))}
+                                            {currentPage < data.metadata.pages && (
+                                                <PaginationItem>
+                                                    <PaginationNext
+                                                        onClick={() => setCurrentPage(prev => prev + 1)}
+                                                    />
+                                                </PaginationItem>
+                                            )}
+                                        </PaginationContent>
+                                    </Pagination>
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                </div>
+            </SheetContent>
+        </Sheet>
+    );
+}

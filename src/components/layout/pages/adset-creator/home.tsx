@@ -176,14 +176,8 @@ function MainComponent() {
 
   const countries = keys?.countries ?? [];
 
-  const filteredCountries =
-    countries.filter(
-      (country: any) =>
-        workspace?.manageCountries.includes(country.code)
-    );
 
 
-  const userManageGames = userInfo?.permission?.admin ? workspace?.manageGames : userInfo?.manageGames ?? [];
   const filteredGames =
     Array.isArray(games) &&
       Array.isArray(workspace?.manageGames)
@@ -196,7 +190,6 @@ function MainComponent() {
       : [];
 
 
-  const userManageApps = userInfo?.permission.admin ? workspace?.manageApps : userInfo?.manageApps ?? [];
 
   const filteredApps = Array.isArray(apps) && Array.isArray(workspace?.manageApps)
     // && Array.isArray(userManageApps)
@@ -206,7 +199,6 @@ function MainComponent() {
     )
     : [];
 
-  const userManagePages = userInfo?.permission.admin ? workspace?.managePages : userInfo?.managePages ?? [];
 
   const filteredPages = Array.isArray(pages) && Array.isArray(workspace?.managePages)
     // && Array.isArray(userManagePages)
@@ -252,9 +244,6 @@ function MainComponent() {
 
   const [viewCampaignId, setViewCampaignId] = useState(-1)
 
-
-
-
   const [queueGroup, setQueueGroup] = useState<QueueGroupConfig | null>(null);
 
   useEffect(() => {
@@ -283,10 +272,6 @@ function MainComponent() {
     fetchList();
 
   }, [idQueueGroup]);
-
-
-
-
 
 
   const [inited, setInited] = useState(false);
@@ -344,35 +329,6 @@ function MainComponent() {
       dataConfig?.campaigns?.length
     );
 
-
-  const handleUpdateStatus = (e: React.MouseEvent, camp: any, i: number) => {
-    e.preventDefault();
-    e.stopPropagation();
-    if (!dataConfig || !dataConfig.campaigns) return;
-    const newCampaigns = [...dataConfig.campaigns];
-    newCampaigns[i] = {
-      ...newCampaigns[i],
-      status: camp.status === "ACTIVE" ? "PAUSED" : "ACTIVE",
-    };
-
-    const newData = {
-      ...dataConfig,
-      campaigns: newCampaigns
-    }
-    setDataConfig(newData);
-
-    // save to local storage
-    setKeys((prev) => ({
-      ...prev,
-      creator_adset: { ...newData }
-    }));
-  }
-  const handleOpenEditCampaign = (e: React.MouseEvent, index: number) => {
-    e.preventDefault();
-    e.stopPropagation();
-
-    setCampaignIndex(index);
-  }
   const handleRemoveCampaign = (e: React.MouseEvent, index: number) => {
     e.preventDefault();
     e.stopPropagation();

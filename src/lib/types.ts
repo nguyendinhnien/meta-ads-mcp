@@ -17,6 +17,14 @@ export type DataConfigCreatorAdset = {
   adGroupConfig: any;
   restructureMode: string;
 };
+export type DataConfigCreatorAd = {
+  campaigns: any[];
+  adsets: any[];
+  budgets: number[];
+  adsetConfig: any;
+  adGroupConfig: any;
+  restructureMode: string;
+};
 export type UserConfig = {
   userCode: string;
   firstName: string;
@@ -80,6 +88,34 @@ export type CampaignConfig = {
   storeUrl: string;
   fbPageId: string;
   fbInstagramUserId: string;
+};
+export type AdsetConfig = {
+  id: string;
+  campaign_id: string;
+  name: string;
+  effective_status: string;
+  daily_budget: number;
+  lifetime_budget: number;
+  budget_remaining: number;
+  optimization_goal: string;
+  billing_event: string;
+  bid_strategy: string;
+  destination_type: string;
+  start_time: string;
+  created_time: string;
+  targeting: Record<string, unknown>;
+  promoted_object: Record<string, unknown>;
+  attribution_spec: Record<string, unknown>[];
+  targeting_optimization_types: Record<string, unknown>[];
+  excluded_custom_audiences: Record<string, unknown>[];
+  custom_audiences: Record<string, unknown>[];
+  campaign_attribution: string;
+  campaign_name: string | null;
+  campaign_app_code: string | null;
+  campaign_country_code: string | null;
+  campaign_type: string | null;
+  campaign_platform: string | null;
+  status: string | null;
 };
 export type AdAccountConfig = {
   adAccountCode: string;

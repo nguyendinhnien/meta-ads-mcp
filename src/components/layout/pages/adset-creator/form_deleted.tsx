@@ -27,7 +27,7 @@ import { toast } from "sonner";
 import { z } from "zod";
 
 import { useApiWorkspace } from "@/lib/hooks/use-api-workspace";
-import { DialogListApps } from "./apps/list-apps";
+import { DialogListApps } from "./apps_deleted/list-apps";
 
 import { WorkspaceConfig } from "@/lib/types";
 

@@ -1530,7 +1530,7 @@ function MainComponent() {
                         </p>
                         <div className="flex items-center justify-center gap-2 m-2 p-4 rounded-lg mb-2">
                           <Button
-                            disabled
+                            disabled={isLoadingCampaign}
                             variant="outline"
                             size="sm"
                             className={cn("flex items-center gap-2", "relative group")}

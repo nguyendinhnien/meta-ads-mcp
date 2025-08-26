@@ -17,6 +17,7 @@ import {
   QueueGroupConfig,
   LimitConfig,
   AdvantageCreativeConfig,
+  AdsetConfig,
 } from "@/lib/types";
 import axiosInstance from "@/lib/axios-instance";
 import { clsx, type ClassValue } from "clsx";
@@ -220,6 +221,23 @@ export const formatCampaign = (data: any) => {
 
   return obj as CampaignConfig;
 };
+export const formatAdsetCreator = (data: any) => {
+  if (!data.id) {
+    return null;
+  }
+  const obj = {
+    id: data.id,
+    campaign_id: data.campaign_id,
+    name: data.name,
+    daily_budget: data.daily_budget,
+    lifetime_budget: data.lifetime_budget,
+    budget_remaining: data.budget_remaining,
+    status: data.status,
+  };
+
+  return obj as AdsetConfig;
+};
+
 export const formatTag = (data: any) => {
   const obj = {
     tag: data.tag,
