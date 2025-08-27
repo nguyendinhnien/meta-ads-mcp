@@ -34,7 +34,7 @@ import { SkeletonOverviewLoading } from "./SkeletonOverviewLoading";
 
 interface SelectCampaignModalProps {
   isOpen: boolean;
-  onSelect: (campaigns: CampaignConfig[]) => void;
+  onSelect: (campaignIds: string[]) => void;
   onClose: () => void;
   initialSelectedIds?: string[];
 }
@@ -67,6 +67,7 @@ export default function SelectCampaignModal({
       : [];
 
   const [selectedCampaigns, setSelectedCampaigns] = useState<CampaignConfig[]>([]);
+  const [selectedCampaignIds, setSelectedCampaignIds] = useState<string[]>([]);
   const [currentPage, setCurrentPage] = useState(1);
   // const [isLoading, setIsLoading] = useState(false);
   const [isBulkLoading, setIsBulkLoading] = useState(false);
@@ -159,7 +160,8 @@ export default function SelectCampaignModal({
   const adAccountId = params.get("adAccountId") ?? "";
 
   const [campaigns, setCampaigns] = useState<CampaignConfig[]>([]);
-  /* const [campaignIds, setCampaignIds] = useState<string[]>([]);
+  const [campaignIds, setCampaignIds] = useState<string[]>([]);
+  /*
   const [totalPages, setTotalPages] = useState<number>(0);
   const [totalRecords, setTotalRecords] = useState<number>(0); */
   // const [page, setPage] = useState<number>(1);
@@ -185,7 +187,8 @@ export default function SelectCampaignModal({
         return;
       }
       const campaigns = responseData?.campaigns ?? [];
-      /* const ids = responseData?.ids ?? [];
+      const ids = responseData?.ids ?? [];
+      /*
       const totalPages = responseData?.totalPages ?? 0;
       const totalRecords = responseData?.totalRecords ?? 0; */
 
@@ -198,8 +201,8 @@ export default function SelectCampaignModal({
 
       //
 
-
-      /* setCampaignIds(ids);
+      setCampaignIds(ids);
+      /*
       setTotalPages(totalPages);
       setTotalRecords(totalRecords); */
     };
@@ -263,8 +266,9 @@ export default function SelectCampaignModal({
   useEffect(() => {
     if (isOpen) {
       if (initialSelectedIds) {
-        const existingCampaigns = campaigns.filter(c => initialSelectedIds.includes(c.campaignPlatformId));
-        setSelectedCampaigns(prev => [...prev, ...existingCampaigns.filter(c => !prev.some(sc => sc.campaignPlatformId === c.campaignPlatformId))]);
+        // const existingCampaigns = campaigns.filter(c => initialSelectedIds.includes(c.campaignPlatformId));
+        // setSelectedCampaigns(prev => [...prev, ...existingCampaigns.filter(c => !prev.some(sc => sc.campaignPlatformId === c.campaignPlatformId))]);
+        setSelectedCampaignIds(initialSelectedIds);
       } else if (existingCampaigns.length > 0) {
         // const existingCampaignIds = existingCampaigns.map(rc => rc.campaignPlatformId);
         // const existingCampaigns = data.items.filter(c => existingCampaignIds.includes(c.campaignPlatformId));
@@ -274,23 +278,30 @@ export default function SelectCampaignModal({
   }, [isOpen, initialSelectedIds, existingCampaigns, campaigns]);
 
   const handleToggleSelection = (campaign: CampaignConfig) => {
-    setSelectedCampaigns(prev => {
+    /* setSelectedCampaigns(prev => {
       const isSelected = prev.some(c => c.campaignPlatformId === campaign.campaignPlatformId);
       if (isSelected) {
         return prev.filter(c => c.campaignPlatformId !== campaign.campaignPlatformId);
       }
       return [...prev, campaign];
+    }); */
+
+    setSelectedCampaignIds(prev => {
+      const isSelected = prev.some(id => id === campaign.campaignPlatformId);
+      if (isSelected) {
+        return prev.filter(id => id !== campaign.campaignPlatformId);
+      }
+      return [...prev, campaign.campaignPlatformId];
     });
   };
 
   const handleSelectAllPage = () => {
-    const currentPageCampaigns = campaigns;
-    const areAllSelected = currentPageCampaigns.every(c => selectedCampaigns.some(sc => sc.campaignPlatformId === c.campaignPlatformId));
+    const areAllSelected = campaignIds.every(c => selectedCampaignIds.includes(c));
 
     if (areAllSelected) {
-      setSelectedCampaigns(prev => prev.filter(c => !currentPageCampaigns.some(cc => cc.campaignPlatformId === c.campaignPlatformId)));
+      setSelectedCampaignIds(prev => prev.filter(id => !campaignIds.some(cc => cc === id)));
     } else {
-      setSelectedCampaigns(prev => [...prev, ...currentPageCampaigns.filter(c => !prev.some(sc => sc.campaignPlatformId === c.campaignPlatformId))]);
+      setSelectedCampaignIds(prev => [...prev, ...campaignIds.filter(c => !prev.some(id => id === c)).map(c => c)]);
     }
   };
 
@@ -301,7 +312,7 @@ export default function SelectCampaignModal({
   };
 
   const handleClose = () => {
-    setSelectedCampaigns([]);
+    setSelectedCampaignIds([]);
     setExistingCampaigns([]);
     setCurrentPage(1);
     setTargetFilters(createDefaultFilters(initialFilters));
@@ -343,7 +354,7 @@ export default function SelectCampaignModal({
                 </Button> */}
                 <Button
                   onClick={() => {
-                    onSelect(selectedCampaigns);
+                    onSelect(selectedCampaignIds);
                     handleClose();
                   }}>
                   Update Selected
@@ -373,22 +384,21 @@ export default function SelectCampaignModal({
                   <Table>
                     <TableHeader>
                       <TableRow>
+                        <TableHead>
+                          <div className="flex items-center gap-2">
+                            <Checkbox
+                              checked={campaignIds.length > 0 && campaignIds.every(id => selectedCampaignIds.some(c => c === id))}
+                              onCheckedChange={() => handleSelectAllPage()}
+                            />
+                          </div>
+                        </TableHead>
                         <TableHead>Game</TableHead>
                         <TableHead>Campaign ({campaigns.length})</TableHead>
                         <TableHead>Platform</TableHead>
                         <TableHead>Country</TableHead>
                         <TableHead>Status</TableHead>
                         <TableHead>Created At</TableHead>
-                        {/* Only show checkbox cell if filterMode !== 'FILTER' */}
-                        <TableHead>
-                          <div className="flex items-center gap-2">
-                            <Checkbox
-                              checked={campaigns.length > 0 && campaigns.every(c => selectedCampaigns.some(sc => sc.campaignPlatformId === c.campaignPlatformId))}
-                              onCheckedChange={() => handleSelectAllPage()}
-                            />
-                            <span>All</span>
-                          </div>
-                        </TableHead>
+
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -413,9 +423,30 @@ export default function SelectCampaignModal({
                       {
                         campaignsSorted.map((campaign, index) => (
                           <TableRow key={campaign.campaignPlatformId}
-                            className={selectedCampaigns.some((a) => a.campaignPlatformId === campaign.campaignPlatformId) ? "bg-accent" : ""}
+                            className={selectedCampaignIds.some((a) => a === campaign.campaignPlatformId) ? "bg-accent cursor-pointer" : "cursor-pointer"}
+                            onClick={(e) => {
+                              // Prevent toggling if the click originated from the checkbox
+                              if (
+                                (e.target as HTMLElement).closest("button,input[type=checkbox],[role=checkbox]")
+                              ) {
+                                return;
+                              }
 
+                              // Prevent toggling if there's an active text selection
+                              const selection = window.getSelection();
+                              if (selection && selection.toString().length > 0) {
+                                return;
+                              }
+
+                              handleToggleSelection(campaign);
+                            }}
                           >
+                            <TableCell>
+                              <Checkbox
+                                checked={selectedCampaignIds.some((c) => c === campaign.campaignPlatformId)}
+                                onCheckedChange={() => handleToggleSelection(campaign)}
+                              />
+                            </TableCell>
                             <TableCell>{getGameNameByCode(games, campaign.campaignNameObj.appCode)}</TableCell>
                             <TableCell>
                               <NameIdCell name={campaign.campaignName} id={campaign.campaignPlatformId} />
@@ -424,12 +455,7 @@ export default function SelectCampaignModal({
                             <TableCell>{campaign.campaignNameObj.country}</TableCell>
                             <TableCell>{campaign.status}</TableCell>
                             <TableCell>{formatDateTime(campaign.updatedTime)}</TableCell>
-                            <TableCell>
-                              <Checkbox
-                                checked={selectedCampaigns.some((c) => c.campaignPlatformId === campaign.campaignPlatformId)}
-                                onCheckedChange={() => handleToggleSelection(campaign)}
-                              />
-                            </TableCell>
+
                           </TableRow>
                         ))}
                     </TableBody>

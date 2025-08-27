@@ -209,6 +209,7 @@ export async function getListAdsetsApi({
   country,
   page,
   search,
+  search_campaign,
   from,
   to,
   limit,
@@ -218,6 +219,7 @@ export async function getListAdsetsApi({
   countries,
   games,
   status,
+  include_ids,
 }: {
   workspaceCode: string;
   adAccountId: string;
@@ -225,6 +227,7 @@ export async function getListAdsetsApi({
   gameId?: string;
   page?: number;
   search?: string;
+  search_campaign?: string;
   from?: string;
   to?: string;
   limit?: number;
@@ -233,6 +236,7 @@ export async function getListAdsetsApi({
   platform?: string;
   countries?: string[];
   games?: string[];
+  include_ids?: string[];
   status?: string;
 }) {
   const url = generateBaseApiUrl() + `/v1/campaigns/adsets/`;
@@ -244,6 +248,7 @@ export async function getListAdsetsApi({
     country,
     page,
     search,
+    search_campaign,
     from,
     to,
     limit,
@@ -253,6 +258,7 @@ export async function getListAdsetsApi({
     countries,
     games,
     status,
+    include_ids,
   };
   const query = qs.stringify(fields);
 
@@ -870,15 +876,17 @@ export async function getFbCampaignCreatorApi({
   workspaceCode,
   adAccountId,
   campaignId,
+  adsetId,
 }: {
   workspaceCode: string;
   adAccountId: string;
   campaignId: string;
+  adsetId?: string;
 }) {
   const url =
     generateBaseApiUrl() +
     `/v1/facebook/campaigns/${workspaceCode}/${adAccountId}/${campaignId}/creator/`;
-  const fields = {};
+  const fields = { adset_id: adsetId };
   const query = qs.stringify(fields);
 
   try {

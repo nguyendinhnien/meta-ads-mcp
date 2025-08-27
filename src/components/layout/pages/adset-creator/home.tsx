@@ -378,12 +378,12 @@ function MainComponent() {
       creator_adset: { ...newData }
     }));
   } */
-  const handleUpdateSelectedCampaigns = async (campaigns: CampaignConfig[]) => {
+  const handleUpdateSelectedCampaigns = async (campaignIds: string[]) => {
 
-
+    const campaigns: CampaignConfig[] = [];
     // Fetch App/Page from campaigns
-    for (let i = 0; i < campaigns.length; i++) {
-      const campaignId = campaigns[i]?.campaignPlatformId ?? '';
+    for (let i = 0; i < campaignIds.length; i++) {
+      const campaignId = campaignIds[i] ?? '';
 
       // Get campaign
       const fbCampaignResponse = await getFbCampaignCreator({
@@ -391,13 +391,12 @@ function MainComponent() {
         adAccountId,
         campaignId,
       });
-      setLoadingCampaignPercent(Math.round(((i + 1) / campaigns.length) * 100));
-      if (fbCampaignResponse?.result === "success") {
-        campaigns[i] = fbCampaignResponse?.campaign ?? campaigns[i];
+      setLoadingCampaignPercent(Math.round(((i + 1) / campaignIds.length) * 100));
+      if (fbCampaignResponse?.result === "success" && fbCampaignResponse?.campaign) {
+        campaigns.push(fbCampaignResponse.campaign);
       }
     }
     setLoadingCampaignPercent(0);
-
 
     //.filter(camp => dataConfig?.campaigns.some(existingCamp => existingCamp.id !== camp.id) )
     const newCampaigns = campaigns.map(camp => {
@@ -840,7 +839,7 @@ function MainComponent() {
   }
 
   // Check Budget Level
-  const isCampaignBudgetLevel = dataConfig?.campaigns && dataConfig?.campaigns.filter((camp: any) => camp.daily_budget > 0).length > 0;
+  const isCampaignBudgetLevel = dataConfig?.campaigns && dataConfig?.campaigns?.filter((camp: any) => camp.daily_budget > 0).length > 0;
 
 
   const validPublish = (): [boolean, string] => {
@@ -858,7 +857,7 @@ function MainComponent() {
       message = "Please reduce campaigns below 20";
       valid = false;
     } */
-    dataConfig?.campaigns.forEach((campaign: any) => {
+    dataConfig?.campaigns?.forEach((campaign: any) => {
       const errors = checkErrorsCampaign(campaign);
       if (errors.length > 0) {
         message = `Campaign ${campaign.id} has errors: ${errors.join(", ")}`;

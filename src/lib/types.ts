@@ -20,8 +20,6 @@ export type DataConfigCreatorAdset = {
 export type DataConfigCreatorAd = {
   campaigns: any[];
   adsets: any[];
-  budgets: number[];
-  adsetConfig: any;
   adGroupConfig: any;
   restructureMode: string;
 };
@@ -116,6 +114,7 @@ export type AdsetConfig = {
   campaign_type: string | null;
   campaign_platform: string | null;
   status: string | null;
+  campaign_name_obj: NameCampaignConfig;
 };
 export type AdAccountConfig = {
   adAccountCode: string;

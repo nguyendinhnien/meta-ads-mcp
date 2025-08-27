@@ -24,6 +24,7 @@ import {
   formatGame,
   formatLimit,
   formatPage,
+  formatAdsetObj,
 } from "@/lib/utils";
 import { useKeys } from "@/providers/keys-provider";
 import { toast } from "sonner";
@@ -114,6 +115,7 @@ export const useApiCampaign = () => {
     gameId,
     page,
     search,
+    search_campaign,
     from,
     to,
     limit,
@@ -123,6 +125,7 @@ export const useApiCampaign = () => {
     countries,
     games,
     status,
+    include_ids,
   }: {
     workspaceCode: string;
     adAccountId: string;
@@ -130,6 +133,7 @@ export const useApiCampaign = () => {
     gameId?: string;
     page?: number;
     search?: string;
+    search_campaign?: string;
     from?: string;
     to?: string;
     limit?: number;
@@ -138,6 +142,7 @@ export const useApiCampaign = () => {
     platform?: string;
     countries?: string[];
     games?: string[];
+    include_ids?: string[];
     status?: string;
   }) => {
     setIsLoading(true);
@@ -149,6 +154,7 @@ export const useApiCampaign = () => {
         country,
         page,
         search,
+        search_campaign,
         from,
         to,
         limit,
@@ -158,6 +164,7 @@ export const useApiCampaign = () => {
         countries,
         games,
         status,
+        include_ids,
       });
       if (response.result != "success") {
         throw new Error(response.errorMessage);
@@ -167,9 +174,10 @@ export const useApiCampaign = () => {
         totalPages: response.data.total_pages,
         pageLimit: response.data.page_limit,
         totalRecords: response.data.total_records,
-        campaigns: response.data.records.map(formatCampaign),
-        adsets: response.data.adsets.map(formatAdsetCreator),
-        ids: response.data.ids,
+        // campaigns: response.data.records.map(formatCampaign),
+        adsets: response.data.records.map(formatAdsetCreator),
+        // ids: response.data.ids,
+        objIds: response.data.obj_ids.map(formatAdsetObj),
       };
     } catch (error) {
       setIsError(true);
@@ -297,14 +305,21 @@ export const useApiCampaign = () => {
     workspaceCode,
     adAccountId,
     campaignId,
+    adsetId,
   }: {
     workspaceCode: string;
     adAccountId: string;
     campaignId: string;
+    adsetId?: string;
   }) => {
     setIsLoading(true);
     try {
-      const response = await getFbCampaignCreatorApi({ workspaceCode, adAccountId, campaignId });
+      const response = await getFbCampaignCreatorApi({
+        workspaceCode,
+        adAccountId,
+        campaignId,
+        adsetId,
+      });
       if (response.result != "success") {
         toast.error(response.error.description);
         return {};
@@ -312,6 +327,7 @@ export const useApiCampaign = () => {
       return {
         result: response.result,
         campaign: formatCampaign(response.campaign),
+        adset: formatAdsetCreator(response.adset),
       };
     } catch (error) {
       setIsError(true);

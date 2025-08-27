@@ -27,6 +27,7 @@ export const QueueActionConst = [
 export const MainQueueActionConst = [
   { value: "create_campaign", label: "Create Campaign" },
   { value: "create_adset", label: "Create Ad Set" },
+  { value: "create_ad", label: "Create Ad" },
   { value: "update_campaign", label: "Update Campaign" },
   { value: "update_adset", label: "Update Ad Set" },
   { value: "delete_adset", label: "Delete Adset" },

@@ -79,10 +79,9 @@ function MainComponent() {
   const [openEditDefineCampaigns, setOpenEditDefineCampaigns] = useState(false);
   const [openEditDefineAdsets, setOpenEditDefineAdsets] = useState(false);
   const [dataConfig, setDataConfig] = useState<DataConfigCreatorAd | null>(keys?.creator_ad ?? {
-    adsetConfig: {},
     adGroupConfig: {},
     campaigns: [],
-    budgets: [],
+    adsets: [],
     restructureMode: '',
   });
   const [openAssetBrowser, setOpenAssetBrowser] = useState(false);
@@ -335,15 +334,16 @@ function MainComponent() {
     if (!dataConfig) return;
 
     const newCampaigns = [...dataConfig.campaigns];
+    const selectedCampaign = newCampaigns[index];
     newCampaigns.splice(index, 1);
 
     const newData = {
-      adsetConfig: dataConfig?.adsetConfig ?? {},
+      // adsetConfig: dataConfig?.adsetConfig ?? {},
       adGroupConfig: dataConfig?.adGroupConfig ?? {},
       restructureMode: dataConfig?.restructureMode ?? '',
       campaigns: newCampaigns,
       budgets: [],
-      adsets: [],
+      adsets: dataConfig?.adsets.filter(adset => adset.campaignId !== selectedCampaign.id) ?? [],
     };
     setDataConfig(newData);
 
@@ -379,29 +379,41 @@ function MainComponent() {
       creator_ad: { ...newData }
     }));
   } */
-  const handleUpdateSelectedCampaigns = async (campaigns: CampaignConfig[]) => {
 
+  const handleUpdateSelectedAdsets = async (objIds: { campaignId: string, adsetId: string }[]) => {
+    console.log(objIds);
 
+    const campaigns: CampaignConfig[] = [];
+    const adsets: AdsetConfig[] = [];
     // Fetch App/Page from campaigns
-    for (let i = 0; i < campaigns.length; i++) {
-      const campaignId = campaigns[i]?.campaignPlatformId ?? '';
+    for (let i = 0; i < objIds.length; i++) {
+      const adsetId = objIds[i]?.adsetId ?? '';
+      const campaignId = objIds[i]?.campaignId ?? '';
+      if (!adsetId || !campaignId) {
+        continue;
+      }
 
       // Get campaign
       const fbCampaignResponse = await getFbCampaignCreator({
         workspaceCode,
         adAccountId,
         campaignId,
+        adsetId,
       });
-      setLoadingCampaignPercent(Math.round(((i + 1) / campaigns.length) * 100));
-      if (fbCampaignResponse?.result === "success") {
-        campaigns[i] = fbCampaignResponse?.campaign ?? campaigns[i];
+      setLoadingCampaignPercent(Math.round(((i + 1) / objIds.length) * 100));
+      if (fbCampaignResponse?.result === "success" && fbCampaignResponse?.campaign) {
+        campaigns.push(fbCampaignResponse.campaign);
+        if (fbCampaignResponse.adset) {
+          adsets.push(fbCampaignResponse.adset);
+        }
       }
     }
     setLoadingCampaignPercent(0);
 
+    // filter unique campaigns with campaignPlatformId
+    const uniqueCampaigns = Array.from(new Map(campaigns.map(camp => [camp.campaignPlatformId, camp])).values());
 
-    //.filter(camp => dataConfig?.campaigns.some(existingCamp => existingCamp.id !== camp.id) )
-    const newCampaigns = campaigns.map(camp => {
+    const newCampaigns = uniqueCampaigns.map(camp => {
       const platform = camp.storeUrl?.includes('google.com') ? 'Android' : 'iOS';
       // appCode
       const appCode = apps.filter(app => app.applicationId === camp.applicationId && platform == app.platform).map(app => app.appCode)[0] || '';
@@ -435,13 +447,24 @@ function MainComponent() {
       }
     });
 
+
+    const newAdsets = adsets.map(adset => {
+      return {
+        id: adset.id,
+        campaignId: adset.campaign_id,
+        name: adset.name,
+        daily_budget: adset.daily_budget,
+        status: adset.status,
+      };
+    });
+
+
     const newData = {
-      adsetConfig: dataConfig?.adsetConfig ?? {},
       adGroupConfig: dataConfig?.adGroupConfig ?? {},
       restructureMode: dataConfig?.restructureMode ?? '',
       campaigns: newCampaigns,
-      budgets: [],
-      adsets: [],
+      adsets: newAdsets,
+      budgets: []
     };
     setDataConfig(newData);
 
@@ -452,11 +475,6 @@ function MainComponent() {
     }));
 
     handleUpdateConfig(newData);
-  }
-  const handleUpdateSelectedAdsets = async (adsets: AdsetConfig[]) => {
-
-    console.log(adsets);
-
 
 
   }
@@ -840,11 +858,6 @@ function MainComponent() {
     if (campaign.total_adsets == 0) {
       errors.push("No ad sets found");
     }
-    const total_all_adsets = (campaign?.total_adsets ?? 0) + (campaign?.adsets?.length ?? 0);
-    if (campaign?.storeAppInfo?.platform == 'iOS' && total_all_adsets > 5) {
-      errors.push(`Exceeded maximum ad sets (5/${total_all_adsets}) for iOS`);
-    }
-    // total_adsets
     return errors;
   }
 
@@ -867,7 +880,7 @@ function MainComponent() {
       message = "Please reduce campaigns below 20";
       valid = false;
     } */
-    dataConfig?.campaigns.forEach((campaign: any) => {
+    dataConfig?.campaigns?.forEach((campaign: any) => {
       const errors = checkErrorsCampaign(campaign);
       if (errors.length > 0) {
         message = `Campaign ${campaign.id} has errors: ${errors.join(", ")}`;
@@ -885,10 +898,10 @@ function MainComponent() {
       message = "Please add at least one ad group";
       valid = false;
     }
-    if (!isCampaignBudgetLevel && dataConfig?.adsetConfig?.budgets?.length == 0) {
+    /* if (!isCampaignBudgetLevel && dataConfig?.adsetConfig?.budgets?.length == 0) {
       message = "Please add at least one budget for Ad set";
       valid = false;
-    }
+    } */
 
     // Check adset budget level much have >1 adset
     /* if (totalCampaigns == totalAdsets && dataConfig?.adsetConfig?.budgets?.length == 1 && dataConfig?.adsetConfig?.savedAudiences?.length == 1) {
@@ -957,17 +970,18 @@ function MainComponent() {
       valid = false;
     }
 
-    const platforms = [...new Set(dataConfig?.campaigns?.map((camp: any) => camp?.storeAppInfo?.platform))];
+    /* const platforms = [...new Set(dataConfig?.campaigns?.map((camp: any) => camp?.storeAppInfo?.platform))];
     if (platforms.length > 1) {
       message = `Mixed platforms not allowed. Found: ${platforms.join(', ')}`;
       valid = false;
-    }
+    } */
 
     return [valid, message];
   };
   const [isValidPublish, errorMessage] = validPublish();
 
   const reFormatCampaigns = () => {
+
 
     const campaigns = dataConfig?.campaigns?.map((camp: any) => {
       return {
@@ -981,7 +995,8 @@ function MainComponent() {
         adsets: camp?.adsets?.filter((adset: any) => adset.status == "ACTIVE").map((adset: any) => {
           return {
             name: adset.name,
-            zps_action: "create_adset",
+            id: adset.id ?? '',
+            zps_action: "no_change",
             ...(adset.daily_budget && { daily_budget: adset.daily_budget }),
             ...(adset.bid_strategy && { bid_strategy: "LOWEST_COST_WITHOUT_CAP" }),
             ...(adset.targeting && { targeting: adset.targeting }),
@@ -992,6 +1007,7 @@ function MainComponent() {
                 const asset = adGroup?.dataAssets?.find((asset: any) => asset.assetCode == assetCode);
                 return {
                   zps_action: "create_ad",
+                  adset_id: adset.id ?? '',
                   name: asset.assetName,
                   creative: {
                     asset_code: assetCode,
@@ -1011,6 +1027,7 @@ function MainComponent() {
         zps_action: "no_change",
       }
     });
+
     return campaigns;
   }
 
@@ -1331,7 +1348,7 @@ function MainComponent() {
       newCampaign.adsets = [];
 
       // Update adsets
-      if (data?.adsetConfig?.savedAudiences?.length > 0) {
+      if (1 !== 1 && data?.adsetConfig?.savedAudiences?.length > 0) {
         data?.adsetConfig?.savedAudiences.forEach((audience: any) => {
           const savedAudience = fbSavedAudiences.find((a: any) => a.id === audience.id);
           const adset: any = {
@@ -1358,12 +1375,6 @@ function MainComponent() {
             });
           }
 
-          /* if (data?.adGroupConfig?.groups?.length > 0) {
-            data?.adGroupConfig?.groups.forEach((group: any, index: number) => {
-              adGroupTemplates.push({ ...group, status: "ACTIVE", index });
-            });
-          } */
-
           if (data?.adsetConfig?.budgets?.length > 0) {
             data?.adsetConfig?.budgets.forEach((budget: number) => {
               newCampaign.adsets.push({
@@ -1376,22 +1387,48 @@ function MainComponent() {
               ...adset
             });
           }
+        });
+      }
+      const newAdsets = data?.adsets?.filter((adset: any) => adset.campaignId == newCampaign.id) ?? [];
+      // Get Adsets from original Campaign
+      if (newAdsets.length > 0) {
+        newAdsets.forEach((adset: any) => {
+          const newAdset: any = {
+            id: adset.id,
+            name: adset.name,
+            daily_budget: adset.daily_budget,
+            status: "ACTIVE",
+            adGroups: [],
+            zps_action: "no_change"
+            // ads: [],
+          };
 
 
+          // update ads from Group Ad
+          if (data?.adGroupConfig?.groups?.length > 0) {
+            data?.adGroupConfig?.groups.forEach((group: any, index: number) => {
+              newAdset.adGroups.push({ ...group, status: "ACTIVE", index });
+          /* group.assets.forEach((assetCode: string) => {
+            newAdset.ads.push({
+              creative: { asset_code: assetCode },
+              // titles:
+            });
+          }); */
+            });
+          }
+
+          newCampaign.adsets.push({
+            ...newAdset
+          });
         });
       }
 
-      if (data?.budgets?.length > 0) {
-        data?.budgets.forEach((budget: any) => {
-          newCampaign.daily_budget = budget;
-          camps.push({ ...newCampaign });
-        });
-      } else {
-        camps.push({ ...newCampaign });
-      }
+      camps.push({ ...newCampaign });
     });
 
+
     const newNameCampaigns = camps;
+
     // Update Name with index
     /* const newNameCampaigns = camps.map((camp: any, indx: number) => {
       const n = formatNameCampaign(camp.name.split("|"));
@@ -1426,7 +1463,6 @@ function MainComponent() {
 
     return data;
   }
-
 
   return (
     <>
@@ -1514,7 +1550,7 @@ function MainComponent() {
 
                             <div className="flex items-center gap-2">
                               {/* <Database className="h-4 w-4 text-gray-500" /> */}
-                              <span className="text-sm">Define Campaigns</span>
+                              <span className="text-sm">All Campaigns</span>
                             </div>
                             <Button
                               disabled={isLoadingCampaign}
@@ -1689,7 +1725,7 @@ function MainComponent() {
                             </div>
 
                             <div className="text-sm">
-                                A total of <span className="font-medium">{totalAdsets}</span> Ad Sets and <span className="font-medium">{totalAds}</span> Ads will be created
+                                A total of <span className="font-medium">{totalAds}</span> Ads will be created
                             </div>
                           </div>
                         </CardContent>
@@ -1710,92 +1746,44 @@ function MainComponent() {
                           </div>
                         </CardHeader>
                         <CardContent className="p-4 pt-0">
-                          <div className="space-y-4">
-                            {selectedCampaign && <>
-                              <div className="flex items-start gap-2 bg-secondary/10 dark:bg-secondary/10 p-4 rounded-lg">
-                                <LightbulbIcon className="h-5 w-5 text-primary mt-1 flex-shrink-0" />
-                                <p className="text-sm">
-                                  Here, you can toggle through different combinations of Ad Sets and Ads to customize your campaign. Turn off combinations you don&apos;t like and tailor your advertising strategy to perfection.
-                                </p>
-                              </div>
-                            </>}
-
-                            <Collapsible open={true}>
-                              <CollapsibleTrigger className="flex items-center justify-between w-full p-3 light:bg-gray-50 rounded-md">
-                                <div className="flex items-center gap-2">
-                                  <DatabaseIcon className="h-4 w-4 text-primary" />
-                                  <span className="font-medium">New Adset</span>
-                                  {/* <span className="text-gray-500 text-sm">(Ad Set Variations: 1)</span> */}
-                                </div>
-                                {/* {isExpanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />} */}
-                              </CollapsibleTrigger>
-
+                            <div className="space-y-4">
+                              <Collapsible open={true}>
                               <CollapsibleContent>
 
                                 <div className="flex gap-3 pl-2 light:bg-gray-50">
-                                  <div className={cn(selectedCampaign ? "w-full" : "w-2/3")}>
-                                    {!selectedCampaign &&
-                                      <div className="border light:bg-white rounded-lg p-3 mb-3">
-                                        <div className="w-full flex items-center justify-between mb-2">
-                                          <span className="text-sm font-medium">New Ad Set - <span className="text-gray-500">Variations ({totalAdsets})</span></span>
+                                    <div className={cn(selectedCampaign ? "w-full" : "w-2/3")}>
 
-                                          <Button
-                                            variant="outline"
-                                            size="sm"
-                                            className={cn((dataConfig?.adsetConfig?.budgets?.length == 0) || (totalAdsets == 0) && "text-red-500")}
-                                            onClick={() => setOpenEditDefineAdsets(true)}
-                                          >
-                                              <EditIcon className="w-4 h-4" />
-                                          </Button>
-                                          {openEditDefineAdsets && <ButtonUpdateAdsetModal
-                                            ref={buttonUpdateAdsetModalRef}
-                                            open={openEditDefineAdsets}
-                                            setOpen={setOpenEditDefineAdsets}
-                                            savedAudiences={fbSavedAudiences}
-                                            countries={countries}
-                                            games={filteredGames}
-                                            apps={filteredApps}
-                                            pages={filteredPages}
-                                            dataConfig={dataConfig}
-                                            handleUpdateConfig={handleUpdateConfig}
-                                            limitBudgetAdsetInput={limitBudgetAdsetInput}
-                                          />}
+                                      {!selectedCampaign && <div className="flex flex-col">
+                                        <div className="pt-3 pl-2 light:bg-gray-50 pb-2">
+                                          <h3 className="text-sm font-medium mb-0">Ad Sets ({totalAdsets})</h3>
                                         </div>
+                                        <div className="border light:bg-white rounded-lg p-3 flex flex-col gap-2">
+                                          {dataConfig?.campaigns?.map(campaign => <div key={`campaign-list-${campaign.id}`} >
+                                            {campaign.adsets.map((adset: any, i: number) => (
+                                              <div key={`adset-${i}`} className="">
+                                                <div className="flex items-center justify-between">
+                                                  <div className="group flex items-center gap-2">
+                                                    <span className="text-sm font-medium">{adset.name}</span> {adset.daily_budget > 0 && <div className="flex w-[100px] items-start gap-1">
+                                                      <span className="text-sm text-gray-600 flex flex-wrap gap-1"><Badge variant="secondary">{formatCurrency(adset.daily_budget, false)}</Badge></span>
+                                                    </div>}
+                                                  </div>
 
-                                        <div className="grid grid-cols-1 gap-2 overflow-hidden">
-                                          {dataConfig?.adsetConfig?.budgets?.length > 0 && <div className="">
-                                            <div className="flex items-start gap-1">
-                                              <span className="text-sm">Budgets:</span>
-                                              <span className="text-sm text-gray-600 flex flex-wrap gap-1">
-                                                {dataConfig?.adsetConfig?.budgets.map((budget: number, indx: number) => (
-                                                  <Badge key={`budget-${indx}`} variant="secondary">{formatCurrency(budget, false)}</Badge>
-                                                ))}
-                                              </span>
-                                            </div>
-                                          </div>}
-                                          <div className="">
-                                            <div className="flex items-start gap-1">
-                                              <span className="text-sm text-nowrap">Saved audiences:</span>
-                                              <span className="text-sm text-gray-600 flex flex-wrap gap-1">
-                                                {dataConfig?.adsetConfig?.savedAudiences?.map((audience: any, indx: number) => (
-                                                  <Badge className="justify-start" key={`savedAudiences-${indx}`} variant="secondary">{audience.name}</Badge>
-                                                ))}
-                                              </span>
-                                            </div>
-                                          </div>
+                                                </div>
+                                              </div>
+                                            ))}</div>)}
                                         </div>
                                       </div>}
 
-                                    {selectedCampaign && <>
-                                      <div className="pt-3 pl-2 light:bg-gray-50 pb-2">
-                                        <h3 className="text-sm font-medium mb-0">Variations ({selectedCampaign.adsets?.length})</h3>
-                                      </div>
-                                      {selectedCampaign.adsets.map((adset: any, i: number) => (
-                                        <div key={`adset-${i}`} className="border light:bg-white rounded-lg p-3 mb-3">
-                                          <div className="flex items-center justify-between mb-2">
-                                            <div className="group flex items-center gap-2">
-                                              <Switch checked={adset.status == "ACTIVE"} onCheckedChange={(checked) => handleAdsetStatusChange(i, checked)} />
-                                              <span className="text-sm font-medium">{adset.name}</span>
+                                      {selectedCampaign && <>
+                                        <div className="pt-3 pl-2 light:bg-gray-50 pb-2">
+                                          <h3 className="text-sm font-medium mb-0">Ad Sets ({selectedCampaign.adsets?.length})</h3>
+                                        </div>
+                                        {selectedCampaign.adsets.map((adset: any, i: number) => (
+                                          <div key={`adset-${i}`} className="border light:bg-white rounded-lg p-3 mb-3">
+                                            <div className="flex items-center justify-between mb-2">
+                                              <div className="group flex items-center gap-2">
+                                                {/* <Switch checked={adset.status == "ACTIVE"} onCheckedChange={(checked) => handleAdsetStatusChange(i, checked)} /> */}
+                                                <span className="text-sm font-medium">{adset.name}</span>
                                               <Button
                                                 disabled={isLoadingCampaign}
                                                 variant="ghost"
@@ -1814,15 +1802,7 @@ function MainComponent() {
                                               {adset.daily_budget > 0 && <div className="flex w-[100px] items-start gap-1">
                                                 <span className="text-sm">Budget:</span>
                                                 <span className="text-sm text-gray-600 flex flex-wrap gap-1"><Badge variant="secondary">{formatCurrency(adset.daily_budget, false)}</Badge></span>
-                                              </div>}
-                                              <div className="flex flex-col items-start gap-1">
-                                                <span className="text-sm">Saved audiences:</span>
-                                                <span className="text-sm text-gray-600 flex flex-wrap gap-1">
-                                                  {fbSavedAudiences.filter((audience) => audience.id == adset.savedAudienceId).map((audience: any, indx: number) => (
-                                                    <Badge className="justify-start" key={`savedAudiences-${indx}`} variant="secondary">{audience.name}</Badge>
-                                                  ))}
-                                                </span>
-                                              </div>
+                                                </div>}
                                             </div>
 
                                             <div className="flex flex-wrap gap-2 w-3/5">
@@ -1866,7 +1846,9 @@ function MainComponent() {
                                           </div>
                                         </div>
                                       ))}</>}
-                                  </div>
+                                    </div>
+
+
 
                                   {!selectedCampaign && <div className="w-1/3 ">
                                     <div className="flex items-center justify-between">
@@ -2009,7 +1991,7 @@ function MainComponent() {
                     </BreadcrumbSeparator>
                     <BreadcrumbItem>
                       <div className="text-sm">
-                          A total of <span className="font-medium">{totalAdsets}</span> Ad Sets and <span className="font-medium">{totalAds}</span> Ads will be created
+                          A total of <span className="font-medium">{totalAds}</span> Ads will be created
                       </div>
                     </BreadcrumbItem>
 
@@ -2028,7 +2010,7 @@ function MainComponent() {
                   isLoadingQueue={isLoadingQueue}
                   disableAction={!isValidPublish}
                   handleCopyNow={handleCopyNow}
-                  nameAction={`Publish (${formatCurrency(totalDailyBudget, false)})`}
+                    nameAction={`Publish (${totalAds} Ads)`}
                   cloneCampaigns={cloneCampaigns ?? []}
                   games={games}
                   errorMessage={errorMessage}
@@ -2087,7 +2069,7 @@ function MainComponent() {
         onClose={() => {
           setIsAdsetModalOpen(false);
         }}
-        initialSelectedIds={dataConfig?.adsets?.map(adset => adset.id) || []}
+        initialSelectedObjAdsetIds={dataConfig?.adsets?.map(adset => ({ campaignId: adset.campaignId, adsetId: adset.id })) || []}
         onSelect={handleUpdateSelectedAdsets}
       />
     </>

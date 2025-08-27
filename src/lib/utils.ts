@@ -222,20 +222,31 @@ export const formatCampaign = (data: any) => {
   return obj as CampaignConfig;
 };
 export const formatAdsetCreator = (data: any) => {
-  if (!data.id) {
+  if (!data.adset_platform_id) {
     return null;
   }
   const obj = {
-    id: data.id,
-    campaign_id: data.campaign_id,
-    name: data.name,
+    id: data.adset_platform_id,
+    campaign_id: data.campaign_platform_id,
+    name: data.adset_name,
     daily_budget: data.daily_budget,
     lifetime_budget: data.lifetime_budget,
     budget_remaining: data.budget_remaining,
     status: data.status,
+    created_time: data.created_time,
+    campaign_name: data.campaign_name,
+    campaign_name_obj: formatNameCampaign(data.campaign_name.split("|")),
   };
 
   return obj as AdsetConfig;
+};
+export const formatAdsetObj = (data: any) => {
+  const obj = {
+    adsetId: data.adset_id,
+    campaignId: data.campaign_id,
+  };
+
+  return obj;
 };
 
 export const formatTag = (data: any) => {

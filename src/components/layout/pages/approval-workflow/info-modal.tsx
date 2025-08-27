@@ -441,7 +441,7 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
                               ))}
                             </tbody>
                           ))}
-                          <tfoot>
+                          <tfoot className="hidden">
                             <tr className="border-t">
                               <th colSpan={totalCols}></th>
                               {totalBudget > 0 && <th className="border border-gray-300 p-2 text-right">{formatCurrency(totalBudget ?? 0)}</th>}
@@ -503,7 +503,7 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
                                   </div>}
 
                                   {/* For adset budget level */}
-                                  {(item?.total_budget_adsets > 0 && item?.total_old_budget_adsets > 0) && <div className="flex items-center justify-end">
+                                  {(item?.total_budget_adsets > 0 && item?.total_old_budget_adsets > 0 && item?.total_budget_adsets != item?.total_old_budget_adsets) && <div className="flex items-center justify-end">
                                     <span className="pl-2 font-semibold">{formatCurrency(item.total_old_budget_adsets, true)}</span>
                                     <span className={cn(item.total_budget_adsets < item.total_old_budget_adsets ? "text-red-500" : "text-green-600", "px-2")}><ArrowRightIcon size={20} /> </span>
                                     <span className="font-semibold">{formatCurrency(item.total_budget_adsets, true)}</span>
@@ -511,12 +511,15 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
                                   {(item?.total_budget_adsets > 0 && !item?.total_old_budget_adsets) && <div>
                                     <span className="font-semibold">{formatCurrency(item.total_budget_adsets, true)}</span>
                                   </div>}
+                                  {(item?.total_budget_adsets > 0 && item?.total_budget_adsets == item?.total_old_budget_adsets) && <div>
+                                    <span className="font-semibold">{formatCurrency(item.total_budget_adsets, true)}</span>
+                                  </div>}
 
                                 </td>}
                               </tr>
                             </tbody>
                           ))}
-                          {groupAppsArray.length > 1 && <tfoot>
+                          {groupAppsArray.length > 1 && <tfoot className="hidden">
                             <tr className="border-t">
                               <th colSpan={totalCols}></th>
                               {totalBudget > 0 && <th className="border border-gray-300 p-2 text-right">{formatCurrency(totalBudget ?? 0)}</th>}
@@ -577,7 +580,7 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
                                   </div>}
 
                                   {/* For adset budget level */}
-                                  {(item?.total_budget_adsets > 0 && item?.total_old_budget_adsets > 0) && <div className="flex items-center justify-end">
+                                  {(item?.total_budget_adsets > 0 && item?.total_old_budget_adsets > 0 && item?.total_budget_adsets != item?.total_old_budget_adsets) && <div className="flex items-center justify-end">
                                     <span className="pl-2 font-semibold">{formatCurrency(item.total_old_budget_adsets, true)}</span>
                                     <span className={cn(item.total_budget_adsets < item.total_old_budget_adsets ? "text-red-500" : "text-green-600", "px-2")}><ArrowRightIcon size={20} /> </span>
                                     <span className="font-semibold">{formatCurrency(item.total_budget_adsets, true)}</span>
@@ -585,12 +588,15 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
                                   {(item?.total_budget_adsets > 0 && !item?.total_old_budget_adsets) && <div>
                                     <span className="font-semibold">{formatCurrency(item.total_budget_adsets, true)}</span>
                                   </div>}
+                                  {(item?.total_budget_adsets > 0 && item?.total_budget_adsets == item?.total_old_budget_adsets) && <div>
+                                    <span className="font-semibold">{formatCurrency(item.total_budget_adsets, true)}</span>
+                                  </div>}
 
                                 </td>}
                               </tr>
                             </tbody>
                           ))}
-                          {groupAppsArray.length > 1 && <tfoot>
+                          {groupAppsArray.length > 1 && <tfoot className="hidden">
                             <tr className="border-t">
                               <th colSpan={totalCols}></th>
                               {totalBudget > 0 && <th className="border border-gray-300 p-2 text-right">{formatCurrency(totalBudget ?? 0)}</th>}

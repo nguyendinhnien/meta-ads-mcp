@@ -108,6 +108,12 @@ export const CreateQueue = ({
   const allTotalCampaigns = groupAppsArray.reduce((acc: any, item: any) => {
     return acc + item.totalCampaigns;
   }, 0);
+  const allTotalAdsets = groupAppsArray.reduce((acc: any, item: any) => {
+    return acc + item.totalAdsets;
+  }, 0);
+  const allTotalBudget = groupAppsArray.reduce((acc: any, item: any) => {
+    return acc + item.budget;
+  }, 0);
 
 
   return (
@@ -136,9 +142,9 @@ export const CreateQueue = ({
                     <div>Platform</div>
                     <div>Country</div>
                     {allTotalCampaigns > 0 && <div>Campaigns</div>}
-                    <div>Adsets</div>
+                    {allTotalAdsets > 0 && <div>Adsets</div>}
                     <div>Ads</div>
-                    <div>Budget</div>
+                    {allTotalBudget > 0 && <div>Budget</div>}
                   </div>
 
                   <div className="space-y-2">
@@ -154,9 +160,9 @@ export const CreateQueue = ({
                           {item.country}
                         </div>
                         {allTotalCampaigns > 0 && <div className="font-medium">{item.totalCampaigns}</div>}
-                        <div>{item.totalAdsets}</div>
+                        {allTotalAdsets > 0 && <div>{item.totalAdsets}</div>}
                         <div>{item.totalAds}</div>
-                        <div>{formatCurrency(item.budget)}</div>
+                        {allTotalBudget > 0 && <div>{formatCurrency(item.budget)}</div>}
                       </div>
                     ))}
                   </div>

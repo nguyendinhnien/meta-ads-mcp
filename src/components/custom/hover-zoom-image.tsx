@@ -12,7 +12,7 @@ export default function HoverZoomImage({ width, height, src, alt }:{width: numbe
   return (
     <HoverCard>
       <HoverCardTrigger asChild>
-        <div className="group inline-block">
+        <div className="group inline-block rounded-lg" style={{ width: `${width}px`, height: `${height}px`, overflow: 'hidden' }}>
           <Image
             src={src}
             alt={alt}
