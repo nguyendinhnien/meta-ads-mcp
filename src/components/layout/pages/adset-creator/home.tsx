@@ -10,24 +10,15 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Badge } from "@/components/ui/badge"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
-import { cn, formatCurrency, formatNameCampaign, getCurrentDomain, joinNameCampaign, randomString, truncateName } from "@/lib/utils"
+import { cn, formatCurrency, formatNameCampaign, joinNameCampaign, truncateName } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
-import { ButtonUpdateCampaignModal, ButtonUpdateCampaignModalRef } from "./update-campaign";
 import { ButtonUpdateAdsetModal, ButtonUpdateAdsetModalRef } from "./update-adset";
 import { AssetBrowser } from "../campaign-manage/asset-browser";
 import { CreateQueue } from "@/components/layout/pages/campaign-manage/create-queue";
 import { useApiQueue } from "@/lib/hooks/use-api-queue";
-import { useRouter } from "next/navigation";
 import SelectCampaignModal from "./select-campaign-modal";
 import HoverZoomImage from "@/components/custom/hover-zoom-image";
 
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { toast } from "sonner";
 import {
   Breadcrumb,
@@ -45,7 +36,6 @@ import { ButtonClearDrafts } from "./clear-drafts";
 import { useKeys } from "@/providers/keys-provider";
 import { AssetConfig, CampaignConfig, DataConfigCreatorAdset, QueueGroupConfig } from "@/lib/types";
 import { useApiCampaign } from "@/lib/hooks/use-api-campaign";
-import { EditCampaign } from "./edit-campaign";
 import { EditAdset } from "./edit-adset";
 
 export const AdsetCreatorSection = () => {
@@ -64,7 +54,6 @@ function MainComponent() {
   const { keys, setKeys } = useKeys();
 
   const limits = keys?.limits ?? [];
-  const limitBudgetCampaignInput = (Number(limits?.find(l => l.code === 'campaign_budget')?.maxValue) ?? 20000) / 100;
   const limitBudgetAdsetInput = (Number(limits?.find(l => l.code === 'adset_budget')?.maxValue) ?? 20000) / 100;
 
   const {
@@ -73,10 +62,8 @@ function MainComponent() {
   } = useApiCampaign();
 
   // Refs for the modals
-  const buttonUpdateCampaignModalRef = useRef<ButtonUpdateCampaignModalRef>(null);
   const buttonUpdateAdsetModalRef = useRef<ButtonUpdateAdsetModalRef>(null);
 
-  const [openEditDefineCampaigns, setOpenEditDefineCampaigns] = useState(false);
   const [openEditDefineAdsets, setOpenEditDefineAdsets] = useState(false);
   const [dataConfig, setDataConfig] = useState<DataConfigCreatorAdset | null>(keys?.creator_adset ?? {
     adsetConfig: {},
@@ -91,7 +78,6 @@ function MainComponent() {
   // const [savedAssets, saveSavedAsset] = useState<AssetConfig[]>([]);
 
   // const [openEditCampaign, setOpenEditCampaign] = useState(false);
-  const [campaignIndex, setCampaignIndex] = useState<number>(-1);
   const [adsetIndex, setAdsetIndex] = useState<number>(-1);
   const [isCampaignModalOpen, setIsCampaignModalOpen] = useState(false);
   const [loadingCampaignPercent, setLoadingCampaignPercent] = useState<number>(0);
@@ -823,7 +809,7 @@ function MainComponent() {
 
 
   const checkErrorsCampaign = (campaign: any) => {
-    let errors = [];
+    const errors = [];
     if (campaign.total_ads == 0) {
       errors.push("No ads found");
     }

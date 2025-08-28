@@ -2,16 +2,9 @@ import NameIdCell from "@/components/custom/campaign-rules/name-id-cell";
 import { createDefaultFilters, FilterOptions, TargetFilter, TargetFilters, TargetFilterType } from "@/components/custom/campaign-rules/target-filter";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import {
-  Pagination,
-  PaginationContent,
-  PaginationItem,
-  PaginationLink,
-  PaginationNext,
-  PaginationPrevious,
-} from "@/components/ui/pagination";
+
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
-import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
+import { ScrollArea, } from "@/components/ui/scroll-area";
 
 import {
   Table,
@@ -21,7 +14,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { getEnabledOptions } from "@/lib/campaign-rules";
 import { useApiCampaign } from "@/lib/hooks/use-api-campaign";
 import { useApiRule } from "@/lib/hooks/use-api-rule";
 import { CampaignConfig } from "@/lib/types";
@@ -29,7 +21,7 @@ import { Campaign, CampaignFilter, PaginatedResponse, RuleTarget } from "@/lib/t
 import { formatDateTime, getGameNameByCode } from "@/lib/utils";
 import { useKeys } from "@/providers/keys-provider";
 import { useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { SkeletonOverviewLoading } from "./SkeletonOverviewLoading";
 
 interface SelectCampaignModalProps {

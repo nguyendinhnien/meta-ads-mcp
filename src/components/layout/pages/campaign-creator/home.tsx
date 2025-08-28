@@ -18,13 +18,7 @@ import { AssetBrowser } from "./../campaign-manage/asset-browser";
 import { CreateQueue } from "@/components/layout/pages/campaign-manage/create-queue";
 import { useApiQueue } from "@/lib/hooks/use-api-queue";
 import { useRouter } from "next/navigation";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+
 import { toast } from "sonner";
 import {
   Breadcrumb,

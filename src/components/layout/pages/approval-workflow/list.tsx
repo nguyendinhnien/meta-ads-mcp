@@ -33,21 +33,18 @@ import {
   PaginationPrevious,
 } from "@/components/ui/pagination";
 import { Separator } from "@/components/ui/separator";
-import { ThumbsDownIcon, ExternalLinkIcon, Loader2Icon } from "lucide-react";
+import { ThumbsDownIcon, Loader2Icon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { useApiQueue } from "@/lib/hooks/use-api-queue";
 import { QueueConfig, QueueGroupConfig } from "@/lib/types";
 import { Label } from "@/components/ui/label";
-import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { SkeletonLoading } from "./SkeletonLoading";
 import { toast } from "sonner";
 import { InfoGroup } from "./info-group";
 import { InfoModal } from "./info-modal";
 import { InfoList } from "./info-list";
-import { set } from "date-fns";
 
 function getMainAction(action: string) {
   // find label in MainQueueActionConst that contains action
