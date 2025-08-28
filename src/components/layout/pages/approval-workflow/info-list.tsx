@@ -42,6 +42,7 @@ export const InfoList = ({
     if (idQueueGroupActive == group.idQueueGroup) {
 
       const responseData = await getListQueueRef.current({
+        limit: 99999,
         workspaceCode,
         id: idQueueGroupActive
         // adAccountId, // tạm thời ko filter theo adAccountId

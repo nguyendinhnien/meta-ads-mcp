@@ -682,7 +682,7 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
           </div>}
         </div>
         <DialogFooter className="pb-6 px-6 flex justify-between w-full">
-          {FeaturesConst.cloneWorkflow && group.typeQueue == 'booster' && group.creationType != '' && <div className="flex w-full justify-start items-center gap-2">
+          {FeaturesConst.cloneWorkflow && group.typeQueue == 'booster' && group.creationType == 'creator' && <div className="flex w-full justify-start items-center gap-2">
             <Button disabled={isSaving} variant={"outline"} onClick={(e) => handleClone(e, group)}>Clone this workflow <ExternalLinkIcon /></Button>
           </div>}
           <div className="flex w-full justify-end items-center gap-2">

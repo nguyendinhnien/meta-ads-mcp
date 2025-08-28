@@ -479,6 +479,7 @@ export async function getListQueueByIdApi({
   status,
   group,
   id,
+  limit,
 }: {
   workspaceCode: string;
   adAccountId?: string;
@@ -489,6 +490,7 @@ export async function getListQueueByIdApi({
   status?: string;
   group?: number;
   id?: number;
+  limit?: number;
 }) {
   const url = generateBaseApiUrl() + `/v1/queue/facebook/`;
 
@@ -502,6 +504,7 @@ export async function getListQueueByIdApi({
     status,
     group,
     id,
+    limit,
     order_by: "created_time",
     order_type: "desc",
   };

@@ -447,14 +447,15 @@ function MainComponent() {
       }
     });
 
-
     const newAdsets = adsets.map(adset => {
       return {
         id: adset.id,
         campaignId: adset.campaign_id,
         name: adset.name,
         daily_budget: adset.daily_budget,
+        total_ads: adset.total_ads,
         status: adset.status,
+        ads: adset.ads ?? []
       };
     });
 
@@ -1045,7 +1046,7 @@ function MainComponent() {
         originalAdAccountId: tempChangeAccountId,
         fbCampaign: [],
         cloneCampaigns,
-        logType: 'creator',
+        logType: 'creator-ad',
         dataConfig
       });
       if (res.result === "success") {
@@ -1397,8 +1398,10 @@ function MainComponent() {
             id: adset.id,
             name: adset.name,
             daily_budget: adset.daily_budget,
+            total_ads: adset.total_ads,
             status: "ACTIVE",
             adGroups: [],
+            ads: adset.ads,
             zps_action: "no_change"
             // ads: [],
           };
@@ -1760,12 +1763,21 @@ function MainComponent() {
                                         <div className="border light:bg-white rounded-lg p-3 flex flex-col gap-2">
                                           {dataConfig?.campaigns?.map(campaign => <div key={`campaign-list-${campaign.id}`} >
                                             {campaign.adsets.map((adset: any, i: number) => (
-                                              <div key={`adset-${i}`} className="">
+                                              <div key={`adset-${i}`} className="mb-5">
                                                 <div className="flex items-center justify-between">
-                                                  <div className="group flex items-center gap-2">
-                                                    <span className="text-sm font-medium">{adset.name}</span> {adset.daily_budget > 0 && <div className="flex w-[100px] items-start gap-1">
+                                                  <div className=" flex flex-col items-start gap-1">
+                                                    <div className="text-sm font-medium flex gap-2">{adset.name} ({adset.total_ads} ads)
+                                                      {adset.daily_budget > 0 && <div className="flex w-[100px] items-start gap-1">
                                                       <span className="text-sm text-gray-600 flex flex-wrap gap-1"><Badge variant="secondary">{formatCurrency(adset.daily_budget, false)}</Badge></span>
                                                     </div>}
+                                                    </div>
+                                                    <div className="flex gap-2">
+                                                      {adset?.ads.map((ad: any, j: number) => (
+                                                        <div key={`current-ad-${j}`} className="w-8 h-8 flex-shrink-0">
+                                                          <HoverZoomImage width={30} height={30} src={ad.creative.thumbnail_url} alt={ad.name} />
+                                                        </div>
+                                                      ))}
+                                                    </div>
                                                   </div>
 
                                                 </div>
@@ -1784,7 +1796,7 @@ function MainComponent() {
                                               <div className="group flex items-center gap-2">
                                                 {/* <Switch checked={adset.status == "ACTIVE"} onCheckedChange={(checked) => handleAdsetStatusChange(i, checked)} /> */}
                                                 <span className="text-sm font-medium">{adset.name}</span>
-                                              <Button
+                                                {/* <Button
                                                 disabled={isLoadingCampaign}
                                                 variant="ghost"
                                                 size="sm"
@@ -1792,17 +1804,24 @@ function MainComponent() {
                                                 onClick={(e) => handleOpenEditAdset(e, i)}
                                               >
                                                 <EditIcon className="w-4 h-4" />
-                                              </Button>
+                                              </Button> */}
                                             </div>
 
                                           </div>
 
-                                          <div className="flex flex-row  justify-between gap-4">
+                                            <div className="flex flex-row justify-between gap-4">
                                             <div className="flex flex-col gap-4">
                                               {adset.daily_budget > 0 && <div className="flex w-[100px] items-start gap-1">
                                                 <span className="text-sm">Budget:</span>
                                                 <span className="text-sm text-gray-600 flex flex-wrap gap-1"><Badge variant="secondary">{formatCurrency(adset.daily_budget, false)}</Badge></span>
                                                 </div>}
+                                                <div className="flex gap-2">
+                                                  {adset?.ads.map((ad: any, j: number) => (
+                                                    <div key={`current-ad-${j}`} className="w-8 h-8 flex-shrink-0">
+                                                      <HoverZoomImage width={30} height={30} src={ad.creative.thumbnail_url} alt={ad.name} />
+                                                    </div>
+                                                  ))}
+                                                </div>
                                             </div>
 
                                             <div className="flex flex-wrap gap-2 w-3/5">

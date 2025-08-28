@@ -7,18 +7,19 @@ import {
   HoverCardContent,
   HoverCardTrigger,
 } from "@/components/ui/hover-card";
+import { cn } from "@/lib/utils";
 
-export default function HoverZoomImage({ width, height, src, alt }:{width: number, height: number, src: string, alt: string}) {
+export default function HoverZoomImage({ width, height, src, alt, hideHover }: { width: number, height: number, src: string, alt: string, hideHover?: boolean }) {
   return (
     <HoverCard>
       <HoverCardTrigger asChild>
-        <div className="group inline-block rounded-lg" style={{ width: `${width}px`, height: `${height}px`, overflow: 'hidden' }}>
+        <div className={cn("group inline-block rounded-lg", hideHover && "pointer-events-none")} style={{ width: `${width}px`, height: `${height}px`, overflow: 'hidden' }}>
           <Image
             src={src}
             alt={alt}
             width={width}
             height={height}
-            className="transition-transform duration-300 group-hover:scale-90 rounded-lg shadow-md"
+            className={cn("transition-transform duration-300 group-hover:scale-90 rounded-lg shadow-md", hideHover && "group-hover:scale-100")}
 
           />
         </div>
@@ -27,7 +28,7 @@ export default function HoverZoomImage({ width, height, src, alt }:{width: numbe
         <img
           src={src}
           alt={alt}
-          className="w-48 h-auto rounded-lg shadow-xl"
+          className="max-w-48 max-h-48 rounded-lg shadow-xl"
         />
       </HoverCardContent>
     </HoverCard>

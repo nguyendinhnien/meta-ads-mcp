@@ -1018,7 +1018,7 @@ function MainComponent() {
         originalAdAccountId: tempChangeAccountId,
         fbCampaign: [],
         cloneCampaigns,
-        logType: 'creator',
+        logType: 'creator-adset',
         dataConfig
       });
       if (res.result === "success") {

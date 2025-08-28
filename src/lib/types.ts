@@ -87,6 +87,22 @@ export type CampaignConfig = {
   fbPageId: string;
   fbInstagramUserId: string;
 };
+export type CreativeConfig = {
+  id: string;
+  name: string;
+  thumbnail_url: string;
+  object_story_spec: any;
+  asset_feed_spec: any;
+  degrees_of_freedom_spec: any;
+};
+export type AdConfig = {
+  id: string;
+  campaign_id: string;
+  adset_id: string;
+  name: string;
+  status: string;
+  creative: CreativeConfig;
+};
 export type AdsetConfig = {
   id: string;
   campaign_id: string;
@@ -95,6 +111,7 @@ export type AdsetConfig = {
   daily_budget: number;
   lifetime_budget: number;
   budget_remaining: number;
+  total_ads: number;
   optimization_goal: string;
   billing_event: string;
   bid_strategy: string;
@@ -115,6 +132,7 @@ export type AdsetConfig = {
   campaign_platform: string | null;
   status: string | null;
   campaign_name_obj: NameCampaignConfig;
+  ads: AdConfig[];
 };
 export type AdAccountConfig = {
   adAccountCode: string;
