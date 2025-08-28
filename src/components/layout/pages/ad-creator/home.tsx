@@ -1774,7 +1774,7 @@ function MainComponent() {
                                                     <div className="flex gap-2">
                                                       {adset?.ads.map((ad: any, j: number) => (
                                                         <div key={`current-ad-${j}`} className="w-8 h-8 flex-shrink-0">
-                                                          <HoverZoomImage width={30} height={30} src={ad.creative.thumbnail_url} alt={ad.name} />
+                                                          <HoverZoomImage width={30} height={30} src={ad?.creative?.image_url || ad?.creative?.thumbnail_url || ''} alt={ad.name} />
                                                         </div>
                                                       ))}
                                                     </div>
@@ -1818,7 +1818,7 @@ function MainComponent() {
                                                 <div className="flex gap-2">
                                                   {adset?.ads.map((ad: any, j: number) => (
                                                     <div key={`current-ad-${j}`} className="w-8 h-8 flex-shrink-0">
-                                                      <HoverZoomImage width={30} height={30} src={ad.creative.thumbnail_url} alt={ad.name} />
+                                                      <HoverZoomImage width={30} height={30} src={ad?.creative?.image_url || ad?.creative?.thumbnail_url || ''} alt={ad.name} />
                                                     </div>
                                                   ))}
                                                 </div>
