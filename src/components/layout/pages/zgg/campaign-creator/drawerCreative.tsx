@@ -21,6 +21,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DrawerUploadCreative } from "./drawerUploadCreative";
 import { DialogImageUploader } from "../media-library/dialogImageUploader";
+import { DialogVideoUploader } from "../media-library/dialogVideoUploader";
 
 interface CreativeData {
     id: string;
@@ -115,6 +116,7 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
     const [aspectRatio, setAspectRatio] = useState("all");
     const [activeTab, setActiveTab] = useState("content");
     const [uploadDrawerOpen, setUploadDrawerOpen] = useState(false);
+    const [uploadVideoDrawerOpen, setUploadVideoDrawerOpen] = useState(false);
     const [selectedVideoToPlay, setSelectedVideoToPlay] = useState<string | null>(null);
 
     const { getListGGImages, getListGGYoutubeVideos, isLoading: isLoadingImages, generateContent } = useApiGGAsset();
@@ -966,75 +968,82 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
         return (
             <div className="space-y-4">
                 {/* Pagination Controls for Videos */}
-                {totalVideoPages > 1 && (
-                    <div className="flex items-center justify-between pb-4 border-b">
-                        {/* Left side: Items per page */}
-                        <div className="flex items-center gap-2">
-                            <Label htmlFor="video-rows-per-page" className="text-sm font-medium">
-                                Videos per page
-                            </Label>
-                            <Select
-                                value={videoPageLimit.toString()}
-                                onValueChange={(value) => handleVideoLimitChange(Number(value))}
-                            >
-                                <SelectTrigger className="w-20" id="video-rows-per-page">
-                                    <SelectValue placeholder={videoPageLimit} />
-                                </SelectTrigger>
-                                <SelectContent side="top">
-                                    {[10, 20, 30, 40, 50].map((pageSize) => (
-                                        <SelectItem key={pageSize} value={`${pageSize}`}>
-                                            {pageSize}
-                                        </SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
-                        </div>
-
-                        {/* Right side: Navigation buttons */}
-                        <div className="flex items-center gap-2">
+                <div className="flex items-center justify-between pb-4 border-b">
+                    {/* Left side: Items per page */}
+                    <div className="flex items-center gap-2">
+                        <div className="flex items-end">
                             <Button
                                 variant="outline"
-                                className="h-8 w-8 p-0"
-                                onClick={() => handleVideoPageChange(1)}
-                                disabled={currentVideoPage <= 1}
+                                className="w-full"
+                                onClick={() => setUploadVideoDrawerOpen(true)}
                             >
-                                <span className="sr-only">Go to first page</span>
-                                <ChevronsLeftIcon className="w-4 h-4" />
-                            </Button>
-                            <Button
-                                variant="outline"
-                                className="h-8 w-8 p-0"
-                                onClick={() => handleVideoPageChange(currentVideoPage - 1)}
-                                disabled={currentVideoPage <= 1}
-                            >
-                                <span className="sr-only">Go to previous page</span>
-                                <ChevronLeftIcon className="w-4 h-4" />
-                            </Button>
-                            {/* Center: Page status */}
-                            <div className="px-2 flex items-center justify-center text-sm font-medium">
-                                Page {currentVideoPage} of {totalVideoPages}
-                            </div>
-                            <Button
-                                variant="outline"
-                                className="h-8 w-8 p-0"
-                                onClick={() => handleVideoPageChange(currentVideoPage + 1)}
-                                disabled={currentVideoPage >= totalVideoPages}
-                            >
-                                <span className="sr-only">Go to next page</span>
-                                <ChevronRightIcon className="w-4 h-4" />
-                            </Button>
-                            <Button
-                                variant="outline"
-                                className="h-8 w-8 p-0"
-                                onClick={() => handleVideoPageChange(totalVideoPages)}
-                                disabled={currentVideoPage >= totalVideoPages}
-                            >
-                                <span className="sr-only">Go to last page</span>
-                                <ChevronsRightIcon className="w-4 h-4" />
+                                Upload
                             </Button>
                         </div>
                     </div>
-                )}
+
+                    {/* Right side: Navigation buttons */}
+                    <div className="flex items-center gap-2">
+                        <Label htmlFor="video-rows-per-page" className="text-sm font-medium">
+                            Videos per page
+                        </Label>
+                        <Select
+                            value={videoPageLimit.toString()}
+                            onValueChange={(value) => handleVideoLimitChange(Number(value))}
+                        >
+                            <SelectTrigger className="w-20" id="video-rows-per-page">
+                                <SelectValue placeholder={videoPageLimit} />
+                            </SelectTrigger>
+                            <SelectContent side="top">
+                                {[10, 20, 30, 40, 50].map((pageSize) => (
+                                    <SelectItem key={pageSize} value={`${pageSize}`}>
+                                        {pageSize}
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                        <Button
+                            variant="outline"
+                            className="h-8 w-8 p-0"
+                            onClick={() => handleVideoPageChange(1)}
+                            disabled={currentVideoPage <= 1}
+                        >
+                            <span className="sr-only">Go to first page</span>
+                            <ChevronsLeftIcon className="w-4 h-4" />
+                        </Button>
+                        <Button
+                            variant="outline"
+                            className="h-8 w-8 p-0"
+                            onClick={() => handleVideoPageChange(currentVideoPage - 1)}
+                            disabled={currentVideoPage <= 1}
+                        >
+                            <span className="sr-only">Go to previous page</span>
+                            <ChevronLeftIcon className="w-4 h-4" />
+                        </Button>
+                        {/* Center: Page status */}
+                        <div className="px-2 flex items-center justify-center text-sm font-medium">
+                            Page {currentVideoPage} of {totalVideoPages}
+                        </div>
+                        <Button
+                            variant="outline"
+                            className="h-8 w-8 p-0"
+                            onClick={() => handleVideoPageChange(currentVideoPage + 1)}
+                            disabled={currentVideoPage >= totalVideoPages}
+                        >
+                            <span className="sr-only">Go to next page</span>
+                            <ChevronRightIcon className="w-4 h-4" />
+                        </Button>
+                        <Button
+                            variant="outline"
+                            className="h-8 w-8 p-0"
+                            onClick={() => handleVideoPageChange(totalVideoPages)}
+                            disabled={currentVideoPage >= totalVideoPages}
+                        >
+                            <span className="sr-only">Go to last page</span>
+                            <ChevronsRightIcon className="w-4 h-4" />
+                        </Button>
+                    </div>
+                </div>
 
                 {/* Video Grid */}
                 {libraryVideos.length > 0 ? (
@@ -1414,6 +1423,18 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
                     console.log("Uploaded data:", uploadedData);
                     loadImagesFromLibrary(1);
                     setUploadDrawerOpen(false);
+                }}
+            />
+
+            <DialogVideoUploader
+
+                open={uploadVideoDrawerOpen}
+                onOpenChange={setUploadVideoDrawerOpen}
+                onUpload={(uploadedData: any) => {
+                    // Handle uploaded creative data
+                    console.log("Uploaded data:", uploadedData);
+                    loadVideosFromLibrary(1);
+                    setUploadVideoDrawerOpen(false);
                 }}
             />
 
