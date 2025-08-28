@@ -852,7 +852,7 @@ function MainComponent() {
 
 
   const checkErrorsCampaign = (campaign: any) => {
-    let errors = [];
+    const errors = [];
     if (campaign.total_ads == 0) {
       errors.push("No ads found");
     }

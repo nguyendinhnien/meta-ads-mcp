@@ -11,12 +11,9 @@ import {
   FormItem,
   FormLabel,
   FormMessage,
-  FormDescription,
 } from "@/components/ui/form";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { ThemeToggle } from "@/components/theme-toggle";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Input } from "@/components/ui/input";
@@ -30,7 +27,6 @@ import { useApiAuthentication } from "@/lib/hooks/use-api-authentication";
 
 import { useApiWorkspace } from "@/lib/hooks/use-api-workspace";
 
-import { WorkspaceConfig } from "@/lib/types";
 
 const formSchema = z.object({
   name: z.string().min(2, {

@@ -155,7 +155,7 @@ export const Header = ({ triggerRefresh }: { triggerRefresh: () => void }) => {
             onChange={handleSearch}
             type="text"
             value={searchValue}
-            placeholder="Search..."
+            placeholder="By name, id"
             className="pl-10"
           />
           <SearchIcon className="text-muted-foreground absolute left-3" size={20} />
