@@ -24,6 +24,7 @@ import { useForm } from "react-hook-form";
 import { PageConfig } from "@/lib/types";
 import { toast } from "sonner";
 import { z } from "zod";
+import { useApiAuthentication } from "@/lib/hooks/use-api-authentication";
 
 interface CreatePageProps {
   openCreatePage: boolean;
@@ -52,6 +53,7 @@ export const CreateUpdatePage = ({
 }: CreatePageProps) => {
   const [iconPage, setIconPage] = useState<string>("");
   const { isLoading, isError, createPage, updatePage } = useApiPage();
+  const { getUserInfo } = useApiAuthentication();
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -118,6 +120,7 @@ export const CreateUpdatePage = ({
         form.reset();
       }
     }
+    getUserInfo({ force: true });
   }
 
   const handleClose = (v: boolean) => {

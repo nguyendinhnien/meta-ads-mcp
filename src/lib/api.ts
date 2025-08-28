@@ -80,10 +80,10 @@ export async function getUserInfoApi() {
     // throw error;
   }
 }
-export async function getGeneralDataApi() {
+export async function getGeneralDataApi(params?: { force: boolean }) {
   // version default v1
   const url = generateBaseApiUrl() + `/v1/general/data`;
-  const query = qs.stringify({});
+  const query = qs.stringify(params ?? {});
 
   try {
     if (!url) {
@@ -146,6 +146,9 @@ export async function getListCampaignsApi({
   ids,
   budgetStrategy,
   platform,
+  countries,
+  games,
+  status,
 }: {
   workspaceCode: string;
   adAccountId: string;
@@ -159,6 +162,9 @@ export async function getListCampaignsApi({
   ids?: string[];
   budgetStrategy?: string;
   platform?: string;
+  countries?: string[];
+  games?: string[];
+  status?: string;
 }) {
   const url = generateBaseApiUrl() + `/v1/campaigns/`;
 
@@ -175,6 +181,84 @@ export async function getListCampaignsApi({
     ids,
     budget_strategy: budgetStrategy,
     platform,
+    countries,
+    games,
+    status,
+  };
+  const query = qs.stringify(fields);
+
+  try {
+    const response = await axiosInstance.get(`${url}?${query}`, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("getListCampaignsApi Error:", error);
+    throw error;
+  }
+}
+export async function getListAdsetsApi({
+  workspaceCode,
+  adAccountId,
+  gameId,
+  country,
+  page,
+  search,
+  search_campaign,
+  from,
+  to,
+  limit,
+  ids,
+  budgetStrategy,
+  platform,
+  countries,
+  games,
+  status,
+  include_ids,
+}: {
+  workspaceCode: string;
+  adAccountId: string;
+  country?: string;
+  gameId?: string;
+  page?: number;
+  search?: string;
+  search_campaign?: string;
+  from?: string;
+  to?: string;
+  limit?: number;
+  ids?: string[];
+  budgetStrategy?: string;
+  platform?: string;
+  countries?: string[];
+  games?: string[];
+  include_ids?: string[];
+  status?: string;
+}) {
+  const url = generateBaseApiUrl() + `/v1/campaigns/adsets/`;
+
+  const fields = {
+    ad_account_id: adAccountId,
+    workspace_code: workspaceCode,
+    game_id: gameId,
+    country,
+    page,
+    search,
+    search_campaign,
+    from,
+    to,
+    limit,
+    ids,
+    budget_strategy: budgetStrategy,
+    platform,
+    countries,
+    games,
+    status,
+    include_ids,
   };
   const query = qs.stringify(fields);
 
@@ -395,6 +479,7 @@ export async function getListQueueByIdApi({
   status,
   group,
   id,
+  limit,
 }: {
   workspaceCode: string;
   adAccountId?: string;
@@ -405,6 +490,7 @@ export async function getListQueueByIdApi({
   status?: string;
   group?: number;
   id?: number;
+  limit?: number;
 }) {
   const url = generateBaseApiUrl() + `/v1/queue/facebook/`;
 
@@ -418,6 +504,7 @@ export async function getListQueueByIdApi({
     status,
     group,
     id,
+    limit,
     order_by: "created_time",
     order_type: "desc",
   };
@@ -771,6 +858,38 @@ export async function getFbCampaignApi({
   const url =
     generateBaseApiUrl() + `/v1/facebook/campaigns/${workspaceCode}/${adAccountId}/${campaignId}`;
   const fields = {};
+  const query = qs.stringify(fields);
+
+  try {
+    const response = await axiosInstance.get(`${url}?${query}`, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("getFbCampaignApi Error:", error);
+    throw error;
+  }
+}
+export async function getFbCampaignCreatorApi({
+  workspaceCode,
+  adAccountId,
+  campaignId,
+  adsetId,
+}: {
+  workspaceCode: string;
+  adAccountId: string;
+  campaignId: string;
+  adsetId?: string;
+}) {
+  const url =
+    generateBaseApiUrl() +
+    `/v1/facebook/campaigns/${workspaceCode}/${adAccountId}/${campaignId}/creator/`;
+  const fields = { adset_id: adsetId };
   const query = qs.stringify(fields);
 
   try {

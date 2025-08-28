@@ -4,6 +4,7 @@ import { EllipsisIcon, PencilIcon, TrashIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import Image from "next/image";
+import HoverZoomImage from "@/components/custom/hover-zoom-image";
 
 import { ButtonUpdateAd } from "./update-ad";
 
@@ -47,14 +48,15 @@ export const Ad = ({
       )}
     >
       <div className="flex items-center gap-2">
-        <Image
+        <HoverZoomImage width={30} height={30} src={ad.creative.image_url} alt={ad.name} />
+        {/* <Image
           className="rounded-md"
           src={ad.creative.thumbnail_url}
           alt={ad.name}
           width={30}
           height={30}
           priority
-        />
+        /> */}
         <small>{ad.name}</small>
       </div>
 

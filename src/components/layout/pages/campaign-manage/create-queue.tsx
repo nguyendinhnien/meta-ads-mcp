@@ -39,6 +39,7 @@ export const CreateQueue = ({
   countries: CountryConfig[]
 }) => {
 
+
   const groupApps = cloneCampaigns.map((item: any) => {
     const nameFormatted = formatNameCampaign(item.name.split('|'));
     const appCode = nameFormatted.appCode;
@@ -66,6 +67,7 @@ export const CreateQueue = ({
     };
     return acc;
   });
+
   // Group by appName, platform, country and sum totalCampaigns, totalAdsets, totalAds, dailyBudget
   const groupAppsArray = groupApps.reduce((acc: any, item: any) => {
     const appName = item.appName;
@@ -103,6 +105,16 @@ export const CreateQueue = ({
   // get all appName
   const appNames = [...new Set(groupAppsArray.map((item: any) => item.appName))];
 
+  const allTotalCampaigns = groupAppsArray.reduce((acc: any, item: any) => {
+    return acc + item.totalCampaigns;
+  }, 0);
+  const allTotalAdsets = groupAppsArray.reduce((acc: any, item: any) => {
+    return acc + item.totalAdsets;
+  }, 0);
+  const allTotalBudget = groupAppsArray.reduce((acc: any, item: any) => {
+    return acc + item.budget;
+  }, 0);
+
 
   return (
     <>
@@ -129,10 +141,10 @@ export const CreateQueue = ({
                   <div className="mb-2 grid grid-cols-6 gap-2 px-2 text-sm font-medium text-slate-600">
                     <div>Platform</div>
                     <div>Country</div>
-                    <div>Campaigns</div>
-                    <div>Adsets</div>
+                    {allTotalCampaigns > 0 && <div>Campaigns</div>}
+                    {allTotalAdsets > 0 && <div>Adsets</div>}
                     <div>Ads</div>
-                    <div>Budget</div>
+                    {allTotalBudget > 0 && <div>Budget</div>}
                   </div>
 
                   <div className="space-y-2">
@@ -147,10 +159,10 @@ export const CreateQueue = ({
                         <div>
                           {item.country}
                         </div>
-                        <div className="font-medium">{item.totalCampaigns}</div>
-                        <div>{item.totalAdsets}</div>
+                        {allTotalCampaigns > 0 && <div className="font-medium">{item.totalCampaigns}</div>}
+                        {allTotalAdsets > 0 && <div>{item.totalAdsets}</div>}
                         <div>{item.totalAds}</div>
-                        <div>{formatCurrency(item.budget)}</div>
+                        {allTotalBudget > 0 && <div>{formatCurrency(item.budget)}</div>}
                       </div>
                     ))}
                   </div>

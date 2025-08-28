@@ -17,6 +17,7 @@ export const useApiAdAccount = () => {
     const formatted = {
       ad_account_name: adAccount.adAccountName,
       ad_account_id: adAccount.adAccountId,
+      ad_account_type: adAccount.adAccountType,
       config: adAccount.config,
     };
     try {
@@ -50,6 +51,7 @@ export const useApiAdAccount = () => {
       ad_account_code: adAccount.adAccountCode,
       ad_account_name: adAccount.adAccountName,
       ad_account_id: adAccount.adAccountId,
+      ad_account_type: adAccount.adAccountType,
       config: adAccount.config,
     };
     try {
