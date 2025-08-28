@@ -4,7 +4,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { createAssetApi, updateAssetApi, removeAssetApi, getListAssetsApi } from "@/lib/api";
-import { uploadGGImageApi } from "@/lib/api-gg";
+import { uploadGGImageApi, uploadGGVideoApi } from "@/lib/api-gg";
 import { formatAsset, convertCamelToSnake } from "@/lib/utils";
 import { FeaturesConst } from "@/constants/build-config";
 
@@ -193,5 +193,33 @@ export const useApiAsset = () => {
     }
   };
 
-  return { isLoading, isError, createAsset, updateAsset, removeAsset, getListAssets, uploadGGImage };
+  const uploadGGVideo = async (workspaceCode: string, adAccountId: string, file: File) => {
+    setIsLoading(true);
+    try {
+      const response = await uploadGGVideoApi(workspaceCode, adAccountId, file);
+      if (response.result !== "success") {
+        toast.error(response.error?.description || "Failed to upload video");
+        return {
+          result: "error",
+          message: response.error?.description || "Failed to upload video",
+        };
+      }
+      return {
+        result: response.result,
+        data: response.data,
+      };
+    } catch (error) {
+      setIsError(true);
+      console.error("Error uploading video:", error);
+      toast.error("Failed to upload video");
+      return {
+        result: "error",
+        message: error,
+      };
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  return { isLoading, isError, createAsset, updateAsset, removeAsset, getListAssets, uploadGGImage, uploadGGVideo };
 };

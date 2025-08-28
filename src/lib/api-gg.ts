@@ -47,6 +47,29 @@ export async function uploadGGImageApi(workspaceCode: string, adAccountId: strin
   }
 }
 
+export async function uploadGGVideoApi(workspaceCode: string, adAccountId: string, file: File) {
+  const url = generateBaseApiUrl() + `/v1/gg/assets/youtube-videos`;
+  
+  const formData = new FormData();
+  formData.append('video', file);
+  formData.append('workspace_code', workspaceCode);
+  formData.append('ad_account_id', adAccountId);
+  formData.append('asset_name', file.name);
+
+  try {
+    const response = await axiosInstance.post(url, formData, {
+      headers: {
+        "Content-Type": "multipart/form-data",
+      },
+    });
+    const data = response.data;
+    return data;
+  } catch (error) {
+    console.error("uploadGGVideoApi Error:", error);
+    throw error;
+  }
+}
+
 export async function updateGGCampaignApi(data: { [key: string]: GoogleCampaignData[] }) {
   const url = generateBaseApiUrl() + `/v1/gg/campaigns`;
   const fields = convertKeysToSnakeCase(data);
