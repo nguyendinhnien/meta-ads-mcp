@@ -42,6 +42,7 @@ export const InfoList = ({
     if (idQueueGroupActive == group.idQueueGroup) {
 
       const responseData = await getListQueueRef.current({
+        limit: 99999,
         workspaceCode,
         id: idQueueGroupActive
         // adAccountId, // tạm thời ko filter theo adAccountId
@@ -162,7 +163,7 @@ export const InfoList = ({
         <Separator orientation="vertical" />
         <div className="w-[150px]">
           {/* {group.workflowUser && <>{formatDateTime(group.workflowUpdatedAt)}<br />{group.workflowUser.username}</>} */}
-          {getMainAction(group.mainAction).label}<br />
+          {group.optimizerAction ? group.optimizerAction : getMainAction(group.mainAction).label}<br />
           <span className="text-sm text-muted-foreground">By: {group.creatorUser && group.creatorUser.username}</span>
         </div>
         <Separator orientation="vertical" />

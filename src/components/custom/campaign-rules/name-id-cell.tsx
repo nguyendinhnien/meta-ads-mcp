@@ -11,7 +11,7 @@ export interface NameIdCellProps {
   className?: string;
 }
 
-function NameIdCell({ name = "", id = "", maxLength = 50, className, ...props }: NameIdCellProps) {
+function NameIdCell({ name = "", id = "", maxLength = 50, className = "font-medium", ...props }: NameIdCellProps) {
   const [copiedField, setCopiedField] = useState<string | null>(null);
 
   const copyToClipboard = async (text: string, field: string) => {
@@ -54,7 +54,7 @@ function NameIdCell({ name = "", id = "", maxLength = 50, className, ...props }:
       {/* Name Row */}
       <div className="group flex items-center" hidden={!name}>
         <div
-          className="cursor-pointer font-medium whitespace-nowrap"
+          className="cursor-pointer  whitespace-nowrap"
           title={name?.length > maxLength ? name : ""}
           onClick={() => copyToClipboard(name, "name")}
         >

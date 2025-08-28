@@ -17,6 +17,9 @@ import {
   QueueGroupConfig,
   LimitConfig,
   AdvantageCreativeConfig,
+  AdsetConfig,
+  AdConfig,
+  CreativeConfig,
 } from "@/lib/types";
 import axiosInstance from "@/lib/axios-instance";
 import { clsx, type ClassValue } from "clsx";
@@ -209,12 +212,79 @@ export const formatCampaign = (data: any) => {
     dailyBudget: parseFloat(data.daily_budget),
     totalDailyBudget: parseFloat(data.total_daily_budget),
     totalAdsets: data.total_adsets,
+    totalAds: data.total_ads,
     startTime: data.start_time,
     endTime: data.end_time,
+    applicationId: data.application_id,
+    storeUrl: data.store_url,
+    fbPageId: data.fb_page_id,
+    fbInstagramUserId: data.fb_instagram_user_id,
   };
 
   return obj as CampaignConfig;
 };
+export const formatAdsetCreator = (data: any) => {
+  if (!data.adset_platform_id) {
+    return null;
+  }
+  const obj = {
+    id: data.adset_platform_id,
+    campaign_id: data.campaign_platform_id,
+    name: data.adset_name,
+    daily_budget: data.daily_budget,
+    total_ads: data.total_ads,
+    lifetime_budget: data.lifetime_budget,
+    budget_remaining: data.budget_remaining,
+    status: data.status,
+    created_time: data.created_time,
+    campaign_name: data.campaign_name,
+    campaign_name_obj: formatNameCampaign(data.campaign_name.split("|")),
+    ads: data.ads.map(formatAdCreator),
+  };
+
+  return obj as AdsetConfig;
+};
+export const formatAdCreator = (data: any) => {
+  if (!data.ad_platform_id) {
+    return null;
+  }
+  const obj = {
+    id: data.ad_platform_id,
+    adset_id: data.adset_platform_id,
+    campaign_id: data.campaign_platform_id,
+    name: data.ad_name,
+    status: data.status,
+    creative: formatCreativeCreator(data.creative),
+  };
+
+  return obj as AdConfig;
+};
+export const formatCreativeCreator = (data: any) => {
+  if (!data.id) {
+    return null;
+  }
+  const obj = {
+    id: data.id,
+    name: data.name,
+    thumbnail_url: data.thumbnail_url,
+    object_story_spec: data.object_story_spec,
+    asset_feed_spec: data.asset_feed_spec,
+    degrees_of_freedom_spec: data.degrees_of_freedom_spec,
+  };
+
+  return obj as CreativeConfig;
+};
+
+
+export const formatAdsetObj = (data: any) => {
+  const obj = {
+    adsetId: data.adset_id,
+    campaignId: data.campaign_id,
+  };
+
+  return obj;
+};
+
 export const formatTag = (data: any) => {
   const obj = {
     tag: data.tag,
@@ -279,6 +349,7 @@ export const formatQueueGroup = (data: any) => {
     workflowUser: formatUser(data.workflow_user),
     queues: data.queues.map(formatQueue),
     mainAction: data.main_action,
+    optimizerAction: data.optimizer_action,
     groupInformation: data.group_information,
     approvalData: data.approval_data,
     creationType: data.creation_type,
