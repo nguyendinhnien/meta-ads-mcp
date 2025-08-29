@@ -1711,54 +1711,66 @@ function MainComponent() {
                                   <div className={cn(selectedCampaign ? "w-full" : "w-2/3")}>
                                     {!selectedCampaign &&
                                       <div className="border light:bg-white rounded-lg p-3 mb-3">
-                                        <div className="w-full flex items-center justify-between mb-2">
-                                          <span className="text-sm font-medium">New Ad Set - <span className="text-gray-500">Variations ({totalAdsets})</span></span>
+                                          <div className={cn("p-5 text-center", dataConfig?.adsetConfig?.savedAudiences?.length > 0 ? "hidden" : "")}>
+                                            <Button
+                                              variant="outline"
+                                              size="sm"
+                                              onClick={() => setOpenEditDefineAdsets(true)}
+                                            >
+                                              Add Adset variations
+                                            </Button>
+                                          </div>
+                                          <div className={cn(dataConfig?.adsetConfig?.savedAudiences?.length > 0 ? "" : "hidden")}>
+                                            <div className="w-full flex items-center justify-between mb-2">
+                                              <span className="text-sm font-medium">New Ad Set - <span className="text-gray-500">Variations ({totalAdsets})</span></span>
 
-                                          <Button
-                                            variant="outline"
-                                            size="sm"
-                                            className={cn((dataConfig?.adsetConfig?.budgets?.length == 0) || (totalAdsets == 0) && "text-red-500")}
-                                            onClick={() => setOpenEditDefineAdsets(true)}
-                                          >
+                                              <Button
+                                                variant="outline"
+                                                size="sm"
+                                                className={cn((dataConfig?.adsetConfig?.budgets?.length == 0) || (totalAdsets == 0) && "text-red-500")}
+                                                onClick={() => setOpenEditDefineAdsets(true)}
+                                              >
                                               <EditIcon className="w-4 h-4" />
-                                          </Button>
-                                          {openEditDefineAdsets && <ButtonUpdateAdsetModal
-                                            ref={buttonUpdateAdsetModalRef}
-                                            open={openEditDefineAdsets}
-                                            setOpen={setOpenEditDefineAdsets}
-                                            savedAudiences={fbSavedAudiences}
-                                            countries={countries}
-                                            games={filteredGames}
-                                            apps={filteredApps}
-                                            pages={filteredPages}
-                                            dataConfig={dataConfig}
-                                            handleUpdateConfig={handleUpdateConfig}
-                                            limitBudgetAdsetInput={limitBudgetAdsetInput}
-                                          />}
-                                        </div>
-
-                                        <div className="grid grid-cols-1 gap-2 overflow-hidden">
-                                          {dataConfig?.adsetConfig?.budgets?.length > 0 && <div className="">
-                                            <div className="flex items-start gap-1">
-                                              <span className="text-sm">Budgets:</span>
-                                              <span className="text-sm text-gray-600 flex flex-wrap gap-1">
-                                                {dataConfig?.adsetConfig?.budgets.map((budget: number, indx: number) => (
-                                                  <Badge key={`budget-${indx}`} variant="secondary">{formatCurrency(budget, false)}</Badge>
-                                                ))}
-                                              </span>
+                                              </Button>
+                                              {openEditDefineAdsets && <ButtonUpdateAdsetModal
+                                                ref={buttonUpdateAdsetModalRef}
+                                                open={openEditDefineAdsets}
+                                                setOpen={setOpenEditDefineAdsets}
+                                                savedAudiences={fbSavedAudiences}
+                                                countries={countries}
+                                                games={filteredGames}
+                                                apps={filteredApps}
+                                                pages={filteredPages}
+                                                dataConfig={dataConfig}
+                                                handleUpdateConfig={handleUpdateConfig}
+                                                limitBudgetAdsetInput={limitBudgetAdsetInput}
+                                              />}
                                             </div>
-                                          </div>}
-                                          <div className="">
-                                            <div className="flex items-start gap-1">
-                                              <span className="text-sm text-nowrap">Saved audiences:</span>
-                                              <span className="text-sm text-gray-600 flex flex-wrap gap-1">
-                                                {dataConfig?.adsetConfig?.savedAudiences?.map((audience: any, indx: number) => (
-                                                  <Badge className="justify-start" key={`savedAudiences-${indx}`} variant="secondary">{audience.name}</Badge>
-                                                ))}
-                                              </span>
+
+                                            <div className="grid grid-cols-1 gap-2 overflow-hidden">
+                                              {dataConfig?.adsetConfig?.budgets?.length > 0 && <div className="">
+                                                <div className="flex items-start gap-1">
+                                                  <span className="text-sm">Budgets:</span>
+                                                  <span className="text-sm text-gray-600 flex flex-wrap gap-1">
+                                                    {dataConfig?.adsetConfig?.budgets.map((budget: number, indx: number) => (
+                                                      <Badge key={`budget-${indx}`} variant="secondary">{formatCurrency(budget, false)}</Badge>
+                                                    ))}
+                                                  </span>
+                                                </div>
+                                              </div>}
+                                              <div className="">
+                                                <div className="flex items-start gap-1">
+                                                  <span className="text-sm text-nowrap">Saved audiences:</span>
+                                                  <span className="text-sm text-gray-600 flex flex-wrap gap-1">
+                                                    {dataConfig?.adsetConfig?.savedAudiences?.map((audience: any, indx: number) => (
+                                                      <Badge className="justify-start" key={`savedAudiences-${indx}`} variant="secondary">{audience.name}</Badge>
+                                                    ))}
+                                                  </span>
+                                                </div>
+                                              </div>
                                             </div>
                                           </div>
-                                        </div>
+
                                       </div>}
 
                                     {selectedCampaign && <>
