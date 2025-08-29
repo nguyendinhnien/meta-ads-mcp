@@ -17,7 +17,6 @@ import { AssetBrowser } from "../campaign-manage/asset-browser";
 import { CreateQueue } from "@/components/layout/pages/campaign-manage/create-queue";
 import { useApiQueue } from "@/lib/hooks/use-api-queue";
 import { useRouter } from "next/navigation";
-import SelectCampaignModal from "./select-campaign-modal";
 import SelectAdsetModal from "./select-adset-modal";
 import HoverZoomImage from "@/components/custom/hover-zoom-image";
 
