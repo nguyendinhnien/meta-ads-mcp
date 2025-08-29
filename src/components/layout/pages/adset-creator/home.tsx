@@ -1403,7 +1403,6 @@ function MainComponent() {
     return data;
   }
 
-
   return (
     <>
       {isLoading ? (
@@ -2062,9 +2061,10 @@ function MainComponent() {
             }
 
           }} */
-        initialSelectedIds={dataConfig?.campaigns.map(camp => camp.id) || []}
+        initialSelectedIds={dataConfig?.campaigns?.map(camp => camp.id) || []}
         onSelect={handleUpdateSelectedCampaigns}
       />
+
     </>
   );
 }

@@ -172,6 +172,8 @@ export default function SelectCampaignModal({
         search: targetFilters.campaignName,
         status: Array.isArray(targetFilters.status) ? targetFilters.status[0] : targetFilters.status,
         budgetStrategy: Array.isArray(targetFilters.hasCbo) ? targetFilters.hasCbo[0] : targetFilters.hasCbo ? "campaign":"adset",
+        include_ids: initialSelectedIds?.map(c => c) || [],
+
       });
       if (responseData?.error) {
         // Force logout if error
@@ -364,9 +366,6 @@ export default function SelectCampaignModal({
               onSearch={() => {
                 if (currentPage !== 1) setCurrentPage(1);
               }}
-              onClear={() => {
-                setCurrentPage(1);
-              }}
               className="w-[300px] border-r px-8 py-6 space-y-6 overflow-y-auto bg-card"
             />
 
@@ -407,8 +406,8 @@ export default function SelectCampaignModal({
                         </TableRow>
                       )}
                       {!isLoadingCampaign && campaignsSorted.length == 0 && (
-                        <TableRow className="flex w-full justify-center items-center py-10">
-                          <TableCell colSpan={6} className="text-center py-4"><span className="w-full p-5">No data found</span></TableCell>
+                        <TableRow className="py-10">
+                          <TableCell colSpan={7} className="text-center py-4"><span className="w-full p-5">No data found</span></TableCell>
                         </TableRow>
                       )}
 
