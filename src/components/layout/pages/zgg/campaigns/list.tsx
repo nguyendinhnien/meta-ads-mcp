@@ -66,6 +66,7 @@ export const ListCampaigns = () => {
   const { isLoading: isLoadingTag, isError: isErrorTag, getListTags } = useApiTag();
   const searchParams = useSearchParams();
   const [params, setParams] = useState(new URLSearchParams(searchParams));
+
   // Sync state with URL on external changes (e.g., browser back button)
   useEffect(() => {
     setParams(new URLSearchParams(searchParams));
@@ -80,6 +81,10 @@ export const ListCampaigns = () => {
   const from = params.get("from") ?? "";
   const to = params.get("to") ?? "";
   const visible = params.get("visible") ?? "";
+
+  const googleAdAccounts = keys?.googleAdAccounts || [];
+  const googleAdAccount = googleAdAccounts.find((account: any) => account.id === adAccountId);
+  const currencyCode = googleAdAccount?.currency_code || "USD";
 
   // const defaultColumns = ["status", "dailyBudget", "install"];
   const defaultColumns = ["dailyBudget", "install"];
@@ -376,7 +381,7 @@ export const ListCampaigns = () => {
                     <TableCell>-</TableCell>
                     {selectedColumns.includes("status") && <TableCell><Status status={campaign.status}></Status></TableCell>}
                     {/* {selectedColumns.includes("dailyBudget") && <TableCell>{campaign.dailyBudget > 0 ? "Campaign" : "Adset"} {campaign.dailyBudget > 0 && <Budget budget={formatCurrencyUSD(campaign.dailyBudget)} />}</TableCell>} */}
-                    {selectedColumns.includes("dailyBudget") && <TableCell>{Number(campaign.campaignBudget.amountMicros) > 0 && <Budget budget={formatCurrencyUSD(Number(campaign.campaignBudget.amountMicros) / 1000000)} />}</TableCell>}
+                    {selectedColumns.includes("dailyBudget") && <TableCell>{Number(campaign.campaignBudget.amountMicros) > 0 && <Budget budget={formatCurrencyUSD(Number(campaign.campaignBudget.amountMicros) / 1000000, true, "en-US", currencyCode)} />}</TableCell>}
                     {selectedColumns.includes("install") && <TableCell>-</TableCell>}
                     {/* {selectedColumns.includes("install") && <TableCell>{campaign.insights?.installs ?? 0}</TableCell>}
                     <TableCell>{campaign.insights?.cpc ?? 0}</TableCell>

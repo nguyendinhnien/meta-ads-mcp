@@ -106,6 +106,31 @@ export async function getGeneralDataApi() {
     // throw error;
   }
 }
+export async function getGeneralDataGoogleApi() {
+  // version default v1
+  const url = generateBaseApiUrl() + `/v1/general/data-google`;
+  const query = qs.stringify({});
+
+  try {
+    if (!url) {
+      throw new Error("Invalid URL");
+    }
+    const response = await axiosInstance.get(`${url}?${query}`, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    if (axios.isAxiosError(error) && error.response) {
+      return error.response.data;
+    }
+    throw error;
+  }
+}
 export async function getLimitsApi() {
   // version default v1
   const url = generateBaseApiUrl() + `/v1/admin/limits`;

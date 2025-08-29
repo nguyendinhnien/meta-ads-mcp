@@ -6,6 +6,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { useKeys } from "@/providers/keys-provider";
+import { useSearchParams } from "next/navigation";
 
 interface BudgetBiddingData {
     id: string;
@@ -27,6 +29,12 @@ export const DrawerBudgetBidding: React.FC<DrawerBudgetBiddingProps> = ({
     onOpenChange,
     onSubmit
 }) => {
+    const adAccount = useSearchParams().get("adAccount");
+    const { keys, setKeys } = useKeys();
+    const googleAdAccounts = keys?.googleAdAccounts || [];
+    const googleAdAccount = googleAdAccounts.find((account: any) => account.id === adAccount);
+    const currencyCode = googleAdAccount?.currency_code || "USD";
+
     const [formData, setFormData] = useState({
         budget: "",
         bidding: "",
@@ -141,14 +149,19 @@ export const DrawerBudgetBidding: React.FC<DrawerBudgetBiddingProps> = ({
                         <Label htmlFor="budget" className={errors.includes("budget") ? "text-destructive" : ""}>
                             Budget {errors.includes("budget") && <span className="text-destructive">*</span>}
                         </Label>
-                        <Input
-                            id="budget"
-                            type="number"
-                            placeholder="Enter budget amount"
-                            value={formData.budget}
-                            onChange={(e) => handleChange("budget", e.target.value)}
-                            className={errors.includes("budget") ? "border-destructive focus-visible:ring-destructive" : ""}
-                        />
+                        <div className="relative">
+                            <Input
+                                id="budget"
+                                type="number"
+                                placeholder="Enter budget amount"
+                                value={formData.budget}
+                                onChange={(e) => handleChange("budget", e.target.value)}
+                                className={`pr-12 ${errors.includes("budget") ? "border-destructive focus-visible:ring-destructive" : ""}`}
+                            />
+                            <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-sm text-muted-foreground">
+                                {currencyCode}
+                            </div>
+                        </div>
                         {errors.includes("budget") && (
                             <p className="text-sm text-destructive mt-1">Budget is required</p>
                         )}
@@ -158,14 +171,19 @@ export const DrawerBudgetBidding: React.FC<DrawerBudgetBiddingProps> = ({
                         <Label htmlFor="bidding" className={errors.includes("bidding") ? "text-destructive" : ""}>
                             Bidding {errors.includes("bidding") && <span className="text-destructive">*</span>}
                         </Label>
-                        <Input
-                            id="bidding"
-                            type="number"
-                            placeholder="Enter bidding amount"
-                            value={formData.bidding}
-                            onChange={(e) => handleChange("bidding", e.target.value)}
-                            className={errors.includes("bidding") ? "border-destructive focus-visible:ring-destructive" : ""}
-                        />
+                        <div className="relative">
+                            <Input
+                                id="bidding"
+                                type="number"
+                                placeholder="Enter bidding amount"
+                                value={formData.bidding}
+                                onChange={(e) => handleChange("bidding", e.target.value)}
+                                className={`pr-12 ${errors.includes("bidding") ? "border-destructive focus-visible:ring-destructive" : ""}`}
+                            />
+                            <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-sm text-muted-foreground">
+                                {currencyCode}
+                            </div>
+                        </div>
                         {errors.includes("bidding") && (
                             <p className="text-sm text-destructive mt-1">Bidding is required</p>
                         )}

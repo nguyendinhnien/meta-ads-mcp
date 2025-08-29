@@ -26,6 +26,7 @@ import {
   getUserInfoApi,
   getGeneralDataApi,
   getLimitsApi,
+  getGeneralDataGoogleApi,
 } from "@/lib/api";
 const access_token_name = "the_creator_access_token_" + process.env.NEXT_PUBLIC_ENVIRONMENT;
 
@@ -137,6 +138,13 @@ export const useApiAuthentication = () => {
               adAccounts: res.adAccounts.map(formatAdAccount) || undefined,
             }));
           }, 2000);
+
+          const resGoogle = await getGeneralDataGoogleApi();
+          console.log("resGoogle", resGoogle);
+          setKeys((prevKeys) => ({
+            ...prevKeys,
+            googleAdAccounts: resGoogle.google_ad_accounts || [],
+          }));
 
           return formatUser(u);
         } else {

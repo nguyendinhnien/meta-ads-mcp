@@ -107,10 +107,13 @@ export const VideoLibrary = () => {
 
     const handleUploadSuccess = (data: any) => {
         console.log("Videos uploaded successfully:", data);
-        // Reload videos after successful upload
-        loadVideosFromLibrary(1);
-        setUploadDialogOpen(false);
         toast.success("Videos uploaded successfully!");
+        // Close dialog first
+        setUploadDialogOpen(false);
+        // Then reload videos after dialog is closed
+        setTimeout(() => {
+            loadVideosFromLibrary(1);
+        }, 100);
     };
 
     // Video preview functions

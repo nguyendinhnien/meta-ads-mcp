@@ -33,6 +33,7 @@ type Keys = {
   adAccounts?: AdAccountConfig[];
   advantageCreatives?: AdvantageCreativeConfig[];
   creator?: any;
+  googleAdAccounts?: any[];
 };
 
 const [KeysProvider, useKeys] = providerFactory(() => {
@@ -50,6 +51,7 @@ const [KeysProvider, useKeys] = providerFactory(() => {
     games: [],
     countries: [],
     creator: {},
+    googleAdAccounts: [],
   });
 
   return {
