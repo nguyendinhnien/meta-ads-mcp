@@ -50,6 +50,7 @@ export const useApiCampaign = () => {
     countries,
     games,
     status,
+    include_ids,
   }: {
     workspaceCode: string;
     adAccountId: string;
@@ -66,6 +67,7 @@ export const useApiCampaign = () => {
     countries?: string[];
     games?: string[];
     status?: string;
+    include_ids?: string[];
   }) => {
     setIsLoading(true);
     try {
@@ -85,6 +87,7 @@ export const useApiCampaign = () => {
         countries,
         games,
         status,
+        include_ids,
       });
       if (response.result != "success") {
         throw new Error(response.errorMessage);

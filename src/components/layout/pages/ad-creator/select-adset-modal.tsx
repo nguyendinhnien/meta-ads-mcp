@@ -340,9 +340,7 @@ export default function SelectAdsetModal({
                             onSearch={() => {
                                 if (currentPage !== 1) setCurrentPage(1);
                             }}
-                            onClear={() => {
-                                setCurrentPage(1);
-                            }}
+
                             className="w-[300px] border-r px-8 py-6 space-y-6 overflow-y-auto bg-card"
                         />
 
@@ -410,7 +408,7 @@ export default function SelectAdsetModal({
                                                     </TableCell>
                                                     <TableCell>
                                                                 <NameIdCell maxLength={80} name={adSet.name || ""} id={adSet.id} />
-                                                                <NameIdCell maxLength={80} name={adSet.campaign_name || ""} id="" className="text-xs" />
+                                                                <NameIdCell maxLength={80} name={adSet.campaign_name || ""} id={adSet.campaign_id} className="text-xs" />
                                                     </TableCell>
 
                                                             <TableCell>{adSet?.campaign_name_obj?.platform}</TableCell>

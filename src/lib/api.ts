@@ -149,6 +149,7 @@ export async function getListCampaignsApi({
   countries,
   games,
   status,
+  include_ids,
 }: {
   workspaceCode: string;
   adAccountId: string;
@@ -164,6 +165,7 @@ export async function getListCampaignsApi({
   platform?: string;
   countries?: string[];
   games?: string[];
+  include_ids?: string[];
   status?: string;
 }) {
   const url = generateBaseApiUrl() + `/v1/campaigns/`;
@@ -184,6 +186,7 @@ export async function getListCampaignsApi({
     countries,
     games,
     status,
+    include_ids,
   };
   const query = qs.stringify(fields);
 
