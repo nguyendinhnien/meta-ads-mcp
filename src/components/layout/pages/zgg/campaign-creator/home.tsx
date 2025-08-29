@@ -280,44 +280,9 @@ const CampaignInformation: React.FC<{ onDataChange: (data: any) => void; initial
                                     </SelectItem>
                                 ))
                             ) : (
-                                // Fallback options if no cached data
-                                <>
-                                    <SelectItem value="app-1">
-                                        <div className="flex items-center gap-2">
-                                            <div className="w-6 h-6 rounded bg-blue-500 flex items-center justify-center text-white text-xs font-bold">M</div>
-                                            <span className="text-xs px-2 py-1 rounded-full bg-muted w-12 text-center">AND</span>
-                                            <span className="flex-1">MyApp Pro</span>
-                                        </div>
-                                    </SelectItem>
-                                    <SelectItem value="app-2">
-                                        <div className="flex items-center gap-2">
-                                            <div className="w-6 h-6 rounded bg-green-500 flex items-center justify-center text-white text-xs font-bold">G</div>
-                                            <span className="text-xs px-2 py-1 rounded-full bg-muted w-12 text-center">IOS</span>
-                                            <span className="flex-1">GameCenter</span>
-                                        </div>
-                                    </SelectItem>
-                                    <SelectItem value="app-3">
-                                        <div className="flex items-center gap-2">
-                                            <div className="w-6 h-6 rounded bg-purple-500 flex items-center justify-center text-white text-xs font-bold">S</div>
-                                            <span className="text-xs px-2 py-1 rounded-full bg-muted w-12 text-center">AND</span>
-                                            <span className="flex-1">SocialConnect</span>
-                                        </div>
-                                    </SelectItem>
-                                    <SelectItem value="app-4">
-                                        <div className="flex items-center gap-2">
-                                            <div className="w-6 h-6 rounded bg-orange-500 flex items-center justify-center text-white text-xs font-bold">B</div>
-                                            <span className="text-xs px-2 py-1 rounded-full bg-muted w-12 text-center">IOS</span>
-                                            <span className="flex-1">BusinessSuite</span>
-                                        </div>
-                                    </SelectItem>
-                                    <SelectItem value="app-5">
-                                        <div className="flex items-center gap-2">
-                                            <div className="w-6 h-6 rounded bg-red-500 flex items-center justify-center text-white text-xs font-bold">E</div>
-                                            <span className="text-xs px-2 py-1 rounded-full bg-muted w-12 text-center">AND</span>
-                                            <span className="flex-1">EntertainmentHub</span>
-                                        </div>
-                                    </SelectItem>
-                                </>
+                                    <div className="p-4 text-center text-muted-foreground">
+                                        No app found
+                                    </div>
                             )}
                         </SelectContent>
                     </Select>
@@ -394,7 +359,7 @@ const CampaignInformation: React.FC<{ onDataChange: (data: any) => void; initial
                     )}
                 </div>
 
-                <div>
+                {/* <div>
                     <div className="flex items-center space-x-2 mb-2">
                         <Checkbox
                             id="end-date-enabled"
@@ -411,7 +376,7 @@ const CampaignInformation: React.FC<{ onDataChange: (data: any) => void; initial
                         disabled={!formData.endDateEnabled}
                         className={!formData.endDateEnabled ? "opacity-50" : ""}
                     />
-                </div>
+                </div> */}
             </div>
         </div>
     );
@@ -785,6 +750,104 @@ const ReviewAndConfirm: React.FC<{ campaignData: any; combinations: any[]; onTog
 
     return (
         <div className="space-y-6">
+            {/* Summary Stats */}
+            <Card>
+                <CardHeader>
+                    <CardTitle>Campaign Summary</CardTitle>
+                </CardHeader>
+                <CardContent>
+                    <div className="flex flex-wrap gap-2 mb-4">
+                        <Badge variant="default">
+                            {campaignData.campaignInfo?.criteria?.length || 0} Criteria
+                        </Badge>
+                        <Badge variant="outline">
+                            {campaignData.budgetBidding?.budgetBiddingList?.length || 0} Budget Configs
+                        </Badge>
+                        <Badge variant="secondary">
+                            {campaignData.creative?.creativeList?.length || 0} Creatives
+                        </Badge>
+                        <Badge variant="outline">
+                            {campaignData.campaignInfo?.game || "No"} Game
+                        </Badge>
+                        <Badge variant="outline">
+                            {campaignData.campaignInfo?.app || "No"} App
+                        </Badge>
+                    </div>
+
+                    {/* Campaign Combinations Table */}
+                    <div className="mt-6">
+                        <h4 className="text-sm font-medium mb-3">Campaign Combinations</h4>
+                        <Table>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead>Enable</TableHead>
+                                    <TableHead>Campaign Name</TableHead>
+                                    <TableHead>Language & Location</TableHead>
+                                    <TableHead>Budget Config</TableHead>
+                                    {/* <TableHead>Creative</TableHead> */}
+                                    {/* <TableHead>Description</TableHead> */}
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {combinations.map((combo) => (
+                                    <TableRow key={combo.id}>
+                                        <TableCell>
+                                            <Switch
+                                                defaultChecked={combo.enabled}
+                                                onCheckedChange={(checked) => onToggleCombination(combo.id, checked)}
+                                            />
+                                        </TableCell>
+                                        <TableCell className="font-medium">
+                                            {combo.fullCampaignName || `Campaign #${combo.id}`}
+                                        </TableCell>
+                                        <TableCell>
+                                            <div className="text-sm">
+                                                {/* <div className="font-medium">Criteria {combo.criteriaIndex}</div> */}
+                                                <div className="text-xs text-muted-foreground">
+                                                    {combo.criteria.countryPositives?.length > 0 && (
+                                                        <div>Include: {combo.criteria.countryPositives.slice(0, 2).join(", ")}
+                                                            {combo.criteria.countryPositives.length > 2 && ` +${combo.criteria.countryPositives.length - 2}`}
+                                                        </div>
+                                                    )}
+                                                    {combo.criteria.languagePositives?.length > 0 && (
+                                                        <div>Lang: {combo.criteria.languagePositives.slice(0, 2).join(", ")}
+                                                            {combo.criteria.languagePositives.length > 2 && ` +${combo.criteria.languagePositives.length - 2}`}
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            </div>
+                                        </TableCell>
+                                        <TableCell>
+                                            <div className="text-sm">
+                                                {/* <div className="font-medium">Config {combo.budgetIndex}</div> */}
+                                                <div className="text-xs text-muted-foreground">
+                                                    <div>Budget: {combo.budgetConfig.budget}</div>
+                                                    <div>Bidding: {combo.budgetConfig.bidding}</div>
+                                                    <div>Performance Goal : {combo.budgetConfig.performanceGoal}</div>
+                                                    <div>Install Volume Tracking: {combo.budgetConfig.installVolumeTracking}</div>
+                                                </div>
+                                            </div>
+                                        </TableCell>
+                                        {/* <TableCell>
+                                            <div className="text-sm">
+                                                <div className="font-medium">Creative {combo.creativeIndex}</div>
+                                                <div className="text-xs text-muted-foreground">
+                                                    <div>{combo.creative.headlines?.length || 0} headlines</div>
+                                                    <div>{combo.creative.descriptions?.length || 0} descriptions</div>
+                                                </div>
+                                            </div>
+                                        </TableCell> */}
+                                        {/* <TableCell>
+                                            <div className="text-xs text-muted-foreground max-w-xs">
+                                            </div>
+                                        </TableCell> */}
+                                    </TableRow>
+                                ))}
+                            </TableBody>
+                        </Table>
+                    </div>
+                </CardContent>
+            </Card>
             {/* Campaign Information */}
             <Card>
                 <CardHeader>
@@ -1030,105 +1093,6 @@ const ReviewAndConfirm: React.FC<{ campaignData: any; combinations: any[]; onTog
                     ) : (
                         <p className="text-muted-foreground">No creative configurations added</p>
                     )}
-                </CardContent>
-            </Card>
-
-            {/* Summary Stats */}
-            <Card>
-                <CardHeader>
-                    <CardTitle>Campaign Summary</CardTitle>
-                </CardHeader>
-                <CardContent>
-                    <div className="flex flex-wrap gap-2 mb-4">
-                        <Badge variant="default">
-                            {campaignData.campaignInfo?.criteria?.length || 0} Criteria
-                        </Badge>
-                        <Badge variant="outline">
-                            {campaignData.budgetBidding?.budgetBiddingList?.length || 0} Budget Configs
-                        </Badge>
-                        <Badge variant="secondary">
-                            {campaignData.creative?.creativeList?.length || 0} Creatives
-                        </Badge>
-                        <Badge variant="outline">
-                            {campaignData.campaignInfo?.game || "No"} Game
-                        </Badge>
-                        <Badge variant="outline">
-                            {campaignData.campaignInfo?.app || "No"} App
-                        </Badge>
-                    </div>
-
-                    {/* Campaign Combinations Table */}
-                    <div className="mt-6">
-                        <h4 className="text-sm font-medium mb-3">Campaign Combinations</h4>
-                        <Table>
-                            <TableHeader>
-                                <TableRow>
-                                    <TableHead>Enable</TableHead>
-                                    <TableHead>Campaign Name</TableHead>
-                                    <TableHead>Language & Location</TableHead>
-                                    <TableHead>Budget Config</TableHead>
-                                    {/* <TableHead>Creative</TableHead> */}
-                                    {/* <TableHead>Description</TableHead> */}
-                                </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                                {combinations.map((combo) => (
-                                    <TableRow key={combo.id}>
-                                        <TableCell>
-                                            <Switch
-                                                defaultChecked={combo.enabled}
-                                                onCheckedChange={(checked) => onToggleCombination(combo.id, checked)}
-                                            />
-                                        </TableCell>
-                                        <TableCell className="font-medium">
-                                            {combo.fullCampaignName || `Campaign #${combo.id}`}
-                                        </TableCell>
-                                        <TableCell>
-                                            <div className="text-sm">
-                                                {/* <div className="font-medium">Criteria {combo.criteriaIndex}</div> */}
-                                                <div className="text-xs text-muted-foreground">
-                                                    {combo.criteria.countryPositives?.length > 0 && (
-                                                        <div>Include: {combo.criteria.countryPositives.slice(0, 2).join(", ")}
-                                                            {combo.criteria.countryPositives.length > 2 && ` +${combo.criteria.countryPositives.length - 2}`}
-                                                        </div>
-                                                    )}
-                                                    {combo.criteria.languagePositives?.length > 0 && (
-                                                        <div>Lang: {combo.criteria.languagePositives.slice(0, 2).join(", ")}
-                                                            {combo.criteria.languagePositives.length > 2 && ` +${combo.criteria.languagePositives.length - 2}`}
-                                                        </div>
-                                                    )}
-                                                </div>
-                                            </div>
-                                        </TableCell>
-                                        <TableCell>
-                                            <div className="text-sm">
-                                                {/* <div className="font-medium">Config {combo.budgetIndex}</div> */}
-                                                <div className="text-xs text-muted-foreground">
-                                                    <div>Budget: {combo.budgetConfig.budget}</div>
-                                                    <div>Bidding: {combo.budgetConfig.bidding}</div>
-                                                    <div>Performance Goal : {combo.budgetConfig.performanceGoal}</div>
-                                                    <div>Install Volume Tracking: {combo.budgetConfig.installVolumeTracking}</div>
-                                                </div>
-                                            </div>
-                                        </TableCell>
-                                        {/* <TableCell>
-                                            <div className="text-sm">
-                                                <div className="font-medium">Creative {combo.creativeIndex}</div>
-                                                <div className="text-xs text-muted-foreground">
-                                                    <div>{combo.creative.headlines?.length || 0} headlines</div>
-                                                    <div>{combo.creative.descriptions?.length || 0} descriptions</div>
-                                                </div>
-                                            </div>
-                                        </TableCell> */}
-                                        {/* <TableCell>
-                                            <div className="text-xs text-muted-foreground max-w-xs">
-                                            </div>
-                                        </TableCell> */}
-                                    </TableRow>
-                                ))}
-                            </TableBody>
-                        </Table>
-                    </div>
                 </CardContent>
             </Card>
 
