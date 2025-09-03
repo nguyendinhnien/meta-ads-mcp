@@ -1,8 +1,5 @@
 "use client";
-import { useState, forwardRef, useImperativeHandle, useEffect } from "react";
-import { AdSet, AdsetMetrics } from "@/lib/types-rule";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
 import {
     Dialog,
     DialogContent,
@@ -11,13 +8,16 @@ import {
     DialogHeader,
     DialogTitle,
 } from "@/components/ui/dialog";
-import { toast } from "sonner";
-import { useApiRule } from "@/lib/hooks/use-api-rule";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { useApiRule } from "@/lib/hooks/use-api-rule";
 import { campaignMetricsToFakeMetrics, generateRandomCoreMetricValues } from "@/lib/rule-util";
+import { Adset, AdsetMetrics } from "@/lib/types-rule";
+import { forwardRef, useImperativeHandle, useState } from "react";
+import { toast } from "sonner";
 
 export interface TargetAdsetMetricsModalRef {
-    openModal: (target: AdSet) => void;
+    openModal: (target: Adset) => void;
 }
 
 interface TargetAdsetMetricsModalProps {
@@ -28,7 +28,7 @@ interface TargetAdsetMetricsModalProps {
 const TargetAdsetMetricsModal = forwardRef<TargetAdsetMetricsModalRef, TargetAdsetMetricsModalProps>(({ onSuccess, targetType }, ref) => {
     const [isOpen, setIsOpen] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
-    const [target, setTarget] = useState<AdSet | null>(null);
+    const [target, setTarget] = useState<Adset | null>(null);
     const [metrics, setMetrics] = useState<AdsetMetrics[]>([]);
     const { getTargetMetricsById, updateManualMetrics } = useApiRule();
 
@@ -49,18 +49,18 @@ const TargetAdsetMetricsModal = forwardRef<TargetAdsetMetricsModalRef, TargetAds
 
     // Expose the openModal method to parent components
     useImperativeHandle(ref, () => ({
-        openModal: (targetData: AdSet) => {
+        openModal: (targetData: Adset) => {
             setTarget(targetData);
             fetchMetrics(targetData);
             setIsOpen(true);
         }
     }));
 
-    const fetchMetrics = async (target: AdSet) => {
+    const fetchMetrics = async (target: Adset) => {
         setIsLoading(true);
         try {
             // Use the targetType prop instead of determining it
-            const data = await getTargetMetricsById(targetType, target.id) as AdsetMetrics[];
+            const data = await getTargetMetricsById(targetType, target.adset_id) as AdsetMetrics[];
 
             setMetrics(data);
         } catch (error) {
@@ -129,9 +129,8 @@ const TargetAdsetMetricsModal = forwardRef<TargetAdsetMetricsModalRef, TargetAds
             }));
 
             // Send all metrics in a single request
-            await updateManualMetrics(targetType, {
-                campaign_id: target.campaign_id,
-                adset_id: target.id,
+            await updateManualMetrics('adset', {
+                target_id: target.adset_id,
                 metrics: metricsArray
             });
 
@@ -162,7 +161,7 @@ const TargetAdsetMetricsModal = forwardRef<TargetAdsetMetricsModalRef, TargetAds
                         Metrics Ad Set
                     </DialogTitle>
                     <DialogDescription>
-                        View and edit metrics for this {target?.id}.
+                        View and edit metrics for this {target?.adset_id}.
                     </DialogDescription>
                 </DialogHeader>
 
@@ -173,11 +172,11 @@ const TargetAdsetMetricsModal = forwardRef<TargetAdsetMetricsModalRef, TargetAds
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
                             <div>
                                 <Label>ID</Label>
-                                <div className="mt-1 p-2 bg-muted rounded-md">{target?.id}</div>
+                                    <div className="mt-1 p-2 bg-muted rounded-md">{target?.adset_id}</div>
                             </div>
                             <div>
                                 <Label>Name</Label>
-                                <div className="mt-1 p-2 bg-muted rounded-md">{target?.name}</div>
+                                    <div className="mt-1 p-2 bg-muted rounded-md">{target?.adset_name}</div>
                             </div>
                         </div>
 

@@ -1,8 +1,10 @@
+import axiosInstance from "@/lib/axios-instance";
 import {
   ActionPendingData,
   ActionRequestStatusResponse,
   Ad,
-  AdSet,
+  AdMetrics,
+  Adset,
   AdsetMetrics,
   AggregatedMetricsGameParams,
   AggregatedMetricsParams,
@@ -15,8 +17,8 @@ import {
   FakeAd,
   FakeAdset,
   FakeCampaign,
-  FakeFacebookHierarchicalResponse,
   fakeDashboardData,
+  FakeFacebookHierarchicalResponse,
   FakeMetrics,
   GameMetrics,
   GameMetricsConverted,
@@ -33,10 +35,9 @@ import {
   RuleTrigger,
   TargetHasActionPendingData,
 } from "@/lib/types-rule";
-import { getEnabledOptionsKey } from "../campaign-rules";
 import { generateBaseOptimizerUrl } from "@/lib/utils";
-import axiosInstance from "@/lib/axios-instance";
 import { useCallback, useMemo } from "react";
+import { getEnabledOptionsKey } from "../campaign-rules";
 
 export const useApiRule = () => {
   const getRulesV2 = useCallback(
@@ -146,7 +147,7 @@ export const useApiRule = () => {
         status?: string | null | undefined;
         rule_id?: string | null;
       },
-    ): Promise<PaginatedResponse<Campaign | AdSet | Ad>> => {
+    ): Promise<PaginatedResponse<Campaign | Adset | Ad>> => {
       const response = await axiosInstance.get(getUriMapping("v1", type_target), {
         params: params,
       });
@@ -166,7 +167,7 @@ export const useApiRule = () => {
         rule_id?: string;
         filters?: GeneralFilter;
       },
-    ): Promise<PaginatedResponse<Campaign | AdSet | Ad>> => {
+    ): Promise<PaginatedResponse<Campaign | Adset | Ad>> => {
       if (!(getEnabledOptionsKey("typeTarget") as string[]).includes(type_target)) {
         throw new Error("Invalid target type");
       }
@@ -195,7 +196,7 @@ export const useApiRule = () => {
         sort_order?: string;
         filters?: GeneralFilter;
       },
-    ): Promise<PaginatedResponse<Campaign | AdSet | Ad>> => {
+    ): Promise<PaginatedResponse<Campaign | Adset | Ad>> => {
       if (!(getEnabledOptionsKey("typeTarget") as string[]).includes(type_target)) {
         throw new Error("Invalid target type");
       }
@@ -215,7 +216,7 @@ export const useApiRule = () => {
   );
 
   const getTargetById = useCallback(
-    async (type_target: string, target_id: string): Promise<Campaign | AdSet | Ad> => {
+    async (type_target: string, target_id: string): Promise<Campaign | Adset | Ad> => {
       if (!(getEnabledOptionsKey("typeTarget") as string[]).includes(type_target)) {
         throw new Error("Invalid target type");
       }
@@ -227,10 +228,16 @@ export const useApiRule = () => {
   );
 
   const getTargetMetricsById = useCallback(
-    async (type_target: string, target_id: string): Promise<CampaignMetrics[] | AdsetMetrics[]> => {
-      const response = await axiosInstance.get(
-        `${getUriMapping("v1", type_target)}/${target_id}/metrics`,
-      );
+    async (
+      type_target: string,
+      target_id: string,
+    ): Promise<CampaignMetrics[] | AdsetMetrics[] | AdMetrics[]> => {
+      const url =
+        type_target === "ad"
+          ? `${getUriMapping("v2", type_target)}/${target_id}/metrics`
+          : `${getUriMapping("v1", type_target)}/${target_id}/metrics`;
+
+      const response = await axiosInstance.get(`${url}`);
       console.log("Response from getCampaignMetricsById:", response.data);
       return response.data;
     },
@@ -346,30 +353,6 @@ export const useApiRule = () => {
     },
     [],
   );
-
-  const getActionPending = useCallback(
-    async (params: {
-      page?: number;
-      size?: number;
-      sort_by?: string;
-      sort_order?: "asc" | "desc";
-      action_type?: string;
-      target_id?: string;
-      rule_id?: string;
-      requested_after?: string;
-      requested_before?: string;
-      updated_after?: string;
-      updated_before?: string;
-    }): Promise<PaginatedResponse<ActionPendingData>> => {
-      const response = await axiosInstance.get(`${generateBaseOptimizerUrl()}/actions/pending`, {
-        params,
-      });
-      console.log("Response from getActionPending:", response.data);
-      return response.data;
-    },
-    [],
-  );
-
   const getTargetHasActionPending = useCallback(
     async (params: {
       filters?: GeneralFilter;
@@ -415,12 +398,6 @@ export const useApiRule = () => {
     },
     [],
   );
-
-  const getActionPendingById = useCallback(async (id: string): Promise<ActionPendingData> => {
-    const response = await axiosInstance.get(`${generateBaseOptimizerUrl()}/actions/pending/${id}`);
-    console.log("Response from getActionPendingById:", response.data);
-    return response.data;
-  }, []);
 
   const updateActionToExpired = useCallback(async (id: string): Promise<string[]> => {
     const response = await axiosInstance.put(`${generateBaseOptimizerUrl()}/actions/${id}/expire`);
@@ -504,28 +481,6 @@ export const useApiRule = () => {
       ad: `${generateBaseOptimizerUrl()}/fake-ads`,
     }),
     [],
-  );
-
-  const updateManualMetrics = useCallback(
-    async (
-      targetType: string,
-      params: {
-        campaign_id?: string;
-        adset_id?: string;
-        metrics: Array<{
-          report_date: string;
-          metric: FakeMetrics;
-        }>;
-      },
-    ): Promise<void> => {
-      const response = await axiosInstance.post(
-        `${getUriFakeMapping[targetType as keyof typeof getUriFakeMapping]}/manual-metrics`,
-        params,
-      );
-      console.log("Response from updateManualMetrics:", response.data);
-      return response.data;
-    },
-    [getUriFakeMapping],
   );
 
   const getFakeAdsets = useCallback(
@@ -762,20 +717,11 @@ export const useApiRule = () => {
     async (
       targetType: "campaign" | "adset" | "ad",
       data: any,
-      workspaceId: string,
-      adAccountId: string,
     ): Promise<FakeCampaign | FakeAdset | FakeAd> => {
       const response = await axiosInstance.post(
         `${generateBaseOptimizerUrl()}/fake-facebook/${targetType}`,
         data,
-        {
-          params: {
-            workspace_id: workspaceId,
-            ad_account_id: adAccountId,
-          },
-        },
       );
-      console.log("Response from createFakeTarget:", targetType, data, response.data);
       return response.data;
     },
     [],
@@ -791,7 +737,6 @@ export const useApiRule = () => {
         `${generateBaseOptimizerUrl()}/fake-facebook/${targetType}/${targetId}`,
         data,
       );
-      console.log("Response from updateFakeTarget:", targetType, targetId, data, response.data);
       return response.data;
     },
     [],
@@ -813,7 +758,26 @@ export const useApiRule = () => {
           },
         },
       );
-      console.log("Response from deleteFakeTarget:", targetType, targetId);
+    },
+    [],
+  );
+
+  const updateManualMetrics = useCallback(
+    async (
+      targetType: "campaign" | "adset" | "ad",
+      params: {
+        target_id: string;
+        metrics: Array<{
+          report_date: string;
+          metric: FakeMetrics;
+        }>;
+      },
+    ): Promise<void> => {
+      const response = await axiosInstance.post(
+        `${generateBaseOptimizerUrl()}/fake-facebook/${targetType}/manual-metrics`,
+        params,
+      );
+      return response.data;
     },
     [],
   );
@@ -837,8 +801,6 @@ export const useApiRule = () => {
     getHistoriesByRule,
     getHistorieDetail,
     getAllHistories,
-    getActionPending,
-    getActionPendingById,
     updateActionToExpired,
     getActionStatus,
     actionResponsePending,

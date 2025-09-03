@@ -1,8 +1,5 @@
 "use client";
-import { useState, forwardRef, useImperativeHandle, useEffect } from "react";
-import { Campaign, AdSet, CampaignMetrics } from "@/lib/types-rule";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
 import {
     Dialog,
     DialogContent,
@@ -11,10 +8,13 @@ import {
     DialogHeader,
     DialogTitle,
 } from "@/components/ui/dialog";
-import { toast } from "sonner";
-import { useApiRule } from "@/lib/hooks/use-api-rule";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { useApiRule } from "@/lib/hooks/use-api-rule";
 import { campaignMetricsToFakeMetrics, generateRandomCoreMetricValues } from "@/lib/rule-util";
+import { Campaign, CampaignMetrics } from "@/lib/types-rule";
+import { forwardRef, useImperativeHandle, useState } from "react";
+import { toast } from "sonner";
 
 export interface TargetCampaignMetricsModalRef {
     openModal: (target: Campaign) => void;
@@ -60,7 +60,7 @@ const TargetCampaignMetricsModal = forwardRef<TargetCampaignMetricsModalRef, Tar
         setIsLoading(true);
         try {
             // Use the targetType prop instead of determining it
-            const data = await getTargetMetricsById(targetType, target.id) as CampaignMetrics[];
+            const data = await getTargetMetricsById(targetType, target.campaign_id) as CampaignMetrics[];
 
             setMetrics(data);
         } catch (error) {
@@ -129,8 +129,8 @@ const TargetCampaignMetricsModal = forwardRef<TargetCampaignMetricsModalRef, Tar
             }));
 
             // Send all metrics in a single request
-            await updateManualMetrics(targetType, {
-                campaign_id: target.id,
+            await updateManualMetrics('campaign', {
+                target_id: target.campaign_id,
                 metrics: metricsArray
             });
 
@@ -161,7 +161,7 @@ const TargetCampaignMetricsModal = forwardRef<TargetCampaignMetricsModalRef, Tar
                         Metrics Campaign
                     </DialogTitle>
                     <DialogDescription>
-                        View and edit metrics for this {target?.id}.
+                        View and edit metrics for this {target?.campaign_id}.
                     </DialogDescription>
                 </DialogHeader>
 
@@ -172,7 +172,7 @@ const TargetCampaignMetricsModal = forwardRef<TargetCampaignMetricsModalRef, Tar
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
                             <div>
                                 <Label>ID</Label>
-                                <div className="mt-1 p-2 bg-muted rounded-md">{target?.id}</div>
+                                <div className="mt-1 p-2 bg-muted rounded-md">{target?.campaign_id}</div>
                             </div>
                         </div>
 

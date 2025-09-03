@@ -79,6 +79,10 @@ function QueueActionDetailTable({
     };
 
     const renderDetailsTable = (rule: RulePending) => {
+        const firstAction = rule.pending_actions[0];
+        const targetType = firstAction?.target_type;
+        const isAdTarget = targetType === 'ad';
+
         return rule.actions.map((action, actionIndex) => (
             <div key={actionIndex} className="mb-1">
                 {/* Display relative actions if the action type is rebalance_budget */}
@@ -159,32 +163,63 @@ function QueueActionDetailTable({
                                     <TableHead className="border font-bold text-foreground">Target Type</TableHead>
                                     <TableHead className="border font-bold text-foreground">Campaign</TableHead>
                                     <TableHead className="border font-bold text-foreground">Adset</TableHead>
-                                    <TableHead className="border font-bold text-foreground">Current State</TableHead>
-                                    <TableHead className="border font-bold text-foreground">New State</TableHead>
-                                    <TableHead className="border font-bold text-foreground">Value Change</TableHead>
+                                    {isAdTarget ? (
+                                        <>
+                                            <TableHead className="border font-bold text-foreground">Ads</TableHead>
+                                        </>
+                                    ) : (
+                                        <>
+                                                <TableHead className="border font-bold text-foreground">Current State</TableHead>
+                                                <TableHead className="border font-bold text-foreground">New State</TableHead>
+                                                <TableHead className="border font-bold text-foreground">Value Change</TableHead>
+                                        </>
+                                    )}
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
-                                {rule.pending_actions.map((pendingAction, pendingIndex) => (
+                                {rule.pending_actions && rule.pending_actions.length > 0 ? (
                                     <TableRow
-                                        key={pendingIndex}
-                                        className={pendingAction.target_id === selected?.target_id ? 'font-bold border' : 'border'}
+                                        key={firstAction.action_request_id}
+                                        className={'font-bold border'}
                                     >
-                                        <TableCell className="border">{pendingAction.target_type}</TableCell>
+                                        <TableCell className="border">{firstAction.target_type}</TableCell>
                                         <TableCell className="border">
-                                            <NameIdCell maxLength={20} name={pendingAction.campaign_name ?? ""} id={pendingAction.campaign_id ?? ""} />
+                                            <NameIdCell maxLength={20} name={firstAction.campaign_name ?? ""} id={firstAction.campaign_id ?? ""} />
                                         </TableCell>
                                         <TableCell className="border">
-                                            <NameIdCell maxLength={20} name={pendingAction.adset_name ?? ""} id={pendingAction.adset_id ?? ""} />
+                                            <NameIdCell maxLength={20} name={firstAction.adset_name ?? ""} id={firstAction.adset_id ?? ""} />
                                         </TableCell>
-                                        <TableCell className="border">{pendingAction.budget_current}</TableCell>
-                                        <TableCell className="border">
-                                            {pendingAction.budget_estimated}{' '}
-                                            {pendingAction.status_update && `(${pendingAction.status_update})`}
-                                        </TableCell>
-                                        <TableCell className="border">{pendingAction.value_change}</TableCell>
+
+                                        {isAdTarget ? (
+                                            <>
+                                                <TableCell className="border">
+                                                    <div className={`${rule.pending_actions && rule.pending_actions.length > 5 ? 'max-h-32 overflow-y-auto' : ''}`}>
+                                                        <ul className="space-y-1">
+                                                            {rule.pending_actions.map((adAction, index) => (
+                                                                <li key={index} className="text-sm">
+                                                                    {adAction.target_name}
+                                                                </li>
+                                                            ))}
+                                                        </ul>
+                                                    </div>
+                                                </TableCell>
+                                            </>
+                                        ) : (
+                                            <>
+                                                <TableCell className="border">{firstAction.budget_current}</TableCell>
+                                                <TableCell className="border">
+                                                        {firstAction.budget_estimated}{' '}
+                                                        {firstAction.status_update && `(${firstAction.status_update})`}
+                                                    </TableCell>
+                                                <TableCell className="border">{firstAction.value_change}</TableCell>
+                                            </>
+                                        )}
                                     </TableRow>
-                                ))}
+                                ) : (
+                                    <TableRow>
+                                        <TableCell>No actions</TableCell>
+                                    </TableRow>
+                                )}
                             </TableBody>
                         </Table>
                     </div>
@@ -228,7 +263,7 @@ function QueueActionDetailTable({
         const isProcessing = isProcessingAction === rule.rule_id;
 
         return (
-            <div className="flex space-x-2 space-y-2">
+            <div className="flex flex-col space-y-2">
                 <Button
                     className="bg-emerald-300 hover:bg-emerald-400 w-[80px]"
                     variant="outline"
@@ -308,17 +343,17 @@ function QueueActionDetailTable({
                     <Table>
                         <TableHeader>
                             <TableRow>
-                                <TableHead className="w-auto">Rule Name</TableHead>
-                                <TableHead className="w-auto">Actions</TableHead>
-                                <TableHead className="w-1/2">Details</TableHead>
-                                <TableHead className="w-[180px]"></TableHead>
+                                <TableHead className="w-1/6">Rule Name</TableHead>
+                                <TableHead className="w-1/6">Actions</TableHead>
+                                <TableHead className="w-auto">Details</TableHead>
+                                <TableHead className="w-[90px]"></TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>
                             {item.rules.map((rule) => (
                                 <TableRow key={rule.rule_id}>
                                     <TableCell>
-                                        <NameIdCell name={rule.rule_name} id={rule.rule_id} />
+                                        <NameIdCell name={rule.rule_name} id="" />
                                     </TableCell>
                                     <TableCell>
                                         {renderActionDetails(rule)}

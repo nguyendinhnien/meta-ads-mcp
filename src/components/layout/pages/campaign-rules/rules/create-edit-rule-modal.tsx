@@ -53,7 +53,7 @@ export default function CreateEditRuleModal({
       operator: ">",
       value: 0,
       window_days: 7,
-      aggregation: "avg",
+      aggregation: "total",
     }],
     actions: [{
       type: "increase_budget",

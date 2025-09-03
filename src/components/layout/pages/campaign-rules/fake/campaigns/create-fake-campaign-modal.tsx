@@ -6,8 +6,7 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
-  DialogTitle,
-  DialogTrigger,
+  DialogTitle
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -294,7 +293,7 @@ export const CreateFakeCampaignModal = forwardRef<CreateFakeCampaignModalRef, Cr
         successMessage = "Fake campaign updated successfully";
       } else {
         // Create new campaign (for both create and clone modes)
-        await createFakeTarget('campaign', campaignData, workspaceId, adAccountId);
+        await createFakeTarget('campaign', campaignData);
         successMessage = mode === 'clone'
           ? "Fake campaign cloned successfully"
           : "Fake campaign created successfully";
@@ -402,7 +401,7 @@ export const CreateFakeCampaignModal = forwardRef<CreateFakeCampaignModalRef, Cr
                 type="number"
                 step="0.01"
                 value={formData.daily_budget || 0}
-                onChange={(e) => handleChange("daily_budget", parseFloat(e.target.value))}
+                onChange={(e) => handleChange("daily_budget", e.target.value === '' ? 0 : parseFloat(e.target.value))}
                 placeholder="Daily Budget"
               />
             </div>

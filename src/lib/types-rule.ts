@@ -212,31 +212,33 @@ export interface RuleTargetFilterConfig {
 }
 
 export interface Target {
-  id: string;
-  campaign_id: string;
-  account_id: string;
-  status: string;
+  workspace_id: string;
+  ad_account_id: string;
+  target_type: string;
+  target_id: string;
+  target_name: string;
+  created_at: string;
 }
 
-export interface AdSet extends Target {
-  name: string;
-  effective_status: string;
+export interface Campaign extends Target {
+  campaign_id: string;
+  campaign_name: string;
+  platform: string;
+  app_code: string;
+  country_code: string;
+  status: string;
   daily_budget: number;
-  lifetime_budget: number;
-  budget_remaining: number;
-  optimization_goal: string;
-  billing_event: string;
-  bid_strategy: string;
-  destination_type: string;
-  start_time: string;
-  created_time: string;
-  targeting: Record<string, unknown>;
-  promoted_object: Record<string, unknown>;
-  attribution_spec: Record<string, unknown>[];
-  targeting_optimization_types: Record<string, unknown>[];
-  excluded_custom_audiences: Record<string, unknown>[];
-  custom_audiences: Record<string, unknown>[];
-  campaign_attribution: string;
+  total_daily_budget: number;
+  is_campaign_budget: boolean;
+  //date_created: string;
+}
+
+export interface Adset extends Target {
+  adset_id: string;
+  adset_name: string;
+  campaign_id: string;
+  daily_budget: number;
+  status: string;
   campaign_name: string | null;
   campaign_app_code: string | null;
   campaign_country_code: string | null;
@@ -244,38 +246,10 @@ export interface AdSet extends Target {
   campaign_platform: string | null;
 }
 
-export interface Campaign extends Target {
-  campaign_name: string;
-  product_name: string;
-  product_code: string;
-  plan_code: string;
-  platform: string;
-  campaign_type: string;
-  app_code: string;
-  target_code: string;
-  date_created: string;
-  is_youtube: boolean;
-  country_code: string;
-  is_appsflyer: boolean;
-  is_active: boolean;
-  is_campaign_budget: boolean;
-  note: string;
-  objective: string;
-  primary_attribution: string;
-  budget_remaining: number;
-  buying_type: string;
-  enabled: boolean;
-  created_at: string;
-  updated_at: string;
-}
-
 export interface Ad extends Target {
-  name: string;
-  effective_status: string;
-  creative: Record<string, unknown>;
-  tracking_specs: Record<string, unknown>[];
-  adset_id: string;
-  created_time: string;
+  ad_id: string;
+  ad_name: string;
+  status: string;
 }
 
 export interface ActionPendingData {
@@ -321,6 +295,8 @@ export interface TargetPending {
   campaign_name: string | null;
   adset_id: string | null;
   adset_name: string | null;
+  ad_id: string | null;
+  ad_name: string | null;
   pending_action_expires_at: string;
   pending_actions_count: number;
   date: string;
@@ -429,6 +405,25 @@ export interface AdsetMetrics {
   campaign_id: string | "";
   adset_id: string | "";
   adset_name: string | "";
+  cpc: number;
+  cpm: number;
+  impressions: number;
+  reach: number;
+  spend: number;
+  frequency: number;
+  objective: string | "";
+  mobile_app_install: number | 0;
+  clicks: number | 0;
+  ctr: number;
+  cpi: number;
+}
+
+export interface AdMetrics {
+  report_date: string;
+  campaign_id: string | "";
+  adset_id: string | "";
+  ad_id: string | "";
+  ad_name: string | "";
   cpc: number;
   cpm: number;
   impressions: number;

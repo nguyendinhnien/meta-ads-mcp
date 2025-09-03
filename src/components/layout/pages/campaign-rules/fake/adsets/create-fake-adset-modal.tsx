@@ -20,7 +20,7 @@ import {
 import { useApiRule } from "@/lib/hooks/use-api-rule";
 import { calculateDerivedMetrics, generateRandomTargetMetrics } from "@/lib/rule-util";
 import { FakeAdset, FakeCampaign, TargetMetrics } from "@/lib/types-rule";
-import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { ExternalToast, toast } from "sonner";
 
 const toastOptions: ExternalToast = { position: "bottom-left" };
@@ -150,11 +150,12 @@ export const CreateFakeAdsetModal = forwardRef<CreateFakeAdsetModalRef, CreateFa
 
                 if (mode === 'edit' && initialData?.adset_id) {
                     // Update existing adset
+                    console.log('call updateFakeTarget', initialData.adset_id, adsetData);
                     await updateFakeTarget('adset', initialData.adset_id, adsetData);
                     successMessage = "Fake ad set updated successfully";
                 } else {
                     // Create new adset (for both create and clone modes)
-                    await createFakeTarget('adset', adsetData, workspaceId, adAccountId);
+                    await createFakeTarget('adset', adsetData);
                     successMessage = mode === 'clone'
                         ? "Fake ad set cloned successfully"
                         : "Fake ad set created successfully";
@@ -439,7 +440,7 @@ export const CreateFakeAdsetModal = forwardRef<CreateFakeAdsetModalRef, CreateFa
                                     name="daily_budget"
                                     type="number"
                                     value={formData.daily_budget || 0}
-                                    onChange={(e) => handleChange("daily_budget", parseFloat(e.target.value))}
+                                    onChange={(e) => handleChange("daily_budget", e.target.value === '' ? 0 : parseFloat(e.target.value))}
                                     placeholder="Enter daily budget"
                                     required
                                 />

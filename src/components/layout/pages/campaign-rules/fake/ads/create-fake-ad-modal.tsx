@@ -153,7 +153,7 @@ export const CreateFakeAdModal = forwardRef<CreateFakeAdModalRef, CreateFakeAdMo
           successMessage = "Fake ad updated successfully";
         } else {
           // Create new ad (for both create and clone modes)
-          await createFakeTarget('ad', adData, workspaceId, adAccountId);
+          await createFakeTarget('ad', adData);
           successMessage = mode === 'clone'
             ? "Fake ad cloned successfully"
             : "Fake ad created successfully";
