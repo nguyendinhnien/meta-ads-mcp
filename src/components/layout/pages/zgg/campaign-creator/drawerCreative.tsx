@@ -95,8 +95,8 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
         videos: string[];
     }>({
         adGroupName: "",
-        headlines: ["", ""],
-        descriptions: [""],
+        headlines: ["", "", "", "", ""],
+        descriptions: ["", "", "", "", ""],
         images: [],
         videos: []
     });
@@ -144,8 +144,8 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
         } else {
             setFormData({
                 adGroupName: "",
-                headlines: ["", ""],
-                descriptions: [""],
+                headlines: ["", "", "", "", ""],
+                descriptions: ["", "", "", "", ""],
                 images: [],
                 videos: []
             });
@@ -287,8 +287,8 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
         // Reset form
         setFormData({
             adGroupName: "",
-            headlines: ["", ""],
-            descriptions: [""],
+            headlines: ["", "", "", "", ""],
+            descriptions: ["", "", "", "", ""],
             images: [],
             videos: []
         });
@@ -302,8 +302,8 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
         // Reset form
         setFormData({
             adGroupName: "",
-            headlines: ["", ""],
-            descriptions: [""],
+            headlines: ["", "", "", "", ""],
+            descriptions: ["", "", "", "", ""],
             images: [],
             videos: []
         });
@@ -683,15 +683,15 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
 
                     <Button
                         type="button"
-                        variant="outline"
+                        variant="link"
                         onClick={() => {
                             setActiveTab("videos");
                         }}
                         disabled={selectedVideos.length >= maxItems}
-                        className="w-full"
+                        className="text-left"
                     >
                         <PlusIcon className="w-4 h-4 mr-2" />
-                        Add Video from Library
+                        Go to video library
                     </Button>
 
                     {hasError && (
@@ -710,14 +710,15 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
                     <Label className={hasError ? "text-destructive" : ""}>
                         {title} {hasError && <span className="text-destructive">*</span>}
                     </Label>
-                    <div className="text-sm text-muted-foreground">
+                    {/* <div className="text-sm text-muted-foreground">
                         {items.filter(item => item.trim().length > 0).length}/{maxItems}
-                    </div>
+                    </div> */}
                 </div>
 
                 {items.map((item, index) => (
                     <div key={index} className="flex gap-2">
                         {isTextarea ? (
+                            <div className="w-full relative">
                             <Textarea
                                 placeholder={placeholder}
                                 value={item}
@@ -725,17 +726,26 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
                                 className={`flex-1 ${hasError ? "border-destructive focus-visible:ring-destructive" : ""}`}
                                 maxLength={maxChars}
                             />
+                                <div className="absolute inset-y-0 right-0 flex items-end pr-3 pointer-events-none text-xs text-muted-foreground">
+                                    {item.length}/{maxChars}
+                                </div>
+                            </div>
                         ) : (
+                                <div className="w-full relative">
                             <Input
                                 type={isUrl ? "url" : "text"}
-                                placeholder={placeholder}
+                                        placeholder={placeholder}
                                 value={item}
                                 onChange={(e) => handleChange(field, index, e.target.value)}
                                 className={`flex-1 ${hasError ? "border-destructive focus-visible:ring-destructive" : ""}`}
                                 maxLength={maxChars}
                             />
+                                    <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-xs text-muted-foreground">
+                                        {item.length}/{maxChars}
+                                    </div>
+                                </div>
                         )}
-                        <Button
+                        {/* <Button
                             type="button"
                             variant="outline"
                             size="icon"
@@ -743,22 +753,23 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
                             disabled={items.length <= minItems}
                         >
                             <TrashIcon className="w-4 h-4" />
-                        </Button>
+                        </Button> */}
                     </div>
                 ))}
 
-                <Button
+                {/* <Button
                     type="button"
                     variant="outline"
                     onClick={() => {
                         addItem(field);
                     }}
                     disabled={items.length >= maxItems}
+                    hidden={items.length >= maxItems}
                     className="w-full"
                 >
                     <PlusIcon className="w-4 h-4 mr-2" />
                     Add {title.slice(0, -1)}
-                </Button>
+                </Button> */}
 
                 {hasError && (
                     <p className="text-sm text-destructive">
@@ -834,15 +845,15 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
 
                 <Button
                     type="button"
-                    variant="outline"
+                    variant="link"
                     onClick={() => {
                         setActiveTab("images");
                     }}
                     disabled={selectedImages.length >= 20}
-                    className="w-full"
+                    className="text-left"
                 >
                     <PlusIcon className="w-4 h-4 mr-2" />
-                    Add Image
+                    Go to image library
                 </Button>
             </div>
         );
