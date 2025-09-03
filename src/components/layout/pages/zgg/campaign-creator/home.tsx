@@ -319,7 +319,7 @@ const CampaignInformation: React.FC<{ onDataChange: (data: any) => void; initial
                             </div>
                             {filteredGameOptions.length > 0 ? (
                                 filteredGameOptions.map((game) => (
-                                    <SelectItem key={game.value} value={game.value}>
+                                    <SelectItem key={game.value} value={game.label}>
                                         <div className="flex items-center gap-2">
                                             {/* <div className="w-6 h-6 rounded bg-blue-500 flex items-center justify-center text-white text-xs font-bold">
                                                 {game.label.charAt(0).toUpperCase()}
@@ -719,7 +719,7 @@ const AdCreative: React.FC<{ onDataChange: (data: any) => void; initialData?: an
 };
 
 // Step 4: Review and Confirm
-const ReviewAndConfirm: React.FC<{ campaignData: any; combinations: any[]; onToggleCombination: (id: string, enabled: boolean) => void }> = ({ campaignData, combinations, onToggleCombination }) => {
+const ReviewAndConfirm: React.FC<{ campaignData: any; combinations: any[]; onToggleCombination: (id: string, enabled: boolean) => void; combinationStates: { [key: string]: boolean }; setCampaignData: (data: any) => void }> = ({ campaignData, combinations, onToggleCombination, combinationStates, setCampaignData }) => {
     // Helper function to convert values to display labels (reusing from Budget & Bidding)
     const getDisplayLabel = (value: string, type: string) => {
         switch (type) {
@@ -748,6 +748,29 @@ const ReviewAndConfirm: React.FC<{ campaignData: any; combinations: any[]; onTog
         }
     };
 
+    const isLastCreativeSetActive = (creativeList: any[], creative: any, combo: any) => {
+        const res = creativeList.filter((cr: any) => cr.enabled?.[combo.id] ?? true).length === 1;
+        console.log(res);
+        return res;
+    };
+
+    const updateComboEnabled = React.useCallback((creativeList: any[], combo: any) => {
+        const enabledCreatives = creativeList.filter((cr: any) => cr.enabled?.[combo.id] ?? true);
+        const hasEnabledCreatives = enabledCreatives.length > 0;
+
+        // If no creatives are enabled for this combo, disable the combo
+        if (!hasEnabledCreatives) {
+            console.log("No enabled creatives for combo, disabling combo:", combo.id);
+            onToggleCombination(combo.id, false);
+        } else {
+            // If there are enabled creatives, ensure the combo is enabled
+            if (!combinationStates[combo.id]) {
+                console.log("Enabled creatives found for combo, enabling combo:", combo.id);
+                onToggleCombination(combo.id, true);
+            }
+        }
+    }, [combinationStates, onToggleCombination]);
+
     return (
         <div className="space-y-6">
             {/* Summary Stats */}
@@ -757,20 +780,20 @@ const ReviewAndConfirm: React.FC<{ campaignData: any; combinations: any[]; onTog
                 </CardHeader>
                 <CardContent>
                     <div className="flex flex-wrap gap-2 mb-4">
-                        <Badge variant="default">
-                            {campaignData.campaignInfo?.criteria?.length || 0} Criteria
+                        <Badge variant="outline">
+                            languages & locations | {campaignData.campaignInfo?.criteria?.length || 0}
                         </Badge>
                         <Badge variant="outline">
-                            {campaignData.budgetBidding?.budgetBiddingList?.length || 0} Budget Configs
-                        </Badge>
-                        <Badge variant="secondary">
-                            {campaignData.creative?.creativeList?.length || 0} Creatives
+                            budgets | {campaignData.budgetBidding?.budgetBiddingList?.length || 0}
                         </Badge>
                         <Badge variant="outline">
-                            {campaignData.campaignInfo?.game || "No"} Game
+                            creatives | {campaignData.creative?.creativeList?.length || 0}
                         </Badge>
                         <Badge variant="outline">
-                            {campaignData.campaignInfo?.app || "No"} App
+                            game | {campaignData.campaignInfo?.game || "N/A"}
+                        </Badge>
+                        <Badge variant="outline">
+                            app | {campaignData.campaignInfo?.app || "N/A"}
                         </Badge>
                     </div>
 
@@ -784,6 +807,7 @@ const ReviewAndConfirm: React.FC<{ campaignData: any; combinations: any[]; onTog
                                     <TableHead>Campaign Name</TableHead>
                                     <TableHead>Language & Location</TableHead>
                                     <TableHead>Budget Config</TableHead>
+                                    <TableHead>Creative Set</TableHead>
                                     {/* <TableHead>Creative</TableHead> */}
                                     {/* <TableHead>Description</TableHead> */}
                                 </TableRow>
@@ -793,7 +817,7 @@ const ReviewAndConfirm: React.FC<{ campaignData: any; combinations: any[]; onTog
                                     <TableRow key={combo.id}>
                                         <TableCell>
                                             <Switch
-                                                defaultChecked={combo.enabled}
+                                                checked={combinationStates[combo.id] ?? true}
                                                 onCheckedChange={(checked) => onToggleCombination(combo.id, checked)}
                                             />
                                         </TableCell>
@@ -828,19 +852,44 @@ const ReviewAndConfirm: React.FC<{ campaignData: any; combinations: any[]; onTog
                                                 </div>
                                             </div>
                                         </TableCell>
-                                        {/* <TableCell>
-                                            <div className="text-sm">
-                                                <div className="font-medium">Creative {combo.creativeIndex}</div>
-                                                <div className="text-xs text-muted-foreground">
-                                                    <div>{combo.creative.headlines?.length || 0} headlines</div>
-                                                    <div>{combo.creative.descriptions?.length || 0} descriptions</div>
-                                                </div>
-                                            </div>
-                                        </TableCell> */}
-                                        {/* <TableCell>
-                                            <div className="text-xs text-muted-foreground max-w-xs">
-                                            </div>
-                                        </TableCell> */}
+                                        <TableCell>
+                                            {/* <div className="text-sm"> */}
+                                            {(campaignData.creative?.creativeList ?? []).map((creative: any) => {
+                                                return (
+                                                    <div key={creative.id} className="flex items-center gap-2 mb-2">
+                                                        <Switch
+                                                            checked={creative.enabled?.[combo.id] ?? true}
+                                                            onCheckedChange={(checked) => {
+                                                                // Create a new creative object with updated enabled state
+                                                                const updatedCreative = {
+                                                                    ...creative,
+                                                                    enabled: { ...(creative.enabled ?? {}), [combo.id]: checked }
+                                                                };
+
+                                                                // Update the creative list with the new creative
+                                                                const updatedCreativeList = campaignData.creative.creativeList.map((cr: any) =>
+                                                                    cr.id === creative.id ? updatedCreative : cr
+                                                                );
+
+                                                                // Update campaign data
+                                                                setCampaignData((prev: any) => ({
+                                                                    ...prev,
+                                                                    creative: {
+                                                                        ...prev.creative,
+                                                                        creativeList: updatedCreativeList
+                                                                    }
+                                                                }));
+
+                                                                // Check if combo should be disabled when all creatives are disabled
+                                                                updateComboEnabled(updatedCreativeList, combo);
+                                                            }}
+                                                        />
+                                                        {creative.adGroupName}
+                                                    </div>
+                                                )
+                                            })}
+                                            {/* </div> */}
+                                        </TableCell>
                                     </TableRow>
                                 ))}
                             </TableBody>
@@ -1155,17 +1204,20 @@ function MainComponent() {
                 // Get custom name
                 const customName = campaignData.campaignInfo?.name || "";
 
+                // Check if there are any enabled creatives for this combination
+                const hasEnabledCreatives = creatives.some((creative: any) =>
+                    creative.enabled?.[id] !== false // Default to true if not explicitly set to false
+                );
+
                 combinations.push({
                     id,
                     fullCampaignName: `A|116||${device}|IN|${appNameID}||${startDate}|VN||${customName} #${combinations.length + 1}`,
                     criteriaIndex: c + 1,
                     budgetIndex: b + 1,
-                    // creativeIndex: cr + 1,
                     criteria: criteria[c],
                     budgetConfig: budgetConfigs[b],
-                    // creative: creatives[cr],
                     creativeList: creatives,
-                    enabled: combinationStates[id] !== undefined ? combinationStates[id] : true,
+                    enabled: combinationStates[id] !== undefined ? combinationStates[id] : hasEnabledCreatives,
                 });
                 rowId++;
                 // }
@@ -1179,7 +1231,13 @@ function MainComponent() {
         const combos = getCombinations();
         const newStates: { [key: string]: boolean } = {};
         combos.forEach((combo) => {
-            newStates[combo.id] = combinationStates[combo.id] !== undefined ? combinationStates[combo.id] : true;
+            // Check if there are any enabled creatives for this combination
+            const hasEnabledCreatives = (campaignData.creative?.creativeList || []).some((creative: any) =>
+                creative.enabled?.[combo.id] !== false // Default to true if not explicitly set to false
+            );
+
+            // Preserve existing state if it exists, otherwise use the creative-based logic
+            newStates[combo.id] = combinationStates[combo.id] !== undefined ? combinationStates[combo.id] : hasEnabledCreatives;
         });
         setCombinationStates(newStates);
         // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1213,6 +1271,7 @@ function MainComponent() {
 
     // Update combination enable/disable state
     const handleToggleCombination = (id: string, enabled: boolean) => {
+        console.log("toggle", id, enabled);
         setCombinationStates((prev) => ({ ...prev, [id]: enabled }));
     };
 
@@ -1232,7 +1291,7 @@ function MainComponent() {
             const creativeList = combo.creativeList || [];
 
             // Convert creatives to ad groups format
-            const adGroups = creativeList.map((creative: any, creativeIndex: number) => ({
+            const adGroups = creativeList.filter((cr: any) => cr.enabled?.[combo.id] ?? true).map((creative: any, creativeIndex: number) => ({
                 id: "-1",
                 adGroupName: creative.adGroupName || `Ad Group ${creativeIndex + 1}`,
                 status: GoogleStatus.PAUSED,
@@ -1357,7 +1416,7 @@ function MainComponent() {
             id: "review-confirm",
             title: "Review & Confirm",
             description: "Review all information and create campaign",
-            component: <ReviewAndConfirm campaignData={campaignData} combinations={getCombinations()} onToggleCombination={handleToggleCombination} />
+            component: <ReviewAndConfirm campaignData={campaignData} combinations={getCombinations()} onToggleCombination={handleToggleCombination} combinationStates={combinationStates} setCampaignData={setCampaignData} />
         }
     ];
 
