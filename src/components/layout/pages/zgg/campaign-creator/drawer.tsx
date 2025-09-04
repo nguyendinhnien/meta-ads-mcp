@@ -87,7 +87,6 @@ export const CountryLanguageDrawer: React.FC<CountryLanguageDrawerProps> = ({
             try {
                 const countries = getCountryOptions();
                 const languages = getLanguageOptions();
-                console.log("countries", countries);
                 if (countries.length > 0) {
                     setCountryOptions(countries);
                 }
@@ -117,14 +116,12 @@ export const CountryLanguageDrawer: React.FC<CountryLanguageDrawerProps> = ({
     }, [countryPositives, countryNegatives, languagePositives, languageNegatives, open]);
 
     // Handle country positives change with mutual exclusion logic
-    const handleCountryPositivesChange = (selected: { label: string, value: string }[] | string[]) => {
+    const handleCountryPositivesChange = (selected: string[]) => {
         console.log("selected", selected);
-        const selectedObjects = Array.isArray(selected) && selected.length > 0 && typeof selected[0] === 'string'
-            ? (selected as string[]).map(val => {
-                const option = countryOptions.find(opt => opt.value === val);
-                return option || { label: val, value: val };
-            })
-            : selected as { label: string, value: string }[];
+        const selectedObjects = selected.map(val => {
+            const option = countryOptions.find(opt => opt.value === val);
+            return option || { label: val, value: val };
+        });
 
         setLocalCountryPositives(selectedObjects);
         // Remove any countries from negatives that are now in positives
@@ -135,13 +132,11 @@ export const CountryLanguageDrawer: React.FC<CountryLanguageDrawerProps> = ({
     };
 
     // Handle country negatives change with mutual exclusion logic
-    const handleCountryNegativesChange = (selected: { label: string, value: string }[] | string[]) => {
-        const selectedObjects = Array.isArray(selected) && selected.length > 0 && typeof selected[0] === 'string'
-            ? (selected as string[]).map(val => {
-                const option = countryOptions.find(opt => opt.value === val);
-                return option || { label: val, value: val };
-            })
-            : selected as { label: string, value: string }[];
+    const handleCountryNegativesChange = (selected: string[]) => {
+        const selectedObjects = selected.map(val => {
+            const option = countryOptions.find(opt => opt.value === val);
+            return option || { label: val, value: val };
+        });
 
         setLocalCountryNegatives(selectedObjects);
         // Remove any countries from positives that are now in negatives
@@ -152,13 +147,11 @@ export const CountryLanguageDrawer: React.FC<CountryLanguageDrawerProps> = ({
     };
 
     // Handle language positives change
-    const handleLanguagePositivesChange = (selected: { label: string, value: string }[] | string[]) => {
-        const selectedObjects = Array.isArray(selected) && selected.length > 0 && typeof selected[0] === 'string'
-            ? (selected as string[]).map(val => {
-                const option = languageOptions.find(opt => opt.value === val);
-                return option || { label: val, value: val };
-            })
-            : selected as { label: string, value: string }[];
+    const handleLanguagePositivesChange = (selected: string[]) => {
+        const selectedObjects = selected.map(val => {
+            const option = languageOptions.find(opt => opt.value === val);
+            return option || { label: val, value: val };
+        });
 
         setLocalLanguagePositives(selectedObjects);
         setValidationError(""); // Clear validation error when user makes changes
@@ -215,17 +208,10 @@ export const CountryLanguageDrawer: React.FC<CountryLanguageDrawerProps> = ({
                                     <div>
                                         <MultiSelect
                                             options={countryOptions}
-                                            values={localCountryPositives}
+                                            values={localCountryPositives.map(item => item.value)}
                                             onChange={handleCountryPositivesChange}
                                             placeholder="Select countries to include"
-                                            returnObjects={true}
-                                            renderValue={(selected) => {
-                                                if (selected.length === 0) return null;
-                                                if (selected.length <= 3) {
-                                                    return selected.map((item: any) => item.label).join(", ");
-                                                }
-                                                return `${selected.length} countries selected`;
-                                            }}
+                                            showAsTags={true}
                                         />
                                     </div>
                                 </TooltipTrigger>
@@ -254,17 +240,10 @@ export const CountryLanguageDrawer: React.FC<CountryLanguageDrawerProps> = ({
                                     <div>
                                         <MultiSelect
                                             options={countryOptions}
-                                            values={localCountryNegatives}
+                                            values={localCountryNegatives.map(item => item.value)}
                                             onChange={handleCountryNegativesChange}
                                             placeholder="Select countries to exclude"
-                                            returnObjects={true}
-                                            renderValue={(selected) => {
-                                                if (selected.length === 0) return null;
-                                                if (selected.length <= 3) {
-                                                    return selected.map((item: any) => item.label).join(", ");
-                                                }
-                                                return `${selected.length} countries selected`;
-                                            }}
+                                            showAsTags={true}
                                         />
                                     </div>
                                 </TooltipTrigger>
@@ -293,17 +272,10 @@ export const CountryLanguageDrawer: React.FC<CountryLanguageDrawerProps> = ({
                                     <div>
                                         <MultiSelect
                                             options={languageOptions}
-                                            values={localLanguagePositives}
+                                            values={localLanguagePositives.map(item => item.value)}
                                             onChange={handleLanguagePositivesChange}
                                             placeholder="Select languages"
-                                            returnObjects={true}
-                                            renderValue={(selected) => {
-                                                if (selected.length === 0) return null;
-                                                if (selected.length <= 3) {
-                                                    return selected.map((item: any) => item.label).join(", ");
-                                                }
-                                                return `${selected.length} languages selected`;
-                                            }}
+                                            showAsTags={true}
                                         />
                                     </div>
                                 </TooltipTrigger>

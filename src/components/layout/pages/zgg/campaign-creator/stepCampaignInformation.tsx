@@ -74,6 +74,17 @@ export const CampaignInformation: React.FC<{ onDataChange: (data: any) => void; 
         setFilteredGameOptions(games); // Initialize filtered games with all games
     }, []);
 
+    // Update fullCampaignName when initialData changes or when component mounts
+    React.useEffect(() => {
+        if (initialData && (initialData.product || initialData.game || initialData.app || initialData.name || initialData.startDate)) {
+            const updatedData = updateFullCampaignName(initialData);
+            // Only call onDataChange if the data has actually changed
+            if (JSON.stringify(updatedData) !== JSON.stringify(initialData)) {
+                onDataChange(updatedData);
+            }
+        }
+    }, [initialData]);
+
     const updateFullCampaignName = (newData: any) => {
         // Determine Device based on app type
         const device = /^\d+$/.test(newData?.app) ? "IOS" : "AND";
@@ -84,17 +95,19 @@ export const CampaignInformation: React.FC<{ onDataChange: (data: any) => void; 
         // Get custom name
         const customName = newData?.name || "";
         const fullCampaignName = `${newData.product}||${device}|IN|${appNameID}||${startDate}|VN||${customName}`;
-        setFormData({ ...newData, fullCampaignName });
+        const updatedData = { ...newData, fullCampaignName };
+        setFormData(updatedData);
         console.log("fullCampaignName", fullCampaignName);
+        return updatedData;
     };
 
 
 
     const handleChange = (field: string, value: any) => {
         const newData = { ...formData, [field]: value };
-        setFormData(newData);
-        updateFullCampaignName(newData);
-        onDataChange(newData);
+        // setFormData(newData);
+        const updatedData = updateFullCampaignName(newData);
+        onDataChange(updatedData);
     };
 
     const [drawerOpen, setDrawerOpen] = useState(false);

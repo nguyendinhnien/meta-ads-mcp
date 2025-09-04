@@ -53,6 +53,7 @@ function MainComponent() {
         const creatives = campaignData.creative?.creativeList || [];
         const combinations = [];
         let rowId = 1;
+
         for (let c = 0; c < criteria.length; c++) {
             for (let b = 0; b < budgetConfigs.length; b++) {
                 const id = rowId.toString();
@@ -66,6 +67,7 @@ function MainComponent() {
                     creativeList: creatives,
                     enabled: combinationStates[id] !== undefined ? combinationStates[id] : true,
                 });
+                console.log("fullCampaignName", combinations[combinations.length - 1].fullCampaignName);
                 rowId++;
             }
         }
