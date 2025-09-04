@@ -37,17 +37,11 @@ const TargetMetricsModal = forwardRef<TargetMetricsModalRef<TargetType>, TargetM
 
     // Helper functions to get target-specific properties
     const getTargetId = (target: TargetType): string => {
-        if ('campaign_id' in target && targetType === 'campaign') return target.campaign_id;
-        if ('ad_id' in target && targetType === 'ad') return target.ad_id;
-        if ('adset_id' in target && targetType === 'adset') return target.adset_id;
-        return '';
+        return target.target_id;
     };
 
     const getTargetName = (target: TargetType): string => {
-        if ('campaign_id' in target && targetType === 'campaign') return target.campaign_name || "";
-        if ('ad_id' in target && targetType === 'ad') return target.ad_name;
-        if ('adset_id' in target && targetType === 'adset') return target.adset_name;
-        return '';
+        return target.target_name;
     };
 
     const getTargetDisplayName = (): string => {
@@ -136,8 +130,7 @@ const TargetMetricsModal = forwardRef<TargetMetricsModalRef<TargetType>, TargetM
             const data = await getTargetMetricsById(targetType, targetId) as MetricsType[];
             setMetrics(data);
         } catch (error) {
-            console.error('Error fetching metrics:', error);
-            toast.error('Failed to fetch metrics');
+            toast.info('Failed to fetch metrics');
             // Set default metrics if fetch fails
             setMetrics([getDefaultMetrics()]);
         } finally {

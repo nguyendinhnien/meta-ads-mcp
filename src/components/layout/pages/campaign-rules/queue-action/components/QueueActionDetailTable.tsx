@@ -91,12 +91,12 @@ function QueueActionDetailTable({
                         <Table>
                             <TableHeader>
                                 <TableRow>
-                                    <TableHead>Target Type</TableHead>
-                                    <TableHead>Campaign</TableHead>
-                                    <TableHead>Adset</TableHead>
-                                    <TableHead>Current State</TableHead>
-                                    <TableHead>New State</TableHead>
-                                    <TableHead>Value Change</TableHead>
+                                    <TableHead className="border font-bold text-foreground">Target Type</TableHead>
+                                    <TableHead className="border font-bold text-foreground">Campaign</TableHead>
+                                    <TableHead className="border font-bold text-foreground">Adset</TableHead>
+                                    <TableHead className="border font-bold text-foreground">Current State</TableHead>
+                                    <TableHead className="border font-bold text-foreground">New State</TableHead>
+                                    <TableHead className="border font-bold text-foreground">Value Change</TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
@@ -169,9 +169,9 @@ function QueueActionDetailTable({
                                         </>
                                     ) : (
                                         <>
-                                                <TableHead className="border font-bold text-foreground">Current State</TableHead>
-                                                <TableHead className="border font-bold text-foreground">New State</TableHead>
-                                                <TableHead className="border font-bold text-foreground">Value Change</TableHead>
+                                            <TableHead className="border font-bold text-foreground">Current State</TableHead>
+                                            <TableHead className="border font-bold text-foreground">New State</TableHead>
+                                            <TableHead className="border font-bold text-foreground">Value Change</TableHead>
                                         </>
                                     )}
                                 </TableRow>
@@ -191,26 +191,34 @@ function QueueActionDetailTable({
                                         </TableCell>
 
                                         {isAdTarget ? (
+                                            <TableCell className="border">
+                                                <div className={`${rule.pending_actions && rule.pending_actions.length > 5 ? 'max-h-32 overflow-y-auto' : ''}`}>
+                                                    <ul className="space-y-1">
+                                                        {rule.pending_actions.map((adAction, index) => (
+                                                            <li key={index}>
+                                                                {adAction.target_name}
+                                                            </li>
+                                                        ))}
+                                                    </ul>
+                                                </div>
+                                            </TableCell>
+                                        ) : (
                                             <>
                                                 <TableCell className="border">
-                                                    <div className={`${rule.pending_actions && rule.pending_actions.length > 5 ? 'max-h-32 overflow-y-auto' : ''}`}>
+                                                    <div>
                                                         <ul className="space-y-1">
-                                                            {rule.pending_actions.map((adAction, index) => (
-                                                                <li key={index} className="text-sm">
-                                                                    {adAction.target_name}
-                                                                </li>
+                                                            <li>{firstAction.budget_current}</li>
+                                                            {firstAction.conditions.map((condition, index) => (
+                                                                <li key={index}>{condition}</li>
                                                             ))}
                                                         </ul>
                                                     </div>
                                                 </TableCell>
-                                            </>
-                                        ) : (
-                                            <>
-                                                <TableCell className="border">{firstAction.budget_current}</TableCell>
+
                                                 <TableCell className="border">
-                                                        {firstAction.budget_estimated}{' '}
-                                                        {firstAction.status_update && `(${firstAction.status_update})`}
-                                                    </TableCell>
+                                                    {firstAction.budget_estimated}{' '}
+                                                    {firstAction.status_update && `(${firstAction.status_update})`}
+                                                </TableCell>
                                                 <TableCell className="border">{firstAction.value_change}</TableCell>
                                             </>
                                         )}
