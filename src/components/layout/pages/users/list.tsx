@@ -7,6 +7,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import ConfirmAlert from "@/components/custom/confirm-alert";
 import { useKeys } from "@/providers/keys-provider";
 import { CreateUpdateUser } from "./create-update";
 import { useSearchParams } from "next/navigation";
@@ -66,6 +67,7 @@ export const ListUsers = ({
   const [totalPages, setTotalPages] = useState<number>(0);
 
   const [openCreateUser, setOpenCreateUser] = useState<boolean>(false);
+  const [openDeleteUser, setOpenDeleteUser] = useState<boolean>(false);
 
   // const [items, setItems] = useState([1, 2, 3]);
 
@@ -75,7 +77,8 @@ export const ListUsers = ({
     setOpenCreateUser(true);
   };
   const handleConfirmDelete = (user: UserConfig) => {
-    handleDeleteUser(user);
+    setUserSelect(user);
+    setOpenDeleteUser(true);
   };
   const handleDeleteUser = async (user: UserConfig) => {
     // delete user via api
@@ -274,6 +277,18 @@ export const ListUsers = ({
         games={games}
         pages={pages}
         apps={apps}
+      />
+      <ConfirmAlert
+        title="Delete User"
+        description={`Are you sure you want to delete this user "${userSelect?.username}"?`}
+        open={openDeleteUser}
+        setOpen={setOpenDeleteUser}
+        onConfirm={() => {
+          if (userSelect) {
+            handleDeleteUser(userSelect);
+          }
+        }}
+        isLoading={isLoading}
       />
     </div>
   );
