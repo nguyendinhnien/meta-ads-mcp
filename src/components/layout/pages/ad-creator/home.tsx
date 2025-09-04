@@ -46,7 +46,6 @@ import { AdsetConfig, AssetConfig, CampaignConfig, DataConfigCreatorAd, QueueGro
 import { useApiCampaign } from "@/lib/hooks/use-api-campaign";
 import { EditCampaign } from "./edit-campaign";
 import { EditAdset } from "./edit-adset";
-import { AdSet } from "@/lib/types-rule";
 
 export const AdCreatorSection = () => {
   return (
