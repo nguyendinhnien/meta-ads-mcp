@@ -1,4 +1,17 @@
 "use client";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   Select,
   SelectContent,
@@ -8,25 +21,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-} from "@/components/ui/command";
-import { CheckIcon, ChevronsUpDownIcon, HelpCircleIcon, PlusIcon, XIcon } from "lucide-react";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { RuleCondition, RuleCreateInput } from "@/lib/types-rule";
 import { CreateRuleConst } from "@/constants/rules-constants";
-import { FixedSizeList as List } from "react-window";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import React, { useState } from "react";
+import { RuleCondition, RuleCreateInput } from "@/lib/types-rule";
 import { cn } from "@/lib/utils";
+import { CheckIcon, ChevronsUpDownIcon, HelpCircleIcon, PlusIcon, XIcon } from "lucide-react";
+import React, { useState } from "react";
+import { FixedSizeList as List } from "react-window";
 
 const VISIBLE_COUNT = 30;
 const ITEM_HEIGHT = 35;
@@ -385,10 +385,9 @@ Các bước:
             aggregationSelectDisabled = false;
             if (RATIO_METRICS.includes(currentMetric)) {
               availableAggregations = CreateRuleConst.aggregation.filter(
-                (opt) => opt.value === "avg" || opt.value === "total",
+                (opt) => opt.value === "total",
               );
               detailedAggregationDescription = `Với metric tỷ lệ '${metricLabel}', bạn có thể chọn:
-• **Average**: Sử dụng giá trị trung bình hàng ngày của '${metricLabel}' trong ${currentWindowDays} ngày qua.
 • **Total**: Sử dụng giá trị tổng hợp của '${metricLabel}' trong ${currentWindowDays} ngày qua, phản ánh hiệu suất chung của metric đó trên toàn giai đoạn (ví dụ: CPI tổng thể = Tổng Spend / Tổng Installs của riêng đối tượng đó trong ${currentWindowDays} ngày).`;
               if (condition.aggregation === "avg") {
                 simpleAggregationExample = `Ví dụ: "${metricLabel} trung bình/ngày (${currentWindowDays} ngày) của đối tượng này ${getOperatorLabel(currentOperatorValue)} ${condition.value}." (avg_${currentMetric}_${currentWindowDays}d ${getOperatorSymbol(currentOperatorValue)} ${condition.value}).`;
@@ -1065,10 +1064,9 @@ Các bước:
                 aggregationSelectDisabled = false;
                 if (RATIO_METRICS.includes(currentMetric)) {
                   availableAggregations = CreateRuleConst.aggregation.filter(
-                    (opt) => opt.value === "avg" || opt.value === "total",
+                    (opt) => opt.value === "total",
                   );
                   detailedAggregationDescription = `Với metric tỷ lệ '${metricLabel}', bạn có thể chọn:
-• **Average**: Sử dụng giá trị trung bình hàng ngày của '${metricLabel}' trong ${currentWindowDays} ngày qua.
 • **Total**: Sử dụng giá trị tổng hợp của '${metricLabel}' trong ${currentWindowDays} ngày qua, phản ánh hiệu suất chung của metric đó trên toàn giai đoạn (ví dụ: CPI tổng thể = Tổng Spend / Tổng Installs của riêng đối tượng đó trong ${currentWindowDays} ngày).`;
                   if (condition.aggregation === "avg") {
                     simpleAggregationExample = `Ví dụ: "${metricLabel} trung bình/ngày (${currentWindowDays} ngày) của đối tượng này ${getOperatorLabel(currentOperatorValue)} ${condition.value}." (avg_${currentMetric}_${currentWindowDays}d ${getOperatorSymbol(currentOperatorValue)} ${condition.value}).`;
