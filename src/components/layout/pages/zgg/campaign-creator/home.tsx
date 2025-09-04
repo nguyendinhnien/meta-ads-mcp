@@ -210,6 +210,9 @@ function MainComponent() {
         if (!currentStepData.startDate) {
             errors.push("Start date");
         }
+        if (!currentStepData.product) {
+            errors.push("Product");
+        }
         setValidationErrors(errors);
         return errors.length === 0;
     };

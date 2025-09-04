@@ -135,7 +135,7 @@ export const Step: React.FC<StepProps> = ({
     // Helper function to get validation errors for each step
     const getValidationErrorsForStep = (stepIndex: number): string[] => {
         const stepErrors: { [key: number]: string[] } = {
-            0: ["Campaign name", "Criteria", "Game", "App", "Start date"], // Campaign Information
+            0: ["Campaign name", "Criteria", "Game", "App", "Start date", "Product"], // Campaign Information
             1: ["Budget", "Performance goal", "User target", "Bidding strategy"], // Budget & Bidding
             2: ["Headline", "Description"] // Ad Creative
         };
