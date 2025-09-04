@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { getCountryOptions, getLanguageOptions } from "@/lib/gg-constants";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 // Fallback options in case localStorage data is not available
 const FALLBACK_COUNTRY_OPTIONS: MultiSelectOption[] = [
@@ -42,19 +43,19 @@ const FALLBACK_LANGUAGE_OPTIONS: MultiSelectOption[] = [
 export interface CountryLanguageDrawerProps {
     open: boolean;
     onOpenChange: (open: boolean) => void;
-    countryPositives: string[];
-    countryNegatives: string[];
-    languagePositives: string[];
-    languageNegatives: string[];
-    onChangeCountryPositives: (selected: string[]) => void;
-    onChangeCountryNegatives: (selected: string[]) => void;
-    onChangeLanguagePositives: (selected: string[]) => void;
-    onChangeLanguageNegatives: (selected: string[]) => void;
+    countryPositives: { label: string, value: string }[];
+    countryNegatives: { label: string, value: string }[];
+    languagePositives: { label: string, value: string }[];
+    languageNegatives: { label: string, value: string }[];
+    onChangeCountryPositives: (selected: { label: string, value: string }[]) => void;
+    onChangeCountryNegatives: (selected: { label: string, value: string }[]) => void;
+    onChangeLanguagePositives: (selected: { label: string, value: string }[]) => void;
+    onChangeLanguageNegatives: (selected: { label: string, value: string }[]) => void;
     onSubmitCriteria: (criteria: {
-        countryPositives: string[];
-        countryNegatives: string[];
-        languagePositives: string[];
-        languageNegatives: string[];
+        countryPositives: { label: string, value: string }[];
+        countryNegatives: { label: string, value: string }[];
+        languagePositives: { label: string, value: string }[];
+        languageNegatives: { label: string, value: string }[];
     }) => void;
     mode: 'add' | 'edit';
 }
@@ -86,7 +87,7 @@ export const CountryLanguageDrawer: React.FC<CountryLanguageDrawerProps> = ({
             try {
                 const countries = getCountryOptions();
                 const languages = getLanguageOptions();
-
+                console.log("countries", countries);
                 if (countries.length > 0) {
                     setCountryOptions(countries);
                 }
@@ -103,10 +104,10 @@ export const CountryLanguageDrawer: React.FC<CountryLanguageDrawerProps> = ({
     }, []);
 
     // Local state for selections
-    const [localCountryPositives, setLocalCountryPositives] = React.useState<string[]>(countryPositives);
-    const [localCountryNegatives, setLocalCountryNegatives] = React.useState<string[]>(countryNegatives);
-    const [localLanguagePositives, setLocalLanguagePositives] = React.useState<string[]>(languagePositives);
-    const [localLanguageNegatives, setLocalLanguageNegatives] = React.useState<string[]>(languageNegatives);
+    const [localCountryPositives, setLocalCountryPositives] = React.useState<{ label: string, value: string }[]>(countryPositives);
+    const [localCountryNegatives, setLocalCountryNegatives] = React.useState<{ label: string, value: string }[]>(countryNegatives);
+    const [localLanguagePositives, setLocalLanguagePositives] = React.useState<{ label: string, value: string }[]>(languagePositives);
+    const [localLanguageNegatives, setLocalLanguageNegatives] = React.useState<{ label: string, value: string }[]>(languageNegatives);
 
     React.useEffect(() => {
         setLocalCountryPositives(countryPositives);
@@ -116,26 +117,50 @@ export const CountryLanguageDrawer: React.FC<CountryLanguageDrawerProps> = ({
     }, [countryPositives, countryNegatives, languagePositives, languageNegatives, open]);
 
     // Handle country positives change with mutual exclusion logic
-    const handleCountryPositivesChange = (selected: string[]) => {
-        setLocalCountryPositives(selected);
+    const handleCountryPositivesChange = (selected: { label: string, value: string }[] | string[]) => {
+        console.log("selected", selected);
+        const selectedObjects = Array.isArray(selected) && selected.length > 0 && typeof selected[0] === 'string'
+            ? (selected as string[]).map(val => {
+                const option = countryOptions.find(opt => opt.value === val);
+                return option || { label: val, value: val };
+            })
+            : selected as { label: string, value: string }[];
+
+        setLocalCountryPositives(selectedObjects);
         // Remove any countries from negatives that are now in positives
-        const filteredNegatives = localCountryNegatives.filter(country => !selected.includes(country));
+        const selectedValues = selectedObjects.map(item => item.value);
+        const filteredNegatives = localCountryNegatives.filter(country => !selectedValues.includes(country.value));
         setLocalCountryNegatives(filteredNegatives);
         setValidationError(""); // Clear validation error when user makes changes
     };
 
     // Handle country negatives change with mutual exclusion logic
-    const handleCountryNegativesChange = (selected: string[]) => {
-        setLocalCountryNegatives(selected);
+    const handleCountryNegativesChange = (selected: { label: string, value: string }[] | string[]) => {
+        const selectedObjects = Array.isArray(selected) && selected.length > 0 && typeof selected[0] === 'string'
+            ? (selected as string[]).map(val => {
+                const option = countryOptions.find(opt => opt.value === val);
+                return option || { label: val, value: val };
+            })
+            : selected as { label: string, value: string }[];
+
+        setLocalCountryNegatives(selectedObjects);
         // Remove any countries from positives that are now in negatives
-        const filteredPositives = localCountryPositives.filter(country => !selected.includes(country));
+        const selectedValues = selectedObjects.map(item => item.value);
+        const filteredPositives = localCountryPositives.filter(country => !selectedValues.includes(country.value));
         setLocalCountryPositives(filteredPositives);
         setValidationError(""); // Clear validation error when user makes changes
     };
 
     // Handle language positives change
-    const handleLanguagePositivesChange = (selected: string[]) => {
-        setLocalLanguagePositives(selected);
+    const handleLanguagePositivesChange = (selected: { label: string, value: string }[] | string[]) => {
+        const selectedObjects = Array.isArray(selected) && selected.length > 0 && typeof selected[0] === 'string'
+            ? (selected as string[]).map(val => {
+                const option = languageOptions.find(opt => opt.value === val);
+                return option || { label: val, value: val };
+            })
+            : selected as { label: string, value: string }[];
+
+        setLocalLanguagePositives(selectedObjects);
         setValidationError(""); // Clear validation error when user makes changes
     };
 
@@ -184,30 +209,120 @@ export const CountryLanguageDrawer: React.FC<CountryLanguageDrawerProps> = ({
                     )}
                     <div>
                         <Label>Include Countries</Label>
-                        <MultiSelect
-                            options={countryOptions}
-                            values={localCountryPositives}
-                            onChange={handleCountryPositivesChange}
-                            placeholder="Select countries to include"
-                        />
+                        <TooltipProvider>
+                            <Tooltip>
+                                <TooltipTrigger asChild>
+                                    <div>
+                                        <MultiSelect
+                                            options={countryOptions}
+                                            values={localCountryPositives}
+                                            onChange={handleCountryPositivesChange}
+                                            placeholder="Select countries to include"
+                                            returnObjects={true}
+                                            renderValue={(selected) => {
+                                                if (selected.length === 0) return null;
+                                                if (selected.length <= 3) {
+                                                    return selected.map((item: any) => item.label).join(", ");
+                                                }
+                                                return `${selected.length} countries selected`;
+                                            }}
+                                        />
+                                    </div>
+                                </TooltipTrigger>
+                                {localCountryPositives.length > 3 && (
+                                    <TooltipContent side="top" className="max-w-xs">
+                                        <div className="text-sm">
+                                            <div className="font-medium mb-2">Selected Countries:</div>
+                                            <div className="space-y-1">
+                                                {localCountryPositives.map((item, index) => (
+                                                    <div key={index} className="text-xs">
+                                                        {item.label}
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    </TooltipContent>
+                                )}
+                            </Tooltip>
+                        </TooltipProvider>
                     </div>
                     <div>
                         <Label>Exclude Countries</Label>
-                        <MultiSelect
-                            options={countryOptions}
-                            values={localCountryNegatives}
-                            onChange={handleCountryNegativesChange}
-                            placeholder="Select countries to exclude"
-                        />
+                        <TooltipProvider>
+                            <Tooltip>
+                                <TooltipTrigger asChild>
+                                    <div>
+                                        <MultiSelect
+                                            options={countryOptions}
+                                            values={localCountryNegatives}
+                                            onChange={handleCountryNegativesChange}
+                                            placeholder="Select countries to exclude"
+                                            returnObjects={true}
+                                            renderValue={(selected) => {
+                                                if (selected.length === 0) return null;
+                                                if (selected.length <= 3) {
+                                                    return selected.map((item: any) => item.label).join(", ");
+                                                }
+                                                return `${selected.length} countries selected`;
+                                            }}
+                                        />
+                                    </div>
+                                </TooltipTrigger>
+                                {localCountryNegatives.length > 3 && (
+                                    <TooltipContent side="top" className="max-w-xs">
+                                        <div className="text-sm">
+                                            <div className="font-medium mb-2">Excluded Countries:</div>
+                                            <div className="space-y-1">
+                                                {localCountryNegatives.map((item, index) => (
+                                                    <div key={index} className="text-xs">
+                                                        {item.label}
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    </TooltipContent>
+                                )}
+                            </Tooltip>
+                        </TooltipProvider>
                     </div>
                     <div>
                         <Label>Languages</Label>
-                        <MultiSelect
-                            options={languageOptions}
-                            values={localLanguagePositives}
-                            onChange={handleLanguagePositivesChange}
-                            placeholder="Select languages"
-                        />
+                        <TooltipProvider>
+                            <Tooltip>
+                                <TooltipTrigger asChild>
+                                    <div>
+                                        <MultiSelect
+                                            options={languageOptions}
+                                            values={localLanguagePositives}
+                                            onChange={handleLanguagePositivesChange}
+                                            placeholder="Select languages"
+                                            returnObjects={true}
+                                            renderValue={(selected) => {
+                                                if (selected.length === 0) return null;
+                                                if (selected.length <= 3) {
+                                                    return selected.map((item: any) => item.label).join(", ");
+                                                }
+                                                return `${selected.length} languages selected`;
+                                            }}
+                                        />
+                                    </div>
+                                </TooltipTrigger>
+                                {localLanguagePositives.length > 3 && (
+                                    <TooltipContent side="top" className="max-w-xs">
+                                        <div className="text-sm">
+                                            <div className="font-medium mb-2">Selected Languages:</div>
+                                            <div className="space-y-1">
+                                                {localLanguagePositives.map((item, index) => (
+                                                    <div key={index} className="text-xs">
+                                                        {item.label}
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    </TooltipContent>
+                                )}
+                            </Tooltip>
+                        </TooltipProvider>
                     </div>
                 </div>
                 <DialogFooter>

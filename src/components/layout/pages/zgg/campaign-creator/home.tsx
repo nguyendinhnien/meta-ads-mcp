@@ -159,9 +159,9 @@ function MainComponent() {
                 appStore: /^\d+$/.test(campaignInfo?.app) ? GoogleCampaignPlatform.APPLE : GoogleCampaignPlatform.GOOGLE,
                 targetCpaMicros: `${(parseFloat(budgetConfig.bidding) * 1000000).toString()}`,
                 criteria: {
-                    locations: combo.criteria.countryPositives || [],
-                    locationExcepts: combo.criteria.countryNegatives || [],
-                    languages: combo.criteria.languagePositives || [],
+                    locations: combo.criteria.countryPositives?.map((item: { label: string, value: string }) => item.value) || [],
+                    locationExcepts: combo.criteria.countryNegatives?.map((item: { label: string, value: string }) => item.value) || [],
+                    languages: combo.criteria.languagePositives?.map((item: { label: string, value: string }) => item.value) || [],
                 },
                 adGroups: adGroups,
                 startTime: campaignInfo?.startDate || "",

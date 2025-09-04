@@ -119,12 +119,17 @@ export const ReviewAndConfirm: React.FC<{ campaignData: any; combinations: any[]
                                                 {/* <div className="font-medium">Criteria {combo.criteriaIndex}</div> */}
                                                 <div className="text-xs text-muted-foreground">
                                                     {combo.criteria.countryPositives?.length > 0 && (
-                                                        <div>Include: {combo.criteria.countryPositives.slice(0, 2).join(", ")}
+                                                        <div>Include: {combo.criteria.countryPositives.slice(0, 2).map((item: { label: string, value: string }) => item.label).join(", ")}
                                                             {combo.criteria.countryPositives.length > 2 && ` +${combo.criteria.countryPositives.length - 2}`}
                                                         </div>
                                                     )}
+                                                    {combo.criteria.countryNegatives?.length > 0 && (
+                                                        <div>Exclude: {combo.criteria.countryNegatives.slice(0, 2).map((item: { label: string, value: string }) => item.label).join(", ")}
+                                                            {combo.criteria.countryNegatives.length > 2 && ` +${combo.criteria.countryNegatives.length - 2}`}
+                                                        </div>
+                                                    )}
                                                     {combo.criteria.languagePositives?.length > 0 && (
-                                                        <div>Lang: {combo.criteria.languagePositives.slice(0, 2).join(", ")}
+                                                        <div>Lang: {combo.criteria.languagePositives.slice(0, 2).map((item: { label: string, value: string }) => item.label).join(", ")}
                                                             {combo.criteria.languagePositives.length > 2 && ` +${combo.criteria.languagePositives.length - 2}`}
                                                         </div>
                                                     )}
@@ -232,19 +237,19 @@ export const ReviewAndConfirm: React.FC<{ campaignData: any; combinations: any[]
                                             <div>
                                                 <span className="font-medium">Include Countries:</span>
                                                 <p className="text-muted-foreground">
-                                                    {criteria.countryPositives?.length > 0 ? criteria.countryPositives.join(", ") : "None"}
+                                                    {criteria.countryPositives?.length > 0 ? criteria.countryPositives.map((item: { label: string, value: string }) => item.label).join(", ") : "None"}
                                                 </p>
                                             </div>
                                             <div>
                                                 <span className="font-medium">Exclude Countries:</span>
                                                 <p className="text-muted-foreground">
-                                                    {criteria.countryNegatives?.length > 0 ? criteria.countryNegatives.join(", ") : "None"}
+                                                    {criteria.countryNegatives?.length > 0 ? criteria.countryNegatives.map((item: { label: string, value: string }) => item.label).join(", ") : "None"}
                                                 </p>
                                             </div>
                                             <div>
                                                 <span className="font-medium">Languages:</span>
                                                 <p className="text-muted-foreground">
-                                                    {criteria.languagePositives?.length > 0 ? criteria.languagePositives.join(", ") : "None"}
+                                                    {criteria.languagePositives?.length > 0 ? criteria.languagePositives.map((item: { label: string, value: string }) => item.label).join(", ") : "None"}
                                                 </p>
                                             </div>
                                         </div>

@@ -18,10 +18,10 @@ export const CampaignInformation: React.FC<{ onDataChange: (data: any) => void; 
     const [formData, setFormData] = useState({
         name: initialData?.name || "",
         criteria: initialData?.criteria || [] as {
-            countryPositives: string[];
-            countryNegatives: string[];
-            languagePositives: string[];
-            languageNegatives: string[];
+            countryPositives: { label: string, value: string }[];
+            countryNegatives: { label: string, value: string }[];
+            languagePositives: { label: string, value: string }[];
+            languageNegatives: { label: string, value: string }[];
         }[],
         game: initialData?.game || "",
         app: initialData?.app || "",
@@ -103,10 +103,10 @@ export const CampaignInformation: React.FC<{ onDataChange: (data: any) => void; 
 
     // Criteria state as array
     const [criteriaList, setCriteriaList] = useState<{
-        countryPositives: string[];
-        countryNegatives: string[];
-        languagePositives: string[];
-        languageNegatives: string[];
+        countryPositives: { label: string, value: string }[];
+        countryNegatives: { label: string, value: string }[];
+        languagePositives: { label: string, value: string }[];
+        languageNegatives: { label: string, value: string }[];
     }[]>(initialData?.criteria || []);
 
     // For drawer, show current editing or blank
@@ -116,7 +116,12 @@ export const CampaignInformation: React.FC<{ onDataChange: (data: any) => void; 
             : { countryPositives: [], countryNegatives: [], languagePositives: [], languageNegatives: [] };
 
     // Handler for drawer submission
-    const handleSubmitCriteria = (newCriteria: typeof currentDrawerCriteria) => {
+    const handleSubmitCriteria = (newCriteria: {
+        countryPositives: { label: string, value: string }[];
+        countryNegatives: { label: string, value: string }[];
+        languagePositives: { label: string, value: string }[];
+        languageNegatives: { label: string, value: string }[];
+    }) => {
         if (editingIndex !== null) {
             // Edit existing
             setCriteriaList((prev) => prev.map((c, i) => (i === editingIndex ? newCriteria : c)));
@@ -212,9 +217,9 @@ export const CampaignInformation: React.FC<{ onDataChange: (data: any) => void; 
                                 criteriaList.map((c, idx) => (
                                     <TableRow key={idx}>
                                         <TableCell>{idx + 1}</TableCell>
-                                        <TableCell>{c.countryPositives.length > 0 ? getCountryNamesByIds(c.countryPositives).join(", ") : '-'}</TableCell>
-                                        <TableCell>{c.countryNegatives.length > 0 ? getCountryNamesByIds(c.countryNegatives).join(", ") : '-'}</TableCell>
-                                        <TableCell>{c.languagePositives.length > 0 ? getLanguageNamesByIds(c.languagePositives).join(", ") : '-'}</TableCell>
+                                        <TableCell>{c.countryPositives.length > 0 ? c.countryPositives.map(item => item.label).join(", ") : '-'}</TableCell>
+                                        <TableCell>{c.countryNegatives.length > 0 ? c.countryNegatives.map(item => item.label).join(", ") : '-'}</TableCell>
+                                        <TableCell>{c.languagePositives.length > 0 ? c.languagePositives.map(item => item.label).join(", ") : '-'}</TableCell>
                                         <TableCell className="pl-0">
                                             <div className="flex justify-end items-center gap-3">
                                                 <TooltipProvider>
@@ -250,10 +255,30 @@ export const CampaignInformation: React.FC<{ onDataChange: (data: any) => void; 
                     countryNegatives={currentDrawerCriteria.countryNegatives}
                     languagePositives={currentDrawerCriteria.languagePositives}
                     languageNegatives={currentDrawerCriteria.languageNegatives}
-                    onChangeCountryPositives={() => { }}
-                    onChangeCountryNegatives={() => { }}
-                    onChangeLanguagePositives={() => { }}
-                    onChangeLanguageNegatives={() => { }}
+                    onChangeCountryPositives={(selected) => {
+                        const updatedCriteria = { ...currentDrawerCriteria, countryPositives: selected };
+                        if (editingIndex !== null) {
+                            setCriteriaList(prev => prev.map((c, i) => i === editingIndex ? updatedCriteria : c));
+                        }
+                    }}
+                    onChangeCountryNegatives={(selected) => {
+                        const updatedCriteria = { ...currentDrawerCriteria, countryNegatives: selected };
+                        if (editingIndex !== null) {
+                            setCriteriaList(prev => prev.map((c, i) => i === editingIndex ? updatedCriteria : c));
+                        }
+                    }}
+                    onChangeLanguagePositives={(selected) => {
+                        const updatedCriteria = { ...currentDrawerCriteria, languagePositives: selected };
+                        if (editingIndex !== null) {
+                            setCriteriaList(prev => prev.map((c, i) => i === editingIndex ? updatedCriteria : c));
+                        }
+                    }}
+                    onChangeLanguageNegatives={(selected) => {
+                        const updatedCriteria = { ...currentDrawerCriteria, languageNegatives: selected };
+                        if (editingIndex !== null) {
+                            setCriteriaList(prev => prev.map((c, i) => i === editingIndex ? updatedCriteria : c));
+                        }
+                    }}
                     onSubmitCriteria={handleSubmitCriteria}
                     mode={editingIndex === null ? 'add' : 'edit'}
                 />

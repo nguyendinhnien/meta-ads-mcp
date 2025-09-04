@@ -7,14 +7,15 @@ export type MultiSelectOption = { label: string; value: string };
 
 export interface MultiSelectProps {
     options: MultiSelectOption[];
-    values: string[];
-    onChange: (selected: string[]) => void;
+    values: string[] | MultiSelectOption[];
+    onChange: (selected: string[] | MultiSelectOption[]) => void;
     placeholder?: string;
     className?: string;
-    renderValue?: (selected: string[]) => React.ReactNode;
+    renderValue?: (selected: string[] | MultiSelectOption[]) => React.ReactNode;
     dropdownClassName?: string;
     optionRender?: (props: { option: MultiSelectOption; checked: boolean }) => React.ReactNode;
     searchPlaceholder?: string;
+    returnObjects?: boolean;
 }
 
 export const MultiSelect: React.FC<MultiSelectProps> = ({
@@ -27,6 +28,7 @@ export const MultiSelect: React.FC<MultiSelectProps> = ({
     dropdownClassName = "",
     optionRender,
     searchPlaceholder = "Search...",
+    returnObjects = false,
 }) => {
     const [open, setOpen] = useState(false);
     const [search, setSearch] = useState("");
@@ -52,11 +54,32 @@ export const MultiSelect: React.FC<MultiSelectProps> = ({
 
     const handleToggle = () => setOpen((prev) => !prev);
 
+    // Helper functions to work with both string[] and MultiSelectOption[] formats
+    const getValueStrings = (vals: string[] | MultiSelectOption[]): string[] => {
+        return Array.isArray(vals) && vals.length > 0 && typeof vals[0] === 'string'
+            ? vals as string[]
+            : (vals as MultiSelectOption[]).map(v => v.value);
+    };
+
+    const getValueObjects = (vals: string[] | MultiSelectOption[]): MultiSelectOption[] => {
+        if (Array.isArray(vals) && vals.length > 0 && typeof vals[0] === 'string') {
+            const stringVals = vals as string[];
+            return stringVals.map(val => {
+                const option = options.find(opt => opt.value === val);
+                return option || { label: val, value: val };
+            });
+        }
+        return vals as MultiSelectOption[];
+    };
+
     const handleSelect = (value: string) => {
-        if (values.includes(value)) {
-            onChange(values.filter((v) => v !== value));
+        const currentValues = getValueStrings(values);
+        if (currentValues.includes(value)) {
+            const newValues = currentValues.filter((v) => v !== value);
+            onChange(returnObjects ? getValueObjects(newValues) : newValues);
         } else {
-            onChange([...values, value]);
+            const newValues = [...currentValues, value];
+            onChange(returnObjects ? getValueObjects(newValues) : newValues);
         }
     };
 
@@ -95,7 +118,7 @@ export const MultiSelect: React.FC<MultiSelectProps> = ({
                     {renderValue
                         ? renderValue(values)
                         : values.length
-                            ? options.filter((o) => values.includes(o.value)).map((o) => o.label).join(", ")
+                            ? options.filter((o) => getValueStrings(values).includes(o.value)).map((o) => o.label).join(", ")
                             : placeholder}
                 </span>
                 <span className="ml-2 flex items-center gap-1">
@@ -153,7 +176,7 @@ export const MultiSelect: React.FC<MultiSelectProps> = ({
                             <li className="px-3 py-2 text-sm text-muted-foreground">No options</li>
                         )}
                         {filteredOptions.map((option) => {
-                            const checked = values.includes(option.value);
+                            const checked = getValueStrings(values).includes(option.value);
                             return (
                                 <li
                                     key={option.value}
