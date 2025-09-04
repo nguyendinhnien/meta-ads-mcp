@@ -23,12 +23,11 @@ import { getEnabledOptions } from "@/lib/campaign-rules";
 import { useApiCampaign } from "@/lib/hooks/use-api-campaign";
 import { useApiRule } from "@/lib/hooks/use-api-rule";
 import { AdsetConfig } from "@/lib/types";
-import { AdSet, AdsetFilter, PaginatedResponse, RuleTarget } from "@/lib/types-rule";
+import { AdsetFilter, PaginatedResponse, RuleTarget } from "@/lib/types-rule";
 import { getGameNameByCode } from "@/lib/utils";
 import { useKeys } from "@/providers/keys-provider";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import campaigns from "../campaign-rules/fake/campaigns";
 
 interface SelectAdsetModalProps {
     isOpen: boolean;
