@@ -1,8 +1,5 @@
 "use client";
-import { useState, forwardRef, useImperativeHandle, useEffect } from "react";
-import { Campaign, AdSet, CampaignMetrics } from "@/lib/types-rule";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
 import {
     Dialog,
     DialogContent,
@@ -11,69 +8,144 @@ import {
     DialogHeader,
     DialogTitle,
 } from "@/components/ui/dialog";
-import { toast } from "sonner";
-import { useApiRule } from "@/lib/hooks/use-api-rule";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { useApiRule } from "@/lib/hooks/use-api-rule";
 import { campaignMetricsToFakeMetrics, generateRandomCoreMetricValues } from "@/lib/rule-util";
+import { Ad, AdMetrics, Adset, AdsetMetrics, Campaign, CampaignMetrics } from "@/lib/types-rule";
+import { forwardRef, useImperativeHandle, useState } from "react";
+import { toast } from "sonner";
 
-export interface TargetCampaignMetricsModalRef {
-    openModal: (target: Campaign) => void;
+type TargetType = Campaign | Ad | Adset;
+type MetricsType = CampaignMetrics | AdMetrics | AdsetMetrics;
+
+export interface TargetMetricsModalRef<T extends TargetType> {
+    openModal: (target: T) => void;
 }
 
-interface TargetCampaignMetricsModalProps {
+interface TargetMetricsModalProps<T extends TargetType> {
     onSuccess?: () => void;
-    targetType: string;
+    targetType: 'campaign' | 'ad' | 'adset';
 }
 
-const TargetCampaignMetricsModal = forwardRef<TargetCampaignMetricsModalRef, TargetCampaignMetricsModalProps>(({ onSuccess, targetType }, ref) => {
+const TargetMetricsModal = forwardRef<TargetMetricsModalRef<TargetType>, TargetMetricsModalProps<TargetType>>(({ onSuccess, targetType }, ref) => {
     const [isOpen, setIsOpen] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
-    const [target, setTarget] = useState<Campaign | null>(null);
-    const [metrics, setMetrics] = useState<CampaignMetrics[]>([]);
+    const [target, setTarget] = useState<TargetType | null>(null);
+    const [metrics, setMetrics] = useState<MetricsType[]>([]);
     const { getTargetMetricsById, updateManualMetrics } = useApiRule();
+
+    // Helper functions to get target-specific properties
+    const getTargetId = (target: TargetType): string => {
+        if ('campaign_id' in target && targetType === 'campaign') return target.campaign_id;
+        if ('ad_id' in target && targetType === 'ad') return target.ad_id;
+        if ('adset_id' in target && targetType === 'adset') return target.adset_id;
+        return '';
+    };
+
+    const getTargetName = (target: TargetType): string => {
+        if ('campaign_id' in target && targetType === 'campaign') return target.campaign_name || "";
+        if ('ad_id' in target && targetType === 'ad') return target.ad_name;
+        if ('adset_id' in target && targetType === 'adset') return target.adset_name;
+        return '';
+    };
+
+    const getTargetDisplayName = (): string => {
+        switch (targetType) {
+            case 'campaign': return 'Campaign';
+            case 'ad': return 'Ad';
+            case 'adset': return 'Ad Set';
+            default: return 'Target';
+        }
+    };
+
+    const getMetricsDisplayName = (): string => {
+        switch (targetType) {
+            case 'campaign': return 'Campaign Metrics';
+            case 'ad': return 'Ad Metrics';
+            case 'adset': return 'Ad Set Metrics';
+            default: return 'Target Metrics';
+        }
+    };
+
+    const getEmptyMessage = (): string => {
+        switch (targetType) {
+            case 'campaign': return 'No metrics available. Click Add Metrics to add campaign metrics.';
+            case 'ad': return 'No metrics available. Click Add Metrics to add ad metrics.';
+            case 'adset': return 'No metrics available. Click Add Metrics to add ad set metrics.';
+            default: return 'No metrics available. Click Add Metrics to add metrics.';
+        }
+    };
 
     // Default metrics data
     const randomCoreMetrics = generateRandomCoreMetricValues();
-    const defaultMetrics: CampaignMetrics = {
-        report_date: new Date().toISOString().split('T')[0],
-        campaign_id: '',
-        account_id: '',
-        campaign_name: '',
-        objective: '',
-        ...randomCoreMetrics,
-        cpc: 0,
-        cpm: 0,
-        ctr: 0,
-        cpi: 0,
+    const getDefaultMetrics = (): MetricsType => {
+        const baseMetrics = {
+            report_date: new Date().toISOString().split('T')[0],
+            ...randomCoreMetrics,
+            cpc: 0,
+            cpm: 0,
+            ctr: 0,
+            cpi: 0,
+        };
+
+        switch (targetType) {
+            case 'campaign':
+                return {
+                    ...baseMetrics,
+                    campaign_id: '',
+                    account_id: '',
+                    campaign_name: '',
+                    objective: '',
+                } as CampaignMetrics;
+            case 'ad':
+                return {
+                    ...baseMetrics,
+                    campaign_id: '',
+                    adset_id: '',
+                    ad_id: '',
+                    ad_name: '',
+                    objective: '',
+                } as AdMetrics;
+            case 'adset':
+                return {
+                    ...baseMetrics,
+                    campaign_id: '',
+                    adset_id: '',
+                    adset_name: '',
+                    objective: '',
+                } as AdsetMetrics;
+            default:
+                return baseMetrics as MetricsType;
+        }
     };
 
     // Expose the openModal method to parent components
     useImperativeHandle(ref, () => ({
-        openModal: (targetData: Campaign) => {
+        openModal: (targetData: TargetType) => {
             setTarget(targetData);
             fetchMetrics(targetData);
             setIsOpen(true);
         }
     }));
 
-    const fetchMetrics = async (target: Campaign) => {
+    const fetchMetrics = async (target: TargetType) => {
         setIsLoading(true);
         try {
-            // Use the targetType prop instead of determining it
-            const data = await getTargetMetricsById(targetType, target.id) as CampaignMetrics[];
-
+            const targetId = getTargetId(target);
+            const data = await getTargetMetricsById(targetType, targetId) as MetricsType[];
             setMetrics(data);
         } catch (error) {
             console.error('Error fetching metrics:', error);
             toast.error('Failed to fetch metrics');
             // Set default metrics if fetch fails
-            setMetrics([defaultMetrics]);
+            setMetrics([getDefaultMetrics()]);
         } finally {
             setIsLoading(false);
         }
     };
 
-    const handleMetricsChange = (index: number, field: keyof CampaignMetrics, value: any) => {
+    const handleMetricsChange = (index: number, field: keyof MetricsType, value: any) => {
         const updatedMetrics = [...metrics];
         const currentMetric = { ...updatedMetrics[index], [field]: value };
 
@@ -104,7 +176,7 @@ const TargetCampaignMetricsModal = forwardRef<TargetCampaignMetricsModalRef, Tar
         newMetricDate.setDate(yesterday.getDate() - metrics.length);
 
         const newMetrics = {
-            ...defaultMetrics,
+            ...getDefaultMetrics(),
             report_date: newMetricDate.toISOString().split('T')[0]
         };
 
@@ -128,9 +200,10 @@ const TargetCampaignMetricsModal = forwardRef<TargetCampaignMetricsModalRef, Tar
                 metric: campaignMetricsToFakeMetrics(metric)
             }));
 
+            const targetId = getTargetId(target);
             // Send all metrics in a single request
             await updateManualMetrics(targetType, {
-                campaign_id: target.id,
+                target_id: targetId,
                 metrics: metricsArray
             });
 
@@ -158,10 +231,10 @@ const TargetCampaignMetricsModal = forwardRef<TargetCampaignMetricsModalRef, Tar
             <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
                 <DialogHeader>
                     <DialogTitle>
-                        Metrics Campaign
+                        Metrics {getTargetDisplayName()}
                     </DialogTitle>
                     <DialogDescription>
-                        View and edit metrics for this {target?.id}.
+                        View and edit metrics for this {target && getTargetId(target)}.
                     </DialogDescription>
                 </DialogHeader>
 
@@ -172,13 +245,19 @@ const TargetCampaignMetricsModal = forwardRef<TargetCampaignMetricsModalRef, Tar
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
                             <div>
                                 <Label>ID</Label>
-                                <div className="mt-1 p-2 bg-muted rounded-md">{target?.id}</div>
+                                <div className="mt-1 p-2 bg-muted rounded-md">{target && getTargetId(target)}</div>
                             </div>
+                            {target && getTargetName(target) && (
+                                <div>
+                                    <Label>Name</Label>
+                                    <div className="mt-1 p-2 bg-muted rounded-md">{getTargetName(target)}</div>
+                                </div>
+                            )}
                         </div>
 
                         <div className="space-y-4 mt-4">
                             <div className="flex justify-between items-center">
-                                <h3 className="text-lg font-medium">Campaign Metrics</h3>
+                                <h3 className="text-lg font-medium">{getMetricsDisplayName()}</h3>
                                 <Button type="button" variant="outline" size="sm" onClick={addMetrics}>
                                     Add Metrics
                                 </Button>
@@ -320,7 +399,7 @@ const TargetCampaignMetricsModal = forwardRef<TargetCampaignMetricsModalRef, Tar
                                 </div>
                             )) : (
                                 <div className="text-center py-4 text-muted-foreground">
-                                    No metrics available. Click Add Metrics to add campaign metrics.
+                                    {getEmptyMessage()}
                                 </div>
                             )}
                         </div>
@@ -340,6 +419,6 @@ const TargetCampaignMetricsModal = forwardRef<TargetCampaignMetricsModalRef, Tar
     );
 });
 
-TargetCampaignMetricsModal.displayName = 'TargetCampaignMetricsModal';
+TargetMetricsModal.displayName = 'TargetMetricsModal';
 
-export default TargetCampaignMetricsModal;
+export default TargetMetricsModal;

@@ -287,24 +287,12 @@ export const NavMain = ({ userInfo }: { userInfo?: UserConfig }) => {
                 )}
                 {process.env.NEXT_PUBLIC_ENVIRONMENT !== "production" && (
                   <SidebarMenuSubItem>
-                    <SidebarMenuSubButton asChild isActive={pathname.startsWith("/campaign-rules/fake/adsets")}>
+                    <SidebarMenuSubButton asChild isActive={pathname.startsWith("/campaign-rules/fake/facebook")}>
                       <Link
-                        href={`/campaign-rules/fake/adsets?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
+                        href={`/campaign-rules/fake/facebook?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
                         className="flex flex-nowrap gap-2"
                       >
-                        <span>Fake Adsets</span>
-                      </Link>
-                    </SidebarMenuSubButton>
-                  </SidebarMenuSubItem>
-                )}
-                {process.env.NEXT_PUBLIC_ENVIRONMENT !== "production" && (
-                  <SidebarMenuSubItem>
-                    <SidebarMenuSubButton asChild isActive={pathname.startsWith("/campaign-rules/fake/campaigns")}>
-                      <Link
-                        href={`/campaign-rules/fake/campaigns?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
-                        className="flex flex-nowrap gap-2"
-                      >
-                        <span>Fake Campaigns</span>
+                        <span>Fake Facebook</span>
                       </Link>
                     </SidebarMenuSubButton>
                   </SidebarMenuSubItem>
