@@ -40,7 +40,8 @@ export const DrawerBudgetBidding: React.FC<DrawerBudgetBiddingProps> = ({
         bidding: "",
         performanceGoal: "install",
         installVolumeTracking: "google_play",
-        userTarget: "all_users"
+        userTarget: "all_users",
+        currencyCode: currencyCode,
     });
     const [errors, setErrors] = useState<string[]>([]);
 
@@ -77,7 +78,8 @@ export const DrawerBudgetBidding: React.FC<DrawerBudgetBiddingProps> = ({
             bidding: "",
             performanceGoal: "install",
             installVolumeTracking: "google_play",
-            userTarget: "all_users"
+            userTarget: "all_users",
+            currencyCode: currencyCode,
         });
         setErrors([]);
 
@@ -91,7 +93,8 @@ export const DrawerBudgetBidding: React.FC<DrawerBudgetBiddingProps> = ({
             bidding: "",
             performanceGoal: "install",
             installVolumeTracking: "google_play",
-            userTarget: "all_users"
+            userTarget: "all_users",
+            currencyCode: currencyCode,
         });
         onOpenChange(false);
     };
