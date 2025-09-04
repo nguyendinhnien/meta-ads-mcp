@@ -318,10 +318,15 @@ export const GalleryAsset = ({
       );
 
       // Cập nhật tags nếu cần
-      const isExist = tags.find((t) => t.tag === tag.tag);
-      if (!isExist && shouldAdd) {
-        const newTag = { tag: tag.tag } as TagConfig;
-        setTags((prevTags) => [...prevTags, newTag]);
+      if (shouldAdd) {
+        setTags((prevTags) => {
+          const isExist = prevTags.find((t) => t.tag === tag.tag);
+          if (!isExist) {
+            const newTag = { tag: tag.tag } as TagConfig;
+            return [...prevTags, newTag].sort((a, b) => a.tag.localeCompare(b.tag));
+          }
+          return prevTags;
+        });
       }
 
       toast.success(
