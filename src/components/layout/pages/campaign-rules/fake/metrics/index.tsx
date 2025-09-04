@@ -15,9 +15,7 @@ import { useApiRule } from "@/lib/hooks/use-api-rule";
 import { Ad, Adset, Campaign } from "@/lib/types-rule";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import TargetAdMetricsModal, { TargetAdMetricsModalRef } from "./campaign-fake-ad-metrics-modal";
-import TargetAdsetMetricsModal, { TargetAdsetMetricsModalRef } from "./campaign-fake-adset-metrics-modal";
-import TargetCampaignMetricsModal, { TargetCampaignMetricsModalRef } from "./campaign-fake-campaign-metrics-modal";
+import TargetMetricsModal, { TargetMetricsModalRef } from "./target-metrics-modal";
 
 const ITEMS_PER_PAGE = 20;
 
@@ -30,9 +28,7 @@ export default function FakeMetricsSection() {
     const [totalPages, setTotalPages] = useState(1);
     const [hasNext, setHasNext] = useState(false);
     const [hasPrev, setHasPrev] = useState(false);
-    const campaignMetricsModalRef = useRef<TargetCampaignMetricsModalRef>(null);
-    const adsetMetricsModalRef = useRef<TargetAdsetMetricsModalRef>(null);
-    const adMetricsModalRef = useRef<TargetAdMetricsModalRef>(null);
+    const metricsModalRef = useRef<TargetMetricsModalRef<Campaign | Adset | Ad>>(null);
     const { getTargets, getTargetsV1, getTargetById } = useApiRule();
 
     // Track if this is the first render
@@ -42,7 +38,6 @@ export default function FakeMetricsSection() {
     const fetchItems = useCallback(async (page: number = 1) => {
         setIsLoading(true);
         try {
-            console.log('[FakeMetricsSection] Fetching items with targetType:', targetType, 'Page:', page);
             const response = (targetType != 'ad')
                 ? await getTargetsV1(targetType, {
                     page,
@@ -117,16 +112,7 @@ export default function FakeMetricsSection() {
 
     const handleFakeMetric = (item: Campaign | Adset | Ad) => {
         console.log("item", item, targetType);
-        if (targetType === "campaign") {
-            // For campaigns, use the campaign metrics modal
-            campaignMetricsModalRef.current?.openModal(item as Campaign);
-        } else if (targetType === "adset") {
-            // For ad sets, use the ad set metrics modal
-            adsetMetricsModalRef.current?.openModal(item as Adset);
-        } else if (targetType === "ad") {
-            // For ads, use the ad metrics modal
-            adMetricsModalRef.current?.openModal(item as Ad);
-        }
+        metricsModalRef.current?.openModal(item);
     };
 
     // Helper function to determine if item is a Campaign
@@ -314,9 +300,7 @@ export default function FakeMetricsSection() {
                 {totalPages > 1 && renderPagination()}
             </div>
 
-            <TargetCampaignMetricsModal ref={campaignMetricsModalRef} targetType={targetType} />
-            <TargetAdsetMetricsModal ref={adsetMetricsModalRef} targetType={targetType} />
-            <TargetAdMetricsModal ref={adMetricsModalRef} targetType={targetType} />
+            <TargetMetricsModal ref={metricsModalRef} targetType={targetType as 'campaign' | 'ad' | 'adset'} />
         </div>
     );
 } 

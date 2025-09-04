@@ -1,6 +1,5 @@
 import axiosInstance from "@/lib/axios-instance";
 import {
-  ActionPendingData,
   ActionRequestStatusResponse,
   Ad,
   AdMetrics,
@@ -56,6 +55,22 @@ export const useApiRule = () => {
         params: queryParams,
       });
       console.log("Response from getRules:", response.data);
+      return response.data;
+    },
+    [],
+  );
+
+  const triggerAllRule = useCallback(
+    async (params: { filters?: GeneralFilter }): Promise<RuleTrigger> => {
+      const queryParams: any = {
+        filters: params.filters ? JSON.stringify(params.filters) : undefined,
+      };
+      const response = await axiosInstance.post(
+        `${generateBaseOptimizerUrl("v2")}/rules/trigger_all`,
+        {
+          params: queryParams,
+        },
+      );
       return response.data;
     },
     [],
@@ -785,6 +800,7 @@ export const useApiRule = () => {
   return {
     getRules: getRulesV2,
     triggerRule,
+    triggerAllRule,
     createRule,
     updateRule,
     updateRuleStatus,
