@@ -3,6 +3,7 @@ import { useState } from "react";
 
 import {
   getListCampaignsApi,
+  getListAdsetsApi,
   getOverviewCampaignsApi,
   getCampaignByCampaignIdApi,
   getFbCampaignApi,
@@ -13,14 +14,17 @@ import {
   doSyncCampaignApi,
   getGeneralDataApi,
   getCheckAppPageApi,
+  getFbCampaignCreatorApi,
 } from "@/lib/api";
 import {
   formatApp,
   formatCampaign,
+  formatAdsetCreator,
   formatCountry,
   formatGame,
   formatLimit,
   formatPage,
+  formatAdsetObj,
 } from "@/lib/utils";
 import { useKeys } from "@/providers/keys-provider";
 import { toast } from "sonner";
@@ -43,6 +47,10 @@ export const useApiCampaign = () => {
     ids,
     budgetStrategy,
     platform,
+    countries,
+    games,
+    status,
+    include_ids,
   }: {
     workspaceCode: string;
     adAccountId: string;
@@ -56,6 +64,10 @@ export const useApiCampaign = () => {
     ids?: string[];
     budgetStrategy?: string;
     platform?: string;
+    countries?: string[];
+    games?: string[];
+    status?: string;
+    include_ids?: string[];
   }) => {
     setIsLoading(true);
     try {
@@ -72,6 +84,10 @@ export const useApiCampaign = () => {
         ids,
         budgetStrategy,
         platform,
+        countries,
+        games,
+        status,
+        include_ids,
       });
       if (response.result != "success") {
         throw new Error(response.errorMessage);
@@ -95,6 +111,89 @@ export const useApiCampaign = () => {
       setIsLoading(false);
     }
   };
+  const getListAdsets = async ({
+    workspaceCode,
+    adAccountId,
+    country,
+    gameId,
+    page,
+    search,
+    search_campaign,
+    from,
+    to,
+    limit,
+    ids,
+    budgetStrategy,
+    platform,
+    countries,
+    games,
+    status,
+    include_ids,
+  }: {
+    workspaceCode: string;
+    adAccountId: string;
+    country?: string;
+    gameId?: string;
+    page?: number;
+    search?: string;
+    search_campaign?: string;
+    from?: string;
+    to?: string;
+    limit?: number;
+    ids?: string[];
+    budgetStrategy?: string;
+    platform?: string;
+    countries?: string[];
+    games?: string[];
+    include_ids?: string[];
+    status?: string;
+  }) => {
+    setIsLoading(true);
+    try {
+      const response = await getListAdsetsApi({
+        workspaceCode,
+        adAccountId,
+        gameId,
+        country,
+        page,
+        search,
+        search_campaign,
+        from,
+        to,
+        limit,
+        ids,
+        budgetStrategy,
+        platform,
+        countries,
+        games,
+        status,
+        include_ids,
+      });
+      if (response.result != "success") {
+        throw new Error(response.errorMessage);
+      }
+      return {
+        currentPage: response.data.current_page,
+        totalPages: response.data.total_pages,
+        pageLimit: response.data.page_limit,
+        totalRecords: response.data.total_records,
+        // campaigns: response.data.records.map(formatCampaign),
+        adsets: response.data.records.map(formatAdsetCreator),
+        // ids: response.data.ids,
+        objIds: response.data.obj_ids.map(formatAdsetObj),
+      };
+    } catch (error) {
+      setIsError(true);
+      console.error("Error fetch:", error);
+      return {
+        error: "Failed to fetch campaigns",
+      };
+      // toast.error("Failed to fetch");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   const getOverviewCampaigns = async ({
     workspaceCode,
     adAccountId,
@@ -205,6 +304,43 @@ export const useApiCampaign = () => {
       setIsLoading(false);
     }
   };
+  const getFbCampaignCreator = async ({
+    workspaceCode,
+    adAccountId,
+    campaignId,
+    adsetId,
+  }: {
+    workspaceCode: string;
+    adAccountId: string;
+    campaignId: string;
+    adsetId?: string;
+  }) => {
+    setIsLoading(true);
+    try {
+      const response = await getFbCampaignCreatorApi({
+        workspaceCode,
+        adAccountId,
+        campaignId,
+        adsetId,
+      });
+      if (response.result != "success") {
+        toast.error(response.error.description);
+        return {};
+      }
+      return {
+        result: response.result,
+        campaign: formatCampaign(response.campaign),
+        adset: formatAdsetCreator(response.adset),
+      };
+    } catch (error) {
+      setIsError(true);
+      console.error("Error fetch:", error);
+      return {};
+      // toast.error("Failed to fetch");
+    } finally {
+      setIsLoading(false);
+    }
+  };
   const getFbListAdsets = async ({
     workspaceCode,
     adAccountId,
@@ -300,6 +436,7 @@ export const useApiCampaign = () => {
   }) => {
     setIsLoading(true);
     try {
+      // Update cache data
       const res = await getGeneralDataApi();
       setKeys((prevKeys) => ({
         ...prevKeys,
@@ -415,9 +552,11 @@ export const useApiCampaign = () => {
     isLoading,
     isError,
     getListCampaigns,
+    getListAdsets,
     getOverviewCampaigns,
     getCampaign,
     getFbCampaign,
+    getFbCampaignCreator,
     getFbListAdsets,
     getFbListAds,
     getFbAudiences,

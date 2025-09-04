@@ -1,9 +1,5 @@
 "use client";
 
-import { useKeys } from "@/providers/keys-provider";
-import { cn } from "@/lib/utils";
-import { useState } from "react";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Loader2Icon } from "lucide-react";
 
 import {
@@ -13,26 +9,18 @@ import {
   FormItem,
   FormLabel,
   FormMessage,
-  FormDescription,
 } from "@/components/ui/form";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { ThemeToggle } from "@/components/theme-toggle";
-import { ThemeSelector } from "@/components/custom/theme-selector";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
-import { Switch } from "@/components/ui/switch";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { useForm } from "react-hook-form";
 import { SaveIcon } from "lucide-react";
 import { toast } from "sonner";
 import { z } from "zod";
 
 import { useApiUser } from "@/lib/hooks/use-api-user";
-import { DialogListApps } from "./apps/list-apps";
 
-import { UserConfig, WorkspaceConfig } from "@/lib/types";
+import { UserConfig } from "@/lib/types";
 
 const formSchema = z.object({
   oldPassword: z.string({

@@ -186,6 +186,7 @@ export const Header = ({ tags, isBrowser, selectAdset, handleClose }: {
 
   const userInfo = keys.userInfo;
   const workspace = keys.workspace;
+  const adAccountsFull = keys.adAccounts ?? [];
   const adAccounts = workspace?.manageAdAccounts;
   const defaultAdAccountId = adAccounts?.[0]?.id ?? "";
 
@@ -229,6 +230,7 @@ export const Header = ({ tags, isBrowser, selectAdset, handleClose }: {
           ) : (
             <AccountSelector
               adAccounts={adAccounts}
+                adAccountsFull={adAccountsFull}
               handleChangeAdAccount={handleChangeAdAccount}
               defaultAdAccountId={adAccountId ?? defaultAdAccountId}
             />

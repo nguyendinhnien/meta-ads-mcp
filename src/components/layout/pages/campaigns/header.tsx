@@ -192,6 +192,7 @@ export const Header = () => {
   const workspace = keys.workspace;
   const games = keys.games;
   const countries = keys.countries;
+  const adAccountsFull = keys.adAccounts ?? [];
   const adAccounts = workspace?.manageAdAccounts;
 
   const defaultAdAccountId = adAccounts?.[0].id ?? "";
@@ -254,6 +255,7 @@ export const Header = () => {
           <div className="flex items-center gap-2">
             <AccountSelector
               adAccounts={adAccounts}
+              adAccountsFull={adAccountsFull}
               handleChangeAdAccount={handleChangeAdAccount}
               defaultAdAccountId={adAccountId ?? defaultAdAccountId}
             />

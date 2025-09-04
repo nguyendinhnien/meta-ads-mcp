@@ -9,8 +9,36 @@ import {
 } from "@/components/ui/breadcrumb";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { Separator } from "@/components/ui/separator";
+import { AccountSelector } from "@/components/layout/pages/campaigns/account-selector";
+import { useKeys } from "@/providers/keys-provider";
+import { useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
 
 export const Header = () => {
+
+  const { keys } = useKeys();
+
+  const searchParams = useSearchParams();
+  const [params, setParams] = useState(new URLSearchParams(searchParams));
+  // Sync state with URL on external changes (e.g., browser back button)
+  useEffect(() => {
+    setParams(new URLSearchParams(searchParams));
+  }, [searchParams]);
+
+  const workspace = keys.workspace;
+  const adAccountsFull = keys.adAccounts ?? [];
+  const adAccounts = workspace?.manageAdAccounts ?? [];
+  const defaultAdAccountId = adAccounts?.[0].id ?? "";
+
+  const adAccountId = params.get("adAccountId") ?? "";
+
+  const handleChangeAdAccount = (adAccountId: string) => {
+    // change state address bar
+    const url = new URL(window.location.href);
+    url.searchParams.set("adAccountId", adAccountId);
+    window.history.pushState({}, "", url.toString());
+  };
+
   return (
     <header className="items-centerX mt-2 flex shrink-0 flex-col items-start gap-2">
       <div className="w-full px-4">
@@ -29,6 +57,14 @@ export const Header = () => {
                 </BreadcrumbItem>
               </BreadcrumbList>
             </Breadcrumb>
+          </div>
+          <div className="flex items-center gap-2">
+            <AccountSelector
+              adAccounts={adAccounts}
+              adAccountsFull={adAccountsFull}
+              handleChangeAdAccount={handleChangeAdAccount}
+              defaultAdAccountId={adAccountId ?? defaultAdAccountId}
+            />
           </div>
         </div>
       </div>
