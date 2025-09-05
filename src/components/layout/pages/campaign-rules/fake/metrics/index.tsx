@@ -20,7 +20,7 @@ import TargetMetricsModal, { TargetMetricsModalRef } from "./target-metrics-moda
 const ITEMS_PER_PAGE = 20;
 
 export default function FakeMetricsSection() {
-    const [items, setItems] = useState<(Campaign | Adset)[]>([]);
+    const [items, setItems] = useState<(Campaign | Adset | Ad)[]>([]);
     const [isLoading, setIsLoading] = useState(false);
     const [searchId, setSearchId] = useState("");
     const [targetType, setTargetType] = useState<string>("campaign");
@@ -47,7 +47,7 @@ export default function FakeMetricsSection() {
                     page,
                     page_size: ITEMS_PER_PAGE
                 }));
-            setItems(response.items as (Campaign | Adset)[]);
+            setItems(response.items as (Campaign | Adset | Ad)[]);
             setTotalPages(response.metadata.pages);
             setHasNext(response.metadata.has_next);
             setHasPrev(response.metadata.has_prev);
@@ -69,17 +69,42 @@ export default function FakeMetricsSection() {
 
         setIsLoading(true);
         try {
-            const response = await getTargetById(targetType, searchId);
-            setItems([response as Campaign | Adset]);
-            setTotalPages(1);
-            setHasNext(false);
-            setHasPrev(false);
+            const filters = (() => {
+                switch (targetType) {
+                    case 'campaign':
+                        return {
+                            campaignNamesOrIds: searchId,
+                        };
+                    case 'adset':
+                        return {
+                            adset_names_or_ids: searchId
+                        };
+                    case 'ad':
+                        return {
+                            ad_names_or_ids: searchId
+                        };
+                    default:
+                        return {};
+                }
+            })();
+
+            const response = await getTargets(targetType, {
+                page: 1,
+                page_size: ITEMS_PER_PAGE,
+                filters: filters
+            });
+
+            setItems(response.items as (Campaign | Adset | Ad)[]);
+            setTotalPages(response.metadata.pages);
+            setHasNext(response.metadata.has_next);
+            setHasPrev(response.metadata.has_prev);
         } catch (error) {
-            toast.error("ID not found or invalid");
+            console.error('Error fetching targets:', error);
+            toast.error("Fetch failed");
         } finally {
             setIsLoading(false);
         }
-    }, [fetchItems, getTargetById, searchId, targetType]);
+    }, [fetchItems, getTargets, searchId, targetType]);
 
     // Use a separate effect for initial load
     useEffect(() => {
@@ -115,19 +140,18 @@ export default function FakeMetricsSection() {
         metricsModalRef.current?.openModal(item);
     };
 
-    // Helper function to determine if item is a Campaign
-    const isCampaign = (item: Campaign | Adset): item is Campaign => {
-        return 'note' in item;
-    };
+    const handleAddFakeMetrics = () => {
+        if (!searchId.trim()) {
+            toast.error("Please enter a target ID");
+            return;
+        }
 
-    // Helper function to get the display name based on item type
-    const getDisplayName = (item: Campaign | Adset): string => {
-        return isCampaign(item) ? item.campaign_name : item.target_name;
-    };
+        // Create a fake target object with minimal required properties
+        const fakeTarget = {
+            target_id: searchId.trim(),
+        };
 
-    // Helper function to get the status based on item type
-    const getStatus = (item: Campaign | Adset): string => {
-        return item.status;
+        metricsModalRef.current?.openModal(fakeTarget as Campaign | Adset | Ad);
     };
 
     const renderPagination = () => {
@@ -227,7 +251,7 @@ export default function FakeMetricsSection() {
                         </div>
                         <div className="w-full md:w-1/3">
                             <Input
-                                placeholder="Search by ID..."
+                                placeholder="Search by ID or name..."
                                 value={searchId}
                                 onChange={(e) => setSearchId(e.target.value)}
                             />
@@ -237,6 +261,15 @@ export default function FakeMetricsSection() {
                                 Search
                             </Button>
                         </div>
+                        {/* <div className="w-full md:w-1/6">
+                            <Button
+                                onClick={handleAddFakeMetrics}
+                                className="w-full"
+                                variant="secondary"
+                            >
+                                Add Fake Metrics
+                            </Button>
+                        </div> */}
                     </div>
                 </div>
             </div>
@@ -249,7 +282,8 @@ export default function FakeMetricsSection() {
                             <TableHead>Name</TableHead>
                             <TableHead>Status</TableHead>
                             <TableHead>
-                                {targetType === 'adset' ? 'Campaign ID' : 'Platform'}
+                                {targetType === 'adset' ? 'Campaign ID' :
+                                    targetType === 'ad' ? 'Adset ID' : 'Platform'}
                             </TableHead>
                             <TableHead>Actions</TableHead>
                         </TableRow>
@@ -272,13 +306,15 @@ export default function FakeMetricsSection() {
                                 <TableRow key={item.target_id}>
                                     <TableCell>{item.target_id}</TableCell>
                                     <TableCell>
-                                        {getDisplayName(item)}
+                                        {item.target_name}
                                     </TableCell>
                                     <TableCell>
-                                        {getStatus(item)}
+                                        {item.status}
                                     </TableCell>
                                     <TableCell>
-                                        {targetType === 'adset' ? (item as Adset).campaign_id : (item as Campaign).platform}
+                                        {targetType === 'adset' ? (item as Adset).campaign_id :
+                                            targetType === 'ad' ? (item as Ad).adset_id :
+                                                (item as Campaign).platform}
                                     </TableCell>
                                     <TableCell>
                                         <Button

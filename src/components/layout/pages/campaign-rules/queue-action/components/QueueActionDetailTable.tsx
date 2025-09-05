@@ -1,5 +1,15 @@
 // components/queue-actions/QueueActionDetailTable.tsx
 import NameIdCell from "@/components/custom/campaign-rules/name-id-cell";
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import {
     Table,
@@ -13,12 +23,12 @@ import { useApiRule } from "@/lib/hooks/use-api-rule";
 import { PendingActionDetail, RuleHasActionPendingData, RulePending } from "@/lib/types-rule";
 import { useKeys } from "@/providers/keys-provider";
 import { Trash2Icon } from "lucide-react";
+import { useState } from "react";
 import { toast } from "sonner";
 
 export interface QueueActionDetailTableProps {
     rulesOfTarget: RuleHasActionPendingData[];
     selected: { target_id: string; target_type: string; target_name?: string } | null;
-    targetType: string;
     isProcessingAction: string | null;
     isRefreshingData: boolean;
     onPendingAction: (ruleId: string, ruleName: string, pendingActions: PendingActionDetail[], isApproved: boolean) => Promise<void>;
@@ -31,7 +41,6 @@ export interface QueueActionDetailTableProps {
 function QueueActionDetailTable({
     rulesOfTarget,
     selected,
-    targetType,
     isProcessingAction,
     isRefreshingData,
     onPendingAction,
@@ -43,6 +52,18 @@ function QueueActionDetailTable({
     const { keys } = useKeys();
     const user = keys.userInfo || { username: "unknown" };
     const { updateActionToExpired } = useApiRule();
+    const [showConfirmDialog, setShowConfirmDialog] = useState(false);
+    const [pendingRule, setPendingRule] = useState<RulePending | null>(null);
+    const handleConfirmAction = async () => {
+        if (!pendingRule) return;
+
+        setShowConfirmDialog(false);
+
+        // Continue with the original logic
+        await onPendingAction(pendingRule.rule_id, pendingRule.rule_name, pendingRule.pending_actions, true);
+
+        setPendingRule(null);
+    };
 
     const handleExpireAction = async (actionRequestId: string, ruleId: string) => {
         try {
@@ -91,12 +112,12 @@ function QueueActionDetailTable({
                         <Table>
                             <TableHeader>
                                 <TableRow>
-                                    <TableHead>Target Type</TableHead>
-                                    <TableHead>Campaign</TableHead>
-                                    <TableHead>Adset</TableHead>
-                                    <TableHead>Current State</TableHead>
-                                    <TableHead>New State</TableHead>
-                                    <TableHead>Value Change</TableHead>
+                                    <TableHead className="border font-bold text-foreground">Target Type</TableHead>
+                                    <TableHead className="border font-bold text-foreground">Campaign</TableHead>
+                                    <TableHead className="border font-bold text-foreground">Adset</TableHead>
+                                    <TableHead className="border font-bold text-foreground">Current State</TableHead>
+                                    <TableHead className="border font-bold text-foreground">New State</TableHead>
+                                    <TableHead className="border font-bold text-foreground">Value Change</TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
@@ -169,9 +190,9 @@ function QueueActionDetailTable({
                                         </>
                                     ) : (
                                         <>
-                                                <TableHead className="border font-bold text-foreground">Current State</TableHead>
-                                                <TableHead className="border font-bold text-foreground">New State</TableHead>
-                                                <TableHead className="border font-bold text-foreground">Value Change</TableHead>
+                                            <TableHead className="border font-bold text-foreground">Current State</TableHead>
+                                            <TableHead className="border font-bold text-foreground">New State</TableHead>
+                                            <TableHead className="border font-bold text-foreground">Value Change</TableHead>
                                         </>
                                     )}
                                 </TableRow>
@@ -191,26 +212,34 @@ function QueueActionDetailTable({
                                         </TableCell>
 
                                         {isAdTarget ? (
+                                            <TableCell className="border">
+                                                <div className={`${rule.pending_actions && rule.pending_actions.length > 5 ? 'max-h-32 overflow-y-auto' : ''}`}>
+                                                    <ul className="space-y-1">
+                                                        {rule.pending_actions.map((adAction, index) => (
+                                                            <li key={index}>
+                                                                {adAction.target_name}
+                                                            </li>
+                                                        ))}
+                                                    </ul>
+                                                </div>
+                                            </TableCell>
+                                        ) : (
                                             <>
                                                 <TableCell className="border">
-                                                    <div className={`${rule.pending_actions && rule.pending_actions.length > 5 ? 'max-h-32 overflow-y-auto' : ''}`}>
+                                                    <div>
                                                         <ul className="space-y-1">
-                                                            {rule.pending_actions.map((adAction, index) => (
-                                                                <li key={index} className="text-sm">
-                                                                    {adAction.target_name}
-                                                                </li>
+                                                            <li>{firstAction.budget_current}</li>
+                                                            {firstAction.conditions.map((condition, index) => (
+                                                                <li key={index}>{condition}</li>
                                                             ))}
                                                         </ul>
                                                     </div>
                                                 </TableCell>
-                                            </>
-                                        ) : (
-                                            <>
-                                                <TableCell className="border">{firstAction.budget_current}</TableCell>
+
                                                 <TableCell className="border">
-                                                        {firstAction.budget_estimated}{' '}
-                                                        {firstAction.status_update && `(${firstAction.status_update})`}
-                                                    </TableCell>
+                                                    {firstAction.budget_estimated}{' '}
+                                                    {firstAction.status_update && `(${firstAction.status_update})`}
+                                                </TableCell>
                                                 <TableCell className="border">{firstAction.value_change}</TableCell>
                                             </>
                                         )}
@@ -250,6 +279,17 @@ function QueueActionDetailTable({
 
             // Set conflict IDs before calling handlePendingAction
             onSetConflictIds(rule.rule_id, rule.pending_actions[0].action_request_id || "");
+
+            if (rule.pending_actions[0].target_type === "ad") {
+                const pauseAdCount = rule.pending_actions.length;
+                const activeAdCount = rule.pending_actions[0].ad_count || 0;
+                console.log("pauseAdCount", pauseAdCount, "activeAdCount", activeAdCount);
+                if (pauseAdCount >= activeAdCount) {
+                    setPendingRule(rule);
+                    setShowConfirmDialog(true);
+                    return;
+                }
+            }
 
             // Call the pending action handler
             await onPendingAction(rule.rule_id, rule.rule_name, rule.pending_actions, true);
@@ -370,6 +410,23 @@ function QueueActionDetailTable({
                     </Table>
                 </div>
             ))}
+
+            <AlertDialog open={showConfirmDialog} onOpenChange={setShowConfirmDialog}>
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>Pause all ads</AlertDialogTitle>
+                        <AlertDialogDescription>
+                            This action will pause all active ads in ad set
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogAction onClick={handleConfirmAction}>
+                            Confirm
+                        </AlertDialogAction>
+                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
         </>
     );
 }
