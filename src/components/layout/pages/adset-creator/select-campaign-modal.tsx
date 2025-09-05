@@ -114,8 +114,8 @@ export default function SelectCampaignModal({
       { value: "PAUSED", label: "Paused" }
     ],
     hasCboOptions: [
-      { value: true, label: "Has Campaign Budget" },
-      { value: false, label: "No Campaign Budget" }
+      { value: true, label: "Campaign Budget" },
+      { value: false, label: "Ad set Budget" }
     ],
   };
 

@@ -865,6 +865,10 @@ function MainComponent() {
       message = "Please add at least one budget for Ad set";
       valid = false;
     }
+    if (isCampaignBudgetLevel && dataConfig?.adsetConfig?.budgets?.length > 0) {
+      message = "Please remove budget for Ad set, because you are using Campaign budget level";
+      valid = false;
+    }
 
     // Check adset budget level much have >1 adset
     /* if (totalCampaigns == totalAdsets && dataConfig?.adsetConfig?.budgets?.length == 1 && dataConfig?.adsetConfig?.savedAudiences?.length == 1) {
@@ -1631,7 +1635,7 @@ function MainComponent() {
                       </Card>
 
                       {/* Configuration section */}
-                        <Card className={cn("w-full pointer-events-none opacity-20", restructureMode != '' && "bg-yellow-50/25 dark:bg-yellow-50/10")}>
+                        <Card className={cn("w-full pointer-events-none opacity-20 hidden", restructureMode != '' && "bg-yellow-50/25 dark:bg-yellow-50/10")}>
                         <CardHeader className="p-4 pb-2">
                           <div className="flex items-center justify-between gap-2">
                             <div className="w-full flex items-center gap-2">
