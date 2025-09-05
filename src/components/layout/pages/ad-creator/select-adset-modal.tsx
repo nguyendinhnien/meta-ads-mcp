@@ -358,6 +358,7 @@ export default function SelectAdsetModal({
                                                 </div>
                                             </TableHead>
                                             <TableHead>Game</TableHead>
+                                            <TableHead>Campaign</TableHead>
                                             <TableHead>Adset ({totalRecords})</TableHead>
                                             <TableHead>Platform</TableHead>
                                             {/* <TableHead>Type</TableHead> */}
@@ -407,8 +408,10 @@ export default function SelectAdsetModal({
                                                                 <div className="font-medium">{getGameNameByCode(games, adSet?.campaign_name_obj?.appCode)}</div>
                                                     </TableCell>
                                                     <TableCell>
+                                                                <NameIdCell maxLength={80} name={adSet.campaign_name || ""} id={adSet.campaign_id} />
+                                                            </TableCell>
+                                                            <TableCell>
                                                                 <NameIdCell maxLength={80} name={adSet.name || ""} id={adSet.id} />
-                                                                <NameIdCell maxLength={80} name={adSet.campaign_name || ""} id={adSet.campaign_id} className="text-xs" />
                                                     </TableCell>
 
                                                             <TableCell>{adSet?.campaign_name_obj?.platform}</TableCell>
