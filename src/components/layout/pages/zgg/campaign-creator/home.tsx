@@ -67,8 +67,8 @@ function MainComponent() {
         const appsflyer = campaignData.campaignInfo?.appsflyer ? "AF" : "";
         for (let c = 0; c < criteria.length; c++) {
             // Get country code
-            let countryCode = getCountryCodeById(criteria[c].countryPositives?.[0]?.value || "");
-            let fullCampaignName = `${campaignData.campaignInfo.product}||${device}|IN|${appNameID}||${startDate}|${countryCode}|${appsflyer}|${customName}`;
+            const countryCode = getCountryCodeById(criteria[c].countryPositives?.[0]?.value || "");
+            const fullCampaignName = `${campaignData.campaignInfo.product}||${device}|IN|${appNameID}||${startDate}|${countryCode}|${appsflyer}|${customName}`;
             for (let b = 0; b < budgetConfigs.length; b++) {
                 const id = rowId.toString();
                 const customName = campaignData.customCampaignNames?.[id];
