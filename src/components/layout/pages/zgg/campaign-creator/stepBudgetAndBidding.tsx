@@ -7,6 +7,7 @@ import { Table, TableHeader, TableBody, TableHead, TableRow, TableCell } from "@
 import { PlusIcon, TrashIcon } from "lucide-react";
 import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from "@/components/ui/tooltip";
 import { DrawerBudgetBidding } from "./drawerBudgetBidding";
+import { formatCurrencyUSD } from "@/lib/utils";
 
 // Step 2: Budget & Bidding
 export const BudgetAndBidding: React.FC<{ onDataChange: (data: any) => void; initialData?: any; validationErrors?: string[] }> = ({ onDataChange, initialData, validationErrors = [] }) => {
@@ -92,8 +93,8 @@ export const BudgetAndBidding: React.FC<{ onDataChange: (data: any) => void; ini
                             budgetBiddingList.map((item, index) => (
                                 <TableRow key={item.id}>
                                     <TableCell>{index + 1}</TableCell>
-                                    <TableCell>{item.budget || '-'}</TableCell>
-                                    <TableCell>{item.bidding || '-'}</TableCell>
+                                    <TableCell>{formatCurrencyUSD(item.budget, true, "en-US", item.currencyCode)}</TableCell>
+                                    <TableCell>{formatCurrencyUSD(item.bidding, true, "en-US", item.currencyCode)}</TableCell>
                                     <TableCell>{getDisplayLabel(item.performanceGoal, 'performanceGoal') || '-'}</TableCell>
                                     <TableCell>{getDisplayLabel(item.installVolumeTracking, 'installVolumeTracking') || '-'}</TableCell>
                                     <TableCell>{getDisplayLabel(item.userTarget, 'userTarget') || '-'}</TableCell>

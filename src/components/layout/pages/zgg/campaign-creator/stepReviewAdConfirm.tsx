@@ -6,12 +6,17 @@ import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { Table, TableHeader, TableBody, TableHead, TableRow, TableCell } from "@/components/ui/table";
 import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from "@/components/ui/tooltip";
-import { ImageIcon } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { ImageIcon, Edit2Icon, CheckIcon, XIcon } from "lucide-react";
 import { getAppNameById } from '@/lib/gg-constants';
 import { formatCurrencyUSD } from "@/lib/utils";
 
 // Step 4: Review and Confirm
 export const ReviewAndConfirm: React.FC<{ campaignData: any; combinations: any[]; onToggleCombination: (id: string, enabled: boolean) => void; combinationStates: { [key: string]: boolean }; setCampaignData: (data: any) => void }> = ({ campaignData, combinations, onToggleCombination, combinationStates, setCampaignData }) => {
+    // State for editing campaign names
+    const [editingComboId, setEditingComboId] = React.useState<string | null>(null);
+    const [editingName, setEditingName] = React.useState<string>("");
     // Helper function to convert values to display labels (reusing from Budget & Bidding)
     const getDisplayLabel = (value: string, type: string) => {
         switch (type) {
@@ -61,6 +66,33 @@ export const ReviewAndConfirm: React.FC<{ campaignData: any; combinations: any[]
         }
     }, [onToggleCombination]);
 
+    // Handle edit campaign name
+    const handleEditName = (combo: any) => {
+        setEditingComboId(combo.id);
+        const customName = campaignData.customCampaignNames?.[combo.id];
+        setEditingName(customName || combo.fullCampaignName || `Campaign #${combo.id}`);
+    };
+
+    const handleSaveName = () => {
+        if (editingComboId && editingName.trim()) {
+            // Update the custom campaign names in campaignData
+            setCampaignData((prev: any) => ({
+                ...prev,
+                customCampaignNames: {
+                    ...(prev.customCampaignNames || {}),
+                    [editingComboId]: editingName.trim()
+                }
+            }));
+        }
+        setEditingComboId(null);
+        setEditingName("");
+    };
+
+    const handleCancelEdit = () => {
+        setEditingComboId(null);
+        setEditingName("");
+    };
+
     return (
         <div className="space-y-6">
             {/* Summary Stats */}
@@ -69,32 +101,15 @@ export const ReviewAndConfirm: React.FC<{ campaignData: any; combinations: any[]
                     <CardTitle>Campaign Summary</CardTitle>
                 </CardHeader>
                 <CardContent>
-                    <div className="flex flex-wrap gap-2 mb-4">
-                        <Badge variant="outline">
-                            languages & locations | {campaignData.campaignInfo?.criteria?.length || 0}
-                        </Badge>
-                        <Badge variant="outline">
-                            budgets | {campaignData.budgetBidding?.budgetBiddingList?.length || 0}
-                        </Badge>
-                        <Badge variant="outline">
-                            creatives | {campaignData.creative?.creativeList?.length || 0}
-                        </Badge>
-                        <Badge variant="outline">
-                            game | {campaignData.campaignInfo?.game || "N/A"}
-                        </Badge>
-                        <Badge variant="outline">
-                            app | {campaignData.campaignInfo?.app || "N/A"}
-                        </Badge>
-                    </div>
-
                     {/* Campaign Combinations Table */}
                     <div className="mt-6">
-                        <h4 className="text-sm font-medium mb-3">Campaign Combinations</h4>
+                        {/* <h4 className="text-sm font-medium mb-3">Campaign Combinations</h4> */}
                         <Table>
                             <TableHeader>
                                 <TableRow>
                                     <TableHead>Enable</TableHead>
                                     <TableHead>Campaign Name</TableHead>
+                                    <TableHead></TableHead>
                                     <TableHead>Language & Location</TableHead>
                                     <TableHead>Budget Config</TableHead>
                                     <TableHead>Creative Set</TableHead>
@@ -112,7 +127,47 @@ export const ReviewAndConfirm: React.FC<{ campaignData: any; combinations: any[]
                                             />
                                         </TableCell>
                                         <TableCell className="font-medium">
-                                            {combo.fullCampaignName || `Campaign #${combo.id}`}
+                                            {editingComboId === combo.id ? (
+                                                <div className="flex items-center gap-2">
+                                                    <Input
+                                                        value={editingName}
+                                                        onChange={(e) => setEditingName(e.target.value)}
+                                                        className="h-8 text-sm"
+                                                        placeholder="Enter campaign name"
+                                                        autoFocus
+                                                    />
+                                                    <Button
+                                                        size="sm"
+                                                        variant="ghost"
+                                                        onClick={handleSaveName}
+                                                        className="h-8 w-8 p-0"
+                                                    >
+                                                        <CheckIcon className="h-4 w-4" />
+                                                    </Button>
+                                                    <Button
+                                                        size="sm"
+                                                        variant="ghost"
+                                                        onClick={handleCancelEdit}
+                                                        className="h-8 w-8 p-0"
+                                                    >
+                                                        <XIcon className="h-4 w-4" />
+                                                    </Button>
+                                                </div>
+                                            ) : (
+                                                campaignData.customCampaignNames?.[combo.id] || combo.fullCampaignName || `Campaign #${combo.id}`
+                                            )}
+                                        </TableCell>
+                                        <TableCell>
+                                            {editingComboId !== combo.id && (
+                                                <Button
+                                                    size="sm"
+                                                    variant="ghost"
+                                                    onClick={() => handleEditName(combo)}
+                                                    className="h-8 w-8 p-0"
+                                                >
+                                                    <Edit2Icon className="h-4 w-4" />
+                                                </Button>
+                                            )}
                                         </TableCell>
                                         <TableCell>
                                             <div className="text-sm">
@@ -140,8 +195,8 @@ export const ReviewAndConfirm: React.FC<{ campaignData: any; combinations: any[]
                                             <div className="text-sm">
                                                 {/* <div className="font-medium">Config {combo.budgetIndex}</div> */}
                                                 <div className="text-xs text-muted-foreground">
-                                                    <div>Budget: {combo.budgetConfig.budget}</div>
-                                                    <div>Bidding: {combo.budgetConfig.bidding}</div>
+                                                    <div>Budget: {formatCurrencyUSD(combo.budgetConfig.budget, true, "en-US", combo.currencyCode)}</div>
+                                                    <div>Bidding: {formatCurrencyUSD(combo.budgetConfig.bidding, true, "en-US", combo.currencyCode)}</div>
                                                     <div>Performance Goal : {combo.budgetConfig.performanceGoal}</div>
                                                     <div>Install Volume Tracking: {combo.budgetConfig.installVolumeTracking}</div>
                                                 </div>
@@ -217,12 +272,12 @@ export const ReviewAndConfirm: React.FC<{ campaignData: any; combinations: any[]
                             <span className="font-medium">Start Date:</span>
                             <p className="text-muted-foreground">{campaignData.campaignInfo?.startDate || "Not set"}</p>
                         </div>
-                        <div>
+                        {/* <div>
                             <span className="font-medium">End Date:</span>
                             <p className="text-muted-foreground">
                                 {campaignData.campaignInfo?.endDateEnabled ? (campaignData.campaignInfo?.endDate || "Not set") : "Not set"}
                             </p>
-                        </div>
+                        </div> */}
                     </div>
 
                     {/* Campaign Criteria */}

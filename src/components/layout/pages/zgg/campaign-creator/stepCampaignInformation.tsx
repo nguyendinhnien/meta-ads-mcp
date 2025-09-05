@@ -12,6 +12,7 @@ import { CountryLanguageDrawer } from "./drawer";
 import { getCountryNamesByIds, getLanguageNamesByIds, getAppOptions, getGameOptions } from '@/lib/gg-constants';
 import { useKeys } from "@/providers/keys-provider";
 import { Badge } from "@/components/ui/badge";
+import { Checkbox } from "@/components/ui/checkbox";
 
 // Step 1: Campaign Information
 export const CampaignInformation: React.FC<{ onDataChange: (data: any) => void; initialData?: any; validationErrors?: string[] }> = ({ onDataChange, initialData, validationErrors = [] }) => {
@@ -30,6 +31,7 @@ export const CampaignInformation: React.FC<{ onDataChange: (data: any) => void; 
         endDateEnabled: initialData?.endDateEnabled || false,
         product: initialData?.product || "",
         fullCampaignName: initialData?.fullCampaignName || "",
+        appsflyer: initialData?.appsflyer || false,
     });
     
     const { keys, setKeys } = useKeys();
@@ -175,13 +177,13 @@ export const CampaignInformation: React.FC<{ onDataChange: (data: any) => void; 
 
     return (
         <div className="space-y-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {/* <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <Badge variant="default" className="w-fit text-lg">
                     {formData.fullCampaignName || "N/A"}
                 </Badge>
-            </div>
+            </div> */}
 
-            <div>
+            {/* <div>
                 <Label htmlFor="campaign-name" className={isFieldError("Campaign name") ? "text-destructive" : ""}>
                     Custom Name {isFieldError("Campaign name") && <span className="text-destructive">*</span>}
                 </Label>
@@ -195,7 +197,7 @@ export const CampaignInformation: React.FC<{ onDataChange: (data: any) => void; 
                 {isFieldError("Campaign name") && (
                     <p className="text-sm text-destructive mt-1">Campaign name is required</p>
                 )}
-            </div>
+            </div> */}
 
             <div>
                 <div className="flex items-center justify-between mb-2">
@@ -349,7 +351,18 @@ export const CampaignInformation: React.FC<{ onDataChange: (data: any) => void; 
                 </div>
                 <div>
                     <Label htmlFor="app" className={isFieldError("App") ? "text-destructive" : ""}>
-                        App {isFieldError("App") && <span className="text-destructive">*</span>}
+                        <span className="">
+                            <Checkbox
+                                id="appsflyer"
+                                className="bg-secondary/10 mr-2"
+                                checked={formData.appsflyer}
+                                onCheckedChange={(checked) => handleChange("appsflyer", Boolean(checked))}
+                            />
+                            <Label htmlFor="appsflyer">
+                                (Appsflyer)
+                            </Label>
+                        </span>
+                        <span>{' - '}</span> App {isFieldError("App") && <span className="text-destructive">*</span>}
                     </Label>
                     <Select value={formData.app} onValueChange={(value) => handleChange("app", value)}>
                         <SelectTrigger className={isFieldError("App") ? "border-destructive focus-visible:ring-destructive" : ""}>
@@ -431,6 +444,19 @@ export const CampaignInformation: React.FC<{ onDataChange: (data: any) => void; 
                         <p className="text-sm text-destructive mt-1">Start date is required</p>
                     )}
                 </div>
+                {/* <div>
+                    <div className="flex items-center space-x-2 mb-2">
+                        <Checkbox
+                            id="appsflyer"
+                            className="bg-secondary/10"
+                            checked={formData.appsflyer}
+                            onCheckedChange={(checked) => handleChange("appsflyer", Boolean(checked))}
+                        />
+                        <Label htmlFor="appsflyer">
+                            Appsflyer
+                        </Label>
+                    </div>
+                </div> */}
 
                 {/* <div>
                     <div className="flex items-center space-x-2 mb-2">

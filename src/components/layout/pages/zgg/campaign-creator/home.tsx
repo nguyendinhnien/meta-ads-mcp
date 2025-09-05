@@ -5,7 +5,7 @@ import { Step, StepConfig } from "./step";
 import { toast } from "sonner";
 import { useApiGGCampaign } from "@/lib/hooks/use-api-gg-campaign";
 import { GoogleCampaignData, GoogleStatus, GoogleCampaignPlatform } from "@/lib/types-gg";
-import { getAppOptions } from '@/lib/gg-constants';
+import { getAppOptions, getCountryCodeById } from '@/lib/gg-constants';
 import { useRouter, useSearchParams } from "next/navigation";
 import { CampaignInformation } from "./stepCampaignInformation";
 import { BudgetAndBidding } from "./stepBudgetAndBidding";
@@ -32,6 +32,8 @@ function MainComponent() {
         setParams(new URLSearchParams(searchParams));
     }, [searchParams]);
 
+    const games = (keys?.games ?? []).map(game => ({ label: game.appName, value: game.appNameID }));
+
     const workspaceCode = params.get("workspaceCode") ?? "";
     const adAccountId = params.get("adAccountId") ?? "";
     const googleAdAccounts = keys?.googleAdAccounts || [];
@@ -54,12 +56,25 @@ function MainComponent() {
         const combinations = [];
         let rowId = 1;
 
+        // Determine Device based on app type
+        const device = /^\d+$/.test(campaignData.campaignInfo?.app) ? "IOS" : "AND";
+        // Get AppNameID from app value
+        const appNameID = games.find(game => game.label === campaignData.campaignInfo?.game)?.value;
+        // Get start date
+        const startDate = campaignData.campaignInfo?.startDate || "";
+        // Get custom name
+        const customName = campaignData.campaignInfo?.name || "";
+        const appsflyer = campaignData.campaignInfo?.appsflyer ? "AF" : "";
         for (let c = 0; c < criteria.length; c++) {
+            // Get country code
+            let countryCode = getCountryCodeById(criteria[c].countryPositives?.[0]?.value || "");
+            let fullCampaignName = `${campaignData.campaignInfo.product}||${device}|IN|${appNameID}||${startDate}|${countryCode}|${appsflyer}|${customName}`;
             for (let b = 0; b < budgetConfigs.length; b++) {
                 const id = rowId.toString();
+                const customName = campaignData.customCampaignNames?.[id];
                 combinations.push({
                     id,
-                    fullCampaignName: `${campaignData.campaignInfo?.fullCampaignName} #${combinations.length + 1}`,
+                    fullCampaignName: customName || `${fullCampaignName} #${combinations.length + 1}`,
                     criteriaIndex: c + 1,
                     budgetIndex: b + 1,
                     criteria: criteria[c],
@@ -67,7 +82,6 @@ function MainComponent() {
                     creativeList: creatives,
                     enabled: combinationStates[id] !== undefined ? combinationStates[id] : true,
                 });
-                console.log("fullCampaignName", combinations[combinations.length - 1].fullCampaignName);
                 rowId++;
             }
         }
@@ -197,9 +211,9 @@ function MainComponent() {
     // Validation functions for each step
     const validateBasicInfo = () => {
         const errors: string[] = [];
-        if (!currentStepData.name) {
-            errors.push("Campaign name");
-        }
+        // if (!currentStepData.name) {
+        //     errors.push("Campaign name");
+        // }
         if (!currentStepData.criteria || currentStepData.criteria.length === 0) {
             errors.push("Criteria");
         }

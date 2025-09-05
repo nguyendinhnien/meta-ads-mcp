@@ -163,8 +163,9 @@ export const CountryLanguageDrawer: React.FC<CountryLanguageDrawerProps> = ({
         const hasCountryNegatives = localCountryNegatives.length > 0;
         const hasLanguages = localLanguagePositives.length > 0;
 
-        if (!hasCountryPositives && !hasCountryNegatives && !hasLanguages) {
-            setValidationError("At least one field must be filled: Include Countries, Exclude Countries, or Languages");
+        // Country positives is required
+        if (!hasCountryPositives) {
+            setValidationError("At least one country must be selected in Include Countries");
             return false;
         }
 

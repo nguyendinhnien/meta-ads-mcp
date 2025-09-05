@@ -128,6 +128,18 @@ export const getCachedConstants = (): GoogleAdsConstants | null => {
   return null;
 };
 
+export const getCountryCodeById = (countryId: string): string => {
+  try {
+    const constants = getCachedConstants();
+    if (constants && constants.geo_target_constants) {
+      return constants.geo_target_constants.find(geo => geo.GeoID.toString() === countryId)?.CountryCode || "";
+    }
+  } catch (error) {
+    console.error('Failed to get country code:', error);
+  }
+  return "";
+};
+
 // Convert country ID to country name
 export const getCountryNameById = (countryId: string): string => {
   try {
