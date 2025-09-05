@@ -249,6 +249,7 @@ export interface Adset extends Target {
 export interface Ad extends Target {
   ad_id: string;
   ad_name: string;
+  adset_id: string;
   status: string;
 }
 
@@ -336,6 +337,8 @@ export interface PendingActionDetail {
   fail_reason: string | null;
   block_enum: string | null;
   status_update: string | null;
+  conditions: string[];
+  ad_count: number | null;
 }
 
 export interface ConflictingPendingActionsResponse {
