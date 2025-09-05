@@ -52,6 +52,8 @@ export default function SelectAdsetModal({
     const { keys } = useKeys();
     const games = keys.games || [];
     const user = keys.userInfo || { username: "unknown" };
+    const countries = keys.countries;
+    const workspace = keys.workspace;
 
     // const [selectedAdsets, setSelectedAdsets] = useState<AdsetConfig[]>([]);
     // const [selectedAdsetIds, setSelectedAdsetIds] = useState<string[]>([]);
@@ -87,10 +89,19 @@ export default function SelectAdsetModal({
     const [objIds, setObjIds] = useState<{ campaignId: string; adsetId: string }[]>([]);
     const [totalPages, setTotalPages] = useState<number>(0);
     const [totalRecords, setTotalRecords] = useState<number>(0);
+    const filteredCountries =
+        Array.isArray(countries) &&
+            Array.isArray(workspace?.manageCountries)
+            ? countries.filter(
+                (country: any) =>
+                    workspace.manageCountries.includes(country.code)
+            ).sort((a: any, b: any) => a.code.localeCompare(b.code))
+            : [];
 
 
     const initialFilters: Partial<TargetFilters> = {
         status: ["ACTIVE"],
+        hasCbo: false,
     };
     const [targetFilters, setTargetFilters] = useState<TargetFilters>(createDefaultFilters(
         initialFilters
@@ -104,16 +115,23 @@ export default function SelectAdsetModal({
             value: game.appNameID,
             label: `${game.appNameID} (${game.appName})`
         })) || [],
+        countryCodeOptions: filteredCountries.map((country: any) => ({
+            value: country.code,
+            label: `${country.code.toUpperCase()} - ${country.name}`
+        })),
+        hasCboOptions: [
+            { value: true, label: "Campaign Budget" },
+            { value: false, label: "Adset Budget" }
+        ],
     };
 
     // Enabled filter types - mapping them to campaign-specific meanings
     const enabledFilters: TargetFilterType[] = [
-        'game', 'campaignName', 'adsetName', 'platform', 'status'
+        'game', 'campaignName', 'adsetName', 'platform', 'countryCode', 'status', 'hasCbo'
     ];
 
     // Handle filter changes
     const handleFiltersChange = (newFilters: TargetFilters) => {
-        console.log(newFilters);
         setTargetFilters(newFilters);
     };
 
@@ -357,6 +375,7 @@ export default function SelectAdsetModal({
                                                 </div>
                                             </TableHead>
                                             <TableHead>Game</TableHead>
+                                            <TableHead>Campaign</TableHead>
                                             <TableHead>Adset ({totalRecords})</TableHead>
                                             <TableHead>Platform</TableHead>
                                             {/* <TableHead>Type</TableHead> */}
@@ -406,8 +425,10 @@ export default function SelectAdsetModal({
                                                                 <div className="font-medium">{getGameNameByCode(games, adSet?.campaign_name_obj?.appCode)}</div>
                                                     </TableCell>
                                                     <TableCell>
+                                                                <NameIdCell maxLength={80} name={adSet.campaign_name || ""} id={adSet.campaign_id} />
+                                                            </TableCell>
+                                                            <TableCell>
                                                                 <NameIdCell maxLength={80} name={adSet.name || ""} id={adSet.id} />
-                                                                <NameIdCell maxLength={80} name={adSet.campaign_name || ""} id={adSet.campaign_id} className="text-xs" />
                                                     </TableCell>
 
                                                             <TableCell>{adSet?.campaign_name_obj?.platform}</TableCell>
