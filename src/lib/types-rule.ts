@@ -338,6 +338,7 @@ export interface PendingActionDetail {
   block_enum: string | null;
   status_update: string | null;
   conditions: string[];
+  ad_count: number | null;
 }
 
 export interface ConflictingPendingActionsResponse {

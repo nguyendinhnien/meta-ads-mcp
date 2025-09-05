@@ -1,13 +1,13 @@
 // components/queue-actions/hooks/useQueueActions.ts
+import { OptimizerFilters } from "@/components/custom/campaign-rules/rule-filter";
+import { useApiRule } from "@/lib/hooks/use-api-rule";
 import type {
   PaginatedResponse,
   TargetHasActionPendingData,
   TargetPending,
 } from "@/lib/types-rule";
-import { formatRequestedAt, toQueueActionFilter } from "../utils/queue-actions-utils";
-import { OptimizerFilters } from "@/components/custom/campaign-rules/rule-filter";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useApiRule } from "@/lib/hooks/use-api-rule";
+import { formatRequestedAt, toQueueActionFilter } from "../utils/queue-actions-utils";
 
 // init metadata
 const initialMetadata = {
@@ -23,10 +23,6 @@ export function useQueueActions(ruleFilters: OptimizerFilters, adAccountId: stri
   const { getTargetHasActionPending } = useApiRule();
   const [currentPage, setCurrentPage] = useState(1);
   const size = useMemo(() => 100, []);
-  const targetType = useMemo(
-    () => ruleFilters.targetSingle || "campaign",
-    [ruleFilters.targetSingle],
-  );
   const [isLoading, setIsLoading] = useState(true);
   const [refreshTrigger, setRefreshTrigger] = useState(0);
 
@@ -103,7 +99,6 @@ export function useQueueActions(ruleFilters: OptimizerFilters, adAccountId: stri
     isLoading,
     currentPage,
     setCurrentPage,
-    targetType,
     forceRefreshData,
   };
 }

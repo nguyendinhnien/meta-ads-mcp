@@ -1,5 +1,15 @@
 // components/queue-actions/QueueActionDetailTable.tsx
 import NameIdCell from "@/components/custom/campaign-rules/name-id-cell";
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import {
     Table,
@@ -13,12 +23,12 @@ import { useApiRule } from "@/lib/hooks/use-api-rule";
 import { PendingActionDetail, RuleHasActionPendingData, RulePending } from "@/lib/types-rule";
 import { useKeys } from "@/providers/keys-provider";
 import { Trash2Icon } from "lucide-react";
+import { useState } from "react";
 import { toast } from "sonner";
 
 export interface QueueActionDetailTableProps {
     rulesOfTarget: RuleHasActionPendingData[];
     selected: { target_id: string; target_type: string; target_name?: string } | null;
-    targetType: string;
     isProcessingAction: string | null;
     isRefreshingData: boolean;
     onPendingAction: (ruleId: string, ruleName: string, pendingActions: PendingActionDetail[], isApproved: boolean) => Promise<void>;
@@ -31,7 +41,6 @@ export interface QueueActionDetailTableProps {
 function QueueActionDetailTable({
     rulesOfTarget,
     selected,
-    targetType,
     isProcessingAction,
     isRefreshingData,
     onPendingAction,
@@ -43,6 +52,18 @@ function QueueActionDetailTable({
     const { keys } = useKeys();
     const user = keys.userInfo || { username: "unknown" };
     const { updateActionToExpired } = useApiRule();
+    const [showConfirmDialog, setShowConfirmDialog] = useState(false);
+    const [pendingRule, setPendingRule] = useState<RulePending | null>(null);
+    const handleConfirmAction = async () => {
+        if (!pendingRule) return;
+
+        setShowConfirmDialog(false);
+
+        // Continue with the original logic
+        await onPendingAction(pendingRule.rule_id, pendingRule.rule_name, pendingRule.pending_actions, true);
+
+        setPendingRule(null);
+    };
 
     const handleExpireAction = async (actionRequestId: string, ruleId: string) => {
         try {
@@ -259,6 +280,17 @@ function QueueActionDetailTable({
             // Set conflict IDs before calling handlePendingAction
             onSetConflictIds(rule.rule_id, rule.pending_actions[0].action_request_id || "");
 
+            if (rule.pending_actions[0].target_type === "ad") {
+                const pauseAdCount = rule.pending_actions.length;
+                const activeAdCount = rule.pending_actions[0].ad_count || 0;
+                console.log("pauseAdCount", pauseAdCount, "activeAdCount", activeAdCount);
+                if (pauseAdCount >= activeAdCount) {
+                    setPendingRule(rule);
+                    setShowConfirmDialog(true);
+                    return;
+                }
+            }
+
             // Call the pending action handler
             await onPendingAction(rule.rule_id, rule.rule_name, rule.pending_actions, true);
         };
@@ -378,6 +410,23 @@ function QueueActionDetailTable({
                     </Table>
                 </div>
             ))}
+
+            <AlertDialog open={showConfirmDialog} onOpenChange={setShowConfirmDialog}>
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>Pause all ads</AlertDialogTitle>
+                        <AlertDialogDescription>
+                            This action will pause all active ads in ad set
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogAction onClick={handleConfirmAction}>
+                            Confirm
+                        </AlertDialogAction>
+                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
         </>
     );
 }
