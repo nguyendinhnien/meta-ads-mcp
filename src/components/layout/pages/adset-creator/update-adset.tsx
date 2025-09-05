@@ -85,6 +85,9 @@ export const ButtonUpdateAdsetModal = forwardRef<ButtonUpdateAdsetModalRef, Butt
   const [openBudgetsSelect, setOpenBudgetsSelect] = useState(false);
   const [openSavedAudiencesSelect, setOpenSavedAudiencesSelect] = useState(false);
 
+  // Check Budget Level
+  const isCampaignBudgetLevel = dataConfig?.campaigns.filter((camp: any) => camp.daily_budget > 0).length > 0;
+
   const handleAddBudget = () => {
     if (dailyBudget == 0) {
       return;
@@ -170,7 +173,7 @@ export const ButtonUpdateAdsetModal = forwardRef<ButtonUpdateAdsetModalRef, Butt
     handleUpdateConfig({
       ...dataConfig,
       adsetConfig: {
-        budgets: budgetsSelected.map(budget => budget * 100),
+        budgets: isCampaignBudgetLevel ? [] : budgetsSelected.map(budget => budget * 100),
         savedAudiences: savedAudiencesSelected,
       },
     });
@@ -179,8 +182,6 @@ export const ButtonUpdateAdsetModal = forwardRef<ButtonUpdateAdsetModalRef, Butt
 
 
 
-  // Check Budget Level
-  const isCampaignBudgetLevel = dataConfig?.campaigns.filter((camp: any) => camp.daily_budget > 0).length > 0;
 
 
   const validSave = () =>
