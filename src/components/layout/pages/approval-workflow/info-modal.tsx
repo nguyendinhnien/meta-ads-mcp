@@ -402,7 +402,14 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
 
                                           {truncateName(ad?.name)}
 
-                                          <ArrowRightIcon size={12} className="mx-2" /> {ad.zps_action}
+                                          <span className="mx-2 flex flex-nowrap items-center"><ArrowRightIcon size={12} className="mr-2" /> {ad.zps_action}</span>
+                                          {
+                                            (ad?.current_status && ad?.status && ad?.current_status != ad?.status) && <div className="flex items-center justify-start">
+                                              <span className={cn("font-semibold", { "text-red-500": ad.current_status === "PAUSED", "text-green-600": ad.current_status === "ACTIVE" })}>{ad.current_status}</span>
+                                              <span className={cn("px-2")}><ArrowRightIcon size={20} /> </span>
+                                              <span className={cn("font-semibold", { "text-red-500": ad.status === "PAUSED", "text-green-600": ad.status === "ACTIVE" })}>{ad.status}</span>
+                                            </div>
+                                          }
                                         </div>
                                       ))
                                     }
