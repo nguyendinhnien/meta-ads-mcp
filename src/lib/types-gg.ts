@@ -75,7 +75,7 @@ export interface GoogleCampaignData {
   adGroups: GoogleAdGroupData[],
   startTime: string,
   endTime: string,
-  metrics: GoogleCampaignMetricsData,
+  metrics: GoogleCampaignMetricsData | null,
 }
 
 export type GoogleQueueData = {
