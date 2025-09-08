@@ -38,7 +38,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-
+import { toast } from "sonner";
 export interface ButtonUpdateAdsetModalRef {
   openModal: (open: boolean) => void;
 }
@@ -81,6 +81,7 @@ export const ButtonUpdateAdsetModal = forwardRef<ButtonUpdateAdsetModalRef, Butt
   const [dailyBudget, setDailyBudget] = useState<number>(0);
 
   const listBudgets = [5_00, 10_00, 25_00, 50_00, 100_00, 200_00, 300_00, 400_00, 500_00];
+  const MAX_SAVED_AUDIENCES = 15;
 
   const [openBudgetsSelect, setOpenBudgetsSelect] = useState(false);
   const [openSavedAudiencesSelect, setOpenSavedAudiencesSelect] = useState(false);
@@ -126,11 +127,19 @@ export const ButtonUpdateAdsetModal = forwardRef<ButtonUpdateAdsetModalRef, Butt
     }
   };
   const handleSavedAudiencesSelect = (currentValue: string) => {
+    if (savedAudiencesSelected.length >= MAX_SAVED_AUDIENCES) {
+      toast.error(`You can select up to ${MAX_SAVED_AUDIENCES} saved audiences.`);
+      return;
+    }
     const savedAudience = savedAudiences.find(
       (audience) =>
         `${audience.name}-${audience.id}` === currentValue,
     );
     if (savedAudience) {
+      // Prevent duplicates
+      if (savedAudiencesSelected.some((item) => item.id === savedAudience.id)) {
+        return;
+      }
       const tmp = [...savedAudiencesSelected, savedAudience].sort((a, b) => {
         if (a.name < b.name) {
           return -1;
