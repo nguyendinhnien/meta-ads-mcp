@@ -61,6 +61,7 @@ import { ImageLibrary } from "./image-library";
 import { useApiGGCampaign } from "@/lib/hooks/use-api-gg-campaign";
 import { CampaignGeneralData, GoogleAdGroupData, GoogleCampaignPlatform, GoogleStatus, GoogleCampaignData } from "@/lib/types-gg";
 import { stat } from "fs";
+import { useSearchParams } from "next/navigation";
 
 export const PopupCampaign = ({
   open,
@@ -76,6 +77,8 @@ export const PopupCampaign = ({
   currentCampaign: GoogleCampaignData | undefined;
 }) => {
 
+  const params = useSearchParams();
+  const adAccountId = params.get("adAccountId") ?? "";
   const {
     isLoading: isLoadingCampaign,
     isError: isErrorCampaign,
@@ -143,7 +146,7 @@ export const PopupCampaign = ({
     const createCampaign = async () => {
       // const responseData = await createGGCampaign2(generalInfo, listAdGroupsInfo);
       const responseData = await createGGCampaign({
-        "3655003729": [{
+        [adAccountId]: [{
           id: "-1",
           name: generalInfo.fullCampaignName,
           status: generalInfo.status,
@@ -163,6 +166,7 @@ export const PopupCampaign = ({
           adGroups: listAdGroupsInfo,
           startTime: "",
           endTime: "",
+          metrics: null,
         }]
       });
       console.log(responseData);
@@ -178,7 +182,7 @@ export const PopupCampaign = ({
       //   adGroups: listAdGroupsInfo,
       // });
       const responseData = await updateGGCampaign({
-        "3655003729": [{
+        [adAccountId]: [{
           id: currentCampaign.id,
           name: generalInfo.fullCampaignName,
           status: generalInfo.status,
@@ -198,6 +202,7 @@ export const PopupCampaign = ({
           adGroups: listAdGroupsInfo,
           startTime: "",
           endTime: "",
+          metrics: null,
         }]
       });
       console.log(responseData);
