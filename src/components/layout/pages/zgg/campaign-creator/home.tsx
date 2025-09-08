@@ -182,6 +182,7 @@ function MainComponent() {
                 adGroups: adGroups,
                 startTime: campaignInfo?.startDate || "",
                 endTime: campaignInfo?.endDateEnabled ? campaignInfo?.endDate : "",
+                metrics: null,
             };
         });
         console.log("googleCampaigns", googleCampaigns);
