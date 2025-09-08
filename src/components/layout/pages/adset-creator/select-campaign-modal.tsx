@@ -23,7 +23,7 @@ import { useKeys } from "@/providers/keys-provider";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { SkeletonOverviewLoading } from "./SkeletonOverviewLoading";
-
+import { toast } from "sonner";
 interface SelectCampaignModalProps {
   isOpen: boolean;
   onSelect: (campaignIds: string[]) => void;
@@ -123,6 +123,8 @@ export default function SelectCampaignModal({
   const enabledFilters: TargetFilterType[] = [
     'game', 'campaignName', 'platform', 'countryCode', 'status', 'hasCbo'
   ];
+
+  const MAX_CAMPAIGNS = 30;
 
   // Handle filter changes
   const handleFiltersChange = (newFilters: TargetFilters) => {
@@ -272,18 +274,19 @@ export default function SelectCampaignModal({
   }, [isOpen, initialSelectedIds, existingCampaigns, campaigns]);
 
   const handleToggleSelection = (campaign: CampaignConfig) => {
-    /* setSelectedCampaigns(prev => {
-      const isSelected = prev.some(c => c.campaignPlatformId === campaign.campaignPlatformId);
-      if (isSelected) {
-        return prev.filter(c => c.campaignPlatformId !== campaign.campaignPlatformId);
-      }
-      return [...prev, campaign];
-    }); */
+    const isSelected = selectedCampaignIds.includes(campaign.campaignPlatformId);
+    if (!isSelected && selectedCampaignIds.length >= MAX_CAMPAIGNS) {
+      toast.error(`You can select up to ${MAX_CAMPAIGNS} campaigns.`);
+      return; // Do not add more if limit reached
+    }
 
     setSelectedCampaignIds(prev => {
-      const isSelected = prev.some(id => id === campaign.campaignPlatformId);
+      const isSelected = prev.includes(campaign.campaignPlatformId);
       if (isSelected) {
         return prev.filter(id => id !== campaign.campaignPlatformId);
+      }
+      if (prev.length >= MAX_CAMPAIGNS) {
+        return prev; // Do not add more if limit reached
       }
       return [...prev, campaign.campaignPlatformId];
     });
@@ -291,11 +294,19 @@ export default function SelectCampaignModal({
 
   const handleSelectAllPage = () => {
     const areAllSelected = campaignIds.every(c => selectedCampaignIds.includes(c));
-
     if (areAllSelected) {
-      setSelectedCampaignIds(prev => prev.filter(id => !campaignIds.some(cc => cc === id)));
+      setSelectedCampaignIds(prev => prev.filter(id => !campaignIds.includes(id)));
+    } else if (selectedCampaignIds.length > 0) {
+      // clear all selection
+      setSelectedCampaignIds([]);
     } else {
-      setSelectedCampaignIds(prev => [...prev, ...campaignIds.filter(c => !prev.some(id => id === c)).map(c => c)]);
+      setSelectedCampaignIds(prev => {
+        // Only add up to 30 total
+        const notSelected = campaignIds.filter(c => !prev.includes(c));
+        const availableSlots = MAX_CAMPAIGNS - prev.length;
+        if (availableSlots <= 0) return prev.slice(0, MAX_CAMPAIGNS);
+        return [...prev, ...notSelected.slice(0, availableSlots)];
+      });
     }
   };
 
@@ -346,13 +357,16 @@ export default function SelectCampaignModal({
                 >
                   {isBulkLoading ? "Loading..." : "Select All"}
                 </Button> */}
-                <Button
+                <div className="flex flex-col items-end">
+                  <Button
                   onClick={() => {
                     onSelect(selectedCampaignIds);
                     handleClose();
                   }}>
                   Update Selected
                 </Button>
+                  <span className="text-xs mt-1">Max 30 campaigns</span>
+                </div>
               </div>
             </div>
           </div>
