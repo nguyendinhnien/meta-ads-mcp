@@ -53,6 +53,16 @@ export interface GoogleCampaignBudgetData {
   amountMicros: string,
 }
 
+export interface GoogleCampaignMetricsData {
+  clicks: number,
+  conversionRate: number,
+  conversions: number,
+  cost: number,
+  costPerConversion: number,
+  ctr: number,
+  impressions: number,
+}
+
 export interface GoogleCampaignData {
   id: string,
   name: string,
@@ -65,6 +75,7 @@ export interface GoogleCampaignData {
   adGroups: GoogleAdGroupData[],
   startTime: string,
   endTime: string,
+  metrics: GoogleCampaignMetricsData,
 }
 
 export type GoogleQueueData = {

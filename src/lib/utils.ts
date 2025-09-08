@@ -265,6 +265,16 @@ export const formatGGCampaign = (data: any) => {
     })),
     startTime: data.start_date,
     endTime: data.end_date,
+    metrics: {
+      clicks: data.metrics?.clicks ?? 0,
+      conversionRate: data.metrics?.conversion_rate ?? 0,
+      conversions: data.metrics?.conversions ?? 0,
+      cost: data.metrics?.cost ?? 0,
+      impressions: data.metrics?.impressions ?? 0,
+      ctr: data.metrics?.ctr ?? 0,
+      costPerConversion: data.metrics?.cost_per_conversion ?? 0,
+      interactionTypes: data.metrics?.interaction_types ?? "",
+    },
   };
   console.log(obj);
   return obj as GoogleCampaignData;
