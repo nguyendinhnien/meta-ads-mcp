@@ -385,12 +385,12 @@ export const ListCampaigns = () => {
                     {/* {selectedColumns.includes("install") && <TableCell>-</TableCell>} */}
                     {selectedColumns.includes("install") && <TableCell>{0}</TableCell>}
                     <TableCell>{campaign.metrics?.costPerConversion ?? 0}</TableCell>
-                    <TableCell>{campaign.metrics?.cost > 0 && formatCurrencyUSD(campaign.metrics?.cost ?? "-")}</TableCell>
-                    <TableCell>{formatNumberWithThousandSeparator(campaign.metrics?.reach ?? "-")}</TableCell>
-                    <TableCell>{formatNumberWithThousandSeparator(campaign.metrics?.impressions ?? "-")}</TableCell>
-                    <TableCell>{formatNumberWithThousandSeparator(campaign.metrics?.clicks ?? "-")}</TableCell>
-                    <TableCell>{formatNumberWithThousandSeparator(campaign.metrics?.cpm ?? "-")}</TableCell>
-                    <TableCell>{formatNumberWithThousandSeparator(campaign.metrics?.ctr ?? "-")}</TableCell>
+                    <TableCell>{(campaign.metrics?.cost ?? 0 > 0) && formatCurrencyUSD(campaign.metrics?.cost ?? 0)}</TableCell>
+                    <TableCell>-{/* formatNumberWithThousandSeparator(campaign.metrics?.reach ?? 0) */}</TableCell>
+                    <TableCell>{formatNumberWithThousandSeparator(campaign.metrics?.impressions ?? 0)}</TableCell>
+                    <TableCell>{formatNumberWithThousandSeparator(campaign.metrics?.clicks ?? 0)}</TableCell>
+                    <TableCell>-{/* formatNumberWithThousandSeparator(campaign.metrics?.cpm ?? 0) */}</TableCell>
+                    <TableCell>{formatNumberWithThousandSeparator(campaign.metrics?.ctr ?? 0)}</TableCell>
                     <TableCell>?</TableCell>
                   </TableRow>
                 ))}
