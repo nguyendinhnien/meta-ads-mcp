@@ -10,6 +10,10 @@ import {
 import { cn } from "@/lib/utils";
 
 export default function HoverZoomImage({ width, height, src, alt, hideHover }: { width: number, height: number, src: string, alt: string, hideHover?: boolean }) {
+  // return if empty src
+  if (!src) {
+    return <div className="w-[30px] h-[30px] bg-gray-200 flex items-center justify-center rounded-lg"></div>;
+  }
   return (
     <HoverCard>
       <HoverCardTrigger asChild>
