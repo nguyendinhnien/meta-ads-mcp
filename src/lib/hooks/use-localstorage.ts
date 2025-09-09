@@ -18,16 +18,23 @@ function useLocalStorage<T>(key: string, initialValue: T) {
 	// Function to set the value in both state and local storage
 	const setValue = (value: T | ((val: T) => T)) => {
 		try {
-			// Allow value to be a function so we have the same API as useState
-			const valueToStore =
-				value instanceof Function ? value(storedValue) : value;
-			// Save state
-			setStoredValue(valueToStore);
-			// Save to local storage
-			window.localStorage.setItem(key, JSON.stringify(valueToStore));
-		} catch (error) {
-			console.error("Error setting localStorage key “${key}”: ", error);
-		}
+      const valueToStore = value instanceof Function ? value(storedValue) : value;
+      const serializedValue = JSON.stringify(valueToStore);
+
+      // Check if the value exceeds localStorage quota (approx 5MB per domain)
+      const quotaLimit = 5 * 1024 * 1024; // 5MB in bytes
+      if (serializedValue.length > quotaLimit) {
+        alert(
+          `localStorage quota exceeded: attempted to store ${serializedValue.length} bytes (limit is ${quotaLimit} bytes)`,
+        );
+        return;
+      }
+
+      setStoredValue(valueToStore);
+      window.localStorage.setItem(key, serializedValue);
+    } catch (error) {
+      console.error(`Error setting localStorage key "${key}":`, error);
+    }
 	};
 
 	// Effect to update local storage when key or value changes
