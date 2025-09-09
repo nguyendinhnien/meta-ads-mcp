@@ -303,10 +303,10 @@ export const useApiAuthentication = () => {
         ? { domain: "." + mainDomain }
         : {}),
     });
-    // remove property userInfo from keys
-    delete keys?.userInfo;
-    delete keys?.creator;
-    delete keys?.workspace;
+    // Remove all properties from keys object
+    Object.keys(keys).forEach((key) => {
+      delete keys[key as keyof typeof keys];
+    });
     setKeys(keys);
   };
 

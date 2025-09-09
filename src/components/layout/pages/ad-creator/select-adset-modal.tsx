@@ -28,7 +28,7 @@ import { getGameNameByCode } from "@/lib/utils";
 import { useKeys } from "@/providers/keys-provider";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-
+import { toast } from "sonner";
 interface SelectAdsetModalProps {
     isOpen: boolean;
     onClose: () => void;
@@ -54,6 +54,8 @@ export default function SelectAdsetModal({
     const user = keys.userInfo || { username: "unknown" };
     const countries = keys.countries;
     const workspace = keys.workspace;
+
+    const MAX_ADSETS = 50;
 
     // const [selectedAdsets, setSelectedAdsets] = useState<AdsetConfig[]>([]);
     // const [selectedAdsetIds, setSelectedAdsetIds] = useState<string[]>([]);
@@ -263,20 +265,13 @@ export default function SelectAdsetModal({
     }, [isOpen, initialSelectedObjAdsetIds, data.items]);
 
     const handleToggleSelection = (adset: AdsetConfig) => {
-        /* setSelectedAdsets(prev => {
-            const isSelected = prev.some(a => a.id === adset.id);
-            if (isSelected) {
-                return prev.filter(a => a.id !== adset.id);
-            }
-            return [...prev, adset];
-        }); */
-        /* setSelectedAdsetIds(prev => {
-            const isSelected = prev.includes(adset.id);
-            if (isSelected) {
-                return prev.filter(id => id !== adset.id);
-            }
-            return [...prev, adset.id];
-        }); */
+
+        const isSelected = selectedObjAdsetIds.some(obj => obj.adsetId === adset.id);
+        if (!isSelected && selectedObjAdsetIds.length >= MAX_ADSETS) {
+            toast.error(`You can select up to ${MAX_ADSETS} adsets.`);
+            return; // Do not add more if limit reached
+        }
+
         setSelectedObjAdsetIds(prev => {
             const isSelected = prev.some(obj => obj.adsetId === adset.id);
             if (isSelected) {
@@ -287,13 +282,29 @@ export default function SelectAdsetModal({
     };
 
     const handleToggleAll = () => {
-
         const areAllSelected = objIds.every(a => selectedObjAdsetIds.some(obj => obj.adsetId === a.adsetId));
 
         if (areAllSelected) {
-            setSelectedObjAdsetIds(prev => prev.filter(obj => !objIds.some(a => a.adsetId === obj.adsetId)));
+            // Deselect all currently visible adsets
+            setSelectedObjAdsetIds(prev =>
+                prev.filter(obj => !objIds.some(a => a.adsetId === obj.adsetId))
+            );
         } else {
-            setSelectedObjAdsetIds(prev => [...prev, ...objIds.filter(a => !prev.some(obj => obj.adsetId === a.adsetId)).map(a => ({ campaignId: a.campaignId, adsetId: a.adsetId }))]);
+            // Calculate how many can be added without exceeding MAX_ADSETS
+            const notYetSelected = objIds.filter(a => !selectedObjAdsetIds.some(obj => obj.adsetId === a.adsetId));
+            const availableSlots = MAX_ADSETS - selectedObjAdsetIds.length;
+            if (availableSlots <= 0) {
+                toast.error(`You can select up to ${MAX_ADSETS} adsets.`);
+                return;
+            }
+            const toAdd = notYetSelected.slice(0, availableSlots).map(a => ({
+                campaignId: a.campaignId,
+                adsetId: a.adsetId
+            }));
+            if (toAdd.length < notYetSelected.length) {
+                toast.error(`You can select up to ${MAX_ADSETS} adsets.`);
+            }
+            setSelectedObjAdsetIds(prev => [...prev, ...toAdd]);
         }
     };
 
@@ -337,13 +348,17 @@ export default function SelectAdsetModal({
                             </SheetTitle>
                             <div className="flex gap-2">
                                 <Button variant="outline" onClick={handleClose}>Cancel</Button>
+
+                                <div className="flex flex-col items-end">
                                 <Button
                                     onClick={() => {
                                         onSelect(selectedObjAdsetIds);
                                         handleClose();
                                     }}>
-                                    Update Selected
+                                        Update Selected ({selectedObjAdsetIds.length})
                                 </Button>
+                                    <span className="text-xs mt-1">Max {MAX_ADSETS} adsets</span>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -425,10 +440,10 @@ export default function SelectAdsetModal({
                                                                 <div className="font-medium">{getGameNameByCode(games, adSet?.campaign_name_obj?.appCode)}</div>
                                                     </TableCell>
                                                     <TableCell>
-                                                                <NameIdCell maxLength={80} name={adSet.campaign_name || ""} id={adSet.campaign_id} />
+                                                                <NameIdCell maxLength={50} name={adSet.campaign_name || ""} id={adSet.campaign_id} />
                                                             </TableCell>
                                                             <TableCell>
-                                                                <NameIdCell maxLength={80} name={adSet.name || ""} id={adSet.id} />
+                                                                <NameIdCell maxLength={50} name={adSet.name || ""} id={adSet.id} />
                                                     </TableCell>
 
                                                             <TableCell>{adSet?.campaign_name_obj?.platform}</TableCell>
