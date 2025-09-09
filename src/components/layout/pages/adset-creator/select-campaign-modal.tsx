@@ -363,9 +363,9 @@ export default function SelectCampaignModal({
                     onSelect(selectedCampaignIds);
                     handleClose();
                   }}>
-                  Update Selected
+                    Update Selected ({selectedCampaignIds.length})
                 </Button>
-                  <span className="text-xs mt-1">Max 30 campaigns</span>
+                  <span className="text-xs mt-1">Max {MAX_CAMPAIGNS} campaigns</span>
                 </div>
               </div>
             </div>
