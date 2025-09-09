@@ -42,6 +42,7 @@ export const Header = () => {
 
   const workspaceCode = params.get("workspaceCode") ?? "";
   const adAccountId = params.get("adAccountId") ?? "";
+  const campaignId = params.get("campaignId") ?? "";
   const gameId = params.get("gameId") ?? "";
   const country = (params.get("country") ?? "").toUpperCase();
   const search = params.get("search") ?? "";
@@ -177,9 +178,15 @@ export const Header = () => {
                   </BreadcrumbLink>
                 </BreadcrumbItem>
                 <BreadcrumbSeparator className="hiddenX md:blockX" />
-                <BreadcrumbItem>
-                  <BreadcrumbPage>All Campaigns</BreadcrumbPage>
-                </BreadcrumbItem>
+                {(campaignId == "") ? (
+                  <BreadcrumbItem>
+                    <BreadcrumbPage>All Campaigns</BreadcrumbPage>
+                  </BreadcrumbItem>
+                ) : (
+                  <BreadcrumbItem>
+                    <BreadcrumbPage>Campaign {campaignId}</BreadcrumbPage>
+                  </BreadcrumbItem>
+                )}
               </BreadcrumbList>
             </Breadcrumb>
           </div>

@@ -209,6 +209,7 @@ export const ListCampaigns = () => {
     url.searchParams.set("workspaceCode", workspaceCode);
     url.searchParams.set("visible", selectedColumns.join(","));
     url.searchParams.set("limit", limit.toString());
+    url.searchParams.set("campaignId", [].join(","));
     window.history.pushState({}, "", url.toString());
   }, [country, gameId, page, search, from, to, workspaceCode, limit, userInfo, selectedColumns]);
 
