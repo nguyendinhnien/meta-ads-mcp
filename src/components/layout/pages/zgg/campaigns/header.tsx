@@ -178,7 +178,7 @@ export const Header = () => {
                 </BreadcrumbItem>
                 <BreadcrumbSeparator className="hiddenX md:blockX" />
                 <BreadcrumbItem>
-                  <BreadcrumbPage>Campaigns</BreadcrumbPage>
+                  <BreadcrumbPage>All Campaigns</BreadcrumbPage>
                 </BreadcrumbItem>
               </BreadcrumbList>
             </Breadcrumb>

@@ -194,8 +194,8 @@ export const ListCampaigns = () => {
     //   log_action: "LIST_CAMPAIGN",
     //   adAccountId,
     // });
-  }, [page, limit]); // use once
-  // }, [adAccountId, country, gameId, page, search, from, to, workspaceCode, limit, userInfo]);
+    // }, [page, limit]); // use once
+  }, [adAccountId, country, gameId, page, search, from, to, workspaceCode, limit, userInfo]);
 
 
   useEffect(() => {
@@ -260,7 +260,7 @@ export const ListCampaigns = () => {
               <TableHeader>
                 <TableRow>
                   <TableHead>
-                    <div className="w-[40px] text-center">
+                    <div className="w-[20px] text-center">
                       <Checkbox
                         aria-label="Select All"
                         checked={selectedCampaignIds.length == totalRecords && totalRecords > 0}
@@ -272,8 +272,7 @@ export const ListCampaigns = () => {
                       {totalRecords > 1 ? `Campaigns (${totalRecords})` : "Campaign"}</div>
                   </TableHead>
                   <TableHead></TableHead>
-                  <TableHead><div className="flex flex-nowrap"><a href="#">Updated</a> <ChevronDownIcon /></div></TableHead>
-                  {selectedColumns.includes("status") && <TableHead>Status</TableHead>}
+                  {/* <TableHead><div className="flex flex-nowrap"><a href="#">Updated</a> <ChevronDownIcon /></div></TableHead> */}
                   {selectedColumns.includes("dailyBudget") && <TableHead className="py-1">Daily Budget</TableHead>}
                   {selectedColumns.includes("install") && <TableHead><div className="flex flex-nowrap"><a href="#">Installs</a> {/* <ChevronDownIcon /> */}</div></TableHead>}
                   <TableHead>CPI</TableHead>
@@ -313,11 +312,11 @@ export const ListCampaigns = () => {
                 {campaigns.map((campaign, index) => (
                   <TableRow key={index}>
                     <TableCell>
-                      <div className="w-[40px] text-center">
+                      <div className="w-[20px] text-center">
                         <Checkbox
-                          checked={selectedCampaignIds.includes(campaign.appStore)}
+                          checked={selectedCampaignIds.includes(campaign.id)}
                           onCheckedChange={(checked) =>
-                            handleCheckboxChange(campaign.appStore, Boolean(checked))
+                            handleCheckboxChange(campaign.id, Boolean(checked))
                           }
                         /></div>
                     </TableCell>
@@ -338,8 +337,8 @@ export const ListCampaigns = () => {
                     <TableCell>
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                          <Button variant={"outline"}>
-                            Action <ChevronDownIcon />
+                          <Button variant={"ghost"}>
+                            <ChevronDownIcon />
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent className="w-56">
@@ -378,9 +377,7 @@ export const ListCampaigns = () => {
                       </div>}
                     </TableCell>
                     {/* <TableCell>{formatDateTime(campaign.updatedTime)}</TableCell> */}
-                    <TableCell>-</TableCell>
-                    {selectedColumns.includes("status") && <TableCell><Status status={campaign.status}></Status></TableCell>}
-                    {/* {selectedColumns.includes("dailyBudget") && <TableCell>{campaign.dailyBudget > 0 ? "Campaign" : "Adset"} {campaign.dailyBudget > 0 && <Budget budget={formatCurrencyUSD(campaign.dailyBudget)} />}</TableCell>} */}
+                    {/* <TableCell>-</TableCell> */}
                     {selectedColumns.includes("dailyBudget") && <TableCell>{Number(campaign.campaignBudget.amountMicros) > 0 && <Budget budget={formatCurrencyUSD(Number(campaign.campaignBudget.amountMicros) / 1000000, true, "en-US", currencyCode)} />}</TableCell>}
                     {/* {selectedColumns.includes("install") && <TableCell>-</TableCell>} */}
                     {selectedColumns.includes("install") && <TableCell>{0}</TableCell>}

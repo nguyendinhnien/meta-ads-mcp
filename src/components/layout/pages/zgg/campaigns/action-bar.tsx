@@ -114,7 +114,6 @@ export const ActionBar = ({
   const adAccounts = workspace?.manageAdAccounts;
 
   const columns = [
-    { id: "status", label: "Status" },
     { id: "dailyBudget", label: "Daily Budget" },
     { id: "install", label: "Install" },
   ];
@@ -199,7 +198,7 @@ export const ActionBar = ({
               selected.
             </div>
           </div>
-          <div className="flex items-center gap-2">
+          {/* <div className="flex items-center gap-2">
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="outline" size="sm">
@@ -222,7 +221,7 @@ export const ActionBar = ({
                 ))}
               </DropdownMenuContent>
             </DropdownMenu>
-          </div>
+          </div> */}
         </div>
         {/* {openBulkSection != "" && <BulkEdit
           workspaceCode={workspaceCode}

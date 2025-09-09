@@ -99,7 +99,7 @@ export const useApiGGCampaign = () => {
         totalRecords: response.meta.total,
         campaigns: response.data.map(formatGGCampaign),
         ids: response.data.map((c: any) => {
-          return c.resource_name;
+          return c.campaign_id;
         }),
       };
     } catch (error) {
@@ -148,7 +148,7 @@ export const useApiGGCampaign = () => {
         totalRecords: response.data.length, // response.data.total_records,
         campaigns: response.data.map(formatGGCampaign),
         ids: response.data.map((c: any) => {
-          return c.resourceName;
+          return c.campaign_id;
         }),
       };
     } catch (error) {
