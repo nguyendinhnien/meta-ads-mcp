@@ -16,6 +16,7 @@ export const QueueActionConst = [
   { value: "change_budget_adset", label: "Change Budget Ad Set" },
   { value: "switch_budget_adset", label: "Switch Budget Ad Set" },
   { value: "change_status_adset", label: "Change Status Ad Set" },
+  { value: "change_status_ad", label: "Change Status Ad" },
   { value: "change_budget_campaign", label: "Change Budget Campaign" },
   { value: "switch_budget_campaign", label: "Switch Budget Campaign" },
   // No change
