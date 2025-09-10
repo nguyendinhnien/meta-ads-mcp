@@ -87,6 +87,7 @@ export default function SelectCampaignModal({
   }, [getListCampaigns,]);
 
   const initialFilters: Partial<TargetFilters> = {
+    status: ["ACTIVE"],
     platform: ["AND"],
     hasCbo: false,
   };
