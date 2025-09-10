@@ -103,6 +103,7 @@ export default function SelectAdsetModal({
 
     const initialFilters: Partial<TargetFilters> = {
         status: ["ACTIVE"],
+        platform: ["AND"],
         hasCbo: false,
     };
     const [targetFilters, setTargetFilters] = useState<TargetFilters>(createDefaultFilters(
@@ -112,7 +113,11 @@ export default function SelectAdsetModal({
     // Filter options for RuleFilter component
     const filterOptions: FilterOptions = {
         statusOptions: getEnabledOptions("statusAds"),
-        platformOptions: getEnabledOptions("platformsDevice"),
+        // platformOptions: getEnabledOptions("platformsDevice"),
+        platformOptions: [
+            { value: "IOS", label: "iOS" },
+            { value: "AND", label: "Android" }
+        ],
         gameOptions: games?.map(game => ({
             value: game.appNameID,
             label: `${game.appNameID} (${game.appName})`
