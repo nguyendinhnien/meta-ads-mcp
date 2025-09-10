@@ -24,7 +24,7 @@ import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
 import confetti from "canvas-confetti";
 import { startTransition } from "react";
-import { GoogleCampaignData, GoogleCampaignPlatform, GoogleQueueData } from "./types-gg";
+import { GoogleAdData, GoogleAdGroupData, GoogleCampaignData, GoogleCampaignPlatform, GoogleQueueData } from "./types-gg";
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -219,6 +219,38 @@ export const formatCampaign = (data: any) => {
   return obj as CampaignConfig;
 };
 
+export const formatGGAdGroup = (data: any) => {
+  if (!data.ad_group_id) {
+    return null;
+  }
+  const obj = {
+    id: data.ad_group_id,
+    adGroupName: data.ad_group_name,
+    status: data.status,
+    ad: {
+      id: data.ad.ad_id,
+      headlines: data.ad.headlines,
+      descriptions: data.ad.descriptions,
+      images: data.ad.images,
+      youtubeVideos: data.ad.youtube_videos,
+    },
+    metrics: data.metrics,
+  };
+  // console.log(obj);
+  return obj as GoogleAdGroupData;
+};
+
+export const formatGGAdAsset = (data: any) => {
+  const obj = {
+    id: data.ad_id,
+    headlines: data.headlines,
+    descriptions: data.descriptions,
+    images: data.images,
+    youtubeVideos: data.youtube_videos,
+  };
+  return obj as GoogleAdData;
+};
+
 export const formatGGCampaign = (data: any) => {
   if (!data.resource_name) {
     return null;
@@ -276,7 +308,7 @@ export const formatGGCampaign = (data: any) => {
       interactionTypes: data.metrics?.interaction_types ?? "",
     },
   };
-  console.log(obj);
+  // console.log(obj);
   return obj as GoogleCampaignData;
 };
 

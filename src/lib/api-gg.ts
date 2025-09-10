@@ -2,7 +2,7 @@ import { generateBaseApiUrl, generateBaseOptimizerUrl } from "@/lib/utils";
 import axiosInstance from "@/lib/axios-instance";
 import axios from "axios";
 import qs from "qs";
-import { GoogleAdGroupData, CampaignGeneralData, GoogleCampaignData } from "./types-gg";
+import { GoogleAdGroupData, CampaignGeneralData, GoogleCampaignData, GoogleAdData } from "./types-gg";
 import { convertKeysToSnakeCase } from "./utils";
 
 export async function getListGGImageAssetsApi() {
@@ -434,6 +434,77 @@ export async function generateContentApi({
     return data;
   } catch (error) {
     console.error("generateContentApi Error:", error);
+    throw error;
+  }
+}
+
+export async function getListGGAdGroupsApi({
+  workspaceCode,
+  adAccountId,
+  campaignId,
+  page,
+  limit,
+}: {
+  workspaceCode: string;
+  adAccountId: string;
+  campaignId: string;
+  page?: number;
+  limit?: number;
+}) {
+  const url = generateBaseApiUrl() + `/v1/gg/ad-groups`;
+  const fields = {
+    workspace_code: workspaceCode,
+    ad_account_id: adAccountId,
+    campaign_id: campaignId,
+    page,
+    limit,
+  };
+  const query = qs.stringify(fields);
+  try {
+    const response = await axiosInstance.get(`${url}?${query}`, {
+      headers: { "Content-Type": "application/json" },
+    });
+    const data = response.data;
+    return data;
+  } catch (error) {
+    console.error("getListGGAdGroupsApi Error:", error);
+    throw error;
+  }
+}
+
+export async function getListGGAdAssetsApi({
+  workspaceCode,
+  adAccountId,
+  campaignId,
+  adGroupId,
+  page,
+  limit,
+}: {
+  workspaceCode: string;
+  adAccountId: string;
+  campaignId: string;
+  adGroupId: string;
+  page?: number;
+  limit?: number;
+}) {
+  const url = generateBaseApiUrl() + `/v1/gg/ad-assets`;
+  const fields = {
+    workspace_code: workspaceCode,
+    ad_account_id: adAccountId,
+    campaign_id: campaignId,
+    ad_group_id: adGroupId,
+    page,
+    limit,
+  };
+  const query = qs.stringify(fields);
+  try {
+    const response = await axiosInstance.get(`${url}?${query}`, {
+      headers: { "Content-Type": "application/json" },
+    });
+    const data = response.data;
+    return data;
+  } catch (error) {
+    console.error("getListGGAdAssetsApi Error:", error);
     throw error;
   }
 }

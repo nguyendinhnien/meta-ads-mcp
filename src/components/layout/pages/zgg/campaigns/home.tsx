@@ -3,11 +3,8 @@ import { useEffect, useState, Suspense } from "react";
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useKeys } from "@/providers/keys-provider";
-import { SkeletonLoading } from "./SkeletonLoading";
-// import { BoardCampaigns } from "./board";
-
+import { SkeletonLoading } from "@/components/layout/pages/zgg/common/SkeletonLoading";
 import { useSearchParams } from "next/navigation";
-import { OverviewCampaigns } from "./overview";
 import { Label } from "@/components/ui/label";
 import { ActionBar } from "./action-bar";
 import { ListCampaigns } from "./list";

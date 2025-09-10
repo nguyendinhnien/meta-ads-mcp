@@ -7,52 +7,13 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
-  DialogClose,
 } from "@/components/ui/dialog";
-import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-} from "@/components/ui/command";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Separator } from "@/components/ui/separator";
 
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { cn, formatCurrency, formatNameCampaign, joinNameCampaign, isArrayEqual } from "@/lib/utils";
-import { AppConfig, CountryConfig, GGCampaignConfig, PageConfig } from "@/lib/types";
-import { CheckIcon, ChevronsUpDownIcon } from "lucide-react";
+import { isArrayEqual } from "@/lib/utils";
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { MultiSelect } from "@/components/ui/multi-select";
 
 import { GeneralInfo } from "./general-info";
 import { ListAdGroupsInfo } from "./list-ad-groups-info";
@@ -60,7 +21,6 @@ import { ImageLibrary } from "./image-library";
 
 import { useApiGGCampaign } from "@/lib/hooks/use-api-gg-campaign";
 import { CampaignGeneralData, GoogleAdGroupData, GoogleCampaignPlatform, GoogleStatus, GoogleCampaignData } from "@/lib/types-gg";
-import { stat } from "fs";
 import { useSearchParams } from "next/navigation";
 
 export const PopupCampaign = ({
@@ -117,7 +77,8 @@ export const PopupCampaign = ({
       descriptions: [],
       images: [],
       youtubeVideos: [],
-    }
+    },
+    metrics: null,
   });
 
   const cbGeneralInfo = (generalInfo: CampaignGeneralData) => {

@@ -45,12 +45,23 @@ export interface GoogleAdGroupData {
   adGroupName: string,
   status: GoogleStatus,
   ad: GoogleAdData,
+  metrics: GoogleAdGroupMetricsData | null,
 }
 
 export interface GoogleCampaignBudgetData {
   id: string,
   name: string,
   amountMicros: string,
+}
+
+export interface GoogleAdGroupMetricsData {
+  clicks: number,
+  conversionRate: number,
+  conversions: number,
+  cost: number,
+  costPerConversion: number,
+  ctr: number,
+  impressions: number,
 }
 
 export interface GoogleCampaignMetricsData {

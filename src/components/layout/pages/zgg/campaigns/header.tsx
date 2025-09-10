@@ -16,8 +16,8 @@ import { FilterIcon, CheckIcon, RefreshCcwIcon, Loader2Icon, FilterXIcon } from 
 import { useApiCampaign } from "@/lib/hooks/use-api-campaign";
 import { Button } from "@/components/ui/button";
 
-import { GGAccountSelector } from "./account-selector";
-import { CountrySelector } from "./country-selector";
+import { GGAccountSelector } from "@/components/layout/pages/zgg/common/account-selector";
+import { CountrySelector } from "@/components/layout/pages/zgg/common/country-selector";
 import { GameSelector } from "@/components/custom/game-selector";
 
 import { DateRange } from "react-day-picker";
@@ -178,15 +178,9 @@ export const Header = () => {
                   </BreadcrumbLink>
                 </BreadcrumbItem>
                 <BreadcrumbSeparator className="hiddenX md:blockX" />
-                {(campaignId == "") ? (
-                  <BreadcrumbItem>
-                    <BreadcrumbPage>All Campaigns</BreadcrumbPage>
-                  </BreadcrumbItem>
-                ) : (
-                  <BreadcrumbItem>
-                    <BreadcrumbPage>Campaign {campaignId}</BreadcrumbPage>
-                  </BreadcrumbItem>
-                )}
+                <BreadcrumbItem>
+                  <BreadcrumbPage>Campaigns</BreadcrumbPage>
+                </BreadcrumbItem>
               </BreadcrumbList>
             </Breadcrumb>
           </div>

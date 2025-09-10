@@ -30,7 +30,7 @@ import DatePickerWithRange from "@/components/custom/date-picker-with-range";
 import { useKeys } from "@/providers/keys-provider";
 import { useSearchParams } from "next/navigation";
 import { useRouter } from "next/navigation"; // For Client
-import { GGAccountSelector } from "../campaigns/account-selector";
+import { GGAccountSelector } from "../common/account-selector";
 
 export const Header = () => {
   const { keys } = useKeys();

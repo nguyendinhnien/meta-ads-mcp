@@ -7,17 +7,17 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { collectLog, formatNumberWithThousandSeparator, formatCurrencyUSD, formatDateTime } from "@/lib/utils";
+import { formatNumberWithThousandSeparator, formatCurrencyUSD, formatDateTime } from "@/lib/utils";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { useKeys } from "@/providers/keys-provider";
 import { useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { useState, useEffect, useRef } from "react";
-import { Status, Budget } from "./components";
-import { SkeletonOverviewLoading } from "./SkeletonOverviewLoading";
+import { Budget } from "@/components/layout/pages/zgg/common/components";
+import { SkeletonOverviewLoading } from "@/components/layout/pages/zgg/common/SkeletonOverviewLoading";
 import { PopupCampaign } from '@/components/layout/pages/zgg/popup-campaign/popup-create';
 import getUnicodeFlagIcon from "country-flag-icons/unicode";
-import { CircleIcon } from "lucide-react";
+import { CircleIcon, CopyIcon, InfoIcon } from "lucide-react";
 
 import {
   DropdownMenu,
@@ -28,10 +28,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 
 import {
-  PlusIcon,
   EditIcon,
-  CopyIcon,
-  ExternalLinkIcon,
   ChevronsLeftIcon,
   ChevronLeftIcon,
   ChevronsRightIcon,
@@ -50,7 +47,7 @@ import { Label } from "@/components/ui/label";
 import { useRouter } from "next/navigation"; // For Client
 
 import { useApiGGCampaign } from "@/lib/hooks/use-api-gg-campaign";
-import { GGCampaignConfig, TagConfig } from "@/lib/types";
+import { TagConfig } from "@/lib/types";
 import { useApiTag } from "@/lib/hooks/use-api-tag";
 import { ActionBar } from "./action-bar";
 import { GoogleCampaignData } from "@/lib/types-gg";
@@ -130,11 +127,19 @@ export const ListCampaigns = () => {
 
   // const [activeId, setActiveId] = useState<number | null>(null);
 
-  const handleClone = (campaignCode: string) => {
+  const handleClone = (campaign: GoogleCampaignData) => {
     console.log("handleClone");
+  };
+  const handleViewAdGroups = (campaign: GoogleCampaignData) => {
+    router.push(
+      `/gg/ad-groups/?workspaceCode=${workspaceCode}&action=create&adAccountId=${adAccountId}&campaignId=${campaign.id}`,
+    );
   };
   const handleEdit = (campaign: GoogleCampaignData) => {
     setCurrentEditCampaign(campaign);
+  };
+  const handleViewInfo = (campaign: GoogleCampaignData) => {
+    console.log("handleViewInfo");
   };
 
   const fetchCampaigns = async () => {
@@ -178,7 +183,6 @@ export const ListCampaigns = () => {
   useEffect(() => {
     // if (!userInfo || !adAccountId || !workspaceCode) return;
     fetchCampaigns();
-    console.log("FETCHED");
 
     const fetchTags = async () => {
       const responseData = await getListTagsRef.current({ workspaceCode });
@@ -264,7 +268,7 @@ export const ListCampaigns = () => {
                     <div className="w-[20px] text-center">
                       <Checkbox
                         aria-label="Select All"
-                        checked={selectedCampaignIds.length == totalRecords && totalRecords > 0}
+                        checked={selectedCampaignIds.length == campaigns.length && campaigns.length > 0}
                         onCheckedChange={(checked) => handleCheckboxChange("all", Boolean(checked))}
                       /></div>
                   </TableHead>
@@ -275,15 +279,15 @@ export const ListCampaigns = () => {
                   <TableHead></TableHead>
                   {/* <TableHead><div className="flex flex-nowrap"><a href="#">Updated</a> <ChevronDownIcon /></div></TableHead> */}
                   {selectedColumns.includes("dailyBudget") && <TableHead className="py-1">Daily Budget</TableHead>}
+                  {selectedColumns.includes("bidding") && <TableHead className="py-1">Bidding</TableHead>}
                   {selectedColumns.includes("install") && <TableHead><div className="flex flex-nowrap"><a href="#">Installs</a> {/* <ChevronDownIcon /> */}</div></TableHead>}
-                  <TableHead>CPI</TableHead>
-                  <TableHead>Spend</TableHead>
-                  <TableHead>Reach</TableHead>
+
                   <TableHead>Impression</TableHead>
-                  <TableHead>Click</TableHead>
-                  <TableHead>CPM</TableHead>
+                  <TableHead>Spend</TableHead>
+                  <TableHead>CPI</TableHead>
                   <TableHead>CTR</TableHead>
-                  <TableHead>CTI</TableHead>
+                  <TableHead>CPM</TableHead>
+                  <TableHead>Click</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -321,14 +325,13 @@ export const ListCampaigns = () => {
                           }
                         /></div>
                     </TableCell>
-                    <TableCell className="text-primaryX text-base cursor-pointer" onClick={() => handleEdit(campaign)}>
-                      {/* {getUnicodeFlagIcon(campaign.campaignNameObj.country.toUpperCase())} */}
-
+                    <TableCell className="text-primaryX text-base cursor-pointer" onClick={() => handleViewAdGroups(campaign)}>
                       <div className="flex items-center space-x-2">
                         <CircleIcon
                           className={"text-" + (campaign.status == "PAUSED" ? "yellow" : (campaign.status == "ENABLED") ? "green" : "gray") + "-500 w-2 h-2 fill-current"}
                           style={{ width: '0.5rem', height: '0.5rem' }}
                         />
+                        <span>{campaign.name.split("|")[9] !== "" && getUnicodeFlagIcon(campaign.name.split("|")[9].toUpperCase())}</span>
                         <span>{campaign.name}</span>
                       </div>
                       <div className="text-xs text-muted-foreground">
@@ -344,14 +347,18 @@ export const ListCampaigns = () => {
                         </DropdownMenuTrigger>
                         <DropdownMenuContent className="w-56">
                           <DropdownMenuGroup>
+                            <DropdownMenuItem onClick={() => handleViewInfo(campaign)}>
+                              <InfoIcon />
+                              <span>View Info</span>
+                            </DropdownMenuItem>
                             <DropdownMenuItem onClick={() => handleEdit(campaign)}>
                               <EditIcon />
                               <span>Edit</span>
                             </DropdownMenuItem>
-                            {/* <DropdownMenuItem onClick={() => handleClone(campaign.campaignCode)}>
+                            <DropdownMenuItem onClick={() => handleClone(campaign)}>
                               <CopyIcon />
                               <span>Duplicate</span>
-                            </DropdownMenuItem> */}
+                            </DropdownMenuItem>
                           </DropdownMenuGroup>
                         </DropdownMenuContent>
                       </DropdownMenu>
@@ -380,16 +387,15 @@ export const ListCampaigns = () => {
                     {/* <TableCell>{formatDateTime(campaign.updatedTime)}</TableCell> */}
                     {/* <TableCell>-</TableCell> */}
                     {selectedColumns.includes("dailyBudget") && <TableCell>{Number(campaign.campaignBudget.amountMicros) > 0 && <Budget budget={formatCurrencyUSD(Number(campaign.campaignBudget.amountMicros) / 1000000, true, "en-US", currencyCode)} />}</TableCell>}
-                    {/* {selectedColumns.includes("install") && <TableCell>-</TableCell>} */}
-                    {selectedColumns.includes("install") && <TableCell>{0}</TableCell>}
-                    <TableCell>{campaign.metrics?.costPerConversion ?? 0}</TableCell>
-                    <TableCell>{(campaign.metrics?.cost ?? 0 > 0) && formatCurrencyUSD(campaign.metrics?.cost ?? 0)}</TableCell>
-                    <TableCell>-{/* formatNumberWithThousandSeparator(campaign.metrics?.reach ?? 0) */}</TableCell>
+                    {selectedColumns.includes("install") && <TableCell>{formatNumberWithThousandSeparator(campaign.metrics?.conversions ?? 0)}</TableCell>}
                     <TableCell>{formatNumberWithThousandSeparator(campaign.metrics?.impressions ?? 0)}</TableCell>
-                    <TableCell>{formatNumberWithThousandSeparator(campaign.metrics?.clicks ?? 0)}</TableCell>
-                    <TableCell>-{/* formatNumberWithThousandSeparator(campaign.metrics?.cpm ?? 0) */}</TableCell>
+                    <TableCell>{(campaign.metrics?.cost ?? 0 > 0) && formatCurrencyUSD(campaign.metrics?.cost ?? 0)}</TableCell>
+                    <TableCell>{campaign.metrics?.costPerConversion ?? 0}</TableCell>
                     <TableCell>{formatNumberWithThousandSeparator(campaign.metrics?.ctr ?? 0)}</TableCell>
-                    <TableCell>?</TableCell>
+                    <TableCell>
+                      {(campaign.metrics?.impressions ?? 0 > 0) && formatNumberWithThousandSeparator(campaign.metrics?.cost ?? 0 / (campaign.metrics?.impressions ?? 0))}
+                    </TableCell>
+                    <TableCell>{formatNumberWithThousandSeparator(campaign.metrics?.clicks ?? 0)}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>

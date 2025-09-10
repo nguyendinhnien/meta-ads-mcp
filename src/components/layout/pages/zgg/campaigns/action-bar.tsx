@@ -1,7 +1,7 @@
 "use client";
 import { useState, useEffect } from "react";
 
-import { PlusIcon, Edit2Icon, ColumnsIcon, ChevronDownIcon, CircleDollarSignIcon, ALargeSmallIcon, PowerIcon, PowerOffIcon, Loader2Icon } from "lucide-react";
+import { PlusIcon, Edit2Icon, ColumnsIcon, ChevronDownIcon, CircleDollarSignIcon, ALargeSmallIcon, PowerIcon, PowerOffIcon, Loader2Icon, EyeIcon } from "lucide-react";
 import { useApiCampaign } from "@/lib/hooks/use-api-campaign";
 import { PopupCampaign } from '@/components/layout/pages/zgg/popup-campaign/popup-create';
 // import { CampaignCreator } from '@/components/layout/pages/zgg/campaign-creator/home';
@@ -115,6 +115,7 @@ export const ActionBar = ({
 
   const columns = [
     { id: "dailyBudget", label: "Daily Budget" },
+    { id: "bidding", label: "Bidding" },
     { id: "install", label: "Install" },
   ];
 
@@ -142,6 +143,12 @@ export const ActionBar = ({
   /* const handleShowBulkEdit = (num: number) => {
     setOpenBulkSection(num);
   }; */
+
+  const handleViewAdGroups = () => {
+    router.push(
+      `/gg/ad-groups/?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}&campaignId=${selectedCampaignIds.join(",")}`,
+    );
+  };
 
   return (
     <>
@@ -172,6 +179,9 @@ export const ActionBar = ({
                 <DropdownMenuLabel>Bulk Edit</DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 <DropdownMenuGroup>
+                  <DropdownMenuItem onClick={handleViewAdGroups}>
+                    <EyeIcon /> View ad groups
+                  </DropdownMenuItem>
                   <DropdownMenuItem onClick={() => setShowConfirmTurn("on")}>
                     <PowerIcon />
                     <span>Turn on</span>

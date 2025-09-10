@@ -15,7 +15,9 @@ import {
     SelectTrigger,
     SelectValue,
 } from "@/components/ui/select";
-import { MultiSelect } from "@/components/ui/multi-select";
+import { MultiSelect, MultiSelectOption } from "@/components/ui/multi-select";
+import { useKeys } from "@/providers/keys-provider";
+import { getCountryOptions, getLanguageOptions } from "@/lib/gg-constants";
 
 export const GeneralInfo = ({
     currentCampaign,
@@ -44,6 +46,9 @@ export const GeneralInfo = ({
     const [languagePositives, setLanguagePositives] = useState<string[]>([]);
     const [languageNegatives, setLanguageNegatives] = useState<string[]>([]);
 
+    const { keys } = useKeys();
+    const countries = keys.countries;
+    console.log(countries);
     const handleChangeTargetCPA = (e: any) => {
         setTargetCPA(e.target.value > 0 ? e.target.value : 0);
     };
@@ -82,6 +87,28 @@ export const GeneralInfo = ({
         // }
         // setAllowSave(true);
     };
+    const [countryOptions, setCountryOptions] = useState<MultiSelectOption[]>([]);
+    const [languageOptions, setLanguageOptions] = useState<MultiSelectOption[]>([]);
+    // Load options from centralized constants
+    useEffect(() => {
+        const loadOptions = () => {
+            try {
+                const countries = getCountryOptions();
+                const languages = getLanguageOptions();
+                if (countries.length > 0) {
+                    setCountryOptions(countries);
+                }
+
+                if (languages.length > 0) {
+                    setLanguageOptions(languages);
+                }
+            } catch (error) {
+                console.error('Failed to load options from constants:', error);
+            }
+        };
+
+        loadOptions();
+    }, []);
 
     useEffect(() => {
         setGeneralInfo({
@@ -209,14 +236,14 @@ export const GeneralInfo = ({
                         Locations
                     </Label>
                     <MultiSelect
-                        options={LOCATIONS}
+                        options={countryOptions}
                         values={locationPositives}
                         onChange={handleChangeLocationPositives}
                         placeholder="Select locations"
                         className="col-span-3"
                         renderValue={selected =>
                             selected.length ?
-                                LOCATIONS.filter(status => selected.includes(status.value))
+                                countryOptions.filter(status => selected.includes(status.value))
                                     .map(status => status.label)
                                     .join(", ") : "Select locations"
                         }
@@ -235,14 +262,14 @@ export const GeneralInfo = ({
                         Exclude locations
                     </Label>
                     <MultiSelect
-                        options={LOCATIONS}
+                        options={countryOptions}
                         values={locationNegatives}
                         onChange={handleChangeLocationNegatives}
                         placeholder="Select locations"
                         className="col-span-3"
                         renderValue={selected =>
                             selected.length ?
-                                LOCATIONS.filter(status => selected.includes(status.value))
+                                countryOptions.filter(status => selected.includes(status.value))
                                     .map(status => status.label)
                                     .join(", ") : "Select locations"
                         }
@@ -261,14 +288,14 @@ export const GeneralInfo = ({
                         Languages
                     </Label>
                     <MultiSelect
-                        options={LANGUAGES}
+                        options={languageOptions}
                         values={languagePositives}
                         onChange={handleChangeLanguagePositives}
                         placeholder="Select languages"
                         className="col-span-3"
                         renderValue={selected =>
                             selected.length ?
-                                LANGUAGES.filter(status => selected.includes(status.value))
+                                languageOptions.filter(status => selected.includes(status.value))
                                     .map(status => status.label)
                                     .join(", ") : "Select languages"
                         }

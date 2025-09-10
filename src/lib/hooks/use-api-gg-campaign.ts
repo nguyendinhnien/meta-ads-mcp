@@ -8,9 +8,13 @@ import {
   updateGGCampaignApi,
   getListGGImageAssetsApi,
   updateGGConstantsApi,
+  getListGGAdGroupsApi,
+  getListGGAdAssetsApi,
 } from "@/lib/api-gg";
 import {
   formatGGCampaign,
+  formatGGAdGroup,
+  formatGGAdAsset,
 } from "@/lib/utils";
 import { useKeys } from "@/providers/keys-provider";
 
@@ -175,33 +179,6 @@ export const useApiGGCampaign = () => {
       setIsLoading(false);
     }
   };
-  // const createGGCampaign2 = async (generalInfo: CampaignGeneralData, listAdGroupsInfo: GoogleAdGroupData[]) => {
-  //   setIsLoading(true);
-  //   try {
-  //     const response = await createGGCampaignApi(generalInfo, listAdGroupsInfo);
-  //     if (response.result != "success") {
-  //       console.log(response);
-  //       throw new Error(response.errorMessage);
-  //     }
-  //     return {
-  //       currentPage: 1, // response.data.current_page,
-  //       totalPages: 1, //response.data.total_pages,
-  //       pageLimit: 1, //response.data.page_limit,
-  //       totalRecords: response.data.length, // response.data.total_records,
-  //       campaigns: response.data.map(formatGGCampaign),
-  //       ids: response.data.map((c: any) => {
-  //         return c.resourceName;
-  //       }),
-  //     };
-  //   } catch (error) {
-  //     setIsError(true);
-  //     console.error("Error fetch:", error);
-  //     return {};
-  //     // toast.error("Failed to fetch");
-  //   } finally {
-  //     setIsLoading(false);
-  //   }
-  // };
 
   const updateGGConstants = async () => {
     setIsLoading(true);
@@ -220,6 +197,92 @@ export const useApiGGCampaign = () => {
     }
   };
 
+  const getListGGAdGroups = async ({
+    workspaceCode,
+    adAccountId,
+    campaignId,
+    page,
+    limit,
+  }: {
+    workspaceCode: string;
+    adAccountId: string;
+    campaignId: string;
+    page?: number;
+    limit?: number;
+  }) => {
+    setIsLoading(true);
+    try {
+      const response = await getListGGAdGroupsApi({
+        workspaceCode,
+        adAccountId,
+        campaignId,
+        page,
+        limit,
+      });
+      
+      return {
+        currentPage: response.meta.current_page,
+        totalPages: response.meta.last_page,
+        pageLimit: response.meta.per_page,
+        totalRecords: response.meta.total,
+        adGroups: response.data.map(formatGGAdGroup),
+        ids: response.data.map((c: any) => {
+          return c.ad_group_id;
+        }),
+      };
+    } catch (error) {
+      setIsError(true);
+      console.error("Error fetching ad groups:", error);
+      return {};
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const getListGGAdAssets = async ({
+    workspaceCode,
+    adAccountId,
+    campaignId,
+    adGroupId,
+    page,
+    limit,
+  }: {
+    workspaceCode: string;
+    adAccountId: string;
+    campaignId: string;
+    adGroupId: string;
+    page?: number;
+    limit?: number;
+  }) => {
+    setIsLoading(true);
+    try {
+      const response = await getListGGAdAssetsApi({
+        workspaceCode,
+        adAccountId,
+        campaignId,
+        adGroupId,
+        page,
+        limit,
+      });
+      return {
+        currentPage: response.meta.current_page,
+        totalPages: response.meta.last_page,
+        pageLimit: response.meta.per_page,
+        totalRecords: response.meta.total,
+        adAssets: response.data.map(formatGGAdAsset),
+        ids: response.data.map((c: any) => {
+          return c.ad_id;
+        }),
+      };
+    } catch (error) {
+      setIsError(true);
+      console.error("Error fetching ad groups:", error);
+      return {};
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   return {
     isLoading,
     isError,
@@ -228,5 +291,7 @@ export const useApiGGCampaign = () => {
     updateGGCampaign,
     getListGGImageAssets,
     updateGGConstants,
+    getListGGAdGroups,
+    getListGGAdAssets,
   };
 };
