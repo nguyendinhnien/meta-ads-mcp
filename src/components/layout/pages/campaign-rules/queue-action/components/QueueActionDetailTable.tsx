@@ -126,36 +126,46 @@ function QueueActionDetailTable({
                                         key={relativeIndex}
                                         className={relativeAction.target_id === selected?.target_id ? 'font-bold' : ''}
                                     >
-                                        <TableCell>{relativeAction.target_type}</TableCell>
-                                        <TableCell>
+                                        <TableCell className="border">{relativeAction.target_type}</TableCell>
+                                        <TableCell className="border">
                                             <NameIdCell maxLength={20} name={relativeAction.campaign_name ?? ""} id={relativeAction.campaign_id ?? ""} />
                                         </TableCell>
-                                        <TableCell>
+                                        <TableCell className="border">
                                             <NameIdCell maxLength={20} name={relativeAction.adset_name ?? ""} id={relativeAction.adset_id ?? ""} />
                                         </TableCell>
-                                        <TableCell>{relativeAction.budget_current}</TableCell>
-                                        <TableCell>
-                                            {relativeAction.budget_estimated}{' '}
+                                        <TableCell className="border">
+                                            <div>
+                                                <ul className="space-y-1">
+                                                    <li>Budget: {relativeAction.budget_current}</li>
+                                                    <li className="font-normal">Conditions:</li>
+                                                    {relativeAction.conditions.map((condition, index) => (
+                                                        <li className="font-normal" key={index}>{condition}</li>
+                                                    ))}
+                                                </ul>
+                                            </div>
+                                        </TableCell>
+                                        <TableCell className="border">
+                                            Budget: {relativeAction.budget_estimated}<br />
                                             {relativeAction.status_update && `(${relativeAction.status_update})`}
                                         </TableCell>
-                                        <TableCell>{relativeAction.value_change}</TableCell>
+                                        <TableCell className="border">{relativeAction.value_change}</TableCell>
                                     </TableRow>
                                 ))}
                                 <TableRow>
-                                    <TableCell colSpan={targetType !== "campaign" ? 3 : 2} className="font-medium text-right">
+                                    <TableCell colSpan={targetType !== "campaign" ? 3 : 2} className="border font-medium text-right">
                                         Total Increase:
                                     </TableCell>
-                                    <TableCell className="font-medium">
+                                    <TableCell className="border font-medium">
                                         {rule.relative_actions
                                             .filter(ra => ra.value_change && ra.value_change > 0)
                                             .reduce((sum, ra) => sum + (ra.value_change || 0), 0)}
                                     </TableCell>
                                 </TableRow>
                                 <TableRow>
-                                    <TableCell colSpan={targetType !== "campaign" ? 3 : 2} className="font-medium text-right">
+                                    <TableCell colSpan={targetType !== "campaign" ? 3 : 2} className="border font-medium text-right">
                                         Total Decrease:
                                     </TableCell>
-                                    <TableCell className="font-medium">
+                                    <TableCell className="border font-medium">
                                         {rule.relative_actions
                                             .filter(ra => ra.value_change && ra.value_change < 0)
                                             .reduce((sum, ra) => sum + (ra.value_change || 0), 0)}
@@ -163,7 +173,7 @@ function QueueActionDetailTable({
                                 </TableRow>
                                 {Math.abs(rule.relative_actions.filter(ra => ra.value_change != null).reduce((sum, ra) => sum + (ra.value_change || 0), 0)) > 0.001 && (
                                     <TableRow>
-                                        <TableCell colSpan={targetType !== "campaign" ? 6 : 5} className="text-red-500 text-center">
+                                        <TableCell colSpan={targetType !== "campaign" ? 6 : 5} className="border text-red-500 text-center">
                                             <div>
                                                 Alert: Applying this action will change the total budget: {rule.relative_actions.filter(ra => ra.value_change != null).reduce((sum, ra) => sum + (ra.value_change || 0), 0)}
                                             </div>
@@ -228,16 +238,17 @@ function QueueActionDetailTable({
                                                 <TableCell className="border">
                                                     <div>
                                                         <ul className="space-y-1">
-                                                            <li>{firstAction.budget_current}</li>
+                                                            <li>Budget: {firstAction.budget_current}</li>
+                                                                <li className="font-normal">Conditions:</li>
                                                             {firstAction.conditions.map((condition, index) => (
-                                                                <li key={index}>{condition}</li>
+                                                                <li className="font-normal" key={index}>{condition}</li>
                                                             ))}
                                                         </ul>
                                                     </div>
                                                 </TableCell>
 
                                                 <TableCell className="border">
-                                                    {firstAction.budget_estimated}{' '}
+                                                    Budget: {firstAction.budget_estimated}<br />
                                                     {firstAction.status_update && `(${firstAction.status_update})`}
                                                 </TableCell>
                                                 <TableCell className="border">{firstAction.value_change}</TableCell>
