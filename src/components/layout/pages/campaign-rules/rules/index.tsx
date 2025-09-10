@@ -27,7 +27,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useApiRule } from "@/lib/hooks/use-api-rule";
-import { DecreaseBudgetParams, GeneralFilter, IncreaseBudgetParams, PaginatedResponse, RebalanceBudgetParams, Rule, RuleAction } from "@/lib/types-rule";
+import { DecreaseBudgetParams, GeneralFilter, IncreaseBudgetParams, PaginatedResponse, RebalanceBudgetParams, Rule, RuleAction, RuleFilter } from "@/lib/types-rule";
 
 import NameIdCell from "@/components/custom/campaign-rules/name-id-cell";
 import PaginationComponent from "@/components/custom/campaign-rules/PaginationComponent";
@@ -88,8 +88,8 @@ export default function ManageRules() {
   // State for new reusable filter component
   const [ruleFilters, setRuleFilters] = useState<OptimizerFilters>(createDefaultFilters);
 
-  const convertRuleFilters = (): GeneralFilter => {
-    const activeFilters: GeneralFilter = {};
+  const convertRuleFilters = (): RuleFilter => {
+    const activeFilters: RuleFilter = {};
     if (ruleFilters.ruleName && ruleFilters.ruleName.length > 0) {
       activeFilters.ruleNamesOrIds = [ruleFilters.ruleName];
     }
@@ -109,7 +109,7 @@ export default function ManageRules() {
       setIsLoading(true);
       try {
         // Build filters object for multi-select arrays
-        const activeFilters: GeneralFilter = convertRuleFilters();
+        const activeFilters: RuleFilter = convertRuleFilters();
         const response = await getRules({
           page: currentPage,
           page_size: ITEMS_PER_PAGE,
@@ -303,7 +303,7 @@ export default function ManageRules() {
   const handleTriggerAll = async () => {
     try {
 
-      const activeFilters: GeneralFilter = convertRuleFilters();
+      const activeFilters: RuleFilter = convertRuleFilters();
 
       const triggerData = await triggerAllRule(
         {
