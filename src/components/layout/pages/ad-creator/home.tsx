@@ -46,6 +46,7 @@ import { AdsetConfig, AssetConfig, CampaignConfig, DataConfigCreatorAd, QueueGro
 import { useApiCampaign } from "@/lib/hooks/use-api-campaign";
 import { EditCampaign } from "./edit-campaign";
 import { EditAdset } from "./edit-adset";
+import { createHash } from 'crypto';
 
 export const AdCreatorSection = () => {
   return (
@@ -81,6 +82,7 @@ function MainComponent() {
     campaigns: [],
     adsets: [],
     restructureMode: '',
+    dataUpdate: {}
   });
   const [openAssetBrowser, setOpenAssetBrowser] = useState(false);
   const [isNewGroup, setIsNewGroup] = useState(false);
@@ -311,6 +313,22 @@ function MainComponent() {
     };
 
     const campaigns = generateCampaigns(restructureMode, newData);
+
+    // Change data update in updateData
+    const updateData = newData.dataUpdate ?? {};
+    campaigns.forEach((campaign: any, campaignIndex: number) => {
+      campaign.adsets.forEach((adset: any, adsetIndex: number) => {
+        const adset_hash = createAdsetHash(campaign.id, adset);
+        adset.adGroups?.forEach((adGroup: any, adGroupIndex: number) => {
+          const adGroup_hash = createAdGroupHash(campaign.id, adset_hash, adGroup);
+          if (updateData[adGroup_hash]) {
+            adGroup.status = updateData[adGroup_hash].status ?? adGroup.status;
+            campaigns[campaignIndex].adsets[adsetIndex].adGroups[adGroupIndex] = adGroup;
+          }
+        });
+      });
+    });
+
     newData.campaigns = campaigns;
     setDataConfig(newData);
 
@@ -379,7 +397,6 @@ function MainComponent() {
   } */
 
   const handleUpdateSelectedAdsets = async (objIds: { campaignId: string, adsetId: string }[]) => {
-    console.log(objIds);
 
     const campaigns: CampaignConfig[] = [];
     const adsets: AdsetConfig[] = [];
@@ -459,6 +476,7 @@ function MainComponent() {
 
 
     const newData = {
+      dataUpdate: dataConfig?.dataUpdate ?? {},
       adGroupConfig: dataConfig?.adGroupConfig ?? {},
       restructureMode: dataConfig?.restructureMode ?? '',
       campaigns: newCampaigns,
@@ -792,6 +810,13 @@ function MainComponent() {
     }));
   }
 
+  const createAdsetHash = (campaignId: string, adset: any) => {
+    return createHash('md5').update(campaignId + '-' + adset.id + '-' + adset.daily_budget).digest('hex');;
+  }
+  const createAdGroupHash = (campaignId: string, adset_hash: string, adGroup: any) => {
+    return createHash('md5').update(campaignId + '-' + adset_hash + '-' + adGroup.assets.join('|')).digest('hex');
+  }
+
   const handleAdGroupStatusChange = (adsetIndex: number, adGroupIndex: number, checked: boolean) => {
     if (!dataConfig) return;
     // Deep clone campaigns to avoid reference mutation
@@ -803,12 +828,25 @@ function MainComponent() {
       })),
     }));
 
+    // Save hash to dataUpdate
+    const dataUpdate = dataConfig.dataUpdate ?? {};
+    const current_campaign = campaignsCopy[viewCampaignId];
+    const current_adset = current_campaign.adsets[adsetIndex];
+    const current_ad_group = current_adset.adGroups[adGroupIndex];
+    const current_hash = createAdGroupHash(current_campaign.id, createAdsetHash(current_campaign.id, current_adset), current_ad_group);
+
+    dataUpdate[current_hash] = {
+      ...dataUpdate[current_hash],
+      status: checked ? "ACTIVE" : "PAUSED",
+    }
+
     // Update the selected adset status
     campaignsCopy[viewCampaignId].adsets[adsetIndex].adGroups[adGroupIndex].status = checked ? "ACTIVE" : "PAUSED";
 
     const newData = {
       ...dataConfig,
       campaigns: campaignsCopy,
+      dataUpdate,
     };
     setDataConfig(newData);
 
@@ -1827,7 +1865,8 @@ function MainComponent() {
                                                 <div key={`ad-${i}-${ii}`} className="border w-full xl:w-fit light:bg-white rounded-lg p-3">
                                                   <div className="flex items-center justify-between">
                                                     <div className="flex items-center gap-2">
-                                                      <Switch checked={adGroup.status == "ACTIVE"} onCheckedChange={(checked) => handleAdGroupStatusChange(i, ii, checked)} />
+                                                      {/* <Switch checked={adGroup.status == "ACTIVE"} onCheckedChange={(checked) => handleAdGroupStatusChange(i, ii, checked)} /> */}
+                                                      <Checkbox checked={adGroup.status == "ACTIVE"} onCheckedChange={(checked) => handleAdGroupStatusChange(i, ii, checked === true)} />
                                                       {/* <span className="text-sm font-medium">New Ad Group #{adGroup.index + 1}</span> */}
                                                       <span className="text-sm font-medium">{adGroup.name}</span>
                                                     </div>
