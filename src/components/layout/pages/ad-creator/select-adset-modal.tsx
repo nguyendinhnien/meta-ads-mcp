@@ -102,7 +102,7 @@ export default function SelectAdsetModal({
 
 
     const initialFilters: Partial<TargetFilters> = {
-        status: ["ACTIVE"],
+        status: [""],
         platform: ["AND"],
         hasCbo: false,
     };
@@ -112,7 +112,11 @@ export default function SelectAdsetModal({
 
     // Filter options for RuleFilter component
     const filterOptions: FilterOptions = {
-        statusOptions: getEnabledOptions("statusAds"),
+        statusOptions: [
+            { value: "", label: "All" },
+            { value: "ACTIVE", label: "Active" },
+            { value: "PAUSED", label: "Paused" }
+        ],
         // platformOptions: getEnabledOptions("platformsDevice"),
         platformOptions: [
             { value: "IOS", label: "iOS" },
