@@ -5,7 +5,17 @@ import { Checkbox } from "@/components/ui/checkbox";
 
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { ScrollArea, } from "@/components/ui/scroll-area";
-
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog"
 import {
   Table,
   TableBody,
@@ -156,6 +166,7 @@ export default function SelectCampaignModal({
 
   const [campaigns, setCampaigns] = useState<CampaignConfig[]>([]);
   const [campaignIds, setCampaignIds] = useState<string[]>([]);
+
   /*
   const [totalPages, setTotalPages] = useState<number>(0);
   const [totalRecords, setTotalRecords] = useState<number>(0); */
@@ -174,7 +185,7 @@ export default function SelectCampaignModal({
         platform: Array.isArray(targetFilters.platform) ? targetFilters.platform[0] : targetFilters.platform,
         search: targetFilters.campaignName,
         status: Array.isArray(targetFilters.status) ? targetFilters.status[0] : targetFilters.status,
-        budgetStrategy: Array.isArray(targetFilters.hasCbo) ? targetFilters.hasCbo[0] : targetFilters.hasCbo ? "campaign":"adset",
+        budgetStrategy: Array.isArray(targetFilters.hasCbo) ? targetFilters.hasCbo[0] : targetFilters.hasCbo ? "campaign" : "adset",
         include_ids: initialSelectedIds?.map(c => c) || [],
 
       });
@@ -208,7 +219,7 @@ export default function SelectCampaignModal({
   }, [isOpen, adAccountId, targetFilters, currentPage, workspaceCode]);
 
   // campaignsSorted sort by initialSelectedIds on top
-  const campaignsSorted  = [...campaigns.filter(c => initialSelectedIds?.includes(c.campaignPlatformId)), ...campaigns.filter(c => !initialSelectedIds?.includes(c.campaignPlatformId))];
+  const campaignsSorted = [...campaigns.filter(c => initialSelectedIds?.includes(c.campaignPlatformId)), ...campaigns.filter(c => !initialSelectedIds?.includes(c.campaignPlatformId))];
 
   /* const fetchCampaigns = useCallback(async () => {
     if (!isOpen) return;
@@ -325,6 +336,11 @@ export default function SelectCampaignModal({
     onClose();
   };
 
+  const handleUpdate = () => {
+    onSelect(selectedCampaignIds);
+    handleClose();
+  }
+
   return (
     <Sheet open={isOpen} onOpenChange={handleClose}>
       <SheetContent
@@ -359,13 +375,36 @@ export default function SelectCampaignModal({
                   {isBulkLoading ? "Loading..." : "Select All"}
                 </Button> */}
                 <div className="flex flex-col items-end">
-                  <Button
-                  onClick={() => {
-                    onSelect(selectedCampaignIds);
-                    handleClose();
-                  }}>
-                    Update Selected ({selectedCampaignIds.length})
-                </Button>
+                  {
+                    1 != 1 && initialSelectedIds &&
+                      initialSelectedIds.length > 0 &&
+                      (
+                        initialSelectedIds.length !== selectedCampaignIds.length
+                        ||
+                        !initialSelectedIds.every(id => selectedCampaignIds.includes(id))) ? (
+                      <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                          <Button variant="default">Update Selected ({selectedCampaignIds.length})</Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent>
+                          <AlertDialogHeader>
+                            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                            <AlertDialogDescription>
+                              This action cannot be undone. This will update the campaigns with the new configuration.
+                            </AlertDialogDescription>
+                          </AlertDialogHeader>
+                          <AlertDialogFooter>
+                            <AlertDialogCancel>Cancel</AlertDialogCancel>
+                            <AlertDialogAction onClick={handleUpdate}>Confirm</AlertDialogAction>
+                          </AlertDialogFooter>
+                        </AlertDialogContent>
+                      </AlertDialog>
+                    ) : (
+                      <Button onClick={handleUpdate}>
+                        Update Selected ({selectedCampaignIds.length})
+                      </Button>
+                    )
+                  }
                   <span className="text-xs mt-1">Max {MAX_CAMPAIGNS} campaigns</span>
                 </div>
               </div>
