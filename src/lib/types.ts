@@ -16,12 +16,14 @@ export type DataConfigCreatorAdset = {
   adsetConfig: any;
   adGroupConfig: any;
   restructureMode: string;
+  dataUpdate?: any;
 };
 export type DataConfigCreatorAd = {
   campaigns: any[];
   adsets: any[];
   adGroupConfig: any;
   restructureMode: string;
+  dataUpdate?: any;
 };
 export type UserConfig = {
   userCode: string;
