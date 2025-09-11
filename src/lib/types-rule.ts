@@ -593,7 +593,7 @@ export interface IncreaseBudgetParams {
   value: number | string | null;
   method: "percentage" | "value";
   cap?: number | string; // Use string temporarily if input type="number" causes issues with empty state
-  limit_change_percent?: number | string;
+  limit_change_percentage?: number | string;
   limit_change_value?: number | string;
 }
 
@@ -601,7 +601,7 @@ export interface DecreaseBudgetParams {
   value: number | string | null;
   method: "percentage" | "value";
   floor?: number | string; // Use string temporarily if input type="number" causes issues with empty state
-  limit_change_percent?: number | string;
+  limit_change_percentage?: number | string;
   limit_change_value?: number | string;
 }
 
@@ -610,7 +610,7 @@ export interface RebalanceBudgetParams {
   value: number | string | null;
   method: "percentage" | "value" | "shift";
   cap?: number | string; // Use string temporarily if input type="number" causes issues with empty state
-  limit_change_percent?: number | string;
+  limit_change_percentage?: number | string;
   limit_change_value?: number | string;
   dst_split_mode: "equal" | "weight";
   dst_split_max_campaigns?: number;
