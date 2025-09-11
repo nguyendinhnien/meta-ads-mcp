@@ -97,7 +97,7 @@ export default function SelectCampaignModal({
   }, [getListCampaigns,]);
 
   const initialFilters: Partial<TargetFilters> = {
-    status: ["ACTIVE"],
+    status: [""],
     platform: ["AND"],
     hasCbo: false,
   };
@@ -120,7 +120,7 @@ export default function SelectCampaignModal({
       label: `${country.code.toUpperCase()} - ${country.name}`
     })),
     statusOptions: [
-      { value: null, label: "All" },
+      { value: "", label: "All" },
       { value: "ACTIVE", label: "Active" },
       { value: "PAUSED", label: "Paused" }
     ],
