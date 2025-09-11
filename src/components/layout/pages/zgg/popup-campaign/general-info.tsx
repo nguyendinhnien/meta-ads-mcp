@@ -48,7 +48,7 @@ export const GeneralInfo = ({
 
     const { keys } = useKeys();
     const countries = keys.countries;
-    console.log(countries);
+    // console.log(countries);
     const handleChangeTargetCPA = (e: any) => {
         setTargetCPA(e.target.value > 0 ? e.target.value : 0);
     };
