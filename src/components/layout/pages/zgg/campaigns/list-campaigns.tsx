@@ -132,7 +132,7 @@ export const ListCampaigns = () => {
   };
   const handleViewAdGroups = (campaign: GoogleCampaignData) => {
     router.push(
-      `/gg/ad-groups/?workspaceCode=${workspaceCode}&action=create&adAccountId=${adAccountId}&campaignId=${campaign.id}`,
+      `/gg/ad-groups/?workspaceCode=${workspaceCode}&action=create&adAccountId=${adAccountId}&campaignIds=${campaign.id}`,
     );
   };
   const handleEdit = (campaign: GoogleCampaignData) => {
@@ -213,9 +213,9 @@ export const ListCampaigns = () => {
     url.searchParams.set("workspaceCode", workspaceCode);
     url.searchParams.set("visible", selectedColumns.join(","));
     url.searchParams.set("limit", limit.toString());
-    url.searchParams.set("campaignId", [].join(","));
+    url.searchParams.set("campaignIds", selectedCampaignIds.join(","));
     window.history.pushState({}, "", url.toString());
-  }, [country, gameId, page, search, from, to, workspaceCode, limit, userInfo, selectedColumns]);
+  }, [country, gameId, page, search, from, to, workspaceCode, limit, userInfo, selectedColumns, selectedCampaignIds]);
 
   const handlePage = (e: any, newPage: number) => {
     e.preventDefault();

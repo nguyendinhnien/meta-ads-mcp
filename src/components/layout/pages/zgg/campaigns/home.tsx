@@ -7,8 +7,10 @@ import { SkeletonLoading } from "@/components/layout/pages/zgg/common/SkeletonLo
 import { useSearchParams } from "next/navigation";
 import { Label } from "@/components/ui/label";
 import { ActionBar } from "./action-bar";
-import { ListCampaigns } from "./list";
 import { Header } from "./header";
+import { ListCampaigns } from "./list-campaigns";
+import { ListAdGroups } from "@/components/layout/pages/zgg/campaigns/list-ad-groups";
+import { ListAdAssets } from "@/components/layout/pages/zgg/campaigns/list-ad-assets";
 
 import {
   ColumnsIcon,
@@ -54,6 +56,10 @@ function MainComponent() {
   const defaultId = adAccounts?.[0] ? adAccounts?.[0].id : "";
   const adAccountId = params.get("adAccountId") ?? "";
   const workspaceCode = params.get("workspaceCode") ?? "";
+  const selectedCampaignIds = params.get("campaignIds") == "" ? [] : (params.get("campaignIds")?.split(",") ?? []);
+  const selectedAdGroupIds = params.get("adGroupIds") == "" ? [] : (params.get("adGroupIds")?.split(",") ?? []);
+  const selectedAdAssetIds = params.get("adAssetIds") == "" ? [] : (params.get("adAssetIds")?.split(",") ?? []);
+  const selectedView = params.get("view") ?? "campaigns";
 
   useEffect(() => {
     if (adAccountId != "" && adAccountId.length === 10) return;
@@ -69,8 +75,20 @@ function MainComponent() {
     window.history.pushState({}, "", url.toString());
   }, [workspaceCode]);
 
-  const [view, setView] = useState("list");
+  const [view, setView] = useState("campaigns");
   const [inited, setInited] = useState(false);
+  useEffect(() => {
+    if (inited) return;
+    setInited(true);
+  }, [inited]);
+  useEffect(() => {
+    if (workspaceCode == "") return;
+    const url = new URL(window.location.href);
+    url.searchParams.set("workspaceCode", workspaceCode);
+    // Don't update view here to avoid conflicts with handleChangeView
+    window.history.pushState({}, "", url.toString());
+  }, [workspaceCode]);
+
   useEffect(() => {
     if (inited) return;
     setInited(true);
@@ -103,12 +121,20 @@ function MainComponent() {
       ) : (
         <>
           <Header />
-          <Separator className="my-2" />
-          {/* <Tabs value={view} onValueChange={handleChangeView} className="w-fullX mt-2 flex flex-col justify-start gap-2">
+            <Tabs value={view} onValueChange={handleChangeView} className="w-fullX mt-2 flex flex-col justify-start gap-2">
             <div className="flex items-center justify-between px-4">
-              <TabsList className="hidden lg:flex">
-                <TabsTrigger value="list">List Campaigns</TabsTrigger>
-                <TabsTrigger value="overview">Overview</TabsTrigger>
+                <TabsList className="grid w-full grid-cols-3">
+                  <TabsTrigger value="campaigns">
+                    Campaigns
+                    {selectedCampaignIds.length > 0 && <Badge>{selectedCampaignIds.length} selected</Badge>}
+                  </TabsTrigger>
+                  <TabsTrigger value="ad-groups">
+                    Ad groups
+                    {selectedAdGroupIds.length > 0 && <Badge>{selectedAdGroupIds.length} selected</Badge>}
+                  </TabsTrigger>
+                  <TabsTrigger value="ad-assets">Ad assets
+                    {selectedAdAssetIds.length > 0 && <Badge>{selectedAdAssetIds.length} selected</Badge>}
+                  </TabsTrigger>
               </TabsList>
               <Label htmlFor="view-selector" className="sr-only">
                 View
@@ -118,20 +144,25 @@ function MainComponent() {
                   <SelectValue placeholder="Select a view" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="overview">
-                    Overview
-                  </SelectItem>
-                  <SelectItem value="list">List Campaigns</SelectItem>
+                    <SelectItem value="campaigns">Campaigns</SelectItem>
+                    <SelectItem value="ad-groups">Ad groups</SelectItem>
+                    <SelectItem value="ad-assets">Ad assets</SelectItem>
                 </SelectContent>
               </Select>
             </div>
-            <TabsContent value="overview" className="relative">
-              <OverviewCampaigns handleChangeView={handleChangeView} />
-            </TabsContent>
-            <TabsContent value="list" className="relative w-[calc(100vw-17rem)]"> */}
-          <ListCampaigns />
-          {/* </TabsContent>
-          </Tabs> */}
+              <TabsContent value="campaigns" className="relative">
+                <ListCampaigns />
+              </TabsContent>
+              <TabsContent value="ad-groups" className="relative w-[calc(100vw-17rem)]">
+                <ListAdGroups />
+              </TabsContent>
+              <TabsContent value="ad-assets" className="relative w-[calc(100vw-17rem)]">
+                <ListAdAssets />
+              </TabsContent>
+              {/* {view == "campaigns" && listCampaignsMemo}
+              {view == "ad-groups" && listAdGroupsMemo}
+              {view == "ad-assets" && listAdAssetsMemo} */}
+            </Tabs>
         </>
       )}
     </>
