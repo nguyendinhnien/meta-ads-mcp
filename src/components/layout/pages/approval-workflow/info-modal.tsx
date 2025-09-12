@@ -346,7 +346,6 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
                                 <td className="border border-gray-300 p-2">{item?.appName}</td>
                                 <td className="border border-gray-300 p-2">{showPlatform(item?.platform)}</td>
                                 <td className="border border-gray-300 p-2">
-
                                   {
                                     (item?.current_name && item?.name && item?.name != item?.current_name) ? <div className="flex flex-col items-start justify-start">
                                       <span className="line-through">{truncateName(item.current_name)}</span>
@@ -400,15 +399,20 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
                                       adset?.ads && adset.ads.length > 0 && adset.ads.filter((ad: any) => ad?.zps_action != 'no_change').map((ad: any, adIndex: number) => (
                                         <div key={`${indx}-${adsetIndex}-${adIndex}`} className="flex items-center flex-nowrap text-xs text-gray-500">
 
-                                          {truncateName(ad?.name)}
-
-                                          <span className="mx-2 flex flex-nowrap items-center"><ArrowRightIcon size={12} className="mr-2" /> {ad.zps_action}</span>
                                           {
-                                            (ad?.current_status && ad?.status && ad?.current_status != ad?.status) && <div className="flex items-center justify-start">
+                                            (ad?.current_name && ad?.name && ad?.name != ad?.current_name) ? <div className="flex flex-col items-start justify-start">
+                                              <span className="line-through">{truncateName(ad.current_name)}</span>
+                                              <span className="font-semibold">{truncateName(ad.name)}</span>
+                                            </div> : <div className="flex gap-2 items-center">{truncateName(ad?.name)}</div>
+                                          }
+
+                                          {/* <span className="mx-2 flex flex-nowrap items-center"><ArrowRightIcon size={12} className="mr-2" /> {ad.zps_action}</span> */}
+                                          {
+                                            (ad?.current_status && ad?.status && ad?.current_status != ad?.status) ? <div className="flex items-center justify-start">
                                               <span className={cn("font-semibold", { "text-red-500": ad.current_status === "PAUSED", "text-green-600": ad.current_status === "ACTIVE" })}>{ad.current_status}</span>
                                               <span className={cn("px-2")}><ArrowRightIcon size={20} /> </span>
                                               <span className={cn("font-semibold", { "text-red-500": ad.status === "PAUSED", "text-green-600": ad.status === "ACTIVE" })}>{ad.status}</span>
-                                            </div>
+                                            </div> : ad?.status && <div className="flex gap-2 items-center"><span className={cn("font-semibold", { "text-red-500": ad.status === "PAUSED", "text-green-600": ad.status === "ACTIVE" })}>{ad.status}</span></div>
                                           }
                                         </div>
                                       ))
