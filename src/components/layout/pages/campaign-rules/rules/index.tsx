@@ -468,7 +468,7 @@ export default function ManageRules() {
                       />
                     </TableCell>
                     <TableCell className="whitespace-pre-line">{formatCondition(rule)}</TableCell>
-                    <TableCell className="truncate">{formatAction(rule)}</TableCell>
+                    <TableCell className="truncate capitalize">{formatAction(rule)}</TableCell>
                     <TableCell className="whitespace-pre-line">
                       {hasCustomSchedule(rule.schedule_config ?? {})
                         ? formatCustomSchedule(rule.schedule_config ?? {})
