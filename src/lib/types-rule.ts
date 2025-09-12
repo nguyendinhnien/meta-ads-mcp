@@ -312,7 +312,7 @@ export interface RulePending {
   rule_id: string;
   rule_name: string;
   rule_created_by: string;
-  actions: ActionPending[];
+  actions: RuleAction[];
   pending_actions: PendingActionDetail[];
   relative_actions: PendingActionDetail[];
   //pending_action_ids: string[];
@@ -345,12 +345,6 @@ export interface ConflictingPendingActionsResponse {
   target_id: string;
   total_conflict_rules: number;
   conflict_rules: RulePending[];
-}
-
-export interface ActionPending {
-  type: string;
-  value: number;
-  params: Record<string, any>;
 }
 
 export interface ActionRequestStatusResponse {

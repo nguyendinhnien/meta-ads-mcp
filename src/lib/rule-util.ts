@@ -1,11 +1,13 @@
 import {
-    AdMetrics,
-    AdsetMetrics,
-    CampaignMetrics,
-    FakeMetrics,
-    GameMetrics,
-    TargetMetrics,
+  AdMetrics,
+  AdsetMetrics,
+  CampaignMetrics,
+  FakeMetrics,
+  GameMetrics,
+  RuleAction,
+  TargetMetrics,
 } from "./types-rule";
+import { formatCurrency } from "./utils";
 
 export const calculateDerivedMetrics = (metrics: TargetMetrics) => {
   const { spend, clicks, installs, impressions, reach, frequency } = metrics;
@@ -131,3 +133,59 @@ export const convertTimeToGMT7 = (date: string | Date) => {
   const timeInBangkok = new Date(time.getTime() + 7 * 60 * 60 * 1000); // Add 7 hours
   return timeInBangkok;
 };
+
+export function formatCurrencyDollar(
+  amount: number | null | undefined,
+  showDecimal: boolean = true,
+  locale: string = "en-US",
+  currency: string = "USD",
+): string {
+  if (amount === null || amount === undefined || isNaN(amount)) return "";
+  return formatCurrency(amount * 100, showDecimal, locale, currency);
+}
+
+export function formatRuleAction(action: RuleAction): string {
+  switch (action.type) {
+    case "pause":
+      return "Pause Target";
+
+    case "start":
+      return "Start Target";
+
+    case "increase_budget":
+    case "decrease_budget":
+    case "set_budget":
+    case "rebalance_budget":
+      const params = action.params;
+      const actionText = (
+        action.type === "rebalance_budget" ? "Switch Budget" : action.type
+      ).replace(/_/g, " ");
+      let valueText = "";
+
+      const rawValue = params?.value;
+      const value = Number(rawValue);
+
+      if (isNaN(value)) {
+        valueText = String(rawValue) ?? "";
+      } else {
+        if (action.type === "set_budget") {
+          valueText = formatCurrencyDollar(value);
+        } else {
+          const method = params?.method;
+          if (method === "shift") {
+            valueText = "Shift";
+          } else if (method === "percentage") {
+            valueText = `${value}%`;
+          } else {
+            console.log("value", value);
+            valueText = formatCurrencyDollar(value);
+          }
+        }
+      }
+      const sign =
+        action.type === "increase_budget" ? "+" : action.type === "decrease_budget" ? "-" : "";
+      return `${actionText}: ${sign}${valueText}`;
+    default:
+      return `${action.type}`;
+  }
+}

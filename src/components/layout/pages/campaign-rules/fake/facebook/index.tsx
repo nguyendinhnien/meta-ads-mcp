@@ -1,7 +1,5 @@
 "use client";
-import React, { useEffect, useState, useCallback, useRef } from "react";
-import { useApiRule } from "@/lib/hooks/use-api-rule";
-import { MoreHorizontalIcon, PencilIcon, CopyIcon, Trash2Icon, ChevronDownIcon, ChevronRightIcon, PlusIcon } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -10,9 +8,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import {
   Table,
@@ -22,16 +18,20 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { useApiRule } from "@/lib/hooks/use-api-rule";
+import { ChevronDownIcon, ChevronRightIcon, CopyIcon, MoreHorizontalIcon, PencilIcon, PlusIcon, Trash2Icon } from "lucide-react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
 
-import { Card, CardContent } from "@/components/ui/card";
-import { CreateFakeCampaignModal, CreateFakeCampaignModalRef } from "../campaigns/create-fake-campaign-modal";
-import { CreateFakeAdsetModal, CreateFakeAdsetModalRef } from "../adsets/create-fake-adset-modal";
-import { CreateFakeAdModal, CreateFakeAdModalRef } from "../ads/create-fake-ad-modal";
 import PaginationComponent from "@/components/custom/campaign-rules/PaginationComponent";
 import NameIdCell from "@/components/custom/campaign-rules/name-id-cell";
-import { useKeys } from "@/providers/keys-provider";
-import { useSearchParams } from "next/navigation";
+import { Card, CardContent } from "@/components/ui/card";
+import { formatCurrencyDollar } from "@/lib/rule-util";
 import { FakeAd, FakeAdset, FakeCampaign, FakeFacebookHierarchicalResponse } from "@/lib/types-rule";
+import { useSearchParams } from "next/navigation";
+import { CreateFakeAdModal, CreateFakeAdModalRef } from "../ads/create-fake-ad-modal";
+import { CreateFakeAdsetModal, CreateFakeAdsetModalRef } from "../adsets/create-fake-adset-modal";
+import { CreateFakeCampaignModal, CreateFakeCampaignModalRef } from "../campaigns/create-fake-campaign-modal";
 
 const ITEMS_PER_PAGE = 20;
 
@@ -428,7 +428,7 @@ export default function FakeFacebookSection() {
                     <TableCell>{campaign.platform}</TableCell>
                     <TableCell>{campaign.country_code}</TableCell>
                     <TableCell>{campaign.app_code}</TableCell>
-                    <TableCell>${campaign.daily_budget ? campaign.daily_budget.toFixed(2) : '0.00'}</TableCell>
+                    <TableCell>{formatCurrencyDollar(campaign.daily_budget)}</TableCell>
                     <TableCell>
                       <span className={`px-2 py-1 rounded-full text-xs ${campaign.status === 'ACTIVE' ? 'bg-green-100 text-green-800' :
                         campaign.status === 'PAUSED' ? 'bg-yellow-100 text-yellow-800' :
@@ -490,7 +490,7 @@ export default function FakeFacebookSection() {
                         <TableCell className="text-muted-foreground">-</TableCell>
                         <TableCell className="text-muted-foreground">-</TableCell>
                         <TableCell className="text-muted-foreground">-</TableCell>
-                        <TableCell>${adset.daily_budget ? adset.daily_budget.toFixed(2) : '0.00'}</TableCell>
+                        <TableCell>{formatCurrencyDollar(adset.daily_budget)}</TableCell>
                         <TableCell>
                           <span className={`px-2 py-1 rounded-full text-xs ${adset.status === 'ACTIVE' ? 'bg-green-100 text-green-800' :
                             adset.status === 'PAUSED' ? 'bg-yellow-100 text-yellow-800' :
