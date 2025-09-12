@@ -11,6 +11,10 @@ import { Header } from "./header";
 import { ListCampaigns } from "./list-campaigns";
 import { ListAdGroups } from "@/components/layout/pages/zgg/campaigns/list-ad-groups";
 import { ListAdAssets } from "@/components/layout/pages/zgg/campaigns/list-ad-assets";
+import { useApiGGCampaign } from "@/lib/hooks/use-api-gg-campaign";
+import { useApiTag } from "@/lib/hooks/use-api-tag";
+import { GoogleCampaignData, GoogleAdGroupData, GoogleAdData } from "@/lib/types-gg";
+import { TagConfig } from "@/lib/types";
 
 import {
   ColumnsIcon,
@@ -49,6 +53,14 @@ function MainComponent() {
   }, [searchParams]);
   const { keys } = useKeys();
 
+  // API hooks
+  const {
+    isLoading: isLoadingCampaign,
+    isError: isErrorCampaign,
+    getListGGCampaigns,
+  } = useApiGGCampaign();
+  const { isLoading: isLoadingTag, isError: isErrorTag, getListTags } = useApiTag();
+
   // const userInfo = keys.userInfo;
   // const adAccounts = userInfo?.manageAdAccounts;
   const workspace = keys.workspace;
@@ -56,9 +68,6 @@ function MainComponent() {
   const defaultId = adAccounts?.[0] ? adAccounts?.[0].id : "";
   const adAccountId = params.get("adAccountId") ?? "";
   const workspaceCode = params.get("workspaceCode") ?? "";
-  const selectedCampaignIds = params.get("campaignIds") == "" ? [] : (params.get("campaignIds")?.split(",") ?? []);
-  const selectedAdGroupIds = params.get("adGroupIds") == "" ? [] : (params.get("adGroupIds")?.split(",") ?? []);
-  const selectedAdAssetIds = params.get("adAssetIds") == "" ? [] : (params.get("adAssetIds")?.split(",") ?? []);
   const selectedView = params.get("view") ?? "campaigns";
 
   useEffect(() => {
@@ -77,10 +86,26 @@ function MainComponent() {
 
   const [view, setView] = useState("campaigns");
   const [inited, setInited] = useState(false);
+
+  // Campaign data states
+  const [tags, setTags] = useState<TagConfig[]>([]);
+  const [campaigns, setCampaigns] = useState<GoogleCampaignData[]>([]);
+  const [campaignIds, setCampaignIds] = useState<string[]>([]);
+  const [totalPages, setTotalPages] = useState<number>(0);
+  const [totalRecords, setTotalRecords] = useState<number>(0);
+  const [selectedCampaignIds, setSelectedCampaignIds] = useState<string[]>([]);
+
+  // Ad Groups data states - extracted from campaigns
+  const [selectedAdGroupIds, setSelectedAdGroupIds] = useState<string[]>([]);
+
+  // Ad Assets data states - extracted from ad groups
+  const [selectedAdAssetIds, setSelectedAdAssetIds] = useState<string[]>([]);
+
   useEffect(() => {
     if (inited) return;
     setInited(true);
   }, [inited]);
+
   useEffect(() => {
     if (workspaceCode == "") return;
     const url = new URL(window.location.href);
@@ -89,10 +114,96 @@ function MainComponent() {
     window.history.pushState({}, "", url.toString());
   }, [workspaceCode]);
 
+
+  // Fetch campaigns function
+  const fetchCampaigns = async () => {
+    const responseData = await getListGGCampaigns({
+      workspaceCode,
+      adAccountId,
+      gameId: params.get("gameId") ?? "",
+      page: parseInt(params.get("page") ?? "1"),
+      limit: parseInt(params.get("limit") ?? "10"),
+      search: params.get("search") ?? "",
+      country: (params.get("country") ?? "").toUpperCase(),
+      from: params.get("from") ?? "",
+      to: params.get("to") ?? "",
+    });
+    const campaigns = responseData?.campaigns ?? [];
+    const ids = responseData?.ids ?? [];
+    const totalPages = responseData?.totalPages ?? 0;
+    const totalRecords = responseData?.totalRecords ?? 0;
+
+    setCampaigns(campaigns);
+    setCampaignIds(ids);
+    setTotalPages(totalPages);
+    setTotalRecords(totalRecords);
+  };
+
+  // Fetch tags function
+  const fetchTags = async () => {
+    const responseData = await getListTags({ workspaceCode });
+    const tags = responseData?.tags ?? [];
+    setTags(tags);
+  };
+
+  // Extract ad groups from campaigns
+  const extractAdGroupsFromCampaigns = () => {
+    const allAdGroups: GoogleAdGroupData[] = [];
+    const allAdGroupIds: string[] = [];
+
+    // Only extract ad groups from selected campaigns
+    campaigns
+      .filter(campaign => selectedCampaignIds.includes(campaign.id))
+      .forEach(campaign => {
+        if (campaign.adGroups && campaign.adGroups.length > 0) {
+          allAdGroups.push(...campaign.adGroups);
+          allAdGroupIds.push(...campaign.adGroups.map(adGroup => adGroup.id));
+        }
+      });
+
+    return {
+      adGroups: allAdGroups,
+      adGroupIds: allAdGroupIds,
+      totalRecords: allAdGroups.length,
+      totalPages: Math.ceil(allAdGroups.length / parseInt(params.get("limit") ?? "10"))
+    };
+  };
+
+  // Extract ad assets from ad groups
+  const extractAdAssetsFromAdGroups = () => {
+    const allAdAssets: GoogleAdData[] = [];
+    const allAdAssetIds: string[] = [];
+
+    // Only extract ad assets from selected campaigns and selected ad groups
+    campaigns
+      .filter(campaign => selectedCampaignIds.includes(campaign.id))
+      .forEach(campaign => {
+        if (campaign.adGroups && campaign.adGroups.length > 0) {
+          campaign.adGroups
+            .filter(adGroup => selectedAdGroupIds.includes(adGroup.id))
+            .forEach(adGroup => {
+              if (adGroup.ad) {
+                allAdAssets.push(adGroup.ad);
+                allAdAssetIds.push(adGroup.ad.id);
+              }
+            });
+        }
+      });
+
+    return {
+      adAssets: allAdAssets,
+      adAssetIds: allAdAssetIds,
+      totalRecords: allAdAssets.length,
+      totalPages: Math.ceil(allAdAssets.length / parseInt(params.get("limit") ?? "10"))
+    };
+  };
+
+  // Fetch data when component mounts or dependencies change
   useEffect(() => {
-    if (inited) return;
-    setInited(true);
-  }, [inited]);
+    if (!adAccountId || !workspaceCode) return;
+    fetchCampaigns();
+    fetchTags();
+  }, [adAccountId, workspaceCode, params]);
 
   if (!inited) return;
   if (!workspaceCode) return;
@@ -102,6 +213,75 @@ function MainComponent() {
   const handleChangeView = (value: string) => {
     setView(value);
   }
+
+  // Handle campaign selection and tab change
+  const handleCampaignSelectAndViewAdGroups = (campaignId: string) => {
+    // Select only this campaign
+    setSelectedCampaignIds([campaignId]);
+    // Change to ad groups tab
+    setView("ad-groups");
+  }
+
+  // Handle ad group selection and tab change
+  const handleAdGroupSelectAndViewAdAssets = (adGroupId: string) => {
+    // Select only this ad group
+    setSelectedAdGroupIds([adGroupId]);
+    // Change to ad assets tab
+    setView("ad-assets");
+  }
+
+  // Handle checkbox change for campaigns
+  const handleCheckboxChange = (campaignPlatformId: string, checked: boolean) => {
+    if (campaignPlatformId == "all") {
+      if (checked) {
+        setSelectedCampaignIds(campaignIds);
+      } else {
+        setSelectedCampaignIds([]);
+      }
+    } else {
+      if (checked) {
+        setSelectedCampaignIds((prev) => [...prev, campaignPlatformId]);
+      } else {
+        setSelectedCampaignIds((prev) => prev.filter((code) => code !== campaignPlatformId));
+      }
+    }
+  };
+
+  // Handle checkbox change for ad groups
+  const handleAdGroupCheckboxChange = (adGroupId: string, checked: boolean) => {
+    if (adGroupId == "all") {
+      if (checked) {
+        const { adGroupIds } = extractAdGroupsFromCampaigns();
+        setSelectedAdGroupIds(adGroupIds);
+      } else {
+        setSelectedAdGroupIds([]);
+      }
+    } else {
+      if (checked) {
+        setSelectedAdGroupIds((prev) => [...prev, adGroupId]);
+      } else {
+        setSelectedAdGroupIds((prev) => prev.filter((code) => code !== adGroupId));
+      }
+    }
+  };
+
+  // Handle checkbox change for ad assets
+  const handleAdAssetCheckboxChange = (adAssetId: string, checked: boolean) => {
+    if (adAssetId == "all") {
+      if (checked) {
+        const { adAssetIds } = extractAdAssetsFromAdGroups();
+        setSelectedAdAssetIds(adAssetIds);
+      } else {
+        setSelectedAdAssetIds([]);
+      }
+    } else {
+      if (checked) {
+        setSelectedAdAssetIds((prev) => [...prev, adAssetId]);
+      } else {
+        setSelectedAdAssetIds((prev) => prev.filter((code) => code !== adAssetId));
+      }
+    }
+  };
 
   if (adAccounts?.length == 0) {
     return (
@@ -151,17 +331,43 @@ function MainComponent() {
               </Select>
             </div>
               <TabsContent value="campaigns" className="relative">
-                <ListCampaigns />
+                <ListCampaigns
+                  campaigns={campaigns}
+                  campaignIds={campaignIds}
+                  totalPages={totalPages}
+                  totalRecords={totalRecords}
+                  selectedCampaignIds={selectedCampaignIds}
+                  tags={tags}
+                  isLoading={isLoadingCampaign}
+                  isError={isErrorCampaign}
+                  onCheckboxChange={handleCheckboxChange}
+                  onRefresh={fetchCampaigns}
+                  onCampaignSelectAndViewAdGroups={handleCampaignSelectAndViewAdGroups}
+                />
               </TabsContent>
               <TabsContent value="ad-groups" className="relative w-[calc(100vw-17rem)]">
-                <ListAdGroups />
+                <ListAdGroups
+                  {...extractAdGroupsFromCampaigns()}
+                  selectedAdGroupIds={selectedAdGroupIds}
+                  tags={tags}
+                  isLoading={isLoadingCampaign}
+                  isError={isErrorCampaign}
+                  onCheckboxChange={handleAdGroupCheckboxChange}
+                  onRefresh={fetchCampaigns}
+                  onAdGroupSelectAndViewAdAssets={handleAdGroupSelectAndViewAdAssets}
+                />
               </TabsContent>
               <TabsContent value="ad-assets" className="relative w-[calc(100vw-17rem)]">
-                <ListAdAssets />
+                <ListAdAssets
+                  {...extractAdAssetsFromAdGroups()}
+                  selectedAdAssetIds={selectedAdAssetIds}
+                  tags={tags}
+                  isLoading={isLoadingCampaign}
+                  isError={isErrorCampaign}
+                  onCheckboxChange={handleAdAssetCheckboxChange}
+                  onRefresh={fetchCampaigns}
+                />
               </TabsContent>
-              {/* {view == "campaigns" && listCampaignsMemo}
-              {view == "ad-groups" && listAdGroupsMemo}
-              {view == "ad-assets" && listAdAssetsMemo} */}
             </Tabs>
         </>
       )}

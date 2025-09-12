@@ -45,21 +45,39 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { useRouter } from "next/navigation"; // For Client
 
-import { useApiGGCampaign } from "@/lib/hooks/use-api-gg-campaign";
-import { TagConfig } from "@/lib/types";
-import { useApiTag } from "@/lib/hooks/use-api-tag";
 import { ActionBar } from "./action-bar";
 import { GoogleAdGroupData } from "@/lib/types-gg";
+import { TagConfig } from "@/lib/types";
 
-export const ListAdGroups = () => {
+interface ListAdGroupsProps {
+  adGroups: GoogleAdGroupData[];
+  adGroupIds: string[];
+  totalPages: number;
+  totalRecords: number;
+  selectedAdGroupIds: string[];
+  tags: TagConfig[];
+  isLoading: boolean;
+  isError: boolean;
+  onCheckboxChange: (adGroupId: string, checked: boolean) => void;
+  onRefresh: () => void;
+  onAdGroupSelectAndViewAdAssets: (adGroupId: string) => void;
+}
+
+export const ListAdGroups = ({
+  adGroups,
+  adGroupIds,
+  totalPages,
+  totalRecords,
+  selectedAdGroupIds,
+  tags,
+  isLoading: isLoadingCampaign,
+  isError: isErrorCampaign,
+  onCheckboxChange: handleCheckboxChange,
+  onRefresh: fetchAdGroups,
+  onAdGroupSelectAndViewAdAssets,
+}: ListAdGroupsProps) => {
   const { keys } = useKeys();
   const router = useRouter();
-  const {
-    isLoading: isLoadingCampaign,
-    isError: isErrorCampaign,
-    getListGGAdGroups,
-  } = useApiGGCampaign();
-  const { isLoading: isLoadingTag, isError: isErrorTag, getListTags } = useApiTag();
   const searchParams = useSearchParams();
   const [params, setParams] = useState(new URLSearchParams(searchParams));
 
@@ -90,36 +108,8 @@ export const ListAdGroups = () => {
   const limit = parseInt(params.get("limit") ?? "10");
   const userInfo = keys.userInfo;
 
-  const [tags, setTags] = useState<TagConfig[]>([]);
-  const [adGroups, setAdGroups] = useState<GoogleAdGroupData[]>([]);
-  const [adGroupIds, setAdGroupIds] = useState<string[]>([]);
-  const [totalPages, setTotalPages] = useState<number>(0);
-  const [totalRecords, setTotalRecords] = useState<number>(0);
-
   const [currentEditAdGroup, setCurrentEditAdGroup] = useState<GoogleAdGroupData | undefined>(undefined);
   const [openPopupUpdateCampaign, setOpenPopupUpdateCampaign] = useState<boolean>(false);
-
-  const [selectedAdGroupIds, setSelectedAdGroupIds] = useState<string[]>([]);
-  // const [totalChecked, setTotalChecked] = useState<number>(0);
-  const handleCheckboxChange = (adGroupId: string, checked: boolean) => {
-    if (adGroupId == "all") {
-      // Select all
-      if (checked) {
-        setSelectedAdGroupIds(adGroupIds);
-        // setTotalChecked(totalRecords);
-      } else {
-        setSelectedAdGroupIds([]);
-      }
-    } else {
-      if (checked) {
-        setSelectedAdGroupIds((prev) => [...prev, adGroupId]);
-        // setTotalChecked((prev) => prev + 1);
-      } else {
-        setSelectedAdGroupIds((prev) => prev.filter((code) => code !== adGroupId));
-        // setTotalChecked((prev) => prev - 1);
-      }
-    }
-  };
 
   // const [items, setItems] = useState([1, 2, 3]);
 
@@ -129,67 +119,10 @@ export const ListAdGroups = () => {
     console.log("handleClone");
   };
   const handleEdit = (adGroup: GoogleAdGroupData) => {
-    // setCurrentEditAdGroup(adGroup);
-    router.push(
-      `/gg/ad-assets/?workspaceCode=${workspaceCode}&action=create&adAccountId=${adAccountId}&campaignId=${campaignId}&adGroupId=${adGroup.id}`,
-    );
+    // Use callback to select ad group and change tab to ad assets
+    onAdGroupSelectAndViewAdAssets(adGroup.id);
   };
 
-  const fetchAdGroups = async () => {
-    const responseData = await getListGGAdGroupsRef.current({
-      workspaceCode,
-      adAccountId,
-      campaignId,
-      page,
-      limit,
-    });
-    const adGroups = responseData?.adGroups ?? [];
-    const ids = responseData?.ids ?? [];
-    const totalPages = responseData?.totalPages ?? 0;
-    const totalRecords = responseData?.totalRecords ?? 0;
-
-    console.log(responseData);
-    // sort with active
-    /* adGroups.sort((a: GoogleAdGroupData, b: GoogleAdGroupData) =>
-      a.isActive === b.isActive ? 0 : a.isActive ? -1 : 1
-    ); */
-    setAdGroups(adGroups); //(adGroups.filter((adGroup: GoogleAdGroupData) => adGroup.isActive));
-    setAdGroupIds(ids);
-    setTotalPages(totalPages);
-    setTotalRecords(totalRecords);
-  };
-
-  // Store getListCampaigns in a ref to prevent it from causing infinite loops
-  const getListGGAdGroupsRef = useRef(getListGGAdGroups);
-  const getListTagsRef = useRef(getListTags);
-
-  // Update the ref when getListCampaigns changes
-  useEffect(() => {
-    getListGGAdGroupsRef.current = getListGGAdGroups;
-    getListTagsRef.current = getListTags;
-  }, [getListGGAdGroups, getListTags]);
-
-  useEffect(() => {
-    // if (!userInfo || !adAccountId || !workspaceCode) return;
-    fetchAdGroups();
-    console.log("FETCHED");
-
-    const fetchTags = async () => {
-      const responseData = await getListTagsRef.current({ workspaceCode });
-      const tags = responseData?.tags ?? [];
-
-      setTags(tags);
-    };
-    fetchTags();
-
-    // Collection logs
-    // collectLog({
-    //   userCode: userInfo.userCode,
-    //   log_action: "LIST_CAMPAIGN",
-    //   adAccountId,
-    // });
-    // }, [page, limit]); // use once
-  }, [adAccountId, campaignId, page, search, from, to, workspaceCode, limit]);
 
 
   useEffect(() => {
@@ -202,8 +135,9 @@ export const ListAdGroups = () => {
     url.searchParams.set("workspaceCode", workspaceCode);
     url.searchParams.set("visible", selectedColumns.join(","));
     url.searchParams.set("limit", limit.toString());
+    url.searchParams.set("adGroupIds", selectedAdGroupIds.join(","));
     window.history.pushState({}, "", url.toString());
-  }, [campaignId, page, search, from, to, workspaceCode, limit, selectedColumns]);
+  }, [campaignId, page, search, from, to, workspaceCode, limit, selectedColumns, selectedAdGroupIds]);
 
   const handlePage = (e: any, newPage: number) => {
     e.preventDefault();
@@ -256,7 +190,7 @@ export const ListAdGroups = () => {
                     <div className="w-[20px] text-center">
                       <Checkbox
                         aria-label="Select All"
-                        checked={selectedAdGroupIds.length == totalRecords && totalRecords > 0}
+                        checked={selectedAdGroupIds.length == adGroups.length && adGroups.length > 0}
                         onCheckedChange={(checked) => handleCheckboxChange("all", Boolean(checked))}
                       /></div>
                   </TableHead>
@@ -346,7 +280,7 @@ export const ListAdGroups = () => {
             </Table>
             <ScrollBar orientation="horizontal" />
           </ScrollArea>
-          <div className="flex justify-end mt-2">
+          {/* <div className="flex justify-end mt-2">
             <div className="items-between flex w-full gap-8 lg:w-fit">
               <div className="hidden items-center gap-2 lg:flex">
                 <Label htmlFor="rows-per-page" className="text-sm font-medium">
@@ -413,7 +347,7 @@ export const ListAdGroups = () => {
                 </Button>
               </div>
             </div>
-          </div>
+          </div> */}
         </div>
       </div>
     </>

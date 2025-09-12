@@ -46,21 +46,39 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { useRouter } from "next/navigation"; // For Client
 
-import { useApiGGCampaign } from "@/lib/hooks/use-api-gg-campaign";
-import { TagConfig } from "@/lib/types";
-import { useApiTag } from "@/lib/hooks/use-api-tag";
 import { ActionBar } from "./action-bar";
 import { GoogleCampaignData } from "@/lib/types-gg";
+import { TagConfig } from "@/lib/types";
 
-export const ListCampaigns = () => {
+interface ListCampaignsProps {
+  campaigns: GoogleCampaignData[];
+  campaignIds: string[];
+  totalPages: number;
+  totalRecords: number;
+  selectedCampaignIds: string[];
+  tags: TagConfig[];
+  isLoading: boolean;
+  isError: boolean;
+  onCheckboxChange: (campaignPlatformId: string, checked: boolean) => void;
+  onRefresh: () => void;
+  onCampaignSelectAndViewAdGroups: (campaignId: string) => void;
+}
+
+export const ListCampaigns = ({
+  campaigns,
+  campaignIds,
+  totalPages,
+  totalRecords,
+  selectedCampaignIds,
+  tags,
+  isLoading: isLoadingCampaign,
+  isError: isErrorCampaign,
+  onCheckboxChange: handleCheckboxChange,
+  onRefresh: fetchCampaigns,
+  onCampaignSelectAndViewAdGroups,
+}: ListCampaignsProps) => {
   const { keys } = useKeys();
   const router = useRouter();
-  const {
-    isLoading: isLoadingCampaign,
-    isError: isErrorCampaign,
-    getListGGCampaigns,
-  } = useApiGGCampaign();
-  const { isLoading: isLoadingTag, isError: isErrorTag, getListTags } = useApiTag();
   const searchParams = useSearchParams();
   const [params, setParams] = useState(new URLSearchParams(searchParams));
 
@@ -90,38 +108,8 @@ export const ListCampaigns = () => {
   const limit = parseInt(params.get("limit") ?? "10");
   const userInfo = keys.userInfo;
 
-  const [tags, setTags] = useState<TagConfig[]>([]);
-  const [campaigns, setCampaigns] = useState<GoogleCampaignData[]>([]);
-  const [campaignIds, setCampaignIds] = useState<string[]>([]);
-  const [totalPages, setTotalPages] = useState<number>(0);
-  const [totalRecords, setTotalRecords] = useState<number>(0);
-
   const [currentEditCampaign, setCurrentEditCampaign] = useState<GoogleCampaignData | undefined>(undefined);
   const [openPopupUpdateCampaign, setOpenPopupUpdateCampaign] = useState<boolean>(false);
-
-  const [selectedCampaignIds, setSelectedCampaignIds] = useState<string[]>([]);
-  // const [totalChecked, setTotalChecked] = useState<number>(0);
-  const handleCheckboxChange = (campaignPlatformId: string, checked: boolean) => {
-    if (campaignPlatformId == "all") {
-      // Select all
-      if (checked) {
-        // setSelectedCampaignIds(campaigns.map((campaign) => campaign.campaignPlatformId));
-        setSelectedCampaignIds(campaignIds);
-        // setTotalChecked(totalRecords);
-      } else {
-        setSelectedCampaignIds([]);
-        // setTotalChecked(0);
-      }
-    } else {
-      if (checked) {
-        setSelectedCampaignIds((prev) => [...prev, campaignPlatformId]);
-        // setTotalChecked((prev) => prev + 1);
-      } else {
-        setSelectedCampaignIds((prev) => prev.filter((code) => code !== campaignPlatformId));
-        // setTotalChecked((prev) => prev - 1);
-      }
-    }
-  };
 
   // const [items, setItems] = useState([1, 2, 3]);
 
@@ -131,9 +119,8 @@ export const ListCampaigns = () => {
     console.log("handleClone");
   };
   const handleViewAdGroups = (campaign: GoogleCampaignData) => {
-    router.push(
-      `/gg/ad-groups/?workspaceCode=${workspaceCode}&action=create&adAccountId=${adAccountId}&campaignIds=${campaign.id}`,
-    );
+    // Use callback to select campaign and change tab to ad groups
+    onCampaignSelectAndViewAdGroups(campaign.id);
   };
   const handleEdit = (campaign: GoogleCampaignData) => {
     setCurrentEditCampaign(campaign);
@@ -142,64 +129,6 @@ export const ListCampaigns = () => {
     console.log("handleViewInfo");
   };
 
-  const fetchCampaigns = async () => {
-    const responseData = await getListGGCampaignsRef.current({
-      workspaceCode,
-      adAccountId,
-      gameId,
-      page,
-      limit,
-      search,
-      country,
-      from,
-      to,
-    });
-    const campaigns = responseData?.campaigns ?? [];
-    const ids = responseData?.ids ?? [];
-    const totalPages = responseData?.totalPages ?? 0;
-    const totalRecords = responseData?.totalRecords ?? 0;
-
-    console.log(responseData);
-    // sort with active
-    /* campaigns.sort((a: GGCampaignConfig, b: GGCampaignConfig) =>
-      a.isActive === b.isActive ? 0 : a.isActive ? -1 : 1
-    ); */
-    setCampaigns(campaigns); //(campaigns.filter((campaign: GGCampaignConfig) => campaign.isActive));
-    setCampaignIds(ids);
-    setTotalPages(totalPages);
-    setTotalRecords(totalRecords);
-  };
-
-  // Store getListCampaigns in a ref to prevent it from causing infinite loops
-  const getListGGCampaignsRef = useRef(getListGGCampaigns);
-  const getListTagsRef = useRef(getListTags);
-
-  // Update the ref when getListCampaigns changes
-  useEffect(() => {
-    getListGGCampaignsRef.current = getListGGCampaigns;
-    getListTagsRef.current = getListTags;
-  }, [getListGGCampaigns, getListTags]);
-
-  useEffect(() => {
-    // if (!userInfo || !adAccountId || !workspaceCode) return;
-    fetchCampaigns();
-
-    const fetchTags = async () => {
-      const responseData = await getListTagsRef.current({ workspaceCode });
-      const tags = responseData?.tags ?? [];
-
-      setTags(tags);
-    };
-    fetchTags();
-
-    // Collection logs
-    // collectLog({
-    //   userCode: userInfo.userCode,
-    //   log_action: "LIST_CAMPAIGN",
-    //   adAccountId,
-    // });
-    // }, [page, limit]); // use once
-  }, [adAccountId, country, gameId, page, search, from, to, workspaceCode, limit, userInfo]);
 
 
   useEffect(() => {
