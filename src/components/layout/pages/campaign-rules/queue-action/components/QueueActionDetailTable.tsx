@@ -130,7 +130,7 @@ function QueueActionDetailTable({
                                             <div>
                                                 <ul className="space-y-1">
                                                     <li>Budget: {formatCurrencyDollar(relativeAction.budget_current)}</li>
-                                                    <li className="font-normal">Conditions:</li>
+                                                    <li className="font-normal">Metrics:</li>
                                                     {relativeAction.conditions.map((condition, index) => (
                                                         <li className="font-normal" key={index}>{condition}</li>
                                                     ))}
@@ -232,7 +232,7 @@ function QueueActionDetailTable({
                                                     <div>
                                                         <ul className="space-y-1">
                                                             <li>Budget: {formatCurrencyDollar(firstAction.budget_current)}</li>
-                                                            <li className="font-normal">Conditions:</li>
+                                                            <li className="font-normal">Metrics:</li>
                                                             {firstAction.conditions.map((condition, index) => (
                                                                 <li className="font-normal" key={index}>{condition}</li>
                                                             ))}
