@@ -298,6 +298,9 @@ export default function SelectAdsetModal({
             setSelectedObjAdsetIds(prev =>
                 prev.filter(obj => !objIds.some(a => a.adsetId === obj.adsetId))
             );
+        } else if (selectedObjAdsetIds.length > 0) {
+            // clear all selection
+            setSelectedObjAdsetIds([]);
         } else {
             // Calculate how many can be added without exceeding MAX_ADSETS
             const notYetSelected = objIds.filter(a => !selectedObjAdsetIds.some(obj => obj.adsetId === a.adsetId));
@@ -359,13 +362,13 @@ export default function SelectAdsetModal({
                                 <Button variant="outline" onClick={handleClose}>Cancel</Button>
 
                                 <div className="flex flex-col items-end">
-                                <Button
-                                    onClick={() => {
-                                        onSelect(selectedObjAdsetIds);
-                                        handleClose();
-                                    }}>
+                                    <Button
+                                        onClick={() => {
+                                            onSelect(selectedObjAdsetIds);
+                                            handleClose();
+                                        }}>
                                         Update Selected ({selectedObjAdsetIds.length})
-                                </Button>
+                                    </Button>
                                     <span className="text-xs mt-1">Max {MAX_ADSETS} adsets</span>
                                 </div>
                             </div>
@@ -419,9 +422,9 @@ export default function SelectAdsetModal({
                                                 <TableCell colSpan={6} className="text-center py-4">No ad sets found</TableCell>
                                             </TableRow>
                                         ) : (
-                                                    adsetsSorted.map((adSet) => (
+                                            adsetsSorted.map((adSet) => (
                                                 <TableRow key={adSet.id}
-                                                            className={selectedObjAdsetIds.some(obj => obj.adsetId === adSet.id) ? "bg-accent/30 cursor-pointer" : "cursor-pointer"}
+                                                    className={selectedObjAdsetIds.some(obj => obj.adsetId === adSet.id) ? "bg-accent/30 cursor-pointer" : "cursor-pointer"}
                                                     onClick={(e) => {
                                                         // Prevent toggling if the click originated from the checkbox
                                                         if (
@@ -440,24 +443,24 @@ export default function SelectAdsetModal({
                                                     }}
                                                 >
                                                     <TableCell>
-                                                                <Checkbox
-                                                                    checked={selectedObjAdsetIds.some(obj => obj.adsetId === adSet.id)}
-                                                                    onCheckedChange={() => handleToggleSelection(adSet)}
-                                                                />
+                                                        <Checkbox
+                                                            checked={selectedObjAdsetIds.some(obj => obj.adsetId === adSet.id)}
+                                                            onCheckedChange={() => handleToggleSelection(adSet)}
+                                                        />
                                                     </TableCell>
                                                     <TableCell>
-                                                                <div className="font-medium">{getGameNameByCode(games, adSet?.campaign_name_obj?.appCode)}</div>
+                                                        <div className="font-medium">{getGameNameByCode(games, adSet?.campaign_name_obj?.appCode)}</div>
                                                     </TableCell>
                                                     <TableCell>
-                                                                <NameIdCell maxLength={50} name={adSet.campaign_name || ""} id={adSet.campaign_id} />
-                                                            </TableCell>
-                                                            <TableCell>
-                                                                <NameIdCell maxLength={50} name={adSet.name || ""} id={adSet.id} />
+                                                        <NameIdCell maxLength={50} name={adSet.campaign_name || ""} id={adSet.campaign_id} />
+                                                    </TableCell>
+                                                    <TableCell>
+                                                        <NameIdCell maxLength={50} name={adSet.name || ""} id={adSet.id} />
                                                     </TableCell>
 
-                                                            <TableCell>{adSet?.campaign_name_obj?.platform}</TableCell>
-                                                            {/* <TableCell>{adSet.campaign_type}</TableCell> */}
-                                                            <TableCell>{adSet?.campaign_name_obj?.country}</TableCell>
+                                                    <TableCell>{adSet?.campaign_name_obj?.platform}</TableCell>
+                                                    {/* <TableCell>{adSet.campaign_type}</TableCell> */}
+                                                    <TableCell>{adSet?.campaign_name_obj?.country}</TableCell>
                                                     <TableCell>{adSet.status}</TableCell>
                                                     <TableCell>{adSet.created_time}</TableCell>
 
