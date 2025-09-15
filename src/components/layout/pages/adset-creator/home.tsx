@@ -1606,7 +1606,11 @@ function MainComponent() {
                                   <div className="flex items-center gap-2 truncate ml-2 mr-2">
                                     {/* <span className="text-sm" dangerouslySetInnerHTML={{ __html: styleName(camp.name) }}></span> */}
                                     {/* <Badge variant="secondary">{camp.nameObj.country}</Badge> */}
-                                    <span className="text-sm font-medium">•</span>
+                                    {/* <span className="text-sm font-medium">•</span> */}
+                                    <div>
+                                      {camp.storeAppInfo?.platform == "iOS" && <><AppleIcon size={18} /></>}
+                                      {camp.storeAppInfo?.platform == "Android" && <><GoogleIcon size={16} /></>}
+                                    </div>
                                     {camp.daily_budget > 0 && <Badge variant="secondary" className={haveInvalidCampaignBudget() ? "text-destructive" : ""}>{formatCurrency(camp.daily_budget, false)}</Badge>}
                                     <span className="text-sm">{camp.name}</span>
                                   </div>
