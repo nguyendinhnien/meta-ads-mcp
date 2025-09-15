@@ -411,7 +411,7 @@ function MainComponent() {
 
     //.filter(camp => dataConfig?.campaigns.some(existingCamp => existingCamp.id !== camp.id) )
     const newCampaigns = campaigns.map(camp => {
-      const platform = camp.storeUrl?.includes('google.com') ? 'Android' : 'iOS';
+      const platform = camp.storeUrl?.includes('google.com') ? 'Android' : camp.storeUrl?.includes('apple.com') ? 'iOS' : '';
       // appCode
       const appCode = apps.filter(app => app.applicationId === camp.applicationId && platform == app.platform).map(app => app.appCode)[0] || '';
       // pageCode
