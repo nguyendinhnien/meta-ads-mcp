@@ -227,16 +227,20 @@ export const formatGGAdGroup = (data: any) => {
     id: data.ad_group_id,
     adGroupName: data.ad_group_name,
     status: data.status,
-    ad: {
-      id: data.ad.ad_id,
-      headlines: data.ad.headlines,
-      descriptions: data.ad.descriptions,
-      images: data.ad.images,
-      youtubeVideos: data.ad.youtube_videos,
+    ad: formatGGAdAsset(data.ad),
+    startTime: data.start_date,
+    endTime: data.end_date,
+    metrics: {
+      clicks: data.metrics?.clicks ?? 0,
+      conversionRate: data.metrics?.conversion_rate ?? 0,
+      conversions: data.metrics?.conversions ?? 0,
+      cost: data.metrics?.cost ?? 0,
+      impressions: data.metrics?.impressions ?? 0,
+      ctr: data.metrics?.ctr ?? 0,
+      costPerConversion: data.metrics?.cost_per_conversion ?? 0,
+      interactionTypes: data.metrics?.interaction_types ?? "",
     },
-    metrics: data.metrics,
   };
-  // console.log(obj);
   return obj as GoogleAdGroupData;
 };
 
@@ -247,6 +251,16 @@ export const formatGGAdAsset = (data: any) => {
     descriptions: data.descriptions,
     images: data.images,
     youtubeVideos: data.youtube_videos,
+    metrics: {
+      clicks: data.metrics?.clicks ?? 0,
+      conversionRate: data.metrics?.conversion_rate ?? 0,
+      conversions: data.metrics?.conversions ?? 0,
+      cost: data.metrics?.cost ?? 0,
+      impressions: data.metrics?.impressions ?? 0,
+      ctr: data.metrics?.ctr ?? 0,
+      costPerConversion: data.metrics?.cost_per_conversion ?? 0,
+      interactionTypes: data.metrics?.interaction_types ?? "",
+    },
   };
   return obj as GoogleAdData;
 };
@@ -275,26 +289,7 @@ export const formatGGCampaign = (data: any) => {
       languages: data.criteria.filter((criterion: any) => criterion.type == "LANGUAGE" && !criterion.negative)
         .map((criterion: any) => criterion.criterion_id),
     },
-    adGroups: data.ad_groups.map(({ ad_group_id, status, ad_group_name, ad }:{
-      ad_group_id: string;
-      status: string;
-      ad_group_name: string;
-      ad: any;
-    }) => ({
-      id: ad_group_id,
-      status,
-      adGroupName: ad_group_name,
-      ad: {
-        id: ad?.ad_id ?? "0",
-        // headlines: ad?.ad_assets?.filter((asset: any) => asset.type === "HEADLINE").map((asset: any) => asset.content) ?? [],
-        // descriptions: ad?.ad_assets?.filter((asset: any) => asset.type === "DESCRIPTION").map((asset: any) => asset.content) ?? [],
-        // images: ad?.ad_assets?.filter((asset: any) => asset.type === "IMAGE").map((asset: any) => asset.content) ?? [],
-        headlines: ad?.headlines ?? [],
-        descriptions: ad?.descriptions ?? [],
-        images: ad?.images ?? [],
-        youtubeVideos: ad?.youtube_videos ?? [],
-      }
-    })),
+    adGroups: data.ad_groups.map(formatGGAdGroup),
     startTime: data.start_date,
     endTime: data.end_date,
     metrics: {

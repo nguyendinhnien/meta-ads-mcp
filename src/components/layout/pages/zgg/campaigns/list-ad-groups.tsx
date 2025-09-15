@@ -199,10 +199,13 @@ export const ListAdGroups = ({
                       {totalRecords > 1 ? `Ad Groups (${totalRecords})` : "Ad Group"}</div>
                   </TableHead>
                   <TableHead></TableHead>
-                  <TableHead>Headlines</TableHead>
-                  <TableHead>Descriptions</TableHead>
-                  <TableHead>Images</TableHead>
-                  <TableHead>Youtube Videos</TableHead>
+                  {selectedColumns.includes("install") && <TableHead><div className="flex flex-nowrap"><a href="#">Installs</a> {/* <ChevronDownIcon /> */}</div></TableHead>}
+                  <TableHead>Impression</TableHead>
+                  <TableHead>Spend</TableHead>
+                  <TableHead>CPI</TableHead>
+                  <TableHead>CTR</TableHead>
+                  <TableHead>CPM</TableHead>
+                  <TableHead>Click</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -248,6 +251,9 @@ export const ListAdGroups = ({
                         />
                         <span>{adGroup.adGroupName}</span>
                       </div>
+                      <div className="text-xs text-muted-foreground">
+                        {adGroup.ad.headlines?.length} headlines • {adGroup.ad.descriptions?.length} descriptions • {adGroup.ad.images?.length} images • {adGroup.ad.youtubeVideos?.length} videos
+                      </div>
                     </TableCell>
                     <TableCell>
                       <DropdownMenu>
@@ -270,10 +276,15 @@ export const ListAdGroups = ({
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </TableCell>
-                    <TableCell>{adGroup.ad.headlines?.length}</TableCell>
-                    <TableCell>{adGroup.ad.descriptions?.length}</TableCell>
-                    <TableCell>{adGroup.ad.images?.length}</TableCell>
-                    <TableCell>{adGroup.ad.youtubeVideos?.length}</TableCell>
+                    {selectedColumns.includes("install") && <TableCell>{formatNumberWithThousandSeparator(adGroup.metrics?.conversions ?? 0)}</TableCell>}
+                    <TableCell>{formatNumberWithThousandSeparator(adGroup.metrics?.impressions ?? 0)}</TableCell>
+                    <TableCell>{(adGroup.metrics?.cost ?? 0 > 0) && formatCurrencyUSD(adGroup.metrics?.cost ?? 0)}</TableCell>
+                    <TableCell>{adGroup.metrics?.costPerConversion ?? 0}</TableCell>
+                    <TableCell>{formatNumberWithThousandSeparator(adGroup.metrics?.ctr ?? 0)}</TableCell>
+                    <TableCell>
+                      {(adGroup.metrics?.impressions ?? 0 > 0) && formatNumberWithThousandSeparator(adGroup.metrics?.cost ?? 0 / (adGroup.metrics?.impressions ?? 0))}
+                    </TableCell>
+                    <TableCell>{formatNumberWithThousandSeparator(adGroup.metrics?.clicks ?? 0)}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>

@@ -97,9 +97,13 @@ function MainComponent() {
 
   // Ad Groups data states - extracted from campaigns
   const [selectedAdGroupIds, setSelectedAdGroupIds] = useState<string[]>([]);
+  const [adGroups, setAdGroups] = useState<GoogleAdGroupData[]>([]);
+  const [adGroupIds, setAdGroupIds] = useState<string[]>([]);
 
   // Ad Assets data states - extracted from ad groups
   const [selectedAdAssetIds, setSelectedAdAssetIds] = useState<string[]>([]);
+  const [adAssets, setAdAssets] = useState<GoogleAdData[]>([]);
+  const [adAssetIds, setAdAssetIds] = useState<string[]>([]);
 
   useEffect(() => {
     if (inited) return;
@@ -151,9 +155,8 @@ function MainComponent() {
     const allAdGroups: GoogleAdGroupData[] = [];
     const allAdGroupIds: string[] = [];
 
-    // Only extract ad groups from selected campaigns
     campaigns
-      .filter(campaign => selectedCampaignIds.includes(campaign.id))
+      .filter(campaign => selectedCampaignIds.length == 0 || selectedCampaignIds.includes(campaign.id))
       .forEach(campaign => {
         if (campaign.adGroups && campaign.adGroups.length > 0) {
           allAdGroups.push(...campaign.adGroups);
@@ -176,11 +179,11 @@ function MainComponent() {
 
     // Only extract ad assets from selected campaigns and selected ad groups
     campaigns
-      .filter(campaign => selectedCampaignIds.includes(campaign.id))
+      .filter(campaign => selectedCampaignIds.length == 0 || selectedCampaignIds.includes(campaign.id))
       .forEach(campaign => {
         if (campaign.adGroups && campaign.adGroups.length > 0) {
           campaign.adGroups
-            .filter(adGroup => selectedAdGroupIds.includes(adGroup.id))
+            .filter(adGroup => selectedAdGroupIds.length == 0 || selectedAdGroupIds.includes(adGroup.id))
             .forEach(adGroup => {
               if (adGroup.ad) {
                 allAdAssets.push(adGroup.ad);
@@ -197,6 +200,46 @@ function MainComponent() {
       totalPages: Math.ceil(allAdAssets.length / parseInt(params.get("limit") ?? "10"))
     };
   };
+
+  // Recalculate ad groups when selectedCampaignIds changes
+  useEffect(() => {
+    const { adGroups: newAdGroups, adGroupIds: newAdGroupIds } = extractAdGroupsFromCampaigns();
+    setAdGroups(newAdGroups);
+    setAdGroupIds(newAdGroupIds);
+  }, [selectedCampaignIds, campaigns]);
+
+  // Filter selectedAdGroupIds to only include those belonging to selectedCampaignIds
+  useEffect(() => {
+    if (selectedCampaignIds.length === 0) {
+      setSelectedAdGroupIds([]);
+      return;
+    }
+
+    const { adGroupIds: validAdGroupIds } = extractAdGroupsFromCampaigns();
+    setSelectedAdGroupIds(prev =>
+      prev.filter(adGroupId => validAdGroupIds.includes(adGroupId))
+    );
+  }, [selectedCampaignIds, campaigns]);
+
+  // Recalculate ad assets when selectedCampaignIds or selectedAdGroupIds changes
+  useEffect(() => {
+    const { adAssets: newAdAssets, adAssetIds: newAdAssetIds } = extractAdAssetsFromAdGroups();
+    setAdAssets(newAdAssets);
+    setAdAssetIds(newAdAssetIds);
+  }, [selectedCampaignIds, selectedAdGroupIds, campaigns]);
+
+  // Filter selectedAdAssetIds to only include those belonging to selectedAdGroupIds
+  useEffect(() => {
+    if (selectedAdGroupIds.length === 0) {
+      setSelectedAdAssetIds([]);
+      return;
+    }
+
+    const { adAssetIds: validAdAssetIds } = extractAdAssetsFromAdGroups();
+    setSelectedAdAssetIds(prev =>
+      prev.filter(adAssetId => validAdAssetIds.includes(adAssetId))
+    );
+  }, [selectedAdGroupIds, campaigns]);
 
   // Fetch data when component mounts or dependencies change
   useEffect(() => {
@@ -347,7 +390,10 @@ function MainComponent() {
               </TabsContent>
               <TabsContent value="ad-groups" className="relative w-[calc(100vw-17rem)]">
                 <ListAdGroups
-                  {...extractAdGroupsFromCampaigns()}
+                  adGroups={adGroups}
+                  adGroupIds={adGroupIds}
+                  totalRecords={adGroups.length}
+                  totalPages={Math.ceil(adGroups.length / parseInt(params.get("limit") ?? "10"))}
                   selectedAdGroupIds={selectedAdGroupIds}
                   tags={tags}
                   isLoading={isLoadingCampaign}
@@ -359,7 +405,10 @@ function MainComponent() {
               </TabsContent>
               <TabsContent value="ad-assets" className="relative w-[calc(100vw-17rem)]">
                 <ListAdAssets
-                  {...extractAdAssetsFromAdGroups()}
+                  adAssets={adAssets}
+                  adAssetIds={adAssetIds}
+                  totalRecords={adAssets.length}
+                  totalPages={Math.ceil(adAssets.length / parseInt(params.get("limit") ?? "10"))}
                   selectedAdAssetIds={selectedAdAssetIds}
                   tags={tags}
                   isLoading={isLoadingCampaign}

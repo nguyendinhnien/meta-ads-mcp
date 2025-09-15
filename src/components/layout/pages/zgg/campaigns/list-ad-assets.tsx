@@ -8,6 +8,24 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { formatNumberWithThousandSeparator, formatCurrencyUSD, formatDateTime } from "@/lib/utils";
+
+// Function to get badge color based on type
+const getTypeBadgeColor = (type: string) => {
+  const lowerType = type.toLowerCase();
+
+  switch (lowerType) {
+    case 'headline':
+      return 'bg-green-100 text-green-800';
+    case 'description':
+      return 'bg-blue-100 text-blue-800';
+    case 'youtube video':
+      return 'bg-red-100 text-red-800';
+    case 'image':
+      return 'bg-purple-100 text-purple-800';
+    default:
+      return 'bg-gray-100 text-gray-800';
+  }
+};
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { useKeys } from "@/providers/keys-provider";
 import { useSearchParams } from "next/navigation";
@@ -197,8 +215,14 @@ export const ListAdAssets = ({
                       {totalRecords > 1 ? `Ad Assets (${totalRecords})` : "Ad Asset"}</div>
                   </TableHead>
                   <TableHead></TableHead>
-                  <TableHead>Content</TableHead>
                   <TableHead>Type</TableHead>
+                  {selectedColumns.includes("install") && <TableHead><div className="flex flex-nowrap"><a href="#">Installs</a> {/* <ChevronDownIcon /> */}</div></TableHead>}
+                  <TableHead>Impression</TableHead>
+                  <TableHead>Spend</TableHead>
+                  <TableHead>CPI</TableHead>
+                  <TableHead>CTR</TableHead>
+                  <TableHead>CPM</TableHead>
+                  <TableHead>Click</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -251,9 +275,9 @@ export const ListAdAssets = ({
 
                   return allContentItems.map((contentItem, contentIndex) => (
                     <TableRow key={contentItem.key}>
-                      {contentIndex === 0 && (
+                      {(
                         <>
-                          <TableCell rowSpan={allContentItems.length}>
+                          <TableCell className="text-primaryX text-base cursor-pointer" onClick={() => handleEdit(adAsset)}>
                             <div className="w-[20px] text-center">
                               <Checkbox
                                 checked={selectedAdAssetIds.includes(adAsset.id)}
@@ -263,12 +287,15 @@ export const ListAdAssets = ({
                               />
                             </div>
                           </TableCell>
-                          <TableCell rowSpan={allContentItems.length} className="text-primaryX text-base cursor-pointer" onClick={() => handleEdit(adAsset)}>
+                          <TableCell>
                             <div className="flex items-center space-x-2">
-                              <span>{adAsset.id}</span>
+                              {typeof contentItem.content === 'string'
+                                ? contentItem.content
+                                : contentItem.content?.text || contentItem.content?.url || JSON.stringify(contentItem.content)
+                              }
                             </div>
                           </TableCell>
-                          <TableCell rowSpan={allContentItems.length}>
+                          <TableCell>
                             <DropdownMenu>
                               <DropdownMenuTrigger asChild>
                                 <Button variant={"ghost"}>
@@ -281,29 +308,34 @@ export const ListAdAssets = ({
                                     <EditIcon />
                                     <span>Edit</span>
                                   </DropdownMenuItem>
-                                  {/* <DropdownMenuItem onClick={() => handleClone(campaign.campaignCode)}>
-                                    <CopyIcon />
-                                    <span>Duplicate</span>
-                                  </DropdownMenuItem> */}
                                 </DropdownMenuGroup>
                               </DropdownMenuContent>
                             </DropdownMenu>
                           </TableCell>
+                          <TableCell>
+                            <span className={`inline-flex items-center rounded-full px-2 py-1 text-xs font-medium ${getTypeBadgeColor(contentItem.type)}`}>
+                              {contentItem.type}
+                            </span>
+                          </TableCell>
+                          {selectedColumns.includes("install") && <TableCell>{formatNumberWithThousandSeparator(adAsset.metrics?.conversions ?? 0)}</TableCell>}
+                          <TableCell>{formatNumberWithThousandSeparator(adAsset.metrics?.impressions ?? 0)}</TableCell>
+                          <TableCell>{(adAsset.metrics?.cost ?? 0 > 0) && formatCurrencyUSD(adAsset.metrics?.cost ?? 0)}</TableCell>
+                          <TableCell>{adAsset.metrics?.costPerConversion ?? 0}</TableCell>
+                          <TableCell>{formatNumberWithThousandSeparator(adAsset.metrics?.ctr ?? 0)}</TableCell>
+                          <TableCell>
+                            {(adAsset.metrics?.impressions ?? 0 > 0) && formatNumberWithThousandSeparator(adAsset.metrics?.cost ?? 0 / (adAsset.metrics?.impressions ?? 0))}
+                          </TableCell>
+                          <TableCell>{formatNumberWithThousandSeparator(adAsset.metrics?.clicks ?? 0)}</TableCell>
                         </>
                       )}
-                      <TableCell className="max-w-md">
+                      {/* <TableCell className="max-w-md">
                         <div className="truncate">
-                          {typeof contentItem.content === 'string' 
-                            ? contentItem.content 
+                          {typeof contentItem.content === 'string'
+                            ? contentItem.content
                             : contentItem.content?.text || contentItem.content?.url || JSON.stringify(contentItem.content)
                           }
                         </div>
-                      </TableCell>
-                      <TableCell>
-                        <span className="inline-flex items-center rounded-full bg-blue-100 px-2 py-1 text-xs font-medium text-blue-800">
-                          {contentItem.type}
-                        </span>
-                      </TableCell>
+                      </TableCell> */}
                     </TableRow>
                   ));
                 }).flat()}

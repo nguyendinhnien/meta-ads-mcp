@@ -254,10 +254,10 @@ export const ReviewAndConfirm: React.FC<{ campaignData: any; combinations: any[]
                 </CardHeader>
                 <CardContent className="space-y-4">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
-                        <div>
+                        {/* <div>
                             <span className="font-medium">Campaign Name:</span>
                             <p className="text-muted-foreground">{campaignData.campaignInfo?.name || "Not set"}</p>
-                        </div>
+                        </div> */}
                         <div>
                             <span className="font-medium">Game:</span>
                             <p className="text-muted-foreground">{campaignData.campaignInfo?.game || "Not set"}</p>
