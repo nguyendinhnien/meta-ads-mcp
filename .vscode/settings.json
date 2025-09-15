@@ -3,7 +3,6 @@
     "source.fixAll.eslint": "always"
   },
   "editor.formatOnSave": true,
-  "editor.formatOnSaveMode": "modifications",
   "eslint.validate": ["javascript", "javascriptreact", "typescript", "typescriptreact"],
   "editor.defaultFormatter": "esbenp.prettier-vscode",
   "[typescriptreact]": {

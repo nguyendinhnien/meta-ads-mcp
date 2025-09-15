@@ -27,12 +27,13 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useApiRule } from "@/lib/hooks/use-api-rule";
-import { DecreaseBudgetParams, GeneralFilter, IncreaseBudgetParams, PaginatedResponse, RebalanceBudgetParams, Rule, RuleAction, RuleFilter } from "@/lib/types-rule";
+import { PaginatedResponse, Rule, RuleAction, RuleFilter } from "@/lib/types-rule";
 
 import NameIdCell from "@/components/custom/campaign-rules/name-id-cell";
 import PaginationComponent from "@/components/custom/campaign-rules/PaginationComponent";
 import { OptimizerFilter, OptimizerFilterOptions, OptimizerFilterType, OptimizerFilters, createDefaultFilters } from "@/components/custom/campaign-rules/rule-filter";
 import { getEnabledOptions } from "@/lib/campaign-rules";
+import { formatRuleAction } from "@/lib/rule-util";
 import { truncateText } from "@/lib/utils";
 import { useKeys } from "@/providers/keys-provider";
 import { CopyIcon, NotepadTextIcon, PencilIcon, PlayIcon, SlidersHorizontalIcon, Trash2Icon } from "lucide-react";
@@ -346,61 +347,7 @@ export default function ManageRules() {
 
   const formatAction = (rule: Rule): string => {
     return rule.actions.map((action: RuleAction) => {
-      let valueText = "";
-      const value = action.params?.value;
-      const params = action.params as (IncreaseBudgetParams | DecreaseBudgetParams | RebalanceBudgetParams | null);
-
-      switch (action.type) {
-        case 'increase_budget':
-        case 'decrease_budget':
-          if (typeof value === 'number') {
-            const sign = action.type === 'increase_budget' ? '+' : '-';
-            const unit = params?.method === 'percentage' ? '%' : '';
-            valueText = `${sign}${value}${unit}`;
-          } else {
-            valueText = '[Invalid Value]';
-          }
-          return `${action.type === 'increase_budget' ? 'Increase Budget by' : 'Decrease Budget by'} ${valueText}`;
-
-        case 'rebalance_budget':
-          if (params?.method === 'shift') {
-            return `Switch Budget: Shift`;
-          } else if (params?.method === 'percentage') {
-            return `Switch Budget: ${value}%`;
-          } else if (params?.method === 'value') {
-            return `Switch Budget: ${value}`;
-          } else {
-            return '[Invalid Value]';
-          }
-
-        case 'set_budget':
-          if (typeof value === 'number') {
-            valueText = `${value}`;
-          } else if (typeof value === 'string' && value.trim() !== '') {
-            valueText = value; // Keep string if not empty
-          } else {
-            valueText = '[No Value]';
-          }
-          return `Set Budget to ${valueText}`;
-
-        case 'pause':
-          return 'Pause Target';
-
-        case 'start':
-          return 'Start Target';
-
-        // Handle potential old types or unexpected types gracefully
-        default:
-          if (typeof value === 'number') {
-            // Basic formatting for unknown number values
-            valueText = value.toString();
-          } else if (value !== null && value !== undefined) {
-            valueText = String(value);
-          } else {
-            valueText = '[No Value]';
-          }
-          return `${action.type} ${valueText}`;
-      }
+      return formatRuleAction(action);
     }).join(", ");
   };
 
@@ -521,7 +468,7 @@ export default function ManageRules() {
                       />
                     </TableCell>
                     <TableCell className="whitespace-pre-line">{formatCondition(rule)}</TableCell>
-                    <TableCell className="truncate">{formatAction(rule)}</TableCell>
+                    <TableCell className="truncate capitalize">{formatAction(rule)}</TableCell>
                     <TableCell className="whitespace-pre-line">
                       {hasCustomSchedule(rule.schedule_config ?? {})
                         ? formatCustomSchedule(rule.schedule_config ?? {})

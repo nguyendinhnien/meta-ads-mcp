@@ -20,6 +20,7 @@ import {
     TableRow,
 } from "@/components/ui/table";
 import { useApiRule } from "@/lib/hooks/use-api-rule";
+import { formatCurrencyDollar, formatRuleAction } from "@/lib/rule-util";
 import { PendingActionDetail, RuleHasActionPendingData, RulePending } from "@/lib/types-rule";
 import { useKeys } from "@/providers/keys-provider";
 import { Trash2Icon } from "lucide-react";
@@ -85,16 +86,8 @@ function QueueActionDetailTable({
         return rule.actions.map((action, actionIndex) => (
             <div key={actionIndex} className="mb-1">
                 <span className="capitalize font-medium">
-                    {action.type.replace(/_/g, ' ')}{' '}
+                    {formatRuleAction(action)}
                 </span>
-                {action.params?.method && action.params?.method === "shift" && (
-                    <span className="capitalize font-medium">Shift</span>
-                )}
-                {action.params?.method && action.params?.method !== "shift" && (
-                    <span className="capitalize font-medium">
-                        {action.params?.value}{action.params.method === "percentage" ? `%` : ``}
-                    </span>
-                )}
             </div>
         ));
     };
@@ -109,7 +102,7 @@ function QueueActionDetailTable({
                 {/* Display relative actions if the action type is rebalance_budget */}
                 {action.type === 'rebalance_budget' && rule.relative_actions && (
                     <div className="w-full">
-                        <Table>
+                        <Table className="border">
                             <TableHeader>
                                 <TableRow>
                                     <TableHead className="border font-bold text-foreground">Target Type</TableHead>
@@ -136,7 +129,7 @@ function QueueActionDetailTable({
                                         <TableCell className="border">
                                             <div>
                                                 <ul className="space-y-1">
-                                                    <li>Budget: {relativeAction.budget_current}</li>
+                                                    <li>Budget: {formatCurrencyDollar(relativeAction.budget_current)}</li>
                                                     <li className="font-normal">Conditions:</li>
                                                     {relativeAction.conditions.map((condition, index) => (
                                                         <li className="font-normal" key={index}>{condition}</li>
@@ -145,13 +138,13 @@ function QueueActionDetailTable({
                                             </div>
                                         </TableCell>
                                         <TableCell className="border">
-                                            Budget: {relativeAction.budget_estimated}<br />
+                                            Budget: {formatCurrencyDollar(relativeAction.budget_estimated)}<br />
                                             {relativeAction.status_update && `(${relativeAction.status_update})`}
                                         </TableCell>
-                                        <TableCell className="border">{relativeAction.value_change}</TableCell>
+                                        <TableCell className="border">{formatCurrencyDollar(relativeAction.value_change)}</TableCell>
                                     </TableRow>
                                 ))}
-                                <TableRow>
+                                <TableRow className="border">
                                     <TableCell colSpan={targetType !== "campaign" ? 3 : 2} className="border font-medium text-right">
                                         Total Increase:
                                     </TableCell>
@@ -161,7 +154,7 @@ function QueueActionDetailTable({
                                             .reduce((sum, ra) => sum + (ra.value_change || 0), 0)}
                                     </TableCell>
                                 </TableRow>
-                                <TableRow>
+                                <TableRow className="border">
                                     <TableCell colSpan={targetType !== "campaign" ? 3 : 2} className="border font-medium text-right">
                                         Total Decrease:
                                     </TableCell>
@@ -188,7 +181,7 @@ function QueueActionDetailTable({
                 {/* Display regular pending actions for non-rebalance actions */}
                 {action.type !== 'rebalance_budget' && (
                     <div className="w-full">
-                        <Table>
+                        <Table className="border">
                             <TableHeader className="border">
                                 <TableRow>
                                     <TableHead className="border font-bold text-foreground">Target Type</TableHead>
@@ -238,8 +231,8 @@ function QueueActionDetailTable({
                                                 <TableCell className="border">
                                                     <div>
                                                         <ul className="space-y-1">
-                                                            <li>Budget: {firstAction.budget_current}</li>
-                                                                <li className="font-normal">Conditions:</li>
+                                                            <li>Budget: {formatCurrencyDollar(firstAction.budget_current)}</li>
+                                                            <li className="font-normal">Conditions:</li>
                                                             {firstAction.conditions.map((condition, index) => (
                                                                 <li className="font-normal" key={index}>{condition}</li>
                                                             ))}
@@ -248,10 +241,10 @@ function QueueActionDetailTable({
                                                 </TableCell>
 
                                                 <TableCell className="border">
-                                                    Budget: {firstAction.budget_estimated}<br />
+                                                    Budget: {formatCurrencyDollar(firstAction.budget_estimated)}<br />
                                                     {firstAction.status_update && `(${firstAction.status_update})`}
                                                 </TableCell>
-                                                <TableCell className="border">{firstAction.value_change}</TableCell>
+                                                <TableCell className="border">{formatCurrencyDollar(firstAction.value_change)}</TableCell>
                                             </>
                                         )}
                                     </TableRow>
@@ -316,8 +309,8 @@ function QueueActionDetailTable({
         return (
             <div className="flex flex-col space-y-2">
                 <Button
-                    className="bg-emerald-300 hover:bg-emerald-400 w-[80px]"
-                    variant="outline"
+                    className="bg-emerald-400 hover:bg-emerald-300 w-[80px]"
+                    variant="secondary"
                     size="sm"
                     disabled={isProcessing || isRefreshingData || !isUserAuthorized}
                     onClick={handleApprove}
@@ -333,8 +326,8 @@ function QueueActionDetailTable({
                 </Button>
 
                 <Button
-                    className="bg-red-300 hover:bg-red-400 w-[80px]"
-                    variant="outline"
+                    className="bg-red-400 hover:bg-red-300 w-[80px]"
+                    variant="secondary"
                     size="sm"
                     onClick={handleDecline}
                     disabled={!isUserAuthorized || isProcessing}
