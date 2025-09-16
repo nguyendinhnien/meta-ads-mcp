@@ -959,14 +959,14 @@ function MainComponent() {
     // Mỗi group campaign có số adset <= 100, kể cả adsets đã tạo trước đó.
     const limitAdset = keys?.limits?.find(l => l.code === 'group_adset')?.maxValue ?? 100;
     if (totalAllAdsets > Number(limitAdset)) {
-      message = `Please reduce adsets below ${limitAdset}`;
+      message = `Please reduce adsets below ${limitAdset} (currently ${totalAllAdsets})`;
       valid = false;
     }
 
     // Mỗi group campaign có số ads <= 1,000
     const limitAds = keys?.limits?.find(l => l.code === 'group_ad')?.maxValue ?? 1000;
     if (totalAllAds > Number(limitAds)) {
-      message = `Please reduce ads below ${limitAds}`;
+      message = `Please reduce ads below ${limitAds} (currently ${totalAllAds})`;
       valid = false;
     }
 
