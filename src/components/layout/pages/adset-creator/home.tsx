@@ -1779,7 +1779,7 @@ function MainComponent() {
                                 <div className="flex items-center gap-2">
                                   <DatabaseIcon className="h-4 w-4 text-primary" />
                                   <span className="font-medium">New Adset</span>
-                                  {/* <span className="text-gray-500 text-sm">(Ad Set Variations: 1)</span> */}
+                                  {selectedCampaign.total_adsets > 0 && <span className="text-gray-500 text-sm">(Adset existing: {selectedCampaign.total_adsets})</span>}
                                 </div>
                                 {/* {isExpanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />} */}
                               </CollapsibleTrigger>
