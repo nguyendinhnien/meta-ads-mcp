@@ -303,7 +303,7 @@ export default function SelectAdsetModal({
             setSelectedObjAdsetIds([]);
         } else {
             // Calculate how many can be added without exceeding MAX_ADSETS
-            const notYetSelected = objIds.filter(a => !selectedObjAdsetIds.some(obj => obj.adsetId === a.adsetId));
+            /* const notYetSelected = objIds.filter(a => !selectedObjAdsetIds.some(obj => obj.adsetId === a.adsetId));
             const availableSlots = MAX_ADSETS - selectedObjAdsetIds.length;
             if (availableSlots <= 0) {
                 toast.error(`You can select up to ${MAX_ADSETS} adsets.`);
@@ -316,7 +316,10 @@ export default function SelectAdsetModal({
             if (toAdd.length < notYetSelected.length) {
                 toast.error(`You can select up to ${MAX_ADSETS} adsets.`);
             }
-            setSelectedObjAdsetIds(prev => [...prev, ...toAdd]);
+            setSelectedObjAdsetIds(prev => [...prev, ...toAdd]); */
+
+            setSelectedObjAdsetIds(objIds.slice(0, MAX_ADSETS));
+            toast.error(`You can select up to ${MAX_ADSETS} adsets.`);
         }
     };
 
