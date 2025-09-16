@@ -314,10 +314,11 @@ export default function SelectCampaignModal({
     } else {
       setSelectedCampaignIds(prev => {
         // Only add up to 30 total
-        const notSelected = campaignIds.filter(c => !prev.includes(c));
+        /* const notSelected = campaignIds.filter(c => !prev.includes(c));
         const availableSlots = MAX_CAMPAIGNS - prev.length;
         if (availableSlots <= 0) return prev.slice(0, MAX_CAMPAIGNS);
-        return [...prev, ...notSelected.slice(0, availableSlots)];
+        return [...prev, ...notSelected.slice(0, availableSlots)]; */
+        return campaignIds.slice(0, MAX_CAMPAIGNS);
       });
     }
   };
