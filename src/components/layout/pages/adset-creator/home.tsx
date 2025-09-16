@@ -768,7 +768,6 @@ function MainComponent() {
   const createAdGroupHash = (campaignId: string, adset_hash: string, adGroup: any) => {
     return createHash('md5').update(campaignId + '-' + adset_hash + '-' + adGroup.assets.join('|')).digest('hex');
   }
-
   const handleAdsetStatusChange = (index: number, checked: boolean) => {
     if (!dataConfig) return;
     // Deep clone campaigns to avoid reference mutation
