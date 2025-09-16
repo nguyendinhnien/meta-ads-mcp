@@ -204,8 +204,8 @@ export default function SelectCampaignModal({
       /* campaigns.sort((a: CampaignConfig, b: CampaignConfig) =>
         a.isActive === b.isActive ? 0 : a.isActive ? -1 : 1
       ); */
-      setCampaigns(campaigns.filter((campaign: CampaignConfig) => campaign.isActive && campaign.totalAdsets > 0));
-
+      // setCampaigns(campaigns.filter((campaign: CampaignConfig) => campaign.isActive && campaign.totalAdsets > 0));
+      setCampaigns(campaigns);
 
 
       //
