@@ -977,11 +977,12 @@ function MainComponent() {
     }
 
     // Mỗi group campaign có budget daily tổng <$1,000
-    const limitBudget = keys?.limits?.find(l => l.code === 'group_budget')?.maxValue ?? 1000_00;
+    // Không cần kiểm tra với Ad Creator
+    /* const limitBudget = keys?.limits?.find(l => l.code === 'group_budget')?.maxValue ?? 1000_00;
     if (totalDailyBudget > Number(limitBudget)) {
       message = `Please reduce budget below ${formatCurrency(Number(limitBudget))}`;
       valid = false;
-    }
+    } */
 
     /* // Each campaign in the group must have a daily budget less than $300
     const limitCampaignBudget = keys?.limits?.find(l => l.code === 'campaign_budget')?.maxValue ?? 300_00;
@@ -995,6 +996,8 @@ function MainComponent() {
       valid = false;
     } */
 
+    /*
+    // Không cần kiểm tra budget
     // Each adset in the group must have a daily budget less than $300
     const limitAdsetBudget = keys?.limits?.find(l => l.code === 'adset_budget')?.maxValue ?? 300_00;
     // Check if any adset's daily budget exceeds the limit
@@ -1008,7 +1011,7 @@ function MainComponent() {
     if (overBudgetAdset) {
       message = `Please reduce ad set budget below ${formatCurrency(Number(limitAdsetBudget))} for each ad set.`;
       valid = false;
-    }
+    } */
 
     /* const platforms = [...new Set(dataConfig?.campaigns?.map((camp: any) => camp?.storeAppInfo?.platform))];
     if (platforms.length > 1) {
