@@ -208,6 +208,7 @@ export default function SelectCampaignModal({
       setCampaigns(campaigns);
 
 
+
       //
 
       setCampaignIds(ids);
