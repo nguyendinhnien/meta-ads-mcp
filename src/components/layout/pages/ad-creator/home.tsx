@@ -584,12 +584,20 @@ function MainComponent() {
     }
     return acc;
   }, 0);
+
+
   const totalCampaignAds = dataConfig?.campaigns?.reduce((acc: number, campaign: any) => {
-    if (campaign.total_ads) {
+    campaign.adsets?.forEach((adset: any) => {
+      if (adset.total_ads) {
+        acc += adset.total_ads;
+      }
+    })
+    /* if (campaign.total_ads) {
       return acc + campaign.total_ads;
-    }
+    } */
     return acc;
   }, 0);
+
   const totalAllAds = totalAds + totalCampaignAds;
 
   const handleCreateGroupAd = () => {
@@ -1800,7 +1808,7 @@ function MainComponent() {
 
                                     {!selectedCampaign && <div className="flex flex-col">
                                       <div className="pt-3 pl-2 light:bg-gray-50 pb-2">
-                                        <h3 className="text-sm font-medium mb-0">Ad Sets ({totalAdsets})</h3>
+                                        <h3 className="text-sm font-medium mb-0">Ad Sets ({totalAdsets}) | Ads ({totalCampaignAds})</h3>
                                       </div>
                                       <div className="border light:bg-white rounded-lg p-3 flex flex-col gap-2">
                                         {dataConfig?.campaigns?.map(campaign => <div key={`campaign-list-${campaign.id}`} >
