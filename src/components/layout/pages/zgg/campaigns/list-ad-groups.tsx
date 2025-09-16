@@ -206,6 +206,7 @@ export const ListAdGroups = ({
                   <TableHead>CTR</TableHead>
                   <TableHead>CPM</TableHead>
                   <TableHead>Click</TableHead>
+                  <TableHead>Last updated</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -285,6 +286,7 @@ export const ListAdGroups = ({
                       {(adGroup.metrics?.impressions ?? 0 > 0) && formatNumberWithThousandSeparator(adGroup.metrics?.cost ?? 0 / (adGroup.metrics?.impressions ?? 0))}
                     </TableCell>
                     <TableCell>{formatNumberWithThousandSeparator(adGroup.metrics?.clicks ?? 0)}</TableCell>
+                    <TableCell>{adGroup.lastUpdated}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>

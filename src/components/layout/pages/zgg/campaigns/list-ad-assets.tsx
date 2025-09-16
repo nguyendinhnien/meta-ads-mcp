@@ -223,6 +223,7 @@ export const ListAdAssets = ({
                   <TableHead>CTR</TableHead>
                   <TableHead>CPM</TableHead>
                   <TableHead>Click</TableHead>
+                  <TableHead>Last updated</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -326,6 +327,7 @@ export const ListAdAssets = ({
                             {(adAsset.metrics?.impressions ?? 0 > 0) && formatNumberWithThousandSeparator(adAsset.metrics?.cost ?? 0 / (adAsset.metrics?.impressions ?? 0))}
                           </TableCell>
                           <TableCell>{formatNumberWithThousandSeparator(adAsset.metrics?.clicks ?? 0)}</TableCell>
+                          <TableCell>{adAsset.lastUpdated}</TableCell>
                         </>
                       )}
                       {/* <TableCell className="max-w-md">

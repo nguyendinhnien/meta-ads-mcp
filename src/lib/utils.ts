@@ -240,6 +240,7 @@ export const formatGGAdGroup = (data: any) => {
       costPerConversion: data.metrics?.cost_per_conversion ?? 0,
       interactionTypes: data.metrics?.interaction_types ?? "",
     },
+    lastUpdated: data.last_updated,
   };
   return obj as GoogleAdGroupData;
 };
@@ -261,6 +262,7 @@ export const formatGGAdAsset = (data: any) => {
       costPerConversion: data.metrics?.cost_per_conversion ?? 0,
       interactionTypes: data.metrics?.interaction_types ?? "",
     },
+    lastUpdated: data.last_updated,
   };
   return obj as GoogleAdData;
 };
@@ -302,6 +304,7 @@ export const formatGGCampaign = (data: any) => {
       costPerConversion: data.metrics?.cost_per_conversion ?? 0,
       interactionTypes: data.metrics?.interaction_types ?? "",
     },
+    lastUpdated: data.last_updated,
   };
   // console.log(obj);
   return obj as GoogleCampaignData;

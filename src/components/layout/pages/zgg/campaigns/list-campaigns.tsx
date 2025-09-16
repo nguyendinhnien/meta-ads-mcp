@@ -217,6 +217,7 @@ export const ListCampaigns = ({
                   <TableHead>CTR</TableHead>
                   <TableHead>CPM</TableHead>
                   <TableHead>Click</TableHead>
+                  <TableHead>Last updated</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -325,6 +326,7 @@ export const ListCampaigns = ({
                       {(campaign.metrics?.impressions ?? 0 > 0) && formatNumberWithThousandSeparator(campaign.metrics?.cost ?? 0 / (campaign.metrics?.impressions ?? 0))}
                     </TableCell>
                     <TableCell>{formatNumberWithThousandSeparator(campaign.metrics?.clicks ?? 0)}</TableCell>
+                    <TableCell>{campaign.lastUpdated}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>

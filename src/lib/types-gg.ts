@@ -38,6 +38,8 @@ export interface GoogleAdData {
   descriptions: string[],
   images: string[],
   youtubeVideos: string[],
+  metrics: GoogleAdMetricsData | null,
+  lastUpdated: string,
 }
 
 export interface GoogleAdGroupData {
@@ -46,6 +48,7 @@ export interface GoogleAdGroupData {
   status: GoogleStatus,
   ad: GoogleAdData,
   metrics: GoogleAdGroupMetricsData | null,
+  lastUpdated: string,
 }
 
 export interface GoogleCampaignBudgetData {
@@ -55,6 +58,16 @@ export interface GoogleCampaignBudgetData {
 }
 
 export interface GoogleAdGroupMetricsData {
+  clicks: number,
+  conversionRate: number,
+  conversions: number,
+  cost: number,
+  costPerConversion: number,
+  ctr: number,
+  impressions: number,
+}
+
+export interface GoogleAdMetricsData {
   clicks: number,
   conversionRate: number,
   conversions: number,
@@ -87,6 +100,7 @@ export interface GoogleCampaignData {
   startTime: string,
   endTime: string,
   metrics: GoogleCampaignMetricsData | null,
+  lastUpdated: string,
 }
 
 export type GoogleQueueData = {
