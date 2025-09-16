@@ -207,6 +207,7 @@ export default function SelectCampaignModal({
       setCampaigns(campaigns.filter((campaign: CampaignConfig) => campaign.isActive && campaign.totalAdsets > 0));
 
 
+
       //
 
       setCampaignIds(ids);
