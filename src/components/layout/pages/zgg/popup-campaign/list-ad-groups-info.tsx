@@ -26,6 +26,10 @@ export const ListAdGroupsInfo = ({
     updateAdGroup,
     // Other props
     currentCampaign,
+    libraryImages = [],
+    libraryVideos = [],
+    onSwitchToImagesTab,
+    onSwitchToVideosTab,
 }: {
         // Values
         adGroups: GoogleAdGroupData[];
@@ -39,6 +43,10 @@ export const ListAdGroupsInfo = ({
         updateAdGroup: (index: number, adGroupInfo: GoogleAdGroupData) => void;
         // Other props
         currentCampaign: GoogleCampaignData | undefined;
+        libraryImages?: any[];
+        libraryVideos?: any[];
+        onSwitchToImagesTab?: () => void;
+        onSwitchToVideosTab?: () => void;
 }) => {
     const SHOW_ALL = "-100";
 
@@ -80,6 +88,10 @@ export const ListAdGroupsInfo = ({
                         currentAdGroup={adGroup}
                         setAdGroupInfo={updateAdGroup}
                         isShow={Number(adGroupIndex) == index}
+                        libraryImages={libraryImages}
+                        libraryVideos={libraryVideos}
+                        onSwitchToImagesTab={onSwitchToImagesTab}
+                        onSwitchToVideosTab={onSwitchToVideosTab}
                     />
                 </div>
             ))}

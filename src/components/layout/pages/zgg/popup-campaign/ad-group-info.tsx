@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 
 import { DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Separator } from "@/components/ui/separator";
-import { CircleIcon, EditIcon } from "lucide-react";
+import { CircleIcon, EditIcon, ImageIcon, VideoIcon, XIcon, PlusIcon } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { GoogleAdGroupData, GoogleStatus } from "@/lib/types-gg";
@@ -21,11 +21,19 @@ export const AdGroupInfo = ({
     currentAdGroup,
     setAdGroupInfo,
     isShow,
+    libraryImages = [],
+    libraryVideos = [],
+    onSwitchToImagesTab,
+    onSwitchToVideosTab,
 }: {
     currentAdGroupIndex: number;
     currentAdGroup: GoogleAdGroupData | undefined;
     setAdGroupInfo: (index: number, adGroupInfo: GoogleAdGroupData) => void;
         isShow: boolean;
+        libraryImages?: any[];
+        libraryVideos?: any[];
+        onSwitchToImagesTab?: () => void;
+        onSwitchToVideosTab?: () => void;
 }) => {
     const MIN_HEADLINES = 2;
     const MIN_DESCRIPTIONS = 1;
@@ -62,6 +70,14 @@ export const AdGroupInfo = ({
         setDescriptions([...descriptions]);
     };
 
+    const handleRemoveImage = (index: number) => {
+        setImages(prev => prev.filter((_, i) => i !== index));
+    };
+
+    const handleRemoveVideo = (index: number) => {
+        setYoutubeVideos(prev => prev.filter((_, i) => i !== index));
+    };
+
     useEffect(() => {
         setAdGroupInfo(currentAdGroupIndex, {
             id,
@@ -71,8 +87,8 @@ export const AdGroupInfo = ({
                 id: currentAdGroup?.ad.id ?? "0",
                 headlines,
                 descriptions,
-                images: [],
-                youtubeVideos: [],
+                images: images,
+                youtubeVideos: youtubeVideos,
                 metrics: currentAdGroup?.ad.metrics ?? null,
                 lastUpdated: currentAdGroup?.ad.lastUpdated ?? "",
             },
@@ -80,7 +96,7 @@ export const AdGroupInfo = ({
             lastUpdated: currentAdGroup?.lastUpdated ?? "",
         });
         // }
-    }, [id, status, adGroupName, headlines, descriptions, youtubeVideos]);
+    }, [id, status, adGroupName, headlines, descriptions, images, youtubeVideos]);
 
     useEffect(() => {
         if (isInit) {
@@ -106,9 +122,168 @@ export const AdGroupInfo = ({
 
             const youtubeVideos = currentAdGroup?.ad.youtubeVideos ?? [];
             setYoutubeVideos([...youtubeVideos]);
+
+            const images = currentAdGroup?.ad.images ?? [];
+            setImages([...images]);
+
             setIsInit(false);
         }
     }, [currentAdGroup, isInit])
+
+    const renderImagesSection = () => {
+        const selectedImages = images.filter(item => item.trim().length > 0);
+
+        return (
+            <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                    <Label className="text-sm font-medium">
+                        Selected Images
+                    </Label>
+                    <div className="text-sm text-muted-foreground">
+                        {selectedImages.length}/20
+                    </div>
+                </div>
+
+                {/* Selected Images Grid */}
+                {selectedImages.length > 0 && (
+                    <div className="grid grid-cols-5 gap-2 mb-4">
+                        {selectedImages.map((resourceName, index) => {
+                            // Find the image asset to get URL for display
+                            const imageAsset = libraryImages.find(img => img.resource_name === resourceName);
+                            const imageUrl = imageAsset?.url || '';
+
+                            return (
+                                <div key={index} className="relative group">
+                                    <div className="aspect-square bg-gray-100 rounded border overflow-hidden">
+                                        {imageUrl ? (
+                                            <img
+                                                src={imageUrl}
+                                                alt={`Selected Image ${index + 1}`}
+                                                className="w-full h-full object-contain"
+                                                onError={(e) => {
+                                                    e.currentTarget.style.display = 'none';
+                                                    e.currentTarget.nextElementSibling?.classList.remove('hidden');
+                                                }}
+                                            />
+                                        ) : null}
+                                        <div className={`w-full h-full flex items-center justify-center text-center text-xs text-gray-500 ${imageUrl ? 'hidden' : ''}`}>
+                                            <div>
+                                                <ImageIcon className="w-4 h-4 mx-auto mb-1" />
+                                                <p>No Preview</p>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    {/* Remove button overlay */}
+                                    <Button
+                                        type="button"
+                                        variant="destructive"
+                                        size="icon"
+                                        className="absolute -top-2 -right-2 h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity"
+                                        onClick={() => handleRemoveImage(index)}
+                                    >
+                                        <XIcon className="w-3 h-3" />
+                                    </Button>
+                                </div>
+                            );
+                        })}
+                    </div>
+                )}
+
+                <Button
+                    type="button"
+                    variant="link"
+                    onClick={onSwitchToImagesTab}
+                    disabled={selectedImages.length >= 20}
+                    className="text-left"
+                >
+                    <PlusIcon className="w-4 h-4 mr-2" />
+                    Go to image library
+                </Button>
+            </div>
+        );
+    };
+
+    const renderVideosSection = () => {
+        const selectedVideos = youtubeVideos.filter(item => item.trim().length > 0);
+
+        return (
+            <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                    <Label className="text-sm font-medium">
+                        Selected Videos
+                    </Label>
+                    <div className="text-sm text-muted-foreground">
+                        {selectedVideos.length}/20
+                    </div>
+                </div>
+
+                {/* Display selected videos */}
+                {selectedVideos.length > 0 && (
+                    <div className="grid grid-cols-3 gap-2 mb-4">
+                        {selectedVideos.map((resourceName, index) => {
+                            // Find the video asset to get details
+                            const videoAsset = libraryVideos.find(video => video.resource_name === resourceName);
+                            const thumbnailUrl = videoAsset ? `https://img.youtube.com/vi/${videoAsset.youtube_video_id}/mqdefault.jpg` : '';
+
+                            return (
+                                <div key={index} className="relative group">
+                                    <div className="aspect-video bg-gray-100 rounded border overflow-hidden">
+                                        {thumbnailUrl ? (
+                                            <img
+                                                src={thumbnailUrl}
+                                                alt={videoAsset?.youtube_video_title || `Video ${index + 1}`}
+                                                className="w-full h-full object-cover"
+                                                onError={(e) => {
+                                                    e.currentTarget.style.display = 'none';
+                                                    e.currentTarget.nextElementSibling?.classList.remove('hidden');
+                                                }}
+                                            />
+                                        ) : null}
+                                        <div className={`w-full h-full flex items-center justify-center text-center text-xs text-gray-500 ${thumbnailUrl ? 'hidden' : ''}`}>
+                                            <div>
+                                                <VideoIcon className="w-4 h-4 mx-auto mb-1" />
+                                                <p>No Preview</p>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    {/* Video info overlay */}
+                                    {videoAsset && (
+                                        <div className="absolute bottom-0 left-0 right-0 bg-black bg-opacity-75 text-white p-2 text-xs">
+                                            <p className="truncate">{videoAsset.youtube_video_title}</p>
+                                        </div>
+                                    )}
+
+                                    {/* Remove button overlay */}
+                                    <Button
+                                        type="button"
+                                        variant="destructive"
+                                        size="icon"
+                                        className="absolute -top-2 -right-2 h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity"
+                                        onClick={() => handleRemoveVideo(index)}
+                                    >
+                                        <XIcon className="w-3 h-3" />
+                                    </Button>
+                                </div>
+                            );
+                        })}
+                    </div>
+                )}
+
+                <Button
+                    type="button"
+                    variant="link"
+                    onClick={onSwitchToVideosTab}
+                    disabled={selectedVideos.length >= 20}
+                    className="text-left"
+                >
+                    <PlusIcon className="w-4 h-4 mr-2" />
+                    Go to video library
+                </Button>
+            </div>
+        );
+    };
 
     return (
         <div>
@@ -200,32 +375,10 @@ export const AdGroupInfo = ({
                         ))}
                         <Separator className="my-2" />
                         <DialogTitle>Images</DialogTitle>
-                        <DialogDescription>
-                            Add up to 20 (recommended)
-                        </DialogDescription>
-                        <Button
-                            variant="outline"
-                            size="sm"
-                            // onClick={() => switchToTab("image-library")}
-                            className={"ml-2 " + (descriptions.length <= MIN_DESCRIPTIONS ? "invisible" : "visible")}
-                            disabled={descriptions.length <= MIN_DESCRIPTIONS}
-                        >
-                            <EditIcon className="h-4 w-4" />Edit images
-                        </Button>
+                        {renderImagesSection()}
                         <Separator className="my-2" />
                         <DialogTitle>YouTube Videos</DialogTitle>
-                        <DialogDescription>
-                            Add up to 20 (recommended)
-                        </DialogDescription>
-                        <Button
-                            variant="outline"
-                            size="sm"
-                            // onClick={() => switchToTab("youtube-videos")}
-                            className={"ml-2 " + (youtubeVideos.length <= MIN_YOUTUBE_VIDEOS ? "invisible" : "visible")}
-                            disabled={youtubeVideos.length <= MIN_YOUTUBE_VIDEOS}
-                        >
-                            <EditIcon className="h-4 w-4" />Edit YouTube videos
-                        </Button>
+                        {renderVideosSection()}
                     </div>
                 </div>
             )}
