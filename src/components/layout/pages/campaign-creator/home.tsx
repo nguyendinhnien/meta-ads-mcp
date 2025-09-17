@@ -767,7 +767,8 @@ function MainComponent() {
     }
 
 
-    const overAdsViaBudget = dataConfig?.campaigns?.some((campaign: any) =>
+    // Không còn gặp lỗi này
+    /* const overAdsViaBudget = dataConfig?.campaigns?.some((campaign: any) =>
       campaign.adsets?.some(
         (adset: any) =>
           (adset.daily_budget ?? 0) > 0 && adset.adGroups.reduce((acc: number, adGroup: any) => acc + (adGroup.assets?.length ?? 0), 0) > (adset.daily_budget / 100)
@@ -775,6 +776,18 @@ function MainComponent() {
     );
     if (overAdsViaBudget) {
       message = "Total daily budget must be greater than or equal to the number of ads.";
+      valid = false;
+    } */
+
+    // Maximum number of ads per ad set, 50 non-archived ads
+    const overAdsPerAdset = dataConfig?.campaigns?.some((campaign: any) =>
+      campaign.adsets?.some(
+        (adset: any) =>
+          adset.adGroups.reduce((acc: number, adGroup: any) => acc + (adGroup.assets?.length ?? 0), 0) > 50
+      )
+    );
+    if (overAdsPerAdset) {
+      message = "Total number of ads per ad set must be less than or equal to 50.";
       valid = false;
     }
 
