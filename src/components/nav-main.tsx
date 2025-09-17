@@ -44,6 +44,14 @@ const TABS = {
   SETTINGS: "settings",
   GOOGLE: "google",
 };
+const SUB_TABS = {
+  CREATORS: "creators",
+};
+
+function getActiveSubTab(path: string) {
+  if (path.includes("-creator")) return SUB_TABS.CREATORS;
+  return "";
+}
 
 function getActiveTab(path: string) {
   if (
@@ -75,6 +83,7 @@ export const NavMain = ({ userInfo }: { userInfo?: UserConfig }) => {
   const adAccountId = params.get("adAccountId") ?? "";
   const pathname = usePathname();
   const [openTabs, setOpenTabs] = useState<string[]>([TABS.TRACKING]);
+  const [openSubTabs, setOpenSubTabs] = useState<string[]>([TABS.TRACKING]);
 
   useEffect(() => {
     const tab = getActiveTab(pathname);
@@ -85,6 +94,11 @@ export const NavMain = ({ userInfo }: { userInfo?: UserConfig }) => {
 
   const handleOpenTab = (tab: string) => {
     setOpenTabs(prev =>
+      prev.includes(tab) ? prev.filter(t => t !== tab) : [...prev, tab]
+    );
+  };
+  const handleOpenSubTab = (tab: string) => {
+    setOpenSubTabs(prev =>
       prev.includes(tab) ? prev.filter(t => t !== tab) : [...prev, tab]
     );
   };
@@ -133,7 +147,8 @@ export const NavMain = ({ userInfo }: { userInfo?: UserConfig }) => {
                     </Link>
                   </SidebarMenuSubButton>
                 </SidebarMenuSubItem>
-                <SidebarMenuSubItem>
+
+                {/* <SidebarMenuSubItem>
                   <SidebarMenuSubButton asChild isActive={pathname.startsWith("/fb/campaign-creator")}>
                     <Link
                       href={`/fb/campaign-creator/?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
@@ -142,7 +157,57 @@ export const NavMain = ({ userInfo }: { userInfo?: UserConfig }) => {
                       <span>Campaign Creator</span> <LoadingIndicator />
                     </Link>
                   </SidebarMenuSubButton>
-                </SidebarMenuSubItem>
+                </SidebarMenuSubItem> */}
+
+                <Collapsible asChild
+                  open={openSubTabs.includes(SUB_TABS.CREATORS)}
+                  onOpenChange={open => handleOpenSubTab(SUB_TABS.CREATORS)}
+                  className="group/collapsible">
+                  <SidebarMenuItem>
+                    <CollapsibleTrigger asChild>
+                      <SidebarMenuButton tooltip="Creators">
+                        <span>Creators</span>
+                        <ChevronRightIcon className="ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" />
+                      </SidebarMenuButton>
+                    </CollapsibleTrigger>
+                    <CollapsibleContent>
+                      <SidebarMenuSub className="mr-0">
+
+                        <SidebarMenuSubItem>
+                          <SidebarMenuSubButton asChild isActive={pathname.startsWith("/fb/campaign-creator")}>
+                            <Link
+                              href={`/fb/campaign-creator/?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
+                              className="flex flex-nowrap gap-2"
+                            >
+                              <span>Campaign</span> <LoadingIndicator />
+                            </Link>
+                          </SidebarMenuSubButton>
+                        </SidebarMenuSubItem>
+                        <SidebarMenuSubItem>
+                          <SidebarMenuSubButton asChild isActive={pathname.startsWith("/fb/adset-creator")}>
+                            <Link
+                              href={`/fb/adset-creator/?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
+                              className="flex flex-nowrap gap-2"
+                            >
+                              <span>Ad Set</span> <LoadingIndicator />
+                            </Link>
+                          </SidebarMenuSubButton>
+                        </SidebarMenuSubItem>
+                        <SidebarMenuSubItem>
+                          <SidebarMenuSubButton asChild isActive={pathname.startsWith("/fb/ad-creator")}>
+                            <Link
+                              href={`/fb/ad-creator/?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
+                              className="flex flex-nowrap gap-2"
+                            >
+                              <span>Ad</span> <LoadingIndicator />
+                            </Link>
+                          </SidebarMenuSubButton>
+                        </SidebarMenuSubItem>
+                      </SidebarMenuSub>
+
+                    </CollapsibleContent>
+                  </SidebarMenuItem>
+                </Collapsible>
 
 
                 <SidebarMenuSubItem>

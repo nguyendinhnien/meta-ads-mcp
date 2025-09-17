@@ -279,9 +279,9 @@ function MainComponent() {
     setInited(true);
 
     // Show modal choose campaigns first time if no campaigns
-    if (dataConfig?.campaigns?.length == 0) {
+    /* if (dataConfig?.campaigns?.length == 0) {
       setIsAdsetModalOpen(true);
-    }
+    } */
 
   }, [inited]);
 
@@ -955,7 +955,17 @@ function MainComponent() {
       valid = false;
     } */
 
-    if (!isCampaignBudgetLevel && (totalDailyBudget / 100) < totalAds) {
+    /* if (!isCampaignBudgetLevel && (totalDailyBudget / 100) < totalAds) {
+      message = "Total daily budget must be greater than or equal to the number of ads.";
+      valid = false;
+    } */
+    const overAdsViaBudget = dataConfig?.campaigns?.some((campaign: any) =>
+      campaign.adsets?.some(
+        (adset: any) =>
+          (adset.daily_budget ?? 0) > 0 && ((adset?.ads?.length ?? 0) + adset.adGroups.reduce((acc: number, adGroup: any) => acc + (adGroup.assets?.length ?? 0), 0)) > (adset.daily_budget / 100)
+      )
+    );
+    if (!isCampaignBudgetLevel && overAdsViaBudget) {
       message = "Total daily budget must be greater than or equal to the number of ads.";
       valid = false;
     }
