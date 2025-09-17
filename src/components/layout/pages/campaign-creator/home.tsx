@@ -766,10 +766,22 @@ function MainComponent() {
       valid = false;
     }
 
-    if ((totalDailyBudget / 100) < totalAds) {
+
+    const overAdsViaBudget = dataConfig?.campaigns?.some((campaign: any) =>
+      campaign.adsets?.some(
+        (adset: any) =>
+          (adset.daily_budget ?? 0) > 0 && adset.adGroups.reduce((acc: number, adGroup: any) => acc + (adGroup.assets?.length ?? 0), 0) > (adset.daily_budget / 100)
+      )
+    );
+    if (overAdsViaBudget) {
       message = "Total daily budget must be greater than or equal to the number of ads.";
       valid = false;
     }
+
+    /* if ((totalDailyBudget / 100) < totalAds) {
+      message = "Total daily budget must be greater than or equal to the number of ads.";
+      valid = false;
+    } */
 
     // Check config Limits
     // Mỗi group campaign <= 20 campaign
@@ -1424,13 +1436,13 @@ function MainComponent() {
 
               <div className="p-3 light:bg-gray-50">
 
-                  <div className="flex items-start justify-between gap-5 mt-10">
-                    {!validDataConfig() &&
-                      <div className="rounded-lg w-[33%] shadow p-4 bg-secondary/30 text-center">
-                        <h1 className="text-2xl font-bold mb-4">Campaign Creator</h1>
-                        <p className="text-sm text-gray-500 mb-4">
-                          Create bulk campaigns, ad sets, ad groups.
-                        </p>
+                <div className="flex items-start justify-center gap-5 mt-10">
+                  {!validDataConfig() &&
+                    <div className="rounded-lg w-[33%] shadow p-4 bg-secondary/30 text-center">
+                      <h1 className="text-2xl font-bold mb-4">Campaign Creator</h1>
+                      <p className="text-sm text-gray-500 mb-4">
+                        Create bulk campaigns, ad sets, ad groups.
+                      </p>
                       <div className="flex items-center justify-center gap-2 m-2 p-4 rounded-lg mb-2">
                         <Button
                           disabled={isLoadingCampaign}
@@ -1471,16 +1483,16 @@ function MainComponent() {
                         </Button>
                       </div>
                     </div>
-                    }
-                    {!validDataConfig() &&
-                      <div className="rounded-lg w-[33%] shadow p-4 bg-secondary/30 text-center">
+                  }
+                  {false && !validDataConfig() &&
+                    <div className="rounded-lg w-[33%] shadow p-4 bg-secondary/30 text-center">
                       <h1 className="text-2xl font-bold mb-4">Adset Creator</h1>
-                        <p className="text-sm text-gray-500 mb-4">
-                          Create bulk ad sets, ad groups.
-                        </p>
+                      <p className="text-sm text-gray-500 mb-4">
+                        Create bulk ad sets, ad groups.
+                      </p>
                       <div className="flex items-center justify-center gap-2 m-2 p-4 rounded-lg mb-2">
                         <Button
-                            disabled={isLoadingCampaign}
+                          disabled={isLoadingCampaign}
                           variant="outline"
                           size="sm"
                           className={cn("flex items-center gap-2", "relative group")}
@@ -1512,55 +1524,55 @@ function MainComponent() {
 
                           {/* Shimmer effect */}
                           <div className="absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-1000 bg-gradient-to-r from-transparent via-white/20 to-transparent"></div>
-                          </Button>
-                        </div>
+                        </Button>
                       </div>
-                    }
-                    {!validDataConfig() &&
-                      <div className="rounded-lg w-[33%] shadow p-4 bg-secondary/30 text-center">
-                        <h1 className="text-2xl font-bold mb-4">Ad Creator</h1>
-                        <p className="text-sm text-gray-500 mb-4">
-                          Create bulk ad groups.
-                        </p>
-                        <div className="flex items-center justify-center gap-2 m-2 p-4 rounded-lg mb-2">
-                          <Button
-                            disabled={isLoadingCampaign}
-                            variant="outline"
-                            size="sm"
-                            className={cn("flex items-center gap-2", "relative group")}
-                            onClick={() => gotoUrl('/fb/ad-creator')}
-                          >
-                            <LightbulbIcon className="w-4 h-4" />
-                            Start by defining your ads
+                    </div>
+                  }
+                  {false && !validDataConfig() &&
+                    <div className="rounded-lg w-[33%] shadow p-4 bg-secondary/30 text-center">
+                      <h1 className="text-2xl font-bold mb-4">Ad Creator</h1>
+                      <p className="text-sm text-gray-500 mb-4">
+                        Create bulk ad groups.
+                      </p>
+                      <div className="flex items-center justify-center gap-2 m-2 p-4 rounded-lg mb-2">
+                        <Button
+                          disabled={isLoadingCampaign}
+                          variant="outline"
+                          size="sm"
+                          className={cn("flex items-center gap-2", "relative group")}
+                          onClick={() => gotoUrl('/fb/ad-creator')}
+                        >
+                          <LightbulbIcon className="w-4 h-4" />
+                          Start by defining your ads
 
-                            {/* Sparkle effects */}
-                            <div className="absolute inset-0 group-hover:opacity-0 opacity-100 transition-opacity duration-300">
-                              <div className="absolute top-1 left-2 w-1 h-1 bg-yellow-400 rounded-full animate-ping"></div>
-                              <div
-                                className="absolute top-3 right-3 w-1 h-1 bg-blue-400 rounded-full animate-ping"
-                                style={{ animationDelay: "0.5s" }}
-                              ></div>
-                              <div
-                                className="absolute bottom-2 left-4 w-1 h-1 bg-purple-400 rounded-full animate-ping"
-                                style={{ animationDelay: "1s" }}
-                              ></div>
-                              <div
-                                className="absolute bottom-1 right-2 w-1 h-1 bg-pink-400 rounded-full animate-ping"
-                                style={{ animationDelay: "1.5s" }}
-                              ></div>
-                              <div
-                                className="absolute top-2 left-1/2 w-1 h-1 bg-green-400 rounded-full animate-ping"
-                                style={{ animationDelay: "0.3s" }}
-                              ></div>
-                            </div>
+                          {/* Sparkle effects */}
+                          <div className="absolute inset-0 group-hover:opacity-0 opacity-100 transition-opacity duration-300">
+                            <div className="absolute top-1 left-2 w-1 h-1 bg-yellow-400 rounded-full animate-ping"></div>
+                            <div
+                              className="absolute top-3 right-3 w-1 h-1 bg-blue-400 rounded-full animate-ping"
+                              style={{ animationDelay: "0.5s" }}
+                            ></div>
+                            <div
+                              className="absolute bottom-2 left-4 w-1 h-1 bg-purple-400 rounded-full animate-ping"
+                              style={{ animationDelay: "1s" }}
+                            ></div>
+                            <div
+                              className="absolute bottom-1 right-2 w-1 h-1 bg-pink-400 rounded-full animate-ping"
+                              style={{ animationDelay: "1.5s" }}
+                            ></div>
+                            <div
+                              className="absolute top-2 left-1/2 w-1 h-1 bg-green-400 rounded-full animate-ping"
+                              style={{ animationDelay: "0.3s" }}
+                            ></div>
+                          </div>
 
-                            {/* Shimmer effect */}
-                            <div className="absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-1000 bg-gradient-to-r from-transparent via-white/20 to-transparent"></div>
-                          </Button>
-                        </div>
+                          {/* Shimmer effect */}
+                          <div className="absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-1000 bg-gradient-to-r from-transparent via-white/20 to-transparent"></div>
+                        </Button>
                       </div>
-                    }
-                  </div>
+                    </div>
+                  }
+                </div>
                 <div className="grid grid-cols-1 lg:grid-cols-4 gap-3">
                   {/* Left sidebar */}
                   <div className={cn("light:bg-white rounded-lg shadow ", !validDataConfig() && "hidden")}>
@@ -1650,7 +1662,7 @@ function MainComponent() {
                               <EyeIcon className="h-8 w-8 bg-primary text-white p-1 rounded" />
                               <CardTitle>Campaign Variations</CardTitle>
                             </div>
-                              {/* <Select value={tempChangeAccountId} onValueChange={handleSelectAccount}>
+                            {/* <Select value={tempChangeAccountId} onValueChange={handleSelectAccount}>
                               <SelectTrigger className="w-[230px] overflow-hidden text-nowrap">
                                 <SelectValue placeholder="" />
                               </SelectTrigger>
@@ -2107,7 +2119,7 @@ function MainComponent() {
 
               </div>
 
-                {validDataConfig() && <div className="flex items-end flex-col gap-2">
+              {validDataConfig() && <div className="flex items-end flex-col gap-2">
                 <CreateQueue
                   openCopyDialog={openCopyDialog}
                   setOpenCopyDialog={setOpenCopyDialog}
