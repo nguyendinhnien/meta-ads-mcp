@@ -33,7 +33,6 @@ import { Button } from "@/components/ui/button";
 import { useState, useEffect, useRef } from "react";
 import { Budget } from "@/components/layout/pages/zgg/common/components";
 import { SkeletonOverviewLoading } from "@/components/layout/pages/zgg/common/SkeletonOverviewLoading";
-import { PopupCampaign } from '@/components/layout/pages/zgg/popup-campaign/popup-create';
 import { CircleIcon } from "lucide-react";
 
 import {
@@ -78,6 +77,7 @@ interface ListAdAssetsProps {
   isError: boolean;
   onCheckboxChange: (adAssetId: string, checked: boolean) => void;
   onRefresh: () => void;
+  onEditAdAsset: (adAsset: GoogleAdData) => void;
 }
 
 export const ListAdAssets = ({
@@ -91,6 +91,7 @@ export const ListAdAssets = ({
   isError: isErrorCampaign,
   onCheckboxChange: handleCheckboxChange,
   onRefresh: fetchAdAssets,
+  onEditAdAsset,
 }: ListAdAssetsProps) => {
   const { keys } = useKeys();
   const router = useRouter();
@@ -125,9 +126,6 @@ export const ListAdAssets = ({
   const limit = parseInt(params.get("limit") ?? "10");
   const userInfo = keys.userInfo;
 
-  const [currentEditAdGroup, setCurrentEditAdGroup] = useState<GoogleAdData | undefined>(undefined);
-  const [openPopupUpdateCampaign, setOpenPopupUpdateCampaign] = useState<boolean>(false);
-
   // const [items, setItems] = useState([1, 2, 3]);
 
   // const [activeId, setActiveId] = useState<number | null>(null);
@@ -135,8 +133,8 @@ export const ListAdAssets = ({
   const handleClone = (campaignCode: string) => {
     console.log("handleClone");
   };
-  const handleEdit = (adGroup: GoogleAdData) => {
-    setCurrentEditAdGroup(adGroup);
+  const handleEdit = (adAsset: GoogleAdData) => {
+    onEditAdAsset(adAsset);
   };
 
 
@@ -172,15 +170,6 @@ export const ListAdAssets = ({
 
   return (
     <>
-      {/* {currentEditAdGroup != undefined && (
-        <PopupCampaign
-          open={currentEditAdGroup != undefined}
-          action={"update"}
-          setOpen={(isOpen) => setCurrentEditAdGroup(undefined)}
-          refreshCampaignList={fetchAdGroups}
-          currentAdGroup={currentEditAdGroup}
-        />
-      )} */}
       {/* <ActionBar
         defaultColumns={defaultColumns}
         totalRecords={totalRecords}

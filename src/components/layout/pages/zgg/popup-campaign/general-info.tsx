@@ -20,11 +20,51 @@ import { useKeys } from "@/providers/keys-provider";
 import { getCountryOptions, getLanguageOptions } from "@/lib/gg-constants";
 
 export const GeneralInfo = ({
+    // Values
+    fullCampaignName,
+    packageName,
+    dailyBudget,
+    targetCPA,
+    status,
+    locationPositives,
+    locationNegatives,
+    languagePositives,
+    languageNegatives,
+    // Callbacks
+    setFullCampaignName,
+    setPackageName,
+    setDailyBudget,
+    setTargetCPA,
+    setStatus,
+    setLocationPositives,
+    setLocationNegatives,
+    setLanguagePositives,
+    setLanguageNegatives,
+    // Other props
     currentCampaign,
-    setGeneralInfo,
 }: {
-    currentCampaign: GoogleCampaignData | undefined;
-    setGeneralInfo: (generalInfo: CampaignGeneralData) => void;
+        // Values
+        fullCampaignName: string;
+        packageName: string;
+        dailyBudget: number;
+        targetCPA: number;
+        status: GoogleStatus;
+        locationPositives: string[];
+        locationNegatives: string[];
+        languagePositives: string[];
+        languageNegatives: string[];
+        // Callbacks
+        setFullCampaignName: (value: string) => void;
+        setPackageName: (value: string) => void;
+        setDailyBudget: (value: number) => void;
+        setTargetCPA: (value: number) => void;
+        setStatus: (value: GoogleStatus) => void;
+        setLocationPositives: (value: string[]) => void;
+        setLocationNegatives: (value: string[]) => void;
+        setLanguagePositives: (value: string[]) => void;
+        setLanguageNegatives: (value: string[]) => void;
+        // Other props
+        currentCampaign: GoogleCampaignData | undefined;
 }) => {
     const LOCATIONS = [
         { label: "Hanoi", value: "9073458" },
@@ -35,16 +75,6 @@ export const GeneralInfo = ({
         { label: "Vietnamese", value: "1014" },
         { label: "Spanish", value: "1003" },
     ]
-
-    const [fullCampaignName, setFullCampaignName] = useState("");
-    const [packageName, setPackageName] = useState("");
-    const [dailyBudget, setDailyBudget] = useState(0);
-    const [targetCPA, setTargetCPA] = useState(0);
-    const [status, setStatus] = useState<GoogleStatus>(GoogleStatus.PAUSED);
-    const [locationPositives, setLocationPositives] = useState<string[]>([]);
-    const [locationNegatives, setLocationNegatives] = useState<string[]>([]);
-    const [languagePositives, setLanguagePositives] = useState<string[]>([]);
-    const [languageNegatives, setLanguageNegatives] = useState<string[]>([]);
 
     const { keys } = useKeys();
     const countries = keys.countries;
@@ -78,17 +108,10 @@ export const GeneralInfo = ({
     const handleChangeName = (e: any) => {
         const n = e.target.value;
         setFullCampaignName(n);
-        // const nameParts = n.split("|") ?? [];
-        // const nameFormatted = formatNameCampaign(nameParts);
-        // if (nameFormatted.country == "") {
-        //   setAllowSave(false);
-        // } else {
-        //   setAllowSave(true);
-        // }
-        // setAllowSave(true);
     };
     const [countryOptions, setCountryOptions] = useState<MultiSelectOption[]>([]);
     const [languageOptions, setLanguageOptions] = useState<MultiSelectOption[]>([]);
+
     // Load options from centralized constants
     useEffect(() => {
         const loadOptions = () => {
@@ -109,37 +132,6 @@ export const GeneralInfo = ({
 
         loadOptions();
     }, []);
-
-    useEffect(() => {
-        setGeneralInfo({
-            fullCampaignName,
-            packageName,
-            dailyBudget,
-            targetCPA,
-            status,
-            locations: {
-                positives: locationPositives,
-                negatives: locationNegatives,
-            },
-            languages: {
-                positives: languagePositives,
-                negatives: languageNegatives,
-            },
-        });
-    }, [dailyBudget, packageName, fullCampaignName, targetCPA, status, locationPositives, locationNegatives, languagePositives, languageNegatives]);
-
-    useEffect(() => {
-        setDailyBudget(Number(currentCampaign?.campaignBudget.amountMicros ?? 0) / 1000000);
-        setTargetCPA(Number(currentCampaign?.targetCpaMicros ?? 0) / 1000000);
-        setFullCampaignName(currentCampaign?.name ?? "");
-        setPackageName(currentCampaign?.appId ?? "");
-        setStatus(currentCampaign?.status as GoogleStatus ?? GoogleStatus.PAUSED);
-        setLocationPositives([...currentCampaign?.criteria?.locations ?? []]);
-        setLocationNegatives([...currentCampaign?.criteria?.locationExcepts ?? []]);
-        setLanguagePositives([...currentCampaign?.criteria?.languages ?? []]);
-        setLanguageNegatives([]);
-        console.log(currentCampaign);
-    }, [currentCampaign])
 
     return (
         <div>

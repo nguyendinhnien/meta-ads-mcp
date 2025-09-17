@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import React from "react";
 
 import { GoogleAdGroupData, GoogleCampaignData, GoogleStatus } from "@/lib/types-gg";
 import { AdGroupInfo } from "./ad-group-info";
@@ -14,55 +14,33 @@ import {
 } from "@/components/ui/select";
 
 export const ListAdGroupsInfo = ({
+    // Values
+    adGroups,
+    adGroupIndex,
+    newGroupId,
+    // Callbacks
+    setAdGroups,
+    setAdGroupIndex,
+    setNewGroupId,
+    addNewAdGroup,
+    updateAdGroup,
+    // Other props
     currentCampaign,
-    setListAdGroupsInfo,
-    switchToTab,
 }: {
-    currentCampaign: GoogleCampaignData | undefined;
-    setListAdGroupsInfo: (adGroupInfo: GoogleAdGroupData[]) => void;
-    switchToTab: (tabName: string, adGroup: GoogleAdGroupData) => void;
+        // Values
+        adGroups: GoogleAdGroupData[];
+        adGroupIndex: string;
+        newGroupId: number;
+        // Callbacks
+        setAdGroups: (value: GoogleAdGroupData[]) => void;
+        setAdGroupIndex: (value: string) => void;
+        setNewGroupId: (value: number) => void;
+        addNewAdGroup: () => void;
+        updateAdGroup: (index: number, adGroupInfo: GoogleAdGroupData) => void;
+        // Other props
+        currentCampaign: GoogleCampaignData | undefined;
 }) => {
     const SHOW_ALL = "-100";
-    const [newGroupId, setNewGroupId] = useState(-1);
-    const [adGroupIndex, setAdGroupIndex] = useState("0");
-    const [adGroups, setAdGroups] = useState<GoogleAdGroupData[]>([]);
-    const cbAdGroupInfo = (index: number, adGroupInfo: GoogleAdGroupData) => {
-        adGroups[index] = adGroupInfo;
-        setAdGroups(JSON.parse(JSON.stringify(adGroups)));
-    };
-
-    const addNewAdGroup = () => {
-        console.log("add new ad group");
-        adGroups.push({
-            id: newGroupId + "",
-            status: GoogleStatus.PAUSED,
-            adGroupName: "",
-            ad: {
-                id: "0",
-                headlines: ["", ""],
-                descriptions: [""],
-                images: [],
-                youtubeVideos: [],
-            },
-        });
-        setNewGroupId(newGroupId - 1);
-        setAdGroups(JSON.parse(JSON.stringify(adGroups)));
-        setAdGroupIndex("" + (adGroups.length - 1));
-    };
-
-    useEffect(() => {
-        setListAdGroupsInfo(adGroups);
-        // console.log(adGroups);
-    }, [adGroups]);
-
-    useEffect(() => {
-        console.log(adGroupIndex);
-    }, [adGroupIndex]);
-
-    useEffect(() => {
-        const tmp = currentCampaign?.adGroups ?? [];
-        setAdGroups(JSON.parse(JSON.stringify(tmp)));
-    }, [currentCampaign])
 
     return (
         <div>
@@ -88,7 +66,7 @@ export const ListAdGroupsInfo = ({
                 <Button
                     variant="ghost"
                     size="lg"
-                    onClick={() => addNewAdGroup()}
+                    onClick={addNewAdGroup}
                     className="ml-2"
                     disabled={adGroups.length >= 5}
                 >
@@ -96,14 +74,14 @@ export const ListAdGroupsInfo = ({
                 </Button>
             </div>
             {adGroups !== undefined && adGroups.map((adGroup, index) => (
-                <AdGroupInfo
-                    key={index}
-                    currentAdGroupIndex={index}
-                    currentAdGroup={adGroup}
-                    setAdGroupInfo={cbAdGroupInfo}
-                    isShow={Number(adGroupIndex) == index}
-                    switchToTab={switchToTab}
-                />
+                <div key={index}>
+                    <AdGroupInfo
+                        currentAdGroupIndex={index}
+                        currentAdGroup={adGroup}
+                        setAdGroupInfo={updateAdGroup}
+                        isShow={Number(adGroupIndex) == index}
+                    />
+                </div>
             ))}
         </div>
     );

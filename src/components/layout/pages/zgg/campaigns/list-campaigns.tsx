@@ -15,7 +15,6 @@ import { Button } from "@/components/ui/button";
 import { useState, useEffect, useRef } from "react";
 import { Budget } from "@/components/layout/pages/zgg/common/components";
 import { SkeletonOverviewLoading } from "@/components/layout/pages/zgg/common/SkeletonOverviewLoading";
-import { PopupCampaign } from '@/components/layout/pages/zgg/popup-campaign/popup-create';
 import getUnicodeFlagIcon from "country-flag-icons/unicode";
 import { CircleIcon, CopyIcon, InfoIcon } from "lucide-react";
 
@@ -62,6 +61,7 @@ interface ListCampaignsProps {
   onCheckboxChange: (campaignPlatformId: string, checked: boolean) => void;
   onRefresh: () => void;
   onCampaignSelectAndViewAdGroups: (campaignId: string) => void;
+  onEditCampaign: (campaign: GoogleCampaignData) => void;
 }
 
 export const ListCampaigns = ({
@@ -76,6 +76,7 @@ export const ListCampaigns = ({
   onCheckboxChange: handleCheckboxChange,
   onRefresh: fetchCampaigns,
   onCampaignSelectAndViewAdGroups,
+  onEditCampaign,
 }: ListCampaignsProps) => {
   const { keys } = useKeys();
   const router = useRouter();
@@ -108,9 +109,6 @@ export const ListCampaigns = ({
   const limit = parseInt(params.get("limit") ?? "10");
   const userInfo = keys.userInfo;
 
-  const [currentEditCampaign, setCurrentEditCampaign] = useState<GoogleCampaignData | undefined>(undefined);
-  const [openPopupUpdateCampaign, setOpenPopupUpdateCampaign] = useState<boolean>(false);
-
   // const [items, setItems] = useState([1, 2, 3]);
 
   // const [activeId, setActiveId] = useState<number | null>(null);
@@ -123,7 +121,7 @@ export const ListCampaigns = ({
     onCampaignSelectAndViewAdGroups(campaign.id);
   };
   const handleEdit = (campaign: GoogleCampaignData) => {
-    setCurrentEditCampaign(campaign);
+    onEditCampaign(campaign);
   };
   const handleViewInfo = (campaign: GoogleCampaignData) => {
     console.log("handleViewInfo");
@@ -163,15 +161,6 @@ export const ListCampaigns = ({
 
   return (
     <>
-      {currentEditCampaign != undefined && (
-        <PopupCampaign
-          open={currentEditCampaign != undefined}
-          action={"update"}
-          setOpen={(isOpen) => setCurrentEditCampaign(undefined)}
-          refreshCampaignList={fetchCampaigns}
-          currentCampaign={currentEditCampaign}
-        />
-      )}
       <ActionBar
         defaultColumns={defaultColumns}
         totalRecords={totalRecords}

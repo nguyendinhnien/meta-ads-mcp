@@ -11,6 +11,7 @@ import { Header } from "./header";
 import { ListCampaigns } from "./list-campaigns";
 import { ListAdGroups } from "@/components/layout/pages/zgg/campaigns/list-ad-groups";
 import { ListAdAssets } from "@/components/layout/pages/zgg/campaigns/list-ad-assets";
+import { PopupCampaign } from "@/components/layout/pages/zgg/popup-campaign/popup-create";
 import { useApiGGCampaign } from "@/lib/hooks/use-api-gg-campaign";
 import { useApiTag } from "@/lib/hooks/use-api-tag";
 import { GoogleCampaignData, GoogleAdGroupData, GoogleAdData } from "@/lib/types-gg";
@@ -104,6 +105,10 @@ function MainComponent() {
   const [selectedAdAssetIds, setSelectedAdAssetIds] = useState<string[]>([]);
   const [adAssets, setAdAssets] = useState<GoogleAdData[]>([]);
   const [adAssetIds, setAdAssetIds] = useState<string[]>([]);
+
+  // PopupCampaign states
+  const [currentEditCampaign, setCurrentEditCampaign] = useState<GoogleCampaignData | undefined>(undefined);
+  const [openPopupCampaign, setOpenPopupCampaign] = useState<boolean>(false);
 
   useEffect(() => {
     if (inited) return;
@@ -273,6 +278,36 @@ function MainComponent() {
     setView("ad-assets");
   }
 
+  // Handle edit campaign from list-campaigns
+  const handleEditCampaign = (campaign: GoogleCampaignData) => {
+    setCurrentEditCampaign(campaign);
+    setOpenPopupCampaign(true);
+  }
+
+  // Handle edit ad group from list-ad-groups
+  const handleEditAdGroup = (adGroup: GoogleAdGroupData) => {
+    // Find the campaign that contains this ad group
+    const parentCampaign = campaigns.find(campaign =>
+      campaign.adGroups?.some(ag => ag.id === adGroup.id)
+    );
+    if (parentCampaign) {
+      setCurrentEditCampaign(parentCampaign);
+      setOpenPopupCampaign(true);
+    }
+  }
+
+  // Handle edit ad asset from list-ad-assets
+  const handleEditAdAsset = (adAsset: GoogleAdData) => {
+    // Find the campaign that contains this ad asset
+    const parentCampaign = campaigns.find(campaign =>
+      campaign.adGroups?.some(adGroup => adGroup.ad?.id === adAsset.id)
+    );
+    if (parentCampaign) {
+      setCurrentEditCampaign(parentCampaign);
+      setOpenPopupCampaign(true);
+    }
+  }
+
   // Handle checkbox change for campaigns
   const handleCheckboxChange = (campaignPlatformId: string, checked: boolean) => {
     if (campaignPlatformId == "all") {
@@ -337,6 +372,21 @@ function MainComponent() {
 
   return (
     <>
+      {/* PopupCampaign for editing */}
+      {currentEditCampaign && (
+        <PopupCampaign
+          open={openPopupCampaign}
+          setOpen={(isOpen) => {
+            setOpenPopupCampaign(isOpen);
+            if (!isOpen) {
+              setCurrentEditCampaign(undefined);
+            }
+          }}
+          refreshCampaignList={fetchCampaigns}
+          currentCampaign={currentEditCampaign}
+        />
+      )}
+
       {isLoading ? (
         <>
           <SkeletonLoading />
@@ -386,6 +436,7 @@ function MainComponent() {
                   onCheckboxChange={handleCheckboxChange}
                   onRefresh={fetchCampaigns}
                   onCampaignSelectAndViewAdGroups={handleCampaignSelectAndViewAdGroups}
+                  onEditCampaign={handleEditCampaign}
                 />
               </TabsContent>
               <TabsContent value="ad-groups" className="relative w-[calc(100vw-17rem)]">
@@ -401,6 +452,7 @@ function MainComponent() {
                   onCheckboxChange={handleAdGroupCheckboxChange}
                   onRefresh={fetchCampaigns}
                   onAdGroupSelectAndViewAdAssets={handleAdGroupSelectAndViewAdAssets}
+                  onEditAdGroup={handleEditAdGroup}
                 />
               </TabsContent>
               <TabsContent value="ad-assets" className="relative w-[calc(100vw-17rem)]">
@@ -415,6 +467,7 @@ function MainComponent() {
                   isError={isErrorCampaign}
                   onCheckboxChange={handleAdAssetCheckboxChange}
                   onRefresh={fetchCampaigns}
+                  onEditAdAsset={handleEditAdAsset}
                 />
               </TabsContent>
             </Tabs>

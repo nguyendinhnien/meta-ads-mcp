@@ -159,16 +159,6 @@ export const ActionBar = ({
               {/* <Button onClick={() => setOpenPopupCampaign(true)}> */}
               <PlusIcon /> Create Campaigns
             </Button>
-            {/* {openPopupCampaign && (
-              <PopupCampaign
-                open={openPopupCampaign}
-                action={"create"}
-                setOpen={(isOpen) => setOpenPopupCampaign(isOpen)}
-                refreshCampaignList={refreshCampaignList}
-                currentCampaign={undefined}
-              />
-              <CampaignCreator />
-            )} */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant={"outline"} disabled={selectedCampaignIds.length == 0}>

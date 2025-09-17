@@ -17,21 +17,18 @@ import { Button } from "@/components/ui/button";
 
 import { GeneralInfo } from "./general-info";
 import { ListAdGroupsInfo } from "./list-ad-groups-info";
-import { ImageLibrary } from "./image-library";
 
 import { useApiGGCampaign } from "@/lib/hooks/use-api-gg-campaign";
-import { CampaignGeneralData, GoogleAdGroupData, GoogleCampaignPlatform, GoogleStatus, GoogleCampaignData } from "@/lib/types-gg";
+import { CampaignGeneralData, GoogleAdGroupData, GoogleStatus, GoogleCampaignData } from "@/lib/types-gg";
 import { useSearchParams } from "next/navigation";
 
 export const PopupCampaign = ({
   open,
-  action,
   setOpen,
   refreshCampaignList,
   currentCampaign,
 }: {
-  open: boolean,
-  action: string,
+    open: boolean,
   setOpen: (open: boolean) => void;
   refreshCampaignList: () => void;
   currentCampaign: GoogleCampaignData | undefined;
@@ -42,14 +39,8 @@ export const PopupCampaign = ({
   const {
     isLoading: isLoadingCampaign,
     isError: isErrorCampaign,
-    createGGCampaign,
     updateGGCampaign,
   } = useApiGGCampaign();
-
-  const CAMPAIGN_STATUS = {
-    ENABLED: "ENABLED", // 2,
-    PAUSED: "PAUSED", // 3,
-  }
 
   const [generalInfo, setGeneralInfo] = useState<CampaignGeneralData>({
     fullCampaignName: "",
@@ -66,82 +57,113 @@ export const PopupCampaign = ({
       negatives: [],
     },
   });
+
+  // Individual state for GeneralInfo component
+  const [fullCampaignName, setFullCampaignName] = useState("");
+  const [packageName, setPackageName] = useState("");
+  const [dailyBudget, setDailyBudget] = useState(0);
+  const [targetCPA, setTargetCPA] = useState(0);
+  const [status, setStatus] = useState<GoogleStatus>(GoogleStatus.PAUSED);
+  const [locationPositives, setLocationPositives] = useState<string[]>([]);
+  const [locationNegatives, setLocationNegatives] = useState<string[]>([]);
+  const [languagePositives, setLanguagePositives] = useState<string[]>([]);
+  const [languageNegatives, setLanguageNegatives] = useState<string[]>([]);
   const [listAdGroupsInfo, setListAdGroupsInfo] = useState<GoogleAdGroupData[]>([]);
-  const [currentAdGroup, setCurrentAdGroup] = useState<GoogleAdGroupData>({
-    id: "0",
-    status: GoogleStatus.PAUSED,
-    adGroupName: "",
-    ad: {
-      id: "0",
-      headlines: [],
-      descriptions: [],
-      images: [],
-      youtubeVideos: [],
-    },
-    metrics: null,
-  });
+
+  // State for ListAdGroupsInfo component
+  const [newGroupId, setNewGroupId] = useState(-1);
+  const [adGroupIndex, setAdGroupIndex] = useState("0");
+  const [adGroups, setAdGroups] = useState<GoogleAdGroupData[]>([]);
 
   const cbGeneralInfo = (generalInfo: CampaignGeneralData) => {
     setGeneralInfo(generalInfo);
   };
+
+  // Individual callbacks for GeneralInfo component
+  const cbSetFullCampaignName = (value: string) => {
+    setFullCampaignName(value);
+  };
+  const cbSetPackageName = (value: string) => {
+    setPackageName(value);
+  };
+  const cbSetDailyBudget = (value: number) => {
+    setDailyBudget(value);
+  };
+  const cbSetTargetCPA = (value: number) => {
+    setTargetCPA(value);
+  };
+  const cbSetStatus = (value: GoogleStatus) => {
+    setStatus(value);
+  };
+  const cbSetLocationPositives = (value: string[]) => {
+    setLocationPositives(value);
+  };
+  const cbSetLocationNegatives = (value: string[]) => {
+    setLocationNegatives(value);
+  };
+  const cbSetLanguagePositives = (value: string[]) => {
+    setLanguagePositives(value);
+  };
+  const cbSetLanguageNegatives = (value: string[]) => {
+    setLanguageNegatives(value);
+  };
+
+  // Callbacks for ListAdGroupsInfo component
+  const cbSetNewGroupId = (value: number) => {
+    setNewGroupId(value);
+  };
+  const cbSetAdGroupIndex = (value: string) => {
+    setAdGroupIndex(value);
+  };
+  const cbSetAdGroups = (value: GoogleAdGroupData[]) => {
+    setAdGroups(value);
+  };
+  const cbAddNewAdGroup = () => {
+    const newAdGroup: GoogleAdGroupData = {
+      id: newGroupId + "",
+      status: GoogleStatus.PAUSED,
+      adGroupName: "",
+      ad: {
+        id: "0",
+        headlines: ["", "", "", "", ""],
+        descriptions: ["", "", "", "", ""],
+        images: [],
+        youtubeVideos: [],
+        metrics: null,
+        lastUpdated: "",
+      },
+      metrics: null,
+      lastUpdated: "",
+    };
+    const newAdGroups = [...adGroups, newAdGroup];
+    setAdGroups(newAdGroups);
+    setNewGroupId(newGroupId - 1);
+    setAdGroupIndex("" + (newAdGroups.length - 1));
+  };
+  const cbUpdateAdGroup = (index: number, adGroupInfo: GoogleAdGroupData) => {
+    const newAdGroups = [...adGroups];
+    newAdGroups[index] = adGroupInfo;
+    setAdGroups(newAdGroups);
+  };
+
   const cbListAdGroupsInfo = (listAdGroups: GoogleAdGroupData[]) => {
     setListAdGroupsInfo(listAdGroups);
-  };
-  const cbSwitchToTab = (tabName: string, adGroup: GoogleAdGroupData) => {
-    setTab(tabName);
-    setCurrentAdGroup(adGroup);
   };
   const cbSetImages = () => {
     console.log("set images callback");
   };
 
-  const [isUpdateCampaign, setIsUpdateCampaign] = useState(false);
   const [tab, setTab] = useState("general");
   const [allowSave, setAllowSave] = useState(true);
+  const [resetTrigger, setResetTrigger] = useState(0);
 
   const handleChangeTab = (e: any) => {
     setTab(e);
   };
 
   const handleUpdate = () => {
-    const createCampaign = async () => {
-      // const responseData = await createGGCampaign2(generalInfo, listAdGroupsInfo);
-      const responseData = await createGGCampaign({
-        [adAccountId]: [{
-          id: "-1",
-          name: generalInfo.fullCampaignName,
-          status: generalInfo.status,
-          campaignBudget: {
-            id: "-1",
-            name: generalInfo.fullCampaignName,
-            amountMicros: "" + generalInfo.dailyBudget * 1000000,
-          },
-          appId: generalInfo.packageName,
-          appStore: GoogleCampaignPlatform.GOOGLE,
-          targetCpaMicros: "" + generalInfo.targetCPA * 1000000,
-          criteria: {
-            locations: generalInfo.locations.positives,
-            locationExcepts: generalInfo.locations.negatives,
-            languages: generalInfo.languages.positives,
-          },
-          adGroups: listAdGroupsInfo,
-          startTime: "",
-          endTime: "",
-          metrics: null,
-        }]
-      });
-      console.log(responseData);
-      setOpen(false);
-      refreshCampaignList();
-    };
-
     const updateCampaign = async () => {
       if (currentCampaign === undefined) return;
-      // const responseData = await updateGGCampaign({
-      //   resourceName: currentCampaign.campaignCode,
-      //   generalInfo,
-      //   adGroups: listAdGroupsInfo,
-      // });
       const responseData = await updateGGCampaign({
         [adAccountId]: [{
           id: currentCampaign.id,
@@ -164,36 +186,124 @@ export const PopupCampaign = ({
           startTime: "",
           endTime: "",
           metrics: null,
+          lastUpdated: "",
         }]
       });
       console.log(responseData);
       setOpen(false);
       refreshCampaignList();
     };
-    if (action == "create") {
-      createCampaign();
-    }
-    else {
-      updateCampaign();
-    }
+    updateCampaign();
   };
 
   useEffect(() => {
-    setIsUpdateCampaign(currentCampaign !== undefined);
-    cbListAdGroupsInfo(currentCampaign?.adGroups ?? []);
+    if (currentCampaign) {
+      // Initialize individual states from campaign
+      setFullCampaignName(currentCampaign.name);
+      setPackageName(currentCampaign.appId);
+      setDailyBudget(Number(currentCampaign.campaignBudget.amountMicros) / 1000000);
+      setTargetCPA(Number(currentCampaign.targetCpaMicros) / 1000000);
+      setStatus(currentCampaign.status as GoogleStatus);
+      setLocationPositives([...currentCampaign.criteria?.locations ?? []]);
+      setLocationNegatives([...currentCampaign.criteria?.locationExcepts ?? []]);
+      setLanguagePositives([...currentCampaign.criteria?.languages ?? []]);
+      setLanguageNegatives([]);
+
+      // Initialize general info from campaign
+      setGeneralInfo({
+        fullCampaignName: currentCampaign.name,
+        packageName: currentCampaign.appId,
+        dailyBudget: Number(currentCampaign.campaignBudget.amountMicros) / 1000000,
+        targetCPA: Number(currentCampaign.targetCpaMicros) / 1000000,
+        status: currentCampaign.status as GoogleStatus,
+        locations: {
+          positives: currentCampaign.criteria?.locations ?? [],
+          negatives: currentCampaign.criteria?.locationExcepts ?? [],
+        },
+        languages: {
+          positives: currentCampaign.criteria?.languages ?? [],
+          negatives: [],
+        },
+      });
+
+      // Initialize ad groups
+      const adGroups = currentCampaign.adGroups ?? [];
+      setAdGroups([...adGroups]);
+      cbListAdGroupsInfo(adGroups);
+
+      // Set first ad group as selected if available
+      if (adGroups.length > 0) {
+        setAdGroupIndex("0");
+      }
+    } else {
+      // Reset states when no campaign is selected
+      setFullCampaignName("");
+      setPackageName("");
+      setDailyBudget(0);
+      setTargetCPA(0);
+      setStatus(GoogleStatus.PAUSED);
+      setLocationPositives([]);
+      setLocationNegatives([]);
+      setLanguagePositives([]);
+      setLanguageNegatives([]);
+      setAdGroups([]);
+      setAdGroupIndex("0");
+      setNewGroupId(-1);
+
+      setGeneralInfo({
+        fullCampaignName: "",
+        packageName: "",
+        dailyBudget: 0,
+        targetCPA: 0,
+        status: GoogleStatus.PAUSED,
+        locations: {
+          positives: [],
+          negatives: [],
+        },
+        languages: {
+          positives: [],
+          negatives: [],
+        },
+      });
+      setListAdGroupsInfo([]);
+    }
   }, [currentCampaign]);
+
+  // Sync individual states with generalInfo
+  useEffect(() => {
+    setGeneralInfo({
+      fullCampaignName,
+      packageName,
+      dailyBudget,
+      targetCPA,
+      status,
+      locations: {
+        positives: locationPositives,
+        negatives: locationNegatives,
+      },
+      languages: {
+        positives: languagePositives,
+        negatives: languageNegatives,
+      },
+    });
+  }, [fullCampaignName, packageName, dailyBudget, targetCPA, status, locationPositives, locationNegatives, languagePositives, languageNegatives]);
+
+  // Sync adGroups with listAdGroupsInfo
+  useEffect(() => {
+    setListAdGroupsInfo(adGroups);
+  }, [adGroups]);
 
   useEffect(() => {
     const dataValid = generalInfo.dailyBudget > 0 && generalInfo.fullCampaignName != "" && generalInfo.packageName != "" &&
       generalInfo.targetCPA > 0 && generalInfo.status != GoogleStatus.UNKNOWN &&
       (generalInfo.locations.positives.length > 0 || generalInfo.locations.negatives.length > 0) &&
       (generalInfo.languages.positives.length > 0 || generalInfo.languages.negatives.length > 0);
-    console.log(generalInfo);
+    // console.log(generalInfo);
     if (currentCampaign == undefined) {
       setAllowSave(dataValid);
       return;
     }
-    console.log(generalInfo.fullCampaignName, currentCampaign.name);
+    // console.log(generalInfo.fullCampaignName, currentCampaign.name);
     const hasChangeGeneral = generalInfo.dailyBudget != Number(currentCampaign.campaignBudget.amountMicros) / 1000000 || generalInfo.fullCampaignName != currentCampaign.name
       || generalInfo.targetCPA != Number(currentCampaign.targetCpaMicros) / 1000000 || generalInfo.packageName != currentCampaign.appId
       || generalInfo.status != currentCampaign.status
@@ -201,19 +311,20 @@ export const PopupCampaign = ({
       || !isArrayEqual(generalInfo.locations.negatives, currentCampaign.criteria.locationExcepts)
       || !isArrayEqual(generalInfo.languages.positives, currentCampaign.criteria.languages);
 
-    console.log(generalInfo.fullCampaignName, currentCampaign.name, hasChangeGeneral, dataValid);
+    // console.log(generalInfo.fullCampaignName, currentCampaign.name, hasChangeGeneral, dataValid);
     if (dataValid && hasChangeGeneral) {
       setAllowSave(true);
       return;
     }
 
-    const dataAdGroupsValid = listAdGroupsInfo.every(
+    const dataAdGroupsValid = listAdGroupsInfo.length > 0 && listAdGroupsInfo.every(
       adGroup => adGroup.adGroupName !== "" && adGroup.ad.descriptions.length >= 1 && adGroup.ad.headlines.length >= 2
         && adGroup.ad.descriptions.every(description => description !== "") && adGroup.ad.headlines.every(headline => headline !== "")
     );
     const hasChangeAdGroups = listAdGroupsInfo.length != (currentCampaign?.adGroups?.length ?? 0)
       || listAdGroupsInfo.some((adGroup, index) => {
-        const originalAdGroup = currentCampaign.adGroups[index];
+        const originalAdGroup = currentCampaign?.adGroups?.[index];
+        if (!originalAdGroup) return true; // New ad group
         return (
           adGroup.id !== originalAdGroup.id ||
           adGroup.status !== originalAdGroup.status ||
@@ -226,7 +337,7 @@ export const PopupCampaign = ({
       setAllowSave(true);
       return;
     }
-    console.log("set Allow Save false");
+    // console.log("set Allow Save false");
     setAllowSave(false);
 
   }, [generalInfo, listAdGroupsInfo, currentCampaign]);
@@ -245,38 +356,60 @@ export const PopupCampaign = ({
             {currentCampaign !== undefined ? currentCampaign.name : "Create new Google Ads campaign here."}
           </DialogDescription>
         </DialogHeader>
-        <Tabs value={tab} onValueChange={handleChangeTab} className="w-fullX mt-2 flex flex-col justify-start gap-2  h-[75vh] overflow-y-auto">
+        <Tabs value={tab} onValueChange={handleChangeTab} className="w-fullX mt-2 flex flex-col justify-start gap-2 h-[75vh] overflow-y-auto">
           <div className="flex items-center justify-between px-4">
-            <TabsList className="hidden lg:flex">
+            <TabsList className="grid w-full grid-cols-2">
               <TabsTrigger value="general">General</TabsTrigger>
               <TabsTrigger value="ad-groups">Ad Groups & Assets</TabsTrigger>
-              <TabsTrigger value="image-library" disabled={true}>Image library</TabsTrigger>
             </TabsList>
           </div>
           <TabsContent value="general" className="relative">
             <GeneralInfo
+              // Values
+              fullCampaignName={fullCampaignName}
+              packageName={packageName}
+              dailyBudget={dailyBudget}
+              targetCPA={targetCPA}
+              status={status}
+              locationPositives={locationPositives}
+              locationNegatives={locationNegatives}
+              languagePositives={languagePositives}
+              languageNegatives={languageNegatives}
+              // Callbacks
+              setFullCampaignName={cbSetFullCampaignName}
+              setPackageName={cbSetPackageName}
+              setDailyBudget={cbSetDailyBudget}
+              setTargetCPA={cbSetTargetCPA}
+              setStatus={cbSetStatus}
+              setLocationPositives={cbSetLocationPositives}
+              setLocationNegatives={cbSetLocationNegatives}
+              setLanguagePositives={cbSetLanguagePositives}
+              setLanguageNegatives={cbSetLanguageNegatives}
+              // Other props
               currentCampaign={currentCampaign}
-              setGeneralInfo={cbGeneralInfo}
             />
           </TabsContent>
           <TabsContent value="ad-groups" className="relative">
             <ListAdGroupsInfo
+              // Values
+              adGroups={adGroups}
+              adGroupIndex={adGroupIndex}
+              newGroupId={newGroupId}
+              // Callbacks
+              setAdGroups={cbSetAdGroups}
+              setAdGroupIndex={cbSetAdGroupIndex}
+              setNewGroupId={cbSetNewGroupId}
+              addNewAdGroup={cbAddNewAdGroup}
+              updateAdGroup={cbUpdateAdGroup}
+              // Other props
               currentCampaign={currentCampaign}
-              setListAdGroupsInfo={cbListAdGroupsInfo}
-              switchToTab={cbSwitchToTab}
-            />
-          </TabsContent>
-          <TabsContent value="image-library" className="relative">
-            <ImageLibrary
-              currentAdGroup={currentAdGroup}
-            // setImages={cbSetImages}
             />
           </TabsContent>
         </Tabs>
         <Separator className="my-2" />
         <DialogFooter className="mt-auto">
           <Button disabled={!allowSave} onClick={handleUpdate}>
-            {action == "create" ? "Create campaign" : "Update campaign"}
+            Update campaign
           </Button>
         </DialogFooter>
       </DialogContent>
