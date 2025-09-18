@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -105,12 +105,152 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
     const [errors, setErrors] = useState<string[]>([]);
     const [libraryImages, setLibraryImages] = useState<ImageAsset[]>([]);
     const [libraryVideos, setLibraryVideos] = useState<YouTubeVideoAsset[]>([]);
+
+    // Store library data by resource_name for efficient lookup
+    const [libraryImagesMap, setLibraryImagesMap] = useState<Map<string, ImageAsset>>(new Map());
+    const [libraryVideosMap, setLibraryVideosMap] = useState<Map<string, YouTubeVideoAsset>>(new Map());
+
     const [activeTab, setActiveTab] = useState("content");
     const [uploadDrawerOpen, setUploadDrawerOpen] = useState(false);
     const [uploadVideoDrawerOpen, setUploadVideoDrawerOpen] = useState(false);
     const [selectedVideoToPlay, setSelectedVideoToPlay] = useState<string | null>(null);
 
-    const { getListGGYoutubeVideos, generateContent } = useApiGGAsset();
+    const { getListGGImages, getListGGYoutubeVideos, generateContent } = useApiGGAsset();
+
+    // Update library maps when libraryImages or libraryVideos change
+    useEffect(() => {
+        if (libraryImages && libraryImages.length > 0) {
+            setLibraryImagesMap(prevMap => {
+                const newImagesMap = new Map(prevMap); // Keep existing images
+                libraryImages.forEach(image => {
+                    if (image.resource_name) {
+                        newImagesMap.set(image.resource_name, image); // Replace if key exists
+                    }
+                });
+                return newImagesMap;
+            });
+        }
+    }, [libraryImages]);
+
+    useEffect(() => {
+        if (libraryVideos && libraryVideos.length > 0) {
+            setLibraryVideosMap(prevMap => {
+                const newVideosMap = new Map(prevMap); // Keep existing videos
+                libraryVideos.forEach(video => {
+                    if (video.resource_name) {
+                        newVideosMap.set(video.resource_name, video); // Replace if key exists
+                    }
+                });
+                return newVideosMap;
+            });
+        }
+    }, [libraryVideos]);
+
+    // Function to fetch missing images
+    const fetchMissingImages = useCallback(async (selectedImages: string[]) => {
+        if (!selectedImages.length) return;
+
+        // Find images that don't exist in libraryImagesMap
+        const missingImages = selectedImages.filter(resourceName =>
+            resourceName.trim().length > 0 && !libraryImagesMap.has(resourceName)
+        );
+
+        if (missingImages.length === 0) return;
+
+        // Extract IDs from resource names (split by '/' and get last element)
+        const missingIds = missingImages.map(resourceName => {
+            const parts = resourceName.split('/');
+            return parts[parts.length - 1];
+        }).filter(id => id && id.trim().length > 0);
+
+        if (missingIds.length === 0) return;
+
+        try {
+            const response = await getListGGImages({
+                workspaceCode,
+                adAccountId,
+                page: 1,
+                search: "",
+                limit: missingIds.length,
+                inIds: missingIds,
+            });
+
+            if (response.images && response.images.length > 0) {
+                setLibraryImagesMap(prevMap => {
+                    const newImagesMap = new Map(prevMap);
+                    response.images.forEach((image: any) => {
+                        if (image.resource_name) {
+                            newImagesMap.set(image.resource_name, image);
+                        }
+                    });
+                    return newImagesMap;
+                });
+            }
+        } catch (error) {
+            console.error("Error fetching missing images:", error);
+        }
+    }, [libraryImagesMap, workspaceCode, adAccountId, getListGGImages]);
+
+    // Function to fetch missing videos
+    const fetchMissingVideos = useCallback(async (selectedVideos: string[]) => {
+        if (!selectedVideos.length) return;
+
+        // Find videos that don't exist in libraryVideosMap
+        const missingVideos = selectedVideos.filter(resourceName =>
+            resourceName.trim().length > 0 && !libraryVideosMap.has(resourceName)
+        );
+
+        if (missingVideos.length === 0) return;
+
+        // Extract IDs from resource names (split by '/' and get last element)
+        const missingIds = missingVideos.map(resourceName => {
+            const parts = resourceName.split('/');
+            return parts[parts.length - 1];
+        }).filter(id => id && id.trim().length > 0);
+
+        if (missingIds.length === 0) return;
+
+        try {
+            const response = await getListGGYoutubeVideos({
+                workspaceCode,
+                adAccountId,
+                page: 1,
+                search: "",
+                limit: missingIds.length,
+                inIds: missingIds,
+            });
+
+            if (response.videos && response.videos.length > 0) {
+                setLibraryVideosMap(prevMap => {
+                    const newVideosMap = new Map(prevMap);
+                    response.videos.forEach((video: any) => {
+                        if (video.resource_name) {
+                            newVideosMap.set(video.resource_name, video);
+                        }
+                    });
+                    return newVideosMap;
+                });
+            }
+        } catch (error) {
+            console.error("Error fetching missing videos:", error);
+        }
+    }, [libraryVideosMap, workspaceCode, adAccountId, getListGGYoutubeVideos]);
+
+    // Fetch missing images when selected images change
+    useEffect(() => {
+        const selectedImages = formData.images.filter(item => item.trim().length > 0);
+        if (selectedImages.length > 0) {
+            fetchMissingImages(selectedImages);
+        }
+    }, [formData.images, workspaceCode, adAccountId, fetchMissingImages]);
+
+    // Fetch missing videos when selected videos change
+    useEffect(() => {
+        const selectedVideos = formData.videos.filter(item => item.trim().length > 0);
+        if (selectedVideos.length > 0) {
+            fetchMissingVideos(selectedVideos);
+        }
+    }, [formData.videos, workspaceCode, adAccountId, fetchMissingVideos]);
 
     // Initialize form data when editData changes
     React.useEffect(() => {
@@ -245,8 +385,8 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
 
         // Transform images to include both resource_name and url
         const transformedImages = formData.images.map(resourceName => {
-            // Find the image asset to get URL
-            const imageAsset = libraryImages.find(img => img.resource_name === resourceName);
+            // Find the image asset to get URL using map for better performance
+            const imageAsset = libraryImagesMap.get(resourceName);
             return {
                 resource_name: resourceName,
                 url: imageAsset?.url || null
@@ -255,8 +395,8 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
 
         // Transform videos to include both resource_name and youtube_video_id
         const transformedVideos = formData.videos.map(resourceName => {
-            // Find the video asset to get details
-            const videoAsset = libraryVideos.find(video => video.resource_name === resourceName);
+            // Find the video asset to get details using map for better performance
+            const videoAsset = libraryVideosMap.get(resourceName);
             return {
                 resource_name: resourceName,
                 youtube_video_id: videoAsset?.youtube_video_id || null,
@@ -494,8 +634,8 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
                     {selectedVideos.length > 0 && (
                         <div className="grid grid-cols-3 gap-2 mb-4">
                             {selectedVideos.map((resourceName, index) => {
-                                // Find the video asset to get details
-                                const videoAsset = libraryVideos.find(video => video.resource_name === resourceName);
+                                // Find the video asset to get details using map for better performance
+                                const videoAsset = libraryVideosMap.get(resourceName);
                                 const thumbnailUrl = videoAsset ? `https://img.youtube.com/vi/${videoAsset.youtube_video_id}/mqdefault.jpg` : '';
 
                                 return (
@@ -663,8 +803,8 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
                 {selectedImages.length > 0 && (
                     <div className="grid grid-cols-5 gap-2 mb-4">
                         {selectedImages.map((resourceName, index) => {
-                            // Find the image asset to get URL for display
-                            const imageAsset = libraryImages.find(img => img.resource_name === resourceName);
+                            // Find the image asset to get URL for display using map for better performance
+                            const imageAsset = libraryImagesMap.get(resourceName);
                             const imageUrl = imageAsset?.url || '';
 
                             return (
