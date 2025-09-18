@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 
 import { DialogTitle, DialogDescription, Dialog, DialogContent, DialogHeader } from "@/components/ui/dialog";
 import { Separator } from "@/components/ui/separator";
@@ -17,6 +17,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { ImageLibrary } from "../common/image-library";
 import { VideoLibrary } from "../common/video-library";
+import { useApiGGAsset } from "@/lib/hooks/use-api-gg-asset";
 
 export const AdGroupInfo = ({
     currentAdGroupIndex,
@@ -58,6 +59,13 @@ export const AdGroupInfo = ({
     const [images, setImages] = useState<string[]>([]);
     const [youtubeVideos, setYoutubeVideos] = useState<string[]>([]);
     const [isInit, setIsInit] = useState<boolean>(true);
+
+    // Store library data by resource_name for efficient lookup
+    const [libraryImagesMap, setLibraryImagesMap] = useState<Map<string, any>>(new Map());
+    const [libraryVideosMap, setLibraryVideosMap] = useState<Map<string, any>>(new Map());
+
+    // API hook
+    const { getListGGImages, getListGGYoutubeVideos } = useApiGGAsset();
 
     // Right Side Panel states
     const [activeTab, setActiveTab] = useState("content"); // content, images, videos
@@ -144,6 +152,96 @@ export const AdGroupInfo = ({
         setActiveTab("videos");
     };
 
+    // Function to fetch missing images
+    const fetchMissingImages = useCallback(async (selectedImages: string[]) => {
+        if (!selectedImages.length) return;
+
+        // Find images that don't exist in libraryImagesMap
+        const missingImages = selectedImages.filter(resourceName =>
+            resourceName.trim().length > 0 && !libraryImagesMap.has(resourceName)
+        );
+
+        if (missingImages.length === 0) return;
+
+        // Extract IDs from resource names (split by '/' and get last element)
+        const missingIds = missingImages.map(resourceName => {
+            const parts = resourceName.split('/');
+            return parts[parts.length - 1];
+        }).filter(id => id && id.trim().length > 0);
+
+        if (missingIds.length === 0) return;
+
+        try {
+            const response = await getListGGImages({
+                workspaceCode,
+                adAccountId,
+                page: 1,
+                search: "",
+                limit: missingIds.length,
+                inIds: missingIds,
+            });
+
+            if (response.images && response.images.length > 0) {
+                setLibraryImagesMap(prevMap => {
+                    const newImagesMap = new Map(prevMap);
+                    response.images.forEach((image: any) => {
+                        if (image.resource_name) {
+                            newImagesMap.set(image.resource_name, image);
+                        }
+                    });
+                    return newImagesMap;
+                });
+            }
+        } catch (error) {
+            console.error("Error fetching missing images:", error);
+        }
+    }, [libraryImagesMap, workspaceCode, adAccountId, getListGGImages]);
+
+    // Function to fetch missing videos
+    const fetchMissingVideos = useCallback(async (selectedVideos: string[]) => {
+        if (!selectedVideos.length) return;
+
+        // Find videos that don't exist in libraryVideosMap
+        const missingVideos = selectedVideos.filter(resourceName =>
+            resourceName.trim().length > 0 && !libraryVideosMap.has(resourceName)
+        );
+
+        if (missingVideos.length === 0) return;
+
+        // Extract IDs from resource names (split by '/' and get last element)
+        const missingIds = missingVideos.map(resourceName => {
+            const parts = resourceName.split('/');
+            return parts[parts.length - 1];
+        }).filter(id => id && id.trim().length > 0);
+
+        if (missingIds.length === 0) return;
+
+        try {
+            const response = await getListGGYoutubeVideos({
+                workspaceCode,
+                adAccountId,
+                page: 1,
+                search: "",
+                limit: missingIds.length,
+                inIds: missingIds,
+            });
+
+            if (response.videos && response.videos.length > 0) {
+                setLibraryVideosMap(prevMap => {
+                    const newVideosMap = new Map(prevMap);
+                    response.videos.forEach((video: any) => {
+                        if (video.resource_name) {
+                            newVideosMap.set(video.resource_name, video);
+                        }
+                    });
+                    return newVideosMap;
+                });
+            }
+        } catch (error) {
+            console.error("Error fetching missing videos:", error);
+        }
+    }, [libraryVideosMap, workspaceCode, adAccountId, getListGGYoutubeVideos]);
+
     useEffect(() => {
         setAdGroupInfo(currentAdGroupIndex, {
             id,
@@ -161,8 +259,52 @@ export const AdGroupInfo = ({
             metrics: currentAdGroup?.metrics ?? null,
             lastUpdated: currentAdGroup?.lastUpdated ?? "",
         });
-        console.log("updated!!!!");
     }, [id, status, adGroupName, headlines, descriptions, images, youtubeVideos]);
+
+    // Update library maps when libraryImages or libraryVideos change
+    useEffect(() => {
+        if (libraryImages && libraryImages.length > 0) {
+            setLibraryImagesMap(prevMap => {
+                const newImagesMap = new Map(prevMap); // Keep existing images
+                libraryImages.forEach(image => {
+                    if (image.resource_name) {
+                        newImagesMap.set(image.resource_name, image); // Replace if key exists
+                    }
+                });
+                return newImagesMap;
+            });
+        }
+    }, [libraryImages]);
+
+    useEffect(() => {
+        if (libraryVideos && libraryVideos.length > 0) {
+            setLibraryVideosMap(prevMap => {
+                const newVideosMap = new Map(prevMap); // Keep existing videos
+                libraryVideos.forEach(video => {
+                    if (video.resource_name) {
+                        newVideosMap.set(video.resource_name, video); // Replace if key exists
+                    }
+                });
+                return newVideosMap;
+            });
+        }
+    }, [libraryVideos]);
+
+    // Fetch missing images when selected images change
+    useEffect(() => {
+        const selectedImages = images.filter(item => item.trim().length > 0);
+        if (selectedImages.length > 0) {
+            fetchMissingImages(selectedImages);
+        }
+    }, [images, workspaceCode, adAccountId, fetchMissingImages]);
+
+    // Fetch missing videos when selected videos change
+    useEffect(() => {
+        const selectedVideos = youtubeVideos.filter(item => item.trim().length > 0);
+        if (selectedVideos.length > 0) {
+            fetchMissingVideos(selectedVideos);
+        }
+    }, [youtubeVideos, workspaceCode, adAccountId, fetchMissingVideos]);
 
     useEffect(() => {
         if (isInit) {
@@ -214,8 +356,8 @@ export const AdGroupInfo = ({
                 {selectedImages.length > 0 && (
                     <div className="grid grid-cols-5 gap-2 mb-4">
                         {selectedImages.map((resourceName, index) => {
-                            // Find the image asset to get URL for display
-                            const imageAsset = libraryImages.find(img => img.resource_name === resourceName);
+                            // Find the image asset to get URL for display using map for better performance
+                            const imageAsset = libraryImagesMap.get(resourceName);
                             const imageUrl = imageAsset?.url || '';
 
                             return (
@@ -288,8 +430,8 @@ export const AdGroupInfo = ({
                 {selectedVideos.length > 0 && (
                     <div className="grid grid-cols-3 gap-2 mb-4">
                         {selectedVideos.map((resourceName, index) => {
-                            // Find the video asset to get details
-                            const videoAsset = libraryVideos.find(video => video.resource_name === resourceName);
+                            // Find the video asset to get details using map for better performance
+                            const videoAsset = libraryVideosMap.get(resourceName);
                             const thumbnailUrl = videoAsset ? `https://img.youtube.com/vi/${videoAsset.youtube_video_id}/mqdefault.jpg` : '';
 
                             return (

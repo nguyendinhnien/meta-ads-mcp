@@ -276,6 +276,7 @@ export async function getListGGImagesApi({
   search,
   limit,
   aspectRatio,
+  inIds,
 }: {
   workspaceCode: string;
   adAccountId?: string;
@@ -283,6 +284,7 @@ export async function getListGGImagesApi({
   search?: string;
   limit?: number;
   aspectRatio?: string;
+  inIds?: string[];
 }) {
   const url = generateBaseApiUrl() + `/v1/gg/assets/images`;
 
@@ -293,6 +295,7 @@ export async function getListGGImagesApi({
     search,
     limit,
     aspect_ratio: aspectRatio,
+    in: inIds?.join(",") ?? "",
   };
   const query = qs.stringify(fields);
 
@@ -318,12 +321,14 @@ export async function getListGGYoutubeVideosApi({
   page,
   search,
   limit,
+  inIds,
 }: {
   workspaceCode: string;
   adAccountId?: string;
   page?: number;
   search?: string;
   limit?: number;
+  inIds?: string[];
 }) {
   const url = generateBaseApiUrl() + `/v1/gg/assets/youtube-videos`;
 
@@ -333,6 +338,7 @@ export async function getListGGYoutubeVideosApi({
     page,
     search,
     limit,
+    in: inIds?.join(",") ?? "",
   };
   const query = qs.stringify(fields);
 

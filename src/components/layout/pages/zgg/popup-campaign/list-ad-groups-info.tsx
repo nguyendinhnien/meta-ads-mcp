@@ -87,7 +87,7 @@ export const ListAdGroupsInfo = ({
             </div>
             {adGroups !== undefined && adGroups.map((adGroup, index) => (
                 <div key={index}>
-                    <AdGroupInfo
+                    {index == Number(adGroupIndex) && <AdGroupInfo
                         currentAdGroupIndex={index}
                         currentAdGroup={adGroup}
                         setAdGroupInfo={updateAdGroup}
@@ -98,7 +98,7 @@ export const ListAdGroupsInfo = ({
                         adAccountId={adAccountId}
                         onImageDataUpdate={onImageDataUpdate}
                         onVideoDataUpdate={onVideoDataUpdate}
-                    />
+                    />}
                 </div>
             ))}
         </div>

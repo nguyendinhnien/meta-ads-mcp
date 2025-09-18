@@ -13,6 +13,7 @@ export const useApiGGAsset = () => {
     search,
     limit,
     aspectRatio,
+    inIds = [],
   }: {
     workspaceCode: string;
     adAccountId?: string;
@@ -20,6 +21,7 @@ export const useApiGGAsset = () => {
     search?: string;
     limit?: number;
     aspectRatio?: string;
+    inIds?: string[];
   }) => {
     setIsLoading(true);
     try {
@@ -30,6 +32,7 @@ export const useApiGGAsset = () => {
         search,
         limit,
         aspectRatio,
+        inIds,
       });
       return {
         currentPage: Number(response.meta?.current_page),
@@ -55,12 +58,14 @@ export const useApiGGAsset = () => {
     page,
     search,
     limit,
+    inIds = [],
   }: {
     workspaceCode: string;
     adAccountId?: string;
     page?: number;
     search?: string;
     limit?: number;
+    inIds?: string[];
   }) => {
     setIsLoading(true);
     try {
@@ -70,6 +75,7 @@ export const useApiGGAsset = () => {
         page,
         search,
         limit,
+        inIds,
       });
       return {
         currentPage: Number(response.meta?.current_page),
