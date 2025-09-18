@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 
-import { DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { DialogTitle, DialogDescription, Dialog, DialogContent, DialogHeader } from "@/components/ui/dialog";
 import { Separator } from "@/components/ui/separator";
-import { CircleIcon, EditIcon, ImageIcon, VideoIcon, XIcon, PlusIcon } from "lucide-react";
+import { CircleIcon, EditIcon, ImageIcon, VideoIcon, XIcon, PlusIcon, FileTextIcon } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { GoogleAdGroupData, GoogleStatus } from "@/lib/types-gg";
@@ -15,6 +15,8 @@ import {
     SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { ImageLibrary } from "../common/image-library";
+import { VideoLibrary } from "../common/video-library";
 
 export const AdGroupInfo = ({
     currentAdGroupIndex,
@@ -23,8 +25,10 @@ export const AdGroupInfo = ({
     isShow,
     libraryImages = [],
     libraryVideos = [],
-    onSwitchToImagesTab,
-    onSwitchToVideosTab,
+    workspaceCode,
+    adAccountId,
+    onImageDataUpdate,
+    onVideoDataUpdate,
 }: {
     currentAdGroupIndex: number;
     currentAdGroup: GoogleAdGroupData | undefined;
@@ -32,8 +36,10 @@ export const AdGroupInfo = ({
         isShow: boolean;
         libraryImages?: any[];
         libraryVideos?: any[];
-        onSwitchToImagesTab?: () => void;
-        onSwitchToVideosTab?: () => void;
+        workspaceCode: string;
+        adAccountId: string;
+        onImageDataUpdate: (images: any[]) => void;
+        onVideoDataUpdate: (videos: any[]) => void;
 }) => {
     const MIN_HEADLINES = 2;
     const MIN_DESCRIPTIONS = 1;
@@ -52,6 +58,12 @@ export const AdGroupInfo = ({
     const [images, setImages] = useState<string[]>([]);
     const [youtubeVideos, setYoutubeVideos] = useState<string[]>([]);
     const [isInit, setIsInit] = useState<boolean>(true);
+
+    // Right Side Panel states
+    const [activeTab, setActiveTab] = useState("content"); // content, images, videos
+    const [selectedVideoToPlay, setSelectedVideoToPlay] = useState<string | null>(null);
+    const [uploadDrawerOpen, setUploadDrawerOpen] = useState(false);
+    const [uploadVideoDrawerOpen, setUploadVideoDrawerOpen] = useState(false);
 
     const handleChangeName = (e: any) => {
         const n = e.target.value;
@@ -78,6 +90,60 @@ export const AdGroupInfo = ({
         setYoutubeVideos(prev => prev.filter((_, i) => i !== index));
     };
 
+    // Image/Video selection handlers
+    const handleImageSelect = (image: any) => {
+        // Check if image is already selected by resource_name
+        if (images.includes(image.resource_name)) {
+            // If already selected, unselect it
+            setImages(prev => prev.filter(img => img !== image.resource_name));
+            return;
+        }
+
+        // Check if max images limit reached
+        if (images.filter(img => img.trim().length > 0).length >= 20) {
+            console.error("Maximum 20 images allowed");
+            return;
+        }
+
+        // Add the selected image resource_name to the images array
+        setImages(prev => [...prev, image.resource_name]);
+    };
+
+    const handleVideoSelect = (video: any) => {
+        // Check if video is already selected by resource_name
+        if (youtubeVideos.includes(video.resource_name)) {
+            // If already selected, unselect it
+            setYoutubeVideos(prev => prev.filter(v => v !== video.resource_name));
+            return;
+        }
+
+        // Check if max videos limit reached
+        if (youtubeVideos.filter(v => v.trim().length > 0).length >= 20) {
+            console.error("Maximum 20 videos allowed");
+            return;
+        }
+
+        // Add the selected video resource_name to the videos array
+        setYoutubeVideos(prev => [...prev, video.resource_name]);
+    };
+
+    const openYouTubeVideo = (youtubeVideoId: string) => {
+        setSelectedVideoToPlay(youtubeVideoId);
+    };
+
+    const closeVideoPlayer = () => {
+        setSelectedVideoToPlay(null);
+    };
+
+    // Tab switching functions
+    const handleSwitchToImagesTab = () => {
+        setActiveTab("images");
+    };
+
+    const handleSwitchToVideosTab = () => {
+        setActiveTab("videos");
+    };
+
     useEffect(() => {
         setAdGroupInfo(currentAdGroupIndex, {
             id,
@@ -95,7 +161,7 @@ export const AdGroupInfo = ({
             metrics: currentAdGroup?.metrics ?? null,
             lastUpdated: currentAdGroup?.lastUpdated ?? "",
         });
-        // }
+        console.log("updated!!!!");
     }, [id, status, adGroupName, headlines, descriptions, images, youtubeVideos]);
 
     useEffect(() => {
@@ -193,7 +259,7 @@ export const AdGroupInfo = ({
                 <Button
                     type="button"
                     variant="link"
-                    onClick={onSwitchToImagesTab}
+                    onClick={handleSwitchToImagesTab}
                     disabled={selectedImages.length >= 20}
                     className="text-left"
                 >
@@ -274,7 +340,7 @@ export const AdGroupInfo = ({
                 <Button
                     type="button"
                     variant="link"
-                    onClick={onSwitchToVideosTab}
+                    onClick={handleSwitchToVideosTab}
                     disabled={selectedVideos.length >= 20}
                     className="text-left"
                 >
@@ -286,101 +352,216 @@ export const AdGroupInfo = ({
     };
 
     return (
-        <div>
-            {isShow && (
-                <div>
-                    <Separator className="my-2" />
-                    <DialogTitle>Ad Group [#{"" + id}]</DialogTitle>
-                    <DialogDescription>
-
-                    </DialogDescription>
-                    <div className="grid gap-4 py-4">
-                        <div className="grid grid-cols-4 items-center gap-4">
-                            <Label htmlFor="campaign_name" className="text-left">
-                                Ad group name
-                            </Label>
-                            <Input
-                                id="name"
-                                value={adGroupName}
-                                className="col-span-3"
-                                onChange={handleChangeName}
-                            />
-                        </div>
-                        <div className="grid grid-cols-4 items-center gap-4">
-                            <Label htmlFor="status" className="text-left">
-                                Status
-                            </Label>
-                            <Select value={status} onValueChange={setStatus} name="status">
-                                <SelectTrigger id="status" className="col-span-3">
-                                    <SelectValue placeholder="All statuses" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="PAUSED">
-                                        <CircleIcon
-                                            className="text-yellow-500 w-2 h-2 fill-current"
-                                            style={{ width: '0.5rem', height: '0.5rem' }}
-                                        />
-                                        Paused
-                                    </SelectItem>
-                                    <SelectItem value="ENABLED">
-                                        <CircleIcon
-                                            className="text-green-500 w-2 h-2 fill-current"
-                                            style={{ width: '0.5rem', height: '0.5rem' }}
-                                        />
-                                        Enabled
-                                    </SelectItem>
-                                    <SelectItem value="REMOVED" disabled>
-                                        <CircleIcon
-                                            className="text-grey-500 w-2 h-2 fill-current"
-                                            style={{ width: '0.5rem', height: '0.5rem' }}
-                                        />
-                                        Removed
-                                    </SelectItem>
-                                </SelectContent>
-                            </Select>
-                        </div>
-                        <Separator className="my-2" />
-                        <DialogTitle>Headlines</DialogTitle>
-                        {headlines.map((headline, index) => (
-                            <div key={index} className="w-full relative">
-                                <Input
-                                    id={"headline_" + index}
-                                    placeholder="Enter headline"
-                                    value={headlines[index]}
-                                    onChange={handleChangeHeadline}
-                                    maxLength={30}
-                                />
-                                <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-xs text-muted-foreground">
-                                    {headlines[index].length}/{30}
-                                </div>
-                            </div>
-                        ))}
-                        <Separator className="my-2" />
-                        <DialogTitle>Descriptions</DialogTitle>
-                        {descriptions.map((description, index) => (
-                            <div key={index} className="w-full relative">
-                                <div className="w-full relative">
-                                    <Textarea
-                                        id={"description_" + index}
-                                        placeholder="Enter description"
-                                        value={descriptions[index]}
-                                        onChange={handleChangeDescription}
-                                        maxLength={90}
+        <div className="flex h-[600px] min-h-[600px]">
+            {/* Main Form Content - Left Side with separate scroll */}
+            <div className="w-1/3 flex flex-col h-full border-r">
+                {isShow && (
+                    <div className="flex flex-col h-full">
+                        <div className="flex-1 overflow-y-auto min-h-0 p-6">
+                            <div className="grid gap-4 py-4">
+                                <div className="grid grid-cols-4 items-center gap-4">
+                                    <Label htmlFor="campaign_name" className="text-left">
+                                        Ad group name
+                                    </Label>
+                                    <Input
+                                        id="name"
+                                        value={adGroupName}
+                                        className="col-span-3"
+                                        onChange={handleChangeName}
                                     />
-                                    <div className="absolute inset-y-0 right-0 flex items-end pr-3 pointer-events-none text-xs text-muted-foreground">
-                                        {descriptions[index].length}/{90}
+                                </div>
+                                <div className="grid grid-cols-4 items-center gap-4">
+                                    <Label htmlFor="status" className="text-left">
+                                        Status
+                                    </Label>
+                                    <Select value={status} onValueChange={setStatus} name="status">
+                                        <SelectTrigger id="status" className="col-span-3">
+                                            <SelectValue placeholder="All statuses" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="PAUSED">
+                                                <CircleIcon
+                                                    className="text-yellow-500 w-2 h-2 fill-current"
+                                                    style={{ width: '0.5rem', height: '0.5rem' }}
+                                                />
+                                                Paused
+                                            </SelectItem>
+                                            <SelectItem value="ENABLED">
+                                                <CircleIcon
+                                                    className="text-green-500 w-2 h-2 fill-current"
+                                                    style={{ width: '0.5rem', height: '0.5rem' }}
+                                                />
+                                                Enabled
+                                            </SelectItem>
+                                            <SelectItem value="REMOVED" disabled>
+                                                <CircleIcon
+                                                    className="text-grey-500 w-2 h-2 fill-current"
+                                                    style={{ width: '0.5rem', height: '0.5rem' }}
+                                                />
+                                                Removed
+                                            </SelectItem>
+                                        </SelectContent>
+                                    </Select>
+                                </div>
+                                <Separator className="my-2" />
+                                <DialogTitle>Headlines</DialogTitle>
+                                {headlines.map((headline, index) => (
+                                    <div key={index} className="w-full relative">
+                                        <Input
+                                            id={"headline_" + index}
+                                            placeholder="Enter headline"
+                                            value={headlines[index]}
+                                            onChange={handleChangeHeadline}
+                                            maxLength={30}
+                                        />
+                                        <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-xs text-muted-foreground">
+                                            {headlines[index].length}/{30}
+                                        </div>
                                     </div>
+                                ))}
+                                <Separator className="my-2" />
+                                <DialogTitle>Descriptions</DialogTitle>
+                                {descriptions.map((description, index) => (
+                                    <div key={index} className="w-full relative">
+                                        <div className="w-full relative">
+                                            <Textarea
+                                                id={"description_" + index}
+                                                placeholder="Enter description"
+                                                value={descriptions[index]}
+                                                onChange={handleChangeDescription}
+                                                maxLength={90}
+                                            />
+                                            <div className="absolute inset-y-0 right-0 flex items-end pr-3 pointer-events-none text-xs text-muted-foreground">
+                                                {descriptions[index].length}/{90}
+                                            </div>
+                                        </div>
+                                    </div>
+                                ))}
+                                <Separator className="my-2" />
+                                <DialogTitle>Images</DialogTitle>
+                                {renderImagesSection()}
+                                <Separator className="my-2" />
+                                <DialogTitle>YouTube Videos</DialogTitle>
+                                {renderVideosSection()}
+                            </div>
+                        </div>
+                    </div>
+                )}
+            </div>
+
+            {/* Right Side Panel with Tabs - Right Side with separate scroll */}
+            {isShow && (
+                <div className="w-2/3 bg-gray-50 flex flex-col h-full">
+                    <div className="p-4 border-b bg-white flex-shrink-0">
+                        <div className="flex space-x-1">
+                            <button
+                                onClick={() => setActiveTab("content")}
+                                className={`flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium transition-colors ${activeTab === "content"
+                                    ? "bg-blue-100 text-blue-700 border border-blue-200"
+                                    : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
+                                    }`}
+                            >
+                                <FileTextIcon className="w-4 h-4" />
+                                Content Generator
+                            </button>
+                            <button
+                                onClick={() => setActiveTab("images")}
+                                className={`flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium transition-colors ${activeTab === "images"
+                                    ? "bg-blue-100 text-blue-700 border border-blue-200"
+                                    : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
+                                    }`}
+                            >
+                                <ImageIcon className="w-4 h-4" />
+                                Image Library
+                            </button>
+                            <button
+                                onClick={() => setActiveTab("videos")}
+                                className={`flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium transition-colors ${activeTab === "videos"
+                                    ? "bg-blue-100 text-blue-700 border border-blue-200"
+                                    : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
+                                    }`}
+                            >
+                                <VideoIcon className="w-4 h-4" />
+                                Video Library
+                            </button>
+                        </div>
+                    </div>
+
+                    {/* Tab Content with separate scroll */}
+                    <div className="flex-1 overflow-y-auto min-h-0">
+                        {activeTab === "images" && (
+                            <div className="p-4">
+                                <ImageLibrary
+                                    workspaceCode={workspaceCode}
+                                    adAccountId={adAccountId}
+                                    selectedImages={images}
+                                    onImageSelect={handleImageSelect}
+                                    onUploadClick={() => setUploadDrawerOpen(true)}
+                                    maxImages={20}
+                                    onImageDataUpdate={onImageDataUpdate}
+                                />
+                            </div>
+                        )}
+
+                        {activeTab === "content" && (
+                            <div className="p-4">
+                                {/* Content Generator placeholder */}
+                                <div className="text-center text-gray-500 py-8">
+                                    Content Generator coming soon...
                                 </div>
                             </div>
-                        ))}
-                        <Separator className="my-2" />
-                        <DialogTitle>Images</DialogTitle>
-                        {renderImagesSection()}
-                        <Separator className="my-2" />
-                        <DialogTitle>YouTube Videos</DialogTitle>
-                        {renderVideosSection()}
+                        )}
+
+                        {activeTab === "videos" && (
+                            <div className="p-4">
+                                <VideoLibrary
+                                    workspaceCode={workspaceCode}
+                                    adAccountId={adAccountId}
+                                    selectedVideos={youtubeVideos}
+                                    onVideoSelect={handleVideoSelect}
+                                    onUploadClick={() => setUploadVideoDrawerOpen(true)}
+                                    onVideoPlay={openYouTubeVideo}
+                                    maxVideos={20}
+                                    onVideoDataUpdate={onVideoDataUpdate}
+                                />
+                            </div>
+                        )}
                     </div>
                 </div>
+            )}
+
+            {/* Inline YouTube Video Player */}
+            {selectedVideoToPlay && (
+                <Dialog open={!!selectedVideoToPlay} onOpenChange={() => closeVideoPlayer()}>
+                    <DialogContent className="max-w-4xl max-h-[80vh] p-5">
+                        <DialogHeader>
+                            <DialogTitle>YouTube Video Player</DialogTitle>
+                        </DialogHeader>
+                        <div className="relative">
+                            {/* Close button */}
+                            <Button
+                                variant="ghost"
+                                size="icon"
+                                className="absolute top-16 right-2 z-10 bg-black bg-opacity-50 text-white hover:bg-black hover:bg-opacity-70"
+                                onClick={closeVideoPlayer}
+                            >
+                                <XIcon className="w-4 h-4" />
+                            </Button>
+
+                            {/* YouTube iframe */}
+                            <div className="aspect-video w-full">
+                                <iframe
+                                    src={`https://www.youtube.com/embed/${selectedVideoToPlay}?autoplay=1&rel=0`}
+                                    title="YouTube video player"
+                                    frameBorder="2"
+                                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                                    allowFullScreen
+                                    className="w-full h-full"
+                                />
+                            </div>
+                        </div>
+                    </DialogContent>
+                </Dialog>
             )}
         </div>
     );

@@ -28,8 +28,10 @@ export const ListAdGroupsInfo = ({
     currentCampaign,
     libraryImages = [],
     libraryVideos = [],
-    onSwitchToImagesTab,
-    onSwitchToVideosTab,
+    workspaceCode,
+    adAccountId,
+    onImageDataUpdate,
+    onVideoDataUpdate,
 }: {
         // Values
         adGroups: GoogleAdGroupData[];
@@ -45,14 +47,16 @@ export const ListAdGroupsInfo = ({
         currentCampaign: GoogleCampaignData | undefined;
         libraryImages?: any[];
         libraryVideos?: any[];
-        onSwitchToImagesTab?: () => void;
-        onSwitchToVideosTab?: () => void;
+        workspaceCode: string;
+        adAccountId: string;
+        onImageDataUpdate: (images: any[]) => void;
+        onVideoDataUpdate: (videos: any[]) => void;
 }) => {
     const SHOW_ALL = "-100";
 
     return (
         <div>
-            <div className="grid grid-cols-4 items-center">
+            <div className="grid grid-cols-4 items-center max-w-[500px]">
                 <Select value={adGroupIndex} onValueChange={setAdGroupIndex} name="Ad group">
                     <SelectTrigger id="status" className="col-span-3">
                         <SelectValue placeholder="All statuses" />
@@ -90,8 +94,10 @@ export const ListAdGroupsInfo = ({
                         isShow={Number(adGroupIndex) == index}
                         libraryImages={libraryImages}
                         libraryVideos={libraryVideos}
-                        onSwitchToImagesTab={onSwitchToImagesTab}
-                        onSwitchToVideosTab={onSwitchToVideosTab}
+                        workspaceCode={workspaceCode}
+                        adAccountId={adAccountId}
+                        onImageDataUpdate={onImageDataUpdate}
+                        onVideoDataUpdate={onVideoDataUpdate}
                     />
                 </div>
             ))}
