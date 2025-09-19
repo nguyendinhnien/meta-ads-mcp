@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-import { PlusIcon, TrashIcon, ImageIcon, XIcon, ChevronLeftIcon, ChevronRightIcon, ChevronsLeftIcon, ChevronsRightIcon, FileTextIcon, VideoIcon } from "lucide-react";
+import { PlusIcon, ImageIcon, XIcon, FileTextIcon, VideoIcon } from "lucide-react";
 import { toast } from "sonner";
 import { useApiGGAsset } from "@/lib/hooks/use-api-gg-asset";
 import { useSearchParams } from "next/navigation";
@@ -18,12 +18,11 @@ import {
     SelectTrigger,
     SelectValue,
 } from "@/components/ui/select";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { DrawerUploadCreative } from "./drawerUploadCreative";
 import { DialogImageUploader } from "../media-library/dialogImageUploader";
 import { DialogVideoUploader } from "../media-library/dialogVideoUploader";
 import { ImageLibrary } from "../common/image-library";
 import { VideoLibrary } from "../common/video-library";
+import { ContentGenerator } from "../common/content-generator";
 
 interface CreativeData {
     id: string;
@@ -284,15 +283,6 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
         setErrors([]);
     }, [editData, mode, open]);
 
-    // Content generation states
-    const [contentType, setContentType] = useState("all");
-    const [contentPrompt, setContentPrompt] = useState("");
-    const [selectedLanguage, setSelectedLanguage] = useState("");
-    const [generatedContent, setGeneratedContent] = useState<any>(null);
-    const [isGenerating, setIsGenerating] = useState(false);
-
-    // Get language options
-    const languageOptions = getLanguageOptions();
 
     const handleFieldChange = (field: string, value: string) => {
         setFormData(prev => ({ ...prev, [field]: value }));
@@ -477,54 +467,7 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
         return formData.images.includes(resourceName);
     };
 
-    const handleGenerateContent = async () => {
-        if (!contentPrompt.trim()) {
-            toast.error("Please enter a prompt");
-            return;
-        }
-
-        if (!workspaceCode.trim()) {
-            toast.error("Missing workspace code");
-            return;
-        }
-
-        if (!selectedLanguage) {
-            toast.error("Please select a language");
-            return;
-        }
-
-        // Get language label from selected language ID
-        const selectedLang = languageOptions.find(lang => lang.value === selectedLanguage);
-        if (!selectedLang) {
-            toast.error("Invalid language selection");
-            return;
-        }
-
-        setIsGenerating(true);
-        try {
-            const result = await generateContent({
-                workspaceCode,
-                adAccountId,
-                contentType,
-                prompt: contentPrompt.trim(),
-                language: selectedLang.label, // Use language label instead of ID
-            });
-
-            if (result && result.success) {
-                setGeneratedContent(result.data);
-                toast.success("Content generated successfully!");
-            } else {
-                toast.error("No content generated");
-            }
-        } catch (error) {
-            console.error("Error generating content:", error);
-            toast.error("Failed to generate content");
-        } finally {
-            setIsGenerating(false);
-        }
-    };
-
-    const applyGeneratedContent = (content: string, field: 'headlines' | 'descriptions') => {
+    const handleApplyContent = (content: string, field: 'headlines' | 'descriptions') => {
         const maxItems = field === 'headlines' ? 5 : 5; // Both have max 5 items
         const currentItems = formData[field];
 
@@ -549,17 +492,12 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
                     index === firstEmptyIndex ? content : item
                 )
             }));
-            toast.success(`Generated ${field.slice(0, -1)} applied to empty field`);
         } else if (currentItems.length < maxItems) {
             // Append new item if not at maximum
             setFormData(prev => ({
                 ...prev,
                 [field]: [...prev[field], content]
             }));
-            toast.success(`Generated ${field.slice(0, -1)} appended to ${field}`);
-        } else {
-            // Already at maximum
-            toast.error(`${field.charAt(0).toUpperCase() + field.slice(1)} section is full (maximum ${maxItems} items)`);
         }
     };
 
@@ -861,121 +799,6 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
         );
     };
 
-    const renderContentGenerator = () => {
-        return (
-            <div className="space-y-4">
-                <div className="space-y-4">
-                    <div className="grid grid-cols-2 gap-4">
-                        <div>
-                            <Label htmlFor="content-type" className="text-sm font-medium">Content Type</Label>
-                            <Select value={contentType} onValueChange={setContentType}>
-                                <SelectTrigger className="w-full">
-                                    <SelectValue placeholder="Select content type" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="all">Headlines & Descriptions</SelectItem>
-                                    <SelectItem value="headlines">Headlines</SelectItem>
-                                    <SelectItem value="descriptions">Descriptions</SelectItem>
-                                </SelectContent>
-                            </Select>
-                        </div>
-
-                        <div>
-                            <Label htmlFor="language" className="text-sm font-medium">Language</Label>
-                            <Select value={selectedLanguage} onValueChange={setSelectedLanguage}>
-                                <SelectTrigger className="w-full">
-                                    <SelectValue placeholder="Select language" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    {languageOptions.map((lang) => (
-                                        <SelectItem key={lang.value} value={lang.value}>
-                                            {lang.label}
-                                        </SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
-                        </div>
-                    </div>
-
-                    <div>
-                        <Label htmlFor="content-prompt" className="text-sm font-medium">Prompt</Label>
-                        <Textarea
-                            id="content-prompt"
-                            placeholder="Describe what kind of content you want to generate..."
-                            className="min-h-[100px]"
-                            value={contentPrompt}
-                            onChange={(e) => setContentPrompt(e.target.value)}
-                        />
-                    </div>
-
-                    <Button
-                        className="w-full"
-                        onClick={handleGenerateContent}
-                        disabled={isGenerating || !contentPrompt.trim() || !selectedLanguage}
-                    >
-                        {isGenerating ? "Generating..." : "Generate Content"}
-                    </Button>
-
-                    {/* Generated Content Display */}
-                    {generatedContent && (
-                        <div className="space-y-4 mt-6 p-4 bg-gray-50 rounded-lg">
-                            <h3 className="font-medium text-gray-900">Generated Content</h3>
-
-                            {generatedContent.headlines && generatedContent.headlines.length > 0 && (
-                                <div className="space-y-2">
-                                    <Label className="text-sm font-medium text-gray-700">Headlines</Label>
-                                    {generatedContent.headlines.map((headline: string, index: number) => {
-                                        const isDuplicate = formData.headlines.some(item =>
-                                            item.trim().toLowerCase() === headline.trim().toLowerCase()
-                                        );
-                                        return (
-                                            <div key={index} className="flex items-center justify-between p-2 bg-white rounded border">
-                                                <span className="text-sm text-gray-800 flex-1">{headline}</span>
-                                                <Button
-                                                    size="sm"
-                                                    variant={isDuplicate ? "ghost" : "outline"}
-                                                    onClick={() => applyGeneratedContent(headline, 'headlines')}
-                                                    disabled={isDuplicate}
-                                                    className="ml-2"
-                                                >
-                                                    {isDuplicate ? "Applied" : "Apply"}
-                                                </Button>
-                                            </div>
-                                        );
-                                    })}
-                                </div>
-                            )}
-
-                            {generatedContent.descriptions && generatedContent.descriptions.length > 0 && (
-                                <div className="space-y-2">
-                                    <Label className="text-sm font-medium text-gray-700">Descriptions</Label>
-                                    {generatedContent.descriptions.map((description: string, index: number) => {
-                                        const isDuplicate = formData.descriptions.some(item =>
-                                            item.trim().toLowerCase() === description.trim().toLowerCase()
-                                        );
-                                        return (
-                                            <div key={index} className="flex items-center justify-between p-2 bg-white rounded border">
-                                                <span className="text-sm text-gray-800 flex-1">{description}</span>
-                                                <Button
-                                                    size="sm"
-                                                    variant={isDuplicate ? "ghost" : "outline"}
-                                                    onClick={() => applyGeneratedContent(description, 'descriptions')}
-                                                    disabled={isDuplicate}
-                                                    className="ml-2"
-                                                >
-                                                    {isDuplicate ? "Applied" : "Apply"}
-                                                </Button>
-                                            </div>
-                                        );
-                                    })}
-                                </div>
-                            )}
-                        </div>
-                    )}
-                </div>
-            </div >
-        );
-    };
 
 
 
@@ -1087,7 +910,15 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
 
                             {activeTab === "content" && (
                                 <div className="h-full overflow-y-auto p-4">
-                                    {renderContentGenerator()}
+                                    <ContentGenerator
+                                        workspaceCode={workspaceCode}
+                                        adAccountId={adAccountId}
+                                        formData={{
+                                            headlines: formData.headlines,
+                                            descriptions: formData.descriptions
+                                        }}
+                                        onApplyContent={handleApplyContent}
+                                    />
                                 </div>
                             )}
 

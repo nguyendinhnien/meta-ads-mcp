@@ -151,9 +151,6 @@ export const ImageLibrary: React.FC<ImageLibraryProps> = ({
                 <div className="flex items-center justify-between pb-4 border-b">
                     {/* Left side: Filters and Upload */}
                     <div className="flex items-center gap-2">
-                        <Label htmlFor="aspect-ratio" className="text-sm font-medium">
-                            Aspect Ratio
-                        </Label>
                         <Select
                             value={aspectRatio}
                             onValueChange={(value) => handleAspectRatioChange(value)}
@@ -169,13 +166,7 @@ export const ImageLibrary: React.FC<ImageLibraryProps> = ({
                             </SelectContent>
                         </Select>
 
-                        <Button
-                            variant="outline"
-                            className="w-full"
-                            onClick={onUploadClick}
-                        >
-                            Upload
-                        </Button>
+                        <Button variant="outline" onClick={onUploadClick}>Upload</Button>
                     </div>
 
                     {/* Right side: Navigation buttons */}

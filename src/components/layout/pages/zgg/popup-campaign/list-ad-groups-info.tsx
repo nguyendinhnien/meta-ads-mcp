@@ -69,7 +69,8 @@ export const ListAdGroupsInfo = ({
                                         className={"text-" + (adGroup.status == "PAUSED" ? "yellow" : (adGroup.status == "ENABLED") ? "green" : "gray") + "-500 w-2 h-2 fill-current"}
                                         style={{ width: '0.5rem', height: '0.5rem' }}
                                     />
-                                    {adGroup.adGroupName === "" ? "(new)" : adGroup.adGroupName} / {adGroup.ad.headlines.filter(headline => headline !== "").length + " headlines"} - {adGroup.ad.descriptions.filter(descrition => descrition !== "").length + " descriptions"}
+                                    {/* {adGroup.adGroupName === "" ? "(new)" : adGroup.adGroupName} / {adGroup.ad.headlines.filter(headline => headline !== "").length + " headlines"} - {adGroup.ad.descriptions.filter(descrition => descrition !== "").length + " descriptions"} */}
+                                    {adGroup.adGroupName === "" ? "(new)" : adGroup.adGroupName}
                                 </SelectItem>
                             </div>
                         ))}

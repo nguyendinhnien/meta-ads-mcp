@@ -119,6 +119,10 @@ export const ListAdGroups = ({
     onEditAdGroup(adGroup);
   };
 
+  const handleViewAdAssets = (adGroup: GoogleAdGroupData) => {
+    onAdGroupSelectAndViewAdAssets(adGroup.id);
+  };
+
 
 
   useEffect(() => {
@@ -231,7 +235,7 @@ export const ListAdGroups = ({
                           }
                         /></div>
                     </TableCell>
-                    <TableCell className="text-primaryX text-base cursor-pointer" onClick={() => handleEdit(adGroup)}>
+                    <TableCell className="text-primaryX text-base cursor-pointer" onClick={() => handleViewAdAssets(adGroup)}>
                       <div className="flex items-center space-x-2">
                         <CircleIcon
                           className={"text-" + (adGroup.status == "PAUSED" ? "yellow" : (adGroup.status == "ENABLED") ? "green" : "gray") + "-500 w-2 h-2 fill-current"}

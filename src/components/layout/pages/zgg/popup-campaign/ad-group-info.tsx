@@ -17,6 +17,9 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { ImageLibrary } from "../common/image-library";
 import { VideoLibrary } from "../common/video-library";
+import { ContentGenerator } from "../common/content-generator";
+import { DialogImageUploader } from "../media-library/dialogImageUploader";
+import { DialogVideoUploader } from "../media-library/dialogVideoUploader";
 import { useApiGGAsset } from "@/lib/hooks/use-api-gg-asset";
 
 export const AdGroupInfo = ({
@@ -150,6 +153,21 @@ export const AdGroupInfo = ({
 
     const handleSwitchToVideosTab = () => {
         setActiveTab("videos");
+    };
+
+    // Upload handlers
+    const handleImageUpload = (uploadedData: any) => {
+        console.log("Uploaded image data:", uploadedData);
+        setUploadDrawerOpen(false);
+        // Refresh image library data
+        onImageDataUpdate([]);
+    };
+
+    const handleVideoUpload = (uploadedData: any) => {
+        console.log("Uploaded video data:", uploadedData);
+        setUploadVideoDrawerOpen(false);
+        // Refresh video library data
+        onVideoDataUpdate([]);
     };
 
     // Function to fetch missing images
@@ -647,10 +665,37 @@ export const AdGroupInfo = ({
 
                         {activeTab === "content" && (
                             <div className="p-4">
-                                {/* Content Generator placeholder */}
-                                <div className="text-center text-gray-500 py-8">
-                                    Content Generator coming soon...
-                                </div>
+                                <ContentGenerator
+                                    workspaceCode={workspaceCode}
+                                    adAccountId={adAccountId}
+                                    formData={{
+                                        headlines: headlines,
+                                        descriptions: descriptions
+                                    }}
+                                    onApplyContent={(content, field) => {
+                                        if (field === 'headlines') {
+                                            // Find first empty field to fill
+                                            const firstEmptyIndex = headlines.findIndex(item => item.trim() === '');
+                                            if (firstEmptyIndex !== -1) {
+                                                const newHeadlines = [...headlines];
+                                                newHeadlines[firstEmptyIndex] = content;
+                                                setHeadlines(newHeadlines);
+                                            } else if (headlines.length < 5) {
+                                                setHeadlines([...headlines, content]);
+                                            }
+                                        } else if (field === 'descriptions') {
+                                            // Find first empty field to fill
+                                            const firstEmptyIndex = descriptions.findIndex(item => item.trim() === '');
+                                            if (firstEmptyIndex !== -1) {
+                                                const newDescriptions = [...descriptions];
+                                                newDescriptions[firstEmptyIndex] = content;
+                                                setDescriptions(newDescriptions);
+                                            } else if (descriptions.length < 5) {
+                                                setDescriptions([...descriptions, content]);
+                                            }
+                                        }
+                                    }}
+                                />
                             </div>
                         )}
 
@@ -705,6 +750,20 @@ export const AdGroupInfo = ({
                     </DialogContent>
                 </Dialog>
             )}
+
+            {/* Image Upload Dialog */}
+            <DialogImageUploader
+                open={uploadDrawerOpen}
+                onOpenChange={setUploadDrawerOpen}
+                onUpload={handleImageUpload}
+            />
+
+            {/* Video Upload Dialog */}
+            <DialogVideoUploader
+                open={uploadVideoDrawerOpen}
+                onOpenChange={setUploadVideoDrawerOpen}
+                onUpload={handleVideoUpload}
+            />
         </div>
     );
 };
