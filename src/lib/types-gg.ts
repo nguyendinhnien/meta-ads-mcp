@@ -39,7 +39,7 @@ export interface GoogleAdData {
   images: string[],
   youtubeVideos: string[],
   metrics: GoogleAdMetricsData | null,
-  lastUpdated: string,
+  lastUpdated: string | null,
 }
 
 export interface GoogleAdGroupData {
@@ -48,7 +48,7 @@ export interface GoogleAdGroupData {
   status: GoogleStatus,
   ad: GoogleAdData,
   metrics: GoogleAdGroupMetricsData | null,
-  lastUpdated: string,
+  lastUpdated: string | null,
 }
 
 export interface GoogleCampaignBudgetData {
@@ -100,7 +100,7 @@ export interface GoogleCampaignData {
   startTime: string,
   endTime: string,
   metrics: GoogleCampaignMetricsData | null,
-  lastUpdated: string,
+  lastUpdated: string | null,
 }
 
 export type GoogleQueueData = {

@@ -159,7 +159,9 @@ function MainComponent() {
                     descriptions: creative.descriptions || [],
                     images: creative.images.map((image: any) => image.resource_name) || [],
                     youtubeVideos: creative.videos.map((video: any) => video.resource_name) || [],
-                }
+                },
+                metrics: null,
+                lastUpdated: null,
             }));
 
             return {
@@ -183,6 +185,7 @@ function MainComponent() {
                 startTime: campaignInfo?.startDate || "",
                 endTime: campaignInfo?.endDateEnabled ? campaignInfo?.endDate : "",
                 metrics: null,
+                lastUpdated: null,
             };
         });
         console.log("googleCampaigns", googleCampaigns);
