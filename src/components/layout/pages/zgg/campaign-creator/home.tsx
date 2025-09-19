@@ -159,9 +159,15 @@ function MainComponent() {
                     descriptions: creative.descriptions || [],
                     images: creative.images.map((image: any) => image.resource_name) || [],
                     youtubeVideos: creative.videos.map((video: any) => video.resource_name) || [],
+                    metrics: null,
+                    lastUpdated: null,
+                    primaryStatus: null,
+                    primaryStatusReasons: null,
                 },
                 metrics: null,
                 lastUpdated: null,
+                primaryStatus: null,
+                primaryStatusReasons: null,
             }));
 
             return {
@@ -186,6 +192,9 @@ function MainComponent() {
                 endTime: campaignInfo?.endDateEnabled ? campaignInfo?.endDate : "",
                 metrics: null,
                 lastUpdated: null,
+                primaryStatus: null,
+                primaryStatusReasons: null,
+                servingStatus: null,
             };
         });
         console.log("googleCampaigns", googleCampaigns);
