@@ -7,7 +7,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { formatNumberWithThousandSeparator, formatCurrencyUSD, formatDateTime } from "@/lib/utils";
+import { formatNumberWithThousandSeparator, formatCurrencyUSD, formatDateTime, formatGoogleStatus } from "@/lib/utils";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { useKeys } from "@/providers/keys-provider";
 import { useSearchParams } from "next/navigation";
@@ -190,6 +190,7 @@ export const ListAdGroups = ({
                       {totalRecords > 1 ? `Ad Groups (${totalRecords})` : "Ad Group"}</div>
                   </TableHead>
                   <TableHead></TableHead>
+                  <TableHead>Status</TableHead>
                   {selectedColumns.includes("install") && <TableHead><div className="flex flex-nowrap"><a href="#">Installs</a> {/* <ChevronDownIcon /> */}</div></TableHead>}
                   <TableHead>Impression</TableHead>
                   <TableHead>Spend</TableHead>
@@ -267,6 +268,14 @@ export const ListAdGroups = ({
                           </DropdownMenuGroup>
                         </DropdownMenuContent>
                       </DropdownMenu>
+                    </TableCell>
+                    <TableCell>
+                      <div className="text-xs text-muted-foreground">
+                        {formatGoogleStatus(adGroup.primaryStatus)}
+                      </div>
+                      <div className="text-xs text-muted-foreground">
+                        {formatGoogleStatus(adGroup.primaryStatusReasons)}
+                      </div>
                     </TableCell>
                     {selectedColumns.includes("install") && <TableCell>{formatNumberWithThousandSeparator(adGroup.metrics?.conversions ?? 0)}</TableCell>}
                     <TableCell>{formatNumberWithThousandSeparator(adGroup.metrics?.impressions ?? 0)}</TableCell>

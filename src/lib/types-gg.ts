@@ -40,6 +40,8 @@ export interface GoogleAdData {
   youtubeVideos: string[],
   metrics: GoogleAdMetricsData | null,
   lastUpdated: string | null,
+  primaryStatus: string | null,
+  primaryStatusReasons: string | null,
 }
 
 export interface GoogleAdGroupData {
@@ -49,6 +51,8 @@ export interface GoogleAdGroupData {
   ad: GoogleAdData,
   metrics: GoogleAdGroupMetricsData | null,
   lastUpdated: string | null,
+  primaryStatus: string | null,
+  primaryStatusReasons: string | null,
 }
 
 export interface GoogleCampaignBudgetData {
@@ -101,6 +105,9 @@ export interface GoogleCampaignData {
   endTime: string,
   metrics: GoogleCampaignMetricsData | null,
   lastUpdated: string | null,
+  primaryStatus: string | null,
+  primaryStatusReasons: string | null,
+  servingStatus: string | null,
 }
 
 export type GoogleQueueData = {

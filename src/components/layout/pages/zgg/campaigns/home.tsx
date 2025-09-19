@@ -215,8 +215,10 @@ function MainComponent() {
 
   // Filter selectedAdGroupIds to only include those belonging to selectedCampaignIds
   useEffect(() => {
+    // Only filter if there are selected campaigns, otherwise keep current selection
     if (selectedCampaignIds.length === 0) {
-      setSelectedAdGroupIds([]);
+      // Don't clear selectedAdGroupIds when no campaigns are selected
+      // This allows users to select ad groups without selecting campaigns
       return;
     }
 
@@ -235,8 +237,10 @@ function MainComponent() {
 
   // Filter selectedAdAssetIds to only include those belonging to selectedAdGroupIds
   useEffect(() => {
+    // Only filter if there are selected ad groups, otherwise keep current selection
     if (selectedAdGroupIds.length === 0) {
-      setSelectedAdAssetIds([]);
+      // Don't clear selectedAdAssetIds when no ad groups are selected
+      // This allows users to select ad assets without selecting ad groups
       return;
     }
 

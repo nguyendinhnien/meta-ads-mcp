@@ -7,7 +7,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { formatNumberWithThousandSeparator, formatCurrencyUSD, formatDateTime } from "@/lib/utils";
+import { formatNumberWithThousandSeparator, formatCurrencyUSD, formatDateTime, formatGoogleStatus } from "@/lib/utils";
 
 // Function to get badge color based on type
 const getTypeBadgeColor = (type: string) => {
@@ -204,6 +204,7 @@ export const ListAdAssets = ({
                       {totalRecords > 1 ? `Ad Assets (${totalRecords})` : "Ad Asset"}</div>
                   </TableHead>
                   <TableHead></TableHead>
+                  <TableHead>Status</TableHead>
                   <TableHead>Type</TableHead>
                   {selectedColumns.includes("install") && <TableHead><div className="flex flex-nowrap"><a href="#">Installs</a> {/* <ChevronDownIcon /> */}</div></TableHead>}
                   <TableHead>Impression</TableHead>
@@ -301,6 +302,14 @@ export const ListAdAssets = ({
                                 </DropdownMenuGroup>
                               </DropdownMenuContent>
                             </DropdownMenu>
+                          </TableCell>
+                          <TableCell>
+                            <div className="text-xs text-muted-foreground">
+                              {formatGoogleStatus(adAsset.primaryStatus)}
+                            </div>
+                            <div className="text-xs text-muted-foreground">
+                              {formatGoogleStatus(adAsset.primaryStatusReasons)}
+                            </div>
                           </TableCell>
                           <TableCell>
                             <span className={`inline-flex items-center rounded-full px-2 py-1 text-xs font-medium ${getTypeBadgeColor(contentItem.type)}`}>

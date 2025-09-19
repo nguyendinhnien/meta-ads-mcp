@@ -10,7 +10,7 @@ import {
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { Separator } from "@/components/ui/separator";
 import { Input } from "@/components/ui/input";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 
 import { FilterIcon, CheckIcon, RefreshCcwIcon, Loader2Icon, FilterXIcon } from "lucide-react";
 import { useApiCampaign } from "@/lib/hooks/use-api-campaign";
@@ -159,6 +159,35 @@ export const Header = () => {
   const adAccounts = workspace?.manageAdAccounts.filter((adAccount) => adAccount.id.length === 10); // .filter((adAccount) => adAccount.adAccountType === "google");
   const defaultAdAccountId = adAccounts?.[0]?.id ?? "";
 
+  const userManageGames = userInfo?.permission?.admin ? workspace?.manageGames : userInfo?.manageGames ?? [];
+  const filteredGames = useMemo(() => {
+    if (
+      Array.isArray(games) &&
+      Array.isArray(workspace?.manageGames) &&
+      Array.isArray(userManageGames)
+    ) {
+      return games.filter(
+        (game: any) =>
+          workspace.manageGames.includes(game.appNameID) &&
+          userManageGames.includes(game.appNameID)
+      );
+    }
+    return [];
+  }, [games, workspace?.manageGames, userManageGames]);
+
+  const filteredCountries = useMemo(() => {
+    if (
+      Array.isArray(countries) &&
+      Array.isArray(workspace?.manageCountries)
+    ) {
+      return countries.filter(
+        (country: any) =>
+          workspace.manageCountries.includes(country.code)
+      );
+    }
+    return [];
+  }, [countries, workspace?.manageCountries]);
+
   // if (!userInfo || !adAccounts || !adAccountId) {
   //   return null;
   // }
@@ -209,11 +238,11 @@ export const Header = () => {
         </Tabs> */}
 
         <CountrySelector
-          countries={countries}
+          countries={filteredCountries}
           handleChangeCountry={handleChangeCountry}
           defaultCountry={country}
         />
-        <GameSelector games={games} handleChangeGame={handleChangeGame} defaultGameId={gameId} />
+        <GameSelector games={filteredGames} handleChangeGame={handleChangeGame} defaultGameId={gameId} />
 
         {/* <Select defaultValue={adAccountId ?? defaultAdAccountId} onValueChange={handleChangeAdAccount}>
           <SelectTrigger className="w-[250px] [&>span]:truncate">

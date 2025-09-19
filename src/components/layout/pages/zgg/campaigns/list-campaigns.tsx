@@ -7,7 +7,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { formatNumberWithThousandSeparator, formatCurrencyUSD, formatDateTime } from "@/lib/utils";
+import { formatNumberWithThousandSeparator, formatCurrencyUSD, formatDateTime, formatGoogleStatus } from "@/lib/utils";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { useKeys } from "@/providers/keys-provider";
 import { useSearchParams } from "next/navigation";
@@ -196,6 +196,7 @@ export const ListCampaigns = ({
                   </TableHead>
                   <TableHead></TableHead>
                   {/* <TableHead><div className="flex flex-nowrap"><a href="#">Updated</a> <ChevronDownIcon /></div></TableHead> */}
+                  <TableHead>Status</TableHead>
                   {selectedColumns.includes("dailyBudget") && <TableHead className="py-1">Daily Budget</TableHead>}
                   {selectedColumns.includes("bidding") && <TableHead className="py-1">Bidding</TableHead>}
                   {selectedColumns.includes("install") && <TableHead><div className="flex flex-nowrap"><a href="#">Installs</a> {/* <ChevronDownIcon /> */}</div></TableHead>}
@@ -304,7 +305,14 @@ export const ListCampaigns = ({
                       </div>}
                     </TableCell>
                     {/* <TableCell>{formatDateTime(campaign.updatedTime)}</TableCell> */}
-                    {/* <TableCell>-</TableCell> */}
+                    <TableCell>
+                      <div className="text-xs text-muted-foreground">
+                        {formatGoogleStatus(campaign.primaryStatus)}
+                      </div>
+                      <div className="text-xs text-muted-foreground">
+                        {formatGoogleStatus(campaign.primaryStatusReasons)}
+                      </div>
+                    </TableCell>
                     {selectedColumns.includes("dailyBudget") && <TableCell>{Number(campaign.campaignBudget.amountMicros) > 0 && <Budget budget={formatCurrencyUSD(Number(campaign.campaignBudget.amountMicros) / 1000000, true, "en-US", currencyCode)} />}</TableCell>}
                     {selectedColumns.includes("install") && <TableCell>{formatNumberWithThousandSeparator(campaign.metrics?.conversions ?? 0)}</TableCell>}
                     <TableCell>{formatNumberWithThousandSeparator(campaign.metrics?.impressions ?? 0)}</TableCell>

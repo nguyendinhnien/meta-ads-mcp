@@ -132,9 +132,13 @@ export const PopupCampaign = ({
         youtubeVideos: [],
         metrics: null,
         lastUpdated: "",
+        primaryStatus: null,
+        primaryStatusReasons: null,
       },
       metrics: null,
       lastUpdated: "",
+      primaryStatus: null,
+      primaryStatusReasons: null,
     };
     const newAdGroups = [...adGroups, newAdGroup];
     setAdGroups(newAdGroups);
@@ -181,6 +185,8 @@ export const PopupCampaign = ({
           descriptions: adGroup.ad.descriptions.filter(description => description !== ""),
           metrics: null,
           lastUpdated: "",
+          primaryStatus: null,
+          primaryStatusReasons: null,
         }
       }));
 
@@ -207,6 +213,9 @@ export const PopupCampaign = ({
           endTime: "",
           metrics: null,
           lastUpdated: "",
+          primaryStatus: null,
+          primaryStatusReasons: null,
+          servingStatus: null,
         }]
       });
       console.log(responseData);

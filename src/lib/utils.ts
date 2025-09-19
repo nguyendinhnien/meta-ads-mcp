@@ -241,6 +241,8 @@ export const formatGGAdGroup = (data: any) => {
       interactionTypes: data.metrics?.interaction_types ?? "",
     },
     lastUpdated: data.last_updated,
+    primaryStatus: data.primary_status,
+    primaryStatusReasons: data.primary_status_reasons,
   };
   return obj as GoogleAdGroupData;
 };
@@ -263,6 +265,8 @@ export const formatGGAdAsset = (data: any) => {
       interactionTypes: data.metrics?.interaction_types ?? "",
     },
     lastUpdated: data.last_updated,
+    primaryStatus: data.primary_status,
+    primaryStatusReasons: data.primary_status_reasons,
   };
   return obj as GoogleAdData;
 };
@@ -305,6 +309,9 @@ export const formatGGCampaign = (data: any) => {
       interactionTypes: data.metrics?.interaction_types ?? "",
     },
     lastUpdated: data.last_updated,
+    primaryStatus: data.primary_status,
+    primaryStatusReasons: data.primary_status_reasons,
+    servingStatus: data.serving_status,
   };
   // console.log(obj);
   return obj as GoogleCampaignData;
@@ -1216,4 +1223,12 @@ export function convertKeysToSnakeCase<T>(input: T): any {
     );
   }
   return input;
+}
+
+export function formatGoogleStatus(status: string | null): string {
+  if (!status) return "";
+  status = status.toLowerCase();
+  status = status.charAt(0).toUpperCase() + status.slice(1);
+  status = status.replaceAll("_", " ").replaceAll(',', ', ');
+  return status;
 }

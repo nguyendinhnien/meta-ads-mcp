@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useMemo } from "react";
 import {
     Dialog,
     DialogContent,
@@ -12,6 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { getCountryOptions, getLanguageOptions } from "@/lib/gg-constants";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { useKeys } from "@/providers/keys-provider";
 
 // Fallback options in case localStorage data is not available
 const FALLBACK_COUNTRY_OPTIONS: MultiSelectOption[] = [
@@ -81,6 +82,12 @@ export const CountryLanguageDrawer: React.FC<CountryLanguageDrawerProps> = ({
     const [countryOptions, setCountryOptions] = React.useState<MultiSelectOption[]>(FALLBACK_COUNTRY_OPTIONS);
     const [languageOptions, setLanguageOptions] = React.useState<MultiSelectOption[]>(FALLBACK_LANGUAGE_OPTIONS);
 
+    const { keys } = useKeys();
+    const workspace = keys.workspace;
+    const workspaceCountries = workspace?.manageCountries;
+    const userInfo = keys.userInfo;
+    const userManageGames = userInfo?.permission?.admin ? workspace?.manageGames : userInfo?.manageGames ?? [];
+
     // Load options from centralized constants
     React.useEffect(() => {
         const loadOptions = () => {
@@ -88,11 +95,25 @@ export const CountryLanguageDrawer: React.FC<CountryLanguageDrawerProps> = ({
                 const countries = getCountryOptions();
                 const languages = getLanguageOptions();
                 if (countries.length > 0) {
-                    setCountryOptions(countries);
+                    const filteredCountries = countries.filter(
+                        (country: any) =>
+                            workspaceCountries?.includes(country.countryCode)
+                    );
+                    const filteredCountriesOptions = filteredCountries.map(country => ({
+                        label: country.countryCode + " - " + country.label,
+                        value: country.value,
+                        countryCode: country.countryCode,
+                    }));
+                    setCountryOptions(filteredCountriesOptions);
                 }
 
                 if (languages.length > 0) {
-                    setLanguageOptions(languages);
+                    const languagesOptions = languages.map(language => ({
+                        label: language.languageCode + " - " + language.label,
+                        value: language.value,
+                        languageCode: language.languageCode,
+                    }));
+                    setLanguageOptions(languagesOptions);
                 }
             } catch (error) {
                 console.error('Failed to load options from constants:', error);

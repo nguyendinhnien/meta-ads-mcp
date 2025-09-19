@@ -11,7 +11,6 @@ import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from "@/comp
 import { CountryLanguageDrawer } from "./drawer";
 import { getCountryNamesByIds, getLanguageNamesByIds, getAppOptions, getGameOptions } from '@/lib/gg-constants';
 import { useKeys } from "@/providers/keys-provider";
-import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 
 // Step 1: Campaign Information
@@ -35,9 +34,11 @@ export const CampaignInformation: React.FC<{ onDataChange: (data: any) => void; 
     });
     
     const { keys, setKeys } = useKeys();
-
+    const userInfo = keys.userInfo;
+    const workspace = keys.workspace;
     const games = (keys?.games ?? []).map(game => ({ label: game.appName, value: game.appNameID }));
-    // console.log("games", games);
+    const userManageGames = userInfo?.permission?.admin ? workspace?.manageGames : userInfo?.manageGames ?? [];
+    const filteredGames = games.filter(game => userManageGames?.includes(game.value));
 
     // State for app options from cache
     const [appOptions, setAppOptions] = useState<Array<{ label: string, value: string, packageName?: string, platform?: string, icon_app?: string }>>([]);
@@ -73,7 +74,8 @@ export const CampaignInformation: React.FC<{ onDataChange: (data: any) => void; 
 
     // Load game options from cache
     React.useEffect(() => {
-        setFilteredGameOptions(games); // Initialize filtered games with all games
+        // setFilteredGameOptions(games); // Initialize filtered games with all games
+        setFilteredGameOptions(filteredGames);
     }, []);
 
     // Update fullCampaignName when initialData changes or when component mounts
