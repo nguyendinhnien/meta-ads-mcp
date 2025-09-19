@@ -273,9 +273,13 @@ export const AdGroupInfo = ({
                 youtubeVideos: youtubeVideos,
                 metrics: currentAdGroup?.ad.metrics ?? null,
                 lastUpdated: currentAdGroup?.ad.lastUpdated ?? "",
+                primaryStatus: currentAdGroup?.ad.primaryStatus ?? null,
+                primaryStatusReasons: currentAdGroup?.ad.primaryStatusReasons ?? null,
             },
             metrics: currentAdGroup?.metrics ?? null,
             lastUpdated: currentAdGroup?.lastUpdated ?? "",
+            primaryStatus: currentAdGroup?.primaryStatus ?? null,
+            primaryStatusReasons: currentAdGroup?.primaryStatusReasons ?? null,
         });
     }, [id, status, adGroupName, headlines, descriptions, images, youtubeVideos]);
 
