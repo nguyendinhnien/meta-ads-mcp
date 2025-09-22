@@ -183,7 +183,7 @@ export const ReviewAndConfirm: React.FC<{ campaignData: any; combinations: any[]
                                         <TableCell>
                                             <div className="text-sm">
                                                 {/* <div className="font-medium">Criteria {combo.criteriaIndex}</div> */}
-                                                <div className="text-xs text-muted-foreground">
+                                                <div className="text-xs">
                                                     {combo.criteria.countryPositives?.length > 0 && (
                                                         <div>Include: {combo.criteria.countryPositives.slice(0, 2).map((item: { label: string, value: string }) => item.label).join(", ")}
                                                             {combo.criteria.countryPositives.length > 2 && ` +${combo.criteria.countryPositives.length - 2}`}
@@ -205,7 +205,7 @@ export const ReviewAndConfirm: React.FC<{ campaignData: any; combinations: any[]
                                         <TableCell>
                                             <div className="text-sm">
                                                 {/* <div className="font-medium">Config {combo.budgetIndex}</div> */}
-                                                <div className="text-xs text-muted-foreground">
+                                                <div className="text-xs">
                                                     <div>Budget: {formatCurrencyUSD(combo.budgetConfig.budget, true, "en-US", combo.currencyCode)}</div>
                                                     <div>Bidding: {formatCurrencyUSD(combo.budgetConfig.bidding, true, "en-US", combo.currencyCode)}</div>
                                                     <div>Performance Goal : {combo.budgetConfig.performanceGoal}</div>
@@ -368,7 +368,7 @@ export const ReviewAndConfirm: React.FC<{ campaignData: any; combinations: any[]
                             ))}
                         </div>
                     ) : (
-                        <p className="text-muted-foreground">No budget & bidding configurations added</p>
+                            <p>No budget & bidding configurations added</p>
                     )}
                 </CardContent>
             </Card>
@@ -510,7 +510,7 @@ export const ReviewAndConfirm: React.FC<{ campaignData: any; combinations: any[]
                 </CardContent>
             </Card>
 
-            <div className="text-center text-sm text-muted-foreground">
+            <div className="text-center text-sm">
                 Please review all information before completing the campaign creation.
             </div>
         </div>
