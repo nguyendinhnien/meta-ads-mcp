@@ -267,25 +267,25 @@ export const ReviewAndConfirm: React.FC<{ campaignData: any; combinations: any[]
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
                         {/* <div>
                             <span className="font-medium">Campaign Name:</span>
-                            <p className="text-muted-foreground">{campaignData.campaignInfo?.name || "Not set"}</p>
+                            <p>{campaignData.campaignInfo?.name || "Not set"}</p>
                         </div> */}
                         <div>
                             <span className="font-medium">Game:</span>
-                            <p className="text-muted-foreground">{campaignData.campaignInfo?.game || "Not set"}</p>
+                            <p>{campaignData.campaignInfo?.game || "Not set"}</p>
                         </div>
                         <div>
                             <span className="font-medium">App:</span>
-                            <p className="text-muted-foreground">
+                            <p>
                                 {campaignData.campaignInfo?.app ? getAppNameById(campaignData.campaignInfo.app) : "Not set"}
                             </p>
                         </div>
                         <div>
                             <span className="font-medium">Start Date:</span>
-                            <p className="text-muted-foreground">{campaignData.campaignInfo?.startDate || "Not set"}</p>
+                            <p>{campaignData.campaignInfo?.startDate || "Not set"}</p>
                         </div>
                         {/* <div>
                             <span className="font-medium">End Date:</span>
-                            <p className="text-muted-foreground">
+                            <p>
                                 {campaignData.campaignInfo?.endDateEnabled ? (campaignData.campaignInfo?.endDate || "Not set") : "Not set"}
                             </p>
                         </div> */}
@@ -302,19 +302,19 @@ export const ReviewAndConfirm: React.FC<{ campaignData: any; combinations: any[]
                                         <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs">
                                             <div>
                                                 <span className="font-medium">Include Countries:</span>
-                                                <p className="text-muted-foreground">
+                                                <p>
                                                     {criteria.countryPositives?.length > 0 ? criteria.countryPositives.map((item: { label: string, value: string }) => item.label).join(", ") : "None"}
                                                 </p>
                                             </div>
                                             <div>
                                                 <span className="font-medium">Exclude Countries:</span>
-                                                <p className="text-muted-foreground">
+                                                <p>
                                                     {criteria.countryNegatives?.length > 0 ? criteria.countryNegatives.map((item: { label: string, value: string }) => item.label).join(", ") : "None"}
                                                 </p>
                                             </div>
                                             <div>
                                                 <span className="font-medium">Languages:</span>
-                                                <p className="text-muted-foreground">
+                                                <p>
                                                     {criteria.languagePositives?.length > 0 ? criteria.languagePositives.map((item: { label: string, value: string }) => item.label).join(", ") : "None"}
                                                 </p>
                                             </div>
@@ -341,27 +341,27 @@ export const ReviewAndConfirm: React.FC<{ campaignData: any; combinations: any[]
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs">
                                         <div>
                                             <span className="font-medium">Budget:</span>
-                                            <p className="text-muted-foreground">
+                                            <p>
                                                 {formatCurrencyUSD(item.budget, true, "en-US", item.currencyCode)}
                                             </p>
                                         </div>
                                         <div>
                                             <span className="font-medium">Bidding:</span>
-                                            <p className="text-muted-foreground">
+                                            <p>
                                                 {formatCurrencyUSD(item.bidding, true, "en-US", item.currencyCode)}
                                             </p>
                                         </div>
                                         <div>
                                             <span className="font-medium">Performance Goal:</span>
-                                            <p className="text-muted-foreground">{getDisplayLabel(item.performanceGoal, 'performanceGoal') || "Not set"}</p>
+                                            <p>{getDisplayLabel(item.performanceGoal, 'performanceGoal') || "Not set"}</p>
                                         </div>
                                         <div>
                                             <span className="font-medium">Install Volume Tracking:</span>
-                                            <p className="text-muted-foreground">{getDisplayLabel(item.installVolumeTracking, 'installVolumeTracking') || "Not set"}</p>
+                                            <p>{getDisplayLabel(item.installVolumeTracking, 'installVolumeTracking') || "Not set"}</p>
                                         </div>
                                         <div>
                                             <span className="font-medium">User Target:</span>
-                                            <p className="text-muted-foreground">{getDisplayLabel(item.userTarget, 'userTarget') || "Not set"}</p>
+                                            <p>{getDisplayLabel(item.userTarget, 'userTarget') || "Not set"}</p>
                                         </div>
                                     </div>
                                 </div>
