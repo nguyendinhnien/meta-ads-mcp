@@ -12,6 +12,16 @@ import { BudgetAndBidding } from "./stepBudgetAndBidding";
 import { AdCreative } from "./stepAdCreative";
 import { ReviewAndConfirm } from "./stepReviewAdConfirm";
 import { useKeys } from "@/providers/keys-provider";
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 export const GGCampaignCreatorSection = () => {
     return (
@@ -45,6 +55,8 @@ function MainComponent() {
     const [validationErrors, setValidationErrors] = useState<string[]>([]);
     // Store enable/disable state for each combination
     const [combinationStates, setCombinationStates] = useState<{ [key: string]: boolean }>({});
+    // State for confirmation dialog
+    const [showConfirmDialog, setShowConfirmDialog] = useState(false);
 
     const { createGGCampaign } = useApiGGCampaign();
 
@@ -59,7 +71,7 @@ function MainComponent() {
         // Determine Device based on app type
         const device = /^\d+$/.test(campaignData.campaignInfo?.app) ? "IOS" : "AND";
         // Get AppNameID from app value
-        const appNameID = games.find(game => game.label === campaignData.campaignInfo?.game)?.value;
+        const appNameID = games.find(game => game.label === campaignData.campaignInfo?.game.split("-")[1].trim())?.value;
         // Get start date
         const startDate = campaignData.campaignInfo?.startDate || "";
         // Get custom name
@@ -134,6 +146,11 @@ function MainComponent() {
     };
 
     const handleComplete = async (completedSteps: StepConfig[]) => {
+        // Show confirmation dialog first
+        setShowConfirmDialog(true);
+    };
+
+    const handleConfirmCreate = async () => {
         // Save final step data
         const finalData = { ...campaignData, review: currentStepData };
         setCampaignData(finalData);
@@ -198,6 +215,10 @@ function MainComponent() {
             };
         });
         console.log("googleCampaigns", googleCampaigns);
+
+        // Close dialog
+        setShowConfirmDialog(false);
+
         try {
             // Send to API
             const response = await createGGCampaign({
@@ -311,6 +332,24 @@ function MainComponent() {
                 showStepNumbers={true}
                 allowBackNavigation={true}
             />
+
+            {/* Confirmation Dialog */}
+            <AlertDialog open={showConfirmDialog} onOpenChange={setShowConfirmDialog}>
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>Confirm create campaign</AlertDialogTitle>
+                        <AlertDialogDescription>
+                            Are you sure you want to create these campaigns?
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogAction onClick={handleConfirmCreate}>
+                            Create Campaigns
+                        </AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
         </div>
     );
 }

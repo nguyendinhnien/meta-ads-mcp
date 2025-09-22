@@ -820,16 +820,22 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
                                     <Label htmlFor="ad-group-name" className={errors.includes("adGroupName") ? "text-destructive" : ""}>
                                         Ad Group Name <span className="text-destructive">*</span>
                                     </Label>
-                                    <Input
-                                        id="ad-group-name"
-                                        placeholder="Enter ad group name"
-                                        value={formData.adGroupName}
-                                        onChange={e => handleFieldChange("adGroupName", e.target.value)}
-                                        className={errors.includes("adGroupName") ? "border-destructive focus-visible:ring-destructive" : ""}
-                                    />
-                                    {errors.includes("adGroupName") && (
-                                        <p className="text-sm text-destructive mt-1">Ad Group Name is required</p>
-                                    )}
+                                    <div className="w-full relative">
+                                        <Input
+                                            id="ad-group-name"
+                                            placeholder="Enter ad group name"
+                                            value={formData.adGroupName}
+                                            onChange={e => handleFieldChange("adGroupName", e.target.value)}
+                                            className={errors.includes("adGroupName") ? "border-destructive focus-visible:ring-destructive" : ""}
+                                            maxLength={255}
+                                        />
+                                        <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-xs text-muted-foreground">
+                                            {formData.adGroupName.length}/{255}
+                                        </div>
+                                        {errors.includes("adGroupName") && (
+                                            <p className="text-sm text-destructive mt-1">Ad Group Name is required</p>
+                                        )}
+                                    </div>
                                 </div>
 
                                 {renderSection("headlines", "Headlines", "Enter headline", 2, 5, 30)}

@@ -206,11 +206,13 @@ export const getLanguageOptions = (): Array<{label: string, value: string, langu
   try {
     const constants = getCachedConstants();
     if (constants) {
-      return constants.language_constants?.map(lang => ({
+      const languages = constants.language_constants?.map(lang => ({
         label: lang.LanguageName,
         value: lang.LanguageID.toString(),
         languageCode: lang.LanguageCode,
       })) || [];
+      languages.sort((a, b) => a.label.localeCompare(b.label));
+      return languages;
     }
   } catch (error) {
     console.error('Failed to get language options:', error);

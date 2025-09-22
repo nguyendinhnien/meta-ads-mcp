@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -14,6 +14,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from "@/components/ui/select";
+import { Input } from "@/components/ui/input";
 
 interface ContentGeneratorProps {
     workspaceCode: string;
@@ -37,10 +38,12 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
     const [selectedLanguage, setSelectedLanguage] = useState("");
     const [generatedContent, setGeneratedContent] = useState<any>(null);
     const [isGenerating, setIsGenerating] = useState(false);
-
+    const [filteredLanguageOptions, setFilteredLanguageOptions] = useState<any>([]);
     // Get language options
     const languageOptions = getLanguageOptions();
-
+    useEffect(() => {
+        setFilteredLanguageOptions(languageOptions);
+    }, []);
     const { generateContent } = useApiGGAsset();
 
     const handleGenerateContent = async () => {
@@ -146,7 +149,24 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
                                 <SelectValue placeholder="Select language" />
                             </SelectTrigger>
                             <SelectContent>
-                                {languageOptions.map((lang) => (
+                                <div className="p-2 border-b">
+                                    <Input
+                                        placeholder="Search languages..."
+                                        className="h-8 text-sm"
+                                        onChange={(e) => {
+                                            const searchTerm = e.target.value.toLowerCase();
+                                            if (searchTerm === '') {
+                                                setFilteredLanguageOptions(languageOptions);
+                                            } else {
+                                                const filtereds = languageOptions.filter(lang =>
+                                                    lang.label.toLowerCase().startsWith(searchTerm)
+                                                );
+                                                setFilteredLanguageOptions(filtereds);
+                                            }
+                                        }}
+                                    />
+                                </div>
+                                {filteredLanguageOptions.map((lang: any) => (
                                     <SelectItem key={lang.value} value={lang.value}>
                                         {lang.label}
                                     </SelectItem>

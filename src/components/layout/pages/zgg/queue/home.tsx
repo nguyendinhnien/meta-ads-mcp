@@ -74,6 +74,8 @@ function MainComponent() {
     const [totalRecords, setTotalRecords] = useState<number>(0);
     const [selectedJob, setSelectedJob] = useState<GoogleQueueData | null>(null);
     const [isJobLogOpen, setIsJobLogOpen] = useState(false);
+    const [refreshCountdown, setRefreshCountdown] = useState<number>(0);
+    const [shouldAutoRefresh, setShouldAutoRefresh] = useState<boolean>(false);
 
     const getListGGQueueRef = useRef(getListGGQueue);
 
@@ -104,6 +106,14 @@ function MainComponent() {
         setQueueJobs(jobs);
         setTotalPages(totalPages);
         setTotalRecords(totalRecords);
+
+        // Check if there are any jobs that need auto-refresh
+        const hasActiveJobs = jobs.some((job: GoogleQueueData) =>
+            job.status.toLowerCase() !== 'done' &&
+            job.status.toLowerCase() !== 'failed' &&
+            job.status.toLowerCase() !== 'cancelled'
+        );
+        setShouldAutoRefresh(hasActiveJobs);
     }, [workspaceCode, adAccountId, page, limit, search, status, from, to, action]);
 
     useEffect(() => {
@@ -118,6 +128,32 @@ function MainComponent() {
             adAccountId,
         });
     }, [workspaceCode, adAccountId, page, limit, search, status, from, to, userInfo, fetchQueueJobs]);
+
+    // Auto-refresh timer effect
+    useEffect(() => {
+        if (!shouldAutoRefresh) {
+            setRefreshCountdown(0);
+            return;
+        }
+
+        // Set initial countdown
+        setRefreshCountdown(5);
+
+        const countdownInterval = setInterval(() => {
+            setRefreshCountdown(prev => {
+                if (prev <= 1) {
+                    // Time to refresh
+                    fetchQueueJobs();
+                    return 5; // Reset to 5 seconds
+                }
+                return prev - 1;
+            });
+        }, 1000);
+
+        return () => {
+            clearInterval(countdownInterval);
+        };
+    }, [shouldAutoRefresh, fetchQueueJobs]);
 
     // Update URL when parameters change
     useEffect(() => {
@@ -233,7 +269,10 @@ function MainComponent() {
                             size="sm"
                         >
                             <RefreshCwIcon className={`h-4 w-4 mr-2 ${isLoading ? 'animate-spin' : ''}`} />
-                            Refresh
+                            {shouldAutoRefresh && refreshCountdown > 0
+                                ? `Refresh (${refreshCountdown})`
+                                : 'Refresh'
+                            }
                         </Button>
                     </div>
 

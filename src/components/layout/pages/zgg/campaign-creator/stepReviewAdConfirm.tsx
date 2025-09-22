@@ -129,13 +129,24 @@ export const ReviewAndConfirm: React.FC<{ campaignData: any; combinations: any[]
                                         <TableCell className="font-medium">
                                             {editingComboId === combo.id ? (
                                                 <div className="flex items-center gap-2">
-                                                    <Input
-                                                        value={editingName}
-                                                        onChange={(e) => setEditingName(e.target.value)}
-                                                        className="h-8 text-sm"
-                                                        placeholder="Enter campaign name"
-                                                        autoFocus
-                                                    />
+                                                    <div className="w-full relative">
+                                                        <Input
+                                                            value={editingName}
+                                                            onChange={(e) => setEditingName(e.target.value)}
+                                                            className="h-8 text-sm"
+                                                            placeholder="Enter campaign name"
+                                                            autoFocus
+                                                            onKeyDown={(e) => {
+                                                                if (e.key === 'Enter') {
+                                                                    handleSaveName();
+                                                                }
+                                                            }}
+                                                            maxLength={128}
+                                                        />
+                                                        <div className="absolute inset-y-10 right-0 flex items-center pr-3 pointer-events-none text-xs text-muted-foreground">
+                                                            {editingName.length}/{128}
+                                                        </div>
+                                                    </div>
                                                     <Button
                                                         size="sm"
                                                         variant="ghost"

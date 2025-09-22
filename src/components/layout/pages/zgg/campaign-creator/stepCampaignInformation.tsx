@@ -38,8 +38,7 @@ export const CampaignInformation: React.FC<{ onDataChange: (data: any) => void; 
     const workspace = keys.workspace;
     const games = (keys?.games ?? []).map(game => ({ label: game.appName, value: game.appNameID }));
     const userManageGames = userInfo?.permission?.admin ? workspace?.manageGames : userInfo?.manageGames ?? [];
-    const filteredGames = games.filter(game => userManageGames?.includes(game.value));
-
+    const filteredGames = games.filter(game => userManageGames?.includes(game.value)).map(game => ({ label: game.value + " - " + game.label, value: game.value }));
     // State for app options from cache
     const [appOptions, setAppOptions] = useState<Array<{ label: string, value: string, packageName?: string, platform?: string, icon_app?: string }>>([]);
 
@@ -318,12 +317,12 @@ export const CampaignInformation: React.FC<{ onDataChange: (data: any) => void; 
                                     onChange={(e) => {
                                         const searchTerm = e.target.value.toLowerCase();
                                         if (searchTerm === '') {
-                                            setFilteredGameOptions(games);
+                                            setFilteredGameOptions(filteredGames);
                                         } else {
-                                            const filteredGames = games.filter(game =>
+                                            const filtereds = filteredGames.filter(game =>
                                                 game.label.toLowerCase().startsWith(searchTerm)
                                             );
-                                            setFilteredGameOptions(filteredGames);
+                                            setFilteredGameOptions(filtereds);
                                         }
                                     }}
                                 />

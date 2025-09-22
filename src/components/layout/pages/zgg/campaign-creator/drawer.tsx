@@ -104,6 +104,7 @@ export const CountryLanguageDrawer: React.FC<CountryLanguageDrawerProps> = ({
                         value: country.value,
                         countryCode: country.countryCode,
                     }));
+                    filteredCountriesOptions.sort((a, b) => a.label.localeCompare(b.label));
                     setCountryOptions(filteredCountriesOptions);
                 }
 
@@ -113,6 +114,7 @@ export const CountryLanguageDrawer: React.FC<CountryLanguageDrawerProps> = ({
                         value: language.value,
                         languageCode: language.languageCode,
                     }));
+                    languagesOptions.sort((a, b) => a.label.localeCompare(b.label));
                     setLanguageOptions(languagesOptions);
                 }
             } catch (error) {
