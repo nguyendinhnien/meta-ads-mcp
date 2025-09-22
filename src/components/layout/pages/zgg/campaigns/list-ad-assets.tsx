@@ -203,7 +203,7 @@ export const ListAdAssets = ({
                     <div>
                       {totalRecords > 1 ? `Ad Assets (${totalRecords})` : "Ad Asset"}</div>
                   </TableHead>
-                  <TableHead></TableHead>
+                  {/* <TableHead></TableHead> */}
                   <TableHead>Status</TableHead>
                   <TableHead>Type</TableHead>
                   {selectedColumns.includes("install") && <TableHead><div className="flex flex-nowrap"><a href="#">Installs</a> {/* <ChevronDownIcon /> */}</div></TableHead>}
@@ -286,7 +286,7 @@ export const ListAdAssets = ({
                               }
                             </div>
                           </TableCell>
-                          <TableCell>
+                          {/* <TableCell>
                             <DropdownMenu>
                               <DropdownMenuTrigger asChild>
                                 <Button variant={"ghost"}>
@@ -302,7 +302,7 @@ export const ListAdAssets = ({
                                 </DropdownMenuGroup>
                               </DropdownMenuContent>
                             </DropdownMenu>
-                          </TableCell>
+                          </TableCell> */}
                           <TableCell>
                             <div className="text-xs text-muted-foreground">
                               {formatGoogleStatus(adAsset.primaryStatus)}

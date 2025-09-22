@@ -16,7 +16,7 @@ import { useState, useEffect, useRef } from "react";
 import { Budget } from "@/components/layout/pages/zgg/common/components";
 import { SkeletonOverviewLoading } from "@/components/layout/pages/zgg/common/SkeletonOverviewLoading";
 import getUnicodeFlagIcon from "country-flag-icons/unicode";
-import { CircleIcon, CopyIcon, InfoIcon } from "lucide-react";
+import { CircleIcon, CopyIcon, FileTextIcon } from "lucide-react";
 
 import {
   DropdownMenu,
@@ -123,11 +123,9 @@ export const ListCampaigns = ({
   const handleEdit = (campaign: GoogleCampaignData) => {
     onEditCampaign(campaign);
   };
-  const handleViewInfo = (campaign: GoogleCampaignData) => {
-    console.log("handleViewInfo");
+  const handleAppeals = (campaign: GoogleCampaignData) => {
+    console.log("handleAppeals");
   };
-
-
 
   useEffect(() => {
     const url = new URL(window.location.href);
@@ -171,6 +169,7 @@ export const ListCampaigns = ({
         // setShowConfirmTurn={setShowConfirmTurn}
         selectedCampaignIds={selectedCampaignIds}
         refreshCampaignList={fetchCampaigns}
+        campaigns={campaigns}
       />
       <div className="bg-muted/30 mx-4 mb-4 flex min-h-[100vh] flex-1 flex-row gap-4 rounded-xl md:min-h-min">
         <div className="light:bg-white relative w-full rounded-xl p-3 shadow-md">
@@ -267,10 +266,6 @@ export const ListCampaigns = ({
                         </DropdownMenuTrigger>
                         <DropdownMenuContent className="w-56">
                           <DropdownMenuGroup>
-                            <DropdownMenuItem onClick={() => handleViewInfo(campaign)}>
-                              <InfoIcon />
-                              <span>View Info</span>
-                            </DropdownMenuItem>
                             <DropdownMenuItem onClick={() => handleEdit(campaign)}>
                               <EditIcon />
                               <span>Edit</span>
@@ -278,6 +273,10 @@ export const ListCampaigns = ({
                             <DropdownMenuItem onClick={() => handleClone(campaign)}>
                               <CopyIcon />
                               <span>Duplicate</span>
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => handleAppeals(campaign)} disabled={true}>
+                              <FileTextIcon />
+                              <span>Appeals</span>
                             </DropdownMenuItem>
                           </DropdownMenuGroup>
                         </DropdownMenuContent>

@@ -116,7 +116,7 @@ export const useApiGGCampaign = () => {
     }
   };
 
-  const updateGGCampaign = async(data: { [key: string]: GoogleCampaignData[] }) => {
+  const updateGGCampaign = async(data: { [key: string]: GoogleCampaignData[] | any[] }) => {
   // const updateGGCampaign = async ({
   //   resourceName,
   //   generalInfo,
@@ -164,6 +164,7 @@ export const useApiGGCampaign = () => {
       setIsLoading(false);
     }
   };
+
 
   const createGGCampaign = async (data: { [key: string]: GoogleCampaignData[] }) => {
     setIsLoading(true);

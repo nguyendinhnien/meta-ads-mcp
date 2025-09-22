@@ -70,7 +70,7 @@ export async function uploadGGVideoApi(workspaceCode: string, adAccountId: strin
   }
 }
 
-export async function updateGGCampaignApi(data: { [key: string]: GoogleCampaignData[] }) {
+export async function updateGGCampaignApi(data: { [key: string]: GoogleCampaignData[] | any[] }) {
   const url = generateBaseApiUrl() + `/v1/gg/campaigns`;
   const fields = convertKeysToSnakeCase(data);
   console.log(fields);
@@ -87,6 +87,7 @@ export async function updateGGCampaignApi(data: { [key: string]: GoogleCampaignD
     throw error;
   }
 }
+
 
 export async function updateGGCampaignApi2({
   resourceName,

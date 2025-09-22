@@ -22,6 +22,8 @@ import {
 } from "@/components/ui/dropdown-menu"
 
 import { useApiQueue } from "@/lib/hooks/use-api-queue";
+import { useApiGGCampaign } from "@/lib/hooks/use-api-gg-campaign";
+import { GoogleStatus, GoogleCampaignData } from "@/lib/types-gg";
 
 // import { BulkEdit } from "./bulk-edit";
 import {
@@ -51,6 +53,7 @@ export const ActionBar = ({
   // setShowConfirmTurn,
   selectedCampaignIds,
   refreshCampaignList,
+  campaigns,
 }: {
   totalRecords: number;
   defaultColumns: string[];
@@ -61,6 +64,7 @@ export const ActionBar = ({
   // setShowConfirmTurn: (action: string) => void;
   selectedCampaignIds: string[];
   refreshCampaignList: () => void;
+    campaigns: GoogleCampaignData[];
 }) => {
   const { keys } = useKeys();
 
@@ -81,24 +85,49 @@ export const ActionBar = ({
   const [openBulkSection, setOpenBulkSection] = useState<string>("");
   const [showConfirmTurn, setShowConfirmTurn] = useState<string>("");
   const { isLoading: isLoadingQueue, doCreateQueueBulkFacebook } = useApiQueue();
+  const { updateGGCampaign, isLoading: isLoadingGGCampaign } = useApiGGCampaign();
 
   const handleUpdateBulkEdit = async (type: string, action: string, payloadData: any) => {
+    if (type === "campaign" && action === "change_status") {
+      try {
+        // Get selected campaigns
+        const selectedCampaigns = campaigns.filter(campaign =>
+          selectedCampaignIds.includes(campaign.id)
+        );
 
-    const payload = { ...payloadData, ids: selectedCampaignIds };
-    // Update Queue turn on/off campaign
-    const res = await doCreateQueueBulkFacebook({
-      workspaceCode,
-      adAccountId,
-      type,
-      action,
-      payload,
-    });
-    if (res.result === "success") {
-      toast.success(
-        res.stats.total + " queues created successfully",
-      );
-      setShowConfirmTurn("");
-      setOpenBulkSection("");
+        if (selectedCampaigns.length === 0) {
+          toast.error("No campaigns selected");
+          return;
+        }
+
+        // Determine new status
+        const newStatus = payloadData.status === "on" ? GoogleStatus.ENABLED : GoogleStatus.PAUSED;
+
+        // Create update data for each campaign with only status field
+        const updatedCampaigns = selectedCampaigns.map(campaign => ({
+          id: campaign.id,
+          status: newStatus
+        }));
+
+        // Call update API
+        const responseData = await updateGGCampaign({
+          [adAccountId]: updatedCampaigns
+        });
+
+        if (responseData) {
+          toast.success(
+            `Successfully updated status for ${selectedCampaigns.length} campaigns`
+          );
+          setShowConfirmTurn("");
+          setOpenBulkSection("");
+          refreshCampaignList();
+        }
+      } catch (error) {
+        console.error("Error updating campaigns:", error);
+        toast.error("Error occurred while updating campaigns");
+      }
+    } else {
+      console.log("handleUpdateBulkEdit", type, action, payloadData);
     }
   };
 
@@ -144,12 +173,6 @@ export const ActionBar = ({
     setOpenBulkSection(num);
   }; */
 
-  const handleViewAdGroups = () => {
-    router.push(
-      `/gg/ad-groups/?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}&campaignId=${selectedCampaignIds.join(",")}`,
-    );
-  };
-
   return (
     <>
       <header className="items-centerX mt-2 flex shrink-0 flex-col items-start gap-2">
@@ -169,9 +192,6 @@ export const ActionBar = ({
                 <DropdownMenuLabel>Bulk Edit</DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 <DropdownMenuGroup>
-                  <DropdownMenuItem onClick={handleViewAdGroups}>
-                    <EyeIcon /> View ad groups
-                  </DropdownMenuItem>
                   <DropdownMenuItem onClick={() => setShowConfirmTurn("on")}>
                     <PowerIcon />
                     <span>Turn on</span>
@@ -181,10 +201,10 @@ export const ActionBar = ({
                     <span>Turn off</span>
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={() => setOpenBulkSection("name")} >
+                  {/* <DropdownMenuItem onClick={() => setOpenBulkSection("name")} >
                     <ALargeSmallIcon />
                     <span>Name</span>
-                  </DropdownMenuItem>
+                  </DropdownMenuItem> */}
                   <DropdownMenuItem onClick={() => setOpenBulkSection("budget")} >
                     <CircleDollarSignIcon />
                     <span>Campaign budget</span>
@@ -241,13 +261,12 @@ export const ActionBar = ({
               </AlertDialogTitle>
               <AlertDialogDescription>
                 You are turning <b className="uppercase">{showConfirmTurn}</b> {selectedCampaignIds.length} items
-
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogCancel disabled={isLoadingQueue} onClick={() => setShowConfirmTurn("")}>Cancel</AlertDialogCancel>
-              <AlertDialogAction className="w-[90px]" disabled={isLoadingQueue} onClick={() => handleUpdateBulkEdit("campaign", "change_status", { status: showConfirmTurn })}>
-                {isLoadingQueue ? <Loader2Icon className="h-5 w-5 animate-spin" /> : <span>Confirm</span>}
+              <AlertDialogCancel disabled={isLoadingQueue || isLoadingGGCampaign} onClick={() => setShowConfirmTurn("")}>Cancel</AlertDialogCancel>
+              <AlertDialogAction className="w-[90px]" disabled={isLoadingQueue || isLoadingGGCampaign} onClick={() => handleUpdateBulkEdit("campaign", "change_status", { status: showConfirmTurn })}>
+                {(isLoadingQueue || isLoadingGGCampaign) ? <Loader2Icon className="h-5 w-5 animate-spin" /> : <span>Confirm</span>}
               </AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>
