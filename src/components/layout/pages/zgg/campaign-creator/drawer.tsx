@@ -82,6 +82,17 @@ export const CountryLanguageDrawer: React.FC<CountryLanguageDrawerProps> = ({
     const [countryOptions, setCountryOptions] = React.useState<MultiSelectOption[]>(FALLBACK_COUNTRY_OPTIONS);
     const [languageOptions, setLanguageOptions] = React.useState<MultiSelectOption[]>(FALLBACK_LANGUAGE_OPTIONS);
 
+    // State for tooltip visibility
+    const [tooltipStates, setTooltipStates] = React.useState<{
+        countryPositives: boolean;
+        countryNegatives: boolean;
+        languagePositives: boolean;
+    }>({
+        countryPositives: false,
+        countryNegatives: false,
+        languagePositives: false,
+    });
+
     const { keys } = useKeys();
     const workspace = keys.workspace;
     const workspaceCountries = workspace?.manageCountries;
@@ -137,6 +148,38 @@ export const CountryLanguageDrawer: React.FC<CountryLanguageDrawerProps> = ({
         setLocalLanguagePositives(languagePositives);
         setLocalLanguageNegatives(languageNegatives);
     }, [countryPositives, countryNegatives, languagePositives, languageNegatives, open]);
+
+    // Reset tooltip states when drawer closes
+    React.useEffect(() => {
+        if (!open) {
+            setTooltipStates({
+                countryPositives: false,
+                countryNegatives: false,
+                languagePositives: false,
+            });
+        }
+    }, [open]);
+
+    // Handle click outside to close tooltips
+    React.useEffect(() => {
+        const handleClickOutside = (event: MouseEvent) => {
+            const target = event.target as Element;
+            // Check if click is outside any tooltip content
+            const isClickInsideTooltip = target.closest('[data-radix-tooltip-content]');
+            if (!isClickInsideTooltip) {
+                setTooltipStates({
+                    countryPositives: false,
+                    countryNegatives: false,
+                    languagePositives: false,
+                });
+            }
+        };
+
+        if (open) {
+            document.addEventListener('mousedown', handleClickOutside);
+            return () => document.removeEventListener('mousedown', handleClickOutside);
+        }
+    }, [open]);
 
     // Handle country positives change with mutual exclusion logic
     const handleCountryPositivesChange = (selected: string[]) => {
@@ -211,7 +254,19 @@ export const CountryLanguageDrawer: React.FC<CountryLanguageDrawerProps> = ({
     };
 
     return (
-        <Dialog open={open} onOpenChange={onOpenChange}>
+        <Dialog open={open} onOpenChange={(open) => {
+            if (!open) {
+                // Check if any tooltip is visible using state
+                const isAnyTooltipOpen = Object.values(tooltipStates).some(isVisible => isVisible);
+
+                // Only close if no tooltips are visible
+                console.log('isAnyTooltipOpen', isAnyTooltipOpen);
+                console.log('tooltipStates', tooltipStates);
+                if (!isAnyTooltipOpen) {
+                    onOpenChange(false);
+                }
+            }
+        }}>
             <DialogContent className="max-w-md">
                 <DialogHeader>
                     <DialogTitle>
@@ -227,7 +282,7 @@ export const CountryLanguageDrawer: React.FC<CountryLanguageDrawerProps> = ({
                     <div>
                         <Label>Include Countries</Label>
                         <TooltipProvider>
-                            <Tooltip>
+                            <Tooltip open={tooltipStates.countryPositives} onOpenChange={(open) => setTooltipStates(prev => ({ ...prev, countryPositives: open }))}>
                                 <TooltipTrigger asChild>
                                     <div>
                                         <MultiSelect
@@ -259,7 +314,7 @@ export const CountryLanguageDrawer: React.FC<CountryLanguageDrawerProps> = ({
                     <div>
                         <Label>Exclude Countries</Label>
                         <TooltipProvider>
-                            <Tooltip>
+                            <Tooltip open={tooltipStates.countryNegatives} onOpenChange={(open) => setTooltipStates(prev => ({ ...prev, countryNegatives: open }))}>
                                 <TooltipTrigger asChild>
                                     <div>
                                         <MultiSelect
@@ -291,7 +346,7 @@ export const CountryLanguageDrawer: React.FC<CountryLanguageDrawerProps> = ({
                     <div>
                         <Label>Languages</Label>
                         <TooltipProvider>
-                            <Tooltip>
+                            <Tooltip open={tooltipStates.languagePositives} onOpenChange={(open) => setTooltipStates(prev => ({ ...prev, languagePositives: open }))}>
                                 <TooltipTrigger asChild>
                                     <div>
                                         <MultiSelect
