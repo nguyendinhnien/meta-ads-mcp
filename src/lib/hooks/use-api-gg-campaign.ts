@@ -145,16 +145,17 @@ export const useApiGGCampaign = () => {
         console.log(response);
         throw new Error(response.errorMessage);
       }
-      return {
-        currentPage: 1, // response.data.current_page,
-        totalPages: 1, //response.data.total_pages,
-        pageLimit: 1, //response.data.page_limit,
-        totalRecords: response.data.length, // response.data.total_records,
-        campaigns: response.data.map(formatGGCampaign),
-        ids: response.data.map((c: any) => {
-          return c.campaign_id;
-        }),
-      };
+      return true;
+      // return {
+      //   currentPage: 1, // response.data.current_page,
+      //   totalPages: 1, //response.data.total_pages,
+      //   pageLimit: 1, //response.data.page_limit,
+      //   totalRecords: response.data.length, // response.data.total_records,
+      //   campaigns: response.data.map(formatGGCampaign),
+      //   ids: response.data.map((c: any) => {
+      //     return c.campaign_id;
+      //   }),
+      // };
     } catch (error) {
       setIsError(true);
       console.error("Error fetch:", error);

@@ -427,6 +427,22 @@ function MainComponent() {
                 </SelectContent>
               </Select>
             </div>
+
+              <ActionBar
+                defaultColumns={[]}
+                totalRecords={totalRecords}
+                // handleUpdateBulkEdit={handleUpdateBulkEdit}
+                // openBulkSection={openBulkSection}
+                // setOpenBulkSection={setOpenBulkSection}
+                // showConfirmTurn={showConfirmTurn}
+                // setShowConfirmTurn={setShowConfirmTurn}
+                selectedCampaignIds={selectedCampaignIds}
+                selectedAdGroupIds={selectedAdGroupIds}
+                selectedAdAssetIds={selectedAdAssetIds}
+                refreshCampaignList={fetchCampaigns}
+                campaigns={campaigns}
+                currentTab={view}
+              />
               <TabsContent value="campaigns" className="relative">
                 <ListCampaigns
                   campaigns={campaigns}

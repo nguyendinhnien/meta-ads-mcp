@@ -159,7 +159,7 @@ export const ListCampaigns = ({
 
   return (
     <>
-      <ActionBar
+      {/* <ActionBar
         defaultColumns={defaultColumns}
         totalRecords={totalRecords}
         // handleUpdateBulkEdit={handleUpdateBulkEdit}
@@ -170,7 +170,7 @@ export const ListCampaigns = ({
         selectedCampaignIds={selectedCampaignIds}
         refreshCampaignList={fetchCampaigns}
         campaigns={campaigns}
-      />
+      /> */}
       <div className="bg-muted/30 mx-4 mb-4 flex min-h-[100vh] flex-1 flex-row gap-4 rounded-xl md:min-h-min">
         <div className="light:bg-white relative w-full rounded-xl p-3 shadow-md">
           {/* Make overlay loading */}

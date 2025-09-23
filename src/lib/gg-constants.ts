@@ -33,7 +33,8 @@ export interface GoogleAdsConstants {
 
 // Cache management for GoogleAdsConstants
 export const CACHE_KEY = 'GoogleAdsConstants';
-export const CACHE_DURATION = 24 * 60 * 60 * 1000; // 24 hours in milliseconds
+export const CACHE_DURATION = 1 * 60 * 60 * 1000; // 24 hours in milliseconds
+// export const CACHE_DURATION = 24 * 60 * 60 * 1000; // 24 hours in milliseconds
 
 // Helper function to fetch and cache constants
 export const fetchAndCacheConstants = async (updateGGConstantsApi: () => Promise<any>, errorContext: string = 'fetch GoogleAdsConstants') => {

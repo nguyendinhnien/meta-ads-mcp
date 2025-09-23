@@ -52,8 +52,11 @@ export const ActionBar = ({
   // showConfirmTurn,
   // setShowConfirmTurn,
   selectedCampaignIds,
+  selectedAdGroupIds,
+  selectedAdAssetIds,
   refreshCampaignList,
   campaigns,
+  currentTab,
 }: {
   totalRecords: number;
   defaultColumns: string[];
@@ -63,8 +66,11 @@ export const ActionBar = ({
   // showConfirmTurn: string;
   // setShowConfirmTurn: (action: string) => void;
   selectedCampaignIds: string[];
+    selectedAdGroupIds: string[];
+    selectedAdAssetIds: string[];
   refreshCampaignList: () => void;
     campaigns: GoogleCampaignData[];
+    currentTab: string;
 }) => {
   const { keys } = useKeys();
 
@@ -84,11 +90,63 @@ export const ActionBar = ({
 
   const [openBulkSection, setOpenBulkSection] = useState<string>("");
   const [showConfirmTurn, setShowConfirmTurn] = useState<string>("");
-  const { isLoading: isLoadingQueue, doCreateQueueBulkFacebook } = useApiQueue();
+  const { isLoading: isLoadingQueue } = useApiQueue();
   const { updateGGCampaign, isLoading: isLoadingGGCampaign } = useApiGGCampaign();
 
-  const handleUpdateBulkEdit = async (type: string, action: string, payloadData: any) => {
-    if (type === "campaign" && action === "change_status") {
+  const handleUpdateBulkEdit = async (action: string, payloadData: any) => {
+    const type = currentTab;
+    if (type === "ad-groups" && action === "change_status") {
+      try {
+        const selectedCampaigns = campaigns.filter(campaign =>
+          campaign.adGroups.some(adGroup =>
+            selectedAdGroupIds.includes(adGroup.id)
+          )
+        );
+
+        if (selectedCampaigns.length === 0) {
+          toast.error("No campaigns selected");
+          return;
+        }
+
+        // Determine new status
+        const newStatus = payloadData.status === "on" ? GoogleStatus.ENABLED : GoogleStatus.PAUSED;
+
+        // Create update data for each campaign with only status field
+        const updatedCampaigns = selectedCampaigns.map(campaign => ({
+          id: campaign.id,
+          status: campaign.status,
+          adGroups: campaign.adGroups.filter(adGroup =>
+            selectedAdGroupIds.includes(adGroup.id)
+          ).map(adGroup => ({
+            id: adGroup.id,
+            status: newStatus
+          }))
+        }));
+
+        // Call update API
+        const responseData = await updateGGCampaign({
+          [adAccountId]: updatedCampaigns
+        });
+
+        if (responseData) {
+          toast.success(
+            `Successfully updated status for ${selectedAdGroupIds.length} ad groups`
+          );
+          setShowConfirmTurn("");
+          setOpenBulkSection("");
+          // refreshCampaignList();
+          setTimeout(() => {
+            router.push(
+              `/gg/queue/?workspaceCode=${workspaceCode}&action=update&adAccountId=${adAccountId}`,
+            );
+          }, 1000);
+        }
+      } catch (error) {
+        console.error("Error updating ad groups:", error);
+        toast.error("Error occurred while updating ad groups");
+      }
+    }
+    if (type === "campaigns" && action === "change_status") {
       try {
         // Get selected campaigns
         const selectedCampaigns = campaigns.filter(campaign =>
@@ -120,14 +178,19 @@ export const ActionBar = ({
           );
           setShowConfirmTurn("");
           setOpenBulkSection("");
-          refreshCampaignList();
+          // refreshCampaignList();
+          setTimeout(() => {
+            router.push(
+              `/gg/queue/?workspaceCode=${workspaceCode}&action=update&adAccountId=${adAccountId}`,
+            );
+          }, 1000);
         }
       } catch (error) {
         console.error("Error updating campaigns:", error);
         toast.error("Error occurred while updating campaigns");
       }
     } else {
-      console.log("handleUpdateBulkEdit", type, action, payloadData);
+      console.log("handleUpdateBulkEdit", action, payloadData);
     }
   };
 
@@ -184,7 +247,7 @@ export const ActionBar = ({
             </Button>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant={"outline"} disabled={selectedCampaignIds.length == 0}>
+                <Button variant={"outline"} disabled={currentTab == "campaigns" ? selectedCampaignIds.length == 0 : currentTab == "ad-groups" ? selectedAdGroupIds.length == 0 : selectedAdAssetIds.length == 0}>
                   <Edit2Icon /> Bulk Edit <ChevronDownIcon />
                 </Button>
               </DropdownMenuTrigger>
@@ -214,7 +277,7 @@ export const ActionBar = ({
             </DropdownMenu>
 
             <div className="text-muted-foreground hidden flex-1 text-sm lg:flex">
-              {selectedCampaignIds.length} of {totalRecords} {totalRecords > 1 ? "rows" : "row"}{" "}
+              {currentTab == "campaigns" ? selectedCampaignIds.length : currentTab == "ad-groups" ? selectedAdGroupIds.length : selectedAdAssetIds.length} of {totalRecords} {totalRecords > 1 ? "rows" : "row"}{" "}
               selected.
             </div>
           </div>
@@ -257,15 +320,15 @@ export const ActionBar = ({
         <AlertDialog open={showConfirmTurn != ""} /* onOpenChange={(open) => { setShowConfirmTurn(open ? showConfirmTurn : ""); }} */>
           <AlertDialogContent>
             <AlertDialogHeader>
-              <AlertDialogTitle>Change campaign status
+              <AlertDialogTitle>Change {currentTab == "campaigns" ? "campaign" : currentTab == "ad-groups" ? "ad group" : "ad asset"} status
               </AlertDialogTitle>
               <AlertDialogDescription>
-                You are turning <b className="uppercase">{showConfirmTurn}</b> {selectedCampaignIds.length} items
+                You are turning <b className="uppercase">{showConfirmTurn}</b> {currentTab == "campaigns" ? selectedCampaignIds.length : currentTab == "ad-groups" ? selectedAdGroupIds.length : selectedAdAssetIds.length} items
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
               <AlertDialogCancel disabled={isLoadingQueue || isLoadingGGCampaign} onClick={() => setShowConfirmTurn("")}>Cancel</AlertDialogCancel>
-              <AlertDialogAction className="w-[90px]" disabled={isLoadingQueue || isLoadingGGCampaign} onClick={() => handleUpdateBulkEdit("campaign", "change_status", { status: showConfirmTurn })}>
+              <AlertDialogAction className="w-[90px]" disabled={isLoadingQueue || isLoadingGGCampaign} onClick={() => handleUpdateBulkEdit("change_status", { status: showConfirmTurn })}>
                 {(isLoadingQueue || isLoadingGGCampaign) ? <Loader2Icon className="h-5 w-5 animate-spin" /> : <span>Confirm</span>}
               </AlertDialogAction>
             </AlertDialogFooter>
