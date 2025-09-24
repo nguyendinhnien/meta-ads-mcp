@@ -156,17 +156,6 @@ export const ListAdGroups = ({
 
   return (
     <>
-      {/* <ActionBar
-        defaultColumns={defaultColumns}
-        totalRecords={totalRecords}
-        // handleUpdateBulkEdit={handleUpdateBulkEdit}
-        // openBulkSection={openBulkSection}
-        // setOpenBulkSection={setOpenBulkSection}
-        // showConfirmTurn={showConfirmTurn}
-        // setShowConfirmTurn={setShowConfirmTurn}
-        selectedAdGroupIds={selectedAdGroupIds}
-        refreshCampaignList={fetchAdGroups}
-      /> */}
       <div className="bg-muted/30 mx-4 mb-4 flex min-h-[100vh] flex-1 flex-row gap-4 rounded-xl md:min-h-min">
         <div className="light:bg-white relative w-full rounded-xl p-3 shadow-md">
           {/* Make overlay loading */}
@@ -293,74 +282,6 @@ export const ListAdGroups = ({
             </Table>
             <ScrollBar orientation="horizontal" />
           </ScrollArea>
-          {/* <div className="flex justify-end mt-2">
-            <div className="items-between flex w-full gap-8 lg:w-fit">
-              <div className="hidden items-center gap-2 lg:flex">
-                <Label htmlFor="rows-per-page" className="text-sm font-medium">
-                  Rows per page
-                </Label>
-                <Select
-                  value={limit.toString()}
-                  onValueChange={(value) => handleLimit(Number(value))}
-                >
-                  <SelectTrigger className="w-20" id="rows-per-page">
-                    <SelectValue placeholder={10} />
-                  </SelectTrigger>
-                  <SelectContent side="top">
-                    {[10, 20, 30, 40, 50].map((pageSize) => (
-                      <SelectItem key={pageSize} value={`${pageSize}`}>
-                        {pageSize}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="flex w-fit items-center justify-center text-sm font-medium">
-                Page {page} of {totalPages}
-              </div>
-              <div className="ml-auto flex items-center gap-2 lg:ml-0">
-                <Button
-                  variant="outline"
-                  className="hidden h-8 w-8 p-0 lg:flex"
-                  onClick={(e) => handlePage(e, 1)}
-                  disabled={page == 1}
-                >
-                  <span className="sr-only">Go to first page</span>
-                  <ChevronsLeftIcon />
-                </Button>
-                <Button
-                  variant="outline"
-                  className="size-8"
-                  size="icon"
-                  onClick={(e) => handlePage(e, page - 1)}
-                  disabled={page == 1}
-                >
-                  <span className="sr-only">Go to previous page</span>
-                  <ChevronLeftIcon />
-                </Button>
-                <Button
-                  variant="outline"
-                  className="size-8"
-                  size="icon"
-                  onClick={(e) => handlePage(e, page + 1)}
-                  disabled={totalPages == page}
-                >
-                  <span className="sr-only">Go to next page</span>
-                  <ChevronRightIcon />
-                </Button>
-                <Button
-                  variant="outline"
-                  className="hidden size-8 lg:flex"
-                  size="icon"
-                  onClick={(e) => handlePage(e, totalPages)}
-                  disabled={totalPages == page}
-                >
-                  <span className="sr-only">Go to last page</span>
-                  <ChevronsRightIcon />
-                </Button>
-              </div>
-            </div>
-          </div> */}
         </div>
       </div>
     </>

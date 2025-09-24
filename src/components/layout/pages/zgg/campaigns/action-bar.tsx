@@ -5,6 +5,7 @@ import { PlusIcon, Edit2Icon, ColumnsIcon, ChevronDownIcon, CircleDollarSignIcon
 import { useApiCampaign } from "@/lib/hooks/use-api-campaign";
 import { PopupCampaign } from '@/components/layout/pages/zgg/popup-campaign/popup-create';
 // import { CampaignCreator } from '@/components/layout/pages/zgg/campaign-creator/home';
+import { BulkEdit } from "./bulk-edit";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -24,8 +25,6 @@ import {
 import { useApiQueue } from "@/lib/hooks/use-api-queue";
 import { useApiGGCampaign } from "@/lib/hooks/use-api-gg-campaign";
 import { GoogleStatus, GoogleCampaignData } from "@/lib/types-gg";
-
-// import { BulkEdit } from "./bulk-edit";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -146,7 +145,7 @@ export const ActionBar = ({
         toast.error("Error occurred while updating ad groups");
       }
     }
-    if (type === "campaigns" && action === "change_status") {
+    else if (type === "campaigns") {
       try {
         // Get selected campaigns
         const selectedCampaigns = campaigns.filter(campaign =>
@@ -160,12 +159,17 @@ export const ActionBar = ({
 
         // Determine new status
         const newStatus = payloadData.status === "on" ? GoogleStatus.ENABLED : GoogleStatus.PAUSED;
-
+        let updatedCampaigns: any[] = [];
+        if (action == "change_status") {
         // Create update data for each campaign with only status field
-        const updatedCampaigns = selectedCampaigns.map(campaign => ({
-          id: campaign.id,
-          status: newStatus
-        }));
+          updatedCampaigns = selectedCampaigns.map(campaign => ({
+            id: campaign.id,
+            status: newStatus
+          }));
+        } else if (action == "change_budget") {
+          console.log(payloadData);
+          updatedCampaigns = payloadData;
+        }
 
         // Call update API
         const responseData = await updateGGCampaign({
@@ -270,7 +274,7 @@ export const ActionBar = ({
                   </DropdownMenuItem> */}
                   <DropdownMenuItem onClick={() => setOpenBulkSection("budget")} >
                     <CircleDollarSignIcon />
-                    <span>Campaign budget</span>
+                    <span>Edit budget & bidding</span>
                   </DropdownMenuItem>
                 </DropdownMenuGroup>
               </DropdownMenuContent>
@@ -306,7 +310,7 @@ export const ActionBar = ({
             </DropdownMenu>
           </div> */}
         </div>
-        {/* {openBulkSection != "" && <BulkEdit
+        {openBulkSection != "" && <BulkEdit
           workspaceCode={workspaceCode}
           adAccountId={adAccountId}
           handleUpdateBulkEdit={handleUpdateBulkEdit}
@@ -315,7 +319,8 @@ export const ActionBar = ({
           selectedCampaignIds={selectedCampaignIds}
           isLoadingQueue={isLoadingQueue}
           limitBudgetCampaignInput={limitBudgetCampaignInput}
-        />} */}
+          selectedCampaigns={campaigns.filter((campaign: GoogleCampaignData) => selectedCampaignIds.includes(campaign.id))}
+        />}
 
         <AlertDialog open={showConfirmTurn != ""} /* onOpenChange={(open) => { setShowConfirmTurn(open ? showConfirmTurn : ""); }} */>
           <AlertDialogContent>
