@@ -75,8 +75,10 @@ export const BulkEdit = ({
   const [campaigns, setCampaigns] = useState<GoogleCampaignData[]>(selectedCampaigns);
   const [updateNameCampaigns, setUpdateNameCampaigns] = useState<any[]>([]);
   const [updateBudgetCampaigns, setUpdateBudgetCampaigns] = useState<any[]>([]);
+  const [updateBiddingCampaigns, setUpdateBiddingCampaigns] = useState<any[]>([]);
   const [allowSave, setAllowSave] = useState<boolean>(false);
   const [allowSaveBudget, setAllowSaveBudget] = useState<boolean>(false);
+  const [allowSaveBidding, setAllowSaveBidding] = useState<boolean>(false);
 
   const adAccount = useSearchParams().get("adAccount");
   const { keys, setKeys } = useKeys();
@@ -136,6 +138,10 @@ export const BulkEdit = ({
   const [adjustmentValue, setAdjustmentValue] = useState(0);
   const [adjustmentUnit, setAdjustmentUnit] = useState("%");
 
+  const [biddingAdjustmentType, setBiddingAdjustmentType] = useState("increase");
+  const [biddingAdjustmentValue, setBiddingAdjustmentValue] = useState(0);
+  const [biddingAdjustmentUnit, setBiddingAdjustmentUnit] = useState("%");
+
   const handleAdjustBudget = (adjustmentType: string, adjustmentValue: number, adjustmentUnit: string) => {
 
     const newCampaigns = campaigns.filter((campaign) => Number(campaign.campaignBudget.amountMicros) > 0).map((campaign) => {
@@ -167,7 +173,37 @@ export const BulkEdit = ({
     setAllowSaveBudget(true);
   };
 
+  const handleAdjustBidding = (adjustmentType: string, adjustmentValue: number, adjustmentUnit: string) => {
+    const newCampaigns = campaigns.filter((campaign) => Number(campaign.targetCpaMicros) > 0).map((campaign) => {
+      const targetCpa = Number(campaign.targetCpaMicros);
+      let newTargetCpa = 0;
+
+      if (adjustmentType === "increase") {
+        // Increase target CPA by adjustmentValue
+        newTargetCpa = adjustmentUnit === "%" ? targetCpa * (1 + adjustmentValue / 100) : targetCpa + (adjustmentValue * 1000000);
+      } else if (adjustmentType === "decrease") {
+        // Decrease target CPA by adjustmentValue
+        newTargetCpa = adjustmentUnit === "%" ? targetCpa * (1 - adjustmentValue / 100) : targetCpa - (adjustmentValue * 1000000);
+      } else if (adjustmentType === "set") {
+        // Set target CPA to adjustmentValue
+        newTargetCpa = (adjustmentValue * 1000000);
+      }
+      if (newTargetCpa > (limitBudgetCampaignInput * 1000000)) {
+        newTargetCpa = limitBudgetCampaignInput * 1000000;
+      }
+
+      return {
+        ...campaign,
+        targetCpa: newTargetCpa < 0 ? 0 : newTargetCpa,
+        oldTargetCpa: targetCpa,
+      };
+    });
+    setUpdateBiddingCampaigns(newCampaigns);
+    setAllowSaveBidding(true);
+  };
+
   const isHaveCampaignsDailyBudget = campaigns.filter((campaign) => Number(campaign.campaignBudget.amountMicros) > 0).length > 0;
+  const isHaveCampaignsTargetCpa = campaigns.filter((campaign) => Number(campaign.targetCpaMicros) > 0).length > 0;
   // Calculate total daily budget, excluding campaigns present in updateBudgetCampaigns
   const totalDailyBudget = (campaigns
     .filter(campaign => !updateBudgetCampaigns.some(updated => updated.id === campaign.id))
@@ -220,6 +256,49 @@ export const BulkEdit = ({
     setUpdateBudgetCampaigns(newCampaigns);
   };
 
+  const handleUpdateBidding = (value: string, id: string, oldValue: string) => {
+    let val = parseFloat(value);
+    let oldVal = parseFloat(oldValue);
+    if (isNaN(val) || val < 0) {
+      val = 0;
+    }
+    if (isNaN(oldVal) || oldVal < 0) {
+      oldVal = 0;
+    }
+    if (val > limitBudgetCampaignInput) {
+      val = limitBudgetCampaignInput;
+    }
+
+    if (val == 0) {
+      setAllowSaveBidding(false);
+    } else {
+      setAllowSaveBidding(true);
+    }
+
+    const targetCpa = val * 1000000;
+
+    // find campaign by id
+    const found = updateBiddingCampaigns.find((campaign) => campaign.id === id);
+    if (!found) {
+      // if not found, add to updateBiddingCampaigns
+      setUpdateBiddingCampaigns((prev) => [...prev, { id: id, targetCpa: targetCpa, oldTargetCpa: oldVal * 1000000 }]);
+      return;
+    }
+
+    const newCampaigns = updateBiddingCampaigns.map((campaign) => {
+      if (campaign.id === id) {
+        return {
+          ...campaign,
+          targetCpa: targetCpa,
+          ...(campaign.oldTargetCpa && { oldTargetCpa: campaign.oldTargetCpa }),
+        };
+      }
+      return campaign;
+    });
+
+    setUpdateBiddingCampaigns(newCampaigns);
+  };
+
   const handleUpdateAdjustBudget = () => {
     handleUpdateBulkEdit("change_budget", updateBudgetCampaigns.map((campaign) => ({
       id: campaign.id,
@@ -229,6 +308,52 @@ export const BulkEdit = ({
         amountMicros: campaign.dailyBudget,
       },
     })));
+  };
+
+  const handleUpdateAdjustBidding = () => {
+    handleUpdateBulkEdit("change_bidding", updateBiddingCampaigns.map((campaign) => ({
+      id: campaign.id,
+      target_cpa_micros: campaign.targetCpa,
+    })));
+  };
+
+  const handleUpdateBoth = () => {
+    // Combine all campaigns with their changes
+    const allCampaignsWithChanges = new Map();
+
+    // Add budget changes
+    updateBudgetCampaigns.forEach((campaign) => {
+      allCampaignsWithChanges.set(campaign.id, {
+        id: campaign.id,
+        status: campaign.status,
+        campaignBudget: {
+          id: campaign.campaignBudget.id,
+          amountMicros: campaign.dailyBudget,
+        },
+      });
+    });
+
+    // Add bidding changes to existing campaigns or create new ones
+    updateBiddingCampaigns.forEach((campaign) => {
+      const existingCampaign = allCampaignsWithChanges.get(campaign.id);
+      if (existingCampaign) {
+        // Add target_cpa_micros to existing campaign
+        existingCampaign.target_cpa_micros = campaign.targetCpa;
+      } else {
+        // Create new campaign entry with only bidding change
+        allCampaignsWithChanges.set(campaign.id, {
+          id: campaign.id,
+          status: campaign.status,
+          target_cpa_micros: campaign.targetCpa,
+        });
+      }
+    });
+
+    // Convert map to array and call handleUpdateBulkEdit once
+    const payload = Array.from(allCampaignsWithChanges.values());
+    if (payload.length > 0) {
+      handleUpdateBulkEdit("change_budget", payload);
+    }
   };
 
   const handleChangeTab = (section: string) => {
@@ -256,7 +381,7 @@ export const BulkEdit = ({
                     <SidebarMenuButton asChild isActive={openBulkSection === "budget"}>
                       <a href="#" onClick={() => handleChangeTab("budget")} className={cn(openBulkSection !== "budget" && "pointer-events-none opacity-30")}>
                         <ImageIcon />
-                        <span>Campaign Budget</span>
+                        <span>Budget & Bidding</span>
                       </a>
                     </SidebarMenuButton>
                   </SidebarMenuItem>
@@ -341,6 +466,7 @@ export const BulkEdit = ({
                           <TableHead className="w-1/2 font-medium">Campaign name</TableHead>
                           <TableHead className="w-[100px] font-medium text-nowrap">Spent</TableHead>
                           <TableHead className="w-full font-medium">Campaign budget</TableHead>
+                          <TableHead className="w-full font-medium">Campaign bidding</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
@@ -405,30 +531,82 @@ export const BulkEdit = ({
                               </Select>
                             </div>
                           </TableCell>
+                          <TableCell className="py-4">
+                            <div className="flex items-center gap-2">
+                              <Select disabled={!isHaveCampaignsTargetCpa} value={biddingAdjustmentType}
+                                onValueChange={(val) => {
+                                  setBiddingAdjustmentType(val);
+                                  if (val == 'set') {
+                                    setBiddingAdjustmentUnit("$");
+                                  }
+                                  handleAdjustBidding(val, biddingAdjustmentValue, biddingAdjustmentUnit);
+                                }}>
+                                <SelectTrigger className="w-60">
+                                  <SelectValue placeholder="Select adjustment" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="increase">Increase target CPA by</SelectItem>
+                                  <SelectItem value="decrease">Decrease target CPA by</SelectItem>
+                                  <SelectItem value="set">Set target CPA to</SelectItem>
+                                </SelectContent>
+                              </Select>
+                              <Input
+                                disabled={!isHaveCampaignsTargetCpa}
+                                type="number"
+                                inputMode="decimal"
+                                pattern="[0-9]*"
+                                min={0}
+                                value={biddingAdjustmentValue}
+                                onChange={(e) => {
+                                  // Only allow numbers and decimals
+                                  let val = parseFloat(e.target.value.replace(/[^0-9.]/g, ""));
+                                  if (biddingAdjustmentType == 'set' && val > limitBudgetCampaignInput) {
+                                    val = limitBudgetCampaignInput;
+                                  } else if ((biddingAdjustmentType == 'increase' || biddingAdjustmentType == 'decrease') && val > 100) {
+                                    if (biddingAdjustmentUnit == '$') {
+                                      val = limitBudgetCampaignInput;
+                                    } else {
+                                      val = 100;
+                                    }
+                                  }
+
+                                  setBiddingAdjustmentValue(val);
+                                  handleAdjustBidding(biddingAdjustmentType, val, biddingAdjustmentUnit);
+                                }}
+                                className="w-18"
+                              />
+                              <Select disabled={!isHaveCampaignsTargetCpa} value={biddingAdjustmentUnit} onValueChange={(val) => {
+                                setBiddingAdjustmentUnit(val);
+                                handleAdjustBidding(biddingAdjustmentType, biddingAdjustmentValue, val);
+                              }}>
+                                <SelectTrigger className="w-20">
+                                  <SelectValue placeholder="Unit" />
+                                </SelectTrigger>
+                                <SelectContent >
+                                  <SelectItem key={"bidding-type-%"} value="%" disabled={biddingAdjustmentType == 'set'}>%</SelectItem>
+                                  <SelectItem key={"bidding-type-$"} value="$">$</SelectItem>
+                                </SelectContent>
+                              </Select>
+                            </div>
+                          </TableCell>
                         </TableRow>
 
                         {campaigns.map((campaign) => {
                           const campUpdate = updateBudgetCampaigns.find((c) => c.id === campaign.id);
                           const dailyBudget = (campUpdate ? campUpdate.dailyBudget : campaign.campaignBudget.amountMicros) / 1000000;
+
+                          const biddingUpdate = updateBiddingCampaigns.find((c) => c.id === campaign.id);
+                          const targetCpa = (biddingUpdate ? biddingUpdate.targetCpa : campaign.targetCpaMicros) / 1000000;
+
                           // console.log(campUpdate);
                           return (
                             <TableRow key={`budget-${campaign.id}`} className="border-t border-gray-200">
                               <TableCell className="text-sm py-4">{campaign.name}</TableCell>
                               <TableCell className="text-sm py-4">$0</TableCell>
                               <TableCell className="py-4">
-                                {campaign.campaignBudget.amountMicros == "0" ? (
+                                <div>
                                   <div className="flex items-center justify-between gap-2">
-                                    <Select value="Adset Budget" disabled>
-                                      <SelectTrigger className="w-40">
-                                        <SelectValue placeholder="Budget Type" />
-                                      </SelectTrigger>
-                                      <SelectContent>
-                                        <SelectItem value="Adset Budget">Adset Budget</SelectItem>
-                                      </SelectContent>
-                                    </Select>
-                                  </div>) : (<div>
-                                    <div className="flex items-center justify-between gap-2">
-                                      <Select value="Daily budget" disabled>
+                                    {/* <Select value="Daily budget" disabled>
                                         <SelectTrigger className="w-40">
                                           <SelectValue placeholder="Budget Type" />
                                         </SelectTrigger>
@@ -436,7 +614,7 @@ export const BulkEdit = ({
                                           <SelectItem value="Daily budget">Daily budget</SelectItem>
                                           <SelectItem disabled value="Lifetime budget">Lifetime budget</SelectItem>
                                         </SelectContent>
-                                      </Select>
+                                      </Select> */}
                                       <div className="w-[180px] flex items-center border rounded-md">
                                         <span className="px-3 text-sm text-gray-500">$</span>
                                         <Input min={1} className="border-0" placeholder="0.00" value={formatNumber(dailyBudget, true)}
@@ -450,8 +628,19 @@ export const BulkEdit = ({
                                       </div>
                                     )} */}
 
-                                  </div>)}
-
+                                </div>
+                              </TableCell>
+                              <TableCell className="py-4">
+                                <div>
+                                  <div className="flex items-center justify-between gap-2">
+                                    <div className="w-[180px] flex items-center border rounded-md">
+                                      <span className="px-3 text-sm text-gray-500">$</span>
+                                      <Input min={1} className="border-0" placeholder="0.00" value={formatNumber(targetCpa, true)}
+                                        onChange={(e) => handleUpdateBidding(e.target.value, campaign.id, campaign.targetCpaMicros.toString())} />
+                                      <span className="px-3 text-sm text-gray-500">{currencyCode}</span>
+                                    </div>
+                                  </div>
+                                </div>
                               </TableCell>
                             </TableRow>
                           )
@@ -475,10 +664,10 @@ export const BulkEdit = ({
                   <Button onClick={() => setOpenBulkSection("")} variant="outline">
                     Cancel
                   </Button>
-                  <Button className="w-[120px]" variant="default" disabled={isLoadingCampaign || !isHaveCampaignsDailyBudget || isLoadingQueue || !allowSaveBudget}
-                    onClick={() => handleUpdateAdjustBudget()}
+                  <Button className="w-[120px]" variant="default" disabled={isLoadingCampaign || isLoadingQueue || (!allowSaveBudget && !allowSaveBidding)}
+                    onClick={() => handleUpdateBoth()}
                   >
-                    {isLoadingQueue || isLoadingCampaign ? <Loader2Icon className="h-5 w-5 animate-spin" /> : <span>Update Budget</span>}
+                    {isLoadingQueue || isLoadingCampaign ? <Loader2Icon className="h-5 w-5 animate-spin" /> : <span>Update</span>}
                   </Button>
                 </div>
               </div>
