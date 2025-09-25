@@ -224,6 +224,16 @@ export const NavMain = ({ userInfo }: { userInfo?: UserConfig }) => {
                   </SidebarMenuSubButton>
                 </SidebarMenuSubItem>
                 <SidebarMenuSubItem>
+                  <SidebarMenuSubButton asChild isActive={pathname.startsWith("/gg/campaign-creator")}>
+                    <Link
+                      href={`/gg/campaign-creator/?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
+                      className="flex flex-nowrap gap-2"
+                    >
+                      <span>Campaign Creator</span> <LoadingIndicator />
+                    </Link>
+                  </SidebarMenuSubButton>
+                </SidebarMenuSubItem>
+                <SidebarMenuSubItem>
                   <SidebarMenuSubButton asChild isActive={pathname.startsWith("/gg/media-library")}>
                     <Link
                       href={`/gg/media-library/?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
@@ -247,7 +257,6 @@ export const NavMain = ({ userInfo }: { userInfo?: UserConfig }) => {
             </CollapsibleContent>
           </SidebarMenuItem>
         </Collapsible>
-        {/* lontpt */}
 
         <Collapsible asChild
           open={openTabs.includes(TABS.RULES)}
@@ -394,53 +403,6 @@ export const NavMain = ({ userInfo }: { userInfo?: UserConfig }) => {
             </CollapsibleContent>
           </SidebarMenuItem>
         </Collapsible>
-        {/* <Collapsible asChild
-          open={openTabs.includes(TABS.GOOGLE)}
-          onOpenChange={open => handleOpenTab(TABS.GOOGLE)}
-          className="group/collapsible">
-          <SidebarMenuItem>
-            <SidebarMenuButton asChild tooltip="Google Ad">
-              <Link href="#" className={cn("pointer-events-none opacity-20")}>
-                <GoogleAdsIcon />
-                <span>Google Ads</span>
-              </Link>
-            </SidebarMenuButton>
-            <CollapsibleTrigger asChild>
-              <SidebarMenuAction
-                className={cn("data-[state=open]:rotate-90", "pointer-events-none opacity-20")}
-              >
-                <ChevronRightIcon />
-                <span className="sr-only">Toggle</span>
-              </SidebarMenuAction>
-            </CollapsibleTrigger>
-            <CollapsibleContent>
-              <SidebarMenuSub>
-                <SidebarMenuSubItem>
-                  <SidebarMenuSubButton asChild>
-                    <Link href="#">
-                      <span>Campaigns</span>
-                    </Link>
-                  </SidebarMenuSubButton>
-                </SidebarMenuSubItem>
-
-                <SidebarMenuSubItem>
-                  <SidebarMenuSubButton asChild>
-                    <Link href="/google/queue">
-                      <span>Queue</span>
-                    </Link>
-                  </SidebarMenuSubButton>
-                </SidebarMenuSubItem>
-                <SidebarMenuSubItem>
-                  <SidebarMenuSubButton asChild className={cn("pointer-events-none opacity-20")}>
-                    <Link href="#">
-                      <span>Configurations</span>
-                    </Link>
-                  </SidebarMenuSubButton>
-                </SidebarMenuSubItem>
-              </SidebarMenuSub>
-            </CollapsibleContent>
-          </SidebarMenuItem>
-        </Collapsible> */}
         {/* <Collapsible asChild
           open={openTabs.includes(TABS.SETTINGS)}
           onOpenChange={open => handleOpenTab(TABS.SETTINGS)}

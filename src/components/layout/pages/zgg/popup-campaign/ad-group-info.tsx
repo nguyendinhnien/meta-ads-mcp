@@ -523,17 +523,23 @@ export const AdGroupInfo = ({
                     <div className="flex flex-col h-full">
                         <div className="flex-1 overflow-y-auto min-h-0 p-6">
                             <div className="grid gap-4 py-4">
-                                <div className="grid grid-cols-4 items-center gap-4">
+                                {/* <div className="grid grid-cols-4 items-center gap-4"> */}
                                     <Label htmlFor="campaign_name" className="text-left">
                                         Ad group name
                                     </Label>
+                                <div className="w-full relative">
                                     <Input
                                         id="name"
                                         value={adGroupName}
-                                        className="col-span-3"
+                                        // className="col-span-3"
                                         onChange={handleChangeName}
+                                        maxLength={255}
                                     />
+                                    <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-xs text-muted-foreground">
+                                        {adGroupName.length}/{255}
+                                    </div>
                                 </div>
+                                {/* </div> */}
                                 <div className="grid grid-cols-4 items-center gap-4">
                                     <Label htmlFor="status" className="text-left">
                                         Status

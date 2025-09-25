@@ -142,13 +142,19 @@ export const GeneralInfo = ({
                     <Label htmlFor="campaign_name" className="text-left">
                         Campaign name
                     </Label>
-                    <Input
-                        // disabled={action !== "create"}
-                        id="name"
-                        value={fullCampaignName}
-                        className="col-span-3"
-                        onChange={handleChangeName}
-                    />
+                    <div className="col-span-3 relative">
+                        <Input
+                            // disabled={action !== "create"}
+                            id="name"
+                            value={fullCampaignName}
+                            className="pr-16"
+                            onChange={handleChangeName}
+                            maxLength={128}
+                        />
+                        <span className="absolute right-3 top-1/2 transform -translate-y-1/2 text-xs text-muted-foreground">
+                            {fullCampaignName.length}/128
+                        </span>
+                    </div>
                 </div>
                 <div className="grid grid-cols-4 items-center gap-4">
                     <Label htmlFor="app_id" className="text-left">
