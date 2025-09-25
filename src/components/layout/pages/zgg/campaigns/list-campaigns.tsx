@@ -186,15 +186,32 @@ export const ListCampaigns = ({
         }]
       },
       creative: {
-        creativeList: campaign.adGroups?.map(adGroup => ({
-          id: adGroup.id,
-          adGroupName: adGroup.adGroupName,
-          headlines: adGroup.ad?.headlines || [],
-          descriptions: adGroup.ad?.descriptions || [],
-          images: adGroup.ad?.images?.map(img => ({ resource_name: img, url: null })) || [],
-          videos: adGroup.ad?.youtubeVideos?.map(video => ({ resource_name: video, youtube_video_id: null, youtube_video_title: null })) || [],
-          enabled: { [adGroup.id]: true }
-        })) || []
+        creativeList: campaign.adGroups?.map(adGroup => {
+          const headlines = adGroup.ad?.headlines || [];
+          const descriptions = adGroup.ad?.descriptions || [];
+
+          // Ensure headlines has at least 5 elements
+          const paddedHeadlines = [...headlines];
+          while (paddedHeadlines.length < 5) {
+            paddedHeadlines.push("");
+          }
+
+          // Ensure descriptions has at least 5 elements
+          const paddedDescriptions = [...descriptions];
+          while (paddedDescriptions.length < 5) {
+            paddedDescriptions.push("");
+          }
+
+          return {
+            id: adGroup.id,
+            adGroupName: adGroup.adGroupName,
+            headlines: paddedHeadlines,
+            descriptions: paddedDescriptions,
+            images: adGroup.ad?.images?.map(img => ({ resource_name: img, url: null })) || [],
+            videos: adGroup.ad?.youtubeVideos?.map(video => ({ resource_name: video, youtube_video_id: null, youtube_video_title: null })) || [],
+            enabled: { [adGroup.id]: true }
+          };
+        }) || []
       }
     };
 
