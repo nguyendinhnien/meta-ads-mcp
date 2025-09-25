@@ -10,6 +10,7 @@ import {
 import { formatNumberWithThousandSeparator, formatCurrencyUSD, formatDateTime, formatGoogleStatus } from "@/lib/utils";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { useKeys } from "@/providers/keys-provider";
+import { getCountryOptions, getLanguageOptions } from "@/lib/gg-constants";
 import { useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { useState, useEffect, useRef } from "react";
@@ -78,7 +79,7 @@ export const ListCampaigns = ({
   onCampaignSelectAndViewAdGroups,
   onEditCampaign,
 }: ListCampaignsProps) => {
-  const { keys } = useKeys();
+  const { keys, setKeys } = useKeys();
   const router = useRouter();
   const searchParams = useSearchParams();
   const [params, setParams] = useState(new URLSearchParams(searchParams));
@@ -101,6 +102,9 @@ export const ListCampaigns = ({
   const googleAdAccounts = keys?.googleAdAccounts || [];
   const googleAdAccount = googleAdAccounts.find((account: any) => account.id === adAccountId);
   const currencyCode = googleAdAccount?.currency_code || "USD";
+  const games = (keys?.games ?? []).map(game => ({ label: game.appName, value: game.appNameID }));
+  const countries = getCountryOptions();
+  const languages = getLanguageOptions();
 
   // const defaultColumns = ["status", "dailyBudget", "install"];
   const defaultColumns = ["dailyBudget", "install"];
@@ -114,7 +118,96 @@ export const ListCampaigns = ({
   // const [activeId, setActiveId] = useState<number | null>(null);
 
   const handleClone = (campaign: GoogleCampaignData) => {
-    console.log("handleClone");
+    console.log("handleClone", campaign);
+
+    // Find game by value
+    const gameValue = campaign.name.split("|")[5];
+    const foundGame = games.find(game => game.value === gameValue);
+    const gameAttribute = foundGame ? `${foundGame.value} - ${foundGame.label}` : gameValue;
+
+    // Helper function to find country by value
+    const findCountryByValue = (value: string) => {
+      return countries.find(country => country.value === value);
+    };
+
+    // Helper function to find language by value
+    const findLanguageByValue = (value: string) => {
+      return languages.find(language => language.value === value);
+    };
+
+    // Convert campaign data to campaign creator format
+    const clonedData = {
+      campaignInfo: {
+        // name: campaign.name,
+        app: campaign.appId,
+        game: gameAttribute,
+        startDate: campaign.startTime,
+        endDate: campaign.endTime,
+        endDateEnabled: !!campaign.endTime,
+        criteria: [{
+          countryPositives: campaign.criteria?.locations?.map(loc => {
+            const foundCountry = findCountryByValue(loc);
+            return foundCountry ? {
+              label: foundCountry.countryCode + " - " + foundCountry.label,
+              value: foundCountry.value,
+              countryCode: foundCountry.countryCode
+            } : { label: loc, value: loc, countryCode: loc };
+          }) || [],
+          countryNegatives: campaign.criteria?.locationExcepts?.map(loc => {
+            const foundCountry = findCountryByValue(loc);
+            return foundCountry ? {
+              label: foundCountry.countryCode + " - " + foundCountry.label,
+              value: foundCountry.value,
+              countryCode: foundCountry.countryCode
+            } : { label: loc, value: loc, countryCode: loc };
+          }) || [],
+          languagePositives: campaign.criteria?.languages?.map(lang => {
+            const foundLanguage = findLanguageByValue(lang);
+            return foundLanguage ? {
+              label: foundLanguage.languageCode + " - " + foundLanguage.label,
+              value: foundLanguage.value,
+              languageCode: foundLanguage.languageCode
+            } : { label: lang, value: lang, languageCode: lang };
+          }) || [],
+          languageNegatives: []
+        }],
+        product: campaign.name.split("|")[0] + "|" + campaign.name.split("|")[1],
+        appsflyer: campaign.name.split("|")[10] == "AF",
+      },
+      budgetBidding: {
+        budgetBiddingList: [{
+          id: Date.now().toString(),
+          budget: (Number(campaign.campaignBudget.amountMicros) / 1000000).toString(),
+          bidding: (Number(campaign.targetCpaMicros) / 1000000).toString(),
+          performanceGoal: 'install',
+          installVolumeTracking: 'google_play',
+          userTarget: 'all_users',
+          currencyCode: currencyCode
+        }]
+      },
+      creative: {
+        creativeList: campaign.adGroups?.map(adGroup => ({
+          id: adGroup.id,
+          adGroupName: adGroup.adGroupName,
+          headlines: adGroup.ad?.headlines || [],
+          descriptions: adGroup.ad?.descriptions || [],
+          images: adGroup.ad?.images?.map(img => ({ resource_name: img, url: null })) || [],
+          videos: adGroup.ad?.youtubeVideos?.map(video => ({ resource_name: video, youtube_video_id: null, youtube_video_title: null })) || [],
+          enabled: { [adGroup.id]: true }
+        })) || []
+      }
+    };
+
+    // Save to localStorage via keys provider
+    setKeys((prev) => ({
+      ...prev,
+      creator: clonedData
+    }));
+
+    // Navigate to campaign creator
+    setTimeout(() => {
+      router.push(`/gg/campaign-creator/?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`);
+    }, 100);
   };
   const handleViewAdGroups = (campaign: GoogleCampaignData) => {
     // Use callback to select campaign and change tab to ad groups
@@ -159,18 +252,6 @@ export const ListCampaigns = ({
 
   return (
     <>
-      {/* <ActionBar
-        defaultColumns={defaultColumns}
-        totalRecords={totalRecords}
-        // handleUpdateBulkEdit={handleUpdateBulkEdit}
-        // openBulkSection={openBulkSection}
-        // setOpenBulkSection={setOpenBulkSection}
-        // showConfirmTurn={showConfirmTurn}
-        // setShowConfirmTurn={setShowConfirmTurn}
-        selectedCampaignIds={selectedCampaignIds}
-        refreshCampaignList={fetchCampaigns}
-        campaigns={campaigns}
-      /> */}
       <div className="bg-muted/30 mx-4 mb-4 flex min-h-[100vh] flex-1 flex-row gap-4 rounded-xl md:min-h-min">
         <div className="light:bg-white relative w-full rounded-xl p-3 shadow-md">
           {/* Make overlay loading */}

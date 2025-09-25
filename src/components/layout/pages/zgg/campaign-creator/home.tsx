@@ -34,7 +34,7 @@ export const GGCampaignCreatorSection = () => {
 // Main Campaign Creator Home Component
 function MainComponent() {
     const router = useRouter();
-    const { keys } = useKeys();
+    const { keys, setKeys } = useKeys();
     const searchParams = useSearchParams();
     const [params, setParams] = useState(new URLSearchParams(searchParams));
     // Sync state with URL on external changes (e.g., browser back button)
@@ -60,6 +60,18 @@ function MainComponent() {
 
     const { createGGCampaign } = useApiGGCampaign();
 
+    // Load cloned data from localStorage on mount
+    useEffect(() => {
+        if (keys.creator && Object.keys(keys.creator).length > 0) {
+            setCampaignData(keys.creator);
+            // Clear the cloned data from localStorage after loading
+            setKeys((prev) => ({
+                ...prev,
+                creator: {}
+            }));
+        }
+    }, [keys.creator, setKeys]);
+
     // Helper to generate all combinations
     const getCombinations = () => {
         const criteria = campaignData.campaignInfo?.criteria || [];
@@ -67,6 +79,8 @@ function MainComponent() {
         const creatives = campaignData.creative?.creativeList || [];
         const combinations = [];
         let rowId = 1;
+
+        console.log("campaignData", campaignData);
 
         // Determine Device based on app type
         const device = /^\d+$/.test(campaignData.campaignInfo?.app) ? "IOS" : "AND";

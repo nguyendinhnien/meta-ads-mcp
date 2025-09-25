@@ -88,6 +88,13 @@ export const CampaignInformation: React.FC<{ onDataChange: (data: any) => void; 
         }
     }, [initialData]);
 
+    // Update criteriaList when initialData.criteria changes
+    React.useEffect(() => {
+        if (initialData?.criteria) {
+            setCriteriaList(initialData.criteria);
+        }
+    }, [initialData?.criteria]);
+
     const updateFullCampaignName = (newData: any) => {
         // Determine Device based on app type
         const device = /^\d+$/.test(newData?.app) ? "IOS" : "AND";

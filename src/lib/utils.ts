@@ -248,6 +248,9 @@ export const formatGGAdGroup = (data: any) => {
 };
 
 export const formatGGAdAsset = (data: any) => {
+  if (data == null) {
+    return null;
+  }
   const obj = {
     id: data.ad_id,
     headlines: data.headlines,

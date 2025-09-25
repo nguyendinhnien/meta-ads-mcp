@@ -1,12 +1,14 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Table, TableHeader, TableBody, TableHead, TableRow, TableCell } from "@/components/ui/table";
 import { Edit2Icon, PlusIcon, TrashIcon, ImageIcon } from "lucide-react";
 import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from "@/components/ui/tooltip";
 import { DrawerCreative } from "./drawerCreative";
+import { useApiGGAsset } from "@/lib/hooks/use-api-gg-asset";
+import { useSearchParams } from "next/navigation";
 
 // Step 3: Ad Creative
 export const AdCreative: React.FC<{ onDataChange: (data: any) => void; initialData?: any; validationErrors?: string[] }> = ({ onDataChange, initialData, validationErrors = [] }) => {
@@ -14,6 +16,130 @@ export const AdCreative: React.FC<{ onDataChange: (data: any) => void; initialDa
     const [drawerOpen, setDrawerOpen] = useState(false);
     const [editingCreative, setEditingCreative] = useState<any>(null);
     const [drawerMode, setDrawerMode] = useState<'add' | 'edit'>('add');
+
+    const searchParams = useSearchParams();
+    const adAccountId = searchParams.get("adAccountId") ?? "";
+    const workspaceCode = searchParams.get("workspaceCode") ?? "";
+
+    // Store library data by resource_name for efficient lookup
+    const [libraryImagesMap, setLibraryImagesMap] = useState<Map<string, any>>(new Map());
+    const { getListGGImages } = useApiGGAsset();
+
+    // Function to check if URL is valid
+    const isValidUrl = (url: string | null): boolean => {
+        if (!url) return false;
+        try {
+            new URL(url);
+            return true;
+        } catch {
+            return false;
+        }
+    };
+
+    // Function to fetch missing images
+    const fetchMissingImages = useCallback(async (selectedImages: string[]) => {
+        if (!selectedImages.length) return;
+
+        // Find images that don't exist in libraryImagesMap
+        const missingImages = selectedImages.filter(resourceName =>
+            resourceName.trim().length > 0 && !libraryImagesMap.has(resourceName)
+        );
+
+        if (missingImages.length === 0) return;
+
+        // Extract IDs from resource names (split by '/' and get last element)
+        const missingIds = missingImages.map(resourceName => {
+            const parts = resourceName.split('/');
+            return parts[parts.length - 1];
+        }).filter(id => id && id.trim().length > 0);
+
+        if (missingIds.length === 0) return;
+
+        try {
+            const response = await getListGGImages({
+                workspaceCode,
+                adAccountId,
+                page: 1,
+                search: "",
+                limit: missingIds.length,
+                inIds: missingIds,
+            });
+
+            if (response.images && response.images.length > 0) {
+                setLibraryImagesMap(prevMap => {
+                    const newImagesMap = new Map(prevMap);
+                    response.images.forEach((image: any) => {
+                        if (image.resource_name) {
+                            newImagesMap.set(image.resource_name, image);
+                        }
+                    });
+                    return newImagesMap;
+                });
+            }
+        } catch (error) {
+            console.error("Error fetching missing images:", error);
+        }
+    }, [libraryImagesMap, workspaceCode, adAccountId, getListGGImages]);
+
+    // Function to update image URLs in creativeList
+    const updateImageUrls = useCallback(() => {
+        const updatedCreativeList = creativeList.map(creative => {
+            if (!creative.images || !Array.isArray(creative.images)) return creative;
+
+            const updatedImages = creative.images.map((imageData: any) => {
+                const resourceName = typeof imageData === 'string' ? imageData : imageData.resource_name;
+
+                // If URL is not valid, try to fetch from library
+                if (!isValidUrl(imageData.url)) {
+                    const imageAsset = libraryImagesMap.get(resourceName);
+                    if (imageAsset && imageAsset.url) {
+                        return {
+                            ...imageData,
+                            url: imageAsset.url
+                        };
+                    }
+                }
+                return imageData;
+            });
+
+            return {
+                ...creative,
+                images: updatedImages
+            };
+        });
+
+        // Only update if there are changes
+        const hasChanges = JSON.stringify(updatedCreativeList) !== JSON.stringify(creativeList);
+        if (hasChanges) {
+            setCreativeList(updatedCreativeList);
+            onDataChange({ creativeList: updatedCreativeList });
+        }
+    }, [creativeList, libraryImagesMap, onDataChange]);
+
+    // Fetch missing images when creativeList changes
+    useEffect(() => {
+        const allImageResourceNames = creativeList.flatMap(creative =>
+            creative.images?.map((img: any) =>
+                typeof img === 'string' ? img : img.resource_name
+            ).filter(Boolean) || []
+        );
+
+        if (allImageResourceNames.length > 0) {
+            fetchMissingImages(allImageResourceNames);
+        }
+    }, [creativeList, fetchMissingImages]);
+
+    // Update image URLs when libraryImagesMap changes
+    useEffect(() => {
+        updateImageUrls();
+    }, [updateImageUrls]);
+
+    // Update creativeList when initialData changes
+    useEffect(() => {
+        if (initialData?.creativeList) {
+            setCreativeList(initialData.creativeList);
+        }
+    }, [initialData?.creativeList]);
 
     const handleSubmitCreative = (newData: any) => {
         if (drawerMode === 'edit' && editingCreative) {
