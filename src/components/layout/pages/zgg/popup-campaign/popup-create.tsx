@@ -377,11 +377,11 @@ export const PopupCampaign = ({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent
-        className={tab === "ad-groups" ? "mx-auto max-h-[90vh] w-[90vw] overflow-hidden p-0 sm:max-w-9/10" : "max-w-[425px] sm:max-w-[625px]"}
+        className={tab === "ad-groups" ? "mx-auto max-h-[90vh] w-[90vw] overflow-hidden p-0 sm:max-w-9/10" : "mx-auto max-w-[425px] p-0 sm:max-w-[625px]"}
       >
         <div className="flex h-[90vh]">
           {/* Main Form Content */}
-          <div className={tab === "ad-groups" ? "w-full flex flex-col h-full" : "w-full flex flex-col h-full"}>
+          <div className="w-full flex flex-col h-full">
             <div className="p-6 border-b bg-white flex-shrink-0">
               <DialogHeader>
                 <DialogTitle>Campaign</DialogTitle>
@@ -422,28 +422,28 @@ export const PopupCampaign = ({
                     currentCampaign={currentCampaign}
                   />
                 </TabsContent>
-          <TabsContent value="ad-groups" className="relative">
-            <ListAdGroupsInfo
-              // Values
-              adGroups={adGroups}
-              adGroupIndex={adGroupIndex}
-              newGroupId={newGroupId}
-              // Callbacks
-              setAdGroups={cbSetAdGroups}
-              setAdGroupIndex={cbSetAdGroupIndex}
-              setNewGroupId={cbSetNewGroupId}
-              addNewAdGroup={cbAddNewAdGroup}
-              updateAdGroup={cbUpdateAdGroup}
-              // Other props
-              currentCampaign={currentCampaign}
+                <TabsContent value="ad-groups" className="relative">
+                  <ListAdGroupsInfo
+                    // Values
+                    adGroups={adGroups}
+                    adGroupIndex={adGroupIndex}
+                    newGroupId={newGroupId}
+                    // Callbacks
+                    setAdGroups={cbSetAdGroups}
+                    setAdGroupIndex={cbSetAdGroupIndex}
+                    setNewGroupId={cbSetNewGroupId}
+                    addNewAdGroup={cbAddNewAdGroup}
+                    updateAdGroup={cbUpdateAdGroup}
+                    // Other props
+                    currentCampaign={currentCampaign}
                     libraryImages={libraryImages}
                     libraryVideos={libraryVideos}
                     workspaceCode={params.get("workspaceCode") ?? ""}
                     adAccountId={adAccountId}
                     onImageDataUpdate={setLibraryImages}
                     onVideoDataUpdate={setLibraryVideos}
-            />
-          </TabsContent>
+                  />
+                </TabsContent>
               </Tabs>
               <Separator className="my-2" />
               <DialogFooter className="mt-auto">
