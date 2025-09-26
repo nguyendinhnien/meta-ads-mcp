@@ -75,7 +75,6 @@ export interface RuleAction {
     | RebalanceBudgetParams
     | Record<string, any>
     | null;
-  action_frequency: number | null;
 }
 
 export interface Rule {
@@ -149,7 +148,6 @@ export interface RuleExecuteHistory {
   target_id: string;
   target_name: string;
   target_type: string;
-  mapping_id: string | null;
   triggered_at: string;
   changes: RuleExecuteHistoryChange[];
   status: string;
@@ -214,31 +212,33 @@ export interface RuleTargetFilterConfig {
 }
 
 export interface Target {
-  id: string;
-  campaign_id: string;
-  account_id: string;
-  status: string;
+  workspace_id: string;
+  ad_account_id: string;
+  target_type: string;
+  target_id: string;
+  target_name: string;
+  created_at: string;
 }
 
-export interface AdSet extends Target {
-  name: string;
-  effective_status: string;
+export interface Campaign extends Target {
+  campaign_id: string;
+  campaign_name: string;
+  platform: string;
+  app_code: string;
+  country_code: string;
+  status: string;
   daily_budget: number;
-  lifetime_budget: number;
-  budget_remaining: number;
-  optimization_goal: string;
-  billing_event: string;
-  bid_strategy: string;
-  destination_type: string;
-  start_time: string;
-  created_time: string;
-  targeting: Record<string, unknown>;
-  promoted_object: Record<string, unknown>;
-  attribution_spec: Record<string, unknown>[];
-  targeting_optimization_types: Record<string, unknown>[];
-  excluded_custom_audiences: Record<string, unknown>[];
-  custom_audiences: Record<string, unknown>[];
-  campaign_attribution: string;
+  total_daily_budget: number;
+  is_campaign_budget: boolean;
+  //date_created: string;
+}
+
+export interface Adset extends Target {
+  adset_id: string;
+  adset_name: string;
+  campaign_id: string;
+  daily_budget: number;
+  status: string;
   campaign_name: string | null;
   campaign_app_code: string | null;
   campaign_country_code: string | null;
@@ -246,38 +246,11 @@ export interface AdSet extends Target {
   campaign_platform: string | null;
 }
 
-export interface Campaign extends Target {
-  campaign_name: string;
-  product_name: string;
-  product_code: string;
-  plan_code: string;
-  platform: string;
-  campaign_type: string;
-  app_code: string;
-  target_code: string;
-  date_created: string;
-  is_youtube: boolean;
-  country_code: string;
-  is_appsflyer: boolean;
-  is_active: boolean;
-  is_campaign_budget: boolean;
-  note: string;
-  objective: string;
-  primary_attribution: string;
-  budget_remaining: number;
-  buying_type: string;
-  enabled: boolean;
-  created_at: string;
-  updated_at: string;
-}
-
 export interface Ad extends Target {
-  name: string;
-  effective_status: string;
-  creative: Record<string, unknown>;
-  tracking_specs: Record<string, unknown>[];
+  ad_id: string;
+  ad_name: string;
   adset_id: string;
-  created_time: string;
+  status: string;
 }
 
 export interface ActionPendingData {
@@ -289,7 +262,6 @@ export interface ActionPendingData {
   request_data: object;
   trigger_context: object;
   rule_id: string;
-  mapping_id: string;
   requires_approval: boolean;
   requested_by: string;
   approver_info: string;
@@ -324,6 +296,8 @@ export interface TargetPending {
   campaign_name: string | null;
   adset_id: string | null;
   adset_name: string | null;
+  ad_id: string | null;
+  ad_name: string | null;
   pending_action_expires_at: string;
   pending_actions_count: number;
   date: string;
@@ -338,7 +312,7 @@ export interface RulePending {
   rule_id: string;
   rule_name: string;
   rule_created_by: string;
-  actions: ActionPending[];
+  actions: RuleAction[];
   pending_actions: PendingActionDetail[];
   relative_actions: PendingActionDetail[];
   //pending_action_ids: string[];
@@ -346,6 +320,7 @@ export interface RulePending {
 
 export interface PendingActionDetail {
   action_request_id: string;
+  action_group_id: string;
   action_type: string;
   action_status: string;
   remaining_time: number | null;
@@ -362,19 +337,14 @@ export interface PendingActionDetail {
   fail_reason: string | null;
   block_enum: string | null;
   status_update: string | null;
+  conditions: string[];
+  ad_count: number | null;
 }
 
 export interface ConflictingPendingActionsResponse {
   target_id: string;
   total_conflict_rules: number;
   conflict_rules: RulePending[];
-}
-
-export interface ActionPending {
-  type: string;
-  value: number;
-  params: Record<string, any>;
-  action_frequency: number | null;
 }
 
 export interface ActionRequestStatusResponse {
@@ -432,6 +402,25 @@ export interface AdsetMetrics {
   campaign_id: string | "";
   adset_id: string | "";
   adset_name: string | "";
+  cpc: number;
+  cpm: number;
+  impressions: number;
+  reach: number;
+  spend: number;
+  frequency: number;
+  objective: string | "";
+  mobile_app_install: number | 0;
+  clicks: number | 0;
+  ctr: number;
+  cpi: number;
+}
+
+export interface AdMetrics {
+  report_date: string;
+  campaign_id: string | "";
+  adset_id: string | "";
+  ad_id: string | "";
+  ad_name: string | "";
   cpc: number;
   cpm: number;
   impressions: number;
@@ -524,51 +513,48 @@ export interface GameMetricsConverted {
   rr30: number;
 }
 
-export interface FakeCampaign {
-  product_name: string;
-  product_code: string;
-  plan_code: string;
-  platform: string;
-  campaign_type: string;
-  app_code: string;
-  target_code: string;
-  date_created: string;
-  is_youtube: boolean;
-  country_code: string;
-  is_appsflyer: boolean;
-  is_active: boolean;
-  is_campaign_budget: boolean;
-  daily_budget: number;
-  note: string;
-  objective: string;
-  primary_attribution: string;
-  budget_remaining: number;
-  buying_type: string;
+export interface FakeAd {
+  workspace_id: string;
+  ad_account_id: string;
+  ad_id: string;
+  ad_name: string;
+  adset_id: string;
   status: string;
-  enabled: boolean;
-  id: string;
   created_at: string;
-  updated_at: string;
   metrics?: TargetMetrics[];
 }
 
 export interface FakeAdset {
-  name: string;
+  workspace_id: string;
+  ad_account_id: string;
+  adset_id: string;
+  adset_name: string;
   campaign_id: string;
-  account_id: string | null;
-  workspace_id: string | null;
-  status: string | null;
-  daily_budget: number | null;
-  lifetime_budget: number | null;
-  billing_event: string | null;
-  optimization_goal: string | null;
-  targeting: Record<string, any> | null;
-  start_time: string | null;
-  end_time: string | null;
-  id: string;
-  created_at: string | null;
-  updated_at: string | null;
-  metrics?: Array<Record<string, any>> | null;
+  status: string;
+  daily_budget: number;
+  created_at: string;
+  ads: FakeAd[];
+  metrics?: TargetMetrics[];
+}
+
+export interface FakeCampaign {
+  workspace_id: string;
+  ad_account_id: string;
+  campaign_id: string;
+  campaign_name: string;
+  platform: string;
+  country_code: string;
+  app_code: string;
+  status: string;
+  daily_budget: number;
+  created_at: string;
+  adsets: FakeAdset[];
+  metrics?: TargetMetrics[];
+}
+
+export interface FakeFacebookHierarchicalResponse {
+  campaigns: FakeCampaign[];
+  metadata: PaginatedResponse<any>["metadata"];
 }
 
 // Temporary fake data for development
@@ -601,7 +587,7 @@ export interface IncreaseBudgetParams {
   value: number | string | null;
   method: "percentage" | "value";
   cap?: number | string; // Use string temporarily if input type="number" causes issues with empty state
-  limit_change_percent?: number | string;
+  limit_change_percentage?: number | string;
   limit_change_value?: number | string;
 }
 
@@ -609,7 +595,7 @@ export interface DecreaseBudgetParams {
   value: number | string | null;
   method: "percentage" | "value";
   floor?: number | string; // Use string temporarily if input type="number" causes issues with empty state
-  limit_change_percent?: number | string;
+  limit_change_percentage?: number | string;
   limit_change_value?: number | string;
 }
 
@@ -618,7 +604,7 @@ export interface RebalanceBudgetParams {
   value: number | string | null;
   method: "percentage" | "value" | "shift";
   cap?: number | string; // Use string temporarily if input type="number" causes issues with empty state
-  limit_change_percent?: number | string;
+  limit_change_percentage?: number | string;
   limit_change_value?: number | string;
   dst_split_mode: "equal" | "weight";
   dst_split_max_campaigns?: number;

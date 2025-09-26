@@ -604,9 +604,9 @@ export const ListCampaigns = () => {
                   </div>
                   <div
                     className="w-[450px] py-2 cursor-pointerX truncate text-base text-primaryX"
-                    // onClick={() => handleEdit(campaign.campaignCode)}
+                  // onClick={() => handleEdit(campaign.campaignCode)}
                   >
-                    {campaign?.campaignNameObj?.country && getUnicodeFlagIcon(campaign.campaignNameObj.country.toUpperCase())}
+                    {/* {campaign?.campaignNameObj?.country && getUnicodeFlagIcon(campaign.campaignNameObj.country.toUpperCase())} */}
                     {campaign.campaignName}
                     <div className="text-xs text-muted-foreground flex gap-1 items-center">
                       <CopyId id={campaign.campaignPlatformId} /> Start date: {formatDateTime(campaign.startTime, true)} - End date: {formatDateTime(campaign.endTime, true)}

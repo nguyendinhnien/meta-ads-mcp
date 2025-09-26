@@ -6,8 +6,7 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
-  DialogTitle,
-  DialogTrigger,
+  DialogTitle
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -21,7 +20,7 @@ import {
 import { useApiRule } from "@/lib/hooks/use-api-rule";
 import { calculateDerivedMetrics, generateRandomTargetMetrics } from "@/lib/rule-util";
 import { FakeCampaign, TargetMetrics } from "@/lib/types-rule";
-import { forwardRef, useEffect, useImperativeHandle, useState } from "react";
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { ExternalToast, toast } from "sonner";
 
 const toastOptions: ExternalToast = { position: "bottom-left" };
@@ -33,14 +32,17 @@ export interface CreateFakeCampaignModalRef {
 interface CreateFakeCampaignModalProps {
   onSuccess: () => void;
   initialData?: FakeCampaign;
-  mode?: 'create' | 'edit' | 'clone';
+  mode: 'create' | 'edit' | 'clone';
   showButton?: boolean; // Whether to show the trigger button
+  workspaceId?: string;
+  adAccountId?: string;
 }
 
-const CreateFakeCampaignModal = forwardRef<CreateFakeCampaignModalRef, CreateFakeCampaignModalProps>(({ onSuccess, initialData, mode = 'create', showButton = true }, ref) => {
-  const { createFakeCampaigns, updateFakeCampaign } = useApiRule();
+export const CreateFakeCampaignModal = forwardRef<CreateFakeCampaignModalRef, CreateFakeCampaignModalProps>(({ onSuccess, initialData, mode = 'create', showButton = true, workspaceId = 'default-workspace-id', adAccountId = 'default-ad-account-id' }, ref) => {
+  const { createFakeTarget, updateFakeTarget } = useApiRule();
   const [isOpen, setIsOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const buttonRef = useRef<HTMLButtonElement>(null);
 
   // Expose the openModal method to parent components
   useImperativeHandle(ref, () => ({
@@ -55,7 +57,7 @@ const CreateFakeCampaignModal = forwardRef<CreateFakeCampaignModalRef, CreateFak
 
   // Determine button text and dialog title based on mode
   const buttonText = {
-    create: 'Create Fake Campaign',
+    create: '+ Fake Campaign',
     edit: 'Edit',
     clone: 'Clone'
   }[mode];
@@ -71,36 +73,24 @@ const CreateFakeCampaignModal = forwardRef<CreateFakeCampaignModalRef, CreateFak
 
   // Default values for a new fake campaign
   const defaultCampaign: Partial<FakeCampaign> = {
-    product_name: "test_product",
-    product_code: "test_code",
-    plan_code: "test_plan",
+    workspace_id: workspaceId,
+    ad_account_id: adAccountId,
+    campaign_name: "test_campaign",
     platform: "AND",
-    campaign_type: "test_type",
-    app_code: "test_app",
-    target_code: "test_taget",
-    date_created: new Date().toISOString().split('T')[0],
-    is_youtube: false,
     country_code: "VN",
-    is_appsflyer: false,
-    is_active: true,
-    is_campaign_budget: true,
-    note: "",
-    objective: "REACH",
-    primary_attribution: "",
-    budget_remaining: 1000,
-    buying_type: "AUCTION",
+    app_code: "test_app",
     status: "ACTIVE",
-    enabled: true,
-    metrics: [],
-    daily_budget: 10.0,
+    daily_budget: 10,
+    adsets: [],
+    metrics: [defaultMetrics],
   };
 
   // Initialize form data with initialData if provided (for edit/clone) or default values (for create)
   const [formData, setFormData] = useState<Partial<FakeCampaign>>(() => {
     if (initialData) {
-      // For clone mode, remove the id to create a new campaign
+      // For clone mode, remove the campaign_id to create a new campaign
       if (mode === 'clone') {
-        const { id, ...rest } = initialData;
+        const { campaign_id, ...rest } = initialData;
         return rest;
       }
       // For edit mode, use the initialData as is
@@ -119,9 +109,9 @@ const CreateFakeCampaignModal = forwardRef<CreateFakeCampaignModalRef, CreateFak
         ...calculateDerivedMetrics(m)
       }));
 
-      // For clone mode, remove the id to create a new campaign
+      // For clone mode, remove the campaign_id to create a new campaign
       if (mode === 'clone') {
-        const { id, ...rest } = initialData;
+        const { campaign_id, ...rest } = initialData;
         setFormData({
           ...rest,
           metrics: initialMetrics
@@ -282,28 +272,28 @@ const CreateFakeCampaignModal = forwardRef<CreateFakeCampaignModalRef, CreateFak
       const now = new Date().toISOString();
       const campaignData = {
         ...formData,
-        updated_at: now
+        adsets: formData.adsets || []
       } as FakeCampaign;
 
-      // For create and clone modes, add created_at and set note = product_name
+      // For create and clone modes, add created_at
       if (mode === 'create' || mode === 'clone') {
         campaignData.created_at = now;
-        campaignData.note = campaignData.product_name;
       }
 
+      // Remove empty metrics array
       if (campaignData.metrics?.length === 0) {
-        campaignData.metrics = undefined;
+        delete campaignData.metrics;
       }
 
       let successMessage;
 
-      if (mode === 'edit' && initialData?.id) {
+      if (mode === 'edit' && initialData?.campaign_id) {
         // Update existing campaign
-        await updateFakeCampaign(initialData.id, campaignData);
+        await updateFakeTarget('campaign', initialData.campaign_id, campaignData);
         successMessage = "Fake campaign updated successfully";
       } else {
         // Create new campaign (for both create and clone modes)
-        await createFakeCampaigns(campaignData);
+        await createFakeTarget('campaign', campaignData);
         successMessage = mode === 'clone'
           ? "Fake campaign cloned successfully"
           : "Fake campaign created successfully";
@@ -322,96 +312,72 @@ const CreateFakeCampaignModal = forwardRef<CreateFakeCampaignModalRef, CreateFak
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={setIsOpen}>
+    <>
       {showButton && (
-        <DialogTrigger asChild>
-          <Button>{buttonText}</Button>
-        </DialogTrigger>
+        <Button ref={buttonRef} onClick={() => setIsOpen(true)}>
+          {buttonText}
+        </Button>
       )}
-      <DialogContent className="sm:max-w-[600px] max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>{dialogTitle}</DialogTitle>
-          <DialogDescription>
-            {mode === 'edit' ? 'Edit the details of this fake campaign.' :
-              mode === 'clone' ? 'Create a new campaign based on an existing one.' :
-                'Fill in the details to create a new fake campaign.'}
-          </DialogDescription>
-        </DialogHeader>
+      <Dialog open={isOpen} onOpenChange={setIsOpen}>
+        <DialogContent className="sm:max-w-[600px] max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>{dialogTitle}</DialogTitle>
+            <DialogDescription>
+              {mode === 'edit' ? 'Edit the details of this fake campaign.' :
+                mode === 'clone' ? 'Create a new campaign based on an existing one.' :
+                  'Fill in the details to create a new fake campaign.'}
+            </DialogDescription>
+          </DialogHeader>
 
-        <div className="grid gap-4 py-4">
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid gap-4 py-4">
             <div className="space-y-2">
-              <Label htmlFor="product_name">Campaign Name</Label>
+              <Label htmlFor="campaign_name">Campaign Name</Label>
               <Input
-                id="product_name"
-                value={formData.product_name || ""}
-                onChange={(e) => handleChange("product_name", e.target.value)}
+                id="campaign_name"
+                value={formData.campaign_name || ""}
+                onChange={(e) => handleChange("campaign_name", e.target.value)}
                 placeholder="Campaign Name"
               />
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="product_code">Product Code</Label>
-              <Input
-                id="product_code"
-                value={formData.product_code || ""}
-                onChange={(e) => handleChange("product_code", e.target.value)}
-                placeholder="Product Code"
-              />
-            </div>
-          </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="platform">Platform</Label>
+                <Select
+                  value={formData.platform || ""}
+                  onValueChange={(value) => handleChange("platform", value)}
+                >
+                  <SelectTrigger id="platform">
+                    <SelectValue placeholder="Select platform" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="AND">Android</SelectItem>
+                    <SelectItem value="ios">IOS</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
 
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="platform">Platform</Label>
-              <Select
-                value={formData.platform || ""}
-                onValueChange={(value) => handleChange("platform", value)}
-              >
-                <SelectTrigger id="platform">
-                  <SelectValue placeholder="Select platform" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="AND">Android</SelectItem>
-                  <SelectItem value="ios">IOS</SelectItem>
-                </SelectContent>
-              </Select>
+              <div className="space-y-2">
+                <Label htmlFor="app_code">App Code</Label>
+                <Input
+                  id="app_code"
+                  value={formData.app_code || ""}
+                  onChange={(e) => handleChange("app_code", e.target.value)}
+                  placeholder="App Code"
+                />
+              </div>
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="campaign_type">Campaign Type</Label>
-              <Input
-                id="campaign_type"
-                value={formData.campaign_type || ""}
-                onChange={(e) => handleChange("campaign_type", e.target.value)}
-                placeholder="Campaign Type"
-              />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="country_code">Country</Label>
+              <Label htmlFor="country_code">Country Code</Label>
               <Input
                 id="country_code"
                 value={formData.country_code || ""}
                 onChange={(e) => handleChange("country_code", e.target.value)}
-                placeholder="Country code"
+                placeholder="Country code (e.g., VN, US)"
               />
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="objective">Objective</Label>
-              <Input
-                id="objective"
-                value={formData.objective || ""}
-                onChange={(e) => handleChange("objective", e.target.value)}
-                placeholder="Objective"
-              />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="status">Status</Label>
               <Select
@@ -424,168 +390,165 @@ const CreateFakeCampaignModal = forwardRef<CreateFakeCampaignModalRef, CreateFak
                 <SelectContent>
                   <SelectItem value="ACTIVE">Active</SelectItem>
                   <SelectItem value="PAUSED">Paused</SelectItem>
-                  <SelectItem value="DELETED">Deleted</SelectItem>
                 </SelectContent>
               </Select>
             </div>
-          </div>
 
-          {/* Daily Budget - Placed outside the 2-column grid */}
-          <div className="space-y-2 mt-4"> {/* Added mt-4 for spacing */}
-            <Label htmlFor="daily_budget">Daily Budget</Label>
-            <Input
-              id="daily_budget"
-              type="number"
-              step="0.01"
-              value={formData.daily_budget || 0}
-              onChange={(e) => handleChange("daily_budget", parseFloat(e.target.value))}
-              placeholder="Daily Budget"
-            />
-          </div>
-
-          <div className="space-y-4 mt-4">
-            <div className="flex justify-between items-center">
-              <h3 className="text-lg font-medium">Campaign Metrics</h3>
-              <Button type="button" variant="outline" size="sm" onClick={addMetrics}>
-                Add Metrics
-              </Button>
+            <div className="space-y-2">
+              <Label htmlFor="daily_budget">Daily Budget</Label>
+              <Input
+                id="daily_budget"
+                type="number"
+                step="0.01"
+                value={formData.daily_budget || 0}
+                onChange={(e) => handleChange("daily_budget", e.target.value === '' ? 0 : parseFloat(e.target.value))}
+                placeholder="Daily Budget"
+              />
             </div>
 
-            {/* Render metrics if available */}
-            {formData.metrics && formData.metrics.length > 0 ? formData.metrics.map((metric, index) => (
-              <div key={index} className="border p-4 rounded-md mb-4">
-                <div className="flex justify-between items-center mb-4">
-                  <h4 className="font-medium">Metrics #{index + 1}</h4>
-                  <Button
-                    type="button"
-                    variant="destructive"
-                    size="sm"
-                    onClick={() => removeMetrics(index)}
-                  >
-                    Remove
-                  </Button>
-                </div>
-                <div className="grid grid-cols-3 gap-4">
-                  {/* Input Metrics */}
-                  <div className="space-y-2">
-                    <Label htmlFor={`metrics_date-${index}`}>Metrics Date</Label>
-                    <Input
-                      id={`metrics_date-${index}`}
-                      type="date"
-                      value={metric.date || ""}
-                      onChange={(e) => handleChangeMetricsDate(index, e.target.value)}
-                      placeholder="Metrics Date"
-                      max={new Date().toISOString().split('T')[0]}
-                      className="w-full"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor={`spend-${index}`}>Spend</Label>
-                    <Input
-                      id={`spend-${index}`}
-                      type="number"
-                      step="0.01"
-                      value={metric.spend ?? ''}
-                      onChange={(e) => handleMetricsChange(index, "spend", e.target.value)}
-                      placeholder="Spend"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor={`clicks-${index}`}>Clicks</Label>
-                    <Input
-                      id={`clicks-${index}`}
-                      type="number"
-                      value={metric.clicks ?? ''}
-                      onChange={(e) => handleMetricsChange(index, "clicks", e.target.value)}
-                      placeholder="Clicks"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor={`impressions-${index}`}>Impressions</Label>
-                    <Input
-                      id={`impressions-${index}`}
-                      type="number"
-                      value={metric.impressions ?? ''}
-                      onChange={(e) => handleMetricsChange(index, "impressions", e.target.value)}
-                      placeholder="Impressions"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor={`installs-${index}`}>Installs</Label>
-                    <Input
-                      id={`installs-${index}`}
-                      type="number"
-                      value={metric.installs ?? ''}
-                      onChange={(e) => handleMetricsChange(index, "installs", e.target.value)}
-                      placeholder="Installs"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor={`reach-${index}`}>Reach</Label>
-                    <Input
-                      id={`reach-${index}`}
-                      type="number"
-                      value={metric.reach ?? ''}
-                      onChange={(e) => handleMetricsChange(index, "reach", e.target.value)}
-                      placeholder="Reach"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor={`frequency-${index}`}>Frequency</Label>
-                    <Input
-                      id={`frequency-${index}`}
-                      type="number"
-                      step="0.01"
-                      value={metric.frequency ?? ''}
-                      onChange={(e) => handleMetricsChange(index, "frequency", e.target.value)}
-                      placeholder="Frequency"
-                    />
-                  </div>
+            <div className="space-y-4 mt-4">
+              <div className="flex justify-between items-center">
+                <h3 className="text-lg font-medium">Campaign Metrics</h3>
+                <Button type="button" variant="outline" size="sm" onClick={addMetrics}>
+                  Add Metrics
+                </Button>
+              </div>
 
-                  {/* Calculated Metrics (Read Only) */}
-                  <div className="space-y-2">
-                    <Label htmlFor={`cpc-${index}`}>CPC (Calculated)</Label>
-                    <Input
-                      id={`cpc-${index}`}
-                      type="number"
-                      value={metric.cpc?.toFixed(2) || '0.00'}
-                      readOnly
-                      className="bg-muted" // Style as read-only
-                    />
+              {/* Render metrics if available */}
+              {formData.metrics && formData.metrics.length > 0 ? formData.metrics.map((metric, index) => (
+                <div key={index} className="border p-4 rounded-md mb-4">
+                  <div className="flex justify-between items-center mb-4">
+                    <h4 className="font-medium">Metrics #{index + 1}</h4>
+                    <Button
+                      type="button"
+                      variant="destructive"
+                      size="sm"
+                      onClick={() => removeMetrics(index)}
+                    >
+                      Remove
+                    </Button>
                   </div>
-                  <div className="space-y-2">
-                    <Label htmlFor={`cpm-${index}`}>CPM (Calculated)</Label>
-                    <Input
-                      id={`cpm-${index}`}
-                      type="number"
-                      value={metric.cpm?.toFixed(2) || '0.00'}
-                      readOnly
-                      className="bg-muted"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor={`ctr-${index}`}>CTR % (Calculated)</Label>
-                    <Input
-                      id={`ctr-${index}`}
-                      type="number"
-                      value={metric.ctr?.toFixed(2) || '0.00'} // Display as percentage
-                      readOnly
-                      className="bg-muted"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor={`cpi-${index}`}>CPI (Calculated)</Label>
-                    <Input
-                      id={`cpi-${index}`}
-                      type="number"
-                      value={metric.cpi?.toFixed(2) || '0.00'}
-                      readOnly
-                      className="bg-muted"
-                    />
-                  </div>
+                  <div className="grid grid-cols-3 gap-4">
+                    {/* Input Metrics */}
+                    <div className="space-y-2">
+                      <Label htmlFor={`metrics_date-${index}`}>Metrics Date</Label>
+                      <Input
+                        id={`metrics_date-${index}`}
+                        type="date"
+                        value={metric.date || ""}
+                        onChange={(e) => handleChangeMetricsDate(index, e.target.value)}
+                        placeholder="Metrics Date"
+                        max={new Date().toISOString().split('T')[0]}
+                        className="w-full"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor={`spend-${index}`}>Spend</Label>
+                      <Input
+                        id={`spend-${index}`}
+                        type="number"
+                        step="0.01"
+                        value={metric.spend ?? ''}
+                        onChange={(e) => handleMetricsChange(index, "spend", e.target.value)}
+                        placeholder="Spend"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor={`clicks-${index}`}>Clicks</Label>
+                      <Input
+                        id={`clicks-${index}`}
+                        type="number"
+                        value={metric.clicks ?? ''}
+                        onChange={(e) => handleMetricsChange(index, "clicks", e.target.value)}
+                        placeholder="Clicks"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor={`impressions-${index}`}>Impressions</Label>
+                      <Input
+                        id={`impressions-${index}`}
+                        type="number"
+                        value={metric.impressions ?? ''}
+                        onChange={(e) => handleMetricsChange(index, "impressions", e.target.value)}
+                        placeholder="Impressions"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor={`installs-${index}`}>Installs</Label>
+                      <Input
+                        id={`installs-${index}`}
+                        type="number"
+                        value={metric.installs ?? ''}
+                        onChange={(e) => handleMetricsChange(index, "installs", e.target.value)}
+                        placeholder="Installs"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor={`reach-${index}`}>Reach</Label>
+                      <Input
+                        id={`reach-${index}`}
+                        type="number"
+                        value={metric.reach ?? ''}
+                        onChange={(e) => handleMetricsChange(index, "reach", e.target.value)}
+                        placeholder="Reach"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor={`frequency-${index}`}>Frequency</Label>
+                      <Input
+                        id={`frequency-${index}`}
+                        type="number"
+                        step="0.01"
+                        value={metric.frequency ?? ''}
+                        onChange={(e) => handleMetricsChange(index, "frequency", e.target.value)}
+                        placeholder="Frequency"
+                      />
+                    </div>
 
-                  {/* Commented out old direct inputs for CPC, CPM, CTR */}
-                  {/*
+                    {/* Calculated Metrics (Read Only) */}
+                    <div className="space-y-2">
+                      <Label htmlFor={`cpc-${index}`}>CPC (Calculated)</Label>
+                      <Input
+                        id={`cpc-${index}`}
+                        type="number"
+                        value={metric.cpc?.toFixed(2) || '0.00'}
+                        readOnly
+                        className="bg-muted" // Style as read-only
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor={`cpm-${index}`}>CPM (Calculated)</Label>
+                      <Input
+                        id={`cpm-${index}`}
+                        type="number"
+                        value={metric.cpm?.toFixed(2) || '0.00'}
+                        readOnly
+                        className="bg-muted"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor={`ctr-${index}`}>CTR % (Calculated)</Label>
+                      <Input
+                        id={`ctr-${index}`}
+                        type="number"
+                        value={metric.ctr?.toFixed(2) || '0.00'} // Display as percentage
+                        readOnly
+                        className="bg-muted"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor={`cpi-${index}`}>CPI (Calculated)</Label>
+                      <Input
+                        id={`cpi-${index}`}
+                        type="number"
+                        value={metric.cpi?.toFixed(2) || '0.00'}
+                        readOnly
+                        className="bg-muted"
+                      />
+                    </div>
+
+                    {/* Commented out old direct inputs for CPC, CPM, CTR */}
+                    {/*
                    <div className="space-y-2">
                      <Label htmlFor={`cpc-${index}`}>CPC</Label>
                      <Input
@@ -621,30 +584,31 @@ const CreateFakeCampaignModal = forwardRef<CreateFakeCampaignModalRef, CreateFak
                    </div>
                    */}
 
+                  </div>
                 </div>
-              </div>
-            )) : (
-              <div className="text-center py-4 text-muted-foreground">
-                No metrics added yet. Click Add Metrics to add campaign metrics.
-              </div>
-            )
-            }
+              )) : (
+                <div className="text-center py-4 text-muted-foreground">
+                  No metrics added yet. Click Add Metrics to add campaign metrics.
+                </div>
+              )
+              }
+            </div>
           </div>
-        </div>
 
-        <DialogFooter>
-          <Button variant="outline" onClick={() => setIsOpen(false)}>
-            Cancel
-          </Button>
-          <Button onClick={handleSubmit} disabled={isLoading}>
-            {isLoading
-              ? (mode === 'edit' ? "Updating..." : mode === 'clone' ? "Cloning..." : "Creating...")
-              : (mode === 'edit' ? "Update Campaign" : mode === 'clone' ? "Clone Campaign" : "Create Campaign")
-            }
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsOpen(false)}>
+              Cancel
+            </Button>
+            <Button onClick={handleSubmit} disabled={isLoading}>
+              {isLoading
+                ? (mode === 'edit' ? "Updating..." : mode === 'clone' ? "Cloning..." : "Creating...")
+                : (mode === 'edit' ? "Update Campaign" : mode === 'clone' ? "Clone Campaign" : "Create Campaign")
+              }
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 });
 

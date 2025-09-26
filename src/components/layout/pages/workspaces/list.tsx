@@ -261,7 +261,8 @@ export const ListWorkspaces = ({
                     onCheckedChange={(checked) => handleActive(checked, workspace.workspaceCode)}
                   />
                 </TableCell>
-                <TableCell className="text-base font-bold">{workspace.name}</TableCell>
+                <TableCell><span className="text-base font-bold">{workspace.name}</span><br />
+                  <span className="text-sm">{workspace.workspaceCode}</span></TableCell>
                 <TableCell className="text-center text-base">
                   <ManageMembers
                     role="operator"

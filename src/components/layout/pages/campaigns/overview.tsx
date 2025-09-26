@@ -1,13 +1,11 @@
 "use client";
-import { collectLog, formatNumberWithThousandSeparator, formatCurrency, formatPercent } from "@/lib/utils";
+import { collectLog, formatNumberWithThousandSeparator, formatCurrency } from "@/lib/utils";
 import { useKeys } from "@/providers/keys-provider";
 import { useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { useState, useEffect, useRef } from "react";
 import { SkeletonOverviewLoading } from "./SkeletonOverviewLoading";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Separator } from "@/components/ui/separator";
-import { useRouter } from "next/navigation"; // For Client
+import { Card, CardContent } from "@/components/ui/card";
 import getUnicodeFlagIcon from "country-flag-icons/unicode";
 
 import { useApiCampaign } from "@/lib/hooks/use-api-campaign";

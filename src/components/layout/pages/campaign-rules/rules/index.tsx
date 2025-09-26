@@ -27,12 +27,13 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useApiRule } from "@/lib/hooks/use-api-rule";
-import { DecreaseBudgetParams, GeneralFilter, IncreaseBudgetParams, PaginatedResponse, RebalanceBudgetParams, Rule, RuleAction } from "@/lib/types-rule";
+import { PaginatedResponse, Rule, RuleAction, RuleFilter } from "@/lib/types-rule";
 
 import NameIdCell from "@/components/custom/campaign-rules/name-id-cell";
 import PaginationComponent from "@/components/custom/campaign-rules/PaginationComponent";
 import { OptimizerFilter, OptimizerFilterOptions, OptimizerFilterType, OptimizerFilters, createDefaultFilters } from "@/components/custom/campaign-rules/rule-filter";
 import { getEnabledOptions } from "@/lib/campaign-rules";
+import { formatRuleAction } from "@/lib/rule-util";
 import { truncateText } from "@/lib/utils";
 import { useKeys } from "@/providers/keys-provider";
 import { CopyIcon, NotepadTextIcon, PencilIcon, PlayIcon, SlidersHorizontalIcon, Trash2Icon } from "lucide-react";
@@ -41,7 +42,6 @@ import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { AccountSelector } from "../../campaigns/account-selector";
 import CreateEditRuleModal from "./create-edit-rule-modal";
-import SelectAdModal from "./select-ad-modal";
 import SelectAdsetModal from "./select-adset-modal";
 import SelectCampaignModal from "./select-campaign-modal";
 import { ViewHistoriesModal } from "./view-histories-modal";
@@ -65,7 +65,7 @@ export default function ManageRules() {
   }, [searchParams]);
   const adAccountId = params.get("adAccountId") ?? "";
 
-  const { getRules, updateRuleStatus, deleteRule, updateRuleMappings, updateRuleMappingsByFilter, triggerRule } = useApiRule();
+  const { getRules, updateRuleStatus, deleteRule, updateRuleMappings, updateRuleMappingsByFilter, triggerRule, triggerAllRule } = useApiRule();
   const [data, setData] = useState<PaginatedResponse<Rule>>({ items: [], metadata: { page: 1, page_size: 20, total: 0, pages: 0, has_next: false, has_prev: false } });
   const [isLoading, setIsLoading] = useState(true);
   const [currentPage, setCurrentPage] = useState(1);
@@ -89,24 +89,28 @@ export default function ManageRules() {
   // State for new reusable filter component
   const [ruleFilters, setRuleFilters] = useState<OptimizerFilters>(createDefaultFilters);
 
+  const convertRuleFilters = (): RuleFilter => {
+    const activeFilters: RuleFilter = {};
+    if (ruleFilters.ruleName && ruleFilters.ruleName.length > 0) {
+      activeFilters.ruleNamesOrIds = [ruleFilters.ruleName];
+    }
+    if (ruleFilters.target.length > 0) activeFilters.target = ruleFilters.target;
+    if (ruleFilters.status.length > 0) {
+      activeFilters.enabled = ruleFilters.status.map(status => status === 'enabled');
+    }
+    if (ruleFilters.createdBy.length > 0) activeFilters.created_by = ruleFilters.createdBy;
+    if (ruleFilters.updatedBy.length > 0) activeFilters.updated_by = ruleFilters.updatedBy;
+    if (ruleFilters.game.length > 0) activeFilters.ruleGames = ruleFilters.game;
+    if (ruleFilters.ruleCampaigns.length > 0) activeFilters.ruleCampaigns = ruleFilters.ruleCampaigns;
+    return activeFilters;
+  }
+
   useEffect(() => {
     const fetchRules = async () => {
       setIsLoading(true);
       try {
         // Build filters object for multi-select arrays
-        const activeFilters: GeneralFilter = {};
-        if (ruleFilters.ruleName && ruleFilters.ruleName.length > 0) {
-          activeFilters.ruleNamesOrIds = [ruleFilters.ruleName];
-        }
-        if (ruleFilters.target.length > 0) activeFilters.target = ruleFilters.target;
-        if (ruleFilters.status.length > 0) {
-          activeFilters.enabled = ruleFilters.status.map(status => status === 'enabled');
-        }
-        if (ruleFilters.createdBy.length > 0) activeFilters.created_by = ruleFilters.createdBy;
-        if (ruleFilters.updatedBy.length > 0) activeFilters.updated_by = ruleFilters.updatedBy;
-        if (ruleFilters.game.length > 0) activeFilters.ruleGames = ruleFilters.game;
-        if (ruleFilters.ruleCampaigns.length > 0) activeFilters.ruleCampaigns = ruleFilters.ruleCampaigns;
-
+        const activeFilters: RuleFilter = convertRuleFilters();
         const response = await getRules({
           page: currentPage,
           page_size: ITEMS_PER_PAGE,
@@ -297,6 +301,23 @@ export default function ManageRules() {
     setIsModalOpen(true);
   };
 
+  const handleTriggerAll = async () => {
+    try {
+
+      const activeFilters: RuleFilter = convertRuleFilters();
+
+      const triggerData = await triggerAllRule(
+        {
+          filters: activeFilters
+        }
+      );
+      toast.success(`Trigger all rule success ${triggerData.message}`);
+    } catch (error) {
+      console.error('Failed to trigger rule:', error);
+      toast.error('Failed to trigger rule. Please try again.');
+    }
+  };
+
   const handleRun = async (rule: Rule) => {
     try {
       if (rule.enabled) {
@@ -326,61 +347,7 @@ export default function ManageRules() {
 
   const formatAction = (rule: Rule): string => {
     return rule.actions.map((action: RuleAction) => {
-      let valueText = "";
-      const value = action.params?.value;
-      const params = action.params as (IncreaseBudgetParams | DecreaseBudgetParams | RebalanceBudgetParams | null);
-
-      switch (action.type) {
-        case 'increase_budget':
-        case 'decrease_budget':
-          if (typeof value === 'number') {
-            const sign = action.type === 'increase_budget' ? '+' : '-';
-            const unit = params?.method === 'percentage' ? '%' : '';
-            valueText = `${sign}${value}${unit}`;
-          } else {
-            valueText = '[Invalid Value]';
-          }
-          return `${action.type === 'increase_budget' ? 'Increase Budget by' : 'Decrease Budget by'} ${valueText}`;
-
-        case 'rebalance_budget':
-          if (params?.method === 'shift') {
-            return `Switch Budget: Shift`;
-          } else if (params?.method === 'percentage') {
-            return `Switch Budget: ${value}%`;
-          } else if (params?.method === 'value') {
-            return `Switch Budget: ${value}`;
-          } else {
-            return '[Invalid Value]';
-          }
-
-        case 'set_budget':
-          if (typeof value === 'number') {
-            valueText = `${value}`;
-          } else if (typeof value === 'string' && value.trim() !== '') {
-            valueText = value; // Keep string if not empty
-          } else {
-            valueText = '[No Value]';
-          }
-          return `Set Budget to ${valueText}`;
-
-        case 'pause':
-          return 'Pause Target';
-
-        case 'start':
-          return 'Start Target';
-
-        // Handle potential old types or unexpected types gracefully
-        default:
-          if (typeof value === 'number') {
-            // Basic formatting for unknown number values
-            valueText = value.toString();
-          } else if (value !== null && value !== undefined) {
-            valueText = String(value);
-          } else {
-            valueText = '[No Value]';
-          }
-          return `${action.type} ${valueText}`;
-      }
+      return formatRuleAction(action);
     }).join(", ");
   };
 
@@ -433,6 +400,7 @@ export default function ManageRules() {
               Filters
             </Button>
             <Button onClick={handleCreate}>+ Create Rule</Button>
+            <Button onClick={handleTriggerAll}>Trigger All</Button>
           </div>
         </div>
 
@@ -500,7 +468,7 @@ export default function ManageRules() {
                       />
                     </TableCell>
                     <TableCell className="whitespace-pre-line">{formatCondition(rule)}</TableCell>
-                    <TableCell className="truncate">{formatAction(rule)}</TableCell>
+                    <TableCell className="truncate capitalize">{formatAction(rule)}</TableCell>
                     <TableCell className="whitespace-pre-line">
                       {hasCustomSchedule(rule.schedule_config ?? {})
                         ? formatCustomSchedule(rule.schedule_config ?? {})
@@ -761,7 +729,7 @@ export default function ManageRules() {
           }}
         />
 
-        <SelectAdModal
+        <SelectAdsetModal
           isOpen={isAdModalOpen}
           onClose={() => {
             setIsAdModalOpen(false);
@@ -769,18 +737,20 @@ export default function ManageRules() {
           }}
           ruleName={selectedRuleForTarget?.name || ''}
           ruleId={selectedRuleForTarget?.id || ''}
-          targetType={selectedRuleForTarget?.target || ''}
-          onSelect={async ({ addAds, removeAds }) => {
-            if (addAds.length === 0 && addAds.length === 0) {
-              toast.warning('No ads changed');
+          ruleCreatedBy={selectedRuleForTarget?.created_by || ''}
+          targetType={'adset'}
+          filterMode={selectedRuleForTarget?.filter_mode}
+          onSelect={async ({ addAdsets, removeAdsets }) => {
+            if (addAdsets.length === 0 && removeAdsets.length === 0) {
+              toast.warning('No adsets changed');
               return;
             }
             if (!selectedRuleForTarget) return;
             try {
               const updatedRule = await updateRuleMappings(
                 selectedRuleForTarget.id,
-                addAds,
-                removeAds
+                addAdsets,
+                removeAdsets
               );
               // Update the rule in the local state
               setData(prev => ({
@@ -789,10 +759,10 @@ export default function ManageRules() {
                   item.id === updatedRule.id ? updatedRule : item
                 )
               }));
-              toast.success(`Update rule ${selectedRuleForTarget.name} ad success`);
+              toast.success(`Update rule ${selectedRuleForTarget.name} adset success`);
             } catch (error) {
-              console.error('Failed to update rule ad:', error);
-              toast.error('Failed to update rule ad. Please try again.');
+              console.error('Failed to update rule adset:', error);
+              toast.error('Failed to update rule adset. Please try again.');
             }
           }}
           onToggleAll={async ({ filters, isSelect }) => {

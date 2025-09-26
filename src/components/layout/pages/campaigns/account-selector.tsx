@@ -15,6 +15,7 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { AdAccountConfig } from "@/lib/types";
 
 interface AdAccount {
   id: string;
@@ -23,12 +24,14 @@ interface AdAccount {
 
 interface AdAccountSelectorProps extends PopoverProps {
   adAccounts: AdAccount[];
+  adAccountsFull?: AdAccountConfig[];
   handleChangeAdAccount: (adAccountId: string) => void;
   defaultAdAccountId: string;
 }
 
 export function AccountSelector({
   adAccounts,
+  adAccountsFull,
   handleChangeAdAccount,
   defaultAdAccountId,
   ...props
@@ -43,6 +46,11 @@ export function AccountSelector({
     setSelectedAdAccount(adAccount);
     setOpen(false);
   };
+
+  const adAccountsList = adAccountsFull ? adAccounts.filter(
+    (account) =>
+      adAccountsFull.some((adAccount) => adAccount.adAccountType === "facebook" && account.id === adAccount.adAccountId)
+  ) : adAccounts;
 
   return (
     <Popover open={open} onOpenChange={setOpen} {...props}>
@@ -68,7 +76,7 @@ export function AccountSelector({
           <CommandList>
             <CommandEmpty>No accounts found.</CommandEmpty>
             <CommandGroup heading="Ad Accounts">
-              {adAccounts.map((adAccount) => (
+              {adAccountsList.map((adAccount) => (
                 <CommandItem key={adAccount.id} onSelect={handleChangeAdAccountLocal(adAccount)}>
                   {adAccount.name} ({adAccount.id})
                   <CheckIcon

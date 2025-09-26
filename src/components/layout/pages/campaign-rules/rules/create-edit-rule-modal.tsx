@@ -53,7 +53,7 @@ export default function CreateEditRuleModal({
       operator: ">",
       value: 0,
       window_days: 7,
-      aggregation: "avg",
+      aggregation: "total",
     }],
     actions: [{
       type: "increase_budget",
@@ -61,7 +61,6 @@ export default function CreateEditRuleModal({
         method: "percentage",
         value: 10
       },
-      action_frequency: 1
     }],
     target: "campaign",
     enabled: false,
@@ -158,7 +157,6 @@ export default function CreateEditRuleModal({
             return {
               type: a.type,
               params: newParams,
-              action_frequency: a.action_frequency,
             };
           }),
           target: initialData.target,
@@ -216,12 +214,12 @@ export default function CreateEditRuleModal({
           order: "desc",
         }
       },
-      action_frequency: 60
     }] : defaultValues.actions;
 
     setFormData(prev => ({
       ...prev,
       format,
+      target: "campaign",
       conditions: updateConditions,
       actions: updateActions,
     }));
@@ -297,7 +295,6 @@ export default function CreateEditRuleModal({
         {
           type: "increase_budget",
           params: { method: "percentage", value: 10 },
-          action_frequency: 60,
         },
       ],
     }));
@@ -334,7 +331,7 @@ export default function CreateEditRuleModal({
   const updateAction = useCallback(
     (
       index: number,
-      field: keyof Omit<RuleAction, "value"> | "param" | "value", // field can be 'type', 'action_frequency', or 'param' (for params object), or 'params' itself
+      field: keyof Omit<RuleAction, "value"> | "param" | "value", // field can be 'type', or 'param' (for params object), or 'params' itself
       value: any,
       paramKey?: string // If field is 'param', paramKey is the key within the params object
     ) => {
@@ -384,9 +381,6 @@ export default function CreateEditRuleModal({
             default:
               currentAction.params = {}; // Default for unknown or new types
           }
-        } else if (field === "action_frequency") {
-          const freqValue = value === "" || value === null ? null : Number(value);
-          currentAction.action_frequency = isNaN(freqValue as number) ? null : freqValue;
         } else if (field === "param" && paramKey) {
           if (currentAction.params === null || typeof currentAction.params !== "object") {
             currentAction.params = {};
@@ -605,16 +599,9 @@ export default function CreateEditRuleModal({
           }
         }
       }
-      const cleanedFrequency =
-        action.action_frequency === null ? null : Number(action.action_frequency);
-      const finalFrequency =
-        typeof cleanedFrequency === "number" && !isNaN(cleanedFrequency)
-          ? cleanedFrequency
-          : null;
       return {
         type: action.type,
         params: cleanedParams,
-        action_frequency: finalFrequency,
       };
     });
 
@@ -761,7 +748,37 @@ export default function CreateEditRuleModal({
                 <Label htmlFor="rule-target" className="text-sm font-semibold">Target</Label>
                 <Select
                   value={formData.target}
-                  onValueChange={value => setFormData(prev => ({ ...prev, target: value }))}
+                  onValueChange={value => {
+                    // Filter out actions that are not allowed for the new target type
+                    let allowedActions = formData.actions.filter(action => {
+                      const actionDef = CreateRuleConst.actionType
+                        .flatMap(group => group.options)
+                        .find(opt => opt.value === action.type);
+                      return actionDef?.allowedTargetTypes?.includes(value) ?? true;
+                    });
+
+                    // If no actions remain, add a default valid action for this target
+                    if (allowedActions.length === 0) {
+                      // Find the first valid action for this target type
+                      const validActionDef = CreateRuleConst.actionType
+                        .flatMap(group => group.options)
+                        .find(opt => opt.allowedTargetTypes?.includes(value) && !opt.disabled);
+
+                      if (validActionDef) {
+                        const defaultAction = {
+                          type: validActionDef.value,
+                          params: null,
+                        };
+                        allowedActions = [defaultAction];
+                      }
+                    }
+
+                    setFormData(prev => ({
+                      ...prev,
+                      target: value,
+                      actions: allowedActions
+                    }));
+                  }}
                 >
                   <SelectTrigger
                     id="rule-target"
@@ -773,7 +790,9 @@ export default function CreateEditRuleModal({
                   </SelectTrigger>
                   <SelectContent>
                     {CreateRuleConst.typeTarget
-                      .filter(target => target.disabled !== false)
+                      .filter(target => target.disabled !== true)
+                      //filter if type switch budget then can not select ad
+                      .filter(target => ruleFormat === "standard" || target.value !== 'ad')
                       .map(target => (
                         <SelectItem key={target.value} value={target.value}>
                           {target.label}

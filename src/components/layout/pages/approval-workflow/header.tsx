@@ -270,7 +270,7 @@ export const Header = () => {
             onChange={handleSearch}
             type="text"
             value={searchVal}
-            placeholder="Search..."
+            placeholder="By name, id"
           />
         </div>
 

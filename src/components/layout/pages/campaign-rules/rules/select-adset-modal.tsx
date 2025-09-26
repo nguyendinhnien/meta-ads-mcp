@@ -21,7 +21,7 @@ import {
 } from "@/components/ui/table";
 import { getEnabledOptions } from "@/lib/campaign-rules";
 import { useApiRule } from "@/lib/hooks/use-api-rule";
-import { AdSet, AdsetFilter, PaginatedResponse, RuleTarget } from "@/lib/types-rule";
+import { Adset, AdsetFilter, PaginatedResponse, RuleTarget } from "@/lib/types-rule";
 import { getGameNameByCode } from "@/lib/utils";
 import { useKeys } from "@/providers/keys-provider";
 import { useCallback, useEffect, useState } from "react";
@@ -31,7 +31,7 @@ interface SelectAdsetModalProps {
     onClose: () => void;
     onSelect: (params: { addAdsets: string[]; removeAdsets: string[] }) => void;
     onToggleAll: (params: { filters: AdsetFilter; isSelect: boolean }) => void;
-    initialSelectedAdsets?: AdSet[];
+    initialSelectedAdsets?: Adset[];
     ruleName: string;
     ruleId: string;
     ruleCreatedBy: string;
@@ -61,12 +61,12 @@ export default function SelectAdsetModal({
     const games = keys.games || [];
     const user = keys.userInfo || { username: "unknown" };
 
-    const [selectedAdsets, setSelectedAdsets] = useState<AdSet[]>([]);
+    const [selectedAdsets, setSelectedAdsets] = useState<Adset[]>([]);
     const [currentPage, setCurrentPage] = useState(1);
     const [isLoading, setIsLoading] = useState(false);
     const [isBulkLoading, setIsBulkLoading] = useState(false);
     const [existingRuleAdsets, setExistingRuleAdsets] = useState<RuleTarget[]>([]);
-    const [data, setData] = useState<PaginatedResponse<AdSet>>({
+    const [data, setData] = useState<PaginatedResponse<Adset>>({
         items: [],
         metadata: {
             page: 1,
@@ -167,7 +167,7 @@ export default function SelectAdsetModal({
                         filters: toAdsetFilter(targetFilter),
                     });
                 }
-                setData(response as PaginatedResponse<AdSet>);
+                setData(response as PaginatedResponse<Adset>);
             } catch (error) {
                 console.error("Error fetching campaigns:", error);
             } finally {
@@ -184,17 +184,17 @@ export default function SelectAdsetModal({
                 setSelectedAdsets(initialSelectedAdsets);
             } else if (existingRuleAdsets.length > 0) {
                 const existingAdsetIds = existingRuleAdsets.map(ra => ra.target_id);
-                const existingAdsets = data.items.filter(a => existingAdsetIds.includes(a.id));
-                setSelectedAdsets(prev => [...prev, ...existingAdsets.filter(a => !prev.some(sa => sa.id === a.id))]);
+                const existingAdsets = data.items.filter(a => existingAdsetIds.includes(a.adset_id));
+                setSelectedAdsets(prev => [...prev, ...existingAdsets.filter(a => !prev.some(sa => sa.adset_id === a.adset_id))]);
             }
         }
     }, [isOpen, initialSelectedAdsets, existingRuleAdsets, data.items]);
 
-    const handleToggleSelection = (adset: AdSet) => {
+    const handleToggleSelection = (adset: Adset) => {
         setSelectedAdsets(prev => {
-            const isSelected = prev.some(a => a.id === adset.id);
+            const isSelected = prev.some(a => a.adset_id === adset.adset_id);
             if (isSelected) {
-                return prev.filter(a => a.id !== adset.id);
+                return prev.filter(a => a.adset_id !== adset.adset_id);
             }
             return [...prev, adset];
         });
@@ -202,12 +202,12 @@ export default function SelectAdsetModal({
 
     const handleSelectAllPage = () => {
         const currentPageAdsets = data.items;
-        const areAllSelected = currentPageAdsets.every(a => selectedAdsets.some(sa => sa.id === a.id));
+        const areAllSelected = currentPageAdsets.every(a => selectedAdsets.some(sa => sa.adset_id === a.adset_id));
 
         if (areAllSelected) {
-            setSelectedAdsets(prev => prev.filter(a => !currentPageAdsets.some(ca => ca.id === a.id)));
+            setSelectedAdsets(prev => prev.filter(a => !currentPageAdsets.some(ca => ca.adset_id === a.adset_id)));
         } else {
-            setSelectedAdsets(prev => [...prev, ...currentPageAdsets.filter(a => !prev.some(sa => sa.id === a.id))]);
+            setSelectedAdsets(prev => [...prev, ...currentPageAdsets.filter(a => !prev.some(sa => sa.adset_id === a.adset_id))]);
         }
     };
 
@@ -266,7 +266,7 @@ export default function SelectAdsetModal({
                                     hidden={filterMode === "FILTER"}
                                     onClick={() => {
                                         const existingAdsetIds = existingRuleAdsets.map(ra => ra.target_id);
-                                        const selectedAdsetIds = selectedAdsets.map(a => a.id);
+                                        const selectedAdsetIds = selectedAdsets.map(a => a.adset_id);
 
                                         // Find adsets to add (in selected but not in existing)
                                         const addAdsets = selectedAdsetIds.filter(id => !existingAdsetIds.includes(id));
@@ -310,7 +310,6 @@ export default function SelectAdsetModal({
                                             <TableHead>Campaign</TableHead>
                                             <TableHead>Adset</TableHead>
                                             <TableHead>Platform</TableHead>
-                                            <TableHead>Type</TableHead>
                                             <TableHead>Country</TableHead>
                                             <TableHead>Status</TableHead>
                                             <TableHead>Created Time</TableHead>
@@ -318,7 +317,7 @@ export default function SelectAdsetModal({
                                                 <TableHead>
                                                     <div className="flex items-center gap-2">
                                                         <Checkbox
-                                                            checked={data.items.length > 0 && data.items.every(a => selectedAdsets.some(sa => sa.id === a.id))}
+                                                            checked={data.items.length > 0 && data.items.every(a => selectedAdsets.some(sa => sa.adset_id === a.adset_id))}
                                                             onCheckedChange={() => handleSelectAllPage()}
                                                         />
                                                         <span>Select Page</span>
@@ -338,8 +337,8 @@ export default function SelectAdsetModal({
                                             </TableRow>
                                         ) : (
                                             data.items.map((adSet) => (
-                                                <TableRow key={adSet.id}
-                                                    className={selectedAdsets.some((a) => a.id === adSet.id) ? "bg-accent/30 cursor-pointer" : "cursor-pointer"}
+                                                <TableRow key={adSet.adset_id}
+                                                    className={selectedAdsets.some((a) => a.adset_id === adSet.adset_id) ? "bg-accent/30 cursor-pointer" : "cursor-pointer"}
                                                     onClick={(e) => {
                                                         // Prevent toggling if the click originated from the checkbox
                                                         if (
@@ -364,17 +363,16 @@ export default function SelectAdsetModal({
                                                         <NameIdCell maxLength={50} name={adSet.campaign_name || ""} id={adSet.campaign_id} />
                                                     </TableCell>
                                                     <TableCell>
-                                                        <NameIdCell maxLength={30} name={adSet.name || ""} id={adSet.id} />
+                                                        <NameIdCell maxLength={30} name={adSet.adset_name || ""} id={adSet.adset_id} />
                                                     </TableCell>
                                                     <TableCell>{adSet.campaign_platform}</TableCell>
-                                                    <TableCell>{adSet.campaign_type}</TableCell>
                                                     <TableCell>{adSet.campaign_country_code}</TableCell>
                                                     <TableCell>{adSet.status}</TableCell>
-                                                    <TableCell>{adSet.created_time}</TableCell>
+                                                    <TableCell>{adSet.created_at}</TableCell>
                                                     {filterMode !== 'FILTER' && (
                                                         <TableCell>
                                                             <Checkbox
-                                                                checked={selectedAdsets.some((a) => a.id === adSet.id)}
+                                                                checked={selectedAdsets.some((a) => a.adset_id === adSet.adset_id)}
                                                                 onCheckedChange={() => handleToggleSelection(adSet)}
                                                             />
                                                         </TableCell>

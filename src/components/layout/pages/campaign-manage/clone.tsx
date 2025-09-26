@@ -661,7 +661,7 @@ export const Clone = ({
     const ad = cloneCampaigns[indx].adsets[indx2].ads[indx3];
     if (action == "edit" && ad.zps_action !== "create_ad") {
       const newCampaigns = [...cloneCampaigns];
-      newCampaigns[indx].adsets[indx2].ads[indx3].zps_action = "delete_ad";
+      newCampaigns[indx].adsets[indx2].ads[indx3].zps_action = "update_ad";
       setCloneCampaigns(newCampaigns);
     } else {
       const newCampaigns = [...cloneCampaigns];
@@ -673,7 +673,7 @@ export const Clone = ({
     const adOld = cloneCampaigns[indx].adsets[indx2].ads[indx3];
     const newCampaigns = [...cloneCampaigns];
 
-    const zps_action = action === "edit" ? "update_ad" : adOld.zps_action;
+    const zps_action = adOld.zps_action == 'create_ad' ? adOld.zps_action : action === "edit" ? "update_ad" : adOld.zps_action;
 
     newCampaigns[indx].adsets[indx2].ads[indx3] = { ...adOld, ...ad, zps_action };
 

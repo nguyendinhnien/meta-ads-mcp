@@ -11,6 +11,7 @@ import { toast } from "sonner";
 import { WorkspaceConfig } from "@/lib/types";
 import { useApiWorkspace } from "@/lib/hooks/use-api-workspace";
 import { cn } from "@/lib/utils";
+import BlurText from "@/components/reactBits/BlurText";
 import {
   Tooltip,
   TooltipContent,
@@ -122,7 +123,7 @@ function MainComponent() {
 
   return (
     <div className="grid min-h-screen grid-rows-[20px_1fr_20px] items-center justify-items-center gap-16 p-8 pb-20 font-[family-name:var(--font-geist-sans)] sm:p-20">
-      <main className="row-start-2 flex flex-col justify-center items-center gap-8 sm:items-start text-center sm:text-left">
+      <main className="row-start-2 flex flex-col justify-center items-center gap-8 sm:items-center text-center sm:text-left">
         <div className="w-full flex justify-center">
           <Image
             className="rounded-full dark:invert"
@@ -137,8 +138,14 @@ function MainComponent() {
           <li className="mb-2">Welcome to UA-Booster</li>
           <li>Choose your App</li>
         </ol> */}
-        <div className="text-xl font-bold text-center w-full">
-          Welcome to UA-Booster
+        <div className="text-xl font-bold text-center">
+          <BlurText
+            text="Welcome to UA Booster"
+            delay={150}
+            animateBy="words"
+            direction="top"
+            className="text-2xl mb-8 text-center"
+          />
         </div>
 
         <div className="w-full flex flex-row justify-center items-center gap-4">

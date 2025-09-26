@@ -112,25 +112,25 @@ export const CreateRuleConst = {
     typeTarget: [
         { value: "campaign", label: "Campaign" },
         { value: "adset", label: "Ad Set" },
-        { value: "ad", label: "Ad", disabled: true },
+        { value: "ad", label: "Ad", disabled: false },
     ],
     actionType: [
         {
             label: "General",
             options: [
-                { value: "pause", label: "Pause" },
-                { value: "start", label: "Start", disabled: true },
-                { value: "delete", label: "Delete", disabled: true },
-                { value: "duplicate", label: "Duplicate", disabled: true },
+                { value: "pause", label: "Pause", allowedTargetTypes: ["campaign", "adset", "ad"] },
+                { value: "start", label: "Start", disabled: true, allowedTargetTypes: ["campaign", "adset"] },
+                { value: "delete", label: "Delete", disabled: true, allowedTargetTypes: ["campaign", "adset"] },
+                { value: "duplicate", label: "Duplicate", disabled: true, allowedTargetTypes: ["campaign", "adset"] },
             ]
         },
         {
             label: "Budget",
             options: [
-                { value: "increase_budget", label: "Increase Budget" },
-                { value: "decrease_budget", label: "Decrease Budget" },
-                { value: "set_budget", label: "Set Budget" },
-                { value: "rebalance_budget", label: "Rebalance Budget" },
+                { value: "increase_budget", label: "Increase Budget", allowedTargetTypes: ["campaign", "adset"] },
+                { value: "decrease_budget", label: "Decrease Budget", allowedTargetTypes: ["campaign", "adset"] },
+                { value: "set_budget", label: "Set Budget", allowedTargetTypes: ["campaign", "adset"] },
+                { value: "rebalance_budget", label: "Rebalance Budget", allowedTargetTypes: ["campaign", "adset"] },
             ]
         }
     ],
