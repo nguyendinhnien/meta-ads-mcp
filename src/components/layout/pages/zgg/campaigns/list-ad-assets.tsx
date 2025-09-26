@@ -31,6 +31,7 @@ import { useKeys } from "@/providers/keys-provider";
 import { useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { useState, useEffect, useRef } from "react";
+import { useApiGGAsset } from "@/lib/hooks/use-api-gg-asset";
 import { Budget } from "@/components/layout/pages/zgg/common/components";
 import { SkeletonOverviewLoading } from "@/components/layout/pages/zgg/common/SkeletonOverviewLoading";
 import { CircleIcon } from "lucide-react";
@@ -42,6 +43,20 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger
 } from "@/components/ui/dropdown-menu"
+
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
+
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
 
 import {
   EditIcon,
@@ -97,14 +112,142 @@ export const ListAdAssets = ({
   const router = useRouter();
   const searchParams = useSearchParams();
   const [params, setParams] = useState(new URLSearchParams(searchParams));
+  const { getListGGImages, getListGGYoutubeVideos } = useApiGGAsset();
+  const [imageAssetsMap, setImageAssetsMap] = useState<Map<string, any>>(new Map());
+  const [videoAssetsMap, setVideoAssetsMap] = useState<Map<string, any>>(new Map());
+  const [selectedVideoToPlay, setSelectedVideoToPlay] = useState<string | null>(null);
+
+  const workspaceCode = params.get("workspaceCode") ?? "";
+  const adAccountId = params.get("adAccountId") ?? "";
 
   // Sync state with URL on external changes (e.g., browser back button)
   useEffect(() => {
     setParams(new URLSearchParams(searchParams));
   }, [searchParams]);
 
-  const workspaceCode = params.get("workspaceCode") ?? "";
-  const adAccountId = params.get("adAccountId") ?? "";
+  // Function to check if URL is valid
+  const isValidUrl = (url: string | null): boolean => {
+    if (!url) return false;
+    try {
+      new URL(url);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
+  // Function to fetch missing images (based on stepAdCreative.tsx logic)
+  const fetchMissingImages = async (selectedImages: string[]) => {
+    if (!selectedImages.length) return;
+
+    // Find images that don't exist in imageAssetsMap
+    const missingImages = selectedImages.filter(resourceName =>
+      resourceName.trim().length > 0 && !imageAssetsMap.has(resourceName)
+    );
+
+    if (missingImages.length === 0) return;
+
+    // Extract IDs from resource names (split by '/' and get last element)
+    const missingIds = missingImages.map(resourceName => {
+      const parts = resourceName.split('/');
+      return parts[parts.length - 1];
+    }).filter(id => id && id.trim().length > 0);
+
+    if (missingIds.length === 0) return;
+
+    try {
+      const response = await getListGGImages({
+        workspaceCode,
+        adAccountId,
+        page: 1,
+        search: "",
+        limit: missingIds.length,
+        inIds: missingIds,
+      });
+
+      if (response.images && response.images.length > 0) {
+        setImageAssetsMap(prevMap => {
+          const newImagesMap = new Map(prevMap);
+          response.images.forEach((image: any) => {
+            if (image.resource_name) {
+              newImagesMap.set(image.resource_name, image);
+            }
+          });
+          return newImagesMap;
+        });
+      }
+    } catch (error) {
+      console.error("Error fetching missing images:", error);
+    }
+  };
+
+  // Function to fetch missing videos (based on drawerCreative.tsx logic)
+  const fetchMissingVideos = async (selectedVideos: string[]) => {
+    if (!selectedVideos.length) return;
+
+    // Find videos that don't exist in videoAssetsMap
+    const missingVideos = selectedVideos.filter(resourceName =>
+      resourceName.trim().length > 0 && !videoAssetsMap.has(resourceName)
+    );
+
+    if (missingVideos.length === 0) return;
+
+    // Extract IDs from resource names (split by '/' and get last element)
+    const missingIds = missingVideos.map(resourceName => {
+      const parts = resourceName.split('/');
+      return parts[parts.length - 1];
+    }).filter(id => id && id.trim().length > 0);
+
+    if (missingIds.length === 0) return;
+
+    try {
+      const response = await getListGGYoutubeVideos({
+        workspaceCode,
+        adAccountId,
+        page: 1,
+        search: "",
+        limit: missingIds.length,
+        inIds: missingIds,
+      });
+
+      if (response.videos && response.videos.length > 0) {
+        setVideoAssetsMap(prevMap => {
+          const newVideosMap = new Map(prevMap);
+          response.videos.forEach((video: any) => {
+            if (video.resource_name) {
+              newVideosMap.set(video.resource_name, video);
+            }
+          });
+          return newVideosMap;
+        });
+      }
+    } catch (error) {
+      console.error("Error fetching missing videos:", error);
+    }
+  };
+
+  // Fetch image and video assets when component mounts or adAssets change
+  useEffect(() => {
+    const allImageResourceNames = adAssets.flatMap(adAsset =>
+      adAsset.images?.map((img: any) =>
+        typeof img === 'string' ? img : img.resource_name
+      ).filter(Boolean) || []
+    );
+
+    const allVideoResourceNames = adAssets.flatMap(adAsset =>
+      adAsset.youtubeVideos?.map((video: any) =>
+        typeof video === 'string' ? video : video.resource_name
+      ).filter(Boolean) || []
+    );
+
+    if (allImageResourceNames.length > 0) {
+      fetchMissingImages(allImageResourceNames);
+    }
+
+    if (allVideoResourceNames.length > 0) {
+      fetchMissingVideos(allVideoResourceNames);
+    }
+  }, [adAssets, workspaceCode, adAccountId, getListGGImages, getListGGYoutubeVideos]);
   const gameId = params.get("gameId") ?? "";
   const country = (params.get("country") ?? "").toUpperCase();
   const page = parseInt(params.get("page") ?? "1");
@@ -135,6 +278,15 @@ export const ListAdAssets = ({
   };
   const handleEdit = (adAsset: GoogleAdData) => {
     onEditAdAsset(adAsset);
+  };
+
+  // Video player functions (based on videoLibrary.tsx)
+  const openYouTubeVideo = (youtubeVideoId: string) => {
+    setSelectedVideoToPlay(youtubeVideoId);
+  };
+
+  const closeVideoPlayer = () => {
+    setSelectedVideoToPlay(null);
   };
 
 
@@ -192,18 +344,14 @@ export const ListAdAssets = ({
               <TableHeader>
                 <TableRow>
                   <TableHead>
-                    <div className="w-[20px] text-center">
-                      <Checkbox
-                        aria-label="Select All"
-                        checked={selectedAdAssetIds.length == adAssets.length && adAssets.length > 0}
-                        onCheckedChange={(checked) => handleCheckboxChange("all", Boolean(checked))}
-                      /></div>
+                    <div className="text-center">
+                    </div>
                   </TableHead>
                   <TableHead>
                     <div>
                       {totalRecords > 1 ? `Ad Assets (${totalRecords})` : "Ad Asset"}</div>
                   </TableHead>
-                  {/* <TableHead></TableHead> */}
+                  <TableHead></TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead>Type</TableHead>
                   {selectedColumns.includes("install") && <TableHead><div className="flex flex-nowrap"><a href="#">Installs</a> {/* <ChevronDownIcon /> */}</div></TableHead>}
@@ -268,25 +416,122 @@ export const ListAdAssets = ({
                     <TableRow key={contentItem.key}>
                       {(
                         <>
-                          <TableCell className="text-primaryX text-base cursor-pointer" onClick={() => handleEdit(adAsset)}>
-                            <div className="w-[20px] text-center">
-                              <Checkbox
-                                checked={selectedAdAssetIds.includes(adAsset.id)}
-                                onCheckedChange={(checked) =>
-                                  handleCheckboxChange(adAsset.id, Boolean(checked))
-                                }
-                              />
-                            </div>
+                          <TableCell className="text-primaryX text-base cursor-pointer">
                           </TableCell>
                           <TableCell>
                             <div className="flex items-center space-x-2">
-                              {typeof contentItem.content === 'string'
+                              {contentItem.type === 'Image' ? (
+                                (() => {
+                                  // Handle both old and new format (based on stepAdCreative.tsx)
+                                  const resourceName = typeof contentItem.content === 'string' ? contentItem.content : contentItem.content?.resource_name;
+                                  const imageAsset = imageAssetsMap.get(resourceName);
+                                  const imageUrl = typeof contentItem.content === 'string' ? null : contentItem.content?.url;
+
+                                  // If URL is not valid, try to fetch from library
+                                  const finalImageUrl = isValidUrl(imageUrl) ? imageUrl : (imageAsset?.url || null);
+
+                                  return finalImageUrl ? (
+                                    <div className="flex items-center space-x-2">
+                                      <TooltipProvider>
+                                        <Tooltip>
+                                          <TooltipTrigger asChild>
+                                            <div className="w-16 h-16 bg-gray-100 rounded border flex items-center justify-center cursor-help overflow-hidden">
+                                              <img
+                                                src={finalImageUrl}
+                                                alt={imageAsset?.name || 'Image'}
+                                                className="w-full h-full object-cover"
+                                                onError={(e) => {
+                                                  e.currentTarget.style.display = 'none';
+                                                  e.currentTarget.nextElementSibling?.classList.remove('hidden');
+                                                }}
+                                              />
+                                              <div className="w-full h-full flex items-center justify-center text-center text-xs text-gray-500 hidden">
+                                                <div>
+                                                  <div className="w-4 h-4 mx-auto mb-1">🖼️</div>
+                                                  <span className="text-[8px] leading-none">
+                                                    {imageAsset?.name || resourceName || 'No name'}
+                                                  </span>
+                                                </div>
+                                              </div>
+                                            </div>
+                                          </TooltipTrigger>
+                                          <TooltipContent side="top" className="max-w-xs bg-white">
+                                            <div className="text-center">
+                                              <img
+                                                src={finalImageUrl}
+                                                alt={`Preview ${imageAsset?.name || 'Image'}`}
+                                                className="max-w-[500px] max-h-[500px] object-cover rounded border"
+                                              />
+                                            </div>
+                                          </TooltipContent>
+                                        </Tooltip>
+                                      </TooltipProvider>
+                                      <span className="text-sm text-muted-foreground">
+                                        {imageAsset?.name || resourceName}
+                                      </span>
+                                    </div>
+                                  ) : (
+                                    <span className="text-sm text-muted-foreground">
+                                      {imageAsset?.name || resourceName || 'No image URL'}
+                                    </span>
+                                  );
+                                })()
+                              ) : contentItem.type === 'YouTube Video' ? (
+                                (() => {
+                                  // Handle both old and new format (based on drawerCreative.tsx)
+                                  const resourceName = typeof contentItem.content === 'string' ? contentItem.content : contentItem.content?.resource_name;
+                                  const videoAsset = videoAssetsMap.get(resourceName);
+                                  const youtubeVideoId = videoAsset?.youtube_video_id || (typeof contentItem.content === 'object' ? contentItem.content?.youtube_video_id : null);
+
+                                  return youtubeVideoId ? (
+                                    <div className="flex items-center space-x-2">
+                                        <div
+                                          className="relative w-16 h-16 rounded border overflow-hidden cursor-pointer group"
+                                          onClick={() => openYouTubeVideo(youtubeVideoId)}
+                                        >
+                                          <img
+                                            src={`https://img.youtube.com/vi/${youtubeVideoId}/mqdefault.jpg`}
+                                            alt={videoAsset?.youtube_video_title || 'YouTube Video'}
+                                            className="w-full h-full object-cover"
+                                            onError={(e) => {
+                                              // Fallback to text if thumbnail fails to load
+                                              const target = e.target as HTMLImageElement;
+                                              target.style.display = 'none';
+                                              const fallback = target.nextElementSibling as HTMLElement;
+                                              if (fallback) fallback.style.display = 'flex';
+                                            }}
+                                          />
+                                          <div className="w-full h-full flex items-center justify-center text-center text-xs text-gray-500 hidden">
+                                            <div>
+                                              <div className="w-4 h-4 mx-auto mb-1">📹</div>
+                                              <span>Video</span>
+                                            </div>
+                                          </div>
+                                          {/* Play button overlay */}
+                                          <div className="absolute inset-0 flex items-center justify-center bg-black bg-opacity-20 opacity-0 group-hover:opacity-100 transition-opacity">
+                                            <div className="w-6 h-6 bg-red-600 rounded-full flex items-center justify-center">
+                                              <div className="w-0 h-0 border-l-[6px] border-l-white border-y-[4px] border-y-transparent ml-0.5"></div>
+                                            </div>
+                                          </div>
+                                        </div>
+                                        <span className="text-sm text-muted-foreground">
+                                          {(videoAsset?.youtube_video_title || resourceName).substr(0, 80)}
+                                        </span>
+                                      </div>
+                                    ) : (
+                                      <span className="text-sm text-muted-foreground">
+                                        {videoAsset?.youtube_video_title || resourceName || 'No video ID'}
+                                      </span>
+                                    );
+                                  })()
+                                ) : (
+                                  typeof contentItem.content === 'string'
                                 ? contentItem.content
                                 : contentItem.content?.text || contentItem.content?.url || JSON.stringify(contentItem.content)
-                              }
+                              )}
                             </div>
                           </TableCell>
-                          {/* <TableCell>
+                          <TableCell>
                             <DropdownMenu>
                               <DropdownMenuTrigger asChild>
                                 <Button variant={"ghost"}>
@@ -302,14 +547,18 @@ export const ListAdAssets = ({
                                 </DropdownMenuGroup>
                               </DropdownMenuContent>
                             </DropdownMenu>
-                          </TableCell> */}
+                          </TableCell>
                           <TableCell>
-                            <div className="text-xs text-muted-foreground">
-                              {formatGoogleStatus(adAsset.primaryStatus)}
-                            </div>
-                            <div className="text-xs text-muted-foreground">
-                              {formatGoogleStatus(adAsset.primaryStatusReasons)}
-                            </div>
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <div className="text-xs text-muted-foreground cursor-help">
+                                  {formatGoogleStatus(adAsset.primaryStatus)}
+                                </div>
+                              </TooltipTrigger>
+                              <TooltipContent>
+                                <p>{formatGoogleStatus(adAsset.primaryStatusReasons)}</p>
+                              </TooltipContent>
+                            </Tooltip>
                           </TableCell>
                           <TableCell>
                             <span className={`inline-flex items-center rounded-full px-2 py-1 text-xs font-medium ${getTypeBadgeColor(contentItem.type)}`}>
@@ -413,6 +662,30 @@ export const ListAdAssets = ({
           </div> */}
         </div>
       </div>
+
+      {/* Inline YouTube Video Player */}
+      {selectedVideoToPlay && (
+        <Dialog open={!!selectedVideoToPlay} onOpenChange={() => closeVideoPlayer()}>
+          <DialogContent className="max-w-4xl max-h-[80vh] p-5">
+            <DialogHeader>
+              <DialogTitle>YouTube Video Player</DialogTitle>
+            </DialogHeader>
+            <div className="relative">
+              {/* YouTube iframe */}
+              <div className="aspect-video w-full">
+                <iframe
+                  src={`https://www.youtube.com/embed/${selectedVideoToPlay}?autoplay=1&rel=0`}
+                  title="YouTube video player"
+                  frameBorder="2"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                  allowFullScreen
+                  className="w-full h-full"
+                />
+              </div>
+            </div>
+          </DialogContent>
+        </Dialog>
+      )}
     </>
   );
 };

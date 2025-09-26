@@ -251,7 +251,7 @@ export const ActionBar = ({
             </Button>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant={"outline"} disabled={currentTab == "campaigns" ? selectedCampaignIds.length == 0 : currentTab == "ad-groups" ? selectedAdGroupIds.length == 0 : selectedAdAssetIds.length == 0}>
+                <Button variant={"outline"} disabled={currentTab == "campaigns" ? selectedCampaignIds.length == 0 : currentTab == "ad-groups" ? selectedAdGroupIds.length == 0 : true}>
                   <Edit2Icon /> Bulk Edit <ChevronDownIcon />
                 </Button>
               </DropdownMenuTrigger>

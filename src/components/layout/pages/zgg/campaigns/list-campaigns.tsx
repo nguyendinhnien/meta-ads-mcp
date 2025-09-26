@@ -49,6 +49,7 @@ import { useRouter } from "next/navigation"; // For Client
 import { ActionBar } from "./action-bar";
 import { GoogleCampaignData } from "@/lib/types-gg";
 import { TagConfig } from "@/lib/types";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 interface ListCampaignsProps {
   campaigns: GoogleCampaignData[];
@@ -107,7 +108,7 @@ export const ListCampaigns = ({
   const languages = getLanguageOptions();
 
   // const defaultColumns = ["status", "dailyBudget", "install"];
-  const defaultColumns = ["dailyBudget", "install"];
+  const defaultColumns = ["dailyBudget", "bidding", "install"];
   const selectedColumns = visible !== "" ? visible.split(",").filter((col) => col !== "") : defaultColumns;
 
   const limit = parseInt(params.get("limit") ?? "10");
@@ -141,9 +142,9 @@ export const ListCampaigns = ({
         // name: campaign.name,
         app: campaign.appId,
         game: gameAttribute,
-        startDate: campaign.startTime,
-        endDate: campaign.endTime,
-        endDateEnabled: !!campaign.endTime,
+        startDate: new Date().toISOString().split('T')[0],
+        endDate: "",
+        endDateEnabled: false,
         criteria: [{
           countryPositives: campaign.criteria?.locations?.map(loc => {
             const foundCountry = findCountryByValue(loc);
@@ -294,7 +295,7 @@ export const ListCampaigns = ({
                   <TableHead></TableHead>
                   {/* <TableHead><div className="flex flex-nowrap"><a href="#">Updated</a> <ChevronDownIcon /></div></TableHead> */}
                   <TableHead>Status</TableHead>
-                  {selectedColumns.includes("dailyBudget") && <TableHead className="py-1">Daily Budget</TableHead>}
+                  {selectedColumns.includes("dailyBudget") && <TableHead className="py-1">Budget</TableHead>}
                   {selectedColumns.includes("bidding") && <TableHead className="py-1">Bidding</TableHead>}
                   {selectedColumns.includes("install") && <TableHead><div className="flex flex-nowrap"><a href="#">Installs</a> {/* <ChevronDownIcon /> */}</div></TableHead>}
 
@@ -403,14 +404,19 @@ export const ListCampaigns = ({
                     </TableCell>
                     {/* <TableCell>{formatDateTime(campaign.updatedTime)}</TableCell> */}
                     <TableCell>
-                      <div className="text-xs text-muted-foreground">
-                        {formatGoogleStatus(campaign.primaryStatus)}
-                      </div>
-                      <div className="text-xs text-muted-foreground">
-                        {formatGoogleStatus(campaign.primaryStatusReasons)}
-                      </div>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <div className="text-xs text-muted-foreground cursor-help">
+                            {formatGoogleStatus(campaign.primaryStatus)}
+                          </div>
+                        </TooltipTrigger>
+                        <TooltipContent>
+                          <p>{formatGoogleStatus(campaign.primaryStatusReasons)}</p>
+                        </TooltipContent>
+                      </Tooltip>
                     </TableCell>
                     {selectedColumns.includes("dailyBudget") && <TableCell>{Number(campaign.campaignBudget.amountMicros) > 0 && <Budget budget={formatCurrencyUSD(Number(campaign.campaignBudget.amountMicros) / 1000000, true, "en-US", currencyCode)} />}</TableCell>}
+                    {selectedColumns.includes("bidding") && <TableCell>{Number(campaign.targetCpaMicros) > 0 && <Budget budget={formatCurrencyUSD(Number(campaign.targetCpaMicros) / 1000000, true, "en-US", currencyCode)} />}</TableCell>}
                     {selectedColumns.includes("install") && <TableCell>{formatNumberWithThousandSeparator(campaign.metrics?.conversions ?? 0)}</TableCell>}
                     <TableCell>{formatNumberWithThousandSeparator(campaign.metrics?.impressions ?? 0)}</TableCell>
                     <TableCell>{(campaign.metrics?.cost ?? 0 > 0) && formatCurrencyUSD(campaign.metrics?.cost ?? 0)}</TableCell>

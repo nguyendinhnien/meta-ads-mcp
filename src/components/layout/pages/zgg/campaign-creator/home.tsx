@@ -80,8 +80,6 @@ function MainComponent() {
         const combinations = [];
         let rowId = 1;
 
-        console.log("campaignData", campaignData);
-
         // Determine Device based on app type
         const device = /^\d+$/.test(campaignData.campaignInfo?.app) ? "IOS" : "AND";
         // Get AppNameID from app value

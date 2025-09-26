@@ -14,6 +14,7 @@ import { useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { useState, useEffect, useRef } from "react";
 import { SkeletonOverviewLoading } from "@/components/layout/pages/zgg/common/SkeletonOverviewLoading";
+import { Budget } from "@/components/layout/pages/zgg/common/components";
 import { CircleIcon } from "lucide-react";
 
 import {
@@ -23,6 +24,13 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger
 } from "@/components/ui/dropdown-menu"
+
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
 
 import {
   EditIcon,
@@ -44,7 +52,7 @@ import { Label } from "@/components/ui/label";
 import { useRouter } from "next/navigation"; // For Client
 
 import { ActionBar } from "./action-bar";
-import { GoogleAdGroupData } from "@/lib/types-gg";
+import { GoogleAdGroupData, GoogleCampaignData } from "@/lib/types-gg";
 import { TagConfig } from "@/lib/types";
 
 interface ListAdGroupsProps {
@@ -54,6 +62,7 @@ interface ListAdGroupsProps {
   totalRecords: number;
   selectedAdGroupIds: string[];
   tags: TagConfig[];
+  campaigns: GoogleCampaignData[];
   isLoading: boolean;
   isError: boolean;
   onCheckboxChange: (adGroupId: string, checked: boolean) => void;
@@ -69,6 +78,7 @@ export const ListAdGroups = ({
   totalRecords,
   selectedAdGroupIds,
   tags,
+  campaigns,
   isLoading: isLoadingCampaign,
   isError: isErrorCampaign,
   onCheckboxChange: handleCheckboxChange,
@@ -102,7 +112,7 @@ export const ListAdGroups = ({
   const currencyCode = googleAdAccount?.currency_code || "USD";
 
   // const defaultColumns = ["status", "dailyBudget", "install"];
-  const defaultColumns = ["dailyBudget", "install"];
+  const defaultColumns = ["dailyBudget", "bidding", "install"];
   const selectedColumns = visible !== "" ? visible.split(",").filter((col) => col !== "") : defaultColumns;
 
   const limit = parseInt(params.get("limit") ?? "10");
@@ -121,6 +131,13 @@ export const ListAdGroups = ({
 
   const handleViewAdAssets = (adGroup: GoogleAdGroupData) => {
     onAdGroupSelectAndViewAdAssets(adGroup.id);
+  };
+
+  // Helper function to find parent campaign for an ad group
+  const findParentCampaign = (adGroupId: string): GoogleCampaignData | undefined => {
+    return campaigns.find(campaign =>
+      campaign.adGroups?.some(adGroup => adGroup.id === adGroupId)
+    );
   };
 
 
@@ -155,7 +172,7 @@ export const ListAdGroups = ({
   };
 
   return (
-    <>
+    <TooltipProvider>
       <div className="bg-muted/30 mx-4 mb-4 flex min-h-[100vh] flex-1 flex-row gap-4 rounded-xl md:min-h-min">
         <div className="light:bg-white relative w-full rounded-xl p-3 shadow-md">
           {/* Make overlay loading */}
@@ -180,6 +197,7 @@ export const ListAdGroups = ({
                   </TableHead>
                   <TableHead></TableHead>
                   <TableHead>Status</TableHead>
+                  {selectedColumns.includes("bidding") && <TableHead className="py-1">Bidding</TableHead>}
                   {selectedColumns.includes("install") && <TableHead><div className="flex flex-nowrap"><a href="#">Installs</a> {/* <ChevronDownIcon /> */}</div></TableHead>}
                   <TableHead>Impression</TableHead>
                   <TableHead>Spend</TableHead>
@@ -259,13 +277,23 @@ export const ListAdGroups = ({
                       </DropdownMenu>
                     </TableCell>
                     <TableCell>
-                      <div className="text-xs text-muted-foreground">
-                        {formatGoogleStatus(adGroup.primaryStatus)}
-                      </div>
-                      <div className="text-xs text-muted-foreground">
-                        {formatGoogleStatus(adGroup.primaryStatusReasons)}
-                      </div>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <div className="text-xs text-muted-foreground cursor-help">
+                            {formatGoogleStatus(adGroup.primaryStatus)}
+                          </div>
+                        </TooltipTrigger>
+                        <TooltipContent>
+                          <p>{formatGoogleStatus(adGroup.primaryStatusReasons)}</p>
+                        </TooltipContent>
+                      </Tooltip>
                     </TableCell>
+                    {selectedColumns.includes("bidding") && <TableCell>{(() => {
+                      const parentCampaign = findParentCampaign(adGroup.id);
+                      return parentCampaign && Number(parentCampaign.targetCpaMicros) > 0 ?
+                        <Budget budget={formatCurrencyUSD(Number(parentCampaign.targetCpaMicros) / 1000000, true, "en-US", currencyCode)} /> :
+                        null;
+                    })()}</TableCell>}
                     {selectedColumns.includes("install") && <TableCell>{formatNumberWithThousandSeparator(adGroup.metrics?.conversions ?? 0)}</TableCell>}
                     <TableCell>{formatNumberWithThousandSeparator(adGroup.metrics?.impressions ?? 0)}</TableCell>
                     <TableCell>{(adGroup.metrics?.cost ?? 0 > 0) && formatCurrencyUSD(adGroup.metrics?.cost ?? 0)}</TableCell>
@@ -284,6 +312,6 @@ export const ListAdGroups = ({
           </ScrollArea>
         </div>
       </div>
-    </>
+    </TooltipProvider>
   );
 };

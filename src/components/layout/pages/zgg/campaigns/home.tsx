@@ -467,6 +467,7 @@ function MainComponent() {
                   totalPages={Math.ceil(adGroups.length / parseInt(params.get("limit") ?? "10"))}
                   selectedAdGroupIds={selectedAdGroupIds}
                   tags={tags}
+                  campaigns={campaigns}
                   isLoading={isLoadingCampaign}
                   isError={isErrorCampaign}
                   onCheckboxChange={handleAdGroupCheckboxChange}
