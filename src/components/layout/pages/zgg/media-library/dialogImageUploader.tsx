@@ -1,14 +1,17 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Progress } from "@/components/ui/progress";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { UploadIcon, XIcon, CheckIcon, AlertCircleIcon, RefreshCwIcon } from "lucide-react";
 import { toast } from "sonner";
 import { useSearchParams } from "next/navigation";
 import { useApiAsset } from "@/lib/hooks/use-api-asset";
+import { useKeys } from "@/providers/keys-provider";
+import { GameConfig } from "@/lib/types";
 
 interface DialogImageUploaderProps {
     open: boolean;
@@ -43,8 +46,20 @@ export const DialogImageUploader: React.FC<DialogImageUploaderProps> = ({
     const [files, setFiles] = useState<File[]>([]);
     const [uploadProgress, setUploadProgress] = useState<UploadProgress[]>([]);
     const [isUploading, setIsUploading] = useState(false);
+    const [selectedGame, setSelectedGame] = useState<string>("");
 
     const { uploadGGImage } = useApiAsset();
+    const { keys } = useKeys();
+
+    // Filter games available in workspace
+    const availableGames = useMemo(() => {
+        if (!keys.games || !keys.workspace?.manageGames) {
+            return [];
+        }
+        return keys.games.filter((game: GameConfig) =>
+            keys.workspace?.manageGames.includes(game.appNameID)
+        );
+    }, [keys.games, keys.workspace?.manageGames]);
 
     // Validate image dimensions and aspect ratio
     const validateImage = (file: File): Promise<{ isValid: boolean; error?: string }> => {
@@ -207,6 +222,11 @@ export const DialogImageUploader: React.FC<DialogImageUploaderProps> = ({
             return;
         }
 
+        if (!selectedGame) {
+            toast.error("Please select a game");
+            return;
+        }
+
         setIsUploading(true);
         
         try {
@@ -216,11 +236,12 @@ export const DialogImageUploader: React.FC<DialogImageUploaderProps> = ({
             }
             
             toast.success("All images uploaded successfully!");
-            onUpload({ files });
+            onUpload({ files, selectedGame });
             
             // Reset form
             setFiles([]);
             setUploadProgress([]);
+            setSelectedGame("");
             onOpenChange(false);
             
         } catch (error) {
@@ -233,6 +254,7 @@ export const DialogImageUploader: React.FC<DialogImageUploaderProps> = ({
     const handleClose = () => {
         setFiles([]);
         setUploadProgress([]);
+        setSelectedGame("");
         onOpenChange(false);
     };
 
@@ -244,6 +266,23 @@ export const DialogImageUploader: React.FC<DialogImageUploaderProps> = ({
                 </DialogHeader>
                 
                 <div className="space-y-4">
+                    {/* Game Selection */}
+                    <div>
+                        <Label htmlFor="game-select">Game</Label>
+                        <Select value={selectedGame} onValueChange={setSelectedGame}>
+                            <SelectTrigger id="game-select">
+                                <SelectValue placeholder="Select game" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                {availableGames.map((game) => (
+                                    <SelectItem key={game.appNameID} value={game.appNameID}>
+                                        {game.appName} #{game.appNameID}
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                    </div>
+
                     <div>
                         <Label>Files</Label>
                         <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center">
@@ -346,7 +385,7 @@ export const DialogImageUploader: React.FC<DialogImageUploaderProps> = ({
                     <Button variant="outline" onClick={handleClose} disabled={isUploading}>
                         Cancel
                     </Button>
-                    <Button onClick={handleSubmit} disabled={isUploading || files.length === 0}>
+                    <Button onClick={handleSubmit} disabled={isUploading || files.length === 0 || !selectedGame}>
                         {isUploading ? 'Uploading...' : 'Upload'}
                     </Button>
                 </DialogFooter>
