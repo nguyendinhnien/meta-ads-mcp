@@ -13,6 +13,9 @@ npm i lucide-react@0.477.0
 # Upgrade NextJS
 npx @next/codemod@canary upgrade latest
 
+# Animate Icons, icon name from Lucide
+npx shadcn@latest add @animate-ui/icons-[bot]
+
 
 # Test QC
 npm run build-qc

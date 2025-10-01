@@ -15,6 +15,7 @@ import {
   getGeneralDataApi,
   getCheckAppPageApi,
   getFbCampaignCreatorApi,
+  getCampaignEvaluationApi,
 } from "@/lib/api";
 import {
   formatApp,
@@ -255,16 +256,36 @@ export const useApiCampaign = () => {
     }
   };
 
-  const getCampaign = async ({ campaignCode }: { campaignCode: string }) => {
+  const getCampaign = async ({ campaignCode, fields }: { campaignCode: string; fields: any }) => {
     setIsLoading(true);
     try {
-      const response = await getCampaignByCampaignIdApi({ campaignCode });
+      const response = await getCampaignByCampaignIdApi({ campaignCode, fields });
       if (response.result != "success") {
         toast.error(response.error.description);
         return {};
       }
       return {
         campaign: formatCampaign(response.data),
+      };
+    } catch (error) {
+      setIsError(true);
+      console.error("Error fetch:", error);
+      return {};
+      // toast.error("Failed to fetch");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+  const getCampaignAiAnalysis = async ({ id, fields }: { id: string; fields?: any }) => {
+    setIsLoading(true);
+    try {
+      const response = await getCampaignEvaluationApi({ id, fields });
+      if (response.result != "success") {
+        toast.error(response.error.description);
+        return {};
+      }
+      return {
+        evaluation: response.evaluation,
       };
     } catch (error) {
       setIsError(true);
@@ -563,5 +584,6 @@ export const useApiCampaign = () => {
     getFbSavedAudiences,
     doSyncCampaign,
     getCheckAppPage,
+    getCampaignAiAnalysis,
   };
 };

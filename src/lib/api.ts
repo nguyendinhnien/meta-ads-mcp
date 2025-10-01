@@ -910,11 +910,36 @@ export async function getFbCampaignCreatorApi({
     throw error;
   }
 }
-export async function getCampaignByCampaignIdApi({ campaignCode }: { campaignCode: string }) {
+export async function getCampaignByCampaignIdApi({
+  campaignCode,
+  fields,
+}: {
+  campaignCode: string;
+  fields?: any;
+}) {
   const url = generateBaseApiUrl() + `/v1/campaigns/${campaignCode}`;
 
-  const fields = {};
-  const query = qs.stringify(fields);
+  const query = qs.stringify(fields ?? {});
+
+  try {
+    const response = await axiosInstance.get(`${url}?${query}`, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("getCampaignByCampaignIdApi Error:", error);
+    throw error;
+  }
+}
+export async function getCampaignEvaluationApi({ id, fields }: { id: string; fields?: any }) {
+  const url = generateBaseApiUrl() + `/v1/campaigns/ai/${id}`;
+
+  const query = qs.stringify(fields ?? {});
 
   try {
     const response = await axiosInstance.get(`${url}?${query}`, {

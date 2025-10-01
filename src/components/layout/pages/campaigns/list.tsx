@@ -4,7 +4,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { collectLog, formatNumberWithThousandSeparator, formatCurrency, formatDateTime, formatPercent } from "@/lib/utils";
+import { collectLog, formatNumberWithThousandSeparator, formatCurrency, formatDateTime, formatPercent, cn } from "@/lib/utils";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { useKeys } from "@/providers/keys-provider";
 import { useSearchParams } from "next/navigation";
@@ -13,6 +13,8 @@ import { useState, useEffect, useRef } from "react";
 import { Status, Budget } from "./components";
 import { SkeletonOverviewLoading } from "./SkeletonOverviewLoading";
 import getUnicodeFlagIcon from "country-flag-icons/unicode";
+import { BotIcon } from "@/components/animate-ui/icons/bot"
+import { AiModal } from "./ai-modal";
 
 import {
   DropdownMenu,
@@ -50,6 +52,8 @@ import { useApiCampaign } from "@/lib/hooks/use-api-campaign";
 import { CampaignConfig, TagConfig } from "@/lib/types";
 import { useApiTag } from "@/lib/hooks/use-api-tag";
 import { ActionBar } from "./action-bar";
+import { FeaturesConst } from "@/constants/build-config";
+
 import CopyId from "@/components/custom/copy-id";
 
 export const ListCampaigns = () => {
@@ -97,6 +101,9 @@ export const ListCampaigns = () => {
 
 
   const [selectedCampaignIds, setSelectedCampaignIds] = useState<string[]>([]);
+  const [selectedAiCampaigns, setSelectedAiCampaigns] = useState<{ id: string, name: string }[]>([]);
+  const [openAiModal, setOpenAiModal] = useState<boolean>(false);
+
   // const [totalChecked, setTotalChecked] = useState<number>(0);
   const handleCheckboxChange = (campaignPlatformId: string, checked: boolean) => {
     if (campaignPlatformId == "all") {
@@ -119,6 +126,11 @@ export const ListCampaigns = () => {
       }
     }
   };
+
+  const handleAiSelect = (id: string, name: string) => {
+    setSelectedAiCampaigns([{ id, name }]);
+    setOpenAiModal(true);
+  }
 
   // const [items, setItems] = useState([1, 2, 3]);
 
@@ -603,11 +615,20 @@ export const ListCampaigns = () => {
                     />
                   </div>
                   <div
-                    className="w-[450px] py-2 cursor-pointerX truncate text-base text-primaryX"
+                    className="w-[450px] py-2 cursor-pointerX  text-base text-primaryX"
                   // onClick={() => handleEdit(campaign.campaignCode)}
                   >
-                    {/* {campaign?.campaignNameObj?.country && getUnicodeFlagIcon(campaign.campaignNameObj.country.toUpperCase())} */}
-                    {campaign.campaignName}
+                    <div className="flex gap-1 justify-start items-start ">
+                      {FeaturesConst.aiAnalysisCampaign &&
+                        <Button asChild variant={"ghost"} className="size-5" size="icon" onClick={() => handleAiSelect(campaign.campaignPlatformId, campaign.campaignName)}>
+                          <BotIcon size={20} animateOnHover className={cn("cursor-pointer min-w-6 transition-transform duration-200 hover:scale-130", (campaign?.insights?.installs > 0 ? "" : "hidden"))} />
+                        </Button>
+                      }
+                      {/* {campaign?.campaignNameObj?.country && getUnicodeFlagIcon(campaign.campaignNameObj.country.toUpperCase())} */}
+                      <div className="truncate">
+                        {campaign.campaignName}
+                      </div>
+                    </div>
                     <div className="text-xs text-muted-foreground flex gap-1 items-center">
                       <CopyId id={campaign.campaignPlatformId} /> Start date: {formatDateTime(campaign.startTime, true)} - End date: {formatDateTime(campaign.endTime, true)}
                     </div>
@@ -750,6 +771,7 @@ export const ListCampaigns = () => {
           </div>}
         </div >
       </div >
+      <AiModal open={openAiModal} setOpen={setOpenAiModal} selectedCampaigns={selectedAiCampaigns} />
     </>
   );
 };
