@@ -6,7 +6,7 @@ import {
   getListGGCampaignsApi,
   createGGCampaignApi,
   updateGGCampaignApi,
-  getListGGImageAssetsApi,
+  // getListGGImageAssetsApi,
   updateGGConstantsApi,
   getListGGAdGroupsApi,
   getListGGAdAssetsApi,
@@ -23,32 +23,32 @@ export const useApiGGCampaign = () => {
   const [isError, setIsError] = useState(false);
   const { keys, setKeys } = useKeys();
 
-  const getListGGImageAssets = async () => {
-    setIsLoading(true);
-    try {
-      const response = await getListGGImageAssetsApi();
-      if (response.result != "success") {
-        throw new Error(response.errorMessage);
-      }
-      return {
-        currentPage: 1, // response.data.current_page,
-        totalPages: 1, //response.data.total_pages,
-        pageLimit: 1, //response.data.page_limit,
-        totalRecords: response.data.length, // response.data.total_records,
-        campaigns: response.data.map(formatGGCampaign),
-        ids: response.data.map((c: any) => {
-          return c.resourceName;
-        }),
-      };
-    } catch (error) {
-      setIsError(true);
-      console.error("Error fetch:", error);
-      return {};
-      // toast.error("Failed to fetch");
-    } finally {
-      setIsLoading(false);
-    }
-  };
+  // const getListGGImageAssets = async () => {
+  //   setIsLoading(true);
+  //   try {
+  //     const response = await getListGGImageAssetsApi();
+  //     if (response.result != "success") {
+  //       throw new Error(response.errorMessage);
+  //     }
+  //     return {
+  //       currentPage: 1, // response.data.current_page,
+  //       totalPages: 1, //response.data.total_pages,
+  //       pageLimit: 1, //response.data.page_limit,
+  //       totalRecords: response.data.length, // response.data.total_records,
+  //       campaigns: response.data.map(formatGGCampaign),
+  //       ids: response.data.map((c: any) => {
+  //         return c.resourceName;
+  //       }),
+  //     };
+  //   } catch (error) {
+  //     setIsError(true);
+  //     console.error("Error fetch:", error);
+  //     return {};
+  //     // toast.error("Failed to fetch");
+  //   } finally {
+  //     setIsLoading(false);
+  //   }
+  // };
 
   const getListGGCampaigns = async ({
     workspaceCode,
@@ -291,7 +291,7 @@ export const useApiGGCampaign = () => {
     getListGGCampaigns,
     createGGCampaign,
     updateGGCampaign,
-    getListGGImageAssets,
+    // getListGGImageAssets,
     updateGGConstants,
     getListGGAdGroups,
     getListGGAdAssets,

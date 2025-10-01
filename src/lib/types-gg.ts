@@ -125,3 +125,32 @@ export type GoogleQueueData = {
   createdAt: string;
   updatedAt: string;
 };
+
+export type ImageAccountData = {
+  id: string;
+  accountId: string;
+  assetId: string;
+  createdAt: string;
+  imageId: string;
+  imageMd5: string;
+  url: string;
+}
+
+export type ImageLibraryData = {
+  id: string;
+  author: string;
+  fileName: string;
+  gameId: number;
+  width: number;
+  height: number;
+  size: number;
+  ratio: string;
+  tags: string[];
+  createdAt: string;
+  updatedAt: string;
+  md5: string;
+  mimeType: string;
+  shared: boolean;
+  status: string;
+  accounts: ImageAccountData[];
+}

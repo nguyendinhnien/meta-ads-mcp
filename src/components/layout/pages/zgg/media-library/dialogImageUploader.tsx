@@ -6,7 +6,8 @@ import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Progress } from "@/components/ui/progress";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { UploadIcon, XIcon, CheckIcon, AlertCircleIcon, RefreshCwIcon } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { UploadIcon, XIcon, CheckIcon, AlertCircleIcon, RefreshCwIcon, PlusIcon } from "lucide-react";
 import { toast } from "sonner";
 import { useSearchParams } from "next/navigation";
 import { useApiAsset } from "@/lib/hooks/use-api-asset";
@@ -47,6 +48,8 @@ export const DialogImageUploader: React.FC<DialogImageUploaderProps> = ({
     const [uploadProgress, setUploadProgress] = useState<UploadProgress[]>([]);
     const [isUploading, setIsUploading] = useState(false);
     const [selectedGame, setSelectedGame] = useState<string>("");
+    const [tags, setTags] = useState<string[]>([]);
+    const [tagInput, setTagInput] = useState<string>("");
 
     const { uploadGGImage } = useApiAsset();
     const { keys } = useKeys();
@@ -60,6 +63,36 @@ export const DialogImageUploader: React.FC<DialogImageUploaderProps> = ({
             keys.workspace?.manageGames.includes(game.appNameID)
         );
     }, [keys.games, keys.workspace?.manageGames]);
+
+    // Tag management functions
+    const addTag = () => {
+        const trimmedTag = tagInput.trim();
+        if (!trimmedTag) return;
+
+        if (tags.length >= 20) {
+            toast.error("Maximum 20 tags allowed");
+            return;
+        }
+
+        if (tags.includes(trimmedTag)) {
+            toast.error("Tag already exists");
+            return;
+        }
+
+        setTags(prev => [...prev, trimmedTag]);
+        setTagInput("");
+    };
+
+    const removeTag = (tagToRemove: string) => {
+        setTags(prev => prev.filter(tag => tag !== tagToRemove));
+    };
+
+    const handleTagInputKeyPress = (e: React.KeyboardEvent) => {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            addTag();
+        }
+    };
 
     // Validate image dimensions and aspect ratio
     const validateImage = (file: File): Promise<{ isValid: boolean; error?: string }> => {
@@ -190,7 +223,7 @@ export const DialogImageUploader: React.FC<DialogImageUploaderProps> = ({
                 ));
             }, 200);
 
-            const result = await uploadGGImage(workspaceCode, adAccountId, file);
+            const result = await uploadGGImage(workspaceCode, adAccountId, selectedGame, tags, file);
             
             clearInterval(progressInterval);
 
@@ -236,12 +269,14 @@ export const DialogImageUploader: React.FC<DialogImageUploaderProps> = ({
             }
             
             toast.success("All images uploaded successfully!");
-            onUpload({ files, selectedGame });
+            onUpload({ files, selectedGame, tags });
             
             // Reset form
             setFiles([]);
             setUploadProgress([]);
             setSelectedGame("");
+            setTags([]);
+            setTagInput("");
             onOpenChange(false);
             
         } catch (error) {
@@ -255,6 +290,8 @@ export const DialogImageUploader: React.FC<DialogImageUploaderProps> = ({
         setFiles([]);
         setUploadProgress([]);
         setSelectedGame("");
+        setTags([]);
+        setTagInput("");
         onOpenChange(false);
     };
 
@@ -281,6 +318,50 @@ export const DialogImageUploader: React.FC<DialogImageUploaderProps> = ({
                                 ))}
                             </SelectContent>
                         </Select>
+                    </div>
+
+                    {/* Tags Input */}
+                    <div>
+                        <Label htmlFor="tag-input">Tags ({tags.length}/20)</Label>
+                        <div className="flex gap-2">
+                            <Input
+                                id="tag-input"
+                                value={tagInput}
+                                onChange={(e) => setTagInput(e.target.value)}
+                                onKeyPress={handleTagInputKeyPress}
+                                placeholder="Enter tag and press Enter"
+                                disabled={tags.length >= 20}
+                            />
+                            <Button
+                                type="button"
+                                onClick={addTag}
+                                disabled={!tagInput.trim() || tags.length >= 20}
+                                size="sm"
+                            >
+                                <PlusIcon className="h-4 w-4" />
+                            </Button>
+                        </div>
+
+                        {/* Display Tags */}
+                        {tags.length > 0 && (
+                            <div className="mt-2 flex flex-wrap gap-2">
+                                {tags.map((tag, index) => (
+                                    <div
+                                        key={index}
+                                        className="flex items-center gap-1 bg-blue-100 text-blue-800 px-2 py-1 rounded-full text-sm"
+                                    >
+                                        <span>{tag}</span>
+                                        <button
+                                            type="button"
+                                            onClick={() => removeTag(tag)}
+                                            className="hover:bg-blue-200 rounded-full p-0.5"
+                                        >
+                                            <XIcon className="h-3 w-3" />
+                                        </button>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
                     </div>
 
                     <div>

@@ -24,7 +24,7 @@ import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
 import confetti from "canvas-confetti";
 import { startTransition } from "react";
-import { GoogleAdData, GoogleAdGroupData, GoogleCampaignData, GoogleCampaignPlatform, GoogleQueueData } from "./types-gg";
+import { GoogleAdData, GoogleAdGroupData, GoogleCampaignData, GoogleCampaignPlatform, GoogleQueueData, ImageAccountData, ImageLibraryData } from "./types-gg";
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -318,6 +318,41 @@ export const formatGGCampaign = (data: any) => {
   };
   // console.log(obj);
   return obj as GoogleCampaignData;
+};
+
+export const formatGGImageLibrary = (data: any) => {
+  const obj = {
+    id: data.id,
+    author: data.author,
+    fileName: data.file_name,
+    gameId: data.game_id,
+    width: data.width,
+    height: data.height,
+    size: data.size,
+    ratio: data.ratio,
+    tags: data.tags,
+    createdAt: data.created_at,
+    updatedAt: data.updated_at,
+    md5: data.md5,
+    mimeType: data.mime_type,
+    shared: data.shared,
+    status: data.status,
+    accounts: data.accounts.map(formatGGImageAccount),
+  };
+  return obj as ImageLibraryData;
+};
+
+export const formatGGImageAccount = (data: any) => {
+  const obj = {
+    id: data.id,
+    accountId: data.account_id,
+    assetId: data.asset_id,
+    createdAt: data.created_at,
+    imageId: data.image_id,
+    imageMd5: data.image_md5,
+    url: data.url,
+  };
+  return obj as ImageAccountData;
 };
 
 export const formatGGQueue = (data: any) => {

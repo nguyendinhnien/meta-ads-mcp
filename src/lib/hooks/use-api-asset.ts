@@ -165,10 +165,10 @@ export const useApiAsset = () => {
     }
   };
 
-  const uploadGGImage = async (workspaceCode: string, adAccountId: string, file: File) => {
+  const uploadGGImage = async (workspaceCode: string, adAccountId: string, game: string, tags: string[], file: File) => {
     setIsLoading(true);
     try {
-      const response = await uploadGGImageApi(workspaceCode, adAccountId, file);
+      const response = await uploadGGImageApi(workspaceCode, adAccountId, game, tags, file);
       if (response.result !== "success") {
         toast.error(response.error?.description || "Failed to upload image");
         return {

@@ -3,24 +3,14 @@
 import { useState, useEffect } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { FiSearch, FiUpload, FiFilter, FiGrid, FiList, FiChevronLeft, FiChevronRight, FiChevronsLeft, FiChevronsRight } from "react-icons/fi";
+import { FiUpload, FiGrid, FiList, FiChevronLeft, FiChevronRight, FiChevronsLeft, FiChevronsRight, FiCheck, FiUser, FiUsers } from "react-icons/fi";
 import { useSearchParams } from "next/navigation";
 import { useApiGGAsset } from "@/lib/hooks/use-api-gg-asset";
+import { useKeys } from "@/providers/keys-provider";
 import { toast } from "sonner";
 import { DialogImageUploader } from "./dialogImageUploader";
-
-interface ImageAsset {
-    id: string;
-    resource_name: string;
-    name: string;
-    url: string;
-    type: string;
-    size: number;
-    width: number;
-    height: number;
-}
+import { ImageLibraryData } from "@/lib/types-gg";
 
 export const ImageLibrary = () => {
     const searchParams = useSearchParams();
@@ -29,7 +19,7 @@ export const ImageLibrary = () => {
 
     const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
     const [searchQuery, setSearchQuery] = useState('');
-    const [libraryImages, setLibraryImages] = useState<ImageAsset[]>([]);
+    const [libraryImages, setLibraryImages] = useState<ImageLibraryData[]>([]);
     const [isLoadingLibrary, setIsLoadingLibrary] = useState(false);
     const [currentPage, setCurrentPage] = useState(1);
     const [totalPages, setTotalPages] = useState(0);
@@ -40,8 +30,19 @@ export const ImageLibrary = () => {
     const [uploadDialogOpen, setUploadDialogOpen] = useState(false);
 
     const { getListGGImages } = useApiGGAsset();
+    const { keys } = useKeys();
 
-    const loadImagesFromLibrary = async (page: number = 1) => {
+    // Helper function to check if image is synchronized with current account
+    const isImageSynchronized = (image: ImageLibraryData) => {
+        return image.accounts.some(account => account.accountId === adAccountId);
+    };
+
+    // Helper function to check if author is current user
+    const isCurrentUserAuthor = (image: ImageLibraryData) => {
+        return keys.userInfo?.username === image.author;
+    };
+
+    const loadImagesFromLibrary = async (page: number = 1, customAspectRatio?: string, customSearch?: string) => {
         if (!workspaceCode.trim() || !adAccountId.trim()) {
             toast.error("Missing workspace code or ad account ID");
             return;
@@ -54,8 +55,8 @@ export const ImageLibrary = () => {
                 adAccountId,
                 page,
                 limit: pageLimit,
-                aspectRatio,
-                search: searchTerm || undefined
+                aspectRatio: customAspectRatio || aspectRatio,
+                search: customSearch !== undefined ? customSearch : (searchTerm || undefined)
             });
 
             if (result.images && result.images.length > 0) {
@@ -96,13 +97,13 @@ export const ImageLibrary = () => {
     const handleAspectRatioChange = (newAspectRatio: string) => {
         setAspectRatio(newAspectRatio);
         setCurrentPage(1);
-        loadImagesFromLibrary(1);
+        loadImagesFromLibrary(1, newAspectRatio);
     };
 
     const handleSearch = () => {
         setSearchTerm(searchQuery);
         setCurrentPage(1);
-        loadImagesFromLibrary(1);
+        loadImagesFromLibrary(1, undefined, searchQuery);
     };
 
     const handleKeyPress = (e: React.KeyboardEvent) => {
@@ -150,16 +151,14 @@ export const ImageLibrary = () => {
                         </Button>
                     </div> */}
                     <Select value={aspectRatio} onValueChange={handleAspectRatioChange}>
-                        <SelectTrigger className="w-32">
+                        <SelectTrigger className="w-50">
                             <SelectValue placeholder="Aspect Ratio" />
                         </SelectTrigger>
-                        <SelectContent>
+                        <SelectContent className="w-50">
                             <SelectItem value="all">All Ratios</SelectItem>
                             <SelectItem value="1:1">1:1 (Square)</SelectItem>
-                            <SelectItem value="16:9">16:9 (Landscape)</SelectItem>
-                            <SelectItem value="9:16">9:16 (Portrait)</SelectItem>
-                            <SelectItem value="4:3">4:3 (Standard)</SelectItem>
-                            <SelectItem value="3:4">3:4 (Portrait)</SelectItem>
+                            <SelectItem value="1.91:1">1.91:1 (Landscape)</SelectItem>
+                            <SelectItem value="4:5">4:5 (Portrait)</SelectItem>
                         </SelectContent>
                     </Select>
                     <Select value={pageLimit.toString()} onValueChange={(value) => handleLimitChange(Number(value))}>
@@ -210,10 +209,10 @@ export const ImageLibrary = () => {
                             {libraryImages.map((image) => (
                                 <Card key={image.id} className="overflow-hidden hover:shadow-lg transition-shadow">
                                     <div className="aspect-square bg-gray-200 flex items-center justify-center overflow-hidden">
-                                        {image.url ? (
+                                        {image.accounts[0].url ? (
                                             <img
-                                                src={image.url}
-                                                alt={image.name || `Image ${image.id}`}
+                                                src={image.accounts[0].url}
+                                                alt={image.fileName || `Image ${image.id}`}
                                                 className="w-full h-full object-contain"
                                                 onError={(e) => {
                                                     e.currentTarget.style.display = 'none';
@@ -221,19 +220,34 @@ export const ImageLibrary = () => {
                                                 }}
                                             />
                                         ) : null}
-                                        <div className={`w-full h-full flex items-center justify-center text-center text-xs text-gray-500 ${image.url ? 'hidden' : ''}`}>
+                                        <div className={`w-full h-full flex items-center justify-center text-center text-xs text-gray-500 ${image.accounts[0].url ? 'hidden' : ''}`}>
                                             <div>
                                                 <div className="text-gray-400 mb-1">No Preview</div>
                                             </div>
                                         </div>
                                     </div>
                                     <CardContent className="p-3">
-                                        <div className="text-sm font-medium truncate">{image.name || `image_${image.id}.jpg`}</div>
+                                        <div className="flex items-center justify-between">
+                                            <div className="text-sm font-medium truncate flex-1">{image.fileName || `image_${image.id}.jpg`}</div>
+                                            {isImageSynchronized(image) && (
+                                                <FiCheck className="h-4 w-4 text-green-500 flex-shrink-0 ml-2" />
+                                            )}
+                                        </div>
                                         <div className="text-xs text-gray-500">
                                             {image.size > 1024 * 1024 ?
                                                 `${(image.size / 1024 / 1024).toFixed(1)} MB ` :
                                                 `${(image.size / 1024).toFixed(1)} KB `}
                                             • {image.width}x{image.height}
+                                        </div>
+                                        <div className="flex items-center justify-between mt-2">
+                                            <div className="flex items-center text-xs text-gray-500">
+                                                {isCurrentUserAuthor(image) ? (
+                                                    <FiUser className="h-3 w-3 mr-1" />
+                                                ) : (
+                                                    <FiUsers className="h-3 w-3 mr-1" />
+                                                )}
+                                                <span className="truncate">{image.author}</span>
+                                            </div>
                                         </div>
                                     </CardContent>
                                 </Card>
@@ -246,10 +260,10 @@ export const ImageLibrary = () => {
                                     <CardContent className="p-4">
                                         <div className="flex items-center space-x-4">
                                             <div className="w-16 h-16 bg-gray-200 rounded flex items-center justify-center flex-shrink-0 overflow-hidden">
-                                                {image.url ? (
+                                                {image.accounts[0].url ? (
                                                     <img
-                                                        src={image.url}
-                                                        alt={image.name || `Image ${image.id}`}
+                                                        src={image.accounts[0].url}
+                                                        alt={image.fileName || `Image ${image.id}`}
                                                         className="w-full h-full object-contain"
                                                         onError={(e) => {
                                                             e.currentTarget.style.display = 'none';
@@ -257,14 +271,27 @@ export const ImageLibrary = () => {
                                                         }}
                                                     />
                                                 ) : null}
-                                                <div className={`w-full h-full flex items-center justify-center text-center text-xs text-gray-500 ${image.url ? 'hidden' : ''}`}>
+                                                <div className={`w-full h-full flex items-center justify-center text-center text-xs text-gray-500 ${image.accounts[0].url ? 'hidden' : ''}`}>
                                                     <div>No Preview</div>
                                                 </div>
                                             </div>
                                             <div className="flex-1 min-w-0">
-                                                <div className="text-sm font-medium truncate">{image.name || `image_${image.id}.jpg`}</div>
+                                                <div className="flex items-center justify-between">
+                                                    <div className="text-sm font-medium truncate">{image.fileName || `image_${image.id}.jpg`}</div>
+                                                    {isImageSynchronized(image) && (
+                                                        <FiCheck className="h-4 w-4 text-green-500 flex-shrink-0 ml-2" />
+                                                    )}
+                                                </div>
                                                 <div className="text-xs text-gray-500">
-                                                    {(image.size / 1024 / 1024).toFixed(1)} MB • {image.width}x{image.height} • {image.type}
+                                                    {(image.size / 1024 / 1024).toFixed(1)} MB • {image.width}x{image.height} • {image.mimeType}
+                                                </div>
+                                                <div className="flex items-center text-xs text-gray-500 mt-1">
+                                                    {isCurrentUserAuthor(image) ? (
+                                                        <FiUser className="h-3 w-3 mr-1" />
+                                                    ) : (
+                                                        <FiUsers className="h-3 w-3 mr-1" />
+                                                    )}
+                                                    <span className="truncate">{image.author}</span>
                                                 </div>
                                             </div>
                                             <div className="flex items-center space-x-2">

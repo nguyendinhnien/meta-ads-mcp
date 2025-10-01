@@ -2,6 +2,10 @@ import { useState } from "react";
 import { getListGGImagesApi, getListGGYoutubeVideosApi, generateContentApi } from "@/lib/api-gg";
 import { toast } from "sonner";
 
+import {
+  formatGGImageLibrary,
+  formatGGImageAccount,
+} from "@/lib/utils";
 export const useApiGGAsset = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [isError, setIsError] = useState(false);
@@ -39,7 +43,7 @@ export const useApiGGAsset = () => {
         totalPages: Number(response.meta?.last_page),
         pageLimit: Number(response.meta?.per_page),
         totalRecords: Number(response.meta?.total),
-        images: response.data || [],
+        images: response.data.map(formatGGImageLibrary),
         ids: response.data?.map((image: any) => image.id || image.resource_name) || [],
       };
     } catch (error) {

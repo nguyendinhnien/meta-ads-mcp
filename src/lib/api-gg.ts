@@ -1,38 +1,38 @@
-import { generateBaseApiUrl, generateBaseOptimizerUrl } from "@/lib/utils";
+import { generateBaseApiUrl } from "@/lib/utils";
 import axiosInstance from "@/lib/axios-instance";
-import axios from "axios";
 import qs from "qs";
-import { GoogleAdGroupData, CampaignGeneralData, GoogleCampaignData, GoogleAdData } from "./types-gg";
+import { GoogleAdGroupData, CampaignGeneralData, GoogleCampaignData } from "./types-gg";
 import { convertKeysToSnakeCase } from "./utils";
 
-export async function getListGGImageAssetsApi() {
-  const url = generateBaseApiUrl() + `/v1/gg/assets/images`;
-  const fields = {};
-  try {
-    const query = qs.stringify(fields);
-    const response = await axiosInstance.get(`${url}?${query}`, {
-      headers: {
-        "Content-Type": "application/json",
-      },
-    });
-    const data = response.data;
+// export async function getListGGImageAssetsApi() {
+//   const url = generateBaseApiUrl() + `/v1/gg/library/images`;
+//   const fields = {};
+//   try {
+//     const query = qs.stringify(fields);
+//     const response = await axiosInstance.get(`${url}?${query}`, {
+//       headers: {
+//         "Content-Type": "application/json",
+//       },
+//     });
+//     const data = response.data;
 
-    return data;
-  } catch (error) {
-    console.error("getListGGImageAssetsApi Error:", error);
-    throw error;
-  }
-}
+//     return data;
+//   } catch (error) {
+//     console.error("getListGGImageAssetsApi Error:", error);
+//     throw error;
+//   }
+// }
 
-export async function uploadGGImageApi(workspaceCode: string, adAccountId: string, file: File) {
-  const url = generateBaseApiUrl() + `/v1/gg/assets/images`;
+export async function uploadGGImageApi(workspaceCode: string, adAccountId: string, game: string, tags: string[], file: File) {
+  const url = generateBaseApiUrl() + `/v1/gg/library/images`;
   
   const formData = new FormData();
   formData.append('image', file);
   formData.append('workspace_code', workspaceCode);
   formData.append('ad_account_id', adAccountId);
   formData.append('asset_name', file.name);
-
+  formData.append('game_id', game);
+  formData.append('tags', tags.join(','));
   try {
     const response = await axiosInstance.post(url, formData, {
       headers: {
@@ -287,7 +287,7 @@ export async function getListGGImagesApi({
   aspectRatio?: string;
   inIds?: string[];
 }) {
-  const url = generateBaseApiUrl() + `/v1/gg/assets/images`;
+  const url = generateBaseApiUrl() + `/v1/gg/library/images`;
 
   const fields = {
     workspace_code: workspaceCode,
