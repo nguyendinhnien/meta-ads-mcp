@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { Skeleton } from './skeleton';
 import { Loader2Icon } from 'lucide-react';
 import { formatCurrency, formatNumberWithThousandSeparator } from '@/lib/utils';
+import { useSearchParams } from 'next/navigation';
 
 interface MetricsGridProps {
   id: string;
@@ -21,14 +22,32 @@ export const MetricsGrid: React.FC<MetricsGridProps> = ({ id, days }) => {
 
   const [campaign, setCampaign] = useState<CampaignConfig | null>(null);
 
+  const searchParams = useSearchParams();
+  const [params, setParams] = useState(new URLSearchParams(searchParams));
+  // Sync state with URL on external changes (e.g., browser back button)
+  useEffect(() => {
+    setParams(new URLSearchParams(searchParams));
+  }, [searchParams]);
+
+  const workspaceCode = params.get("workspaceCode") ?? "";
+  const adAccountId = params.get("adAccountId") ?? "";
 
   const {
     isLoading,
     getCampaign,
+    getFbListAds,
   } = useApiCampaign();
 
   useEffect(() => {
     const fetchCampaignAndGatherData = async () => {
+
+      // Get ads
+      await getFbListAds({
+        workspaceCode,
+        adAccountId,
+        campaignId: id,
+      });
+
       const campaignData = await getCampaign({
         campaignCode: id,
         fields: { days }
@@ -42,8 +61,8 @@ export const MetricsGrid: React.FC<MetricsGridProps> = ({ id, days }) => {
   }, [id]);
 
   return (
-    <div className="p-4 rounded-lg">
-      <h4 className="text-md font-semibold text-gray-800 mb-3">Key Metrics ({days} days)</h4>
+    <div className="">
+      <h4 className="text-md font-semibold text-gray-800 mb-3">Campaign Performance ({days} days)</h4>
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-center">
         <MetricItem isLoading={isLoading} label="Spend" value={formatCurrency(campaign?.insights?.spend)} />
         <MetricItem isLoading={isLoading} label="Installs" value={formatNumberWithThousandSeparator(campaign?.insights?.installs)} />

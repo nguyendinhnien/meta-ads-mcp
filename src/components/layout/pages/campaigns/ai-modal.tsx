@@ -28,7 +28,7 @@ export const AiModal = ({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent
-        className="items-between flex h-full max-w-[425px] flex-col justify-between sm:h-9/10 sm:max-w-9/10"
+        className="items-between flex h-full max-w-[425px] flex-col justify-between sm:h-9/10 sm:max-w-9/10 overflow-auto"
         onInteractOutside={() => {
           // e.preventDefault();
         }}

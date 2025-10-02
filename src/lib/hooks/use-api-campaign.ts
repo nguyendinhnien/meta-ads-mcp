@@ -130,6 +130,7 @@ export const useApiCampaign = () => {
     games,
     status,
     include_ids,
+    getDaysInsight,
   }: {
     workspaceCode: string;
     adAccountId: string;
@@ -148,6 +149,7 @@ export const useApiCampaign = () => {
     games?: string[];
     include_ids?: string[];
     status?: string;
+    getDaysInsight?: number;
   }) => {
     setIsLoading(true);
     try {
@@ -169,6 +171,7 @@ export const useApiCampaign = () => {
         games,
         status,
         include_ids,
+        getDaysInsight,
       });
       if (response.result != "success") {
         throw new Error(response.errorMessage);
@@ -256,7 +259,7 @@ export const useApiCampaign = () => {
     }
   };
 
-  const getCampaign = async ({ campaignCode, fields }: { campaignCode: string; fields: any }) => {
+  const getCampaign = async ({ campaignCode, fields }: { campaignCode: string; fields?: any }) => {
     setIsLoading(true);
     try {
       const response = await getCampaignByCampaignIdApi({ campaignCode, fields });

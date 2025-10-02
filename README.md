@@ -16,6 +16,9 @@ npx @next/codemod@canary upgrade latest
 # Animate Icons, icon name from Lucide
 npx shadcn@latest add @animate-ui/icons-[bot]
 
+npx shadcn@latest add https://reactbits.dev/r/Particles-TS-TW
+
+pnpm dlx shadcn@latest add https://lina.sameer.sh/r/lina-radix.json
 
 # Test QC
 npm run build-qc

@@ -240,6 +240,7 @@ export const formatAdsetCreator = (data: any) => {
     campaign_name: data.campaign_name,
     campaign_name_obj: formatNameCampaign(data.campaign_name.split("|")),
     ads: data.ads.map(formatAdCreator),
+    insights: data?.insights ?? [],
   };
 
   return obj as AdsetConfig;
@@ -274,7 +275,6 @@ export const formatCreativeCreator = (data: any) => {
 
   return obj as CreativeConfig;
 };
-
 
 export const formatAdsetObj = (data: any) => {
   const obj = {

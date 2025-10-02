@@ -770,8 +770,8 @@ export const ListCampaigns = () => {
             </div>
           </div>}
         </div >
+        <AiModal open={openAiModal} setOpen={setOpenAiModal} selectedCampaigns={selectedAiCampaigns} />
       </div >
-      <AiModal open={openAiModal} setOpen={setOpenAiModal} selectedCampaigns={selectedAiCampaigns} />
     </>
   );
 };

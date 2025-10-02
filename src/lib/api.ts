@@ -223,6 +223,7 @@ export async function getListAdsetsApi({
   games,
   status,
   include_ids,
+  getDaysInsight,
 }: {
   workspaceCode: string;
   adAccountId: string;
@@ -241,6 +242,7 @@ export async function getListAdsetsApi({
   games?: string[];
   include_ids?: string[];
   status?: string;
+  getDaysInsight?: number;
 }) {
   const url = generateBaseApiUrl() + `/v1/campaigns/adsets/`;
 
@@ -262,6 +264,7 @@ export async function getListAdsetsApi({
     games,
     status,
     include_ids,
+    get_days_insight: getDaysInsight,
   };
   const query = qs.stringify(fields);
 

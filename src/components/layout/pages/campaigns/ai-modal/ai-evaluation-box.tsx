@@ -3,6 +3,8 @@ import React, { useState, useEffect } from 'react';
 import { Skeleton } from './skeleton';
 import { Loader2Icon, SparklesIcon } from 'lucide-react';
 import { useApiCampaign } from '@/lib/hooks/use-api-campaign';
+import Particles from '@/components/reactBits/Particles';
+import { ScrollArea } from "@/components/ui/scroll-area";
 
 interface AIEvaluationBoxProps {
   id: string;
@@ -64,7 +66,19 @@ export const AIEvaluationBox: React.FC<AIEvaluationBoxProps> = ({ id, days }) =>
 
 
   return (
-    <div className="bg-indigo-50 p-4 rounded-lg border border-indigo-200 h-full flex flex-col">
+    <div className="bg-indigo-50 p-4 rounded-lg border border-indigo-200 h-full flex flex-col relative">
+      <div className="absolute top-0 left-0 w-full h-[450px] opacity-10 pointer-events-none overflow-hidden rounded-lg">
+        <Particles
+          particleColors={['#000', '#000']}
+          particleCount={200}
+          particleSpread={5}
+          speed={0.1}
+          particleBaseSize={100}
+          moveParticlesOnHover={true}
+          alphaParticles={false}
+          disableRotation={false}
+        />
+      </div>
       <h4 className="text-md font-semibold text-gray-800 mb-3 flex items-center gap-2">
         <SparklesIcon className="w-5 h-5 text-purple-500" />
         <span>AI Performance Evaluation</span>
@@ -81,7 +95,8 @@ export const AIEvaluationBox: React.FC<AIEvaluationBoxProps> = ({ id, days }) =>
             </div>
           </div>
         ) : (
-          <p className="text-gray-700 text-sm leading-relaxed whitespace-pre-wrap">{evaluation}</p>
+          <ScrollArea className="h-full w-full"><p className="text-gray-700 text-sm leading-relaxed whitespace-pre-wrap">{evaluation}</p></ScrollArea>
+          // <p className="text-gray-700 text-sm leading-relaxed whitespace-pre-wrap">{evaluation}</p>
         )}
       </div>
     </div>

@@ -135,6 +135,7 @@ export type AdsetConfig = {
   status: string | null;
   campaign_name_obj: NameCampaignConfig;
   ads: AdConfig[];
+  insights: any;
 };
 export type AdAccountConfig = {
   adAccountCode: string;
