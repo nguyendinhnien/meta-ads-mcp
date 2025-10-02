@@ -625,7 +625,7 @@ export const ListCampaigns = () => {
                         </Button>
                       }
                       {/* {campaign?.campaignNameObj?.country && getUnicodeFlagIcon(campaign.campaignNameObj.country.toUpperCase())} */}
-                      <div className="truncate">
+                      <div className="truncate campaign_name">
                         {campaign.campaignName}
                       </div>
                     </div>

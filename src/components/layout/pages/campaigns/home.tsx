@@ -109,7 +109,7 @@ function MainComponent() {
               <Label htmlFor="view-selector" className="sr-only">
                 View
               </Label>
-              <Select value={view} onValueChange={handleChangeView}>
+              {/* <Select value={view} onValueChange={handleChangeView}>
                 <SelectTrigger className="flex w-fit lg:hidden" id="view-selector">
                   <SelectValue placeholder="Select a view" />
                 </SelectTrigger>
@@ -119,8 +119,8 @@ function MainComponent() {
                   </SelectItem>
                   <SelectItem value="list">List Campaigns</SelectItem>
                 </SelectContent>
-              </Select>
-              <TabsList className="hidden lg:flex">
+              </Select> */}
+              <TabsList className="hiddenX lg:flex">
                 <TabsTrigger value="overview">
                   Overview
                 </TabsTrigger>

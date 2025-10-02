@@ -20,6 +20,9 @@ npx shadcn@latest add https://reactbits.dev/r/Particles-TS-TW
 
 pnpm dlx shadcn@latest add https://lina.sameer.sh/r/lina-radix.json
 
+pnpm dlx shadcn@latest add @magicui/number-ticker
+
+
 # Test QC
 npm run build-qc
 http-server ./out -p 8081
@@ -34,5 +37,14 @@ ngrok http --url=sincerely-positive-sparrow.ngrok-free.app 3000
 # Tauri
 npm run tauri dev
 npm run tauri build
+
+
+# cypress
+pnpm add --save-dev cypress
+
+pnpm cypress open
+
+
+
 
 ```
