@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -11,6 +11,9 @@ import { useKeys } from "@/providers/keys-provider";
 import { toast } from "sonner";
 import { DialogImageUploader } from "./dialogImageUploader";
 import { ImageLibraryData } from "@/lib/types-gg";
+import { GameSelector } from "@/components/custom/game-selector";
+import { FiSearch } from "react-icons/fi";
+import { Input } from "@/components/ui/input";
 
 export const ImageLibrary = () => {
     const searchParams = useSearchParams();
@@ -28,9 +31,33 @@ export const ImageLibrary = () => {
     const [aspectRatio, setAspectRatio] = useState("all");
     const [searchTerm, setSearchTerm] = useState("");
     const [uploadDialogOpen, setUploadDialogOpen] = useState(false);
+    const [selectedGameId, setSelectedGameId] = useState("");
+    const [selectedGameName, setSelectedGameName] = useState("");
+    const [authorFilter, setAuthorFilter] = useState("all");
 
     const { getListGGImages } = useApiGGAsset();
     const { keys } = useKeys();
+
+    // Filter games based on user permissions and workspace management
+    const userInfo = keys.userInfo;
+    const workspace = keys.workspace;
+    const games = keys.games;
+
+    const userManageGames = userInfo?.permission?.admin ? workspace?.manageGames : userInfo?.manageGames ?? [];
+    const filteredGames = useMemo(() => {
+        if (
+            Array.isArray(games) &&
+            Array.isArray(workspace?.manageGames) &&
+            Array.isArray(userManageGames)
+        ) {
+            return games.filter(
+                (game: any) =>
+                    workspace.manageGames.includes(game.appNameID) &&
+                    userManageGames.includes(game.appNameID)
+            );
+        }
+        return [];
+    }, [games, workspace?.manageGames, userManageGames]);
 
     // Helper function to check if image is synchronized with current account
     const isImageSynchronized = (image: ImageLibraryData) => {
@@ -42,7 +69,24 @@ export const ImageLibrary = () => {
         return keys.userInfo?.username === image.author;
     };
 
-    const loadImagesFromLibrary = async (page: number = 1, customAspectRatio?: string, customSearch?: string) => {
+    // Handler functions for game selection
+    const handleChangeGame = (gameId: string) => {
+        setSelectedGameId(gameId);
+        setCurrentPage(1);
+        loadImagesFromLibrary(1, undefined, undefined, gameId, authorFilter);
+    };
+
+    const handleChangeGameName = (gameName: string) => {
+        setSelectedGameName(gameName);
+    };
+
+    const handleAuthorFilterChange = (newAuthorFilter: string) => {
+        setAuthorFilter(newAuthorFilter);
+        setCurrentPage(1);
+        loadImagesFromLibrary(1, undefined, undefined, selectedGameId, newAuthorFilter);
+    };
+
+    const loadImagesFromLibrary = async (page: number = 1, customAspectRatio?: string, customSearch?: string, gameId?: string, customAuthorFilter?: string) => {
         if (!workspaceCode.trim() || !adAccountId.trim()) {
             toast.error("Missing workspace code or ad account ID");
             return;
@@ -56,11 +100,23 @@ export const ImageLibrary = () => {
                 page,
                 limit: pageLimit,
                 aspectRatio: customAspectRatio || aspectRatio,
-                search: customSearch !== undefined ? customSearch : (searchTerm || undefined)
+                search: customSearch !== undefined ? customSearch : (searchTerm || undefined),
+                gameId: gameId || selectedGameId,
+                author: customAuthorFilter || authorFilter
             });
 
             if (result.images && result.images.length > 0) {
-                setLibraryImages(result.images);
+                // Filter images by author
+                const currentAuthorFilter = customAuthorFilter !== undefined ? customAuthorFilter : authorFilter;
+                let filteredImages = result.images;
+
+                if (currentAuthorFilter === "personal") {
+                    filteredImages = result.images.filter((image: ImageLibraryData) => image.author === userInfo?.username);
+                } else if (currentAuthorFilter === "others") {
+                    filteredImages = result.images.filter((image: ImageLibraryData) => image.author !== userInfo?.username);
+                }
+
+                setLibraryImages(filteredImages);
                 setCurrentPage(result.currentPage || page);
                 setTotalPages(result.totalPages || 0);
                 setTotalRecords(result.totalRecords || 0);
@@ -97,13 +153,13 @@ export const ImageLibrary = () => {
     const handleAspectRatioChange = (newAspectRatio: string) => {
         setAspectRatio(newAspectRatio);
         setCurrentPage(1);
-        loadImagesFromLibrary(1, newAspectRatio);
+        loadImagesFromLibrary(1, newAspectRatio, undefined, selectedGameId, authorFilter);
     };
 
     const handleSearch = () => {
         setSearchTerm(searchQuery);
         setCurrentPage(1);
-        loadImagesFromLibrary(1, undefined, searchQuery);
+        loadImagesFromLibrary(1, undefined, searchQuery, selectedGameId, authorFilter);
     };
 
     const handleKeyPress = (e: React.KeyboardEvent) => {
@@ -132,26 +188,21 @@ export const ImageLibrary = () => {
         <div className="space-y-6">
             <div className="flex items-center justify-between">
                 <div className="flex items-center space-x-4">
-                    {/* <div className="relative">
-                        <FiSearch className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
-                        <Input
-                            placeholder="Search images..."
-                            value={searchQuery}
-                            onChange={(e) => setSearchQuery(e.target.value)}
-                            onKeyPress={handleKeyPress}
-                            className="pl-10 w-80"
-                        />
-                        <Button
-                            variant="outline"
-                            size="sm"
-                            className="ml-2"
-                            onClick={handleSearch}
-                        >
-                            Search
-                        </Button>
-                    </div> */}
+                    <GameSelector
+                        games={filteredGames}
+                        handleChangeGame={handleChangeGame}
+                        handleChangeGameName={handleChangeGameName}
+                        defaultGameId={selectedGameId}
+                    />
+                    <Input
+                        placeholder="Search images..."
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        onKeyPress={handleKeyPress}
+                        className=" w-50"
+                    />
                     <Select value={aspectRatio} onValueChange={handleAspectRatioChange}>
-                        <SelectTrigger className="w-50">
+                        <SelectTrigger className="w-40">
                             <SelectValue placeholder="Aspect Ratio" />
                         </SelectTrigger>
                         <SelectContent className="w-50">
@@ -159,6 +210,16 @@ export const ImageLibrary = () => {
                             <SelectItem value="1:1">1:1 (Square)</SelectItem>
                             <SelectItem value="1.91:1">1.91:1 (Landscape)</SelectItem>
                             <SelectItem value="4:5">4:5 (Portrait)</SelectItem>
+                        </SelectContent>
+                    </Select>
+                    <Select value={authorFilter} onValueChange={handleAuthorFilterChange}>
+                        <SelectTrigger className="w-32">
+                            <SelectValue placeholder="Author" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="all">All</SelectItem>
+                            <SelectItem value="personal">Personal</SelectItem>
+                            <SelectItem value="others">Others</SelectItem>
                         </SelectContent>
                     </Select>
                     <Select value={pageLimit.toString()} onValueChange={(value) => handleLimitChange(Number(value))}>

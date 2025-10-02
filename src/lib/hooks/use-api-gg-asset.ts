@@ -18,6 +18,8 @@ export const useApiGGAsset = () => {
     limit,
     aspectRatio,
     inIds = [],
+    gameId,
+    author,
   }: {
     workspaceCode: string;
     adAccountId?: string;
@@ -26,6 +28,8 @@ export const useApiGGAsset = () => {
     limit?: number;
     aspectRatio?: string;
     inIds?: string[];
+    gameId?: string;
+    author?: string;
   }) => {
     setIsLoading(true);
     try {
@@ -37,6 +41,8 @@ export const useApiGGAsset = () => {
         limit,
         aspectRatio,
         inIds,
+        gameId,
+        author,
       });
       return {
         currentPage: Number(response.meta?.current_page),

@@ -278,6 +278,8 @@ export async function getListGGImagesApi({
   limit,
   aspectRatio,
   inIds,
+  gameId,
+  author,
 }: {
   workspaceCode: string;
   adAccountId?: string;
@@ -286,6 +288,8 @@ export async function getListGGImagesApi({
   limit?: number;
   aspectRatio?: string;
   inIds?: string[];
+  gameId?: string;
+  author?: string;
 }) {
   const url = generateBaseApiUrl() + `/v1/gg/library/images`;
 
@@ -297,6 +301,8 @@ export async function getListGGImagesApi({
     limit,
     aspect_ratio: aspectRatio,
     in: inIds?.join(",") ?? "",
+    game_id: gameId,
+    author,
   };
   const query = qs.stringify(fields);
 
@@ -308,7 +314,7 @@ export async function getListGGImagesApi({
     });
 
     const data = response.data;
-
+    
     return data;
   } catch (error) {
     console.error("getListGGImagesApi Error:", error);
