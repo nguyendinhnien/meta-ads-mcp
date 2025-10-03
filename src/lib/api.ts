@@ -106,6 +106,32 @@ export async function getGeneralDataApi(params?: { force: boolean }) {
     // throw error;
   }
 }
+export async function getPromptsApi(params?: { force: boolean }) {
+  // version default v1
+  const url = generateBaseApiUrl() + `/v1/general/prompts`;
+  const query = qs.stringify(params ?? {});
+
+  try {
+    if (!url) {
+      throw new Error("Invalid URL");
+    }
+    const response = await axiosInstance.get(`${url}?${query}`, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    if (axios.isAxiosError(error) && error.response) {
+      return error.response.data;
+    }
+    throw error;
+    // throw error;
+  }
+}
 export async function getLimitsApi() {
   // version default v1
   const url = generateBaseApiUrl() + `/v1/admin/limits`;
@@ -2093,6 +2119,26 @@ export async function enableSystemApi({ payload }: { payload: any }) {
 
 export async function updateLimitsApi({ payload }: { payload: any }) {
   const url = generateBaseApiUrl() + `/v1/admin/update-limits`;
+  const fields = {
+    ...payload,
+  };
+
+  try {
+    const response = await axiosInstance.put(url, fields, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("updateUserApi Error:", error);
+    throw error;
+  }
+}
+export async function updatePromptsApi({ payload }: { payload: any }) {
+  const url = generateBaseApiUrl() + `/v1/admin/update-prompts`;
   const fields = {
     ...payload,
   };
