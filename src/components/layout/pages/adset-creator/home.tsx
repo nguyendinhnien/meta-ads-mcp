@@ -444,15 +444,22 @@ function MainComponent() {
       }
     });
 
+    // make sure unique Countries
+    // const uniqueCountries = newCampaigns.map(c => c.country).map(c => c.code).filter((value, index, self) => self.indexOf(value) === index).map(code => ({ code }));
+    const uniqueCountries = [...new Set(newCampaigns.map(c => c.country.code))].map(code => ({ code }));
+
     const newData = {
       dataUpdate: dataConfig?.dataUpdate ?? {},
       adsetConfig: dataConfig?.adsetConfig ?? {},
       adGroupConfig: dataConfig?.adGroupConfig ?? {},
       restructureMode: dataConfig?.restructureMode ?? '',
       campaigns: newCampaigns,
+      countries: uniqueCountries,
       budgets: []
     };
     setDataConfig(newData);
+
+    console.log(newData);
 
     // save to local storage
     setKeys((prev) => ({

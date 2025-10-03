@@ -20,13 +20,13 @@ import { ButtonTargetingAdset } from "./targeting-adset";
 import { Separator } from "@/components/ui/separator";
 import { DialogSaveAsAdset } from "./save-as-adset";
 import { ButtonUpdateAdset } from "./update-adset";
-import { cn, formatCurrency } from "@/lib/utils";
+import { cn, formatCurrency, validSavedAudiences } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { ActionStatus } from "./action-status";
 import { useState } from "react";
 
 import { useEffectOnce } from "@/lib/hooks/use-general";
-import { CampaignConfig } from "@/lib/types";
+import { CampaignConfig, CountryConfig } from "@/lib/types";
 import { Switch } from "@/components/ui/switch";
 import { FeaturesConst } from "@/constants/build-config";
 
@@ -162,6 +162,45 @@ export const Adset = ({
     handleUpdateAdMain(indx, indx2, indx3, ad);
   };
 
+
+  const savedAudiencesSelected = savedAudienceSelected ? [savedAudienceSelected] : [];
+
+
+  const dataConfig = {
+    countries: [campaign.country] as CountryConfig[],
+  }
+
+  //
+  const convertedValidSavedAudiences = fbSavedAudiences.map((audience) => {
+    const { valid, message } = validSavedAudiences(audience, dataConfig);
+    return { ...audience, valid, message };
+  });
+
+  // sort games by gamesSelected on top
+  const sortedSavedAudiences = convertedValidSavedAudiences.sort((a, b) => {
+    // First, prioritize selected audiences
+    const aIsSelected = savedAudiencesSelected.some((item) => item.id === a.id);
+    const bIsSelected = savedAudiencesSelected.some((item) => item.id === b.id);
+
+    if (aIsSelected && !bIsSelected) {
+      return -1;
+    }
+    if (bIsSelected && !aIsSelected) {
+      return 1;
+    }
+
+    // Second, prioritize valid audiences
+    if (a.valid && !b.valid) {
+      return -1;
+    }
+    if (b.valid && !a.valid) {
+      return 1;
+    }
+
+    // Then sort by name alphabetically
+    return a.name.localeCompare(b.name);
+  });
+
   return (
     <div
       className={cn(
@@ -237,20 +276,31 @@ export const Adset = ({
                     <CommandItem value={""} onSelect={handleSavedAudienceSelect}>
                       Select no saved audience
                     </CommandItem>
-                    {fbSavedAudiences.map((audience: any) => (
+                    {sortedSavedAudiences.map((audience: any) => (
                       <CommandItem
                         key={audience.id}
                         value={audience.name}
                         onSelect={handleSavedAudienceSelect}
-                        disabled={audience.active == 0}
+                        disabled={audience.valid === false}
+                        className="flex flex-col justify-start items-start gap-0"
                       >
-                        {audience.name}
-                        <CheckIcon
-                          className={cn(
-                            "ml-auto",
-                            savedAudienceSelected?.id === audience.id ? "opacity-100" : "opacity-0",
-                          )}
-                        />
+                        <div className="flex w-full items-center">
+                          {audience.name}
+                          <CheckIcon
+                            className={cn(
+                              "ml-auto",
+                              savedAudienceSelected?.id === audience.id ? "opacity-100" : "opacity-0",
+                            )}
+                          />
+                          <span className="ml-2 flex items-center justify-end gap-1 flex-nowrap">
+                            {audience.active ? <span className="text-green-500">Active</span> : <span className="text-red-500">Inactive</span>}
+                          </span>
+                        </div>
+
+                        {audience.valid === false && (
+                          <div className="w-full"><span className="text-red-500 text-xs italic ml-2 whitespace-nowrap">{audience.message}</span></div>
+                        )}
+
                       </CommandItem>
                     ))}
                   </CommandGroup>

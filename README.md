@@ -40,7 +40,8 @@ npm run tauri build
 
 
 # cypress
-pnpm add --save-dev cypress
+pnpm add --save-dev cypress dotenv
+pnpm cypress install
 
 pnpm cypress open
 
