@@ -154,3 +154,26 @@ export type ImageLibraryData = {
   status: string;
   accounts: ImageAccountData[];
 }
+
+export type YoutubeVideoAccountData = {
+  id: string;
+  accountId: string;
+  assetId: string;
+  videoId: string;
+  videoMd5: string;
+}
+
+export type YoutubeVideoLibraryData = {
+  id: string;
+  author: string;
+  gameId: number;
+  fileName: string;
+  shared: boolean;
+  tags: string[];
+  md5: string;
+  youtubeVideoId: string;
+  status: string;
+  createdAt: string;
+  updatedAt: string;
+  accounts: YoutubeVideoAccountData[];
+}

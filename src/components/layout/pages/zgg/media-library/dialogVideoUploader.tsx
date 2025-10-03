@@ -1,14 +1,19 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Progress } from "@/components/ui/progress";
-import { UploadIcon, XIcon, CheckIcon, AlertCircleIcon, RefreshCwIcon, PlayIcon } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Input } from "@/components/ui/input";
+import { XIcon, CheckIcon, RefreshCwIcon, PlayIcon, PlusIcon } from "lucide-react";
 import { toast } from "sonner";
 import { useSearchParams } from "next/navigation";
 import { useApiAsset } from "@/lib/hooks/use-api-asset";
+import { useKeys } from "@/providers/keys-provider";
+import { GameConfig } from "@/lib/types";
+import { useApiGGAsset } from "@/lib/hooks/use-api-gg-asset";
 
 interface DialogVideoUploaderProps {
     open: boolean;
@@ -41,8 +46,52 @@ export const DialogVideoUploader: React.FC<DialogVideoUploaderProps> = ({
     const [files, setFiles] = useState<File[]>([]);
     const [uploadProgress, setUploadProgress] = useState<UploadProgress[]>([]);
     const [isUploading, setIsUploading] = useState(false);
+    const [selectedGame, setSelectedGame] = useState<string>("");
+    const [tags, setTags] = useState<string[]>([]);
+    const [tagInput, setTagInput] = useState<string>("");
 
-    const { uploadGGVideo } = useApiAsset();
+    const { uploadGGVideo } = useApiGGAsset();
+    const { keys } = useKeys();
+
+    // Filter games available in workspace
+    const availableGames = useMemo(() => {
+        if (!keys.games || !keys.workspace?.manageGames) {
+            return [];
+        }
+        return keys.games.filter((game: GameConfig) =>
+            keys.workspace?.manageGames.includes(game.appNameID)
+        );
+    }, [keys.games, keys.workspace?.manageGames]);
+
+    // Tag management functions
+    const addTag = () => {
+        const trimmedTag = tagInput.trim();
+        if (!trimmedTag) return;
+
+        if (tags.length >= 20) {
+            toast.error("Maximum 20 tags allowed");
+            return;
+        }
+
+        if (tags.includes(trimmedTag)) {
+            toast.error("Tag already exists");
+            return;
+        }
+
+        setTags(prev => [...prev, trimmedTag]);
+        setTagInput("");
+    };
+
+    const removeTag = (tagToRemove: string) => {
+        setTags(prev => prev.filter(tag => tag !== tagToRemove));
+    };
+
+    const handleTagInputKeyPress = (e: React.KeyboardEvent) => {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            addTag();
+        }
+    };
 
     // Validate video file
     const validateVideo = (file: File): Promise<{ isValid: boolean; error?: string }> => {
@@ -51,7 +100,7 @@ export const DialogVideoUploader: React.FC<DialogVideoUploaderProps> = ({
             if (!VALID_VIDEO_TYPES.includes(file.type)) {
                 resolve({
                     isValid: false,
-                    error: `Invalid video format. Supported formats: MP4, AVI, MOV, WMV, FLV, WebM`
+                    error: `Invalid video format. Supported formats: MP4`
                 });
                 return;
             }
@@ -174,7 +223,7 @@ export const DialogVideoUploader: React.FC<DialogVideoUploaderProps> = ({
                 ));
             }, 200);
 
-            const result = await uploadGGVideo(workspaceCode, adAccountId, file);
+            const result = await uploadGGVideo(workspaceCode, adAccountId, selectedGame, tags, file);
             
             clearInterval(progressInterval);
 
@@ -206,6 +255,11 @@ export const DialogVideoUploader: React.FC<DialogVideoUploaderProps> = ({
             return;
         }
 
+        if (!selectedGame) {
+            toast.error("Please select a game");
+            return;
+        }
+
         setIsUploading(true);
         
         try {
@@ -215,20 +269,16 @@ export const DialogVideoUploader: React.FC<DialogVideoUploaderProps> = ({
             }
             
             toast.success("All videos uploaded successfully!");
+            onUpload({ files, selectedGame, tags });
             
-            // Reset form first
+            // Reset form
             setFiles([]);
             setUploadProgress([]);
-            
-            // Close dialog immediately after successful upload
+            setSelectedGame("");
+            setTags([]);
+            setTagInput("");
             onOpenChange(false);
-            
-            // Call onUpload callback to refresh video list in parent component
-            // This should be called after dialog is closed
-            setTimeout(() => {
-                onUpload({ files });
-            }, 100);
-            
+
         } catch (error) {
             toast.error("Some videos failed to upload");
         } finally {
@@ -239,6 +289,9 @@ export const DialogVideoUploader: React.FC<DialogVideoUploaderProps> = ({
     const handleClose = () => {
         setFiles([]);
         setUploadProgress([]);
+        setSelectedGame("");
+        setTags([]);
+        setTagInput("");
         onOpenChange(false);
     };
 
@@ -250,6 +303,67 @@ export const DialogVideoUploader: React.FC<DialogVideoUploaderProps> = ({
                 </DialogHeader>
                 
                 <div className="space-y-4">
+                    {/* Game Selection */}
+                    <div>
+                        <Label htmlFor="game-select">Game</Label>
+                        <Select value={selectedGame} onValueChange={setSelectedGame}>
+                            <SelectTrigger id="game-select">
+                                <SelectValue placeholder="Select game" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                {availableGames.map((game) => (
+                                    <SelectItem key={game.appNameID} value={game.appNameID}>
+                                        {game.appName} #{game.appNameID}
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                    </div>
+
+                    {/* Tags Input */}
+                    <div>
+                        <Label htmlFor="tag-input">Tags ({tags.length}/20)</Label>
+                        <div className="flex gap-2">
+                            <Input
+                                id="tag-input"
+                                value={tagInput}
+                                onChange={(e) => setTagInput(e.target.value)}
+                                onKeyPress={handleTagInputKeyPress}
+                                placeholder="Enter tag and press Enter"
+                                disabled={tags.length >= 20}
+                            />
+                            <Button
+                                type="button"
+                                onClick={addTag}
+                                disabled={!tagInput.trim() || tags.length >= 20}
+                                size="sm"
+                            >
+                                <PlusIcon className="h-4 w-4" />
+                            </Button>
+                        </div>
+
+                        {/* Display Tags */}
+                        {tags.length > 0 && (
+                            <div className="mt-2 flex flex-wrap gap-2">
+                                {tags.map((tag, index) => (
+                                    <div
+                                        key={index}
+                                        className="flex items-center gap-1 bg-blue-100 text-blue-800 px-2 py-1 rounded-full text-sm"
+                                    >
+                                        <span>{tag}</span>
+                                        <button
+                                            type="button"
+                                            onClick={() => removeTag(tag)}
+                                            className="hover:bg-blue-200 rounded-full p-0.5"
+                                        >
+                                            <XIcon className="h-3 w-3" />
+                                        </button>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+                    </div>
+
                     <div>
                         <Label>Video Files</Label>
                         <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center">
@@ -272,7 +386,7 @@ export const DialogVideoUploader: React.FC<DialogVideoUploaderProps> = ({
                                     <span className="text-sm text-gray-500"> or drag and drop</span>
                                 </Label>
                                 <p className="text-xs text-gray-500 mt-1">
-                                    Videos up to 100MB (MP4, AVI, MOV, WMV, FLV, WebM)
+                                    Videos up to 100MB (MP4)
                                 </p>
                                 <p className="text-xs text-gray-500">
                                     Duration: 1-60 seconds
@@ -357,7 +471,7 @@ export const DialogVideoUploader: React.FC<DialogVideoUploaderProps> = ({
                     <Button variant="outline" onClick={handleClose} disabled={isUploading}>
                         Cancel
                     </Button>
-                    <Button onClick={handleSubmit} disabled={isUploading || files.length === 0}>
+                    <Button onClick={handleSubmit} disabled={isUploading || files.length === 0 || !selectedGame}>
                         {isUploading ? 'Uploading...' : 'Upload to YouTube Assets'}
                     </Button>
                 </DialogFooter>

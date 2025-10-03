@@ -1,7 +1,15 @@
 import { useState } from "react";
-import { getListGGImagesApi, getListGGYoutubeVideosApi, generateContentApi, getListGGImageAssetsApi } from "@/lib/api-gg";
+import { 
+  uploadGGImageApi,
+  uploadGGVideoApi,
+  getListGGImagesApi,
+  getListGGImageAssetsApi,
+  getListGGYoutubeVideosApi,
+  getListGGYoutubeVideoAssetsApi,
+  generateContentApi,
+} from "@/lib/api-gg";
 import { toast } from "sonner";
-import { formatGGImageLibrary } from "@/lib/utils";
+import { formatGGImageLibrary, formatGGYoutubeVideoLibrary } from "@/lib/utils";
 
 export const useApiGGAsset = () => {
   const [isLoading, setIsLoading] = useState(false);
@@ -102,7 +110,7 @@ export const useApiGGAsset = () => {
     }
   };
 
-  const getListGGYoutubeVideos = async ({
+  const getListGGYoutubeVideoAssets = async ({
     workspaceCode,
     adAccountId,
     page,
@@ -119,7 +127,7 @@ export const useApiGGAsset = () => {
   }) => {
     setIsLoading(true);
     try {
-      const response = await getListGGYoutubeVideosApi({
+      const response = await getListGGYoutubeVideoAssetsApi({
         workspaceCode,
         adAccountId,
         page,
@@ -133,6 +141,55 @@ export const useApiGGAsset = () => {
         pageLimit: Number(response.meta?.per_page),
         totalRecords: Number(response.meta?.total),
         videos: response.data || [],
+        ids: response.data?.map((video: any) => video.id || video.resource_name) || [],
+      };
+    } catch (error) {
+      setIsError(true);
+      console.error("Error fetching GG YouTube videos:", error);
+      toast.error("Cannot load YouTube video list");
+      return {};
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const getListGGYoutubeVideos = async ({
+    workspaceCode,
+    adAccountId,
+    page,
+    search,
+    limit,
+    inIds,
+    gameId,
+    author,
+  }: {
+    workspaceCode: string;
+    adAccountId?: string;
+    page?: number;
+    search?: string;
+    limit?: number;
+    inIds?: string[];
+    gameId?: string;
+    author?: string;
+  }) => {
+    setIsLoading(true);
+    try {
+      const response = await getListGGYoutubeVideosApi({
+        workspaceCode,
+        adAccountId,  
+        page,
+        search,
+        limit,
+        inIds,
+        gameId,
+        author,
+      });
+      return {
+        currentPage: Number(response.meta?.current_page),
+        totalPages: Number(response.meta?.last_page),
+        pageLimit: Number(response.meta?.per_page),
+        totalRecords: Number(response.meta?.total),
+        videos: response.data.map(formatGGYoutubeVideoLibrary),
         ids: response.data?.map((video: any) => video.id || video.resource_name) || [],
       };
     } catch (error) {
@@ -178,12 +235,71 @@ export const useApiGGAsset = () => {
     }
   };
 
+  const uploadGGImage = async (workspaceCode: string, adAccountId: string, game: string, tags: string[], file: File) => {
+    setIsLoading(true);
+    try {
+      const response = await uploadGGImageApi(workspaceCode, adAccountId, game, tags, file);
+      if (response.result !== "success") {
+        toast.error(response.error?.description || "Failed to upload image");
+        return {
+          result: "error",
+          message: response.error?.description || "Failed to upload image",
+        };
+      }
+      return {
+        result: response.result,
+        data: response.data,
+      };
+    } catch (error) {
+      setIsError(true);
+      console.error("Error uploading image:", error);
+      toast.error("Failed to upload image");
+      return {
+        result: "error",
+        message: error,
+      };
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const uploadGGVideo = async (workspaceCode: string, adAccountId: string, game: string, tags: string[], file: File) => {
+    setIsLoading(true);
+    try {
+      const response = await uploadGGVideoApi(workspaceCode, adAccountId, game, tags, file);
+      if (response.result !== "success") {
+        toast.error(response.error?.description || "Failed to upload video");
+        return {
+          result: "error",
+          message: response.error?.description || "Failed to upload video",
+        };
+      }
+      return {
+        result: response.result,
+        data: response.data,
+      };
+    } catch (error) {
+      setIsError(true);
+      console.error("Error uploading video:", error);
+      toast.error("Failed to upload video");
+      return {
+        result: "error",
+        message: error,
+      };
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   return {
     isLoading,
     isError,
     getListGGImageAssets,
     getListGGImages,
+    getListGGYoutubeVideoAssets,
     getListGGYoutubeVideos,
     generateContent,
+    uploadGGImage, 
+    uploadGGVideo,
   };
 }; 

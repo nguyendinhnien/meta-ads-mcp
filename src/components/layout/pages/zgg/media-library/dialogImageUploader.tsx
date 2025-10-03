@@ -13,6 +13,7 @@ import { useSearchParams } from "next/navigation";
 import { useApiAsset } from "@/lib/hooks/use-api-asset";
 import { useKeys } from "@/providers/keys-provider";
 import { GameConfig } from "@/lib/types";
+import { useApiGGAsset } from "@/lib/hooks/use-api-gg-asset";
 
 interface DialogImageUploaderProps {
     open: boolean;
@@ -51,7 +52,7 @@ export const DialogImageUploader: React.FC<DialogImageUploaderProps> = ({
     const [tags, setTags] = useState<string[]>([]);
     const [tagInput, setTagInput] = useState<string>("");
 
-    const { uploadGGImage } = useApiAsset();
+    const { uploadGGImage } = useApiGGAsset();
     const { keys } = useKeys();
 
     // Filter games available in workspace

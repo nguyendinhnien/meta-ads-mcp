@@ -23,8 +23,17 @@ import axiosInstance from "@/lib/axios-instance";
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
 import confetti from "canvas-confetti";
-import { startTransition } from "react";
-import { GoogleAdData, GoogleAdGroupData, GoogleCampaignData, GoogleCampaignPlatform, GoogleQueueData, ImageAccountData, ImageLibraryData } from "./types-gg";
+import {
+  GoogleAdData, 
+  GoogleAdGroupData, 
+  GoogleCampaignData, 
+  GoogleCampaignPlatform, 
+  GoogleQueueData, 
+  ImageAccountData, 
+  ImageLibraryData,
+  YoutubeVideoAccountData,
+  YoutubeVideoLibraryData,
+} from "./types-gg";
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -320,6 +329,35 @@ export const formatGGCampaign = (data: any) => {
   return obj as GoogleCampaignData;
 };
 
+export const formatGGYoutubeVideoLibrary = (data: any) => {
+  const obj = {
+    id: data.id,
+    author: data.author,
+    gameId: data.game_id,
+    fileName: data.file_name,
+    shared: data.shared,
+    tags: JSON.parse(data.tags),
+    md5: data.md5,
+    youtubeVideoId: data.youtube_video_id,
+    status: data.status,
+    createdAt: data.created_at,
+    updatedAt: data.updated_at,
+    accounts: data.accounts.map(formatGGYoutubeVideoAccount),
+  };
+  return obj as YoutubeVideoLibraryData;
+};
+
+export const formatGGYoutubeVideoAccount = (data: any) => {
+  const obj = {
+    id: data.id,
+    accountId: data.account_id,
+    assetId: data.asset_id,
+    videoId: data.video_id,
+    videoMd5: data.video_md5,
+  };
+  return obj as YoutubeVideoAccountData;
+};
+
 export const formatGGImageLibrary = (data: any) => {
   const obj = {
     id: data.id,
@@ -330,7 +368,7 @@ export const formatGGImageLibrary = (data: any) => {
     height: data.height,
     size: data.size,
     ratio: data.ratio,
-    tags: data.tags,
+    tags: JSON.parse(data.tags),
     createdAt: data.created_at,
     updatedAt: data.updated_at,
     md5: data.md5,

@@ -80,7 +80,7 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
     const [uploadVideoDrawerOpen, setUploadVideoDrawerOpen] = useState(false);
     const [selectedVideoToPlay, setSelectedVideoToPlay] = useState<string | null>(null);
 
-    const { getListGGImageAssets, getListGGYoutubeVideos, generateContent } = useApiGGAsset();
+    const { getListGGImageAssets, getListGGYoutubeVideoAssets, generateContent } = useApiGGAsset();
 
     // Update library maps when libraryImages or libraryVideos change
     useEffect(() => {
@@ -184,7 +184,7 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
         if (missingIds.length === 0) return;
 
         try {
-            const response = await getListGGYoutubeVideos({
+            const response = await getListGGYoutubeVideoAssets({
                 workspaceCode,
                 adAccountId,
                 page: 1,
@@ -207,7 +207,7 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
         } catch (error) {
             console.error("Error fetching missing videos:", error);
         }
-    }, [workspaceCode, adAccountId, getListGGYoutubeVideos]);
+    }, [workspaceCode, adAccountId, getListGGYoutubeVideoAssets]);
 
     // Fetch missing images when selected images change
     useEffect(() => {

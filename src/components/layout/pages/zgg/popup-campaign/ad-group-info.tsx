@@ -69,7 +69,7 @@ export const AdGroupInfo = ({
     const [localLibraryImages, setLocalLibraryImages] = useState<any[]>([]);
 
     // API hook
-    const { getListGGImages, getListGGYoutubeVideos } = useApiGGAsset();
+    const { getListGGImages, getListGGYoutubeVideoAssets } = useApiGGAsset();
 
     // Right Side Panel states
     const [activeTab, setActiveTab] = useState("content"); // content, images, videos
@@ -251,7 +251,7 @@ export const AdGroupInfo = ({
         if (missingIds.length === 0) return;
 
         try {
-            const response = await getListGGYoutubeVideos({
+            const response = await getListGGYoutubeVideoAssets({
                 workspaceCode,
                 adAccountId,
                 page: 1,
@@ -274,7 +274,7 @@ export const AdGroupInfo = ({
         } catch (error) {
             console.error("Error fetching missing videos:", error);
         }
-    }, [libraryVideosMap, workspaceCode, adAccountId, getListGGYoutubeVideos]);
+    }, [libraryVideosMap, workspaceCode, adAccountId, getListGGYoutubeVideoAssets]);
 
     useEffect(() => {
         setAdGroupInfo(currentAdGroupIndex, {
