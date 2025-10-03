@@ -13,9 +13,9 @@ import { useSearchParams } from "next/navigation";
 import { DialogImageUploader } from "../media-library/dialogImageUploader";
 import { DialogVideoUploader } from "../media-library/dialogVideoUploader";
 import { ImageLibrary } from "../media-library/imageLibrary";
-import { VideoLibrary } from "../common/video-library";
+import { VideoLibrary } from "../media-library/videoLibrary";
 import { ContentGenerator } from "../common/content-generator";
-import { ImageLibraryData } from "@/lib/types-gg";
+import { ImageLibraryData, YoutubeVideoLibraryData } from "@/lib/types-gg";
 
 interface CreativeData {
     id: string;
@@ -35,12 +35,6 @@ interface DrawerCreativeProps {
     externalLibraryImagesMap?: Map<string, string>;
 }
 
-interface YouTubeVideoAsset {
-    id: string;
-    resource_name: string;
-    youtube_video_id: string;
-    youtube_video_title: string;
-}
 
 export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
     open,
@@ -69,11 +63,11 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
     });
     const [errors, setErrors] = useState<string[]>([]);
     const [libraryImages, setLibraryImages] = useState<ImageLibraryData[]>([]);
-    const [libraryVideos, setLibraryVideos] = useState<YouTubeVideoAsset[]>([]);
+    const [libraryVideos, setLibraryVideos] = useState<YoutubeVideoLibraryData[]>([]);
 
     // Store library data by id for efficient lookup
     const [libraryImagesMap, setLibraryImagesMap] = useState<Map<string, string>>(new Map());
-    const [libraryVideosMap, setLibraryVideosMap] = useState<Map<string, YouTubeVideoAsset>>(new Map());
+    const [libraryVideosMap, setLibraryVideosMap] = useState<Map<string, { videoId: string, videoTitle: string }>>(new Map());
 
     const [activeTab, setActiveTab] = useState("content");
     const [uploadDrawerOpen, setUploadDrawerOpen] = useState(false);
@@ -116,14 +110,17 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
             setLibraryVideosMap(prevMap => {
                 const newVideosMap = new Map(prevMap); // Keep existing videos
                 libraryVideos.forEach(video => {
-                    if (video.resource_name) {
-                        newVideosMap.set(video.resource_name, video); // Replace if key exists
+                    // Find the account that matches current adAccountId
+                    const matchingAccount = video.accounts?.find((account: any) => account.accountId === adAccountId);
+                    if (matchingAccount) {
+                        const resourceName = `customers/${matchingAccount.accountId}/assets/${matchingAccount.assetId}`;
+                        newVideosMap.set(resourceName, { videoId: video.youtubeVideoId, videoTitle: video.fileName });
                     }
                 });
                 return newVideosMap;
             });
         }
-    }, [libraryVideos]);
+    }, [libraryVideos, adAccountId]);
 
     // Function to fetch missing images
     const fetchMissingImages = useCallback(async (selectedImages: string[]) => {
@@ -198,7 +195,7 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
                     const newVideosMap = new Map(prevMap);
                     response.videos.forEach((video: any) => {
                         if (video.resource_name) {
-                            newVideosMap.set(video.resource_name, video);
+                            newVideosMap.set(video.resource_name, { videoId: video.youtube_video_id, videoTitle: video.youtube_video_title });
                         }
                     });
                     return newVideosMap;
@@ -207,7 +204,7 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
         } catch (error) {
             console.error("Error fetching missing videos:", error);
         }
-    }, [workspaceCode, adAccountId, getListGGYoutubeVideoAssets]);
+    }, [workspaceCode, adAccountId, getListGGYoutubeVideoAssets, libraryVideosMap]);
 
     // Fetch missing images when selected images change
     useEffect(() => {
@@ -363,8 +360,8 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
             const videoAsset = libraryVideosMap.get(resourceName);
             return {
                 resource_name: resourceName,
-                youtube_video_id: videoAsset?.youtube_video_id || null,
-                youtube_video_title: videoAsset?.youtube_video_title || null
+                youtube_video_id: videoAsset?.videoId || null,
+                youtube_video_title: videoAsset?.videoTitle || null
             };
         });
 
@@ -498,13 +495,24 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
 
 
 
-    const handleVideoSelect = (video: YouTubeVideoAsset) => {
+    const handleVideoSelect = (video: YoutubeVideoLibraryData) => {
+        // Find the account that matches current adAccountId
+        const matchingAccount = video.accounts?.find((account: any) => account.accountId === adAccountId);
+
+        if (!matchingAccount) {
+            toast.error("Video not available for current account");
+            return;
+        }
+
+        // Create resource_name from accountId and assetId
+        const resourceName = `customers/${matchingAccount.accountId}/assets/${matchingAccount.assetId}`;
+
         // Check if video is already selected by resource_name
-        if (formData.videos.includes(video.resource_name)) {
+        if (formData.videos.includes(resourceName)) {
             // If already selected, unselect it
             setFormData(prev => ({
                 ...prev,
-                videos: prev.videos.filter(v => v !== video.resource_name)
+                videos: prev.videos.filter(v => v !== resourceName)
             }));
             return;
         }
@@ -518,7 +526,7 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
         // Add the selected video resource_name to the videos array
         setFormData(prev => ({
             ...prev,
-            videos: [...prev.videos, video.resource_name]
+            videos: [...prev.videos, resourceName]
         }));
     };
 
@@ -568,7 +576,7 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
                             {selectedVideos.map((resourceName, index) => {
                                 // Find the video asset to get details using map for better performance
                                 const videoAsset = libraryVideosMap.get(resourceName);
-                                const thumbnailUrl = videoAsset ? `https://img.youtube.com/vi/${videoAsset.youtube_video_id}/mqdefault.jpg` : '';
+                                const thumbnailUrl = videoAsset ? `https://img.youtube.com/vi/${videoAsset.videoId}/mqdefault.jpg` : '';
 
                                 return (
                                     <div key={index} className="relative group">
@@ -576,7 +584,7 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
                                             {thumbnailUrl ? (
                                                 <img
                                                     src={thumbnailUrl}
-                                                    alt={videoAsset?.youtube_video_title || `Video ${index + 1}`}
+                                                    alt={videoAsset?.videoTitle || `Video ${index + 1}`}
                                                     className="w-full h-full object-cover"
                                                     onError={(e) => {
                                                         e.currentTarget.style.display = 'none';
@@ -595,7 +603,7 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
                                         {/* Video info overlay */}
                                         {videoAsset && (
                                             <div className="absolute bottom-0 left-0 right-0 bg-black bg-opacity-75 text-white p-2 text-xs">
-                                                <p className="truncate">{videoAsset.youtube_video_title}</p>
+                                                <p className="truncate">{videoAsset.videoTitle}</p>
                                             </div>
                                         )}
 
@@ -929,17 +937,19 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
                             )}
 
                             {activeTab === "videos" && (
-                                <div className="h-full overflow-y-auto p-4">
-                                    <VideoLibrary
-                                        workspaceCode={workspaceCode}
-                                        adAccountId={adAccountId}
-                                        selectedVideos={formData.videos}
-                                        onVideoSelect={handleVideoSelect}
-                                        onUploadClick={() => setUploadVideoDrawerOpen(true)}
-                                        onVideoPlay={openYouTubeVideo}
-                                        maxVideos={20}
-                                        onVideoDataUpdate={setLibraryVideos}
-                                    />
+                                <div className="h-full flex flex-col">
+                                    <div className="flex-1 overflow-y-auto p-4">
+                                        <VideoLibrary
+                                            workspaceCode={workspaceCode}
+                                            adAccountId={adAccountId}
+                                            selectedVideos={formData.videos}
+                                            onVideoSelect={handleVideoSelect}
+                                            onUploadClick={() => setUploadVideoDrawerOpen(true)}
+                                            maxVideos={20}
+                                            onVideoDataUpdate={setLibraryVideos}
+                                            isSelectionMode={true}
+                                        />
+                                    </div>
                                 </div>
                             )}
                         </div>

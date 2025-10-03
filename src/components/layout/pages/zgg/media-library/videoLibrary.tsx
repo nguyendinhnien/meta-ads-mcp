@@ -33,10 +33,30 @@ interface YouTubeVideoAsset {
     }>;
 }
 
-export const VideoLibrary = () => {
+interface VideoLibraryProps {
+    workspaceCode?: string;
+    adAccountId?: string;
+    selectedVideos?: string[];
+    onVideoSelect?: (video: YoutubeVideoLibraryData) => void;
+    onUploadClick?: () => void;
+    maxVideos?: number;
+    onVideoDataUpdate?: (videos: YoutubeVideoLibraryData[]) => void;
+    isSelectionMode?: boolean;
+}
+
+export const VideoLibrary = ({
+    workspaceCode: propWorkspaceCode,
+    adAccountId: propAdAccountId,
+    selectedVideos = [],
+    onVideoSelect,
+    onUploadClick,
+    maxVideos = 20,
+    onVideoDataUpdate,
+    isSelectionMode = false
+}: VideoLibraryProps = {}) => {
     const searchParams = useSearchParams();
-    const adAccountId = searchParams.get("adAccountId") ?? "";
-    const workspaceCode = searchParams.get("workspaceCode") ?? "";
+    const adAccountId = propAdAccountId || (searchParams.get("adAccountId") ?? "");
+    const workspaceCode = propWorkspaceCode || (searchParams.get("workspaceCode") ?? "");
 
     const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
     const [searchQuery, setSearchQuery] = useState(''); 
@@ -85,9 +105,32 @@ export const VideoLibrary = () => {
     const isVideoSynchronized = (video: YoutubeVideoLibraryData) => {
         return video.accounts.some(account => account.accountId === adAccountId);
     };
+
     // Helper function to check if author is current user
     const isCurrentUserAuthor = (video: YoutubeVideoLibraryData) => {
         return keys.userInfo?.username === video.author;
+    };
+
+    // Helper function to check if video is selected
+    const isVideoSelected = (video: YoutubeVideoLibraryData) => {
+        // Find the account that matches current adAccountId
+        const matchingAccount = video.accounts?.find((account: any) => account.accountId === adAccountId);
+
+        if (!matchingAccount) {
+            return false;
+        }
+
+        // Create resource_name from accountId and assetId
+        const resourceName = `customers/${matchingAccount.accountId}/assets/${matchingAccount.assetId}`;
+
+        return selectedVideos.includes(resourceName);
+    };
+
+    // Handle video selection
+    const handleVideoClick = (video: YoutubeVideoLibraryData) => {
+        if (onVideoSelect) {
+            onVideoSelect(video);
+        }
     };
 
     // Handler functions for game selection
@@ -140,17 +183,28 @@ export const VideoLibrary = () => {
                 setCurrentPage(result.currentPage || page);
                 setTotalPages(result.totalPages || 0);
                 setTotalRecords(result.totalRecords || 0);
+
+                // Notify parent component about video data
+                if (onVideoDataUpdate) {
+                    onVideoDataUpdate(filteredVideos);
+                }
             } else {
                 setLibraryVideos([]);
                 setCurrentPage(1);
                 setTotalPages(0);
                 setTotalRecords(0);
+                if (onVideoDataUpdate) {
+                    onVideoDataUpdate([]);
+                }
             }
         } catch (error) {
             setLibraryVideos([]);
             setCurrentPage(1);
             setTotalPages(0);
             setTotalRecords(0);
+            if (onVideoDataUpdate) {
+                onVideoDataUpdate([]);
+            }
             toast.error("Cannot load YouTube video list");
         } finally {
             setIsLoadingVideos(false);
@@ -219,9 +273,14 @@ export const VideoLibrary = () => {
 
     const renderVideoCard = (video: YoutubeVideoLibraryData, index: number) => {
         const thumbnailUrl = `https://img.youtube.com/vi/${video.youtubeVideoId}/mqdefault.jpg`;
+        const isSelected = isVideoSelected(video);
 
         return (
-            <Card key={video.id || index} className="overflow-hidden hover:shadow-lg transition-shadow">
+            <Card
+                key={video.id || index}
+                className={`overflow-hidden hover:shadow-lg transition-shadow ${isSelectionMode ? 'cursor-pointer' : ''} ${isSelected ? 'ring-2 ring-blue-500 ring-offset-2' : ''}`}
+                onClick={isSelectionMode ? () => handleVideoClick(video) : undefined}
+            >
                 <div className="aspect-video bg-gray-200 flex items-center justify-center relative group">
                     <img
                         src={thumbnailUrl}
@@ -273,18 +332,12 @@ export const VideoLibrary = () => {
                             <span className="truncate">{video.author}</span>
                         </div>
                     </div>
-                    {/* {video.tags && video.tags.length > 0 && (
-                        <div className="flex flex-wrap gap-1 mt-2">
-                            {video.tags.slice(0, 3).map((tag, tagIndex) => (
-                                <span key={tagIndex} className="text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded">
-                                    {tag}
-                                </span>
-                            ))}
-                            {video.tags.length > 3 && (
-                                <span className="text-xs text-gray-500">+{video.tags.length - 3} more</span>
-                            )}
+                    {/* Selection indicator */}
+                    {isSelectionMode && isSelected && (
+                        <div className="absolute bottom-1 right-1 bg-blue-500 text-white rounded-full w-5 h-5 flex items-center justify-center">
+                            <span className="text-xs">✓</span>
                         </div>
-                    )} */}
+                    )}
                 </CardContent>
             </Card>
         );
@@ -292,9 +345,14 @@ export const VideoLibrary = () => {
 
     const renderVideoList = (video: YoutubeVideoLibraryData, index: number) => {
         const thumbnailUrl = `https://img.youtube.com/vi/${video.youtubeVideoId}/mqdefault.jpg`;
+        const isSelected = isVideoSelected(video);
 
         return (
-            <Card key={video.id || index} className="flex overflow-hidden hover:shadow-lg transition-shadow">
+            <Card
+                key={video.id || index}
+                className={`flex overflow-hidden hover:shadow-lg transition-shadow ${isSelectionMode ? 'cursor-pointer' : ''} ${isSelected ? 'ring-2 ring-blue-500 ring-offset-2' : ''}`}
+                onClick={isSelectionMode ? () => handleVideoClick(video) : undefined}
+            >
                 <div className="w-32 h-20 bg-gray-200 flex items-center justify-center relative group flex-shrink-0">
                     <img
                         src={thumbnailUrl}
@@ -351,18 +409,12 @@ export const VideoLibrary = () => {
                             <Button variant="outline" size="sm">Download</Button>
                         </div>
                     </div>
-                    {/* {video.tags && video.tags.length > 0 && (
-                        <div className="flex flex-wrap gap-1 mt-2">
-                            {video.tags.slice(0, 5).map((tag, tagIndex) => (
-                                <span key={tagIndex} className="text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded">
-                                    {tag}
-                                </span>
-                            ))}
-                            {video.tags.length > 5 && (
-                                <span className="text-xs text-gray-500">+{video.tags.length - 5} more</span>
-                            )}
+                    {/* Selection indicator */}
+                    {isSelectionMode && isSelected && (
+                        <div className="absolute bottom-1 right-1 bg-blue-500 text-white rounded-full w-5 h-5 flex items-center justify-center">
+                            <span className="text-xs">✓</span>
                         </div>
-                    )} */}
+                    )}
                 </CardContent>
             </Card>
         );
@@ -423,7 +475,7 @@ export const VideoLibrary = () => {
                         >
                             <FiList className="h-4 w-4" />
                         </Button>
-                        <Button onClick={() => setUploadDialogOpen(true)}>
+                        <Button onClick={onUploadClick || (() => setUploadDialogOpen(true))}>
                             <FiUpload className="h-4 w-4 mr-2" />
                             Upload
                         </Button>

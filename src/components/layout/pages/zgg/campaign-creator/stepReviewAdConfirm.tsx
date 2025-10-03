@@ -390,9 +390,10 @@ export const ReviewAndConfirm: React.FC<{ campaignData: any; combinations: any[]
                                         <span className="font-medium text-xs">Headlines ({item.headlines?.length || 0}):</span>
                                         <div className="mt-1 space-y-1">
                                             {item.headlines?.map((headline: string, i: number) => (
+                                                headline !== "" && (
                                                 <div key={i} className="text-xs text-muted-foreground bg-background p-2 rounded">
                                                     {headline}
-                                                </div>
+                                                    </div>)
                                             ))}
                                         </div>
                                     </div>
@@ -402,9 +403,9 @@ export const ReviewAndConfirm: React.FC<{ campaignData: any; combinations: any[]
                                         <span className="font-medium text-xs">Descriptions ({item.descriptions?.length || 0}):</span>
                                         <div className="mt-1 space-y-1">
                                             {item.descriptions?.map((desc: string, i: number) => (
-                                                <div key={i} className="text-xs text-muted-foreground bg-background p-2 rounded">
+                                                desc !== "" && (<div key={i} className="text-xs text-muted-foreground bg-background p-2 rounded">
                                                     {desc}
-                                                </div>
+                                                </div>)
                                             ))}
                                         </div>
                                     </div>

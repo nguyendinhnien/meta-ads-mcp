@@ -252,18 +252,18 @@ export const ImageLibrary = ({
                         className=" w-50"
                     />
                     <Select value={aspectRatio} onValueChange={handleAspectRatioChange}>
-                        <SelectTrigger className="w-40">
+                        <SelectTrigger className="w-30">
                             <SelectValue placeholder="Aspect Ratio" />
                         </SelectTrigger>
-                        <SelectContent className="w-50">
-                            <SelectItem value="all">All Ratios</SelectItem>
-                            <SelectItem value="1:1">1:1 (Square)</SelectItem>
-                            <SelectItem value="1.91:1">1.91:1 (Landscape)</SelectItem>
-                            <SelectItem value="4:5">4:5 (Portrait)</SelectItem>
+                        <SelectContent className="w-30">
+                            <SelectItem value="all">All</SelectItem>
+                            <SelectItem value="1:1">Square</SelectItem>
+                            <SelectItem value="1.91:1">Landscape</SelectItem>
+                            <SelectItem value="4:5">Portrait</SelectItem>
                         </SelectContent>
                     </Select>
                     <Select value={authorFilter} onValueChange={handleAuthorFilterChange}>
-                        <SelectTrigger className="w-32">
+                        <SelectTrigger className="w-30">
                             <SelectValue placeholder="Author" />
                         </SelectTrigger>
                         <SelectContent>
@@ -273,14 +273,13 @@ export const ImageLibrary = ({
                         </SelectContent>
                     </Select>
                     <Select value={pageLimit.toString()} onValueChange={(value) => handleLimitChange(Number(value))}>
-                        <SelectTrigger className="w-24">
+                        <SelectTrigger className="w-20">
                             <SelectValue />
                         </SelectTrigger>
-                        <SelectContent>
+                        <SelectContent className="w-20">
                             <SelectItem value="10">10</SelectItem>
                             <SelectItem value="20">20</SelectItem>
                             <SelectItem value="50">50</SelectItem>
-                            <SelectItem value="100">100</SelectItem>
                         </SelectContent>
                     </Select>
                 </div>
