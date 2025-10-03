@@ -127,10 +127,10 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
         if (!selectedImages.length) return;
 
         // Extract IDs from resource names (split by '/' and get last element)
-        const missingIds = selectedImages.map(resourceName => {
+        const missingIds = selectedImages.filter(resourceName => !libraryImagesMap.has(resourceName)).map(resourceName => {
             const parts = resourceName.split('/');
             return parts[parts.length - 1];
-        }).filter(id => id && id.trim().length > 0);
+        });
 
         if (missingIds.length === 0) return;
 

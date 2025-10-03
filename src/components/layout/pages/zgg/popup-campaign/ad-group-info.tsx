@@ -65,13 +65,13 @@ export const AdGroupInfo = ({
     const [isInit, setIsInit] = useState<boolean>(true);
 
     // Store library data by resource_name for efficient lookup
-    const [libraryImagesMap, setLibraryImagesMap] = useState<Map<string, any>>(new Map());
+    const [libraryImagesMap, setLibraryImagesMap] = useState<Map<string, string>>(new Map());
     const [libraryVideosMap, setLibraryVideosMap] = useState<Map<string, { videoId: string, videoTitle: string }>>(new Map());
     const [localLibraryImages, setLocalLibraryImages] = useState<any[]>([]);
     const [localLibraryVideos, setLocalLibraryVideos] = useState<YoutubeVideoLibraryData[]>([]);
 
     // API hook
-    const { getListGGImages, getListGGYoutubeVideoAssets } = useApiGGAsset();
+    const { getListGGImageAssets, getListGGYoutubeVideoAssets } = useApiGGAsset();
 
     // Right Side Panel states
     const [activeTab, setActiveTab] = useState("content"); // content, images, videos
@@ -201,23 +201,16 @@ export const AdGroupInfo = ({
     const fetchMissingImages = useCallback(async (selectedImages: string[]) => {
         if (!selectedImages.length) return;
 
-        // Find images that don't exist in libraryImagesMap
-        const missingImages = selectedImages.filter(resourceName =>
-            resourceName.trim().length > 0 && !libraryImagesMap.has(resourceName)
-        );
-
-        if (missingImages.length === 0) return;
-
         // Extract IDs from resource names (split by '/' and get last element)
-        const missingIds = missingImages.map(resourceName => {
+        const missingIds = selectedImages.filter(resourceName => !libraryImagesMap.has(resourceName)).map(resourceName => {
             const parts = resourceName.split('/');
             return parts[parts.length - 1];
-        }).filter(id => id && id.trim().length > 0);
+        });
 
         if (missingIds.length === 0) return;
 
         try {
-            const response = await getListGGImages({
+            const response = await getListGGImageAssets({
                 workspaceCode,
                 adAccountId,
                 page: 1,
@@ -231,11 +224,12 @@ export const AdGroupInfo = ({
                     const newImagesMap = new Map(prevMap);
                     response.images.forEach((image: any) => {
                         // Find the account that matches current adAccountId
-                        const matchingAccount = image.accounts?.find((account: any) => account.accountId === adAccountId);
-                        if (matchingAccount) {
-                            const resourceName = `customers/${matchingAccount.accountId}/assets/${matchingAccount.assetId}`;
-                            newImagesMap.set(resourceName, image);
-                        }
+                        // const matchingAccount = image.accounts?.find((account: any) => account.accountId === adAccountId);
+                        // if (matchingAccount) {
+                        //     const resourceName = `customers/${matchingAccount.accountId}/assets/${matchingAccount.assetId}`;
+                        //     newImagesMap.set(resourceName, matchingAccount.url);
+                        // }
+                        newImagesMap.set(image.resource_name, image.url);
                     });
                     return newImagesMap;
                 });
@@ -243,7 +237,7 @@ export const AdGroupInfo = ({
         } catch (error) {
             console.error("Error fetching missing images:", error);
         }
-    }, [libraryImagesMap, workspaceCode, adAccountId, getListGGImages]);
+    }, [workspaceCode, adAccountId, getListGGImageAssets]);
 
     // Function to fetch missing videos
     const fetchMissingVideos = useCallback(async (selectedVideos: string[]) => {
@@ -327,7 +321,7 @@ export const AdGroupInfo = ({
                     const matchingAccount = image.accounts?.find((account: any) => account.accountId === adAccountId);
                     if (matchingAccount) {
                         const resourceName = `customers/${matchingAccount.accountId}/assets/${matchingAccount.assetId}`;
-                        newImagesMap.set(resourceName, image); // Replace if key exists
+                        newImagesMap.set(resourceName, matchingAccount.url); // Replace if key exists
                     }
                 });
                 return newImagesMap;
@@ -423,8 +417,7 @@ export const AdGroupInfo = ({
                     <div className="grid grid-cols-5 gap-2 mb-4">
                         {selectedImages.map((resourceName, index) => {
                             // Find the image asset to get URL for display using map for better performance
-                            const imageAsset = libraryImagesMap.get(resourceName);
-                            const imageUrl = imageAsset?.accounts?.[0]?.url || '';
+                            const imageUrl = libraryImagesMap.get(resourceName) || '';
 
                             return (
                                 <div key={index} className="relative group">
