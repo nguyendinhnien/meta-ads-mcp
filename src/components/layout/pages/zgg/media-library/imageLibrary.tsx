@@ -15,10 +15,30 @@ import { GameSelector } from "@/components/custom/game-selector";
 import { FiSearch } from "react-icons/fi";
 import { Input } from "@/components/ui/input";
 
-export const ImageLibrary = () => {
+interface ImageLibraryProps {
+    workspaceCode?: string;
+    adAccountId?: string;
+    selectedImages?: string[];
+    onImageSelect?: (image: ImageLibraryData) => void;
+    onUploadClick?: () => void;
+    maxImages?: number;
+    onImageDataUpdate?: (images: ImageLibraryData[]) => void;
+    isSelectionMode?: boolean;
+}
+
+export const ImageLibrary = ({
+    workspaceCode: propWorkspaceCode,
+    adAccountId: propAdAccountId,
+    selectedImages = [],
+    onImageSelect,
+    onUploadClick,
+    maxImages = 20,
+    onImageDataUpdate,
+    isSelectionMode = false
+}: ImageLibraryProps = {}) => {
     const searchParams = useSearchParams();
-    const adAccountId = searchParams.get("adAccountId") ?? "";
-    const workspaceCode = searchParams.get("workspaceCode") ?? "";
+    const adAccountId = propAdAccountId || (searchParams.get("adAccountId") ?? "");
+    const workspaceCode = propWorkspaceCode || (searchParams.get("workspaceCode") ?? "");
 
     const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
     const [searchQuery, setSearchQuery] = useState('');
@@ -67,6 +87,28 @@ export const ImageLibrary = () => {
     // Helper function to check if author is current user
     const isCurrentUserAuthor = (image: ImageLibraryData) => {
         return keys.userInfo?.username === image.author;
+    };
+
+    // Helper function to check if image is selected
+    const isImageSelected = (image: ImageLibraryData) => {
+        // Find the account that matches current adAccountId
+        const matchingAccount = image.accounts?.find((account: any) => account.accountId === adAccountId);
+
+        if (!matchingAccount) {
+            return false;
+        }
+
+        // Create resource_name from accountId and assetId
+        const resourceName = `customers/${matchingAccount.accountId}/assets/${matchingAccount.assetId}`;
+
+        return selectedImages.includes(resourceName);
+    };
+
+    // Handle image selection
+    const handleImageClick = (image: ImageLibraryData) => {
+        if (onImageSelect) {
+            onImageSelect(image);
+        }
     };
 
     // Handler functions for game selection
@@ -120,11 +162,19 @@ export const ImageLibrary = () => {
                 setCurrentPage(result.currentPage || page);
                 setTotalPages(result.totalPages || 0);
                 setTotalRecords(result.totalRecords || 0);
+
+                // Notify parent component about image data
+                if (onImageDataUpdate) {
+                    onImageDataUpdate(filteredImages);
+                }
             } else {
                 setLibraryImages([]);
                 setCurrentPage(1);
                 setTotalPages(0);
                 setTotalRecords(0);
+                if (onImageDataUpdate) {
+                    onImageDataUpdate([]);
+                }
             }
         } catch (error) {
             setLibraryImages([]);
@@ -249,7 +299,7 @@ export const ImageLibrary = () => {
                     >
                         <FiList className="h-4 w-4" />
                     </Button>
-                    <Button onClick={() => setUploadDialogOpen(true)}>
+                    <Button onClick={onUploadClick || (() => setUploadDialogOpen(true))}>
                         <FiUpload className="h-4 w-4 mr-2" />
                         Upload
                     </Button>
@@ -267,9 +317,15 @@ export const ImageLibrary = () => {
                 <>
                     {viewMode === 'grid' ? (
                             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-6 gap-4">
-                            {libraryImages.map((image) => (
-                                <Card key={image.id} className="overflow-hidden hover:shadow-lg transition-shadow">
-                                    <div className="aspect-square bg-gray-200 flex items-center justify-center overflow-hidden">
+                                {libraryImages.map((image) => {
+                                    const isSelected = isImageSelected(image);
+                                    return (
+                                        <Card
+                                            key={image.id}
+                                            className={`overflow-hidden hover:shadow-lg transition-shadow ${isSelectionMode ? 'cursor-pointer' : ''} ${isSelected ? 'ring-2 ring-blue-500 ring-offset-2' : ''}`}
+                                            onClick={isSelectionMode ? () => handleImageClick(image) : undefined}
+                                        >
+                                            <div className="aspect-square bg-gray-200 flex items-center justify-center overflow-hidden relative">
                                         {image.accounts[0].url ? (
                                             <img
                                                 src={image.accounts[0].url}
@@ -286,6 +342,13 @@ export const ImageLibrary = () => {
                                                 <div className="text-gray-400 mb-1">No Preview</div>
                                             </div>
                                         </div>
+
+                                                {/* Selection indicator */}
+                                                {isSelectionMode && isSelected && (
+                                                    <div className="absolute bottom-1 right-1 bg-blue-500 text-white rounded-full w-5 h-5 flex items-center justify-center">
+                                                        <span className="text-xs">✓</span>
+                                                    </div>
+                                                )}
                                     </div>
                                     <CardContent className="p-3">
                                         <div className="flex items-center justify-between">
@@ -312,12 +375,19 @@ export const ImageLibrary = () => {
                                         </div>
                                     </CardContent>
                                 </Card>
-                            ))}
+                                    );
+                                })}
                         </div>
                     ) : (
                         <div className="space-y-3">
-                            {libraryImages.map((image) => (
-                                <Card key={image.id} className="hover:shadow-lg transition-shadow">
+                                    {libraryImages.map((image) => {
+                                        const isSelected = isImageSelected(image);
+                                        return (
+                                            <Card
+                                                key={image.id}
+                                                className={`hover:shadow-lg transition-shadow ${isSelectionMode ? 'cursor-pointer' : ''} ${isSelected ? 'ring-2 ring-blue-500 ring-offset-2' : ''}`}
+                                                onClick={isSelectionMode ? () => handleImageClick(image) : undefined}
+                                            >
                                     <CardContent className="p-4">
                                         <div className="flex items-center space-x-4">
                                             <div className="w-16 h-16 bg-gray-200 rounded flex items-center justify-center flex-shrink-0 overflow-hidden">
@@ -362,7 +432,8 @@ export const ImageLibrary = () => {
                                         </div>
                                     </CardContent>
                                 </Card>
-                            ))}
+                                        );
+                                    })}
                         </div>
                     )}
 

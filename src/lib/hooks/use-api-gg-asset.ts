@@ -1,14 +1,54 @@
 import { useState } from "react";
-import { getListGGImagesApi, getListGGYoutubeVideosApi, generateContentApi } from "@/lib/api-gg";
+import { getListGGImagesApi, getListGGYoutubeVideosApi, generateContentApi, getListGGImageAssetsApi } from "@/lib/api-gg";
 import { toast } from "sonner";
+import { formatGGImageLibrary } from "@/lib/utils";
 
-import {
-  formatGGImageLibrary,
-  formatGGImageAccount,
-} from "@/lib/utils";
 export const useApiGGAsset = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [isError, setIsError] = useState(false);
+
+  const getListGGImageAssets = async ({
+    workspaceCode,
+    adAccountId,
+    page,
+    search,
+    limit,
+    inIds,
+  }: {
+    workspaceCode: string;
+    adAccountId?: string;
+    page?: number;
+    search?: string;
+    limit?: number;
+    inIds?: string[];
+  }) => {
+    setIsLoading(true);
+    try {
+      const response = await getListGGImageAssetsApi({
+        workspaceCode,
+        adAccountId,
+        page,
+        search,
+        limit,
+        inIds,
+      });
+      return {
+        currentPage: Number(response.meta?.current_page),
+        totalPages: Number(response.meta?.last_page),
+        pageLimit: Number(response.meta?.per_page),
+        totalRecords: Number(response.meta?.total),
+        images: response.data,
+        ids: response.data?.map((image: any) => image.id || image.resource_name) || [],
+      };
+    } catch (error) {
+      setIsError(true);
+      console.error("Error fetching GG image assets:", error);
+      toast.error("Cannot load image asset list");
+      return {};
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   const getListGGImages = async ({
     workspaceCode,
@@ -141,6 +181,7 @@ export const useApiGGAsset = () => {
   return {
     isLoading,
     isError,
+    getListGGImageAssets,
     getListGGImages,
     getListGGYoutubeVideos,
     generateContent,

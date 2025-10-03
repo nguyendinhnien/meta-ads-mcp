@@ -20,9 +20,10 @@ import {
 } from "@/components/ui/select";
 import { DialogImageUploader } from "../media-library/dialogImageUploader";
 import { DialogVideoUploader } from "../media-library/dialogVideoUploader";
-import { ImageLibrary } from "../common/image-library";
+import { ImageLibrary } from "../media-library/imageLibrary";
 import { VideoLibrary } from "../common/video-library";
 import { ContentGenerator } from "../common/content-generator";
+import { ImageAccountData, ImageLibraryData } from "@/lib/types-gg";
 
 interface CreativeData {
     id: string;
@@ -39,6 +40,7 @@ interface DrawerCreativeProps {
     onSubmit: (data: CreativeData) => void;
     editData?: CreativeData | null;
     mode?: 'add' | 'edit';
+    externalLibraryImagesMap?: Map<string, string>;
 }
 
 interface ImageAsset {
@@ -59,14 +61,14 @@ interface YouTubeVideoAsset {
     youtube_video_title: string;
 }
 
-interface ImageLibraryData {
-    currentPage: number;
-    totalPages: number;
-    pageLimit: number;
-    totalRecords: number;
-    images: ImageAsset[];
-    ids: string[];
-}
+// interface ImageLibraryData {
+//     currentPage: number;
+//     totalPages: number;
+//     pageLimit: number;
+//     totalRecords: number;
+//     images: ImageAsset[];
+//     ids: string[];
+// }
 
 interface VideoLibraryData {
     currentPage: number;
@@ -82,7 +84,8 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
     onOpenChange,
     onSubmit,
     editData = null,
-    mode = 'add'
+    mode = 'add',
+    externalLibraryImagesMap
 }) => {
     const searchParams = useSearchParams();
     const adAccountId = searchParams.get("adAccountId") ?? "";
@@ -102,11 +105,11 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
         videos: []
     });
     const [errors, setErrors] = useState<string[]>([]);
-    const [libraryImages, setLibraryImages] = useState<ImageAsset[]>([]);
+    const [libraryImages, setLibraryImages] = useState<ImageLibraryData[]>([]);
     const [libraryVideos, setLibraryVideos] = useState<YouTubeVideoAsset[]>([]);
 
-    // Store library data by resource_name for efficient lookup
-    const [libraryImagesMap, setLibraryImagesMap] = useState<Map<string, ImageAsset>>(new Map());
+    // Store library data by id for efficient lookup
+    const [libraryImagesMap, setLibraryImagesMap] = useState<Map<string, string>>(new Map());
     const [libraryVideosMap, setLibraryVideosMap] = useState<Map<string, YouTubeVideoAsset>>(new Map());
 
     const [activeTab, setActiveTab] = useState("content");
@@ -114,22 +117,36 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
     const [uploadVideoDrawerOpen, setUploadVideoDrawerOpen] = useState(false);
     const [selectedVideoToPlay, setSelectedVideoToPlay] = useState<string | null>(null);
 
-    const { getListGGImages, getListGGYoutubeVideos, generateContent } = useApiGGAsset();
+    const { getListGGImageAssets, getListGGYoutubeVideos, generateContent } = useApiGGAsset();
 
     // Update library maps when libraryImages or libraryVideos change
     useEffect(() => {
         if (libraryImages && libraryImages.length > 0) {
             setLibraryImagesMap(prevMap => {
                 const newImagesMap = new Map(prevMap); // Keep existing images
-                libraryImages.forEach(image => {
-                    if (image.resource_name) {
-                        newImagesMap.set(image.resource_name, image); // Replace if key exists
-                    }
+                libraryImages.forEach(imageLibrary => {
+                    imageLibrary.accounts.forEach(image => {
+                        const resourceName = `customers/${image.accountId}/assets/${image.assetId}`;
+                        newImagesMap.set(resourceName, image.url);
+                    });
                 });
                 return newImagesMap;
             });
         }
     }, [libraryImages]);
+
+    // Merge external library images map when provided
+    useEffect(() => {
+        if (externalLibraryImagesMap && externalLibraryImagesMap.size > 0) {
+            setLibraryImagesMap(prevMap => {
+                const newImagesMap = new Map(prevMap);
+                externalLibraryImagesMap.forEach((url, resourceName) => {
+                    newImagesMap.set(resourceName, url);
+                });
+                return newImagesMap;
+            });
+        }
+    }, [externalLibraryImagesMap]);
 
     useEffect(() => {
         if (libraryVideos && libraryVideos.length > 0) {
@@ -149,15 +166,8 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
     const fetchMissingImages = useCallback(async (selectedImages: string[]) => {
         if (!selectedImages.length) return;
 
-        // Find images that don't exist in libraryImagesMap
-        const missingImages = selectedImages.filter(resourceName =>
-            resourceName.trim().length > 0 && !libraryImagesMap.has(resourceName)
-        );
-
-        if (missingImages.length === 0) return;
-
         // Extract IDs from resource names (split by '/' and get last element)
-        const missingIds = missingImages.map(resourceName => {
+        const missingIds = selectedImages.map(resourceName => {
             const parts = resourceName.split('/');
             return parts[parts.length - 1];
         }).filter(id => id && id.trim().length > 0);
@@ -165,7 +175,7 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
         if (missingIds.length === 0) return;
 
         try {
-            const response = await getListGGImages({
+            const response = await getListGGImageAssets({
                 workspaceCode,
                 adAccountId,
                 page: 1,
@@ -178,8 +188,9 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
                 setLibraryImagesMap(prevMap => {
                     const newImagesMap = new Map(prevMap);
                     response.images.forEach((image: any) => {
+                        // Use the resource_name directly from the API response
                         if (image.resource_name) {
-                            newImagesMap.set(image.resource_name, image);
+                            newImagesMap.set(image.resource_name, image.url);
                         }
                     });
                     return newImagesMap;
@@ -188,7 +199,7 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
         } catch (error) {
             console.error("Error fetching missing images:", error);
         }
-    }, [libraryImagesMap, workspaceCode, adAccountId, getListGGImages]);
+    }, [workspaceCode, adAccountId, getListGGImageAssets]);
 
     // Function to fetch missing videos
     const fetchMissingVideos = useCallback(async (selectedVideos: string[]) => {
@@ -233,23 +244,23 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
         } catch (error) {
             console.error("Error fetching missing videos:", error);
         }
-    }, [libraryVideosMap, workspaceCode, adAccountId, getListGGYoutubeVideos]);
+    }, [workspaceCode, adAccountId, getListGGYoutubeVideos]);
 
     // Fetch missing images when selected images change
     useEffect(() => {
-        const selectedImages = formData.images.filter(item => item.trim().length > 0);
+        const selectedImages = formData.images.filter(item => item && typeof item === 'string' && item.trim().length > 0);
         if (selectedImages.length > 0) {
             fetchMissingImages(selectedImages);
         }
-    }, [formData.images, workspaceCode, adAccountId, fetchMissingImages]);
+    }, [formData.images, workspaceCode, adAccountId]);
 
     // Fetch missing videos when selected videos change
     useEffect(() => {
-        const selectedVideos = formData.videos.filter(item => item.trim().length > 0);
+        const selectedVideos = formData.videos.filter(item => item && typeof item === 'string' && item.trim().length > 0);
         if (selectedVideos.length > 0) {
             fetchMissingVideos(selectedVideos);
         }
-    }, [formData.videos, workspaceCode, adAccountId, fetchMissingVideos]);
+    }, [formData.videos, workspaceCode, adAccountId]);
 
     // Initialize form data when editData changes
     React.useEffect(() => {
@@ -257,12 +268,12 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
             // Transform images back to resource_name array for editing
             const imageResourceNames = editData.images?.map((img: any) =>
                 typeof img === 'string' ? img : img.resource_name
-            ) || [];
+            ).filter((name: any) => name && typeof name === 'string') || [];
 
             // Transform videos back to resource_name array for editing
             const videoResourceNames = editData.videos?.map((video: any) =>
                 typeof video === 'string' ? video : video.resource_name
-            ) || [];
+            ).filter((name: any) => name && typeof name === 'string') || [];
 
             setFormData({
                 adGroupName: editData.adGroupName || "",
@@ -342,7 +353,7 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
             newErrors.push("adGroupName");
         }
         // Validate headlines
-        const validHeadlines = formData.headlines.filter(h => h.trim().length > 0);
+        const validHeadlines = formData.headlines.filter(h => h && typeof h === 'string' && h.trim().length > 0);
         if (validHeadlines.length < 2) {
             newErrors.push("headlines");
         }
@@ -351,7 +362,7 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
         }
 
         // Validate descriptions
-        const validDescriptions = formData.descriptions.filter(d => d.trim().length > 0);
+        const validDescriptions = formData.descriptions.filter(d => d && typeof d === 'string' && d.trim().length > 0);
         if (validDescriptions.length < 1) {
             newErrors.push("descriptions");
         }
@@ -360,7 +371,7 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
         }
 
         // Validate videos (from library)
-        const validVideos = formData.videos.filter(v => v.trim().length > 0);
+        const validVideos = formData.videos.filter(v => v && typeof v === 'string' && v.trim().length > 0);
         // Videos are now selected from library, so no URL validation needed
 
         setErrors(newErrors);
@@ -379,7 +390,7 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
             const imageAsset = libraryImagesMap.get(resourceName);
             return {
                 resource_name: resourceName,
-                url: imageAsset?.url || null
+                url: imageAsset || null
             };
         });
 
@@ -397,8 +408,8 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
         const newData: CreativeData = {
             id: mode === 'edit' && editData ? editData.id : Date.now().toString(),
             adGroupName: formData.adGroupName.trim(),
-            headlines: formData.headlines.filter(h => h.trim().length > 0),
-            descriptions: formData.descriptions.filter(d => d.trim().length > 0),
+            headlines: formData.headlines.filter(h => h && typeof h === 'string' && h.trim().length > 0),
+            descriptions: formData.descriptions.filter(d => d && typeof d === 'string' && d.trim().length > 0),
             images: transformedImages,
             videos: transformedVideos
         };
@@ -432,27 +443,47 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
         onOpenChange(false);
     };
 
-    const handleImageSelect = (image: ImageAsset) => {
+    const handleImageSelect = (image: any) => {
+        // Find the account that matches current adAccountId
+        const matchingAccount = image.accounts?.find((account: any) => account.accountId === adAccountId);
+
+        if (!matchingAccount) {
+            toast.error("Image not available for current account");
+            return;
+        }
+
+        // Create resource_name from accountId and assetId
+        const resourceName = `customers/${matchingAccount.accountId}/assets/${matchingAccount.assetId}`;
+
         // Check if image is already selected by resource_name
-        if (formData.images.includes(image.resource_name)) {
+        if (formData.images.includes(resourceName)) {
             // If already selected, unselect it
             setFormData(prev => ({
                 ...prev,
-                images: prev.images.filter(img => img !== image.resource_name)
+                images: prev.images.filter(img => img !== resourceName)
             }));
             return;
         }
 
         // Check if max images limit reached
-        if (formData.images.filter(img => img.trim().length > 0).length >= 20) {
+        if (formData.images.filter(img => img && typeof img === 'string' && img.trim().length > 0).length >= 20) {
             toast.error("Maximum 20 images allowed");
             return;
+        }
+
+        // Add the selected image to libraryImagesMap immediately if not already there
+        if (!libraryImagesMap.has(resourceName)) {
+            setLibraryImagesMap(prevMap => {
+                const newMap = new Map(prevMap);
+                newMap.set(resourceName, image);
+                return newMap;
+            });
         }
 
         // Add the selected image resource_name to the images array
         setFormData(prev => ({
             ...prev,
-            images: [...prev.images, image.resource_name]
+            images: [...prev.images, resourceName]
         }));
     };
 
@@ -516,7 +547,7 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
         }
 
         // Check if max videos limit reached
-        if (formData.videos.filter(v => v.trim().length > 0).length >= 20) {
+        if (formData.videos.filter(v => v && typeof v === 'string' && v.trim().length > 0).length >= 20) {
             toast.error("Maximum 20 videos allowed");
             return;
         }
@@ -556,7 +587,7 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
 
         // Special handling for videos - show selected videos from library
         if (field === "videos") {
-            const selectedVideos = items.filter(item => item.trim().length > 0);
+            const selectedVideos = items.filter(item => item && typeof item === 'string' && item.trim().length > 0);
             return (
                 <div className="space-y-3">
                     <div className="flex items-center justify-between">
@@ -651,7 +682,7 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
                         {title} {hasError && <span className="text-destructive">*</span>}
                     </Label>
                     {/* <div className="text-sm text-muted-foreground">
-                        {items.filter(item => item.trim().length > 0).length}/{maxItems}
+                        {items.filter(item => item && typeof item === 'string' && item.trim().length > 0).length}/{maxItems}
                     </div> */}
                 </div>
 
@@ -724,7 +755,7 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
     const renderImagesSection = () => {
         const items = formData.images as string[];
         const hasError = errors.includes("images");
-        const selectedImages = items.filter(item => item.trim().length > 0);
+        const selectedImages = items.filter(item => item && typeof item === 'string' && item.trim().length > 0);
 
         return (
             <div className="space-y-3">
@@ -743,7 +774,12 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
                         {selectedImages.map((resourceName, index) => {
                             // Find the image asset to get URL for display using map for better performance
                             const imageAsset = libraryImagesMap.get(resourceName);
-                            const imageUrl = imageAsset?.url || '';
+                            const imageUrl = imageAsset || '';
+
+                            // If image asset is not found, fetch it
+                            // if (!imageAsset && resourceName) {
+                            //     fetchMissingImages([resourceName]);
+                            // }
 
                             return (
                                 <div key={index} className="relative group">
@@ -751,7 +787,7 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
                                         {imageUrl ? (
                                             <img
                                                 src={imageUrl}
-                                                alt={`Selected Image ${index + 1}`}
+                                                alt={imageUrl}
                                                 className="w-full h-full object-contain"
                                                 onError={(e) => {
                                                     e.currentTarget.style.display = 'none';
@@ -762,7 +798,7 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
                                         <div className={`w-full h-full flex items-center justify-center text-center text-xs text-gray-500 ${imageUrl ? 'hidden' : ''}`}>
                                             <div>
                                                 <ImageIcon className="w-4 h-4 mx-auto mb-1" />
-                                                <p>No Preview</p>
+                                                <p>Loading...</p>
                                             </div>
                                         </div>
                                     </div>
@@ -909,6 +945,7 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
                                             onUploadClick={() => setUploadDrawerOpen(true)}
                                             maxImages={20}
                                             onImageDataUpdate={setLibraryImages}
+                                            isSelectionMode={true}
                                         />
                                     </div>
                                 </div>

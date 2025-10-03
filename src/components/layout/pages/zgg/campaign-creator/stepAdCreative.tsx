@@ -22,8 +22,8 @@ export const AdCreative: React.FC<{ onDataChange: (data: any) => void; initialDa
     const workspaceCode = searchParams.get("workspaceCode") ?? "";
 
     // Store library data by resource_name for efficient lookup
-    const [libraryImagesMap, setLibraryImagesMap] = useState<Map<string, any>>(new Map());
-    const { getListGGImages } = useApiGGAsset();
+    const [libraryImagesMap, setLibraryImagesMap] = useState<Map<string, string>>(new Map());
+    const { getListGGImageAssets } = useApiGGAsset();
 
     // Function to check if URL is valid
     const isValidUrl = (url: string | null): boolean => {
@@ -56,7 +56,7 @@ export const AdCreative: React.FC<{ onDataChange: (data: any) => void; initialDa
         if (missingIds.length === 0) return;
 
         try {
-            const response = await getListGGImages({
+            const response = await getListGGImageAssets({
                 workspaceCode,
                 adAccountId,
                 page: 1,
@@ -70,7 +70,7 @@ export const AdCreative: React.FC<{ onDataChange: (data: any) => void; initialDa
                     const newImagesMap = new Map(prevMap);
                     response.images.forEach((image: any) => {
                         if (image.resource_name) {
-                            newImagesMap.set(image.resource_name, image);
+                            newImagesMap.set(image.resource_name, image.url);
                         }
                     });
                     return newImagesMap;
@@ -79,7 +79,7 @@ export const AdCreative: React.FC<{ onDataChange: (data: any) => void; initialDa
         } catch (error) {
             console.error("Error fetching missing images:", error);
         }
-    }, [libraryImagesMap, workspaceCode, adAccountId, getListGGImages]);
+    }, [libraryImagesMap, workspaceCode, adAccountId, getListGGImageAssets]);
 
     // Function to update image URLs in creativeList
     const updateImageUrls = useCallback(() => {
@@ -92,10 +92,10 @@ export const AdCreative: React.FC<{ onDataChange: (data: any) => void; initialDa
                 // If URL is not valid, try to fetch from library
                 if (!isValidUrl(imageData.url)) {
                     const imageAsset = libraryImagesMap.get(resourceName);
-                    if (imageAsset && imageAsset.url) {
+                    if (imageAsset) {
                         return {
                             ...imageData,
-                            url: imageAsset.url
+                            url: imageAsset
                         };
                     }
                 }
@@ -346,6 +346,7 @@ export const AdCreative: React.FC<{ onDataChange: (data: any) => void; initialDa
                 onSubmit={handleSubmitCreative}
                 editData={editingCreative}
                 mode={drawerMode}
+                externalLibraryImagesMap={libraryImagesMap}
             />
         </div>
     );

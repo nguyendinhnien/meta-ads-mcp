@@ -112,7 +112,7 @@ export const ListAdAssets = ({
   const router = useRouter();
   const searchParams = useSearchParams();
   const [params, setParams] = useState(new URLSearchParams(searchParams));
-  const { getListGGImages, getListGGYoutubeVideos } = useApiGGAsset();
+  const { getListGGImageAssets, getListGGYoutubeVideos } = useApiGGAsset();
   const [imageAssetsMap, setImageAssetsMap] = useState<Map<string, any>>(new Map());
   const [videoAssetsMap, setVideoAssetsMap] = useState<Map<string, any>>(new Map());
   const [selectedVideoToPlay, setSelectedVideoToPlay] = useState<string | null>(null);
@@ -156,7 +156,7 @@ export const ListAdAssets = ({
     if (missingIds.length === 0) return;
 
     try {
-      const response = await getListGGImages({
+      const response = await getListGGImageAssets({
         workspaceCode,
         adAccountId,
         page: 1,
@@ -247,7 +247,7 @@ export const ListAdAssets = ({
     if (allVideoResourceNames.length > 0) {
       fetchMissingVideos(allVideoResourceNames);
     }
-  }, [adAssets, workspaceCode, adAccountId, getListGGImages, getListGGYoutubeVideos]);
+  }, [adAssets, workspaceCode, adAccountId, getListGGImageAssets, getListGGYoutubeVideos]);
   const gameId = params.get("gameId") ?? "";
   const country = (params.get("country") ?? "").toUpperCase();
   const page = parseInt(params.get("page") ?? "1");

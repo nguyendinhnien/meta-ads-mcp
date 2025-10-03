@@ -4,24 +4,45 @@ import qs from "qs";
 import { GoogleAdGroupData, CampaignGeneralData, GoogleCampaignData } from "./types-gg";
 import { convertKeysToSnakeCase } from "./utils";
 
-// export async function getListGGImageAssetsApi() {
-//   const url = generateBaseApiUrl() + `/v1/gg/library/images`;
-//   const fields = {};
-//   try {
-//     const query = qs.stringify(fields);
-//     const response = await axiosInstance.get(`${url}?${query}`, {
-//       headers: {
-//         "Content-Type": "application/json",
-//       },
-//     });
-//     const data = response.data;
+export async function getListGGImageAssetsApi({
+  workspaceCode,
+  adAccountId,
+  page,
+  search,
+  limit,
+  inIds,
+}: {
+  workspaceCode: string;
+  adAccountId?: string;
+  page?: number;
+  search?: string;
+  limit?: number;
+  inIds?: string[];
+}) {
+  const url = generateBaseApiUrl() + `/v1/gg/assets/images`;
+  const fields = {
+    workspace_code: workspaceCode,
+    ad_account_id: adAccountId,
+    page,
+    search,
+    limit,
+    in: inIds?.join(",") ?? "",
+  };
+  try {
+    const query = qs.stringify(fields);
+    const response = await axiosInstance.get(`${url}?${query}`, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+    const data = response.data;
 
-//     return data;
-//   } catch (error) {
-//     console.error("getListGGImageAssetsApi Error:", error);
-//     throw error;
-//   }
-// }
+    return data;
+  } catch (error) {
+    console.error("getListGGImageAssetsApi Error:", error);
+    throw error;
+  }
+}
 
 export async function uploadGGImageApi(workspaceCode: string, adAccountId: string, game: string, tags: string[], file: File) {
   const url = generateBaseApiUrl() + `/v1/gg/library/images`;
