@@ -10,20 +10,12 @@ import { PlusIcon, ImageIcon, XIcon, FileTextIcon, VideoIcon } from "lucide-reac
 import { toast } from "sonner";
 import { useApiGGAsset } from "@/lib/hooks/use-api-gg-asset";
 import { useSearchParams } from "next/navigation";
-import { getLanguageOptions } from "@/lib/gg-constants";
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from "@/components/ui/select";
 import { DialogImageUploader } from "../media-library/dialogImageUploader";
 import { DialogVideoUploader } from "../media-library/dialogVideoUploader";
 import { ImageLibrary } from "../media-library/imageLibrary";
 import { VideoLibrary } from "../common/video-library";
 import { ContentGenerator } from "../common/content-generator";
-import { ImageAccountData, ImageLibraryData } from "@/lib/types-gg";
+import { ImageLibraryData } from "@/lib/types-gg";
 
 interface CreativeData {
     id: string;
@@ -43,40 +35,11 @@ interface DrawerCreativeProps {
     externalLibraryImagesMap?: Map<string, string>;
 }
 
-interface ImageAsset {
-    id: string;
-    resource_name: string;
-    name: string;
-    url: string;
-    type: string;
-    size: number;
-    width: number;
-    height: number;
-}
-
 interface YouTubeVideoAsset {
     id: string;
     resource_name: string;
     youtube_video_id: string;
     youtube_video_title: string;
-}
-
-// interface ImageLibraryData {
-//     currentPage: number;
-//     totalPages: number;
-//     pageLimit: number;
-//     totalRecords: number;
-//     images: ImageAsset[];
-//     ids: string[];
-// }
-
-interface VideoLibraryData {
-    currentPage: number;
-    totalPages: number;
-    pageLimit: number;
-    totalRecords: number;
-    videos: YouTubeVideoAsset[];
-    ids: string[];
 }
 
 export const DrawerCreative: React.FC<DrawerCreativeProps> = ({

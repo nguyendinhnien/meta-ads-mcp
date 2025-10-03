@@ -1,8 +1,8 @@
 import { useEffect, useState, useCallback } from "react";
 
-import { DialogTitle, DialogDescription, Dialog, DialogContent, DialogHeader } from "@/components/ui/dialog";
+import { DialogTitle, Dialog, DialogContent, DialogHeader } from "@/components/ui/dialog";
 import { Separator } from "@/components/ui/separator";
-import { CircleIcon, EditIcon, ImageIcon, VideoIcon, XIcon, PlusIcon, FileTextIcon } from "lucide-react";
+import { CircleIcon, ImageIcon, VideoIcon, XIcon, PlusIcon, FileTextIcon } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { GoogleAdGroupData, GoogleStatus } from "@/lib/types-gg";
@@ -15,7 +15,7 @@ import {
     SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { ImageLibrary } from "../common/image-library";
+import { ImageLibrary } from "../media-library/imageLibrary";
 import { VideoLibrary } from "../common/video-library";
 import { ContentGenerator } from "../common/content-generator";
 import { DialogImageUploader } from "../media-library/dialogImageUploader";
@@ -66,6 +66,7 @@ export const AdGroupInfo = ({
     // Store library data by resource_name for efficient lookup
     const [libraryImagesMap, setLibraryImagesMap] = useState<Map<string, any>>(new Map());
     const [libraryVideosMap, setLibraryVideosMap] = useState<Map<string, any>>(new Map());
+    const [localLibraryImages, setLocalLibraryImages] = useState<any[]>([]);
 
     // API hook
     const { getListGGImages, getListGGYoutubeVideos } = useApiGGAsset();
@@ -103,10 +104,21 @@ export const AdGroupInfo = ({
 
     // Image/Video selection handlers
     const handleImageSelect = (image: any) => {
+        // Find the account that matches current adAccountId
+        const matchingAccount = image.accounts?.find((account: any) => account.accountId === adAccountId);
+
+        if (!matchingAccount) {
+            console.error("Image not available for current account");
+            return;
+        }
+
+        // Create resource_name from accountId and assetId
+        const resourceName = `customers/${matchingAccount.accountId}/assets/${matchingAccount.assetId}`;
+
         // Check if image is already selected by resource_name
-        if (images.includes(image.resource_name)) {
+        if (images.includes(resourceName)) {
             // If already selected, unselect it
-            setImages(prev => prev.filter(img => img !== image.resource_name));
+            setImages(prev => prev.filter(img => img !== resourceName));
             return;
         }
 
@@ -117,7 +129,7 @@ export const AdGroupInfo = ({
         }
 
         // Add the selected image resource_name to the images array
-        setImages(prev => [...prev, image.resource_name]);
+        setImages(prev => [...prev, resourceName]);
     };
 
     const handleVideoSelect = (video: any) => {
@@ -161,6 +173,7 @@ export const AdGroupInfo = ({
         setUploadDrawerOpen(false);
         // Refresh image library data
         onImageDataUpdate([]);
+        setLocalLibraryImages([]);
     };
 
     const handleVideoUpload = (uploadedData: any) => {
@@ -203,8 +216,11 @@ export const AdGroupInfo = ({
                 setLibraryImagesMap(prevMap => {
                     const newImagesMap = new Map(prevMap);
                     response.images.forEach((image: any) => {
-                        if (image.resource_name) {
-                            newImagesMap.set(image.resource_name, image);
+                        // Find the account that matches current adAccountId
+                        const matchingAccount = image.accounts?.find((account: any) => account.accountId === adAccountId);
+                        if (matchingAccount) {
+                            const resourceName = `customers/${matchingAccount.accountId}/assets/${matchingAccount.assetId}`;
+                            newImagesMap.set(resourceName, image);
                         }
                     });
                     return newImagesMap;
@@ -285,18 +301,22 @@ export const AdGroupInfo = ({
 
     // Update library maps when libraryImages or libraryVideos change
     useEffect(() => {
-        if (libraryImages && libraryImages.length > 0) {
+        const allImages = [...(libraryImages || []), ...(localLibraryImages || [])];
+        if (allImages.length > 0) {
             setLibraryImagesMap(prevMap => {
                 const newImagesMap = new Map(prevMap); // Keep existing images
-                libraryImages.forEach(image => {
-                    if (image.resource_name) {
-                        newImagesMap.set(image.resource_name, image); // Replace if key exists
+                allImages.forEach(image => {
+                    // Find the account that matches current adAccountId
+                    const matchingAccount = image.accounts?.find((account: any) => account.accountId === adAccountId);
+                    if (matchingAccount) {
+                        const resourceName = `customers/${matchingAccount.accountId}/assets/${matchingAccount.assetId}`;
+                        newImagesMap.set(resourceName, image); // Replace if key exists
                     }
                 });
                 return newImagesMap;
             });
         }
-    }, [libraryImages]);
+    }, [libraryImages, localLibraryImages, adAccountId]);
 
     useEffect(() => {
         if (libraryVideos && libraryVideos.length > 0) {
@@ -380,7 +400,7 @@ export const AdGroupInfo = ({
                         {selectedImages.map((resourceName, index) => {
                             // Find the image asset to get URL for display using map for better performance
                             const imageAsset = libraryImagesMap.get(resourceName);
-                            const imageUrl = imageAsset?.url || '';
+                            const imageUrl = imageAsset?.accounts?.[0]?.url || '';
 
                             return (
                                 <div key={index} className="relative group">
@@ -668,7 +688,11 @@ export const AdGroupInfo = ({
                                     onImageSelect={handleImageSelect}
                                     onUploadClick={() => setUploadDrawerOpen(true)}
                                     maxImages={20}
-                                    onImageDataUpdate={onImageDataUpdate}
+                                    onImageDataUpdate={(images) => {
+                                        setLocalLibraryImages(images);
+                                        onImageDataUpdate(images);
+                                    }}
+                                    isSelectionMode={true}
                                 />
                             </div>
                         )}
