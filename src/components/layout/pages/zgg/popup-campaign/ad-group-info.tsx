@@ -16,11 +16,12 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { ImageLibrary } from "../media-library/imageLibrary";
-import { VideoLibrary } from "../common/video-library";
+import { VideoLibrary } from "../media-library/videoLibrary";
 import { ContentGenerator } from "../common/content-generator";
 import { DialogImageUploader } from "../media-library/dialogImageUploader";
 import { DialogVideoUploader } from "../media-library/dialogVideoUploader";
 import { useApiGGAsset } from "@/lib/hooks/use-api-gg-asset";
+import { YoutubeVideoLibraryData } from "@/lib/types-gg";
 
 export const AdGroupInfo = ({
     currentAdGroupIndex,
@@ -65,8 +66,9 @@ export const AdGroupInfo = ({
 
     // Store library data by resource_name for efficient lookup
     const [libraryImagesMap, setLibraryImagesMap] = useState<Map<string, any>>(new Map());
-    const [libraryVideosMap, setLibraryVideosMap] = useState<Map<string, any>>(new Map());
+    const [libraryVideosMap, setLibraryVideosMap] = useState<Map<string, { videoId: string, videoTitle: string }>>(new Map());
     const [localLibraryImages, setLocalLibraryImages] = useState<any[]>([]);
+    const [localLibraryVideos, setLocalLibraryVideos] = useState<YoutubeVideoLibraryData[]>([]);
 
     // API hook
     const { getListGGImages, getListGGYoutubeVideoAssets } = useApiGGAsset();
@@ -132,11 +134,22 @@ export const AdGroupInfo = ({
         setImages(prev => [...prev, resourceName]);
     };
 
-    const handleVideoSelect = (video: any) => {
+    const handleVideoSelect = (video: YoutubeVideoLibraryData) => {
+        // Find the account that matches current adAccountId
+        const matchingAccount = video.accounts?.find((account: any) => account.accountId === adAccountId);
+
+        if (!matchingAccount) {
+            console.error("Video not available for current account");
+            return;
+        }
+
+        // Create resource_name from accountId and assetId
+        const resourceName = `customers/${matchingAccount.accountId}/assets/${matchingAccount.assetId}`;
+
         // Check if video is already selected by resource_name
-        if (youtubeVideos.includes(video.resource_name)) {
+        if (youtubeVideos.includes(resourceName)) {
             // If already selected, unselect it
-            setYoutubeVideos(prev => prev.filter(v => v !== video.resource_name));
+            setYoutubeVideos(prev => prev.filter(v => v !== resourceName));
             return;
         }
 
@@ -147,7 +160,7 @@ export const AdGroupInfo = ({
         }
 
         // Add the selected video resource_name to the videos array
-        setYoutubeVideos(prev => [...prev, video.resource_name]);
+        setYoutubeVideos(prev => [...prev, resourceName]);
     };
 
     const openYouTubeVideo = (youtubeVideoId: string) => {
@@ -181,6 +194,7 @@ export const AdGroupInfo = ({
         setUploadVideoDrawerOpen(false);
         // Refresh video library data
         onVideoDataUpdate([]);
+        setLocalLibraryVideos([]);
     };
 
     // Function to fetch missing images
@@ -265,7 +279,10 @@ export const AdGroupInfo = ({
                     const newVideosMap = new Map(prevMap);
                     response.videos.forEach((video: any) => {
                         if (video.resource_name) {
-                            newVideosMap.set(video.resource_name, video);
+                            newVideosMap.set(video.resource_name, {
+                                videoId: video.youtube_video_id,
+                                videoTitle: video.youtube_video_title
+                            });
                         }
                     });
                     return newVideosMap;
@@ -319,18 +336,25 @@ export const AdGroupInfo = ({
     }, [libraryImages, localLibraryImages, adAccountId]);
 
     useEffect(() => {
-        if (libraryVideos && libraryVideos.length > 0) {
+        const allVideos = [...(libraryVideos || []), ...(localLibraryVideos || [])];
+        if (allVideos.length > 0) {
             setLibraryVideosMap(prevMap => {
                 const newVideosMap = new Map(prevMap); // Keep existing videos
-                libraryVideos.forEach(video => {
-                    if (video.resource_name) {
-                        newVideosMap.set(video.resource_name, video); // Replace if key exists
+                allVideos.forEach(video => {
+                    // Find the account that matches current adAccountId
+                    const matchingAccount = video.accounts?.find((account: any) => account.accountId === adAccountId);
+                    if (matchingAccount) {
+                        const resourceName = `customers/${matchingAccount.accountId}/assets/${matchingAccount.assetId}`;
+                        newVideosMap.set(resourceName, {
+                            videoId: video.youtubeVideoId,
+                            videoTitle: video.fileName
+                        });
                     }
                 });
                 return newVideosMap;
             });
         }
-    }, [libraryVideos]);
+    }, [libraryVideos, localLibraryVideos, adAccountId]);
 
     // Fetch missing images when selected images change
     useEffect(() => {
@@ -474,7 +498,7 @@ export const AdGroupInfo = ({
                         {selectedVideos.map((resourceName, index) => {
                             // Find the video asset to get details using map for better performance
                             const videoAsset = libraryVideosMap.get(resourceName);
-                            const thumbnailUrl = videoAsset ? `https://img.youtube.com/vi/${videoAsset.youtube_video_id}/mqdefault.jpg` : '';
+                            const thumbnailUrl = videoAsset ? `https://img.youtube.com/vi/${videoAsset.videoId}/mqdefault.jpg` : '';
 
                             return (
                                 <div key={index} className="relative group">
@@ -482,7 +506,7 @@ export const AdGroupInfo = ({
                                         {thumbnailUrl ? (
                                             <img
                                                 src={thumbnailUrl}
-                                                alt={videoAsset?.youtube_video_title || `Video ${index + 1}`}
+                                                alt={videoAsset?.videoTitle || `Video ${index + 1}`}
                                                 className="w-full h-full object-cover"
                                                 onError={(e) => {
                                                     e.currentTarget.style.display = 'none';
@@ -501,7 +525,7 @@ export const AdGroupInfo = ({
                                     {/* Video info overlay */}
                                     {videoAsset && (
                                         <div className="absolute bottom-0 left-0 right-0 bg-black bg-opacity-75 text-white p-2 text-xs">
-                                            <p className="truncate">{videoAsset.youtube_video_title}</p>
+                                            <p className="truncate">{videoAsset.videoTitle}</p>
                                         </div>
                                     )}
 
@@ -741,9 +765,12 @@ export const AdGroupInfo = ({
                                     selectedVideos={youtubeVideos}
                                     onVideoSelect={handleVideoSelect}
                                     onUploadClick={() => setUploadVideoDrawerOpen(true)}
-                                    onVideoPlay={openYouTubeVideo}
                                     maxVideos={20}
-                                    onVideoDataUpdate={onVideoDataUpdate}
+                                    onVideoDataUpdate={(videos) => {
+                                        setLocalLibraryVideos(videos);
+                                        onVideoDataUpdate(videos);
+                                    }}
+                                    isSelectionMode={true}
                                 />
                             </div>
                         )}
