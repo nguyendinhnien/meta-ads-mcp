@@ -104,6 +104,7 @@ export type AdConfig = {
   name: string;
   status: string;
   creative: CreativeConfig;
+  insights: any;
 };
 export type AdsetConfig = {
   id: string;
@@ -135,6 +136,7 @@ export type AdsetConfig = {
   status: string | null;
   campaign_name_obj: NameCampaignConfig;
   ads: AdConfig[];
+  insights: any;
 };
 export type AdAccountConfig = {
   adAccountCode: string;
@@ -239,6 +241,7 @@ export type QueueGroupConfig = {
   groupInformation: any;
   approvalData: any;
   creationType: string;
+  groupNote: any;
 };
 export type QueueConfig = {
   idQueue: number;

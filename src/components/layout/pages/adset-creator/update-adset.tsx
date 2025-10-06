@@ -31,7 +31,7 @@ import {
 import { Separator } from "@/components/ui/separator";
 
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { cn, formatCurrency } from "@/lib/utils";
+import { cn, formatCurrency, validSavedAudiences } from "@/lib/utils";
 import { AppConfig, CountryConfig, GameConfig, PageConfig } from "@/lib/types";
 import { ChevronsUpDownIcon, PlusCircleIcon, SearchIcon, XIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -135,6 +135,8 @@ export const ButtonUpdateAdsetModal = forwardRef<ButtonUpdateAdsetModalRef, Butt
       (audience) =>
         `${audience.name}-${audience.id}` === currentValue,
     );
+    console.log(savedAudience);
+
     if (savedAudience) {
       // Prevent duplicates
       if (savedAudiencesSelected.some((item) => item.id === savedAudience.id)) {
@@ -166,17 +168,6 @@ export const ButtonUpdateAdsetModal = forwardRef<ButtonUpdateAdsetModalRef, Butt
     setSavedAudiencesSelected(updatedSavedAudiences);
   };
 
-  // sort games by gamesSelected on top
-  const sortedSavedAudiences = savedAudiences.sort((a, b) => {
-    if (savedAudiencesSelected.some((item) => item.id === a.id)) {
-      return -1;
-    }
-    if (savedAudiencesSelected.some((item) => item.id === b.id)) {
-      return 1;
-    }
-    return 0;
-  });
-
 
   const handleUpdate = () => {
     handleUpdateConfig({
@@ -189,15 +180,44 @@ export const ButtonUpdateAdsetModal = forwardRef<ButtonUpdateAdsetModalRef, Butt
     setOpen(false);
   };
 
-
-
-
-
   const validSave = () =>
     !!(
       (budgetsSelected.length > 0 || isCampaignBudgetLevel) &&
       savedAudiencesSelected.length > 0
     );
+
+  // console.log(dataConfig);
+
+  const convertedValidSavedAudiences = savedAudiences.map((audience) => {
+    const { valid, message } = validSavedAudiences(audience, dataConfig);
+    return { ...audience, valid, message };
+  });
+
+  // sort games by gamesSelected on top
+  const sortedSavedAudiences = convertedValidSavedAudiences.sort((a, b) => {
+    // First, prioritize selected audiences
+    const aIsSelected = savedAudiencesSelected.some((item) => item.id === a.id);
+    const bIsSelected = savedAudiencesSelected.some((item) => item.id === b.id);
+
+    if (aIsSelected && !bIsSelected) {
+      return -1;
+    }
+    if (bIsSelected && !aIsSelected) {
+      return 1;
+    }
+
+    // Second, prioritize valid audiences
+    if (a.valid && !b.valid) {
+      return -1;
+    }
+    if (b.valid && !a.valid) {
+      return 1;
+    }
+
+    // Then sort by name alphabetically
+    return a.name.localeCompare(b.name);
+  });
+
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -347,14 +367,19 @@ export const ButtonUpdateAdsetModal = forwardRef<ButtonUpdateAdsetModalRef, Butt
                       value={`${audience.name}-${audience.id}`}
                       onSelect={handleSavedAudiencesSelect}
                       className="flex items-center justify-between"
-                      disabled={!audience.active}
+                      disabled={audience.valid === false}
                     >
                       {audience.name} {savedAudiencesSelected.filter(
                         (item) => item.id === audience.id,
                       ).length > 0 && <span>({savedAudiencesSelected.filter(
                         (item) => item.name === audience.name,
                       ).length})</span>}
-                      {audience.active ? <span className="text-green-500">Active</span> : <span className="text-red-500">Inactive</span>}
+                      <span className="ml-2 flex items-center justify-end gap-1 flex-nowrap">
+                        {audience.valid === false && (
+                          <span className="text-red-500 text-xs italic ml-2 whitespace-nowrap">{audience.message}</span>
+                        )}
+                        {audience.active ? <span className="text-green-500">Active</span> : <span className="text-red-500">Inactive</span>}
+                      </span>
                     </CommandItem>
                   ))}
                 </CommandGroup>

@@ -86,6 +86,8 @@ function MainComponent() {
   });
   const [openAssetBrowser, setOpenAssetBrowser] = useState(false);
   const [isNewGroup, setIsNewGroup] = useState(false);
+  const [selectedAdGroup, setSelectedAdGroup] = useState(-1);
+  const [defaultAssetsSelected, setDefaultAssetsSelected] = useState<AssetConfig[]>([]);
   const [selectAdset, setSelectAdset] = useState<any>(null);
   // const [savedAssets, saveSavedAsset] = useState<AssetConfig[]>([]);
 
@@ -603,52 +605,87 @@ function MainComponent() {
   const handleCreateGroupAd = () => {
     setOpenAssetBrowser(true);
     setIsNewGroup(true);
+    setSelectedAdGroup(-1);
+    setDefaultAssetsSelected([]);
+  }
+  const handleAddMoreAd = (indx: number) => {
+    setOpenAssetBrowser(true);
+    setSelectedAdGroup(indx);
+    setDefaultAssetsSelected(dataConfig?.adGroupConfig?.groups[indx]?.dataAssets ?? []);
   }
 
   const handleAddAds = (assets: AssetConfig[]) => {
     if (!dataConfig || assets.length == 0) return;
 
+    if (selectedAdGroup > -1) {
 
-    const prevGroups = dataConfig.adGroupConfig?.groups ?? [];
-    let updatedGroups: { name: string; assets: string[], dataAssets: any[], titles: string[], bodies: string[], callToAction: string }[] = [];
+      const updatedGroups = [...(dataConfig.adGroupConfig?.groups ?? [])];
+      const currentGroup = updatedGroups[selectedAdGroup];
+      if (currentGroup) {
+        currentGroup.assets = assets.map(asset => asset.assetCode);
+        currentGroup.dataAssets = assets;
 
-    const totalGroups = prevGroups.length;
-    // Generate a unique name for the new Ad Group
-    const baseName = "Ad Group";
-    let name = `${baseName} #${totalGroups + 1}`;
-    let suffix = totalGroups + 1;
-    // Loop to ensure the name is unique among prevGroups
-    while (prevGroups.some((group: any) => group.name === name)) {
-      suffix += 1;
-      name = `${baseName} #${suffix}`;
+        updatedGroups[selectedAdGroup] = currentGroup;
+      }
+      const newData = {
+        ...dataConfig,
+        adGroupConfig: {
+          ...dataConfig.adGroupConfig,
+          groups: updatedGroups,
+        },
+      };
+      newData.campaigns = generateCampaigns(restructureMode, newData) ?? [];
+      setDataConfig(newData);
+
+      // save to local storage
+      setKeys((prev) => ({
+        ...prev,
+        creator_ad: { ...newData }
+      }));
+
+    } else {
+
+      const prevGroups = dataConfig.adGroupConfig?.groups ?? [];
+      let updatedGroups: { name: string; assets: string[], dataAssets: any[], titles: string[], bodies: string[], callToAction: string }[] = [];
+
+      const totalGroups = prevGroups.length;
+      // Generate a unique name for the new Ad Group
+      const baseName = "Ad Group";
+      let name = `${baseName} #${totalGroups + 1}`;
+      let suffix = totalGroups + 1;
+      // Loop to ensure the name is unique among prevGroups
+      while (prevGroups.some((group: any) => group.name === name)) {
+        suffix += 1;
+        name = `${baseName} #${suffix}`;
+      }
+
+      updatedGroups = [...prevGroups, { name, assets: assets.map(asset => asset.assetCode), dataAssets: assets, titles: [], bodies: [], callToAction: "" }];
+
+      const newData = {
+        ...dataConfig,
+        adGroupConfig: {
+          ...dataConfig.adGroupConfig,
+          groups: updatedGroups.filter((group) => group.assets.length > 0),
+          // groups: updatedGroups,
+        },
+      };
+      newData.campaigns = generateCampaigns(restructureMode, newData) ?? [];
+      setDataConfig(newData);
+
+      // save to local storage
+      setKeys((prev) => ({
+        ...prev,
+        creator_ad: { ...newData }
+      }));
+
+      // Create temporary data adset
+      const latestGroup = updatedGroups[updatedGroups.length - 1];
+      const adsetTemporary: any = { ads: [] };
+      latestGroup.assets.forEach((assetCode: string) => {
+        adsetTemporary.ads.push({ creative: { asset_code: assetCode } });
+      });
+      setSelectAdset(adsetTemporary);
     }
-
-    updatedGroups = [...prevGroups, { name, assets: assets.map(asset => asset.assetCode), dataAssets: assets, titles: [], bodies: [], callToAction: "" }];
-
-    const newData = {
-      ...dataConfig,
-      adGroupConfig: {
-        ...dataConfig.adGroupConfig,
-        groups: updatedGroups.filter((group) => group.assets.length > 0),
-        // groups: updatedGroups,
-      },
-    };
-    newData.campaigns = generateCampaigns(restructureMode, newData) ?? [];
-    setDataConfig(newData);
-
-    // save to local storage
-    setKeys((prev) => ({
-      ...prev,
-      creator_ad: { ...newData }
-    }));
-
-    // Create temporary data adset
-    const latestGroup = updatedGroups[updatedGroups.length - 1];
-    const adsetTemporary: any = { ads: [] };
-    latestGroup.assets.forEach((assetCode: string) => {
-      adsetTemporary.ads.push({ creative: { asset_code: assetCode } });
-    });
-    setSelectAdset(adsetTemporary);
   }
 
   const handleAddAd = (asset: AssetConfig) => {
@@ -1923,6 +1960,7 @@ function MainComponent() {
                                                           </div>
                                                         )
                                                       })}
+
                                                     </div>
                                                     {/* <div>
                                                       {adGroup?.titles?.map((title: string, j: number) => (
@@ -2010,6 +2048,13 @@ function MainComponent() {
                                                   </div>
                                                 )
                                               })}
+                                              <Button
+                                                variant="ghost"
+                                                size="sm"
+                                                onClick={() => handleAddMoreAd(i)}
+                                              >
+                                                <PlusIcon className="w-4 h-4" />
+                                              </Button>
                                             </div>
                                             {/* <div>
                                               {adGroup?.titles?.map((title: string, j: number) => (
@@ -2047,6 +2092,13 @@ function MainComponent() {
                                                   </div>
                                                 )
                                               })}
+                                              <Button
+                                                variant="ghost"
+                                                size="sm"
+                                                onClick={() => handleAddMoreAd(i)}
+                                              >
+                                                <PlusIcon className="w-4 h-4" />
+                                              </Button>
                                             </div>
                                             {/* <div>
                                               {adGroup?.titles?.map((title: string, j: number) => (
@@ -2123,6 +2175,7 @@ function MainComponent() {
         handleAddAd={handleAddAd}
         handleAddAds={handleAddAds}
         selectAdset={selectAdset}
+        defaultAssetsSelected={defaultAssetsSelected}
       />
       {openEditGroupAd && (
         <EditGroupAd

@@ -106,6 +106,32 @@ export async function getGeneralDataApi(params?: { force: boolean }) {
     // throw error;
   }
 }
+export async function getPromptsApi(params?: { force: boolean }) {
+  // version default v1
+  const url = generateBaseApiUrl() + `/v1/general/prompts`;
+  const query = qs.stringify(params ?? {});
+
+  try {
+    if (!url) {
+      throw new Error("Invalid URL");
+    }
+    const response = await axiosInstance.get(`${url}?${query}`, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    if (axios.isAxiosError(error) && error.response) {
+      return error.response.data;
+    }
+    throw error;
+    // throw error;
+  }
+}
 export async function getLimitsApi() {
   // version default v1
   const url = generateBaseApiUrl() + `/v1/admin/limits`;
@@ -223,6 +249,7 @@ export async function getListAdsetsApi({
   games,
   status,
   include_ids,
+  getDaysInsight,
 }: {
   workspaceCode: string;
   adAccountId: string;
@@ -241,6 +268,7 @@ export async function getListAdsetsApi({
   games?: string[];
   include_ids?: string[];
   status?: string;
+  getDaysInsight?: number;
 }) {
   const url = generateBaseApiUrl() + `/v1/campaigns/adsets/`;
 
@@ -262,6 +290,85 @@ export async function getListAdsetsApi({
     games,
     status,
     include_ids,
+    get_days_insight: getDaysInsight,
+  };
+  const query = qs.stringify(fields);
+
+  try {
+    const response = await axiosInstance.get(`${url}?${query}`, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("getListCampaignsApi Error:", error);
+    throw error;
+  }
+}
+export async function getListAdsApi({
+  workspaceCode,
+  adAccountId,
+  gameId,
+  country,
+  page,
+  search,
+  search_campaign,
+  from,
+  to,
+  limit,
+  ids,
+  budgetStrategy,
+  platform,
+  countries,
+  games,
+  status,
+  include_ids,
+  getDaysInsight,
+}: {
+  workspaceCode: string;
+  adAccountId: string;
+  country?: string;
+  gameId?: string;
+  page?: number;
+  search?: string;
+  search_campaign?: string;
+  from?: string;
+  to?: string;
+  limit?: number;
+  ids?: string[];
+  budgetStrategy?: string;
+  platform?: string;
+  countries?: string[];
+  games?: string[];
+  include_ids?: string[];
+  status?: string;
+  getDaysInsight?: number;
+}) {
+  const url = generateBaseApiUrl() + `/v1/campaigns/ads/`;
+
+  const fields = {
+    ad_account_id: adAccountId,
+    workspace_code: workspaceCode,
+    game_id: gameId,
+    country,
+    page,
+    search,
+    search_campaign,
+    from,
+    to,
+    limit,
+    ids,
+    budget_strategy: budgetStrategy,
+    platform,
+    countries,
+    games,
+    status,
+    include_ids,
+    get_days_insight: getDaysInsight,
   };
   const query = qs.stringify(fields);
 
@@ -910,11 +1017,36 @@ export async function getFbCampaignCreatorApi({
     throw error;
   }
 }
-export async function getCampaignByCampaignIdApi({ campaignCode }: { campaignCode: string }) {
+export async function getCampaignByCampaignIdApi({
+  campaignCode,
+  fields,
+}: {
+  campaignCode: string;
+  fields?: any;
+}) {
   const url = generateBaseApiUrl() + `/v1/campaigns/${campaignCode}`;
 
-  const fields = {};
-  const query = qs.stringify(fields);
+  const query = qs.stringify(fields ?? {});
+
+  try {
+    const response = await axiosInstance.get(`${url}?${query}`, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("getCampaignByCampaignIdApi Error:", error);
+    throw error;
+  }
+}
+export async function getCampaignEvaluationApi({ id, fields }: { id: string; fields?: any }) {
+  const url = generateBaseApiUrl() + `/v1/campaigns/ai/${id}`;
+
+  const query = qs.stringify(fields ?? {});
 
   try {
     const response = await axiosInstance.get(`${url}?${query}`, {
@@ -2065,6 +2197,26 @@ export async function enableSystemApi({ payload }: { payload: any }) {
 
 export async function updateLimitsApi({ payload }: { payload: any }) {
   const url = generateBaseApiUrl() + `/v1/admin/update-limits`;
+  const fields = {
+    ...payload,
+  };
+
+  try {
+    const response = await axiosInstance.put(url, fields, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("updateUserApi Error:", error);
+    throw error;
+  }
+}
+export async function updatePromptsApi({ payload }: { payload: any }) {
+  const url = generateBaseApiUrl() + `/v1/admin/update-prompts`;
   const fields = {
     ...payload,
   };
