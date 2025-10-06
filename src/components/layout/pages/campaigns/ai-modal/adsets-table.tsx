@@ -14,9 +14,6 @@ interface AdSetsTableProps {
 }
 
 export const AdSetsTable: React.FC<AdSetsTableProps> = ({ id, days }) => {
-  if (!id) {
-    return null;
-  }
 
   const [adsets, setAdsets] = useState<AdsetConfig[]>([]);
   const [isExpanded, setIsExpanded] = useState(false);
@@ -50,6 +47,10 @@ export const AdSetsTable: React.FC<AdSetsTableProps> = ({ id, days }) => {
     };
     fetchCampaignAndGatherData();
   }, [id, days]);
+
+  if (!id) {
+    return null;
+  }
 
 
   return (
