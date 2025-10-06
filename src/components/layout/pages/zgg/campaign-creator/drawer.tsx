@@ -339,8 +339,8 @@ export const CountryLanguageDrawer: React.FC<CountryLanguageDrawerProps> = ({
                 </DialogHeader>
                 <div className="space-y-6">
                     {validationError && (
-                        <Alert variant="destructive">
-                            <AlertDescription>{validationError}</AlertDescription>
+                        <Alert className="border-red-500 bg-red-50 text-red-700">
+                            <AlertDescription className="text-red-700">{validationError}</AlertDescription>
                         </Alert>
                     )}
                     <div>

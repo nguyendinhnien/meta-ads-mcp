@@ -33,6 +33,7 @@ interface DrawerCreativeProps {
     editData?: CreativeData | null;
     mode?: 'add' | 'edit';
     externalLibraryImagesMap?: Map<string, string>;
+    existingAdGroupNames?: string[];
 }
 
 
@@ -42,7 +43,8 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
     onSubmit,
     editData = null,
     mode = 'add',
-    externalLibraryImagesMap
+    externalLibraryImagesMap,
+    existingAdGroupNames = []
 }) => {
     const searchParams = useSearchParams();
     const adAccountId = searchParams.get("adAccountId") ?? "";
@@ -257,8 +259,8 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
 
     const handleFieldChange = (field: string, value: string) => {
         setFormData(prev => ({ ...prev, [field]: value }));
-        if (errors.includes(field)) {
-            setErrors(prev => prev.filter(e => e !== field));
+        if (errors.includes(field) || errors.includes(field + "Duplicate")) {
+            setErrors(prev => prev.filter(e => e !== field && e !== field + "Duplicate"));
         }
     };
 
@@ -270,8 +272,8 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
             )
         }));
         // Clear error when user starts typing
-        if (errors.includes(field)) {
-            setErrors(prev => prev.filter(e => e !== field));
+        if (errors.includes(field) || errors.includes(field + "Length") || errors.includes(field + "Duplicate")) {
+            setErrors(prev => prev.filter(e => e !== field && e !== field + "Length" && e !== field + "Duplicate"));
         }
     };
 
@@ -312,6 +314,19 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
         if (!formData.adGroupName.trim()) {
             newErrors.push("adGroupName");
         }
+
+        // Check for duplicate ad group name (case-insensitive)
+        if (formData.adGroupName.trim()) {
+            const currentAdGroupName = formData.adGroupName.trim().toLowerCase();
+            const isDuplicate = existingAdGroupNames.some(name =>
+                name.toLowerCase() === currentAdGroupName &&
+                (mode === 'add' || (mode === 'edit' && editData && name.toLowerCase() !== editData.adGroupName.toLowerCase()))
+            );
+            if (isDuplicate) {
+                newErrors.push("adGroupNameDuplicate");
+            }
+        }
+
         // Validate headlines
         const validHeadlines = formData.headlines.filter(h => h && typeof h === 'string' && h.trim().length > 0);
         if (validHeadlines.length < 2) {
@@ -319,6 +334,11 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
         }
         if (validHeadlines.some(h => h.length > 30)) {
             newErrors.push("headlinesLength");
+        }
+        // Check for duplicate headlines (case-insensitive)
+        const headlineSet = new Set(validHeadlines.map(h => h.trim().toLowerCase()));
+        if (headlineSet.size !== validHeadlines.length) {
+            newErrors.push("headlinesDuplicate");
         }
 
         // Validate descriptions
@@ -328,6 +348,11 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
         }
         if (validDescriptions.some(d => d.length > 90)) {
             newErrors.push("descriptionsLength");
+        }
+        // Check for duplicate descriptions (case-insensitive)
+        const descriptionSet = new Set(validDescriptions.map(d => d.trim().toLowerCase()));
+        if (descriptionSet.size !== validDescriptions.length) {
+            newErrors.push("descriptionsDuplicate");
         }
 
         // Validate videos (from library)
@@ -490,6 +515,11 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
                 [field]: [...prev[field], content]
             }));
         }
+
+        // Clear any existing errors for this field
+        if (errors.includes(field) || errors.includes(field + "Length") || errors.includes(field + "Duplicate")) {
+            setErrors(prev => prev.filter(e => e !== field && e !== field + "Length" && e !== field + "Duplicate"));
+        }
     };
 
 
@@ -554,7 +584,7 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
         isUrl: boolean = false
     ) => {
         const items = formData[field] as string[];
-        const hasError = errors.includes(field) || errors.includes(field + "Length");
+        const hasError = errors.includes(field) || errors.includes(field + "Length") || errors.includes(field + "Duplicate");
 
         // Special handling for videos - show selected videos from library
         if (field === "videos") {
@@ -562,7 +592,7 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
             return (
                 <div className="space-y-3">
                     <div className="flex items-center justify-between">
-                        <Label className={hasError ? "text-destructive" : ""}>
+                        <Label className={hasError ? "text-red-500" : ""}>
                             {title}
                         </Label>
                         <div className="text-sm text-muted-foreground">
@@ -637,9 +667,10 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
                     </Button>
 
                     {hasError && (
-                        <p className="text-sm text-destructive">
+                        <p className="text-sm text-red-500">
                             {errors.includes(field) && `At least ${minItems} ${title.toLowerCase()} required`}
                             {errors.includes(field + "Length") && `Maximum ${maxChars} characters per ${title.slice(0, -1).toLowerCase()}`}
+                            {errors.includes(field + "Duplicate") && `Each ${title.slice(0, -1).toLowerCase()} must be unique`}
                         </p>
                     )}
                 </div>
@@ -649,8 +680,8 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
         return (
             <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                    <Label className={hasError ? "text-destructive" : ""}>
-                        {title} {hasError && <span className="text-destructive">*</span>}
+                    <Label className={hasError ? "text-red-500" : ""}>
+                        {title} {hasError && <span className="text-red-500">*</span>}
                     </Label>
                     {/* <div className="text-sm text-muted-foreground">
                         {items.filter(item => item && typeof item === 'string' && item.trim().length > 0).length}/{maxItems}
@@ -665,7 +696,7 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
                                 placeholder={placeholder}
                                 value={item}
                                 onChange={(e) => handleChange(field, index, e.target.value)}
-                                className={`flex-1 ${hasError ? "border-destructive focus-visible:ring-destructive" : ""}`}
+                                    className={`flex-1 ${hasError ? "border-red-500 focus-visible:ring-red-500" : ""}`}
                                 maxLength={maxChars}
                             />
                                 <div className="absolute inset-y-0 right-0 flex items-end pr-3 pointer-events-none text-xs text-muted-foreground">
@@ -679,7 +710,7 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
                                         placeholder={placeholder}
                                         value={item}
                                         onChange={(e) => handleChange(field, index, e.target.value)}
-                                        className={`flex-1 ${hasError ? "border-destructive focus-visible:ring-destructive" : ""}`}
+                                        className={`flex-1 ${hasError ? "border-red-500 focus-visible:ring-red-500" : ""}`}
                                         maxLength={maxChars}
                                     />
                                     <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-xs text-muted-foreground">
@@ -714,9 +745,10 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
                 </Button> */}
 
                 {hasError && (
-                    <p className="text-sm text-destructive">
+                    <p className="text-sm text-red-500">
                         {errors.includes(field) && `At least ${minItems} ${title.toLowerCase()} required`}
                         {errors.includes(field + "Length") && `Maximum ${maxChars} characters per ${title.slice(0, -1).toLowerCase()}`}
+                        {errors.includes(field + "Duplicate") && `Each ${title.slice(0, -1).toLowerCase()} must be unique`}
                     </p>
                 )}
             </div>
@@ -731,7 +763,7 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
         return (
             <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                    <Label className={hasError ? "text-destructive" : ""}>
+                    <Label className={hasError ? "text-red-500" : ""}>
                         Images
                     </Label>
                     <div className="text-sm text-muted-foreground">
@@ -821,8 +853,8 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
                         <div className="flex-1 p-6 overflow-y-auto min-h-0">
                             <div className="space-y-6">
                                 <div>
-                                    <Label htmlFor="ad-group-name" className={errors.includes("adGroupName") ? "text-destructive" : ""}>
-                                        Ad Group Name <span className="text-destructive">*</span>
+                                    <Label htmlFor="ad-group-name" className={errors.includes("adGroupName") || errors.includes("adGroupNameDuplicate") ? "text-red-500" : ""}>
+                                        Ad Group Name <span className="text-red-500">*</span>
                                     </Label>
                                     <div className="w-full relative">
 
@@ -831,14 +863,17 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
                                             placeholder="Enter ad group name"
                                             value={formData.adGroupName}
                                             onChange={e => handleFieldChange("adGroupName", e.target.value)}
-                                            className={errors.includes("adGroupName") ? "border-destructive focus-visible:ring-destructive" : ""}
+                                            className={errors.includes("adGroupName") || errors.includes("adGroupNameDuplicate") ? "border-red-500 focus-visible:ring-red-500" : ""}
                                             maxLength={255}
                                         />
                                         <div className="absolute inset-y-0 right-0 flex items-end pr-3 pointer-events-none text-xs text-muted-foreground">
                                             {formData.adGroupName.length}/{255}
                                         </div>
                                         {errors.includes("adGroupName") && (
-                                            <p className="text-sm text-destructive mt-1">Ad Group Name is required</p>
+                                            <p className="text-sm text-red-500 mt-1">Ad Group Name is required</p>
+                                        )}
+                                        {errors.includes("adGroupNameDuplicate") && (
+                                            <p className="text-sm text-red-500 mt-1">Ad Group Name must be unique</p>
                                         )}
                                     </div>
                                 </div>

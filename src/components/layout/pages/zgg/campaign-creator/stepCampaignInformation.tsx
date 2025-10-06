@@ -192,32 +192,32 @@ export const CampaignInformation: React.FC<{ onDataChange: (data: any) => void; 
             </div> */}
 
             {/* <div>
-                <Label htmlFor="campaign-name" className={isFieldError("Campaign name") ? "text-destructive" : ""}>
-                    Custom Name {isFieldError("Campaign name") && <span className="text-destructive">*</span>}
+                <Label htmlFor="campaign-name" className={isFieldError("Campaign name") ? "text-red-500" : ""}>
+                    Custom Name {isFieldError("Campaign name") && <span className="text-red-500">*</span>}
                 </Label>
                 <Input
                     id="campaign-name"
                     placeholder="Enter custom campaign name"
                     value={formData.name}
                     onChange={(e) => handleChange("name", e.target.value)}
-                    className={isFieldError("Campaign name") ? "border-destructive focus-visible:ring-destructive" : ""}
+                    className={isFieldError("Campaign name") ? "border-red-500 focus-visible:ring-red-500" : ""}
                 />
                 {isFieldError("Campaign name") && (
-                    <p className="text-sm text-destructive mt-1">Campaign name is required</p>
+                    <p className="text-sm text-red-500 mt-1">Campaign name is required</p>
                 )}
             </div> */}
 
             <div>
                 <div className="flex items-center justify-between mb-2">
-                    <Label className={isFieldError("Criteria") ? "text-destructive" : ""}>
-                        Language & Location {isFieldError("Criteria") && <span className="text-destructive">*</span>}
+                    <Label className={isFieldError("Criteria") ? "text-red-500" : ""}>
+                        Language & Location {isFieldError("Criteria") && <span className="text-red-500">*</span>}
                     </Label>
                     <Button variant="outline" onClick={handleOpenDrawerNew}>
                         <PlusIcon className="w-4 h-4" /> New Language & Location
                     </Button>
                 </div>
                 {isFieldError("Criteria") && (
-                    <p className="text-sm text-destructive mb-2">At least one criteria is required</p>
+                    <p className="text-sm text-red-500 mb-2">At least one criteria is required</p>
                 )}
                 {/* Criteria Table */}
                 <div className="mt-6">
@@ -309,11 +309,11 @@ export const CampaignInformation: React.FC<{ onDataChange: (data: any) => void; 
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                    <Label htmlFor="game" className={isFieldError("Game") ? "text-destructive" : ""}>
-                        Game {isFieldError("Game") && <span className="text-destructive">*</span>}
+                    <Label htmlFor="game" className={isFieldError("Game") ? "text-red-500" : ""}>
+                        Game {isFieldError("Game") && <span className="text-red-500">*</span>}
                     </Label>
                     <Select value={formData.game} onValueChange={(value) => handleChange("game", value)}>
-                        <SelectTrigger className={isFieldError("Game") ? "border-destructive focus-visible:ring-destructive" : ""}>
+                        <SelectTrigger className={isFieldError("Game") ? "border-red-500 focus-visible:ring-red-500" : ""}>
                             <SelectValue placeholder="Select game" />
                         </SelectTrigger>
                         <SelectContent>
@@ -354,11 +354,11 @@ export const CampaignInformation: React.FC<{ onDataChange: (data: any) => void; 
                         </SelectContent>
                     </Select>
                     {isFieldError("Game") && (
-                        <p className="text-sm text-destructive mt-1">Game selection is required</p>
+                        <p className="text-sm text-red-500 mt-1">Game selection is required</p>
                     )}
                 </div>
                 <div>
-                    <Label htmlFor="app" className={isFieldError("App") ? "text-destructive" : ""}>
+                    <Label htmlFor="app" className={isFieldError("App") ? "text-red-500" : ""}>
                         <span className="">
                             <Checkbox
                                 id="appsflyer"
@@ -370,10 +370,10 @@ export const CampaignInformation: React.FC<{ onDataChange: (data: any) => void; 
                                 (Appsflyer)
                             </Label>
                         </span>
-                        <span>{' - '}</span> App {isFieldError("App") && <span className="text-destructive">*</span>}
+                        <span>{' - '}</span> App {isFieldError("App") && <span className="text-red-500">*</span>}
                     </Label>
                     <Select value={formData.app} onValueChange={(value) => handleChange("app", value)}>
-                        <SelectTrigger className={isFieldError("App") ? "border-destructive focus-visible:ring-destructive" : ""}>
+                        <SelectTrigger className={isFieldError("App") ? "border-red-500 focus-visible:ring-red-500" : ""}>
                             <SelectValue placeholder="Select app" />
                         </SelectTrigger>
                         <SelectContent>
@@ -409,18 +409,18 @@ export const CampaignInformation: React.FC<{ onDataChange: (data: any) => void; 
                         </SelectContent>
                     </Select>
                     {isFieldError("App") && (
-                        <p className="text-sm text-destructive mt-1">App selection is required</p>
+                        <p className="text-sm text-red-500 mt-1">App selection is required</p>
                     )}
                 </div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                    <Label htmlFor="product" className={isFieldError("Product") ? "text-destructive" : ""}>
-                        Product {isFieldError("Product") && <span className="text-destructive">*</span>}
+                    <Label htmlFor="product" className={isFieldError("Product") ? "text-red-500" : ""}>
+                        Product {isFieldError("Product") && <span className="text-red-500">*</span>}
                     </Label>
                     <Select value={formData.product} onValueChange={(value) => handleChange("product", value)}>
-                        <SelectTrigger className={isFieldError("Product") ? "border-destructive focus-visible:ring-destructive" : ""}>
+                        <SelectTrigger className={isFieldError("Product") ? "border-red-500 focus-visible:ring-red-500" : ""}>
                             <SelectValue placeholder="Select product" />
                         </SelectTrigger>
                         <SelectContent>
@@ -434,22 +434,22 @@ export const CampaignInformation: React.FC<{ onDataChange: (data: any) => void; 
                         </SelectContent>
                     </Select>
                     {isFieldError("Product") && (
-                        <p className="text-sm text-destructive mt-1">Product is required</p>
+                        <p className="text-sm text-red-500 mt-1">Product is required</p>
                     )}
                 </div>
                 <div>
-                    <Label htmlFor="start-date" className={isFieldError("Start date") ? "text-destructive" : ""}>
-                        Start Date {isFieldError("Start date") && <span className="text-destructive">*</span>}
+                    <Label htmlFor="start-date" className={isFieldError("Start date") ? "text-red-500" : ""}>
+                        Start Date {isFieldError("Start date") && <span className="text-red-500">*</span>}
                     </Label>
                     <Input
                         id="start-date"
                         type="date"
                         value={formData.startDate}
                         onChange={(e) => handleChange("startDate", e.target.value)}
-                        className={isFieldError("Start date") ? "border-destructive focus-visible:ring-destructive" : ""}
+                        className={isFieldError("Start date") ? "border-red-500 focus-visible:ring-red-500" : ""}
                     />
                     {isFieldError("Start date") && (
-                        <p className="text-sm text-destructive mt-1">Start date is required</p>
+                        <p className="text-sm text-red-500 mt-1">Start date is required</p>
                     )}
                 </div>
                 {/* <div>

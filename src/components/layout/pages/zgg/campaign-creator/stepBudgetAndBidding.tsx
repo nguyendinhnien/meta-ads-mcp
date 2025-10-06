@@ -59,15 +59,15 @@ export const BudgetAndBidding: React.FC<{ onDataChange: (data: any) => void; ini
     return (
         <div className="space-y-6">
             <div className="flex items-center justify-between mb-2">
-                <Label className={isFieldError("Budget & Bidding") ? "text-destructive" : ""}>
-                    Budget & Bidding {isFieldError("Budget & Bidding") && <span className="text-destructive">*</span>}
+                <Label className={isFieldError("Budget & Bidding") ? "text-red-500" : ""}>
+                    Budget & Bidding {isFieldError("Budget & Bidding") && <span className="text-red-500">*</span>}
                 </Label>
                 <Button variant="outline" onClick={() => setDrawerOpen(true)}>
                     <PlusIcon className="w-4 h-4" /> Create Budget
                 </Button>
             </div>
             {isFieldError("Budget & Bidding") && (
-                <p className="text-sm text-destructive mb-2">At least one budget & bidding configuration is required</p>
+                <p className="text-sm text-red-500 mb-2">At least one budget & bidding configuration is required</p>
             )}
 
             {/* Budget & Bidding Table */}

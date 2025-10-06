@@ -180,15 +180,15 @@ export const AdCreative: React.FC<{ onDataChange: (data: any) => void; initialDa
     return (
         <div className="space-y-6">
             <div className="flex items-center justify-between mb-2">
-                <Label className={isFieldError("Ad Creative") ? "text-destructive" : ""}>
-                    Ad Creative {isFieldError("Ad Creative") && <span className="text-destructive">*</span>}
+                <Label className={isFieldError("Ad Creative") ? "text-red-500" : ""}>
+                    Ad Creative {isFieldError("Ad Creative") && <span className="text-red-500">*</span>}
                 </Label>
                 <Button variant="outline" onClick={handleOpenDrawerNew}>
                     <PlusIcon className="w-4 h-4" /> Create Creative
                 </Button>
             </div>
             {isFieldError("Ad Creative") && (
-                <p className="text-sm text-destructive mb-2">At least one creative configuration is required</p>
+                <p className="text-sm text-red-500 mb-2">At least one creative configuration is required</p>
             )}
 
             {/* Creative Table */}
@@ -347,6 +347,7 @@ export const AdCreative: React.FC<{ onDataChange: (data: any) => void; initialDa
                 editData={editingCreative}
                 mode={drawerMode}
                 externalLibraryImagesMap={libraryImagesMap}
+                existingAdGroupNames={creativeList.map(creative => creative.adGroupName)}
             />
         </div>
     );
