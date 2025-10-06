@@ -1149,32 +1149,20 @@ export const validSavedAudiences = (audience: any, dataConfig: any) => {
   ) as string[];
 
   if (audience.targeting) {
+    let uniqueAudienceCountries: string[] = [];
     if (audience.targeting.geo_locations && audience.targeting.geo_locations.countries) {
       // make audienceCountries unique
-      const uniqueAudienceCountries = Array.from(
+      uniqueAudienceCountries = Array.from(
         new Set(audience.targeting.geo_locations.countries),
       ) as string[];
-
-      // Check if any of the selected countries are in the audience countries
-      // Check if listCountries exactly matches audienceCountries
-      const hasMatchingCountry =
-        listCountries.length === uniqueAudienceCountries.length &&
-        listCountries.every((country: string) => uniqueAudienceCountries.includes(country)) &&
-        uniqueAudienceCountries.every((country: string) => listCountries.includes(country));
-
-      if (hasMatchingCountry) {
-        return { valid: true, message: "" };
-      } else {
-        return { valid: false, message: "No matching countries" };
-      }
     }
     if (audience.targeting.geo_locations && audience.targeting.geo_locations.regions) {
       const audienceCountries = audience.targeting.geo_locations.regions.map(
         (region: any) => region.country,
       );
-      const uniqueAudienceCountries = Array.from(new Set(audienceCountries)) as string[];
+      uniqueAudienceCountries = Array.from(new Set(audienceCountries)) as string[];
       // Check if listCountries exactly matches audienceCountries
-      const hasMatchingCountry =
+      /* const hasMatchingCountry =
         listCountries.length === uniqueAudienceCountries.length &&
         listCountries.every((country: string) => uniqueAudienceCountries.includes(country)) &&
         uniqueAudienceCountries.every((country: string) => listCountries.includes(country));
@@ -1183,13 +1171,45 @@ export const validSavedAudiences = (audience: any, dataConfig: any) => {
         return { valid: true, message: "" };
       } else {
         return { valid: false, message: "No matching countries" };
-      }
+      } */
     }
     if (audience.targeting.geo_locations && audience.targeting.geo_locations.cities) {
       const audienceCountries = audience.targeting.geo_locations.cities.map(
         (city: any) => city.country,
       );
-      const uniqueAudienceCountries = Array.from(new Set(audienceCountries)) as string[];
+      uniqueAudienceCountries = Array.from(new Set(audienceCountries)) as string[];
+      // Check if listCountries exactly matches audienceCountries
+      /* const hasMatchingCountry =
+        listCountries.length === uniqueAudienceCountries.length &&
+        listCountries.every((country: string) => uniqueAudienceCountries.includes(country)) &&
+        uniqueAudienceCountries.every((country: string) => listCountries.includes(country));
+
+      if (hasMatchingCountry) {
+        return { valid: true, message: "" };
+      } else {
+        return { valid: false, message: "No matching countries" };
+      } */
+    }
+    if (audience.targeting.geo_locations && audience.targeting.geo_locations.medium_geo_areas) {
+      const audienceCountries = audience.targeting.geo_locations.medium_geo_areas.map(
+        (area: any) => area.country,
+      );
+      uniqueAudienceCountries = Array.from(new Set(audienceCountries)) as string[];
+      // Check if listCountries exactly matches audienceCountries
+      /* const hasMatchingCountry =
+        listCountries.length === uniqueAudienceCountries.length &&
+        listCountries.every((country: string) => uniqueAudienceCountries.includes(country)) &&
+        uniqueAudienceCountries.every((country: string) => listCountries.includes(country));
+
+      if (hasMatchingCountry) {
+        return { valid: true, message: "" };
+      } else {
+        return { valid: false, message: "No matching countries" };
+      } */
+    }
+
+    if (uniqueAudienceCountries.length > 0) {
+      // Check if any of the selected countries are in the audience countries
       // Check if listCountries exactly matches audienceCountries
       const hasMatchingCountry =
         listCountries.length === uniqueAudienceCountries.length &&
