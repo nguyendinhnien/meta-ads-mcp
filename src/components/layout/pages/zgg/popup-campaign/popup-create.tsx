@@ -27,11 +27,13 @@ export const PopupCampaign = ({
   setOpen,
   refreshCampaignList,
   currentCampaign,
+  currentEditAdGroup,
 }: {
     open: boolean,
   setOpen: (open: boolean) => void;
   refreshCampaignList: () => void;
   currentCampaign: GoogleCampaignData | undefined;
+    currentEditAdGroup?: GoogleAdGroupData | undefined;
 }) => {
 
   const params = useSearchParams();
@@ -260,9 +262,21 @@ export const PopupCampaign = ({
       setAdGroups([...adGroups]);
       cbListAdGroupsInfo(adGroups);
 
-      // Set first ad group as selected if available
-      if (adGroups.length > 0) {
-        setAdGroupIndex("0");
+      // If editing a specific ad group, focus on it and switch to ad-groups tab
+      if (currentEditAdGroup) {
+        const adGroupIndex = adGroups.findIndex(ag => ag.id === currentEditAdGroup.id);
+        if (adGroupIndex !== -1) {
+          setAdGroupIndex(adGroupIndex.toString());
+          setTab("ad-groups");
+        } else {
+          // Fallback to first ad group if not found
+          setAdGroupIndex("0");
+        }
+      } else {
+        // Set first ad group as selected if available
+        if (adGroups.length > 0) {
+          setAdGroupIndex("0");
+        }
       }
     } else {
       // Reset states when no campaign is selected
@@ -296,7 +310,7 @@ export const PopupCampaign = ({
       });
       setListAdGroupsInfo([]);
     }
-  }, [currentCampaign]);
+  }, [currentCampaign, currentEditAdGroup]);
 
   // Sync individual states with generalInfo
   useEffect(() => {

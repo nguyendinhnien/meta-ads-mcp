@@ -108,6 +108,7 @@ function MainComponent() {
 
   // PopupCampaign states
   const [currentEditCampaign, setCurrentEditCampaign] = useState<GoogleCampaignData | undefined>(undefined);
+  const [currentEditAdGroup, setCurrentEditAdGroup] = useState<GoogleAdGroupData | undefined>(undefined);
   const [openPopupCampaign, setOpenPopupCampaign] = useState<boolean>(false);
 
   useEffect(() => {
@@ -288,6 +289,7 @@ function MainComponent() {
   // Handle edit campaign from list-campaigns
   const handleEditCampaign = (campaign: GoogleCampaignData) => {
     setCurrentEditCampaign(campaign);
+    setCurrentEditAdGroup(undefined); // Clear ad group selection when editing campaign
     setOpenPopupCampaign(true);
   }
 
@@ -299,6 +301,7 @@ function MainComponent() {
     );
     if (parentCampaign) {
       setCurrentEditCampaign(parentCampaign);
+      setCurrentEditAdGroup(adGroup);
       setOpenPopupCampaign(true);
     }
   }
@@ -310,6 +313,8 @@ function MainComponent() {
       campaign.adGroups?.some(adGroup => adGroup.ad?.id === adAsset.id)
     );
     if (parentCampaign) {
+      const parentAdGroup = parentCampaign.adGroups?.find(adGroup => adGroup.ad?.id === adAsset.id);
+      setCurrentEditAdGroup(parentAdGroup);
       setCurrentEditCampaign(parentCampaign);
       setOpenPopupCampaign(true);
     }
@@ -387,10 +392,12 @@ function MainComponent() {
             setOpenPopupCampaign(isOpen);
             if (!isOpen) {
               setCurrentEditCampaign(undefined);
+              setCurrentEditAdGroup(undefined);
             }
           }}
           refreshCampaignList={fetchCampaigns}
           currentCampaign={currentEditCampaign}
+          currentEditAdGroup={currentEditAdGroup}
         />
       )}
 
@@ -487,6 +494,8 @@ function MainComponent() {
                   totalPages={Math.ceil(adAssets.length / parseInt(params.get("limit") ?? "10"))}
                   selectedAdAssetIds={selectedAdAssetIds}
                   tags={tags}
+                  campaigns={campaigns}
+                  adGroups={adGroups}
                   isLoading={isLoadingCampaign}
                   isError={isErrorCampaign}
                   onCheckboxChange={handleAdAssetCheckboxChange}

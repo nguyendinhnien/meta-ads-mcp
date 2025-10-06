@@ -78,7 +78,7 @@ import { Label } from "@/components/ui/label";
 import { useRouter } from "next/navigation"; // For Client
 
 import { ActionBar } from "./action-bar";
-import { GoogleAdData } from "@/lib/types-gg";
+import { GoogleAdData, GoogleCampaignData, GoogleAdGroupData } from "@/lib/types-gg";
 import { TagConfig } from "@/lib/types";
 
 interface ListAdAssetsProps {
@@ -88,6 +88,8 @@ interface ListAdAssetsProps {
   totalRecords: number;
   selectedAdAssetIds: string[];
   tags: TagConfig[];
+  campaigns: GoogleCampaignData[];
+  adGroups: GoogleAdGroupData[];
   isLoading: boolean;
   isError: boolean;
   onCheckboxChange: (adAssetId: string, checked: boolean) => void;
@@ -102,6 +104,8 @@ export const ListAdAssets = ({
   totalRecords,
   selectedAdAssetIds,
   tags,
+  campaigns,
+  adGroups,
   isLoading: isLoadingCampaign,
   isError: isErrorCampaign,
   onCheckboxChange: handleCheckboxChange,
@@ -263,7 +267,7 @@ export const ListAdAssets = ({
   const currencyCode = googleAdAccount?.currency_code || "USD";
 
   // const defaultColumns = ["status", "dailyBudget", "install"];
-  const defaultColumns = ["dailyBudget", "install"];
+  const defaultColumns = ["bidding", "install"];
   const selectedColumns = visible !== "" ? visible.split(",").filter((col) => col !== "") : defaultColumns;
 
   const limit = parseInt(params.get("limit") ?? "10");
@@ -278,6 +282,18 @@ export const ListAdAssets = ({
   };
   const handleEdit = (adAsset: GoogleAdData) => {
     onEditAdAsset(adAsset);
+  };
+
+  // Helper function to find parent ad group for an ad asset
+  const findParentAdGroup = (adAssetId: string): GoogleAdGroupData | undefined => {
+    return adGroups.find(adGroup => adGroup.ad?.id === adAssetId);
+  };
+
+  // Helper function to find parent campaign for an ad group
+  const findParentCampaign = (adGroupId: string): GoogleCampaignData | undefined => {
+    return campaigns.find(campaign =>
+      campaign.adGroups?.some(adGroup => adGroup.id === adGroupId)
+    );
   };
 
   // Video player functions (based on videoLibrary.tsx)
@@ -347,6 +363,7 @@ export const ListAdAssets = ({
                     <div className="text-center">
                     </div>
                   </TableHead>
+                  <TableHead>Campaign</TableHead>
                   <TableHead>
                     <div>
                       {totalRecords > 1 ? `Ad Assets (${totalRecords})` : "Ad Asset"}</div>
@@ -354,6 +371,7 @@ export const ListAdAssets = ({
                   <TableHead></TableHead>
                   <TableHead>Eligibility</TableHead>
                   <TableHead>Type</TableHead>
+                  {selectedColumns.includes("bidding") && <TableHead className="py-1">Bidding</TableHead>}
                   {selectedColumns.includes("install") && <TableHead><div className="flex flex-nowrap"><a href="#">Installs</a> {/* <ChevronDownIcon /> */}</div></TableHead>}
                   <TableHead>Impression</TableHead>
                   <TableHead>Spend</TableHead>
@@ -411,12 +429,22 @@ export const ListAdAssets = ({
                       key: `video-${index}-${itemIndex}`
                     }))
                   ];
+                  const parentAdGroup = findParentAdGroup(adAsset.id);
+                  const parentCampaign = parentAdGroup ? findParentCampaign(parentAdGroup.id) : undefined;
 
                   return allContentItems.map((contentItem, contentIndex) => (
                     <TableRow key={contentItem.key}>
                       {(
                         <>
                           <TableCell className="text-primaryX text-base cursor-pointer">
+                          </TableCell>
+                          <TableCell>
+                            <div className="text-xs text-muted-foreground">
+                              {parentCampaign?.name || 'N/A'}
+                            </div>
+                            <div className="text-xs text-muted-foreground">
+                              {parentAdGroup?.adGroupName || 'N/A'}
+                            </div>
                           </TableCell>
                           <TableCell>
                             <div className="flex items-center space-x-2">
@@ -565,6 +593,11 @@ export const ListAdAssets = ({
                               {contentItem.type}
                             </span>
                           </TableCell>
+                          {selectedColumns.includes("bidding") && <TableCell>{(() => {
+                            return parentCampaign && Number(parentCampaign.targetCpaMicros) > 0 ?
+                              <Budget budget={formatCurrencyUSD(Number(parentCampaign.targetCpaMicros) / 1000000, true, "en-US", currencyCode)} /> :
+                              null;
+                          })()}</TableCell>}
                           {selectedColumns.includes("install") && <TableCell>{formatNumberWithThousandSeparator(adAsset.metrics?.conversions ?? 0)}</TableCell>}
                           <TableCell>{formatNumberWithThousandSeparator(adAsset.metrics?.impressions ?? 0)}</TableCell>
                           <TableCell>{(adAsset.metrics?.cost ?? 0 > 0) && formatCurrencyUSD(adAsset.metrics?.cost ?? 0)}</TableCell>

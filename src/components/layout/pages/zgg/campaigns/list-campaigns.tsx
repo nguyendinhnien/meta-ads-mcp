@@ -342,7 +342,31 @@ export const ListCampaigns = ({
                           }
                         /></div>
                     </TableCell>
-                    <TableCell className="text-primaryX text-base cursor-pointer" onClick={() => handleViewAdGroups(campaign)}>
+                    <TableCell
+                      className="text-primaryX text-base cursor-pointer"
+                      onMouseDown={(e) => {
+                        e.currentTarget.dataset.mouseDown = 'true';
+                        e.currentTarget.dataset.startX = e.clientX.toString();
+                        e.currentTarget.dataset.startY = e.clientY.toString();
+                      }}
+                      onMouseUp={(e) => {
+                        const isMouseDown = e.currentTarget.dataset.mouseDown === 'true';
+                        const startX = parseInt(e.currentTarget.dataset.startX || '0');
+                        const startY = parseInt(e.currentTarget.dataset.startY || '0');
+                        const deltaX = Math.abs(e.clientX - startX);
+                        const deltaY = Math.abs(e.clientY - startY);
+
+                        // Chỉ gọi handleViewAdGroups nếu không có drag (di chuyển ít hơn 5px)
+                        if (isMouseDown && deltaX < 5 && deltaY < 5) {
+                          handleViewAdGroups(campaign);
+                        }
+
+                        e.currentTarget.dataset.mouseDown = 'false';
+                      }}
+                      onMouseLeave={(e) => {
+                        e.currentTarget.dataset.mouseDown = 'false';
+                      }}
+                    >
                       <div className="flex items-center space-x-2">
                         <CircleIcon
                           className={"text-" + (campaign.status == "PAUSED" ? "yellow" : (campaign.status == "ENABLED") ? "green" : "gray") + "-500 w-2 h-2 fill-current"}
@@ -352,7 +376,8 @@ export const ListCampaigns = ({
                         <span>{campaign.name}</span>
                       </div>
                       <div className="text-xs text-muted-foreground">
-                        Start date: {formatDateTime(campaign.startTime, true)} - End date: {formatDateTime(campaign.endTime, true)}
+                        Start date: {formatDateTime(campaign.startTime, true)}
+                        {/* - End date: {formatDateTime(campaign.endTime, true)} */}
                       </div>
                     </TableCell>
                     <TableCell>

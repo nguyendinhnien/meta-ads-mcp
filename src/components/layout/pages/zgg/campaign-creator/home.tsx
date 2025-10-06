@@ -172,7 +172,7 @@ function MainComponent() {
         const activeCombinations = allCombinations.filter((combo) => combo.enabled);
 
         // Convert activeCombinations to GoogleCampaignData[] format
-        const googleCampaigns: GoogleCampaignData[] = activeCombinations.map((combo, index) => {
+        const googleCampaigns: GoogleCampaignData[] | any[] = activeCombinations.map((combo, index) => {
             const campaignInfo = finalData.campaignInfo;
             const budgetConfig = combo.budgetConfig;
             const creativeList = combo.creativeList || [];
@@ -188,15 +188,7 @@ function MainComponent() {
                     descriptions: creative.descriptions || [],
                     images: creative.images.map((image: any) => image.resource_name) || [],
                     youtubeVideos: creative.videos.map((video: any) => video.resource_name) || [],
-                    metrics: null,
-                    lastUpdated: null,
-                    primaryStatus: null,
-                    primaryStatusReasons: null,
                 },
-                metrics: null,
-                lastUpdated: null,
-                primaryStatus: null,
-                primaryStatusReasons: null,
             }));
 
             return {
@@ -219,11 +211,6 @@ function MainComponent() {
                 adGroups: adGroups,
                 startTime: campaignInfo?.startDate || "",
                 endTime: campaignInfo?.endDateEnabled ? campaignInfo?.endDate : "",
-                metrics: null,
-                lastUpdated: null,
-                primaryStatus: null,
-                primaryStatusReasons: null,
-                servingStatus: null,
             };
         });
         console.log("googleCampaigns", googleCampaigns);

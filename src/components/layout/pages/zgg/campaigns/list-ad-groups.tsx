@@ -140,8 +140,6 @@ export const ListAdGroups = ({
     );
   };
 
-
-
   useEffect(() => {
     const url = new URL(window.location.href);
     url.searchParams.set("page", page.toString());
@@ -196,6 +194,10 @@ export const ListAdGroups = ({
                       {totalRecords > 1 ? `Ad Groups (${totalRecords})` : "Ad Group"}</div>
                   </TableHead>
                   <TableHead></TableHead>
+                  {/* <TableHead>
+                    <div className="w-[400px]">
+                      Campaign</div>
+                  </TableHead> */}
                   <TableHead>Eligibility</TableHead>
                   {selectedColumns.includes("bidding") && <TableHead className="py-1">Bidding</TableHead>}
                   {selectedColumns.includes("install") && <TableHead><div className="flex flex-nowrap"><a href="#">Installs</a> {/* <ChevronDownIcon /> */}</div></TableHead>}
@@ -232,7 +234,9 @@ export const ListAdGroups = ({
                   </TableRow>
                 )}
 
-                {adGroups.map((adGroup, index) => (
+                {adGroups.map((adGroup, index) => {
+                  const parentCampaign = findParentCampaign(adGroup.id);
+                  return (  
                   <TableRow key={index}>
                     <TableCell>
                       <div className="w-[20px] text-center">
@@ -252,7 +256,8 @@ export const ListAdGroups = ({
                         <span>{adGroup.adGroupName}</span>
                       </div>
                       <div className="text-xs text-muted-foreground">
-                        {adGroup.ad.headlines?.length} headlines • {adGroup.ad.descriptions?.length} descriptions • {adGroup.ad.images?.length} images • {adGroup.ad.youtubeVideos?.length} videos
+                          {/* {adGroup.ad.headlines?.length} headlines • {adGroup.ad.descriptions?.length} descriptions • {adGroup.ad.images?.length} images • {adGroup.ad.youtubeVideos?.length} videos */}
+                          {parentCampaign?.name}
                       </div>
                     </TableCell>
                     <TableCell>
@@ -276,6 +281,7 @@ export const ListAdGroups = ({
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </TableCell>
+                      {/* <TableCell>{parentCampaign?.name}</TableCell> */}
                     <TableCell>
                       <Tooltip>
                         <TooltipTrigger asChild>
@@ -288,8 +294,7 @@ export const ListAdGroups = ({
                         </TooltipContent>
                       </Tooltip>
                     </TableCell>
-                    {selectedColumns.includes("bidding") && <TableCell>{(() => {
-                      const parentCampaign = findParentCampaign(adGroup.id);
+                      {selectedColumns.includes("bidding") && <TableCell>{(() => {
                       return parentCampaign && Number(parentCampaign.targetCpaMicros) > 0 ?
                         <Budget budget={formatCurrencyUSD(Number(parentCampaign.targetCpaMicros) / 1000000, true, "en-US", currencyCode)} /> :
                         null;
@@ -305,7 +310,8 @@ export const ListAdGroups = ({
                     <TableCell>{formatNumberWithThousandSeparator(adGroup.metrics?.clicks ?? 0)}</TableCell>
                     <TableCell>{adGroup.lastUpdated}</TableCell>
                   </TableRow>
-                ))}
+                  )
+                })}
               </TableBody>
             </Table>
             <ScrollBar orientation="horizontal" />
