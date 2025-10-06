@@ -14,9 +14,7 @@ interface AdsTableProps {
 }
 
 export const AdsTable: React.FC<AdsTableProps> = ({ id, days }) => {
-  if (!id) {
-    return null;
-  }
+
 
   const [ads, setAds] = useState<AdConfig[]>([]);
   const [isExpanded, setIsExpanded] = useState(false);
@@ -52,6 +50,9 @@ export const AdsTable: React.FC<AdsTableProps> = ({ id, days }) => {
     fetchCampaignAndGatherData();
   }, [id, days]);
 
+  if (!id) {
+    return null;
+  }
 
   return (
     <div className="mt-6">
