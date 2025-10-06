@@ -267,15 +267,13 @@ export const ActionBar = ({
                     <PowerOffIcon />
                     <span>Turn off</span>
                   </DropdownMenuItem>
-                  <DropdownMenuSeparator />
-                  {/* <DropdownMenuItem onClick={() => setOpenBulkSection("name")} >
-                    <ALargeSmallIcon />
-                    <span>Name</span>
-                  </DropdownMenuItem> */}
+                  {currentTab === "campaigns" && <>
+                    <DropdownMenuSeparator />
                   <DropdownMenuItem onClick={() => setOpenBulkSection("budget")} >
                     <CircleDollarSignIcon />
                     <span>Edit budget & bidding</span>
                   </DropdownMenuItem>
+                  </>}
                 </DropdownMenuGroup>
               </DropdownMenuContent>
             </DropdownMenu>

@@ -146,6 +146,9 @@ function MainComponent() {
     setCampaignIds(ids);
     setTotalPages(totalPages);
     setTotalRecords(totalRecords);
+
+    // Reset selected campaigns when campaigns data changes (refresh or new page)
+    setSelectedCampaignIds([]);
   };
 
   // Fetch tags function
@@ -254,7 +257,7 @@ function MainComponent() {
   useEffect(() => {
     if (!adAccountId || !workspaceCode) return;
     fetchCampaigns();
-    fetchTags();
+    // fetchTags();
   }, [adAccountId, workspaceCode, params]);
 
   if (!inited) return;

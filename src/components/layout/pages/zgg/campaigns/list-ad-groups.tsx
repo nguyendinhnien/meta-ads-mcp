@@ -196,7 +196,7 @@ export const ListAdGroups = ({
                       {totalRecords > 1 ? `Ad Groups (${totalRecords})` : "Ad Group"}</div>
                   </TableHead>
                   <TableHead></TableHead>
-                  <TableHead>Status</TableHead>
+                  <TableHead>Eligibility</TableHead>
                   {selectedColumns.includes("bidding") && <TableHead className="py-1">Bidding</TableHead>}
                   {selectedColumns.includes("install") && <TableHead><div className="flex flex-nowrap"><a href="#">Installs</a> {/* <ChevronDownIcon /> */}</div></TableHead>}
                   <TableHead>Impression</TableHead>

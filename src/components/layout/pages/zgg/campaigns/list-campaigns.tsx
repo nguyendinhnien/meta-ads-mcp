@@ -13,7 +13,7 @@ import { useKeys } from "@/providers/keys-provider";
 import { getCountryOptions, getLanguageOptions } from "@/lib/gg-constants";
 import { useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import { Budget } from "@/components/layout/pages/zgg/common/components";
 import { SkeletonOverviewLoading } from "@/components/layout/pages/zgg/common/SkeletonOverviewLoading";
 import getUnicodeFlagIcon from "country-flag-icons/unicode";
@@ -46,7 +46,6 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { useRouter } from "next/navigation"; // For Client
 
-import { ActionBar } from "./action-bar";
 import { GoogleCampaignData } from "@/lib/types-gg";
 import { TagConfig } from "@/lib/types";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -249,7 +248,7 @@ export const ListCampaigns = ({
     url.searchParams.set("workspaceCode", workspaceCode);
     url.searchParams.set("visible", selectedColumns.join(","));
     url.searchParams.set("limit", limit.toString());
-    url.searchParams.set("campaignIds", selectedCampaignIds.join(","));
+    // url.searchParams.set("campaignIds", selectedCampaignIds.join(","));
     window.history.pushState({}, "", url.toString());
   }, [country, gameId, page, search, from, to, workspaceCode, limit, userInfo, selectedColumns, selectedCampaignIds]);
 
@@ -294,7 +293,7 @@ export const ListCampaigns = ({
                   </TableHead>
                   <TableHead></TableHead>
                   {/* <TableHead><div className="flex flex-nowrap"><a href="#">Updated</a> <ChevronDownIcon /></div></TableHead> */}
-                  <TableHead>Status</TableHead>
+                  <TableHead>Eligibility</TableHead>
                   {selectedColumns.includes("dailyBudget") && <TableHead className="py-1">Budget</TableHead>}
                   {selectedColumns.includes("bidding") && <TableHead className="py-1">Bidding</TableHead>}
                   {selectedColumns.includes("install") && <TableHead><div className="flex flex-nowrap"><a href="#">Installs</a> {/* <ChevronDownIcon /> */}</div></TableHead>}

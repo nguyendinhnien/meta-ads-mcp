@@ -58,7 +58,7 @@ export const ListAdGroupsInfo = ({
         <div>
             <div className="grid grid-cols-4 items-center max-w-[500px]">
                 <Select value={adGroupIndex} onValueChange={setAdGroupIndex} name="Ad group">
-                    <SelectTrigger id="status" className="col-span-3">
+                    <SelectTrigger id="status" className="col-span-3 min-h-[40px] h-auto text-left">
                         <SelectValue placeholder="All statuses" />
                     </SelectTrigger>
                     <SelectContent>

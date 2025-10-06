@@ -81,18 +81,21 @@ export const Header = () => {
     // change state address bar
     const url = new URL(window.location.href);
     url.searchParams.set("adAccountId", adAccountId);
+    url.searchParams.set("page", "1");
     window.history.pushState({}, "", url.toString());
   };
   const handleChangeGame = (gameId: string) => {
     // change state address bar
     const url = new URL(window.location.href);
     url.searchParams.set("gameId", gameId);
+    url.searchParams.set("page", "1");
     window.history.pushState({}, "", url.toString());
   };
   const handleChangeCountry = (country: string) => {
     // change state address bar
     const url = new URL(window.location.href);
     url.searchParams.set("country", country);
+    url.searchParams.set("page", "1");
     window.history.pushState({}, "", url.toString());
   };
 

@@ -142,6 +142,49 @@ export const CountryLanguageDrawer: React.FC<CountryLanguageDrawerProps> = ({
     const [localLanguagePositives, setLocalLanguagePositives] = React.useState<{ label: string, value: string }[]>(languagePositives);
     const [localLanguageNegatives, setLocalLanguageNegatives] = React.useState<{ label: string, value: string }[]>(languageNegatives);
 
+    // Memoized sorted options for better performance
+    const sortedCountryOptionsForPositives = useMemo(() => {
+        return [...countryOptions].sort((a, b) => {
+            const aSelected = localCountryPositives.some(item => item.value === a.value);
+            const bSelected = localCountryPositives.some(item => item.value === b.value);
+
+            // Selected items first
+            if (aSelected && !bSelected) return -1;
+            if (!aSelected && bSelected) return 1;
+
+            // Then sort alphabetically
+            return a.label.localeCompare(b.label);
+        });
+    }, [countryOptions, localCountryPositives]);
+
+    const sortedCountryOptionsForNegatives = useMemo(() => {
+        return [...countryOptions].sort((a, b) => {
+            const aSelected = localCountryNegatives.some(item => item.value === a.value);
+            const bSelected = localCountryNegatives.some(item => item.value === b.value);
+
+            // Selected items first
+            if (aSelected && !bSelected) return -1;
+            if (!aSelected && bSelected) return 1;
+
+            // Then sort alphabetically
+            return a.label.localeCompare(b.label);
+        });
+    }, [countryOptions, localCountryNegatives]);
+
+    const sortedLanguageOptions = useMemo(() => {
+        return [...languageOptions].sort((a, b) => {
+            const aSelected = localLanguagePositives.some(item => item.value === a.value);
+            const bSelected = localLanguagePositives.some(item => item.value === b.value);
+
+            // Selected items first
+            if (aSelected && !bSelected) return -1;
+            if (!aSelected && bSelected) return 1;
+
+            // Then sort alphabetically
+            return a.label.localeCompare(b.label);
+        });
+    }, [languageOptions, localLanguagePositives]);
+
     React.useEffect(() => {
         setLocalCountryPositives(countryPositives);
         setLocalCountryNegatives(countryNegatives);
@@ -189,9 +232,16 @@ export const CountryLanguageDrawer: React.FC<CountryLanguageDrawerProps> = ({
             return option || { label: val, value: val };
         });
 
-        setLocalCountryPositives(selectedObjects);
+        // Sort selected items to show them first (maintain selection order)
+        const sortedSelectedObjects = selectedObjects.sort((a, b) => {
+            const aIndex = countryOptions.findIndex(opt => opt.value === a.value);
+            const bIndex = countryOptions.findIndex(opt => opt.value === b.value);
+            return aIndex - bIndex;
+        });
+
+        setLocalCountryPositives(sortedSelectedObjects);
         // Remove any countries from negatives that are now in positives
-        const selectedValues = selectedObjects.map(item => item.value);
+        const selectedValues = sortedSelectedObjects.map(item => item.value);
         const filteredNegatives = localCountryNegatives.filter(country => !selectedValues.includes(country.value));
         setLocalCountryNegatives(filteredNegatives);
         setValidationError(""); // Clear validation error when user makes changes
@@ -204,9 +254,16 @@ export const CountryLanguageDrawer: React.FC<CountryLanguageDrawerProps> = ({
             return option || { label: val, value: val };
         });
 
-        setLocalCountryNegatives(selectedObjects);
+        // Sort selected items to show them first (maintain selection order)
+        const sortedSelectedObjects = selectedObjects.sort((a, b) => {
+            const aIndex = countryOptions.findIndex(opt => opt.value === a.value);
+            const bIndex = countryOptions.findIndex(opt => opt.value === b.value);
+            return aIndex - bIndex;
+        });
+
+        setLocalCountryNegatives(sortedSelectedObjects);
         // Remove any countries from positives that are now in negatives
-        const selectedValues = selectedObjects.map(item => item.value);
+        const selectedValues = sortedSelectedObjects.map(item => item.value);
         const filteredPositives = localCountryPositives.filter(country => !selectedValues.includes(country.value));
         setLocalCountryPositives(filteredPositives);
         setValidationError(""); // Clear validation error when user makes changes
@@ -219,7 +276,14 @@ export const CountryLanguageDrawer: React.FC<CountryLanguageDrawerProps> = ({
             return option || { label: val, value: val };
         });
 
-        setLocalLanguagePositives(selectedObjects);
+        // Sort selected items to show them first (maintain selection order)
+        const sortedSelectedObjects = selectedObjects.sort((a, b) => {
+            const aIndex = languageOptions.findIndex(opt => opt.value === a.value);
+            const bIndex = languageOptions.findIndex(opt => opt.value === b.value);
+            return aIndex - bIndex;
+        });
+
+        setLocalLanguagePositives(sortedSelectedObjects);
         setValidationError(""); // Clear validation error when user makes changes
     };
 
@@ -286,7 +350,7 @@ export const CountryLanguageDrawer: React.FC<CountryLanguageDrawerProps> = ({
                                 <TooltipTrigger asChild>
                                     <div>
                                         <MultiSelect
-                                            options={countryOptions}
+                                            options={sortedCountryOptionsForPositives}
                                             values={localCountryPositives.map(item => item.value)}
                                             onChange={handleCountryPositivesChange}
                                             placeholder="Select countries to include"
@@ -299,11 +363,17 @@ export const CountryLanguageDrawer: React.FC<CountryLanguageDrawerProps> = ({
                                         <div className="text-sm">
                                             <div className="font-medium mb-2">Selected Countries:</div>
                                             <div className="space-y-1">
-                                                {localCountryPositives.map((item, index) => (
-                                                    <div key={index} className="text-xs">
-                                                        {item.label}
-                                                    </div>
-                                                ))}
+                                                {localCountryPositives
+                                                    .sort((a, b) => {
+                                                        const aIndex = countryOptions.findIndex(opt => opt.value === a.value);
+                                                        const bIndex = countryOptions.findIndex(opt => opt.value === b.value);
+                                                        return aIndex - bIndex;
+                                                    })
+                                                    .map((item, index) => (
+                                                        <div key={index} className="text-xs">
+                                                            {item.label}
+                                                        </div>
+                                                    ))}
                                             </div>
                                         </div>
                                     </TooltipContent>
@@ -318,7 +388,7 @@ export const CountryLanguageDrawer: React.FC<CountryLanguageDrawerProps> = ({
                                 <TooltipTrigger asChild>
                                     <div>
                                         <MultiSelect
-                                            options={countryOptions}
+                                            options={sortedCountryOptionsForNegatives}
                                             values={localCountryNegatives.map(item => item.value)}
                                             onChange={handleCountryNegativesChange}
                                             placeholder="Select countries to exclude"
@@ -331,11 +401,17 @@ export const CountryLanguageDrawer: React.FC<CountryLanguageDrawerProps> = ({
                                         <div className="text-sm">
                                             <div className="font-medium mb-2">Excluded Countries:</div>
                                             <div className="space-y-1">
-                                                {localCountryNegatives.map((item, index) => (
-                                                    <div key={index} className="text-xs">
-                                                        {item.label}
-                                                    </div>
-                                                ))}
+                                                {localCountryNegatives
+                                                    .sort((a, b) => {
+                                                        const aIndex = countryOptions.findIndex(opt => opt.value === a.value);
+                                                        const bIndex = countryOptions.findIndex(opt => opt.value === b.value);
+                                                        return aIndex - bIndex;
+                                                    })
+                                                    .map((item, index) => (
+                                                        <div key={index} className="text-xs">
+                                                            {item.label}
+                                                        </div>
+                                                    ))}
                                             </div>
                                         </div>
                                     </TooltipContent>
@@ -350,7 +426,7 @@ export const CountryLanguageDrawer: React.FC<CountryLanguageDrawerProps> = ({
                                 <TooltipTrigger asChild>
                                     <div>
                                         <MultiSelect
-                                            options={languageOptions}
+                                            options={sortedLanguageOptions}
                                             values={localLanguagePositives.map(item => item.value)}
                                             onChange={handleLanguagePositivesChange}
                                             placeholder="Select languages"
@@ -363,11 +439,17 @@ export const CountryLanguageDrawer: React.FC<CountryLanguageDrawerProps> = ({
                                         <div className="text-sm">
                                             <div className="font-medium mb-2">Selected Languages:</div>
                                             <div className="space-y-1">
-                                                {localLanguagePositives.map((item, index) => (
-                                                    <div key={index} className="text-xs">
-                                                        {item.label}
-                                                    </div>
-                                                ))}
+                                                {localLanguagePositives
+                                                    .sort((a, b) => {
+                                                        const aIndex = languageOptions.findIndex(opt => opt.value === a.value);
+                                                        const bIndex = languageOptions.findIndex(opt => opt.value === b.value);
+                                                        return aIndex - bIndex;
+                                                    })
+                                                    .map((item, index) => (
+                                                        <div key={index} className="text-xs">
+                                                            {item.label}
+                                                        </div>
+                                                    ))}
                                             </div>
                                         </div>
                                     </TooltipContent>

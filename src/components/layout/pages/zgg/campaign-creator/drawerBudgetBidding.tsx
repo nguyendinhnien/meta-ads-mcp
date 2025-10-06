@@ -55,8 +55,9 @@ export const DrawerBudgetBidding: React.FC<DrawerBudgetBiddingProps> = ({
 
     const validateForm = () => {
         const newErrors: string[] = [];
-        if (!formData.budget) newErrors.push("budget");
-        if (!formData.bidding) newErrors.push("bidding");
+        console.log(formData.budget, formData.bidding);
+        if (!formData.budget || formData.budget === "" || Number(formData.budget) <= 0) newErrors.push("budget");
+        if (!formData.bidding || formData.bidding === "" || Number(formData.bidding) <= 0) newErrors.push("bidding");
         setErrors(newErrors);
         return newErrors.length === 0;
     };

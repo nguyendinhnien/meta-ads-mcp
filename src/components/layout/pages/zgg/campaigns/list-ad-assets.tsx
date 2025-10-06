@@ -352,7 +352,7 @@ export const ListAdAssets = ({
                       {totalRecords > 1 ? `Ad Assets (${totalRecords})` : "Ad Asset"}</div>
                   </TableHead>
                   <TableHead></TableHead>
-                  <TableHead>Status</TableHead>
+                  <TableHead>Eligibility</TableHead>
                   <TableHead>Type</TableHead>
                   {selectedColumns.includes("install") && <TableHead><div className="flex flex-nowrap"><a href="#">Installs</a> {/* <ChevronDownIcon /> */}</div></TableHead>}
                   <TableHead>Impression</TableHead>

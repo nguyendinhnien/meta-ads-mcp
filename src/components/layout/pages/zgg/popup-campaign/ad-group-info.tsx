@@ -63,6 +63,8 @@ export const AdGroupInfo = ({
     const [images, setImages] = useState<string[]>([]);
     const [youtubeVideos, setYoutubeVideos] = useState<string[]>([]);
     const [isInit, setIsInit] = useState<boolean>(true);
+    const [isImagesLoading, setIsImagesLoading] = useState<boolean>(false);
+    const [isVideosLoading, setIsVideosLoading] = useState<boolean>(false);
 
     // Store library data by resource_name for efficient lookup
     const [libraryImagesMap, setLibraryImagesMap] = useState<Map<string, string>>(new Map());
@@ -199,6 +201,7 @@ export const AdGroupInfo = ({
 
     // Function to fetch missing images
     const fetchMissingImages = useCallback(async (selectedImages: string[]) => {
+        if (isImagesLoading) return;
         if (!selectedImages.length) return;
 
         // Extract IDs from resource names (split by '/' and get last element)
@@ -209,6 +212,7 @@ export const AdGroupInfo = ({
 
         if (missingIds.length === 0) return;
 
+        setIsImagesLoading(true);
         try {
             const response = await getListGGImageAssets({
                 workspaceCode,
@@ -236,11 +240,14 @@ export const AdGroupInfo = ({
             }
         } catch (error) {
             console.error("Error fetching missing images:", error);
+        } finally {
+            setIsImagesLoading(false);
         }
     }, [workspaceCode, adAccountId, getListGGImageAssets]);
 
     // Function to fetch missing videos
     const fetchMissingVideos = useCallback(async (selectedVideos: string[]) => {
+        if (isVideosLoading) return;
         if (!selectedVideos.length) return;
 
         // Find videos that don't exist in libraryVideosMap
@@ -258,6 +265,7 @@ export const AdGroupInfo = ({
 
         if (missingIds.length === 0) return;
 
+        setIsVideosLoading(true);
         try {
             const response = await getListGGYoutubeVideoAssets({
                 workspaceCode,
@@ -282,7 +290,9 @@ export const AdGroupInfo = ({
                     return newVideosMap;
                 });
             }
+            setIsVideosLoading(false);
         } catch (error) {
+            setIsVideosLoading(false);
             console.error("Error fetching missing videos:", error);
         }
     }, [libraryVideosMap, workspaceCode, adAccountId, getListGGYoutubeVideoAssets]);
@@ -561,22 +571,20 @@ export const AdGroupInfo = ({
                         <div className="flex-1 overflow-y-auto min-h-0 p-6">
                             <div className="grid gap-4 py-4">
                                 {/* <div className="grid grid-cols-4 items-center gap-4"> */}
-                                    <Label htmlFor="campaign_name" className="text-left">
-                                        Ad group name
-                                    </Label>
+                                <Label htmlFor="campaign_name" className="text-left">
+                                    Ad group name
+                                </Label>
                                 <div className="w-full relative">
-                                    <Input
+                                    <Textarea
                                         id="name"
                                         value={adGroupName}
-                                        // className="col-span-3"
                                         onChange={handleChangeName}
                                         maxLength={255}
                                     />
-                                    <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-xs text-muted-foreground">
+                                    <div className="absolute inset-y-0 right-0 flex items-end pr-3 pointer-events-none text-xs text-muted-foreground">
                                         {adGroupName.length}/{255}
                                     </div>
                                 </div>
-                                {/* </div> */}
                                 <div className="grid grid-cols-4 items-center gap-4">
                                     <Label htmlFor="status" className="text-left">
                                         Status

@@ -806,9 +806,6 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
         );
     };
 
-
-
-
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent className="mx-auto max-h-[90vh] w-[90vw] overflow-hidden p-0 sm:max-w-9/10">
@@ -828,7 +825,8 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
                                         Ad Group Name <span className="text-destructive">*</span>
                                     </Label>
                                     <div className="w-full relative">
-                                        <Input
+
+                                        <Textarea
                                             id="ad-group-name"
                                             placeholder="Enter ad group name"
                                             value={formData.adGroupName}
@@ -836,7 +834,7 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
                                             className={errors.includes("adGroupName") ? "border-destructive focus-visible:ring-destructive" : ""}
                                             maxLength={255}
                                         />
-                                        <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-xs text-muted-foreground">
+                                        <div className="absolute inset-y-0 right-0 flex items-end pr-3 pointer-events-none text-xs text-muted-foreground">
                                             {formData.adGroupName.length}/{255}
                                         </div>
                                         {errors.includes("adGroupName") && (
