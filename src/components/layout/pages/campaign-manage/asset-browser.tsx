@@ -21,12 +21,14 @@ export const AssetBrowser = ({
   handleAddAd,
   selectAdset,
   handleAddAds,
+  defaultAssetsSelected = [],
 }: {
   open: boolean;
   setOpen: (open: boolean) => void;
   handleAddAd: (asset: AssetConfig) => void;
-    handleAddAds: (assets: AssetConfig[]) => void;
+  handleAddAds: (assets: AssetConfig[]) => void;
   selectAdset?: any;
+  defaultAssetsSelected?: AssetConfig[];
 }) => {
   const [tags, setTags] = useState<TagConfig[]>([]);
   const [listAssetSelected, setListAssetSelected] = useState<AssetConfig[]>([]);
@@ -97,6 +99,7 @@ export const AssetBrowser = ({
             handleAddAd={handleAddAd}
             handleAddAds={handleAddAds}
             handleSelectAsset={handleAssetSelected}
+            defaultAssetsSelected={defaultAssetsSelected}
             isBrowser
             handleClose={setOpen}
           />

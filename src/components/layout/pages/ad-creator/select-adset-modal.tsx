@@ -178,12 +178,11 @@ export default function SelectAdsetModal({
                 countries: targetFilters.countryCode,
                 page: currentPage,
                 platform: Array.isArray(targetFilters.platform) ? targetFilters.platform[0] : targetFilters.platform,
-                search_campaign: targetFilters.campaignName,
                 search: targetFilters.adsetName,
                 status: Array.isArray(targetFilters.status) ? targetFilters.status[0] : targetFilters.status,
                 budgetStrategy: Array.isArray(targetFilters.hasCbo) ? targetFilters.hasCbo[0] : targetFilters.hasCbo ? "campaign" : "adset",
                 include_ids: initialSelectedObjAdsetIds?.map(c => c.adsetId) || [],
-
+                search_campaign: targetFilters.campaignName,
             });
             if (responseData?.error) {
                 // Force logout if error
