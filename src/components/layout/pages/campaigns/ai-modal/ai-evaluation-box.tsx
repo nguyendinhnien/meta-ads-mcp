@@ -1,14 +1,18 @@
 
 import React, { useState, useEffect } from 'react';
 import { Skeleton } from './skeleton';
-import { Loader2Icon, SparklesIcon } from 'lucide-react';
+import { ExpandIcon, Loader2Icon, Maximize2Icon, Minimize2Icon, SparklesIcon } from 'lucide-react';
 import { useApiCampaign } from '@/lib/hooks/use-api-campaign';
 import Particles from '@/components/reactBits/Particles';
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 
 interface AIEvaluationBoxProps {
   id: string;
   days: number;
+  isExpanded: boolean;
+  setIsExpanded: (value: boolean) => void;
 }
 
 const loadingMessages = [
@@ -19,7 +23,7 @@ const loadingMessages = [
   'Finalizing recommendations...',
 ];
 
-export const AIEvaluationBox: React.FC<AIEvaluationBoxProps> = ({ id, days }) => {
+export const AIEvaluationBox: React.FC<AIEvaluationBoxProps> = ({ id, days, isExpanded, setIsExpanded }) => {
   const [evaluation, setEvaluation] = useState<string>('');
   const [loadingMessageIndex, setLoadingMessageIndex] = useState(0);
   const [elapsedTime, setElapsedTime] = useState(0);
@@ -40,7 +44,7 @@ export const AIEvaluationBox: React.FC<AIEvaluationBoxProps> = ({ id, days }) =>
       }
     };
     fetchAnalysis();
-  }, [id]);
+  }, [id, days]);
 
   useEffect(() => {
     let messageInterval: number;
@@ -66,8 +70,8 @@ export const AIEvaluationBox: React.FC<AIEvaluationBoxProps> = ({ id, days }) =>
 
 
   return (
-    <div className="bg-indigo-50 p-4 rounded-lg border border-indigo-200 h-full flex flex-col relative">
-      <div className="absolute top-0 left-0 w-full h-[450px] opacity-10 pointer-events-none overflow-hidden rounded-lg">
+    <div className="bg-indigo-50 p-4 rounded-lg border border-indigo-200 h-full flex flex-col relative overflow-hidden">
+      {/* <div className="absolute top-0 left-0 w-full h-[450px] opacity-10 pointer-events-none overflow-hidden rounded-lg">
         <Particles
           particleColors={['#000', '#000']}
           particleCount={200}
@@ -78,12 +82,17 @@ export const AIEvaluationBox: React.FC<AIEvaluationBoxProps> = ({ id, days }) =>
           alphaParticles={false}
           disableRotation={false}
         />
-      </div>
-      <h4 className="text-md font-semibold text-gray-800 mb-3 flex items-center gap-2">
-        <SparklesIcon className="w-5 h-5 text-purple-500" />
-        <span>AI Performance Evaluation</span>
+      </div> */}
+      <h4 className="text-md font-semibold text-gray-800 mb-3 w-full flex items-center justify-between gap-2">
+        <div className='flex items-center gap-2'>
+          <SparklesIcon className="w-5 h-5 text-purple-500" />
+          <span>AI Performance Evaluation</span>
+        </div>
+        <Button variant="ghost" size="icon" onClick={() => setIsExpanded(!isExpanded)}>
+          {isExpanded ? <Minimize2Icon className="w-3 h-3" /> : <Maximize2Icon className="w-3 h-3 rotate-180" />}
+        </Button>
       </h4>
-      <div className="flex-grow min-h-[100px] max-h-[400px] overflow-auto">
+      <div className={cn("flex-grow min-h-[100px] max-h-[150px] overflow-auto", isExpanded && "max-h-[350px]")}>
         {isLoading ? (
           <div className="space-y-2 pt-1">
             {/* <Skeleton className="h-4 w-full" />

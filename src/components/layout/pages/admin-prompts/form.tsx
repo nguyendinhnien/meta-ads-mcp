@@ -16,6 +16,7 @@ import { useApiAuthentication } from "@/lib/hooks/use-api-authentication";
 
 import { LimitConfig } from "@/lib/types";
 import { Separator } from "@/components/ui/separator";
+import { Skeleton } from "@/components/ui/skeleton";
 
 const formSchema = z.object({
   name: z.string().min(2, {
@@ -29,7 +30,7 @@ export const ConfigurationForm = () => {
   const [limits, setLimits] = useState<LimitConfig[]>(keys?.limits || []);
   const [prompts, setPrompts] = useState<{ code: string; system_prompt: string }[]>([]);
 
-  const { getPrompts, doUpdatePrompts } = useApiAuthentication();
+  const { isLoading, getPrompts, doUpdatePrompts } = useApiAuthentication();
 
   const getPromptsRef = useRef(getPrompts);
 
@@ -62,9 +63,9 @@ export const ConfigurationForm = () => {
       prompts,
     });
     if (response.result !== "success") {
-      toast.error("Failed to update system prompts");
+      toast.error("Failed to update prompts");
     } else {
-      toast.success("Updated system prompts successfully");
+      toast.success("Updated prompts successfully");
     }
   };
 
@@ -72,7 +73,7 @@ export const ConfigurationForm = () => {
     <>
       <div className="p-4">
         <div className="flex items-center justify-center gap-4">
-          <Card className="">
+          <Card className="w-full">
             <CardHeader>
               <CardTitle>Prompts</CardTitle>
               <CardDescription>Manage your prompts.</CardDescription>
@@ -80,21 +81,25 @@ export const ConfigurationForm = () => {
             <CardContent>
               <form className="space-y-4">
                 <div className="w-full flex items-start justify-between flex-wrap">
-                  {/* <div className="w-full min-h-16">
-                    <Card className="p-2 mb-4 shadow-sm border">
-                      <CardContent className="pt-0">
-                        <div className="flex items-center gap-2 relative">test
-                        </div>
-                      </CardContent>
-                    </Card>
-                  </div> */}
+                  {
+                    isLoading && <div className="w-full min-h-16 p-2">
+                      <Card className="p-2 shadow-sm border">
+                        <CardContent className="p-2">
+                          <Skeleton className="h-6 w-1/3 mb-2" />
+                          <Skeleton className="h-4 w-full mb-1" />
+                          <Skeleton className="h-4 w-full mb-1" />
+                          <Skeleton className="h-4 w-5/6 mb-1" />
+                        </CardContent>
+                      </Card>
+                    </div>
+                  }
                   {prompts?.map(it => (
-                    <div key={it.code} className="w-full p-2">
-                      <Card className="p-2 mb-4 shadow-sm border">
-                        <CardHeader className="pb-2">
-                          <CardTitle className="text-base font-semibold">{it.code}</CardTitle>
-                        </CardHeader>
-                        <CardContent className="pt-0">
+                    <div key={it.code} className="w-full">
+                      <div className="mb-4">
+                        <div className="pb-2">
+                          <div className="text-base font-semibold">{it.code}</div>
+                        </div>
+                        <div className="pt-0">
                           <div className="flex items-center gap-2 relative">
                             <Textarea
                               className="col-span-3 text-xs h-36 resize-y"
@@ -108,8 +113,8 @@ export const ConfigurationForm = () => {
                               }}
                             />
                           </div>
-                        </CardContent>
-                      </Card>
+                        </div>
+                      </div>
                     </div>
                   ))}
                 </div>

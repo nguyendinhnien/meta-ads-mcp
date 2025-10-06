@@ -12,7 +12,7 @@ interface MetricsGridProps {
 }
 
 const MetricItem: React.FC<{ isLoading: boolean; label: string; value: string | number }> = ({ isLoading, label, value }) => (
-  <div className="bg-white p-3 rounded-md border border-gray-200 flex items-center flex-col">
+  <div className="bg-white p-3 rounded-md border border-gray-200 flex items-center flex-col min-w-[110px]">
     <p className="text-sm text-gray-500">{label}</p>
     <p className="text-md font-bold text-gray-900">{isLoading ? <Loader2Icon role="status" className="h-5 w-5 spinner" /> : value}</p>
   </div>
@@ -58,12 +58,12 @@ export const MetricsGrid: React.FC<MetricsGridProps> = ({ id, days }) => {
       }
     };
     fetchCampaignAndGatherData();
-  }, [id]);
+  }, [id, days]);
 
   return (
     <div className="">
       <h4 className="text-md font-semibold text-gray-800 mb-3">Campaign Performance ({days} days)</h4>
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-center">
+      <div className="flex flex-wrap gap-3 text-center justify-between w-full ">
         <MetricItem isLoading={isLoading} label="Spend" value={formatCurrency(campaign?.insights?.spend)} />
         <MetricItem isLoading={isLoading} label="Installs" value={formatNumberWithThousandSeparator(campaign?.insights?.installs)} />
         <MetricItem isLoading={isLoading} label="CPI" value={formatCurrency(campaign?.insights?.cpi)} />

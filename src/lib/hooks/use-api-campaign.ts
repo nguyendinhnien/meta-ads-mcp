@@ -4,6 +4,7 @@ import { useState } from "react";
 import {
   getListCampaignsApi,
   getListAdsetsApi,
+  getListAdsApi,
   getOverviewCampaignsApi,
   getCampaignByCampaignIdApi,
   getFbCampaignApi,
@@ -26,6 +27,8 @@ import {
   formatLimit,
   formatPage,
   formatAdsetObj,
+  formatAdCreator,
+  formatAdObj,
 } from "@/lib/utils";
 import { useKeys } from "@/providers/keys-provider";
 import { toast } from "sonner";
@@ -185,6 +188,88 @@ export const useApiCampaign = () => {
         adsets: response.data.records.map(formatAdsetCreator),
         // ids: response.data.ids,
         objIds: response.data.obj_ids.map(formatAdsetObj),
+      };
+    } catch (error) {
+      setIsError(true);
+      console.error("Error fetch:", error);
+      return {
+        error: "Failed to fetch campaigns",
+      };
+      // toast.error("Failed to fetch");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+  const getListAds = async ({
+    workspaceCode,
+    adAccountId,
+    country,
+    gameId,
+    page,
+    search,
+    search_campaign,
+    from,
+    to,
+    limit,
+    ids,
+    platform,
+    countries,
+    games,
+    status,
+    include_ids,
+    getDaysInsight,
+  }: {
+    workspaceCode: string;
+    adAccountId: string;
+    country?: string;
+    gameId?: string;
+    page?: number;
+    search?: string;
+    search_campaign?: string;
+    from?: string;
+    to?: string;
+    limit?: number;
+    ids?: string[];
+    platform?: string;
+    countries?: string[];
+    games?: string[];
+    include_ids?: string[];
+    status?: string;
+    getDaysInsight?: number;
+  }) => {
+    setIsLoading(true);
+    try {
+      const response = await getListAdsApi({
+        workspaceCode,
+        adAccountId,
+        gameId,
+        country,
+        page,
+        search,
+        search_campaign,
+        from,
+        to,
+        limit,
+        ids,
+        platform,
+        countries,
+        games,
+        status,
+        include_ids,
+        getDaysInsight,
+      });
+      if (response.result != "success") {
+        throw new Error(response.errorMessage);
+      }
+      return {
+        currentPage: response.data.current_page,
+        totalPages: response.data.total_pages,
+        pageLimit: response.data.page_limit,
+        totalRecords: response.data.total_records,
+        // campaigns: response.data.records.map(formatCampaign),
+        ads: response.data.records.map(formatAdCreator),
+        // ids: response.data.ids,
+        objIds: response.data.obj_ids.map(formatAdObj),
       };
     } catch (error) {
       setIsError(true);
@@ -577,6 +662,7 @@ export const useApiCampaign = () => {
     isError,
     getListCampaigns,
     getListAdsets,
+    getListAds,
     getOverviewCampaigns,
     getCampaign,
     getFbCampaign,

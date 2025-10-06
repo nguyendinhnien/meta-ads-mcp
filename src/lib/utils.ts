@@ -256,6 +256,7 @@ export const formatAdCreator = (data: any) => {
     name: data.ad_name,
     status: data.status,
     creative: formatCreativeCreator(data.creative),
+    insights: data.insights ?? [],
   };
 
   return obj as AdConfig;
@@ -279,6 +280,14 @@ export const formatCreativeCreator = (data: any) => {
 export const formatAdsetObj = (data: any) => {
   const obj = {
     adsetId: data.adset_id,
+    campaignId: data.campaign_id,
+  };
+
+  return obj;
+};
+export const formatAdObj = (data: any) => {
+  const obj = {
+    adId: data.ad_id,
     campaignId: data.campaign_id,
   };
 
@@ -353,6 +362,7 @@ export const formatQueueGroup = (data: any) => {
     groupInformation: data.group_information,
     approvalData: data.approval_data,
     creationType: data.creation_type,
+    groupNote: data.group_note,
   };
 
   return obj as QueueGroupConfig;

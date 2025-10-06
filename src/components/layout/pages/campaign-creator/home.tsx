@@ -471,7 +471,10 @@ function MainComponent() {
   const handleCreateGroupAd = () => {
     setOpenAssetBrowser(true);
     setIsNewGroup(true);
+    setSelectedAdGroup(-1);
+    setDefaultAssetsSelected([]);
   }
+
   const handleAddMoreAd = (indx: number) => {
     setOpenAssetBrowser(true);
     setSelectedAdGroup(indx);

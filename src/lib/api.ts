@@ -309,6 +309,84 @@ export async function getListAdsetsApi({
     throw error;
   }
 }
+export async function getListAdsApi({
+  workspaceCode,
+  adAccountId,
+  gameId,
+  country,
+  page,
+  search,
+  search_campaign,
+  from,
+  to,
+  limit,
+  ids,
+  budgetStrategy,
+  platform,
+  countries,
+  games,
+  status,
+  include_ids,
+  getDaysInsight,
+}: {
+  workspaceCode: string;
+  adAccountId: string;
+  country?: string;
+  gameId?: string;
+  page?: number;
+  search?: string;
+  search_campaign?: string;
+  from?: string;
+  to?: string;
+  limit?: number;
+  ids?: string[];
+  budgetStrategy?: string;
+  platform?: string;
+  countries?: string[];
+  games?: string[];
+  include_ids?: string[];
+  status?: string;
+  getDaysInsight?: number;
+}) {
+  const url = generateBaseApiUrl() + `/v1/campaigns/ads/`;
+
+  const fields = {
+    ad_account_id: adAccountId,
+    workspace_code: workspaceCode,
+    game_id: gameId,
+    country,
+    page,
+    search,
+    search_campaign,
+    from,
+    to,
+    limit,
+    ids,
+    budget_strategy: budgetStrategy,
+    platform,
+    countries,
+    games,
+    status,
+    include_ids,
+    get_days_insight: getDaysInsight,
+  };
+  const query = qs.stringify(fields);
+
+  try {
+    const response = await axiosInstance.get(`${url}?${query}`, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("getListCampaignsApi Error:", error);
+    throw error;
+  }
+}
 export async function getOverviewCampaignsApi({
   workspaceCode,
   adAccountId,

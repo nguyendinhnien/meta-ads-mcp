@@ -200,6 +200,7 @@ export const useApiAuthentication = () => {
   };
   const getPrompts = async () => {
     try {
+      setIsLoading(true);
       const res = await getPromptsApi();
 
       return { result: "success", errorMessage: "", prompts: res.prompts ?? [] };
@@ -212,6 +213,7 @@ export const useApiAuthentication = () => {
       toast.error("Failed to fetch");
       return { result: "error", errorMessage: "Failed to fetch" };
     } finally {
+      setIsLoading(false);
     }
   };
 

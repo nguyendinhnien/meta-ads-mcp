@@ -1,16 +1,18 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { AIEvaluationBox } from './ai-evaluation-box';
 import { MetricsGrid } from './metrics-grid';
 import CopyId from "@/components/custom/copy-id";
 import { AdSetsTable } from './adsets-table';
+import { AdsTable } from './ads-table';
 
 interface CampaignCardProps {
   campaign: { id: string, name: string };
+  days: number;
 }
 
-export const CampaignCard: React.FC<CampaignCardProps> = ({ campaign }) => {
+export const CampaignCard: React.FC<CampaignCardProps> = ({ campaign, days }) => {
 
-  const DAYS = 30;
+  const [isExpanded, setIsExpanded] = useState(false);
 
 
   return (
@@ -23,13 +25,22 @@ export const CampaignCard: React.FC<CampaignCardProps> = ({ campaign }) => {
           <h3 className="text-lg font-semibold break-words">{campaign.name}</h3>
           <p className="text-sm text-gray-500 flex gap-1 pt-1"><CopyId id={campaign.id} /> {campaign.id}</p>
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        {isExpanded ? <div className="flex flex-col gap-6">
           <div className="space-y-6">
-            <MetricsGrid id={campaign.id} days={DAYS} />
-            <AdSetsTable id={campaign.id} days={DAYS} />
+            <MetricsGrid id={campaign.id} days={days} />
           </div>
-          <AIEvaluationBox id={campaign.id} days={DAYS} />
+          <AIEvaluationBox id={campaign.id} days={days} isExpanded={isExpanded} setIsExpanded={setIsExpanded} />
+        </div> : <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="space-y-6">
+            <MetricsGrid id={campaign.id} days={days} />
+          </div>
+          <AIEvaluationBox id={campaign.id} days={days} isExpanded={isExpanded} setIsExpanded={setIsExpanded} />
         </div>
+        }
+
+
+        <AdSetsTable id={campaign.id} days={days} />
+        <AdsTable id={campaign.id} days={days} />
       </div>
     </div>
   );

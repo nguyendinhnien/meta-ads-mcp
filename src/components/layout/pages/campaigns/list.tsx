@@ -128,8 +128,25 @@ export const ListCampaigns = () => {
   };
 
   const handleAiSelect = (id: string, name: string) => {
-    setSelectedAiCampaigns([{ id, name }]);
+
+    if (selectedCampaignIds.length > 0) {
+      const newSelectedCampaignIds = Array.from(new Set([...selectedCampaignIds, id]));
+      // unique
+      setSelectedCampaignIds(newSelectedCampaignIds);
+
+      const selectedAiCampaigns = [] as { id: string, name: string }[];
+      newSelectedCampaignIds.forEach((campaignId) => {
+        const campaign = campaigns.find((c) => c.campaignPlatformId === campaignId);
+
+        selectedAiCampaigns.push({ id: campaignId, name: campaign?.campaignName ?? "" });
+      });
+      setSelectedAiCampaigns(selectedAiCampaigns);
+
+    } else {
+      setSelectedAiCampaigns([{ id, name }]);
+    }
     setOpenAiModal(true);
+
   }
 
   // const [items, setItems] = useState([1, 2, 3]);
@@ -194,6 +211,10 @@ export const ListCampaigns = () => {
       /* campaigns.sort((a: CampaignConfig, b: CampaignConfig) =>
         a.isActive === b.isActive ? 0 : a.isActive ? -1 : 1
       ); */
+
+      // splice campaigns to 1 campaign
+      // const campaigns2 = campaigns.slice(0, 1);
+
       setCampaigns(campaigns.filter((campaign: CampaignConfig) => campaign.isActive));
       setCampaignIds(ids);
       setTotalPages(totalPages);

@@ -153,6 +153,15 @@ export function NavMainAdmin() {
                     </Link>
                   </SidebarMenuSubButton>
                 </SidebarMenuSubItem>
+                <SidebarMenuSubItem>
+                  <SidebarMenuSubButton asChild isActive={pathname.startsWith("/admin/settings/prompts")}>
+                    <Link
+                      href={`/admin/settings/prompts`}
+                    >
+                      <span>Prompts</span> <LoadingIndicator />
+                    </Link>
+                  </SidebarMenuSubButton>
+                </SidebarMenuSubItem>
               </SidebarMenuSub>
             </CollapsibleContent>
           </SidebarMenuItem>
@@ -191,15 +200,7 @@ export function NavMainAdmin() {
                     </Link>
                   </SidebarMenuSubButton>
                 </SidebarMenuSubItem>
-                <SidebarMenuSubItem>
-                  <SidebarMenuSubButton asChild isActive={pathname.startsWith("/admin/settings/prompts")}>
-                    <Link
-                      href={`/admin/settings/prompts`}
-                    >
-                      <span>Prompts</span> <LoadingIndicator />
-                    </Link>
-                  </SidebarMenuSubButton>
-                </SidebarMenuSubItem>
+
                 {/* <SidebarMenuSubItem>
                   <SidebarMenuSubButton asChild>
                     <Link

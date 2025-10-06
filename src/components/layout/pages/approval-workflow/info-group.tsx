@@ -32,7 +32,6 @@ export const InfoGroup = ({ group, games, countries }: { group: QueueGroupConfig
     return `${findAction(activity.action)} by ${activity.user.username} at ${formatDateTime(activity.created_time)}`;
   }).join("\n");
 
-
   return (
     <div className="grow">
       {textApproval && <div className="text-sm font-semibold text-primary whitespace-pre">
@@ -54,6 +53,8 @@ export const InfoGroup = ({ group, games, countries }: { group: QueueGroupConfig
             {group.groupInformation?.total_campaigns > 0 && <div>Campaign: <span className="font-semibold">{group.groupInformation?.total_campaigns}</span></div>}
             {group.groupInformation?.total_adsets > 0 && <div>Ad set: <span className="font-semibold">{group.groupInformation?.total_adsets}</span></div>}
             {group.groupInformation?.total_ads > 0 && <div>Ad: <span className="font-semibold">{group.groupInformation?.total_ads}</span></div>}
+            {group.groupNote && <><div>{group.groupNote?.content}</div></>}
+
           </div>
           {/* {group.mainAction.includes("create") &&
             <div>
@@ -73,14 +74,15 @@ export const InfoGroup = ({ group, games, countries }: { group: QueueGroupConfig
 
               ) && <div className="flex items-center">Campaign budget:
                   <span className="pl-2 font-semibold">{formatCurrency(group.groupInformation?.total_budget, true)}</span>
-              </div>}
+                </div>}
             </div>}
         </div>
       </> : <div className="flex h-5 items-center gap-2 text-sm">
-          {group.totalBudget > 0 && <><div>Campaign budget: {formatCurrency(group.totalBudget, true)}</div><Separator orientation="vertical" /></>}
+        {group.totalBudget > 0 && <><div>Campaign budget: {formatCurrency(group.totalBudget, true)}</div><Separator orientation="vertical" /></>}
         {group.totalCampaign > 0 && <><div>Campaigns: {group.totalCampaign}</div><Separator orientation="vertical" /></>}
         {group.totalAdset > 0 && <><div>Adset: {group.totalAdset}</div><Separator orientation="vertical" /></>}
         {group.totalAd > 0 && <><div>Ad: {group.totalAd}</div></>}
+        {group.groupNote && <><div>{group.groupNote?.content}</div></>}
       </div>}
       {group.rejectedReason && <div className="text-sm text-red-500 mt-2">
         Rejected: {group.rejectedReason}
