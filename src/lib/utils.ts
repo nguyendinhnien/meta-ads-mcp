@@ -33,6 +33,7 @@ import {
   ImageLibraryData,
   YoutubeVideoAccountData,
   YoutubeVideoLibraryData,
+  GoogleAdAssetData,
 } from "./types-gg";
 
 export function cn(...inputs: ClassValue[]) {
@@ -236,7 +237,7 @@ export const formatGGAdGroup = (data: any) => {
     id: data.ad_group_id,
     adGroupName: data.ad_group_name,
     status: data.status,
-    ad: formatGGAdAsset(data.ad),
+    ad: formatGGAd(data.ad),
     startTime: data.start_date,
     endTime: data.end_date,
     metrics: {
@@ -256,7 +257,7 @@ export const formatGGAdGroup = (data: any) => {
   return obj as GoogleAdGroupData;
 };
 
-export const formatGGAdAsset = (data: any) => {
+export const formatGGAd = (data: any) => {
   if (data == null) {
     return null;
   }
@@ -266,6 +267,31 @@ export const formatGGAdAsset = (data: any) => {
     descriptions: data.descriptions,
     images: data.images,
     youtubeVideos: data.youtube_videos,
+    // metrics: {
+    //   clicks: data.metrics?.clicks ?? 0,
+    //   conversionRate: data.metrics?.conversion_rate ?? 0,
+    //   conversions: data.metrics?.conversions ?? 0,
+    //   cost: data.metrics?.cost ?? 0,
+    //   impressions: data.metrics?.impressions ?? 0,
+    //   ctr: data.metrics?.ctr ?? 0,
+    //   costPerConversion: data.metrics?.cost_per_conversion ?? 0,
+    //   interactionTypes: data.metrics?.interaction_types ?? "",
+    // },
+    assets: data.asset_views.map(formatGGAdAsset),
+    lastUpdated: data.last_updated,
+    primaryStatus: data.primary_status,
+    primaryStatusReasons: data.primary_status_reasons,
+  };
+  return obj as GoogleAdData;
+};
+
+export const formatGGAdAsset = (data: any) => {
+  const obj = {
+    id: data.id,
+    performanceLabel: data.performance_label,
+    pinnedField: data.pinned_field,
+    approvalStatus: data.approval_status,
+    reviewStatus: data.review_status,
     metrics: {
       clicks: data.metrics?.clicks ?? 0,
       conversionRate: data.metrics?.conversion_rate ?? 0,
@@ -277,10 +303,8 @@ export const formatGGAdAsset = (data: any) => {
       interactionTypes: data.metrics?.interaction_types ?? "",
     },
     lastUpdated: data.last_updated,
-    primaryStatus: data.primary_status,
-    primaryStatusReasons: data.primary_status_reasons,
   };
-  return obj as GoogleAdData;
+  return obj as GoogleAdAssetData;
 };
 
 export const formatGGCampaign = (data: any) => {

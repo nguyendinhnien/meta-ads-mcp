@@ -245,6 +245,8 @@ export const CountryLanguageDrawer: React.FC<CountryLanguageDrawerProps> = ({
         const filteredNegatives = localCountryNegatives.filter(country => !selectedValues.includes(country.value));
         setLocalCountryNegatives(filteredNegatives);
         setValidationError(""); // Clear validation error when user makes changes
+
+        setTooltipStates(prev => ({ ...prev, countryPositives: true }));
     };
 
     // Handle country negatives change with mutual exclusion logic
@@ -267,6 +269,8 @@ export const CountryLanguageDrawer: React.FC<CountryLanguageDrawerProps> = ({
         const filteredPositives = localCountryPositives.filter(country => !selectedValues.includes(country.value));
         setLocalCountryPositives(filteredPositives);
         setValidationError(""); // Clear validation error when user makes changes
+
+        setTooltipStates(prev => ({ ...prev, countryNegatives: true }));
     };
 
     // Handle language positives change
@@ -285,6 +289,8 @@ export const CountryLanguageDrawer: React.FC<CountryLanguageDrawerProps> = ({
 
         setLocalLanguagePositives(sortedSelectedObjects);
         setValidationError(""); // Clear validation error when user makes changes
+
+        setTooltipStates(prev => ({ ...prev, languagePositives: true }));
     };
 
     // Validation function
@@ -324,6 +330,7 @@ export const CountryLanguageDrawer: React.FC<CountryLanguageDrawerProps> = ({
                 const isAnyTooltipOpen = Object.values(tooltipStates).some(isVisible => isVisible);
 
                 // Only close if no tooltips are visible
+                console.log(open);
                 console.log('isAnyTooltipOpen', isAnyTooltipOpen);
                 console.log('tooltipStates', tooltipStates);
                 if (!isAnyTooltipOpen) {

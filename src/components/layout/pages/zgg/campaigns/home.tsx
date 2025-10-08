@@ -18,23 +18,12 @@ import { GoogleCampaignData, GoogleAdGroupData, GoogleAdData } from "@/lib/types
 import { TagConfig } from "@/lib/types";
 
 import {
-  ColumnsIcon,
-  PlusIcon,
-  ChevronDownIcon,
-  ChevronsLeftIcon,
-  ChevronLeftIcon,
-  ChevronRightIcon,
-  ChevronsRightIcon,
-} from "lucide-react";
-import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Separator } from "@/components/ui/separator";
-import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 
 export const GGCampaignsSection = () => {
@@ -69,7 +58,6 @@ function MainComponent() {
   const defaultId = adAccounts?.[0] ? adAccounts?.[0].id : "";
   const adAccountId = params.get("adAccountId") ?? "";
   const workspaceCode = params.get("workspaceCode") ?? "";
-  const selectedView = params.get("view") ?? "campaigns";
 
   useEffect(() => {
     if (adAccountId != "" && adAccountId.length === 10) return;

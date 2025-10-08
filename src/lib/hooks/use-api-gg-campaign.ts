@@ -7,14 +7,10 @@ import {
   createGGCampaignApi,
   updateGGCampaignApi,
   updateGGConstantsApi,
-  getListGGAdGroupsApi,
-  getListGGAdAssetsApi,
   validateGGCampaignNameApi,
 } from "@/lib/api-gg";
 import {
   formatGGCampaign,
-  formatGGAdGroup,
-  formatGGAdAsset,
 } from "@/lib/utils";
 import { useKeys } from "@/providers/keys-provider";
 
@@ -172,92 +168,6 @@ export const useApiGGCampaign = () => {
     }
   };
 
-  const getListGGAdGroups = async ({
-    workspaceCode,
-    adAccountId,
-    campaignId,
-    page,
-    limit,
-  }: {
-    workspaceCode: string;
-    adAccountId: string;
-    campaignId: string;
-    page?: number;
-    limit?: number;
-  }) => {
-    setIsLoading(true);
-    try {
-      const response = await getListGGAdGroupsApi({
-        workspaceCode,
-        adAccountId,
-        campaignId,
-        page,
-        limit,
-      });
-      
-      return {
-        currentPage: response.meta.current_page,
-        totalPages: response.meta.last_page,
-        pageLimit: response.meta.per_page,
-        totalRecords: response.meta.total,
-        adGroups: response.data.map(formatGGAdGroup),
-        ids: response.data.map((c: any) => {
-          return c.ad_group_id;
-        }),
-      };
-    } catch (error) {
-      setIsError(true);
-      console.error("Error fetching ad groups:", error);
-      return {};
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const getListGGAdAssets = async ({
-    workspaceCode,
-    adAccountId,
-    campaignId,
-    adGroupId,
-    page,
-    limit,
-  }: {
-    workspaceCode: string;
-    adAccountId: string;
-    campaignId: string;
-    adGroupId: string;
-    page?: number;
-    limit?: number;
-  }) => {
-    setIsLoading(true);
-    try {
-      const response = await getListGGAdAssetsApi({
-        workspaceCode,
-        adAccountId,
-        campaignId,
-        adGroupId,
-        page,
-        limit,
-      });
-      return {
-        currentPage: response.meta.current_page,
-        totalPages: response.meta.last_page,
-        pageLimit: response.meta.per_page,
-        totalRecords: response.meta.total,
-        adAssets: response.data.map(formatGGAdAsset),
-        ids: response.data.map((c: any) => {
-          return c.ad_id;
-        }),
-      };
-    } catch (error) {
-      setIsError(true);
-      console.error("Error fetching ad groups:", error);
-      return {};
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
   const validateGGCampaignName = async ({
     workspaceCode,
     adAccountId,
@@ -287,8 +197,6 @@ export const useApiGGCampaign = () => {
     createGGCampaign,
     updateGGCampaign,
     updateGGConstants,
-    getListGGAdGroups,
-    getListGGAdAssets,
     validateGGCampaignName,
   };
 };

@@ -32,12 +32,23 @@ export interface GoogleCampaignCriteriaData {
   languages: string[],
 }
 
+export interface GoogleAdAssetData {
+  id: string,
+  performanceLabel: string,
+  pinnedField: string,
+  approvalStatus: string,
+  reviewStatus: string,
+  metrics: GoogleAdAssetMetricsData | null,
+  lastUpdated: string | null,
+}
+
 export interface GoogleAdData {
   id: string,
   headlines: string[],
   descriptions: string[],
   images: string[],
   youtubeVideos: string[],
+  assets: GoogleAdAssetData[],
   metrics: GoogleAdMetricsData | null,
   lastUpdated: string | null,
   primaryStatus: string | null,
@@ -59,6 +70,16 @@ export interface GoogleCampaignBudgetData {
   id: string,
   name: string,
   amountMicros: string,
+}
+
+export interface GoogleAdAssetMetricsData {
+  clicks: number,
+  conversionRate: number,
+  conversions: number,
+  cost: number,
+  costPerConversion: number,
+  ctr: number,
+  impressions: number,
 }
 
 export interface GoogleAdGroupMetricsData {
