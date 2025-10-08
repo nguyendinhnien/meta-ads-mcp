@@ -1,7 +1,7 @@
 import { generateBaseApiUrl } from "@/lib/utils";
 import axiosInstance from "@/lib/axios-instance";
 import qs from "qs";
-import { GoogleAdGroupData, CampaignGeneralData, GoogleCampaignData } from "./types-gg";
+import { GoogleCampaignData } from "./types-gg";
 import { convertKeysToSnakeCase } from "./utils";
 
 export async function getListGGImageAssetsApi({
@@ -505,6 +505,34 @@ export async function getListGGAdAssetsApi({
     return data;
   } catch (error) {
     console.error("getListGGAdAssetsApi Error:", error);
+    throw error;
+  }
+}
+
+export async function validateGGCampaignNameApi({
+  workspaceCode,
+  adAccountId,
+  campaignName,
+}: {
+  workspaceCode: string;
+  adAccountId: string;
+  campaignName: string;
+}) {
+  const url = generateBaseApiUrl() + `/v1/gg/campaigns/validate-name`;
+  const fields = {
+    workspace_code: workspaceCode,
+    ad_account_id: adAccountId,
+    campaign_name: campaignName,
+  };
+  const query = qs.stringify(fields);
+  try {
+    const response = await axiosInstance.get(`${url}?${query}`, {
+      headers: { "Content-Type": "application/json" },
+    });
+    const data = response.data;
+    return data;
+  } catch (error) {
+    console.error("validateGGCampaignNameApi Error:", error);
     throw error;
   }
 }

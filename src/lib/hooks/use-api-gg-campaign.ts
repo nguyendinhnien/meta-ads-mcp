@@ -1,15 +1,15 @@
 // use-open-ai.ts
 import { useState } from "react";
-import { GoogleAdGroupData, CampaignGeneralData, GoogleCampaignData } from "@/lib/types-gg";
+import { GoogleCampaignData } from "@/lib/types-gg";
 
 import {
   getListGGCampaignsApi,
   createGGCampaignApi,
   updateGGCampaignApi,
-  getListGGImageAssetsApi,
   updateGGConstantsApi,
   getListGGAdGroupsApi,
   getListGGAdAssetsApi,
+  validateGGCampaignNameApi,
 } from "@/lib/api-gg";
 import {
   formatGGCampaign,
@@ -22,54 +22,6 @@ export const useApiGGCampaign = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [isError, setIsError] = useState(false);
   const { keys, setKeys } = useKeys();
-
-  const getListGGImageAssets = async ({
-    workspaceCode,
-    adAccountId,
-    page,
-    search,
-    limit,
-    inIds,
-  }: {
-    workspaceCode: string;
-    adAccountId?: string;
-    page?: number;
-    search?: string;
-    limit?: number;
-    inIds?: string[];
-  }) => {
-    setIsLoading(true);
-    try {
-      const response = await getListGGImageAssetsApi({
-        workspaceCode,
-        adAccountId,
-        page,
-        search,
-        limit,
-        inIds,
-      });
-      if (response.result != "success") {
-        throw new Error(response.errorMessage);
-      }
-      return {
-        currentPage: 1, // response.data.current_page,
-        totalPages: 1, //response.data.total_pages,
-        pageLimit: 1, //response.data.page_limit,
-        totalRecords: response.data.length, // response.data.total_records,
-        campaigns: response.data.map(formatGGCampaign),
-        ids: response.data.map((c: any) => {
-          return c.resourceName;
-        }),
-      };
-    } catch (error) {
-      setIsError(true);
-      console.error("Error fetch:", error);
-      return {};
-      // toast.error("Failed to fetch");
-    } finally {
-      setIsLoading(false);
-    }
-  };
 
   const getListGGCampaigns = async ({
     workspaceCode,
@@ -306,15 +258,37 @@ export const useApiGGCampaign = () => {
     }
   };
 
+  const validateGGCampaignName = async ({
+    workspaceCode,
+    adAccountId,
+    campaignName,
+  }: {
+    workspaceCode: string;
+    adAccountId: string;
+    campaignName: string;
+  }) => {
+    setIsLoading(true);
+    try {
+      const response = await validateGGCampaignNameApi({ workspaceCode, adAccountId, campaignName });
+      return response;
+    } catch (error) {
+      setIsError(true);
+      console.error("Error fetching campaign name:", error);
+      return {};
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   return {
     isLoading,
     isError,
     getListGGCampaigns,
     createGGCampaign,
     updateGGCampaign,
-    getListGGImageAssets,
     updateGGConstants,
     getListGGAdGroups,
     getListGGAdAssets,
+    validateGGCampaignName,
   };
 };

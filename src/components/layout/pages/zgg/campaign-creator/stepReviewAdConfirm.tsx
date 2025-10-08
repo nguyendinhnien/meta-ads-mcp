@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
@@ -8,15 +8,29 @@ import { Table, TableHeader, TableBody, TableHead, TableRow, TableCell } from "@
 import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from "@/components/ui/tooltip";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { ImageIcon, Edit2Icon, CheckIcon, XIcon } from "lucide-react";
+import { ImageIcon, Edit2Icon, CheckIcon, XIcon, Loader2Icon } from "lucide-react";
 import { getAppNameById } from '@/lib/gg-constants';
 import { formatCurrencyUSD } from "@/lib/utils";
+import { useApiGGCampaign } from "@/lib/hooks/use-api-gg-campaign";
+import { useKeys } from "@/providers/keys-provider";
+import { useSearchParams } from "next/navigation";
 
 // Step 4: Review and Confirm
 export const ReviewAndConfirm: React.FC<{ campaignData: any; combinations: any[]; onToggleCombination: (id: string, enabled: boolean) => void; combinationStates: { [key: string]: boolean }; setCampaignData: (data: any) => void }> = ({ campaignData, combinations, onToggleCombination, combinationStates, setCampaignData }) => {
+
+    const searchParams = useSearchParams();
+    const [params, setParams] = useState(new URLSearchParams(searchParams));
+    const adAccountId = params.get("adAccountId") ?? "";
+
     // State for editing campaign names
     const [editingComboId, setEditingComboId] = React.useState<string | null>(null);
     const [editingName, setEditingName] = React.useState<string>("");
+    const [isValidating, setIsValidating] = React.useState<boolean>(false);
+    const [validationError, setValidationError] = React.useState<string>("");
+
+    // Hooks
+    const { validateGGCampaignName } = useApiGGCampaign();
+    const { keys } = useKeys();
     // Helper function to convert values to display labels (reusing from Budget & Bidding)
     const getDisplayLabel = (value: string, type: string) => {
         switch (type) {
@@ -66,6 +80,44 @@ export const ReviewAndConfirm: React.FC<{ campaignData: any; combinations: any[]
         }
     }, [onToggleCombination]);
 
+    // Function to validate campaign name
+    const validateCampaignName = async (campaignName: string) => {
+        if (!campaignName.trim()) {
+            setValidationError("Campaign name cannot be empty");
+            return false;
+        }
+
+        if (!keys?.workspace?.workspaceCode || !keys?.adAccounts?.[0]?.adAccountId) {
+            setValidationError("Missing workspace or ad account information");
+            return false;
+        }
+
+        setIsValidating(true);
+        setValidationError("");
+
+        try {
+            const response = await validateGGCampaignName({
+                workspaceCode: keys.workspace.workspaceCode,
+                adAccountId: adAccountId,
+                campaignName: campaignName.trim()
+            });
+
+            if (response.result === "success") {
+                setValidationError("");
+                return true;
+            } else {
+                setValidationError(response.errorMessage || "Campaign name is used");
+                return false;
+            }
+        } catch (error) {
+            console.error("Error validating campaign name:", error);
+            setValidationError("Failed to validate campaign name. Please try again later.");
+            return false;
+        } finally {
+            setIsValidating(false);
+        }
+    };
+
     // Handle edit campaign name
     const handleEditName = (combo: any) => {
         setEditingComboId(combo.id);
@@ -73,24 +125,35 @@ export const ReviewAndConfirm: React.FC<{ campaignData: any; combinations: any[]
         setEditingName(customName || combo.fullCampaignName || `Campaign #${combo.id}`);
     };
 
-    const handleSaveName = () => {
-        if (editingComboId && editingName.trim()) {
-            // Update the custom campaign names in campaignData
-            setCampaignData((prev: any) => ({
-                ...prev,
-                customCampaignNames: {
-                    ...(prev.customCampaignNames || {}),
-                    [editingComboId]: editingName.trim()
-                }
-            }));
+    const handleSaveName = async () => {
+        if (!editingComboId || !editingName.trim()) {
+            return;
         }
+
+        // Validate campaign name before saving
+        const isValid = await validateCampaignName(editingName.trim());
+        if (!isValid) {
+            return; // Don't save if validation fails
+        }
+
+        // Update the custom campaign names in campaignData
+        setCampaignData((prev: any) => ({
+            ...prev,
+            customCampaignNames: {
+                ...(prev.customCampaignNames || {}),
+                [editingComboId]: editingName.trim()
+            }
+        }));
+
         setEditingComboId(null);
         setEditingName("");
+        setValidationError("");
     };
 
     const handleCancelEdit = () => {
         setEditingComboId(null);
         setEditingName("");
+        setValidationError("");
     };
 
     return (
@@ -132,8 +195,13 @@ export const ReviewAndConfirm: React.FC<{ campaignData: any; combinations: any[]
                                                     <div className="w-full relative">
                                                         <Input
                                                             value={editingName}
-                                                            onChange={(e) => setEditingName(e.target.value)}
-                                                            className="h-8 text-sm"
+                                                            onChange={(e) => {
+                                                                setEditingName(e.target.value);
+                                                                if (validationError) {
+                                                                    setValidationError("");
+                                                                }
+                                                            }}
+                                                            className={`h-8 text-sm ${validationError ? 'border-red-500' : ''}`}
                                                             placeholder="Enter campaign name"
                                                             autoFocus
                                                             onKeyDown={(e) => {
@@ -142,24 +210,36 @@ export const ReviewAndConfirm: React.FC<{ campaignData: any; combinations: any[]
                                                                 }
                                                             }}
                                                             maxLength={128}
+                                                            disabled={isValidating}
                                                         />
                                                         <div className="absolute inset-y-10 right-0 flex items-center pr-3 pointer-events-none text-xs text-muted-foreground">
                                                             {editingName.length}/{128}
                                                         </div>
+                                                        {validationError && (
+                                                            <div className="absolute top-full left-0 mt-1 text-xs text-red-500 bg-red-50 p-1 rounded border">
+                                                                {validationError}
+                                                            </div>
+                                                        )}
                                                     </div>
                                                     <Button
                                                         size="sm"
                                                         variant="ghost"
                                                         onClick={handleSaveName}
                                                         className="h-8 w-8 p-0"
+                                                        disabled={isValidating}
                                                     >
-                                                        <CheckIcon className="h-4 w-4" />
+                                                        {isValidating ? (
+                                                            <Loader2Icon className="h-4 w-4 animate-spin" />
+                                                        ) : (
+                                                                <CheckIcon className="h-4 w-4" />
+                                                        )}
                                                     </Button>
                                                     <Button
                                                         size="sm"
                                                         variant="ghost"
                                                         onClick={handleCancelEdit}
                                                         className="h-8 w-8 p-0"
+                                                        disabled={isValidating}
                                                     >
                                                         <XIcon className="h-4 w-4" />
                                                     </Button>

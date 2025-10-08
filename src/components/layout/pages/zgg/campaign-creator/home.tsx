@@ -184,8 +184,8 @@ function MainComponent() {
                 status: GoogleStatus.PAUSED,
                 ad: {
                     id: "-1",
-                    headlines: creative.headlines || [],
-                    descriptions: creative.descriptions || [],
+                    headlines: creative.headlines.filter((headline: any) => headline !== "") || [],
+                    descriptions: creative.descriptions.filter((description: any) => description !== "") || [],
                     images: creative.images.map((image: any) => image.resource_name) || [],
                     youtubeVideos: creative.videos.map((video: any) => video.resource_name) || [],
                 },
