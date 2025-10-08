@@ -4,7 +4,9 @@ import { useState, useEffect, useMemo } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { FiUpload, FiGrid, FiList, FiChevronLeft, FiChevronRight, FiChevronsLeft, FiChevronsRight, FiCheck, FiUser, FiUsers } from "react-icons/fi";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { FiUpload, FiGrid, FiList, FiChevronLeft, FiChevronRight, FiChevronsLeft, FiChevronsRight, FiCheck, FiUser, FiUsers, FiMoreVertical, FiMoreHorizontal, FiPlus, FiRefreshCw } from "react-icons/fi";
 import { useSearchParams } from "next/navigation";
 import { useApiGGAsset } from "@/lib/hooks/use-api-gg-asset";
 import { useKeys } from "@/providers/keys-provider";
@@ -14,6 +16,7 @@ import { ImageLibraryData } from "@/lib/types-gg";
 import { GameSelector } from "@/components/custom/game-selector";
 import { FiSearch } from "react-icons/fi";
 import { Input } from "@/components/ui/input";
+import { DialogTagManage } from "./dialogTagManage";
 
 interface ImageLibraryProps {
     workspaceCode?: string;
@@ -54,6 +57,8 @@ export const ImageLibrary = ({
     const [selectedGameId, setSelectedGameId] = useState("");
     const [selectedGameName, setSelectedGameName] = useState("");
     const [authorFilter, setAuthorFilter] = useState("all");
+    const [tagManagementOpen, setTagManagementOpen] = useState(false);
+    const [selectedImageForTags, setSelectedImageForTags] = useState<ImageLibraryData | null>(null);
 
     const { getListGGImages } = useApiGGAsset();
     const { keys } = useKeys();
@@ -86,6 +91,7 @@ export const ImageLibrary = ({
 
     // Helper function to check if author is current user
     const isCurrentUserAuthor = (image: ImageLibraryData) => {
+        console.log("isCurrentUserAuthor", keys.userInfo?.username, image.author);
         return keys.userInfo?.username === image.author;
     };
 
@@ -109,6 +115,90 @@ export const ImageLibrary = ({
         if (onImageSelect) {
             onImageSelect(image);
         }
+    };
+
+    // Handle sync action
+    const handleSync = (image: ImageLibraryData) => {
+        // TODO: Implement sync logic
+        console.log("Syncing image:", image);
+        toast.success("Image synced successfully!");
+    };
+
+    const handleOpenCreateTagModal = (image: ImageLibraryData) => {
+        setSelectedImageForTags(image);
+        setTagManagementOpen(true);
+    };
+
+    const handleSaveTags = async (imageId: string, tags: string[]) => {
+        try {
+            // TODO: Implement API call to save tags
+            console.log("Saving tags for image:", imageId, "Tags:", tags);
+
+            // Update the image in the library
+            setLibraryImages(prevImages =>
+                prevImages.map(img =>
+                    img.id === imageId
+                        ? { ...img, tags: tags }
+                        : img
+                )
+            );
+        } catch (error) {
+            throw error;
+        }
+    };
+
+    // Component to display tags with tooltip
+    const TagsDisplay = ({ tags }: { tags: string[] }) => {
+        const maxVisibleTags = 2;
+        const visibleTags = tags.slice(0, maxVisibleTags);
+        const remainingTags = tags.slice(maxVisibleTags);
+
+        if (tags.length === 0) {
+            return null;
+        }
+
+        return (
+            <div className="flex flex-wrap gap-1 mt-2">
+                {visibleTags.map((tag, index) => (
+                    <span
+                        key={index}
+                        className="inline-flex items-center px-2 py-1 rounded-full text-xs bg-blue-100 text-blue-800"
+                    >
+                        {tag}
+                    </span>
+                ))}
+                {remainingTags.length > 0 && (
+                    <TooltipProvider>
+                        <Tooltip>
+                            <TooltipTrigger asChild>
+                                <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    className="h-6 w-6 p-0 rounded-full bg-gray-100 hover:bg-gray-200"
+                                >
+                                    <FiMoreHorizontal className="h-3 w-3" />
+                                </Button>
+                            </TooltipTrigger>
+                            <TooltipContent>
+                                <div className="max-w-xs">
+                                    <p className="font-medium mb-1">All tags:</p>
+                                    <div className="flex flex-wrap gap-1">
+                                        {tags.map((tag, index) => (
+                                            <span
+                                                key={index}
+                                                className="inline-flex items-center px-2 py-1 rounded-full text-xs bg-blue-100 text-blue-800"
+                                            >
+                                                {tag}
+                                            </span>
+                                        ))}
+                                    </div>
+                                </div>
+                            </TooltipContent>
+                        </Tooltip>
+                    </TooltipProvider>
+                )}
+            </div>
+        );
     };
 
     // Handler functions for game selection
@@ -212,7 +302,7 @@ export const ImageLibrary = ({
         loadImagesFromLibrary(1, undefined, searchQuery, selectedGameId, authorFilter);
     };
 
-    const handleKeyPress = (e: React.KeyboardEvent) => {
+    const handleSearchKeyPress = (e: React.KeyboardEvent) => {
         if (e.key === 'Enter') {
             handleSearch();
         }
@@ -248,7 +338,7 @@ export const ImageLibrary = ({
                         placeholder="Search images..."
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
-                        onKeyPress={handleKeyPress}
+                        onKeyPress={handleSearchKeyPress}
                         className=" w-50"
                     />
                     <Select value={aspectRatio} onValueChange={handleAspectRatioChange}>
@@ -352,9 +442,28 @@ export const ImageLibrary = ({
                                     <CardContent className="p-3">
                                         <div className="flex items-center justify-between">
                                             <div className="text-sm font-medium truncate flex-1">{image.fileName || `image_${image.id}.jpg`}</div>
-                                            {isImageSynchronized(image) && (
-                                                <FiCheck className="h-4 w-4 text-green-500 flex-shrink-0 ml-2" />
-                                            )}
+                                                    <div className="flex items-center space-x-1">
+                                                        {isImageSynchronized(image) && (
+                                                            <FiCheck className="h-4 w-4 text-green-500 flex-shrink-0" />
+                                                        )}
+                                                        <DropdownMenu>
+                                                            <DropdownMenuTrigger asChild>
+                                                                <Button variant="ghost" size="sm" className="h-6 w-6 p-0">
+                                                                    <FiMoreVertical className="h-4 w-4" />
+                                                                </Button>
+                                                            </DropdownMenuTrigger>
+                                                            <DropdownMenuContent align="end">
+                                                                <DropdownMenuItem onClick={() => handleSync(image)} disabled={isImageSynchronized(image)}>
+                                                                    <FiRefreshCw className="h-4 w-4 mr-2" />
+                                                                    {isImageSynchronized(image) ? "Synced" : "Sync"}
+                                                                </DropdownMenuItem>
+                                                                <DropdownMenuItem onClick={() => handleOpenCreateTagModal(image)} disabled={!isCurrentUserAuthor(image)}>
+                                                                    <FiPlus className="h-4 w-4" />
+                                                                    Manage tag
+                                                                </DropdownMenuItem>
+                                                            </DropdownMenuContent>
+                                                        </DropdownMenu>
+                                                    </div>
                                         </div>
                                         <div className="text-xs text-gray-500">
                                             {image.size > 1024 * 1024 ?
@@ -372,6 +481,7 @@ export const ImageLibrary = ({
                                                 <span className="truncate">{image.author}</span>
                                             </div>
                                         </div>
+                                                <TagsDisplay tags={image.tags} />
                                     </CardContent>
                                 </Card>
                                     );
@@ -408,9 +518,28 @@ export const ImageLibrary = ({
                                             <div className="flex-1 min-w-0">
                                                 <div className="flex items-center justify-between">
                                                     <div className="text-sm font-medium truncate">{image.fileName || `image_${image.id}.jpg`}</div>
-                                                    {isImageSynchronized(image) && (
-                                                        <FiCheck className="h-4 w-4 text-green-500 flex-shrink-0 ml-2" />
-                                                    )}
+                                                                <div className="flex items-center space-x-1">
+                                                                    {isImageSynchronized(image) && (
+                                                                        <FiCheck className="h-4 w-4 text-green-500 flex-shrink-0" />
+                                                                    )}
+                                                                    <DropdownMenu>
+                                                                        <DropdownMenuTrigger asChild>
+                                                                            <Button variant="ghost" size="sm" className="h-6 w-6 p-0">
+                                                                                <FiMoreVertical className="h-4 w-4" />
+                                                                            </Button>
+                                                                        </DropdownMenuTrigger>
+                                                                        <DropdownMenuContent align="end">
+                                                                            <DropdownMenuItem onClick={() => handleSync(image)}>
+                                                                                <FiRefreshCw className="h-4 w-4 mr-2" />
+                                                                                Sync
+                                                                            </DropdownMenuItem>
+                                                                            <DropdownMenuItem onClick={() => handleOpenCreateTagModal(image)} disabled={!isCurrentUserAuthor(image)}>
+                                                                                <FiPlus className="h-4 w-4" />
+                                                                                Manage tag
+                                                                            </DropdownMenuItem>
+                                                                        </DropdownMenuContent>
+                                                                    </DropdownMenu>
+                                                                </div>
                                                 </div>
                                                 <div className="text-xs text-gray-500">
                                                     {(image.size / 1024 / 1024).toFixed(1)} MB • {image.width}x{image.height} • {image.mimeType}
@@ -423,6 +552,7 @@ export const ImageLibrary = ({
                                                     )}
                                                     <span className="truncate">{image.author}</span>
                                                 </div>
+                                                            <TagsDisplay tags={image.tags} />
                                             </div>
                                             <div className="flex items-center space-x-2">
                                                 <Button variant="outline" size="sm">View</Button>
@@ -493,6 +623,14 @@ export const ImageLibrary = ({
                 open={uploadDialogOpen}
                 onOpenChange={setUploadDialogOpen}
                 onUpload={handleUpload}
+            />
+
+            {/* Tag Management Dialog */}
+            <DialogTagManage
+                open={tagManagementOpen}
+                onOpenChange={setTagManagementOpen}
+                image={selectedImageForTags}
+                onSaveTags={handleSaveTags}
             />
         </div>
     );
