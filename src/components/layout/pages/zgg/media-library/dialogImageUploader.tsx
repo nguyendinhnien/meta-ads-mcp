@@ -7,13 +7,13 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { Progress } from "@/components/ui/progress";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
-import { UploadIcon, XIcon, CheckIcon, AlertCircleIcon, RefreshCwIcon, PlusIcon } from "lucide-react";
+import { UploadIcon, XIcon, CheckIcon, RefreshCwIcon, PlusIcon, EditIcon } from "lucide-react";
 import { toast } from "sonner";
 import { useSearchParams } from "next/navigation";
-import { useApiAsset } from "@/lib/hooks/use-api-asset";
 import { useKeys } from "@/providers/keys-provider";
 import { GameConfig } from "@/lib/types";
 import { useApiGGAsset } from "@/lib/hooks/use-api-gg-asset";
+import { ImageEditor } from "./imageEditor";
 
 interface DialogImageUploaderProps {
     open: boolean;
@@ -51,6 +51,9 @@ export const DialogImageUploader: React.FC<DialogImageUploaderProps> = ({
     const [selectedGame, setSelectedGame] = useState<string>("");
     const [tags, setTags] = useState<string[]>([]);
     const [tagInput, setTagInput] = useState<string>("");
+    const [showImageEditor, setShowImageEditor] = useState(false);
+    const [selectedFileForEdit, setSelectedFileForEdit] = useState<File | null>(null);
+    const [selectedFileIndex, setSelectedFileIndex] = useState<number>(-1);
 
     const { uploadGGImage } = useApiGGAsset();
     const { keys } = useKeys();
@@ -123,14 +126,14 @@ export const DialogImageUploader: React.FC<DialogImageUploaderProps> = ({
                     return Math.abs(aspectRatio - targetRatio) <= tolerance;
                 });
 
-                if (!isValidRatio) {
-                    const validRatioNames = VALID_RATIOS.map(r => r.name).join(", ");
-                    resolve({
-                        isValid: false,
-                        error: `Image aspect ratio must be one of: ${validRatioNames}. Current ratio: ${aspectRatio.toFixed(2)}`
-                    });
-                    return;
-                }
+                // if (!isValidRatio) {
+                //     const validRatioNames = VALID_RATIOS.map(r => r.name).join(", ");
+                //     resolve({
+                //         isValid: false,
+                //         error: `Image aspect ratio must be one of: ${validRatioNames}. Current ratio: ${aspectRatio.toFixed(2)}`
+                //     });
+                //     return;
+                // }
 
                 resolve({ isValid: true });
             };
@@ -204,6 +207,23 @@ export const DialogImageUploader: React.FC<DialogImageUploaderProps> = ({
     const removeFile = (index: number) => {
         setFiles(prev => prev.filter((_, i) => i !== index));
         setUploadProgress(prev => prev.filter((_, i) => i !== index));
+    };
+
+    const openImageEditor = (file: File, index: number) => {
+        setSelectedFileForEdit(file);
+        setSelectedFileIndex(index);
+        setShowImageEditor(true);
+    };
+
+    const handleCropComplete = (croppedFile: File) => {
+        if (selectedFileIndex >= 0) {
+            setFiles(prev => prev.map((file, index) =>
+                index === selectedFileIndex ? croppedFile : file
+            ));
+        }
+        setShowImageEditor(false);
+        setSelectedFileForEdit(null);
+        setSelectedFileIndex(-1);
     };
 
     const uploadImageToAPI = async (file: File, index: number): Promise<void> => {
@@ -293,6 +313,9 @@ export const DialogImageUploader: React.FC<DialogImageUploaderProps> = ({
         setSelectedGame("");
         setTags([]);
         setTagInput("");
+        setShowImageEditor(false);
+        setSelectedFileForEdit(null);
+        setSelectedFileIndex(-1);
         onOpenChange(false);
     };
 
@@ -428,6 +451,17 @@ export const DialogImageUploader: React.FC<DialogImageUploaderProps> = ({
                                                         type="button"
                                                         variant="ghost"
                                                         size="sm"
+                                                        onClick={() => openImageEditor(file, index)}
+                                                        disabled={isUploading}
+                                                        className="ml-2"
+                                                        title="Edit/Crop image"
+                                                    >
+                                                        <EditIcon className="h-4 w-4" />
+                                                    </Button>
+                                                    <Button
+                                                        type="button"
+                                                        variant="ghost"
+                                                        size="sm"
                                                         onClick={() => removeFile(index)}
                                                         disabled={isUploading}
                                                         className="ml-2"
@@ -472,6 +506,14 @@ export const DialogImageUploader: React.FC<DialogImageUploaderProps> = ({
                     </Button>
                 </DialogFooter>
             </DialogContent>
+
+            {/* Image Editor Dialog */}
+            <ImageEditor
+                open={showImageEditor}
+                onOpenChange={setShowImageEditor}
+                imageFile={selectedFileForEdit}
+                onCropComplete={handleCropComplete}
+            />
         </Dialog>
     );
 }; 
