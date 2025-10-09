@@ -322,7 +322,7 @@ export const ImageEditor: React.FC<ImageEditorProps> = ({
             const deltaY = y - dragStart.y;
             
             setCropArea(prev => {
-                let newCropArea = { ...prev };
+                const newCropArea = { ...prev };
                 const aspectRatio = selectedRatio;
                 
                 // Calculate new dimensions based on handle
@@ -595,7 +595,7 @@ export const ImageEditor: React.FC<ImageEditorProps> = ({
         const targetAspectRatio = selectedRatio;
         const currentAspectRatio = finalWidth / finalHeight;
 
-        let adjustedWidth = finalWidth;
+        const adjustedWidth = finalWidth;
         let adjustedHeight = finalHeight;
 
         if (Math.abs(currentAspectRatio - targetAspectRatio) > 0.01) {
