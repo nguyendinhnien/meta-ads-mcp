@@ -9,7 +9,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { DialogTagManage } from "./dialogTagManage";
-import { FiUpload, FiGrid, FiList, FiPlay, FiClock, FiChevronLeft, FiChevronRight, FiChevronsLeft, FiChevronsRight, FiCheck, FiUser, FiUsers, FiMoreVertical, FiMoreHorizontal, FiRefreshCw, FiPlus } from "react-icons/fi";
+import { FiUpload, FiGrid, FiList, FiPlay, FiClock, FiChevronLeft, FiChevronRight, FiChevronsLeft, FiChevronsRight, FiCheck, FiUser, FiUsers, FiMoreVertical, FiMoreHorizontal, FiRefreshCw, FiPlus, FiShare } from "react-icons/fi";
 import { useApiGGAsset } from "@/lib/hooks/use-api-gg-asset";
 import { useSearchParams } from "next/navigation";
 import { useKeys } from "@/providers/keys-provider";
@@ -145,6 +145,35 @@ export const VideoLibrary = ({
         // TODO: Implement sync logic
         console.log("Syncing video:", video);
         toast.success("Video synced successfully!");
+    };
+
+    const handleShare = async (video: YoutubeVideoLibraryData) => {
+        try {
+            const newShareStatus = !video.shared;
+            console.log(`${newShareStatus ? 'Sharing' : 'Unsharing'} video:`, video);
+
+            const response = await updateGGVideo(video.id, video.tags, newShareStatus ? 1 : 0);
+            console.log("Response:", response);
+
+            if (response.result === "error") {
+                toast.error(String(response.message) || `Failed to ${newShareStatus ? 'share' : 'unshare'} video`);
+                return;
+            }
+
+            // Update the video in the library
+            setLibraryVideos(prevVideos =>
+                prevVideos.map(vid =>
+                    vid.id === video.id
+                        ? { ...vid, shared: newShareStatus }
+                        : vid
+                )
+            );
+
+            toast.success(`Video ${newShareStatus ? 'shared' : 'unshared'} successfully!`);
+        } catch (error) {
+            console.error("Error sharing/unsharing video:", error);
+            toast.error(`Failed to ${video.shared ? 'unshare' : 'share'} video`);
+        }
     };
 
     // Handle open tag management modal
@@ -429,9 +458,13 @@ export const VideoLibrary = ({
                                         <FiRefreshCw className="h-4 w-4 mr-2" />
                                         {isVideoSynchronized(video) ? "Synced" : "Sync"}
                                     </DropdownMenuItem>
-                                    <DropdownMenuItem onClick={() => handleOpenCreateTagModal(video)}>
+                                    <DropdownMenuItem onClick={() => handleOpenCreateTagModal(video)} disabled={!isCurrentUserAuthor(video)}>
                                         <FiPlus className="h-4 w-4 mr-2" />
                                         Manage tag
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem onClick={() => handleShare(video)} disabled={!isCurrentUserAuthor(video)}>
+                                        <FiShare className="h-4 w-4 mr-2" />
+                                        {video.shared ? "Unshare" : "Share"}
                                     </DropdownMenuItem>
                                 </DropdownMenuContent>
                             </DropdownMenu>
@@ -531,9 +564,13 @@ export const VideoLibrary = ({
                                             <FiRefreshCw className="h-4 w-4 mr-2" />
                                             {isVideoSynchronized(video) ? "Synced" : "Sync"}
                                         </DropdownMenuItem>
-                                        <DropdownMenuItem onClick={() => handleOpenCreateTagModal(video)}>
+                                        <DropdownMenuItem onClick={() => handleOpenCreateTagModal(video)} disabled={!isCurrentUserAuthor(video)}>
                                             <FiPlus className="h-4 w-4 mr-2" />
                                             Manage tag
+                                        </DropdownMenuItem>
+                                        <DropdownMenuItem onClick={() => handleShare(video)} disabled={!isCurrentUserAuthor(video)}>
+                                            <FiShare className="h-4 w-4 mr-2" />
+                                            {video.shared ? "Unshare" : "Share"}
                                         </DropdownMenuItem>
                                     </DropdownMenuContent>
                                 </DropdownMenu>

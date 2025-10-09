@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { FiUpload, FiGrid, FiList, FiChevronLeft, FiChevronRight, FiChevronsLeft, FiChevronsRight, FiCheck, FiUser, FiUsers, FiMoreVertical, FiMoreHorizontal, FiPlus, FiRefreshCw } from "react-icons/fi";
+import { FiUpload, FiGrid, FiList, FiChevronLeft, FiChevronRight, FiChevronsLeft, FiChevronsRight, FiCheck, FiUser, FiUsers, FiMoreVertical, FiMoreHorizontal, FiPlus, FiRefreshCw, FiShare } from "react-icons/fi";
 import { useSearchParams } from "next/navigation";
 import { useApiGGAsset } from "@/lib/hooks/use-api-gg-asset";
 import { useKeys } from "@/providers/keys-provider";
@@ -60,7 +60,7 @@ export const ImageLibrary = ({
     const [tagManagementOpen, setTagManagementOpen] = useState(false);
     const [selectedImageForTags, setSelectedImageForTags] = useState<ImageLibraryData | null>(null);
 
-    const { getListGGImages } = useApiGGAsset();
+    const { getListGGImages, updateGGImage } = useApiGGAsset();
     const { keys } = useKeys();
 
     // Filter games based on user permissions and workspace management
@@ -122,6 +122,35 @@ export const ImageLibrary = ({
         // TODO: Implement sync logic
         console.log("Syncing image:", image);
         toast.success("Image synced successfully!");
+    };
+
+    const handleShare = async (image: ImageLibraryData) => {
+        try {
+            const newShareStatus = !image.shared;
+            console.log(`${newShareStatus ? 'Sharing' : 'Unsharing'} image:`, image);
+
+            const response = await updateGGImage(image.id, image.tags, newShareStatus ? 1 : 0);
+            console.log("Response:", response);
+
+            if (response.result === "error") {
+                toast.error(String(response.message) || `Failed to ${newShareStatus ? 'share' : 'unshare'} image`);
+                return;
+            }
+
+            // Update the image in the library
+            setLibraryImages(prevImages =>
+                prevImages.map(img =>
+                    img.id === image.id
+                        ? { ...img, shared: newShareStatus }
+                        : img
+                )
+            );
+
+            toast.success(`Image ${newShareStatus ? 'shared' : 'unshared'} successfully!`);
+        } catch (error) {
+            console.error("Error sharing/unsharing image:", error);
+            toast.error(`Failed to ${image.shared ? 'unshare' : 'share'} image`);
+        }
     };
 
     const handleOpenCreateTagModal = (image: ImageLibraryData) => {
@@ -460,6 +489,10 @@ export const ImageLibrary = ({
                                                                     <FiPlus className="h-4 w-4" />
                                                                     Manage tag
                                                                 </DropdownMenuItem>
+                                                                <DropdownMenuItem onClick={() => handleShare(image)} disabled={!isCurrentUserAuthor(image)}>
+                                                                    <FiShare className="h-4 w-4" />
+                                                                    {image.shared ? "Unshare" : "Share"}
+                                                                </DropdownMenuItem>
                                                             </DropdownMenuContent>
                                                         </DropdownMenu>
                                                     </div>
@@ -535,6 +568,10 @@ export const ImageLibrary = ({
                                                                             <DropdownMenuItem onClick={() => handleOpenCreateTagModal(image)} disabled={!isCurrentUserAuthor(image)}>
                                                                                 <FiPlus className="h-4 w-4" />
                                                                                 Manage tag
+                                                                            </DropdownMenuItem>
+                                                                            <DropdownMenuItem onClick={() => handleShare(image)} disabled={!isCurrentUserAuthor(image)}>
+                                                                                <FiShare className="h-4 w-4" />
+                                                                                {image.shared ? "Unshare" : "Share"}
                                                                             </DropdownMenuItem>
                                                                         </DropdownMenuContent>
                                                                     </DropdownMenu>

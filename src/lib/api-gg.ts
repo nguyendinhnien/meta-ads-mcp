@@ -236,11 +236,14 @@ export async function uploadGGVideoApi(workspaceCode: string, adAccountId: strin
   }
 }
 
-export async function updateGGImageApi(assetId: string, tags: string[]) {
+export async function updateGGImageApi(assetId: string, tags: string[], shared?: number) {
   const url = generateBaseApiUrl() + `/v1/gg/library/images/${assetId}`;
-  const fields = {
+  const fields: any = {
     tags,
   };
+  if (shared !== undefined) {
+    fields.shared = shared;
+  }
   try {
     const response = await axiosInstance.put(url, fields, {
       headers: {
@@ -255,11 +258,14 @@ export async function updateGGImageApi(assetId: string, tags: string[]) {
   }
 }
 
-export async function updateGGVideoApi(assetId: string, tags: string[]) {
+export async function updateGGVideoApi(assetId: string, tags: string[], shared?: number) {
   const url = generateBaseApiUrl() + `/v1/gg/library/youtube-videos/${assetId}`;
-  const fields = {
+  const fields: any = {
     tags,
   };
+  if (shared !== undefined) {
+    fields.shared = shared;
+  }
   try {
     const response = await axiosInstance.put(url, fields, {
       headers: {
