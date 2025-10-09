@@ -148,8 +148,7 @@ export const ImageLibrary = ({
     };
 
     // Component to display tags with tooltip
-    const TagsDisplay = ({ tags }: { tags: string[] }) => {
-        const maxVisibleTags = 2;
+    const TagsDisplay = ({ tags, maxVisibleTags = 2 }: { tags: string[], maxVisibleTags?: number }) => {
         const visibleTags = tags.slice(0, maxVisibleTags);
         const remainingTags = tags.slice(maxVisibleTags);
 
@@ -552,11 +551,9 @@ export const ImageLibrary = ({
                                                     )}
                                                     <span className="truncate">{image.author}</span>
                                                 </div>
-                                                            <TagsDisplay tags={image.tags} />
+                                                            <TagsDisplay tags={image.tags} maxVisibleTags={5} />
                                             </div>
-                                            <div className="flex items-center space-x-2">
-                                                <Button variant="outline" size="sm">View</Button>
-                                                <Button variant="outline" size="sm">Download</Button>
+                                                        <div className="flex items-center space-x-2">
                                             </div>
                                         </div>
                                     </CardContent>
@@ -629,7 +626,10 @@ export const ImageLibrary = ({
             <DialogTagManage
                 open={tagManagementOpen}
                 onOpenChange={setTagManagementOpen}
-                image={selectedImageForTags}
+                type="image"
+                id={selectedImageForTags?.id || ""}
+                currentTags={selectedImageForTags?.tags || []}
+                fileName={selectedImageForTags?.fileName}
                 onSaveTags={handleSaveTags}
             />
         </div>

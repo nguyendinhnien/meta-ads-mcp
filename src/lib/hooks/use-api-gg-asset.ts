@@ -7,6 +7,8 @@ import {
   getListGGYoutubeVideosApi,
   getListGGYoutubeVideoAssetsApi,
   generateContentApi,
+  updateGGImageApi,
+  updateGGVideoApi,
 } from "@/lib/api-gg";
 import { toast } from "sonner";
 import { formatGGImageLibrary, formatGGYoutubeVideoLibrary } from "@/lib/utils";
@@ -291,6 +293,56 @@ export const useApiGGAsset = () => {
     }
   };
 
+  const updateGGImage = async (assetId: string, tags: string[]) => {
+    setIsLoading(true);
+    try {
+      const response = await updateGGImageApi(assetId, tags);
+      if (response.result !== "success") {
+        toast.error(response.error?.description || "Failed to update image");
+        return {
+          result: "error",
+          message: response.error?.description || "Failed to update image",
+        };
+      }
+      return response;
+    } catch (error) {
+      setIsError(true);
+      console.error("Error updating image:", error);
+      toast.error("Failed to update image");
+      return {
+        result: "error",
+        message: error,
+      };
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const updateGGVideo = async (assetId: string, tags: string[]) => {
+    setIsLoading(true);
+    try {
+      const response = await updateGGVideoApi(assetId, tags);
+      if (response.result !== "success") {
+        toast.error(response.error?.description || "Failed to update video");
+        return {
+          result: "error",
+          message: response.error?.description || "Failed to update video",
+        };
+      }
+      return response;
+    } catch (error) {
+      setIsError(true);
+      console.error("Error updating video:", error);
+      toast.error("Failed to update video");
+      return {
+        result: "error",
+        message: error,
+      };
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   return {
     isLoading,
     isError,
@@ -301,5 +353,7 @@ export const useApiGGAsset = () => {
     generateContent,
     uploadGGImage, 
     uploadGGVideo,
+    updateGGImage,
+    updateGGVideo,
   };
 }; 

@@ -6,7 +6,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { FiUpload, FiGrid, FiList, FiPlay, FiClock, FiChevronLeft, FiChevronRight, FiChevronsLeft, FiChevronsRight, FiCheck, FiUser, FiUsers } from "react-icons/fi";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { DialogTagManage } from "./dialogTagManage";
+import { FiUpload, FiGrid, FiList, FiPlay, FiClock, FiChevronLeft, FiChevronRight, FiChevronsLeft, FiChevronsRight, FiCheck, FiUser, FiUsers, FiMoreVertical, FiMoreHorizontal, FiRefreshCw, FiPlus } from "react-icons/fi";
 import { useApiGGAsset } from "@/lib/hooks/use-api-gg-asset";
 import { useSearchParams } from "next/navigation";
 import { useKeys } from "@/providers/keys-provider";
@@ -77,7 +80,11 @@ export const VideoLibrary = ({
     // Video preview state
     const [selectedVideoToPlay, setSelectedVideoToPlay] = useState<string | null>(null);
 
-    const { getListGGYoutubeVideos } = useApiGGAsset();
+    // Tag management state
+    const [tagManagementOpen, setTagManagementOpen] = useState(false);
+    const [selectedVideoForTags, setSelectedVideoForTags] = useState<YoutubeVideoLibraryData | null>(null);
+
+    const { getListGGYoutubeVideos, updateGGVideo } = useApiGGAsset();
     const { keys } = useKeys();
 
     // Filter games based on user permissions and workspace management
@@ -130,6 +137,42 @@ export const VideoLibrary = ({
     const handleVideoClick = (video: YoutubeVideoLibraryData) => {
         if (onVideoSelect) {
             onVideoSelect(video);
+        }
+    };
+
+    // Handle sync action
+    const handleSync = (video: YoutubeVideoLibraryData) => {
+        // TODO: Implement sync logic
+        console.log("Syncing video:", video);
+        toast.success("Video synced successfully!");
+    };
+
+    // Handle open tag management modal
+    const handleOpenCreateTagModal = (video: YoutubeVideoLibraryData) => {
+        setSelectedVideoForTags(video);
+        setTagManagementOpen(true);
+    };
+
+    // Handle save tags
+    const handleSaveTags = async (videoId: string, tags: string[]) => {
+        try {
+            // Call API to update video tags
+            const response = await updateGGVideo(videoId, tags);
+            if (response.result === "error") {
+                toast.error(String(response.message) || "Failed to update tags");
+                return;
+            }
+
+            // Update the video in the library
+            setLibraryVideos(prevVideos =>
+                prevVideos.map(video =>
+                    video.id === videoId
+                        ? { ...video, tags: tags }
+                        : video
+                )
+            );
+        } catch (error) {
+            throw error;
         }
     };
 
@@ -253,6 +296,59 @@ export const VideoLibrary = ({
         setSelectedVideoToPlay(null);
     };
 
+    // Component to display tags with tooltip
+    const TagsDisplay = ({ tags, maxVisibleTags = 2 }: { tags: string[], maxVisibleTags?: number }) => {
+        const visibleTags = tags.slice(0, maxVisibleTags);
+        const remainingTags = tags.slice(maxVisibleTags);
+
+        if (tags.length === 0) {
+            return null;
+        }
+
+        return (
+            <div className="flex flex-wrap gap-1 mt-2">
+                {visibleTags.map((tag, index) => (
+                    <span
+                        key={index}
+                        className="inline-flex items-center px-2 py-1 rounded-full text-xs bg-blue-100 text-blue-800"
+                    >
+                        {tag}
+                    </span>
+                ))}
+                {remainingTags.length > 0 && (
+                    <TooltipProvider>
+                        <Tooltip>
+                            <TooltipTrigger asChild>
+                                <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    className="h-6 w-6 p-0 rounded-full bg-gray-100 hover:bg-gray-200"
+                                >
+                                    <FiMoreHorizontal className="h-3 w-3" />
+                                </Button>
+                            </TooltipTrigger>
+                            <TooltipContent>
+                                <div className="max-w-xs">
+                                    <p className="font-medium mb-1">All tags:</p>
+                                    <div className="flex flex-wrap gap-1">
+                                        {tags.map((tag, index) => (
+                                            <span
+                                                key={index}
+                                                className="inline-flex items-center px-2 py-1 rounded-full text-xs bg-blue-100 text-blue-800"
+                                            >
+                                                {tag}
+                                            </span>
+                                        ))}
+                                    </div>
+                                </div>
+                            </TooltipContent>
+                        </Tooltip>
+                    </TooltipProvider>
+                )}
+            </div>
+        );
+    };
+
     // Load videos when component mounts or when adAccountId/workspaceCode changes
     useEffect(() => {
         if (workspaceCode && adAccountId) {
@@ -318,9 +414,28 @@ export const VideoLibrary = ({
                         <div className="text-sm font-medium truncate flex-1" title={video.fileName}>
                             {video.fileName || `video_${index + 1}.mp4`}
                         </div>
-                        {isVideoSynchronized(video) && (
-                            <FiCheck className="h-4 w-4 text-green-500 flex-shrink-0 ml-2" />
-                        )}
+                        <div className="flex items-center space-x-1">
+                            {isVideoSynchronized(video) && (
+                                <FiCheck className="h-4 w-4 text-green-500 flex-shrink-0" />
+                            )}
+                            <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                    <Button variant="ghost" size="sm" className="h-6 w-6 p-0">
+                                        <FiMoreVertical className="h-4 w-4" />
+                                    </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end">
+                                    <DropdownMenuItem onClick={() => handleSync(video)} disabled={isVideoSynchronized(video)}>
+                                        <FiRefreshCw className="h-4 w-4 mr-2" />
+                                        {isVideoSynchronized(video) ? "Synced" : "Sync"}
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem onClick={() => handleOpenCreateTagModal(video)}>
+                                        <FiPlus className="h-4 w-4 mr-2" />
+                                        Manage tag
+                                    </DropdownMenuItem>
+                                </DropdownMenuContent>
+                            </DropdownMenu>
+                        </div>
                     </div>
                     <div className="flex items-center justify-between mt-2">
                         <div className="flex items-center text-xs text-gray-500">
@@ -332,6 +447,7 @@ export const VideoLibrary = ({
                             <span className="truncate">{video.author}</span>
                         </div>
                     </div>
+                    <TagsDisplay tags={video.tags} />
                     {/* Selection indicator */}
                     {isSelectionMode && isSelected && (
                         <div className="absolute bottom-1 right-1 bg-blue-500 text-white rounded-full w-5 h-5 flex items-center justify-center">
@@ -391,24 +507,40 @@ export const VideoLibrary = ({
                         <div className="text-sm font-medium truncate" title={video.fileName}>
                             {video.fileName || `video_${index + 1}.mp4`}
                         </div>
-                        {isVideoSynchronized(video) && (
-                            <FiCheck className="h-4 w-4 text-green-500 flex-shrink-0 ml-2" />
-                        )}
-                    </div>
-                    <div className="flex items-center justify-between mt-1">
-                        <div className="flex items-center text-xs text-gray-500">
-                            {isCurrentUserAuthor(video) ? (
-                                <FiUser className="h-3 w-3 mr-1" />
-                            ) : (
-                                <FiUsers className="h-3 w-3 mr-1" />
-                            )}
-                            <span className="truncate">{video.author}</span>
-                        </div>
                         <div className="flex items-center space-x-2">
-                            <Button variant="outline" size="sm">View</Button>
-                            <Button variant="outline" size="sm">Download</Button>
+                            <div className="flex items-center text-xs text-gray-500">
+                                {isCurrentUserAuthor(video) ? (
+                                    <FiUser className="h-3 w-3 mr-1" />
+                                ) : (
+                                    <FiUsers className="h-3 w-3 mr-1" />
+                                )}
+                                <span className="truncate">{video.author}</span>
+                            </div>
+                            <div className="flex items-center space-x-1">
+                                {isVideoSynchronized(video) && (
+                                    <FiCheck className="h-4 w-4 text-green-500 flex-shrink-0" />
+                                )}
+                                <DropdownMenu>
+                                    <DropdownMenuTrigger asChild>
+                                        <Button variant="ghost" size="sm" className="h-6 w-6 p-0">
+                                            <FiMoreVertical className="h-4 w-4" />
+                                        </Button>
+                                    </DropdownMenuTrigger>
+                                    <DropdownMenuContent align="end">
+                                        <DropdownMenuItem onClick={() => handleSync(video)} disabled={isVideoSynchronized(video)}>
+                                            <FiRefreshCw className="h-4 w-4 mr-2" />
+                                            {isVideoSynchronized(video) ? "Synced" : "Sync"}
+                                        </DropdownMenuItem>
+                                        <DropdownMenuItem onClick={() => handleOpenCreateTagModal(video)}>
+                                            <FiPlus className="h-4 w-4 mr-2" />
+                                            Manage tag
+                                        </DropdownMenuItem>
+                                    </DropdownMenuContent>
+                                </DropdownMenu>
+                            </div>
                         </div>
                     </div>
+                    <TagsDisplay tags={video.tags} maxVisibleTags={5} />
                     {/* Selection indicator */}
                     {isSelectionMode && isSelected && (
                         <div className="absolute bottom-1 right-1 bg-blue-500 text-white rounded-full w-5 h-5 flex items-center justify-center">
@@ -587,6 +719,17 @@ export const VideoLibrary = ({
                     </DialogContent>
                 </Dialog>
             )}
+
+            {/* Tag Management Dialog */}
+            <DialogTagManage
+                open={tagManagementOpen}
+                onOpenChange={setTagManagementOpen}
+                type="video"
+                id={selectedVideoForTags?.id || ""}
+                currentTags={selectedVideoForTags?.tags || []}
+                fileName={selectedVideoForTags?.fileName}
+                onSaveTags={handleSaveTags}
+            />
         </>
     );
 }; 

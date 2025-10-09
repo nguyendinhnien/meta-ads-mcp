@@ -8,30 +8,42 @@ import { Badge } from "@/components/ui/badge";
 import { FiX } from "react-icons/fi";
 import { ImageLibraryData } from "@/lib/types-gg";
 import { toast } from "sonner";
+import { useApiGGAsset } from "@/lib/hooks/use-api-gg-asset";
 
 interface DialogTagManageProps {
     open: boolean;
     onOpenChange: (open: boolean) => void;
-    image: ImageLibraryData | null;
-    onSaveTags: (imageId: string, tags: string[]) => void;
+    type: "image" | "video";
+    id: string;
+    currentTags: string[];
+    fileName?: string;
+    onSaveTags: (id: string, tags: string[]) => void;
 }
 
 export const DialogTagManage = ({ 
     open, 
     onOpenChange, 
-    image, 
+    type,
+    id,
+    currentTags,
+    fileName,
     onSaveTags 
 }: DialogTagManageProps) => {
     const [imageTags, setImageTags] = useState<string[]>([]);
     const [newTag, setNewTag] = useState("");
+    const { updateGGImage, updateGGVideo } = useApiGGAsset();
 
-    // Update tags when image changes
+    // Update tags when currentTags changes
     useEffect(() => {
-        if (image) {
-            setImageTags([...image.tags]);
-            setNewTag("");
-        }
-    }, [image]);
+        setImageTags([...currentTags]);
+        setNewTag("");
+    }, [currentTags]);
+
+    // Check if there are any changes
+    const hasChanges = () => {
+        if (imageTags.length !== currentTags.length) return true;
+        return !imageTags.every(tag => currentTags.includes(tag));
+    };
 
     const handleAddTag = () => {
         const trimmedTag = newTag.trim();
@@ -47,10 +59,28 @@ export const DialogTagManage = ({
     };
 
     const handleSaveTags = async () => {
-        if (!image) return;
-        
         try {
-            onSaveTags(image.id, imageTags);
+            // Call API based on type
+            if (type === "image") {
+                console.log("Updating tags for image:", id, "Tags:", imageTags);
+                const response = await updateGGImage(id, imageTags);
+                console.log("Response:", response);
+                if (response.result === "error") {
+                    toast.error(String(response.message) || "Failed to update tags");
+                    return;
+                }
+            } else if (type === "video") {
+                console.log("Updating tags for video:", id, "Tags:", imageTags);
+                const response = await updateGGVideo(id, imageTags);
+                console.log("Response:", response);
+                if (response.result === "error") {
+                    toast.error(String(response.message) || "Failed to update tags");
+                    return;
+                }
+            }
+
+            // Call parent callback
+            onSaveTags(id, imageTags);
             toast.success("Tags updated successfully!");
             onOpenChange(false);
         } catch (error) {
@@ -65,7 +95,7 @@ export const DialogTagManage = ({
     };
 
     const handleCancel = () => {
-        setImageTags(image ? [...image.tags] : []);
+        setImageTags([...currentTags]);
         setNewTag("");
         onOpenChange(false);
     };
@@ -77,11 +107,9 @@ export const DialogTagManage = ({
                     <DialogTitle>Manage Tags</DialogTitle>
                 </DialogHeader>
                 <div className="space-y-4">
-                    {image && (
-                        <div className="text-sm text-gray-600">
-                            Managing tags for: <strong>{image.fileName}</strong>
-                        </div>
-                    )}
+                    <div className="text-sm text-gray-600">
+                        Managing tags for: <strong>{fileName || `${type} ${id}`}</strong>
+                    </div>
                     
                     {/* Add new tag */}
                     <div className="flex space-x-2">
@@ -127,7 +155,7 @@ export const DialogTagManage = ({
                         <Button variant="outline" onClick={handleCancel}>
                             Cancel
                         </Button>
-                        <Button onClick={handleSaveTags}>
+                        <Button onClick={handleSaveTags} disabled={!hasChanges()}>
                             Save Changes
                         </Button>
                     </div>

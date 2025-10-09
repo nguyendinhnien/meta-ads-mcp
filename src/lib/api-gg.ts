@@ -236,6 +236,44 @@ export async function uploadGGVideoApi(workspaceCode: string, adAccountId: strin
   }
 }
 
+export async function updateGGImageApi(assetId: string, tags: string[]) {
+  const url = generateBaseApiUrl() + `/v1/gg/library/images/${assetId}`;
+  const fields = {
+    tags,
+  };
+  try {
+    const response = await axiosInstance.put(url, fields, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+    const data = response.data;
+    return data;
+  } catch (error) {
+    console.error("updateGGImageApi Error:", error);
+    throw error;
+  }
+}
+
+export async function updateGGVideoApi(assetId: string, tags: string[]) {
+  const url = generateBaseApiUrl() + `/v1/gg/library/youtube-videos/${assetId}`;
+  const fields = {
+    tags,
+  };
+  try {
+    const response = await axiosInstance.put(url, fields, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+    const data = response.data;
+    return data;
+  } catch (error) {
+    console.error("updateGGVideoApi Error:", error);
+    throw error;
+  }
+}
+
 export async function updateGGCampaignApi(data: { [key: string]: GoogleCampaignData[] | any[] }) {
   const url = generateBaseApiUrl() + `/v1/gg/campaigns`;
   const fields = convertKeysToSnakeCase(data);
