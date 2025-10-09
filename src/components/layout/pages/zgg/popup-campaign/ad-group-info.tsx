@@ -312,6 +312,7 @@ export const AdGroupInfo = ({
                 lastUpdated: currentAdGroup?.ad.lastUpdated ?? "",
                 primaryStatus: currentAdGroup?.ad.primaryStatus ?? null,
                 primaryStatusReasons: currentAdGroup?.ad.primaryStatusReasons ?? null,
+                assets: currentAdGroup?.ad.assets ?? [],
             },
             metrics: currentAdGroup?.metrics ?? null,
             lastUpdated: currentAdGroup?.lastUpdated ?? "",
