@@ -136,6 +136,7 @@ export const PopupCampaign = ({
         lastUpdated: "",
         primaryStatus: null,
         primaryStatusReasons: null,
+        assets: [],
       },
       metrics: null,
       lastUpdated: "",
@@ -189,6 +190,7 @@ export const PopupCampaign = ({
           lastUpdated: "",
           primaryStatus: null,
           primaryStatusReasons: null,
+          assets: [],
         }
       }));
 
