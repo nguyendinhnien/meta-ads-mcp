@@ -34,6 +34,7 @@ export const ImageEditor: React.FC<ImageEditorProps> = ({
     imageFile,
     onCropComplete
 }) => {
+    const MIN_DIMENSION = 302;
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const imageRef = useRef<HTMLImageElement | null>(null);
     const [selectedRatio, setSelectedRatio] = useState<number>(1.91);
@@ -430,30 +431,65 @@ export const ImageEditor: React.FC<ImageEditorProps> = ({
                 const finalMaxWidth = imageOffset.x + imageWidth - newCropArea.x;
                 const finalMaxHeight = imageOffset.y + imageHeight - newCropArea.y;
                 
+                // Calculate current scale
+                const currentScale = imageScale;
+
+                // Ensure minimum size constraints (for output image, not scaled crop area)
+                const minOutputWidth = MIN_DIMENSION;
+                const minOutputHeight = MIN_DIMENSION / aspectRatio;
+                const minWidthConstraint = minOutputWidth * currentScale;
+                const minHeightConstraint = minOutputHeight * currentScale;
+
                 if (newCropArea.width > finalMaxWidth) {
-                    newCropArea.width = finalMaxWidth;
-                    newCropArea.height = finalMaxWidth / aspectRatio;
+                    // Check if we can maintain minimum size
+                    if (finalMaxWidth >= minWidthConstraint) {
+                        newCropArea.width = finalMaxWidth;
+                        newCropArea.height = finalMaxWidth / aspectRatio;
+                    } else {
+                        // If we can't maintain minimum size, keep current size and adjust position
+                        newCropArea.width = minWidthConstraint;
+                        newCropArea.height = minHeightConstraint;
+                        // Adjust position to keep within bounds
+                        if (newCropArea.x + newCropArea.width > imageOffset.x + imageWidth) {
+                            newCropArea.x = imageOffset.x + imageWidth - newCropArea.width;
+                        }
+                    }
                 }
                 if (newCropArea.height > finalMaxHeight) {
-                    newCropArea.height = finalMaxHeight;
-                    newCropArea.width = finalMaxHeight * aspectRatio;
+                    // Check if we can maintain minimum size
+                    if (finalMaxHeight >= minHeightConstraint) {
+                        newCropArea.height = finalMaxHeight;
+                        newCropArea.width = finalMaxHeight * aspectRatio;
+                    } else {
+                        // If we can't maintain minimum size, keep current size and adjust position
+                        newCropArea.height = minHeightConstraint;
+                        newCropArea.width = minWidthConstraint;
+                        // Adjust position to keep within bounds
+                        if (newCropArea.y + newCropArea.height > imageOffset.y + imageHeight) {
+                            newCropArea.y = imageOffset.y + imageHeight - newCropArea.height;
+                        }
+                    }
                 }
+
+                // Recalculate final max values after adjustments
+                const finalMaxWidthAfterAdjust = imageOffset.x + imageWidth - newCropArea.x;
+                const finalMaxHeightAfterAdjust = imageOffset.y + imageHeight - newCropArea.y;
                 
                 // Check which dimension is constrained (using final values)
-                const widthConstrained = newCropArea.width > finalMaxWidth;
-                const heightConstrained = newCropArea.height > finalMaxHeight;
+                const widthConstrained = newCropArea.width > finalMaxWidthAfterAdjust;
+                const heightConstrained = newCropArea.height > finalMaxHeightAfterAdjust;
                 
                 if (widthConstrained && heightConstrained) {
                     // Both dimensions are constrained, use the more restrictive one
-                    const widthBasedHeight = finalMaxWidth / aspectRatio;
-                    const heightBasedWidth = finalMaxHeight * aspectRatio;
+                    const widthBasedHeight = finalMaxWidthAfterAdjust / aspectRatio;
+                    const heightBasedWidth = finalMaxHeightAfterAdjust * aspectRatio;
                     
-                    if (widthBasedHeight <= finalMaxHeight) {
-                        newCropArea.width = finalMaxWidth;
+                    if (widthBasedHeight <= finalMaxHeightAfterAdjust) {
+                        newCropArea.width = finalMaxWidthAfterAdjust;
                         newCropArea.height = widthBasedHeight;
                     } else {
                         newCropArea.width = heightBasedWidth;
-                        newCropArea.height = finalMaxHeight;
+                        newCropArea.height = finalMaxHeightAfterAdjust;
                     }
                     
                     // Adjust position for corner handles after constraint
@@ -465,8 +501,8 @@ export const ImageEditor: React.FC<ImageEditorProps> = ({
                     }
                 } else if (widthConstrained) {
                     // Width is constrained, adjust height
-                    newCropArea.width = finalMaxWidth;
-                    newCropArea.height = finalMaxWidth / aspectRatio;
+                    newCropArea.width = finalMaxWidthAfterAdjust;
+                    newCropArea.height = finalMaxWidthAfterAdjust / aspectRatio;
                     
                     // Adjust position for handles that need it
                     if (resizeHandle === 'nw' || resizeHandle === 'sw' || resizeHandle === 'w') {
@@ -474,8 +510,8 @@ export const ImageEditor: React.FC<ImageEditorProps> = ({
                     }
                 } else if (heightConstrained) {
                     // Height is constrained, adjust width
-                    newCropArea.height = finalMaxHeight;
-                    newCropArea.width = finalMaxHeight * aspectRatio;
+                    newCropArea.height = finalMaxHeightAfterAdjust;
+                    newCropArea.width = finalMaxHeightAfterAdjust * aspectRatio;
                     
                     // Adjust position for handles that need it
                     if (resizeHandle === 'nw' || resizeHandle === 'ne' || resizeHandle === 'n') {
@@ -483,9 +519,11 @@ export const ImageEditor: React.FC<ImageEditorProps> = ({
                     }
                 }
                 
-                // Ensure minimum size while maintaining aspect ratio
-                const minWidth = 50;
-                const minHeight = 50 / aspectRatio;
+                // Ensure minimum size while maintaining aspect ratio (for output image)
+                const minOutputWidthFinal = MIN_DIMENSION;
+                const minOutputHeightFinal = MIN_DIMENSION / aspectRatio;
+                const minWidth = Math.max(50, minOutputWidthFinal * currentScale); // At least 300px output width
+                const minHeight = Math.max(50 / aspectRatio, minOutputHeightFinal * currentScale); // At least 300px output height
                 
                 if (newCropArea.width < minWidth) {
                     newCropArea.width = minWidth;
@@ -521,9 +559,26 @@ export const ImageEditor: React.FC<ImageEditorProps> = ({
         const cropCtx = cropCanvas.getContext('2d');
         if (!cropCtx) return;
 
-        // Use stored image scale and offset
-        const scale = imageScale;
-        const currentImageOffset = imageOffset;
+        // Calculate current image display size and scale
+        const canvas = canvasRef.current;
+        const rect = canvas.getBoundingClientRect();
+        const imageAspectRatio = img.width / img.height;
+        const canvasAspectRatio = rect.width / rect.height;
+
+        let displayWidth, displayHeight;
+        if (imageAspectRatio > canvasAspectRatio) {
+            displayWidth = rect.width;
+            displayHeight = rect.width / imageAspectRatio;
+        } else {
+            displayHeight = rect.height;
+            displayWidth = rect.height * imageAspectRatio;
+        }
+
+        const scale = displayWidth / img.width;
+        const currentImageOffset = {
+            x: (rect.width - displayWidth) / 2,
+            y: (rect.height - displayHeight) / 2
+        };
 
         // Calculate crop dimensions in original image coordinates
         const cropX = (cropArea.x - currentImageOffset.x) / scale;
@@ -531,21 +586,68 @@ export const ImageEditor: React.FC<ImageEditorProps> = ({
         const cropWidth = cropArea.width / scale;
         const cropHeight = cropArea.height / scale;
 
-        // Set canvas size to crop dimensions
-        cropCanvas.width = cropWidth;
-        cropCanvas.height = cropHeight;
+        // Set canvas size to crop dimensions (in original image size)
+        // Round to ensure integer dimensions and maintain aspect ratio
+        const finalWidth = Math.round(cropWidth);
+        const finalHeight = Math.round(cropHeight);
 
-        // Draw cropped image
+        // Ensure aspect ratio is maintained by adjusting one dimension if needed
+        const targetAspectRatio = selectedRatio;
+        const currentAspectRatio = finalWidth / finalHeight;
+
+        let adjustedWidth = finalWidth;
+        let adjustedHeight = finalHeight;
+
+        if (Math.abs(currentAspectRatio - targetAspectRatio) > 0.01) {
+            // Adjust height to maintain aspect ratio
+            adjustedHeight = Math.round(finalWidth / targetAspectRatio);
+        }
+
+        cropCanvas.width = adjustedWidth;
+        cropCanvas.height = adjustedHeight;
+
+        console.log('Crop dimensions:', {
+            original: { width: cropWidth, height: cropHeight },
+            rounded: { width: finalWidth, height: finalHeight },
+            adjusted: { width: adjustedWidth, height: adjustedHeight },
+            targetRatio: targetAspectRatio,
+            finalRatio: adjustedWidth / adjustedHeight
+        });
+
+        // Draw cropped image at original resolution
         cropCtx.drawImage(
             img,
             cropX, cropY, cropWidth, cropHeight,
-            0, 0, cropWidth, cropHeight
+            0, 0, adjustedWidth, adjustedHeight
         );
 
         // Convert to blob and create file
         cropCanvas.toBlob((blob) => {
             if (blob) {
-                const croppedFile = new File([blob], `cropped_${imageFile?.name || 'image'}.png`, {
+                // Remove old extension from filename
+                const originalName = imageFile?.name || 'image';
+                let nameWithoutExt = originalName.replace(/\.[^/.]+$/, '');
+
+                // Remove "cropped_" prefix and any existing ratio suffix if it already exists
+                if (nameWithoutExt.startsWith('cropped_')) {
+                    // Remove "cropped_" prefix (8 characters)
+                    nameWithoutExt = nameWithoutExt.substring(8);
+
+                    // Remove existing ratio suffix if present (e.g., "1911_", "11_", "45_")
+                    nameWithoutExt = nameWithoutExt.replace(/^(1911|11|45)_/, '');
+                }
+
+                // Create ratio suffix based on selected ratio
+                let ratioSuffix = '';
+                if (selectedRatio === 1.91) {
+                    ratioSuffix = '1911';
+                } else if (selectedRatio === 1) {
+                    ratioSuffix = '11';
+                } else if (selectedRatio === 0.8) {
+                    ratioSuffix = '45';
+                }
+
+                const croppedFile = new File([blob], `cropped_${ratioSuffix}_${nameWithoutExt}.png`, {
                     type: 'image/png'
                 });
                 onCropComplete(croppedFile);

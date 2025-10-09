@@ -7,7 +7,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { Progress } from "@/components/ui/progress";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
-import { UploadIcon, XIcon, CheckIcon, RefreshCwIcon, PlusIcon, EditIcon } from "lucide-react";
+import { UploadIcon, XIcon, CheckIcon, RefreshCwIcon, PlusIcon, EditIcon, AlertTriangleIcon, CropIcon } from "lucide-react";
 import { toast } from "sonner";
 import { useSearchParams } from "next/navigation";
 import { useKeys } from "@/providers/keys-provider";
@@ -26,6 +26,8 @@ interface UploadProgress {
     progress: number;
     status: 'pending' | 'uploading' | 'completed' | 'error';
     error?: string;
+    isValidRatio?: boolean;
+    aspectRatio?: number;
 }
 
 // Validation constants
@@ -33,7 +35,7 @@ const MIN_DIMENSION = 300;
 const VALID_RATIOS = [
     { width: 1.91, height: 1, name: "1.91:1" },
     { width: 1, height: 1, name: "1:1" },
-    { width: 4, height: 5, name: "4:5" }
+    { width: 5, height: 4, name: "4:5" } // 4:5 means 5/4 = 1.25
 ];
 
 export const DialogImageUploader: React.FC<DialogImageUploaderProps> = ({
@@ -99,7 +101,7 @@ export const DialogImageUploader: React.FC<DialogImageUploaderProps> = ({
     };
 
     // Validate image dimensions and aspect ratio
-    const validateImage = (file: File): Promise<{ isValid: boolean; error?: string }> => {
+    const validateImage = (file: File): Promise<{ isValid: boolean; error?: string; isValidRatio?: boolean; aspectRatio?: number }> => {
         return new Promise((resolve) => {
             const img = new Image();
             const url = URL.createObjectURL(file);
@@ -110,39 +112,55 @@ export const DialogImageUploader: React.FC<DialogImageUploaderProps> = ({
                 const { width, height } = img;
 
                 // Check minimum dimensions
-                if (width < MIN_DIMENSION || height < MIN_DIMENSION) {
+                if (width < MIN_DIMENSION) { // || height < MIN_DIMENSION) {
+                    console.log('Image dimensions are too small:', file.name, 'width:', width, 'height:', height);
                     resolve({
                         isValid: false,
-                        error: `Image dimensions must be at least ${MIN_DIMENSION}x${MIN_DIMENSION} pixels. Current: ${width}x${height}`
+                        error: `Image dimensions must be at least ${MIN_DIMENSION}x${MIN_DIMENSION} pixels`,
+                        isValidRatio: false,
+                        aspectRatio: width / height
                     });
                     return;
                 }
 
                 // Check aspect ratio
                 const aspectRatio = width / height;
+                console.log('Validating image:', file.name, 'width:', width, 'height:', height, 'aspectRatio:', aspectRatio);
+
                 const isValidRatio = VALID_RATIOS.some(ratio => {
                     const targetRatio = ratio.width / ratio.height;
                     const tolerance = 0.01; // Allow small tolerance for rounding errors
-                    return Math.abs(aspectRatio - targetRatio) <= tolerance;
+                    const difference = Math.abs(aspectRatio - targetRatio);
+                    const isValid = difference <= tolerance;
+                    console.log(`Checking ratio ${ratio.name}: target=${targetRatio}, difference=${difference.toFixed(4)}, valid=${isValid}`);
+                    return isValid;
                 });
+                console.log('Final isValidRatio:', isValidRatio);
+                if (!isValidRatio) {
+                    resolve({
+                        isValid: false,
+                        error: `Image aspect ratio is invalid`,
+                        isValidRatio: false,
+                        aspectRatio: aspectRatio
+                    });
+                }
 
-                // if (!isValidRatio) {
-                //     const validRatioNames = VALID_RATIOS.map(r => r.name).join(", ");
-                //     resolve({
-                //         isValid: false,
-                //         error: `Image aspect ratio must be one of: ${validRatioNames}. Current ratio: ${aspectRatio.toFixed(2)}`
-                //     });
-                //     return;
-                // }
 
-                resolve({ isValid: true });
+                resolve({
+                    isValid: true,
+                    isValidRatio,
+                    aspectRatio
+                });
             };
 
             img.onerror = () => {
                 URL.revokeObjectURL(url);
+                console.log('Image loading failed:', file.name);
                 resolve({
                     isValid: false,
-                    error: "Failed to load image for validation"
+                    error: "Failed to load image for validation",
+                    isValidRatio: false,
+                    aspectRatio: 0
                 });
             };
 
@@ -154,33 +172,33 @@ export const DialogImageUploader: React.FC<DialogImageUploaderProps> = ({
         const newFiles = Array.from(e.target.files || []);
 
         // Validate each file
-        for (const file of newFiles) {
-            const validation = await validateImage(file);
+        // for (const file of newFiles) {
+        //     const validation = await validateImage(file);
 
-            if (!validation.isValid) {
-                toast.error(`${file.name}: ${validation.error}`);
-                continue; // Skip invalid files
+        //     if (!validation.isValid) {
+        //         toast.error(`${file.name}: ${validation.error}`);
+        //         continue; // Skip invalid files
+        //     }
+        // }
+
+        // Add all files and validate them
+        if (newFiles.length > 0) {
+            // Initialize progress for all files with validation
+            const newProgress: UploadProgress[] = [];
+            for (const file of newFiles) {
+                const validation = await validateImage(file);
+                newProgress.push({
+                    file,
+                    progress: 0,
+                    status: 'pending',
+                    isValidRatio: validation.isValidRatio,
+                    aspectRatio: validation.aspectRatio,
+                    error: validation.error
+                });
             }
-        }
 
-        // Only add valid files
-        const validFiles: File[] = [];
-        for (const file of newFiles) {
-            const validation = await validateImage(file);
-            if (validation.isValid) {
-                validFiles.push(file);
-            }
-        }
-
-        if (validFiles.length > 0) {
-            setFiles(prev => [...prev, ...validFiles]);
-
-            // Initialize progress for valid files
-            const newProgress: UploadProgress[] = validFiles.map(file => ({
-                file,
-                progress: 0,
-                status: 'pending'
-            }));
+            // Update both files and progress together
+            setFiles(prev => [...prev, ...newFiles]);
             setUploadProgress(prev => [...prev, ...newProgress]);
         }
 
@@ -205,8 +223,12 @@ export const DialogImageUploader: React.FC<DialogImageUploaderProps> = ({
     };
 
     const removeFile = (index: number) => {
-        setFiles(prev => prev.filter((_, i) => i !== index));
-        setUploadProgress(prev => prev.filter((_, i) => i !== index));
+        setFiles(prev => {
+            const newFiles = prev.filter((_, i) => i !== index);
+            // Update progress to match files
+            setUploadProgress(prevProgress => prevProgress.filter((_, i) => i !== index));
+            return newFiles;
+        });
     };
 
     const openImageEditor = (file: File, index: number) => {
@@ -215,11 +237,34 @@ export const DialogImageUploader: React.FC<DialogImageUploaderProps> = ({
         setShowImageEditor(true);
     };
 
-    const handleCropComplete = (croppedFile: File) => {
+    const handleCropComplete = async (croppedFile: File) => {
         if (selectedFileIndex >= 0) {
+            // Update the file
             setFiles(prev => prev.map((file, index) =>
                 index === selectedFileIndex ? croppedFile : file
             ));
+
+            // Re-validate the cropped file with detailed logging
+            console.log('Re-validating cropped file:', croppedFile.name);
+            const validation = await validateImage(croppedFile);
+
+            // Update progress with new validation
+            setUploadProgress(prev => prev.map((progress, index) =>
+                index === selectedFileIndex ? {
+                    ...progress,
+                    file: croppedFile,
+                    isValidRatio: validation.isValidRatio,
+                    aspectRatio: validation.aspectRatio,
+                    error: validation.error,
+                } : progress
+            ));
+
+            // Show success message
+            if (validation.isValidRatio) {
+                toast.success("Image cropped successfully! Aspect ratio is now valid.");
+            } else {
+                toast.warning("Image cropped but aspect ratio is still invalid. Please try again.");
+            }
         }
         setShowImageEditor(false);
         setSelectedFileForEdit(null);
@@ -278,6 +323,16 @@ export const DialogImageUploader: React.FC<DialogImageUploaderProps> = ({
 
         if (!selectedGame) {
             toast.error("Please select a game");
+            return;
+        }
+
+        // Check if any files have invalid aspect ratio
+        const invalidRatioFiles = uploadProgress.filter(progress =>
+            progress.isValidRatio === false
+        );
+
+        if (invalidRatioFiles.length > 0) {
+            toast.error(`${invalidRatioFiles.length} image(s) have invalid aspect ratio. Please crop them to valid ratios (1.91:1, 1:1, 4:5) before uploading.`);
             return;
         }
 
@@ -423,19 +478,43 @@ export const DialogImageUploader: React.FC<DialogImageUploaderProps> = ({
                     {/* File List with Progress */}
                     {files.length > 0 && (
                         <div className="space-y-3">
-                            <Label>Selected Files ({files.length})</Label>
+                            <div className="flex items-center justify-between">
+                                <Label>Selected Files ({files.length})</Label>
+                                {uploadProgress.some(p => p.isValidRatio === false) && (
+                                    <div className="flex items-center space-x-1 text-amber-600 text-sm">
+                                        <AlertTriangleIcon className="h-4 w-4" />
+                                        <span>Some images need cropping</span>
+                                    </div>
+                                )}
+                            </div>
                             <div className="space-y-3 max-h-64 overflow-y-auto">
                                 {files.map((file, index) => {
                                     const progress = uploadProgress[index];
+                                    if (!progress) return null; // Skip if progress not available
+
                                     return (
                                         <div key={index} className="p-3 bg-gray-50 rounded border">
                                             <div className="flex items-center justify-between mb-2">
-                                                <span className="text-sm font-medium truncate flex-1">{file.name}</span>
+                                                <div className="flex items-center space-x-2 flex-1">
+                                                    <span className="text-sm font-medium truncate">{file.name}</span>
+                                                    {progress.isValidRatio === false && (
+                                                        <div className="flex items-center space-x-1 text-amber-600">
+                                                            <AlertTriangleIcon className="h-4 w-4" />
+                                                            <span className="text-xs">Invalid ratio</span>
+                                                        </div>
+                                                    )}
+                                                    {progress.isValidRatio === true && (
+                                                        <div className="flex items-center space-x-1 text-green-600">
+                                                            <CheckIcon className="h-4 w-4" />
+                                                            <span className="text-xs">Valid ratio</span>
+                                                        </div>
+                                                    )}
+                                                </div>
                                                 <div className="flex items-center space-x-2">
-                                                    {progress?.status === 'completed' && (
+                                                    {progress.status === 'completed' && (
                                                         <CheckIcon className="h-4 w-4 text-green-500" />
                                                     )}
-                                                    {progress?.status === 'error' && (
+                                                    {progress.status === 'error' && (
                                                         <Button
                                                             type="button"
                                                             variant="ghost"
@@ -471,6 +550,17 @@ export const DialogImageUploader: React.FC<DialogImageUploaderProps> = ({
                                                 </div>
                                             </div>
                                             
+                                            {/* Aspect Ratio Info */}
+                                            {progress.aspectRatio && (
+                                                <div className="text-xs text-gray-500 mb-2">
+                                                    {progress.isValidRatio === false && (
+                                                        <span className="text-amber-600">
+                                                            {progress.error}
+                                                        </span>
+                                                    )}
+                                                </div>
+                                            )}
+
                                             {/* Progress Bar - Always visible */}
                                             <div className="space-y-2">
                                                 <div className="flex justify-between text-xs text-gray-500">
@@ -501,7 +591,10 @@ export const DialogImageUploader: React.FC<DialogImageUploaderProps> = ({
                     <Button variant="outline" onClick={handleClose} disabled={isUploading}>
                         Cancel
                     </Button>
-                    <Button onClick={handleSubmit} disabled={isUploading || files.length === 0 || !selectedGame}>
+                    <Button
+                        onClick={handleSubmit}
+                        disabled={isUploading || files.length === 0 || !selectedGame || uploadProgress.some(p => p.isValidRatio === false)}
+                    >
                         {isUploading ? 'Uploading...' : 'Upload'}
                     </Button>
                 </DialogFooter>
