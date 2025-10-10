@@ -15,7 +15,7 @@ import { Button } from "@/components/ui/button";
 import { useState, useEffect, useRef } from "react";
 import { SkeletonOverviewLoading } from "@/components/layout/pages/zgg/common/SkeletonOverviewLoading";
 import { Budget } from "@/components/layout/pages/zgg/common/components";
-import { CircleIcon } from "lucide-react";
+import { CircleIcon, CopyIcon } from "lucide-react";
 
 import {
   DropdownMenu,
@@ -54,6 +54,7 @@ import { useRouter } from "next/navigation"; // For Client
 import { ActionBar } from "./action-bar";
 import { GoogleAdGroupData, GoogleCampaignData } from "@/lib/types-gg";
 import { TagConfig } from "@/lib/types";
+import { CloneAdGroupPopup } from "./popup-clone-ad-group/CloneAdGroupPopup";
 
 interface ListAdGroupsProps {
   adGroups: GoogleAdGroupData[];
@@ -90,6 +91,8 @@ export const ListAdGroups = ({
   const router = useRouter();
   const searchParams = useSearchParams();
   const [params, setParams] = useState(new URLSearchParams(searchParams));
+  const [clonePopupOpen, setClonePopupOpen] = useState(false);
+  const [selectedAdGroupForClone, setSelectedAdGroupForClone] = useState<GoogleAdGroupData | null>(null);
 
   // Sync state with URL on external changes (e.g., browser back button)
   useEffect(() => {
@@ -122,8 +125,9 @@ export const ListAdGroups = ({
 
   // const [activeId, setActiveId] = useState<number | null>(null);
 
-  const handleClone = (campaignCode: string) => {
-    console.log("handleClone");
+  const handleClone = (adGroup: GoogleAdGroupData) => {
+    setSelectedAdGroupForClone(adGroup);
+    setClonePopupOpen(true);
   };
   const handleEdit = (adGroup: GoogleAdGroupData) => {
     onEditAdGroup(adGroup);
@@ -273,10 +277,10 @@ export const ListAdGroups = ({
                               <EditIcon />
                               <span>Edit</span>
                             </DropdownMenuItem>
-                            {/* <DropdownMenuItem onClick={() => handleClone(campaign.campaignCode)}>
+                              <DropdownMenuItem onClick={() => handleClone(adGroup)}>
                               <CopyIcon />
                               <span>Duplicate</span>
-                            </DropdownMenuItem> */}
+                              </DropdownMenuItem>
                           </DropdownMenuGroup>
                         </DropdownMenuContent>
                       </DropdownMenu>
@@ -318,6 +322,15 @@ export const ListAdGroups = ({
           </ScrollArea>
         </div>
       </div>
+
+      {/* Clone Ad Group Popup */}
+      {selectedAdGroupForClone && (
+        <CloneAdGroupPopup
+          open={clonePopupOpen}
+          onOpenChange={setClonePopupOpen}
+          originalAdGroup={selectedAdGroupForClone}
+        />
+      )}
     </TooltipProvider>
   );
 };
