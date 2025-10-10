@@ -294,10 +294,10 @@ export const useApiGGAsset = () => {
     }
   };
 
-  const updateGGImage = async (assetId: string, tags: string[], shared?: number) => {
+  const updateGGImage = async (assetId: string, tags: string[], shared?: number, status?: string) => {
     setIsLoading(true);
     try {
-      const response = await updateGGImageApi(assetId, tags, shared);
+      const response = await updateGGImageApi(assetId, tags, shared, status);
       if (response.result !== "success") {
         toast.error(response.error?.description || "Failed to update image");
         return {
@@ -319,10 +319,10 @@ export const useApiGGAsset = () => {
     }
   };
 
-  const updateGGVideo = async (assetId: string, tags: string[], shared?: number) => {
+  const updateGGVideo = async (assetId: string, tags: string[], shared?: number, status?: string) => {
     setIsLoading(true);
     try {
-      const response = await updateGGVideoApi(assetId, tags, shared);
+      const response = await updateGGVideoApi(assetId, tags, shared, status);
       if (response.result !== "success") {
         toast.error(response.error?.description || "Failed to update video");
         return {

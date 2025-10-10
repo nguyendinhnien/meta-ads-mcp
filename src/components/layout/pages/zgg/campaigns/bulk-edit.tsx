@@ -615,8 +615,7 @@ export const BulkEdit = ({
                                           <SelectItem disabled value="Lifetime budget">Lifetime budget</SelectItem>
                                         </SelectContent>
                                       </Select> */}
-                                      <div className="w-[180px] flex items-center border rounded-md">
-                                        <span className="px-3 text-sm text-gray-500">$</span>
+                                    <div className="w-[180px] flex items-center border rounded-md">
                                         <Input min={1} className="border-0" placeholder="0.00" value={formatNumber(dailyBudget, true)}
                                           onChange={(e) => handleUpdateBudget(e.target.value, campaign.id, campaign.campaignBudget.amountMicros.toString())} />
                                         <span className="px-3 text-sm text-gray-500">{currencyCode}</span>
@@ -634,7 +633,6 @@ export const BulkEdit = ({
                                 <div>
                                   <div className="flex items-center justify-between gap-2">
                                     <div className="w-[180px] flex items-center border rounded-md">
-                                      <span className="px-3 text-sm text-gray-500">$</span>
                                       <Input min={1} className="border-0" placeholder="0.00" value={formatNumber(targetCpa, true)}
                                         onChange={(e) => handleUpdateBidding(e.target.value, campaign.id, campaign.targetCpaMicros.toString())} />
                                       <span className="px-3 text-sm text-gray-500">{currencyCode}</span>

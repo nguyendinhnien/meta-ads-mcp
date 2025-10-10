@@ -6,10 +6,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { DialogTagManage } from "./dialogTagManage";
-import { FiUpload, FiGrid, FiList, FiPlay, FiClock, FiChevronLeft, FiChevronRight, FiChevronsLeft, FiChevronsRight, FiCheck, FiUser, FiUsers, FiMoreVertical, FiMoreHorizontal, FiRefreshCw, FiPlus, FiShare } from "react-icons/fi";
+import { FiUpload, FiGrid, FiList, FiPlay, FiClock, FiChevronLeft, FiChevronRight, FiChevronsLeft, FiChevronsRight, FiCheck, FiUser, FiUsers, FiMoreVertical, FiMoreHorizontal, FiRefreshCw, FiPlus, FiShare, FiTrash2 } from "react-icons/fi";
 import { useApiGGAsset } from "@/lib/hooks/use-api-gg-asset";
 import { useSearchParams } from "next/navigation";
 import { useKeys } from "@/providers/keys-provider";
@@ -202,6 +202,32 @@ export const VideoLibrary = ({
         } catch (error) {
             console.error("Error sharing/unsharing video:", error);
             toast.error(`Failed to ${video.shared ? 'unshare' : 'share'} video`);
+        }
+    };
+
+    const handleDelete = async (video: YoutubeVideoLibraryData) => {
+        try {
+            console.log("Deleting video:", video);
+
+            const response = await updateGGVideo(video.id, video.tags, undefined, "inactive");
+            console.log("Response:", response);
+
+            if (response.result === "error") {
+                toast.error(String(response.message) || "Failed to delete video");
+                return;
+            }
+
+            // Remove the video from the library
+            setLibraryVideos(prevVideos =>
+                prevVideos.filter(vid =>
+                    vid.id !== video.id
+                )
+            );
+
+            toast.success("Video deleted successfully!");
+        } catch (error) {
+            console.error("Error in handleDelete:", error);
+            toast.error("Failed to delete video");
         }
     };
 
@@ -495,6 +521,11 @@ export const VideoLibrary = ({
                                         <FiShare className="h-4 w-4 mr-2" />
                                         {video.shared ? "Unshare" : "Share"}
                                     </DropdownMenuItem>
+                                    <DropdownMenuSeparator />
+                                    <DropdownMenuItem onClick={() => handleDelete(video)} className="text-red-600 hover:text-red-700 hover:bg-red-50" disabled={!isCurrentUserAuthor(video)}>
+                                        <FiTrash2 className="h-4 w-4 text-red-600" />
+                                        Delete
+                                    </DropdownMenuItem>
                                 </DropdownMenuContent>
                             </DropdownMenu>
                         </div>
@@ -600,6 +631,11 @@ export const VideoLibrary = ({
                                         <DropdownMenuItem onClick={() => handleShare(video)} disabled={!isCurrentUserAuthor(video)}>
                                             <FiShare className="h-4 w-4 mr-2" />
                                             {video.shared ? "Unshare" : "Share"}
+                                        </DropdownMenuItem>
+                                        <DropdownMenuSeparator />
+                                        <DropdownMenuItem onClick={() => handleDelete(video)} className="text-red-600 hover:text-red-700 hover:bg-red-50" disabled={!isCurrentUserAuthor(video)}>
+                                            <FiTrash2 className="h-4 w-4 text-red-600" />
+                                            Delete
                                         </DropdownMenuItem>
                                     </DropdownMenuContent>
                                 </DropdownMenu>

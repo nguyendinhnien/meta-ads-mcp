@@ -4,9 +4,9 @@ import { useState, useEffect, useMemo } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { FiUpload, FiGrid, FiList, FiChevronLeft, FiChevronRight, FiChevronsLeft, FiChevronsRight, FiCheck, FiUser, FiUsers, FiMoreVertical, FiMoreHorizontal, FiPlus, FiRefreshCw, FiShare } from "react-icons/fi";
+import { FiUpload, FiGrid, FiList, FiChevronLeft, FiChevronRight, FiChevronsLeft, FiChevronsRight, FiCheck, FiUser, FiUsers, FiMoreVertical, FiMoreHorizontal, FiPlus, FiRefreshCw, FiShare, FiTrash2 } from "react-icons/fi";
 import { useSearchParams } from "next/navigation";
 import { useApiGGAsset } from "@/lib/hooks/use-api-gg-asset";
 import { useKeys } from "@/providers/keys-provider";
@@ -176,6 +176,32 @@ export const ImageLibrary = ({
         } catch (error) {
             console.error("Error in handleSync:", error);
             toast.error("Failed to sync image");
+        }
+    };
+
+    const handleDelete = async (image: ImageLibraryData) => {
+        try {
+            console.log("Deleting image:", image);
+
+            const response = await updateGGImage(image.id, image.tags, undefined, "inactive");
+            console.log("Response:", response);
+
+            if (response.result === "error") {
+                toast.error(String(response.message) || "Failed to delete image");
+                return;
+            }
+
+            // Remove the image in the library
+            setLibraryImages(prevImages =>
+                prevImages.filter(img =>
+                    img.id !== image.id
+                )
+            );
+
+            toast.success("Image deleted successfully!");
+        } catch (error) {
+            console.error("Error in handleDelete:", error);
+            toast.error("Failed to delete image");
         }
     };
 
@@ -548,6 +574,11 @@ export const ImageLibrary = ({
                                                                     <FiShare className="h-4 w-4" />
                                                                     {image.shared ? "Unshare" : "Share"}
                                                                 </DropdownMenuItem>
+                                                                <DropdownMenuSeparator />
+                                                                <DropdownMenuItem onClick={() => handleDelete(image)} className="text-red-600 hover:text-red-700 hover:bg-red-50" disabled={!isCurrentUserAuthor(image)}>
+                                                                    <FiTrash2 className="h-4 w-4 text-red-600" />
+                                                                    Delete
+                                                                </DropdownMenuItem>
                                                             </DropdownMenuContent>
                                                         </DropdownMenu>
                                                     </div>
@@ -627,6 +658,11 @@ export const ImageLibrary = ({
                                                                             <DropdownMenuItem onClick={() => handleShare(image)} disabled={!isCurrentUserAuthor(image)}>
                                                                                 <FiShare className="h-4 w-4" />
                                                                                 {image.shared ? "Unshare" : "Share"}
+                                                                            </DropdownMenuItem>
+                                                                            <DropdownMenuSeparator />
+                                                                            <DropdownMenuItem onClick={() => handleDelete(image)} className="text-red-600 hover:text-red-700 hover:bg-red-50" disabled={!isCurrentUserAuthor(image)}>
+                                                                                <FiTrash2 className="h-4 w-4 text-red-600" />
+                                                                                Delete
                                                                             </DropdownMenuItem>
                                                                         </DropdownMenuContent>
                                                                     </DropdownMenu>
