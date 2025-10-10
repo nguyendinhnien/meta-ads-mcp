@@ -9,6 +9,7 @@ import {
   generateContentApi,
   updateGGImageApi,
   updateGGVideoApi,
+  syncGGVideoApi,
 } from "@/lib/api-gg";
 import { toast } from "sonner";
 import { formatGGImageLibrary, formatGGYoutubeVideoLibrary } from "@/lib/utils";
@@ -343,6 +344,31 @@ export const useApiGGAsset = () => {
     }
   };
 
+  const syncGGVideo = async (workspaceCode: string, adAccountId: string, videoId: string) => {
+    setIsLoading(true);
+    try {
+      const response = await syncGGVideoApi({ workspaceCode, adAccountId, videoId });
+      if (response.result !== "success") {
+        toast.error(response.error?.description || "Failed to sync video");
+        return {
+          result: "error",
+          message: response.error?.description || "Failed to sync video",
+        };
+      }
+      return response;
+    } catch (error) {
+      setIsError(true);
+      console.error("Error syncing video:", error);
+      toast.error("Failed to sync video");
+      return {
+        result: "error",
+        message: error,
+      };
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   return {
     isLoading,
     isError,
@@ -355,5 +381,6 @@ export const useApiGGAsset = () => {
     uploadGGVideo,
     updateGGImage,
     updateGGVideo,
+    syncGGVideo,
   };
 }; 

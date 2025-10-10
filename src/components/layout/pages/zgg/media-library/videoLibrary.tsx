@@ -84,7 +84,7 @@ export const VideoLibrary = ({
     const [tagManagementOpen, setTagManagementOpen] = useState(false);
     const [selectedVideoForTags, setSelectedVideoForTags] = useState<YoutubeVideoLibraryData | null>(null);
 
-    const { getListGGYoutubeVideos, updateGGVideo } = useApiGGAsset();
+    const { getListGGYoutubeVideos, updateGGVideo, syncGGVideo } = useApiGGAsset();
     const { keys } = useKeys();
 
     // Filter games based on user permissions and workspace management
@@ -141,10 +141,39 @@ export const VideoLibrary = ({
     };
 
     // Handle sync action
-    const handleSync = (video: YoutubeVideoLibraryData) => {
-        // TODO: Implement sync logic
-        console.log("Syncing video:", video);
-        toast.success("Video synced successfully!");
+    const handleSync = async (video: YoutubeVideoLibraryData) => {
+        // Show loading toast
+        const loadingToast = toast.loading("Syncing image...");
+        try {
+            console.log("Syncing video:", video);
+
+            const response = await syncGGVideo(workspaceCode, adAccountId, video.id);
+
+            if (response.result === "error") {
+                toast.error(String(response.message) || "Failed to sync video");
+                return;
+            }
+
+            // Update the video in the library to reflect sync status
+            setLibraryVideos(prevVideos =>
+                prevVideos.map(vid =>
+                    vid.id === video.id
+                        ? {
+                            ...vid, accounts: [
+                                ...vid.accounts, { id: response.data?.id || '', accountId: adAccountId, assetId: response.data?.assetId || '', videoId: video.youtubeVideoId, videoMd5: video.md5 }]
+                        }
+                        : vid
+                )
+            );
+
+            toast.success("Video synced successfully!");
+        } catch (error) {
+            console.error("Error syncing video:", error);
+            toast.error("Failed to sync video");
+        } finally {
+            // Dismiss loading toast
+            toast.dismiss(loadingToast);
+        }
     };
 
     const handleShare = async (video: YoutubeVideoLibraryData) => {

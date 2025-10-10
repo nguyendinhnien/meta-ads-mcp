@@ -280,6 +280,26 @@ export async function updateGGVideoApi(assetId: string, tags: string[], shared?:
   }
 }
 
+export async function syncGGVideoApi({ workspaceCode, adAccountId, videoId }: { workspaceCode: string; adAccountId: string; videoId: string }) {
+  const url = generateBaseApiUrl() + `/v1/gg/library/youtube-videos/${videoId}/sync`;
+  const fields = {
+    workspace_code: workspaceCode,
+    ad_account_id: adAccountId,
+  };
+  try {
+    const response = await axiosInstance.post(url, fields, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+    const data = response.data;
+    return data;
+  } catch (error) {
+    console.error("syncGGVideoApi Error:", error);
+    throw error;
+  }
+}
+
 export async function updateGGCampaignApi(data: { [key: string]: GoogleCampaignData[] | any[] }) {
   const url = generateBaseApiUrl() + `/v1/gg/campaigns`;
   const fields = convertKeysToSnakeCase(data);
