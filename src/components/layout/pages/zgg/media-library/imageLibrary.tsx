@@ -60,7 +60,7 @@ export const ImageLibrary = ({
     const [tagManagementOpen, setTagManagementOpen] = useState(false);
     const [selectedImageForTags, setSelectedImageForTags] = useState<ImageLibraryData | null>(null);
 
-    const { getListGGImages, updateGGImage } = useApiGGAsset();
+    const { getListGGImages, updateGGImage, uploadGGImage } = useApiGGAsset();
     const { keys } = useKeys();
 
     // Filter games based on user permissions and workspace management
@@ -91,7 +91,6 @@ export const ImageLibrary = ({
 
     // Helper function to check if author is current user
     const isCurrentUserAuthor = (image: ImageLibraryData) => {
-        console.log("isCurrentUserAuthor", keys.userInfo?.username, image.author);
         return keys.userInfo?.username === image.author;
     };
 
@@ -117,11 +116,67 @@ export const ImageLibrary = ({
         }
     };
 
+    // Helper function to fetch image from URL and convert to File
+    const fetchImageFromUrl = async (url: string, fileName: string): Promise<File> => {
+        try {
+            const response = await fetch(url);
+            if (!response.ok) {
+                throw new Error(`Failed to fetch image: ${response.statusText}`);
+            }
+
+            const blob = await response.blob();
+            const file = new File([blob], fileName, { type: blob.type });
+            return file;
+        } catch (error) {
+            console.error("Error fetching image from URL:", error);
+            throw new Error("Failed to fetch image from URL");
+        }
+    };
+
     // Handle sync action
-    const handleSync = (image: ImageLibraryData) => {
-        // TODO: Implement sync logic
-        console.log("Syncing image:", image);
-        toast.success("Image synced successfully!");
+    const handleSync = async (image: ImageLibraryData) => {
+        try {
+            if (!workspaceCode.trim() || !adAccountId.trim()) {
+                toast.error("Missing workspace code or ad account ID");
+                return;
+            }
+
+            // Get the first account URL (assuming it's the main image URL)
+            const imageUrl = image.accounts[0]?.url;
+            if (!imageUrl) {
+                toast.error("No image URL available for sync");
+                return;
+            }
+
+            // Show loading toast
+            const loadingToast = toast.loading("Syncing image...");
+
+            try {
+                // Fetch image from URL and convert to File
+                const imageFile = await fetchImageFromUrl(imageUrl, image.fileName || `image_${image.id}.jpg`);
+
+                // Upload the image using the same API as dialogImageUploader
+                const result = await uploadGGImage(workspaceCode, adAccountId, image.gameId.toString(), image.tags, imageFile);
+
+                if (result.result === "success") {
+                    toast.success("Image synced successfully!");
+
+                    // Refresh the image library to show updated sync status
+                    loadImagesFromLibrary(currentPage);
+                } else {
+                    throw new Error(result.message || "Sync failed");
+                }
+            } catch (error) {
+                console.error("Error syncing image:", error);
+                toast.error(error instanceof Error ? error.message : "Failed to sync image");
+            } finally {
+                // Dismiss loading toast
+                toast.dismiss(loadingToast);
+            }
+        } catch (error) {
+            console.error("Error in handleSync:", error);
+            toast.error("Failed to sync image");
+        }
     };
 
     const handleShare = async (image: ImageLibraryData) => {
