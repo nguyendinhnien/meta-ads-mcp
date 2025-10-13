@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PlusIcon, ImageIcon, XIcon, FileTextIcon, VideoIcon } from "lucide-react";
 import { toast } from "sonner";
 import { useApiGGAsset } from "@/lib/hooks/use-api-gg-asset";
@@ -65,12 +66,23 @@ export const StepAdCreative: React.FC<StepAdCreativeProps> = ({
   const fetchedImagesRef = useRef<Set<string>>(new Set());
   const fetchedVideosRef = useRef<Set<string>>(new Set());
 
+  // Use refs to prevent infinite loops
+  const isUpdatingRef = useRef(false);
+  const lastFormDataRef = useRef<string>("");
+  const lastLibraryImagesMapRef = useRef<string>("");
+  const lastLibraryVideosMapRef = useRef<string>("");
+
   const [activeTab, setActiveTab] = useState("content");
   const [uploadDrawerOpen, setUploadDrawerOpen] = useState(false);
   const [uploadVideoDrawerOpen, setUploadVideoDrawerOpen] = useState(false);
   const [selectedVideoToPlay, setSelectedVideoToPlay] = useState<string | null>(null);
 
   const { getListGGImageAssets, getListGGYoutubeVideoAssets, generateContent } = useApiGGAsset();
+
+  // Memoize onCreativeUpdate to prevent infinite loops
+  const onCreativeUpdateCallback = useCallback((creative: CreativeData) => {
+    onCreativeUpdate(creative);
+  }, [onCreativeUpdate]);
 
   // Initialize library maps with original data
   useEffect(() => {
@@ -185,24 +197,63 @@ export const StepAdCreative: React.FC<StepAdCreativeProps> = ({
     }
   }, [workspaceCode, adAccountId, getListGGYoutubeVideoAssets]);
 
+  // Use refs to track previous values to prevent unnecessary re-renders
+  const prevImagesRef = useRef<string[]>([]);
+  const prevVideosRef = useRef<string[]>([]);
+
   // Fetch missing images when selected images change
   useEffect(() => {
     const selectedImages = formData.images.filter(item => item && typeof item === 'string' && item.trim().length > 0);
-    if (selectedImages.length > 0) {
-      fetchMissingImages(selectedImages);
+    const prevImages = prevImagesRef.current;
+
+    // Only fetch if images have actually changed
+    if (JSON.stringify(selectedImages) !== JSON.stringify(prevImages)) {
+      prevImagesRef.current = selectedImages;
+      if (selectedImages.length > 0) {
+        fetchMissingImages(selectedImages);
+      }
     }
   }, [formData.images, fetchMissingImages]);
 
   // Fetch missing videos when selected videos change
   useEffect(() => {
     const selectedVideos = formData.videos.filter(item => item && typeof item === 'string' && item.trim().length > 0);
-    if (selectedVideos.length > 0) {
-      fetchMissingVideos(selectedVideos);
+    const prevVideos = prevVideosRef.current;
+
+    // Only fetch if videos have actually changed
+    if (JSON.stringify(selectedVideos) !== JSON.stringify(prevVideos)) {
+      prevVideosRef.current = selectedVideos;
+      if (selectedVideos.length > 0) {
+        fetchMissingVideos(selectedVideos);
+      }
     }
   }, [formData.videos, fetchMissingVideos]);
 
   // Update parent component when form data changes
   useEffect(() => {
+    // Prevent infinite loops
+    if (isUpdatingRef.current) return;
+
+    const currentFormDataStr = JSON.stringify(formData);
+    const currentLibraryImagesMapStr = JSON.stringify(Array.from(libraryImagesMap.entries()));
+    const currentLibraryVideosMapStr = JSON.stringify(Array.from(libraryVideosMap.entries()));
+
+    // Check if data has actually changed
+    if (
+      currentFormDataStr === lastFormDataRef.current &&
+      currentLibraryImagesMapStr === lastLibraryImagesMapRef.current &&
+      currentLibraryVideosMapStr === lastLibraryVideosMapRef.current
+    ) {
+      return;
+    }
+
+    // Update refs
+    lastFormDataRef.current = currentFormDataStr;
+    lastLibraryImagesMapRef.current = currentLibraryImagesMapStr;
+    lastLibraryVideosMapRef.current = currentLibraryVideosMapStr;
+
+    isUpdatingRef.current = true;
+
     const transformedImages = formData.images.map(resourceName => {
       const imageAsset = libraryImagesMap.get(resourceName);
       return {
@@ -229,8 +280,13 @@ export const StepAdCreative: React.FC<StepAdCreativeProps> = ({
       videos: transformedVideos
     };
 
-    onCreativeUpdate(updatedCreative);
-  }, [formData, libraryImagesMap, libraryVideosMap, originalAdGroup.id]);
+    onCreativeUpdateCallback(updatedCreative);
+
+    // Reset the flag after a short delay to allow for state updates
+    setTimeout(() => {
+      isUpdatingRef.current = false;
+    }, 0);
+  }, [formData, libraryImagesMap, libraryVideosMap, originalAdGroup.id, onCreativeUpdateCallback]);
 
   const handleFieldChange = (field: string, value: string) => {
     setFormData(prev => ({ ...prev, [field]: value }));
@@ -626,14 +682,14 @@ export const StepAdCreative: React.FC<StepAdCreativeProps> = ({
 
   return (
     <div className="space-y-6">
-      <Card>
-        <CardHeader>
+      {/* <Card> */}
+      {/* <CardHeader>
           <CardTitle>Adjust Ad Creative</CardTitle>
         </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <CardContent> */}
+      <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
             {/* Left Column - Form */}
-            <div className="space-y-6">
+        <div className="space-y-6 col-span-1">
               <div>
                 <Label htmlFor="ad-group-name" className={errors.includes("adGroupName") || errors.includes("adGroupNameDuplicate") ? "text-red-500" : ""}>
                   Ad Group Name <span className="text-red-500">*</span>
@@ -666,81 +722,71 @@ export const StepAdCreative: React.FC<StepAdCreativeProps> = ({
             </div>
 
             {/* Right Column - Tools */}
-            <div className="space-y-4">
-              <div className="border rounded-lg p-4">
-                <h4 className="font-medium mb-3">Content Tools</h4>
-                <div className="space-y-2">
-                  <Button
-                    variant="outline"
-                    onClick={() => setActiveTab("content")}
-                    className="w-full justify-start"
-                  >
-                    <FileTextIcon className="w-4 h-4 mr-2" />
+        <div className="space-y-4 col-span-3">
+          <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+            <TabsList className="grid w-full grid-cols-3">
+              <TabsTrigger value="content" className="flex items-center gap-2">
+                <FileTextIcon className="w-4 h-4" />
                     Content Generator
-                  </Button>
-                  <Button
-                    variant="outline"
-                    onClick={() => setActiveTab("images")}
-                    className="w-full justify-start"
-                  >
-                    <ImageIcon className="w-4 h-4 mr-2" />
+              </TabsTrigger>
+              <TabsTrigger value="images" className="flex items-center gap-2">
+                <ImageIcon className="w-4 h-4" />
                     Image Library
-                  </Button>
-                  <Button
-                    variant="outline"
-                    onClick={() => setActiveTab("videos")}
-                    className="w-full justify-start"
-                  >
-                    <VideoIcon className="w-4 h-4 mr-2" />
+              </TabsTrigger>
+              <TabsTrigger value="videos" className="flex items-center gap-2">
+                <VideoIcon className="w-4 h-4" />
                     Video Library
-                  </Button>
-                </div>
-              </div>
+              </TabsTrigger>
+            </TabsList>
 
-              {/* Tab Content */}
+            <TabsContent value="content" className="mt-4">
               <div className="border rounded-lg p-4 min-h-[400px]">
-                {activeTab === "images" && (
-                  <ImageLibrary
-                    workspaceCode={workspaceCode}
-                    adAccountId={adAccountId}
-                    selectedImages={formData.images}
-                    onImageSelect={handleImageSelect}
-                    onUploadClick={() => setUploadDrawerOpen(true)}
-                    maxImages={20}
-                    onImageDataUpdate={setLibraryImages}
-                    isSelectionMode={true}
-                  />
-                )}
-
-                {activeTab === "content" && (
-                  <ContentGenerator
-                    workspaceCode={workspaceCode}
-                    adAccountId={adAccountId}
-                    formData={{
-                      headlines: formData.headlines,
-                      descriptions: formData.descriptions
-                    }}
-                    onApplyContent={handleApplyContent}
-                  />
-                )}
-
-                {activeTab === "videos" && (
-                  <VideoLibrary
-                    workspaceCode={workspaceCode}
-                    adAccountId={adAccountId}
-                    selectedVideos={formData.videos}
-                    onVideoSelect={handleVideoSelect}
-                    onUploadClick={() => setUploadVideoDrawerOpen(true)}
-                    maxVideos={20}
-                    onVideoDataUpdate={setLibraryVideos}
-                    isSelectionMode={true}
-                  />
-                )}
+                <ContentGenerator
+                  workspaceCode={workspaceCode}
+                  adAccountId={adAccountId}
+                  formData={{
+                    headlines: formData.headlines,
+                    descriptions: formData.descriptions
+                  }}
+                  onApplyContent={handleApplyContent}
+                />
               </div>
+            </TabsContent>
+
+            <TabsContent value="images" className="mt-4">
+              <div className="border rounded-lg p-4 min-h-[400px]">
+                <ImageLibrary
+                  workspaceCode={workspaceCode}
+                  adAccountId={adAccountId}
+                  selectedImages={formData.images}
+                  onImageSelect={handleImageSelect}
+                  onUploadClick={() => setUploadDrawerOpen(true)}
+                  maxImages={20}
+                  onImageDataUpdate={setLibraryImages}
+                  isSelectionMode={true}
+                />
+              </div>
+            </TabsContent>
+
+            <TabsContent value="videos" className="mt-4">
+              <div className="border rounded-lg p-4 min-h-[400px]">
+                <VideoLibrary
+                  workspaceCode={workspaceCode}
+                  adAccountId={adAccountId}
+                  selectedVideos={formData.videos}
+                  onVideoSelect={handleVideoSelect}
+                  onUploadClick={() => setUploadVideoDrawerOpen(true)}
+                  maxVideos={20}
+                  onVideoDataUpdate={setLibraryVideos}
+                  isSelectionMode={true}
+                />
+              </div>
+            </TabsContent>
+          </Tabs>
             </div>
           </div>
-        </CardContent>
-      </Card>
+      {/* </CardContent>
+      </Card> */}
 
       {/* Upload Dialogs */}
       <DialogImageUploader

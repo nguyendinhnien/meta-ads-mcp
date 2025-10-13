@@ -18,8 +18,14 @@ interface CreativeData {
   videos: Array<{ resource_name: string; youtube_video_id: string | null; youtube_video_title: string | null }>;
 }
 
+interface SelectedCampaign {
+  id: string;
+  name: string;
+  adGroupNames: string[];
+}
+
 interface StepReviewConfirmProps {
-  selectedCampaigns: GoogleCampaignData[];
+  selectedCampaigns: SelectedCampaign[];
   creativeData: CreativeData;
 }
 
@@ -43,10 +49,10 @@ export const StepReviewConfirm: React.FC<StepReviewConfirmProps> = ({
             <TableHeader>
               <TableRow>
                 <TableHead>Campaign Name</TableHead>
-                <TableHead>Status</TableHead>
+                {/* <TableHead>Status</TableHead>
                 <TableHead>Country</TableHead>
                 <TableHead>Budget</TableHead>
-                <TableHead>Current Ad Groups</TableHead>
+                <TableHead>Current Ad Groups</TableHead> */}
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -55,7 +61,7 @@ export const StepReviewConfirm: React.FC<StepReviewConfirmProps> = ({
                   <TableCell className="font-medium">
                     {campaign.name}
                   </TableCell>
-                  <TableCell>
+                  {/* <TableCell>
                     <Badge variant={campaign.status === "ENABLED" ? "default" : "secondary"}>
                       {campaign.status}
                     </Badge>
@@ -70,7 +76,7 @@ export const StepReviewConfirm: React.FC<StepReviewConfirmProps> = ({
                   </TableCell>
                   <TableCell>
                     {campaign.adGroups?.length || 0}
-                  </TableCell>
+                  </TableCell> */}
                 </TableRow>
               ))}
             </TableBody>

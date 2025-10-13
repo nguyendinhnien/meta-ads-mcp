@@ -4,11 +4,21 @@ import React, { useState, useEffect } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { XIcon } from "lucide-react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Step, StepConfig } from "../../campaign-creator/step";
 import { StepTargetCampaigns } from "./stepTargetCampaigns";
 import { StepAdCreative } from "./stepAdCreative";
 import { StepReviewConfirm } from "./stepReviewConfirm";
-import { GoogleCampaignData, GoogleAdGroupData } from "@/lib/types-gg";
+import { GoogleCampaignData, GoogleAdGroupData, GoogleStatus } from "@/lib/types-gg";
 import { useApiGGCampaign } from "@/lib/hooks/use-api-gg-campaign";
 import { useSearchParams } from "next/navigation";
 import { toast } from "sonner";
@@ -61,8 +71,10 @@ export const CloneAdGroupPopup: React.FC<CloneAdGroupPopupProps> = ({
   });
   const [isLoading, setIsLoading] = useState(false);
   const [validationErrors, setValidationErrors] = useState<string[]>([]);
+  // State for confirmation dialog
+  const [showConfirmDialog, setShowConfirmDialog] = useState(false);
 
-  const { createGGCampaign } = useApiGGCampaign();
+  const { createGGCampaign, updateGGCampaign } = useApiGGCampaign();
 
   // Reset state when popup opens/closes
   useEffect(() => {
@@ -130,19 +142,63 @@ export const CloneAdGroupPopup: React.FC<CloneAdGroupPopupProps> = ({
       return;
     }
 
+    // Show confirmation dialog first
+    setShowConfirmDialog(true);
+  };
+
+  const handleConfirmClone = async () => {
     setIsLoading(true);
     try {
-      // Here you would implement the actual cloning logic
-      // For now, we'll just show a success message
-      await new Promise(resolve => setTimeout(resolve, 2000)); // Simulate API call
-      
-      toast.success(`Successfully cloned ad group to ${selectedCampaigns.length} campaign(s)`);
+      // Prepare the new ad group data
+      const newAdGroup: GoogleAdGroupData | any = {
+        id: "-1", // Temporary ID for new ad group
+        adGroupName: creativeData.adGroupName,
+        status: GoogleStatus.PAUSED,
+        ad: {
+          id: "-1",
+          headlines: creativeData.headlines.filter(h => h.trim().length > 0),
+          descriptions: creativeData.descriptions.filter(d => d.trim().length > 0),
+          images: creativeData.images.map(img => img.resource_name),
+          youtubeVideos: creativeData.videos.map(video => video.resource_name),
+        },
+      };
+
+      // Prepare campaign updates for each selected campaign
+      const campaignUpdates: { [key: string]: GoogleCampaignData[] | any[] } = {};
+
+      for (const selectedCampaign of selectedCampaigns) {
+        // Find the campaign data from allCampaigns
+        const campaignData = allCampaigns.find(campaign => campaign.id === selectedCampaign.id);
+
+        if (campaignData) {
+          // Create updated campaign with new ad group
+          const updatedCampaign: GoogleCampaignData | any = {
+            id: campaignData.id,
+            status: campaignData.status,
+            adGroups: [
+              // ...(campaignData.adGroups || []),
+              newAdGroup
+            ]
+          };
+          campaignUpdates[adAccountId] = campaignUpdates[adAccountId] || [];
+          campaignUpdates[adAccountId].push(updatedCampaign);
+        };
+      }
+
+      // Call API to update campaigns
+      if (Object.keys(campaignUpdates).length > 0) {
+        await updateGGCampaign(campaignUpdates);
+        toast.success(`Successfully cloned ad group "${creativeData.adGroupName}" to ${selectedCampaigns.length} campaign(s)`);
       onOpenChange(false);
+      } else {
+        throw new Error("No valid campaigns found to update");
+      }
     } catch (error) {
       console.error("Error cloning ad group:", error);
       toast.error("Failed to clone ad group. Please try again.");
     } finally {
       setIsLoading(false);
+      setShowConfirmDialog(false);
     }
   };
 
@@ -240,6 +296,24 @@ export const CloneAdGroupPopup: React.FC<CloneAdGroupPopupProps> = ({
           </div>
         </div>
       </DialogContent>
+
+      {/* Confirmation Dialog */}
+      <AlertDialog open={showConfirmDialog} onOpenChange={setShowConfirmDialog}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Confirm clone ad group</AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to clone the ad group "{creativeData.adGroupName}" to {selectedCampaigns.length} campaign(s)?
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isLoading}>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={handleConfirmClone} disabled={isLoading}>
+              {isLoading ? "Cloning..." : "Clone Ad Group"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Dialog>
   );
 };

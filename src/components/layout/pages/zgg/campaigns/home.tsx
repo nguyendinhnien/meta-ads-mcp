@@ -247,7 +247,8 @@ function MainComponent() {
     if (!adAccountId || !workspaceCode) return;
     fetchCampaigns();
     // fetchTags();
-  }, [adAccountId, workspaceCode, params]);
+    // }, [adAccountId, workspaceCode, params]);
+  }, [adAccountId, workspaceCode]);
 
   if (!inited) return;
   if (!workspaceCode) return;

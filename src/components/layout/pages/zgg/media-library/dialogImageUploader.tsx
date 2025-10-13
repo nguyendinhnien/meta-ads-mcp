@@ -35,7 +35,7 @@ const MIN_DIMENSION = 300;
 const VALID_RATIOS = [
     { width: 1.91, height: 1, name: "1.91:1" },
     { width: 1, height: 1, name: "1:1" },
-    { width: 5, height: 4, name: "4:5" } // 4:5 means 5/4 = 1.25
+    { width: 4, height: 5, name: "4:5" }
 ];
 
 export const DialogImageUploader: React.FC<DialogImageUploaderProps> = ({
