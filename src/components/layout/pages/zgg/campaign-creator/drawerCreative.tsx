@@ -460,11 +460,10 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
         if (!libraryImagesMap.has(resourceName)) {
             setLibraryImagesMap(prevMap => {
                 const newMap = new Map(prevMap);
-                newMap.set(resourceName, image);
+                newMap.set(resourceName, matchingAccount.url);
                 return newMap;
             });
         }
-
         // Add the selected image resource_name to the images array
         setFormData(prev => ({
             ...prev,
@@ -873,7 +872,7 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
                                             <p className="text-sm text-red-500 mt-1">Ad Group Name is required</p>
                                         )}
                                         {errors.includes("adGroupNameDuplicate") && (
-                                            <p className="text-sm text-red-500 mt-1">Ad Group Name must be unique</p>
+                                            <p className="text-sm text-red-500 mt-1">This ad group name already exists</p>
                                         )}
                                     </div>
                                 </div>

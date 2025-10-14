@@ -167,7 +167,9 @@ export const DrawerBudgetBidding: React.FC<DrawerBudgetBiddingProps> = ({
                             </div>
                         </div>
                         {errors.includes("budget") && (
-                            <p className="text-sm text-red-500 mt-1">Budget is required</p>
+                            <p className="text-sm text-red-500 mt-1">
+                                {Number(formData.budget) < 0 ? "Budget must be greater than 0" : "Budget is required"}
+                            </p>
                         )}
                     </div>
 
@@ -189,7 +191,9 @@ export const DrawerBudgetBidding: React.FC<DrawerBudgetBiddingProps> = ({
                             </div>
                         </div>
                         {errors.includes("bidding") && (
-                            <p className="text-sm text-red-500 mt-1">Bidding is required</p>
+                            <p className="text-sm text-red-500 mt-1">
+                                {Number(formData.bidding) < 0 ? "Bidding must be greater than 0" : "Bidding is required"}
+                            </p>
                         )}
                     </div>
                 </div>

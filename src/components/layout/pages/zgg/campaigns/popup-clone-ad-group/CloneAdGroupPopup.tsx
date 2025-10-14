@@ -20,7 +20,7 @@ import { StepAdCreative } from "./stepAdCreative";
 import { StepReviewConfirm } from "./stepReviewConfirm";
 import { GoogleCampaignData, GoogleAdGroupData, GoogleStatus } from "@/lib/types-gg";
 import { useApiGGCampaign } from "@/lib/hooks/use-api-gg-campaign";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 
 interface CreativeData {
@@ -49,6 +49,7 @@ export const CloneAdGroupPopup: React.FC<CloneAdGroupPopupProps> = ({
   onOpenChange,
   originalAdGroup
 }) => {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const workspaceCode = searchParams.get("workspaceCode") ?? "";
   const adAccountId = searchParams.get("adAccountId") ?? "";
@@ -74,7 +75,7 @@ export const CloneAdGroupPopup: React.FC<CloneAdGroupPopupProps> = ({
   // State for confirmation dialog
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
 
-  const { createGGCampaign, updateGGCampaign } = useApiGGCampaign();
+  const { updateGGCampaign } = useApiGGCampaign();
 
   // Reset state when popup opens/closes
   useEffect(() => {
@@ -189,6 +190,12 @@ export const CloneAdGroupPopup: React.FC<CloneAdGroupPopupProps> = ({
       if (Object.keys(campaignUpdates).length > 0) {
         await updateGGCampaign(campaignUpdates);
         toast.success(`Successfully cloned ad group "${creativeData.adGroupName}" to ${selectedCampaigns.length} campaign(s)`);
+
+        setTimeout(() => {
+          router.push(
+            `/gg/queue/?workspaceCode=${workspaceCode}&action=update&adAccountId=${adAccountId}`,
+          );
+        }, 500);
       onOpenChange(false);
       } else {
         throw new Error("No valid campaigns found to update");
@@ -219,6 +226,21 @@ export const CloneAdGroupPopup: React.FC<CloneAdGroupPopupProps> = ({
     if (!creativeData.adGroupName.trim()) {
       errors.push("Ad group name is required");
     }
+
+    // Check if ad group name matches any existing ad group names in selected campaigns
+    const trimmedAdGroupName = creativeData.adGroupName.trim();
+    const existingAdGroupNames = new Set<string>();
+
+    selectedCampaigns.forEach(campaign => {
+      campaign.adGroupNames.forEach(adGroupName => {
+        existingAdGroupNames.add(adGroupName.toLowerCase());
+      });
+    });
+
+    if (existingAdGroupNames.has(trimmedAdGroupName.toLowerCase())) {
+      errors.push("This ad group name already exists in selected campaigns");
+    }
+
     if (creativeData.headlines.filter(h => h.trim().length > 0).length < 2) {
       errors.push("At least 2 headlines are required");
     }
@@ -242,7 +264,8 @@ export const CloneAdGroupPopup: React.FC<CloneAdGroupPopupProps> = ({
           onCampaignsUpdate={handleCampaignsUpdate}
         />
       ),
-      validation: validateTargetCampaigns
+      validation: validateTargetCampaigns,
+      validationErrors: validationErrors
     },
     {
       id: "ad-creative",
@@ -254,7 +277,8 @@ export const CloneAdGroupPopup: React.FC<CloneAdGroupPopupProps> = ({
           onCreativeUpdate={handleCreativeUpdate}
         />
       ),
-      validation: validateAdCreative
+      validation: validateAdCreative,
+      validationErrors: validationErrors
     },
     {
       id: "review-confirm",

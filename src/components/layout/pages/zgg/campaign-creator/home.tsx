@@ -232,9 +232,11 @@ function MainComponent() {
             console.log("Active combinations:", activeCombinations);
             console.log("Google Campaigns:", googleCampaigns);
 
-            router.push(
-                `/gg/queue/?workspaceCode=${workspaceCode}&action=create&adAccountId=${adAccountId}`,
-            );
+            setTimeout(() => {
+                router.push(
+                    `/gg/queue/?workspaceCode=${workspaceCode}&action=create&adAccountId=${adAccountId}`,
+                );
+            }, 500);
         } catch (error) {
             console.error("Error creating campaigns:", error);
             toast.error("Failed to create campaigns. Please try again.");
@@ -256,7 +258,7 @@ function MainComponent() {
         if (!currentStepData.app) {
             errors.push("App");
         }
-        if (!currentStepData.startDate) {
+        if (currentStepData.startDate === "") {
             errors.push("Start date");
         }
         if (!currentStepData.product) {

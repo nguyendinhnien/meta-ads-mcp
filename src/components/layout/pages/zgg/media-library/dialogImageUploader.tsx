@@ -206,28 +206,30 @@ export const DialogImageUploader: React.FC<DialogImageUploaderProps> = ({
         e.target.value = '';
     };
 
-    const retryUpload = async (index: number) => {
-        const file = files[index];
+    const retryUpload = async (retryIndex: number) => {
+        const file = files[retryIndex];
         if (!file) return;
 
         // Reset progress for retry
         setUploadProgress(prev => prev.map((item, i) =>
-            i === index ? { ...item, progress: 0, status: 'pending', error: undefined } : item
+            i === retryIndex ? { ...item, progress: 0, status: 'pending', error: undefined } : item
         ));
 
         try {
-            await uploadImageToAPI(file, index);
+            await uploadImageToAPI(file, retryIndex);
         } catch (error) {
             console.error("Retry upload failed:", error);
         }
     };
 
-    const removeFile = (index: number) => {
+    const removeFile = (indexToRemove: number) => {
         setFiles(prev => {
-            const newFiles = prev.filter((_, i) => i !== index);
-            // Update progress to match files
-            setUploadProgress(prevProgress => prevProgress.filter((_, i) => i !== index));
+            const newFiles = prev.filter((_, i) => i !== indexToRemove);
             return newFiles;
+        });
+        setUploadProgress(prev => {
+            const newProgress = prev.filter((_, i) => i !== indexToRemove);
+            return newProgress;
         });
     };
 
@@ -271,7 +273,7 @@ export const DialogImageUploader: React.FC<DialogImageUploaderProps> = ({
         setSelectedFileIndex(-1);
     };
 
-    const uploadImageToAPI = async (file: File, index: number): Promise<void> => {
+    const uploadImageToAPI = async (file: File, uploadIndex: number): Promise<void> => {
         if (!workspaceCode.trim() || !adAccountId.trim()) {
             throw new Error("Missing workspace code or ad account ID");
         }
@@ -279,13 +281,13 @@ export const DialogImageUploader: React.FC<DialogImageUploaderProps> = ({
         try {
             // Update status to uploading
             setUploadProgress(prev => prev.map((item, i) => 
-                i === index ? { ...item, status: 'uploading', progress: 0 } : item
+                i === uploadIndex ? { ...item, status: 'uploading', progress: 0 } : item
             ));
 
             // Simulate progress updates
             const progressInterval = setInterval(() => {
                 setUploadProgress(prev => prev.map((item, i) => 
-                    i === index ? { ...item, progress: Math.min(item.progress + 10, 90) } : item
+                    i === uploadIndex ? { ...item, progress: Math.min(item.progress + 10, 90) } : item
                 ));
             }, 200);
 
@@ -296,7 +298,7 @@ export const DialogImageUploader: React.FC<DialogImageUploaderProps> = ({
             if (result.result === "success") {
                 // Update status to completed
                 setUploadProgress(prev => prev.map((item, i) => 
-                    i === index ? { ...item, status: 'completed', progress: 100 } : item
+                    i === uploadIndex ? { ...item, status: 'completed', progress: 100 } : item
                 ));
             } else {
                 throw new Error(result.message || "Upload failed");
@@ -305,7 +307,7 @@ export const DialogImageUploader: React.FC<DialogImageUploaderProps> = ({
         } catch (error) {
             // Update status to error
             setUploadProgress(prev => prev.map((item, i) => 
-                i === index ? { 
+                i === uploadIndex ? { 
                     ...item, 
                     status: 'error', 
                     error: error instanceof Error ? error.message : 'Upload failed' 
@@ -376,7 +378,7 @@ export const DialogImageUploader: React.FC<DialogImageUploaderProps> = ({
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="sm:max-w-md">
+            <DialogContent className="sm:max-w-2xl max-w-[95vw] w-full">
                 <DialogHeader>
                     <DialogTitle>Upload Images</DialogTitle>
                 </DialogHeader>
@@ -493,24 +495,15 @@ export const DialogImageUploader: React.FC<DialogImageUploaderProps> = ({
                                     if (!progress) return null; // Skip if progress not available
 
                                     return (
-                                        <div key={index} className="p-3 bg-gray-50 rounded border">
+                                        <div key={index} className="p-4 bg-gray-50 rounded border">
+                                            {/* File name row */}
                                             <div className="flex items-center justify-between mb-2">
-                                                <div className="flex items-center space-x-2 flex-1">
-                                                    <span className="text-sm font-medium truncate">{file.name}</span>
-                                                    {progress.isValidRatio === false && (
-                                                        <div className="flex items-center space-x-1 text-amber-600">
-                                                            <AlertTriangleIcon className="h-4 w-4" />
-                                                            <span className="text-xs">Invalid ratio</span>
-                                                        </div>
-                                                    )}
-                                                    {progress.isValidRatio === true && (
-                                                        <div className="flex items-center space-x-1 text-green-600">
-                                                            <CheckIcon className="h-4 w-4" />
-                                                            <span className="text-xs">Valid ratio</span>
-                                                        </div>
-                                                    )}
+                                                <div className="flex-1 min-w-0 pr-3">
+                                                    <span className="text-sm font-medium truncate block" title={file.name}>
+                                                        {file.name}
+                                                    </span>
                                                 </div>
-                                                <div className="flex items-center space-x-2">
+                                                <div className="flex items-center space-x-1 flex-shrink-0">
                                                     {progress.status === 'completed' && (
                                                         <CheckIcon className="h-4 w-4 text-green-500" />
                                                     )}
@@ -521,9 +514,10 @@ export const DialogImageUploader: React.FC<DialogImageUploaderProps> = ({
                                                             size="sm"
                                                             onClick={() => retryUpload(index)}
                                                             disabled={isUploading}
-                                                            className="ml-2"
+                                                            className="h-7 w-7 p-0"
+                                                            title="Retry upload"
                                                         >
-                                                            <RefreshCwIcon className="h-4 w-4" />
+                                                            <RefreshCwIcon className="h-3.5 w-3.5" />
                                                         </Button>
                                                     )}
                                                     <Button
@@ -532,10 +526,10 @@ export const DialogImageUploader: React.FC<DialogImageUploaderProps> = ({
                                                         size="sm"
                                                         onClick={() => openImageEditor(file, index)}
                                                         disabled={isUploading}
-                                                        className="ml-2"
+                                                        className="h-7 w-7 p-0"
                                                         title="Edit/Crop image"
                                                     >
-                                                        <EditIcon className="h-4 w-4" />
+                                                        <EditIcon className="h-3.5 w-3.5" />
                                                     </Button>
                                                     <Button
                                                         type="button"
@@ -543,23 +537,33 @@ export const DialogImageUploader: React.FC<DialogImageUploaderProps> = ({
                                                         size="sm"
                                                         onClick={() => removeFile(index)}
                                                         disabled={isUploading}
-                                                        className="ml-2"
+                                                        className="h-7 w-7 p-0"
+                                                        title="Remove file"
                                                     >
-                                                        <XIcon className="h-4 w-4" />
+                                                        <XIcon className="h-3.5 w-3.5" />
                                                     </Button>
                                                 </div>
                                             </div>
                                             
-                                            {/* Aspect Ratio Info */}
-                                            {progress.aspectRatio && (
-                                                <div className="text-xs text-gray-500 mb-2">
-                                                    {progress.isValidRatio === false && (
-                                                        <span className="text-amber-600">
+                                            {/* Status indicator row */}
+                                            <div className="mb-2">
+                                                {progress.isValidRatio === false && (
+                                                    <div className="flex items-center space-x-1 text-amber-600">
+                                                        <AlertTriangleIcon className="h-4 w-4" />
+                                                        {/* <span className="text-xs">Invalid ratio</span> */}
+                                                        <span className="text-xs">
                                                             {progress.error}
                                                         </span>
-                                                    )}
-                                                </div>
-                                            )}
+                                                    </div>
+                                                )}
+                                                {progress.isValidRatio === true && (
+                                                    <div className="flex items-center space-x-1 text-green-600">
+                                                        <CheckIcon className="h-4 w-4" />
+                                                        <span className="text-xs">Valid ratio</span>
+                                                    </div>
+                                                )}
+                                            </div>
+
 
                                             {/* Progress Bar - Always visible */}
                                             <div className="space-y-2">

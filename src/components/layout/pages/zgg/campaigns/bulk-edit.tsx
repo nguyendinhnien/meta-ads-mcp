@@ -7,6 +7,16 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "@/components/ui/sidebar";
 import { CaseSensitiveIcon, ImageIcon, Loader2Icon } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -79,6 +89,9 @@ export const BulkEdit = ({
   const [allowSave, setAllowSave] = useState<boolean>(false);
   const [allowSaveBudget, setAllowSaveBudget] = useState<boolean>(false);
   const [allowSaveBidding, setAllowSaveBidding] = useState<boolean>(false);
+
+  // State for confirmation dialog
+  const [showConfirmDialog, setShowConfirmDialog] = useState(false);
 
   const adAccount = useSearchParams().get("adAccount");
   const { keys, setKeys } = useKeys();
@@ -317,6 +330,50 @@ export const BulkEdit = ({
     })));
   };
 
+  const handleConfirmUpdate = () => {
+    setShowConfirmDialog(true);
+  };
+
+  const handleConfirmUpdateBoth = async () => {
+    await handleUpdateBoth();
+    setShowConfirmDialog(false);
+  };
+
+  // Generate detailed description for confirmation dialog
+  const generateUpdateDescription = () => {
+    const changes: Array<{
+      campaignName: string;
+      fromBudget: string | null;
+      toBudget: string | null;
+      fromBidding: string | null;
+      toBidding: string | null;
+    }> = [];
+
+    // Get all campaigns that have changes
+    const allChangedCampaignIds = new Set([
+      ...updateBudgetCampaigns.map(c => c.id),
+      ...updateBiddingCampaigns.map(c => c.id)
+    ]);
+
+    allChangedCampaignIds.forEach((campaignId) => {
+      const originalCampaign = campaigns.find(c => c.id === campaignId);
+      if (!originalCampaign) return;
+
+      const budgetChange = updateBudgetCampaigns.find(c => c.id === campaignId);
+      const biddingChange = updateBiddingCampaigns.find(c => c.id === campaignId);
+
+      changes.push({
+        campaignName: originalCampaign.name,
+        fromBudget: budgetChange ? `$${(Number(originalCampaign.campaignBudget.amountMicros) / 1000000).toFixed(2)}` : null,
+        toBudget: budgetChange ? `$${(budgetChange.dailyBudget / 1000000).toFixed(2)}` : null,
+        fromBidding: biddingChange ? `$${(Number(originalCampaign.targetCpaMicros) / 1000000).toFixed(2)}` : null,
+        toBidding: biddingChange ? `$${(biddingChange.targetCpa / 1000000).toFixed(2)}` : null,
+      });
+    });
+
+    return changes;
+  };
+
   const handleUpdateBoth = () => {
     // Combine all campaigns with their changes
     const allCampaignsWithChanges = new Map();
@@ -365,7 +422,7 @@ export const BulkEdit = ({
       <Dialog open={openBulkSection != ""} onOpenChange={(open) => setOpenBulkSection(open ? openBulkSection : "")}>
         <DialogContent className="mx-auto min-h-[70vh] w-[95vw] p-0 sm:max-w-[95vw] xl:w-[75vw]">
           <div className="flex gap-4">
-            <div className="w-[230px] border-r border-gray-300 bg-gray-100/60 p-4 shadow-lg">
+            {/* <div className="w-[230px] border-r border-gray-300 bg-gray-100/60 p-4 shadow-lg">
               <h5 className="font-bold">Bulk Edit</h5>
               <div className="mt-2">
                 <SidebarMenu>
@@ -387,7 +444,7 @@ export const BulkEdit = ({
                   </SidebarMenuItem>
                 </SidebarMenu>
               </div>
-            </div>
+            </div> */}
             <div className="w-full space-y-6 py-4">
               {/* Text Section */}
               <div className={cn(openBulkSection === "name" ? "block" : "hidden")}>
@@ -396,23 +453,6 @@ export const BulkEdit = ({
 
                 </DialogDescription>
                 <div className="max-h-[55vh] min-h-[55vh] overflow-auto p-4 mb-4">
-                  {/* <div className="mb-6 max-w-[600px]">
-                    <div className="mb-2 flex items-center justify-between">
-                      <div className="flex items-center">
-                        <span className="font-medium">Edit all selected campaigns
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="mb-2 flex items-center">
-                      <Input
-                        defaultValue="A|116||AND|IN|479|xxx|2025-04-11||BR||Optimization Rule Test 2 (AND adset budget)"
-                        // onChange={(e) => updateName(e.target.value)}
-                        placeholder={""}
-                        className="flex-1"
-                      />
-                    </div>
-                  </div> */}
                   <div className="mb-6 max-w-[600px]">
                     <div className="mb-2 flex items-center justify-between">
                       <div className="flex items-center">
@@ -435,14 +475,6 @@ export const BulkEdit = ({
                         </div>
                       )
                     })}
-                    {/* {updateNameCampaigns.map((c) => {
-                      return (
-                        <div className="mb-2 flex items-center" key={`name-show-${c.id}`}>
-                          {c.campaignName}
-                        </div>
-                      )
-                    })} */}
-
                   </div>
 
                 </div>
@@ -483,13 +515,13 @@ export const BulkEdit = ({
                                   }
                                   handleAdjustBudget(val, adjustmentValue, adjustmentUnit);
                                 }}>
-                                <SelectTrigger className="w-60">
+                                <SelectTrigger className="w-35">
                                   <SelectValue placeholder="Select adjustment" />
                                 </SelectTrigger>
                                 <SelectContent>
-                                  <SelectItem value="increase">Increase daily budget by</SelectItem>
-                                  <SelectItem value="decrease">Decrease daily budget by</SelectItem>
-                                  <SelectItem value="set">Set budget to</SelectItem>
+                                  <SelectItem value="increase">Increase by</SelectItem>
+                                  <SelectItem value="decrease">Decrease by</SelectItem>
+                                  <SelectItem value="set">Set to</SelectItem>
                                 </SelectContent>
                               </Select>
                               <Input
@@ -541,13 +573,13 @@ export const BulkEdit = ({
                                   }
                                   handleAdjustBidding(val, biddingAdjustmentValue, biddingAdjustmentUnit);
                                 }}>
-                                <SelectTrigger className="w-60">
+                                <SelectTrigger className="w-35">
                                   <SelectValue placeholder="Select adjustment" />
                                 </SelectTrigger>
                                 <SelectContent>
-                                  <SelectItem value="increase">Increase target CPA by</SelectItem>
-                                  <SelectItem value="decrease">Decrease target CPA by</SelectItem>
-                                  <SelectItem value="set">Set target CPA to</SelectItem>
+                                  <SelectItem value="increase">Increase by</SelectItem>
+                                  <SelectItem value="decrease">Decrease by</SelectItem>
+                                  <SelectItem value="set">Set to</SelectItem>
                                 </SelectContent>
                               </Select>
                               <Input
@@ -663,7 +695,7 @@ export const BulkEdit = ({
                     Cancel
                   </Button>
                   <Button className="w-[120px]" variant="default" disabled={isLoadingCampaign || isLoadingQueue || (!allowSaveBudget && !allowSaveBidding)}
-                    onClick={() => handleUpdateBoth()}
+                    onClick={() => handleConfirmUpdate()}
                   >
                     {isLoadingQueue || isLoadingCampaign ? <Loader2Icon className="h-5 w-5 animate-spin" /> : <span>Update</span>}
                   </Button>
@@ -672,6 +704,95 @@ export const BulkEdit = ({
             </div>
           </div>
         </DialogContent>
+
+        {/* Confirmation Dialog */}
+        <AlertDialog open={showConfirmDialog} onOpenChange={setShowConfirmDialog}>
+          <AlertDialogContent className="min-w-[50vw] max-w-none">
+            <AlertDialogHeader>
+              <AlertDialogTitle>Confirm bulk update campaigns</AlertDialogTitle>
+              <AlertDialogDescription>
+                Are you sure you want to update {selectedCampaignIds.length} campaign(s)? Review the changes below before confirming.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <div className="space-y-2">
+              <div className="mt-3">
+                <div className="font-medium mb-2">Changes to be applied:</div>
+                <div className="bg-gray-50 p-3 rounded-md max-h-60 overflow-y-auto">
+                  {generateUpdateDescription().length > 0 ? (
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-sm">
+                        <thead>
+                          <tr className="border-b border-gray-300">
+                            <th className="text-left py-2 px-3 font-medium">Campaign Name</th>
+                            <th className="text-left py-2 px-3 font-medium">From Budget</th>
+                            <th className="text-left py-2 px-3 font-medium">To Budget</th>
+                            <th className="text-left py-2 px-3 font-medium">From Bidding</th>
+                            <th className="text-left py-2 px-3 font-medium">To Bidding</th>
+                            <th className="text-left py-2 px-3 font-medium">Last updated</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {generateUpdateDescription().map((change, index) => (
+                            <tr key={index} className="border-b border-gray-200">
+                              <td className="py-2 px-3 text-gray-700">{change.campaignName}</td>
+                              <td className="py-2 px-3 text-gray-600">
+                                {change.fromBudget && change.fromBudget !== change.toBudget ? (
+                                  <span className="bg-blue-100 text-blue-800 px-2 py-1 rounded text-xs font-medium">
+                                    {change.fromBudget}
+                                  </span>
+                                ) : (
+                                  <span className="text-gray-400">-</span>
+                                )}
+                              </td>
+                              <td className="py-2 px-3 text-gray-600">
+                                {change.toBudget && change.toBudget !== change.fromBudget ? (
+                                  <span className="bg-blue-100 text-blue-800 px-2 py-1 rounded text-xs font-medium">
+                                    {change.toBudget}
+                                  </span>
+                                ) : (
+                                  <span className="text-gray-400">-</span>
+                                )}
+                              </td>
+                              <td className="py-2 px-3 text-gray-600">
+                                {change.fromBidding && change.fromBidding !== change.toBidding ? (
+                                  <span className="bg-green-100 text-green-800 px-2 py-1 rounded text-xs font-medium">
+                                    {change.fromBidding}
+                                  </span>
+                                ) : (
+                                  <span className="text-gray-400">-</span>
+                                )}
+                              </td>
+                              <td className="py-2 px-3 text-gray-600">
+                                {change.toBidding && change.toBidding !== change.fromBidding ? (
+                                  <span className="bg-green-100 text-green-800 px-2 py-1 rounded text-xs font-medium">
+                                    {change.toBidding}
+                                  </span>
+                                ) : (
+                                  <span className="text-gray-400">-</span>
+                                )}
+                              </td>
+                              <td className="py-2 px-3 text-gray-600 text-xs">
+                                (Coming soon)
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  ) : (
+                    <div className="text-gray-500 text-center py-4">No changes detected</div>
+                  )}
+                </div>
+              </div>
+            </div>
+            <AlertDialogFooter>
+              <AlertDialogCancel disabled={isLoadingCampaign || isLoadingQueue}>Cancel</AlertDialogCancel>
+              <AlertDialogAction onClick={handleConfirmUpdateBoth} disabled={isLoadingCampaign || isLoadingQueue}>
+                {isLoadingQueue || isLoadingCampaign ? "Updating..." : "Update Campaigns"}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </Dialog>
     </div>
   );

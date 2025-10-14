@@ -65,6 +65,7 @@ export const AdGroupInfo = ({
     const [isInit, setIsInit] = useState<boolean>(true);
     const [isImagesLoading, setIsImagesLoading] = useState<boolean>(false);
     const [isVideosLoading, setIsVideosLoading] = useState<boolean>(false);
+    const [errors, setErrors] = useState<string[]>([]);
 
     // Store library data by resource_name for efficient lookup
     const [libraryImagesMap, setLibraryImagesMap] = useState<Map<string, string>>(new Map());
@@ -74,6 +75,30 @@ export const AdGroupInfo = ({
 
     // API hook
     const { getListGGImageAssets, getListGGYoutubeVideoAssets } = useApiGGAsset();
+
+    // Function to check for duplicates in headlines and descriptions
+    const checkForDuplicates = useCallback((field: 'headlines' | 'descriptions', items: string[]) => {
+        const nonEmptyItems = items.filter(item => item.trim().length > 0);
+        const duplicates = new Set<string>();
+
+        // Check for duplicates (case-insensitive)
+        for (let i = 0; i < nonEmptyItems.length; i++) {
+            for (let j = i + 1; j < nonEmptyItems.length; j++) {
+                if (nonEmptyItems[i].trim().toLowerCase() === nonEmptyItems[j].trim().toLowerCase()) {
+                    duplicates.add(nonEmptyItems[i].trim());
+                }
+            }
+        }
+
+        if (duplicates.size > 0) {
+            setErrors(prev => {
+                const newErrors = prev.filter(e => e !== field + "Duplicate");
+                return [...newErrors, field + "Duplicate"];
+            });
+        } else {
+            setErrors(prev => prev.filter(e => e !== field + "Duplicate"));
+        }
+    }, []);
 
     // Right Side Panel states
     const [activeTab, setActiveTab] = useState("content"); // content, images, videos
@@ -88,14 +113,22 @@ export const AdGroupInfo = ({
 
     const handleChangeHeadline = (e: any) => {
         const index = e.target.id.split("_")[1];
-        headlines[index] = e.target.value;
-        setHeadlines([...headlines]);
+        const newHeadlines = [...headlines];
+        newHeadlines[index] = e.target.value;
+        setHeadlines(newHeadlines);
+
+        // Check for duplicates
+        checkForDuplicates('headlines', newHeadlines);
     };
 
     const handleChangeDescription = (e: any) => {
         const index = e.target.id.split("_")[1];
-        descriptions[index] = e.target.value;
-        setDescriptions([...descriptions]);
+        const newDescriptions = [...descriptions];
+        newDescriptions[index] = e.target.value;
+        setDescriptions(newDescriptions);
+
+        // Check for duplicates
+        checkForDuplicates('descriptions', newDescriptions);
     };
 
     const handleRemoveImage = (index: number) => {
@@ -405,9 +438,13 @@ export const AdGroupInfo = ({
             const images = currentAdGroup?.ad.images ?? [];
             setImages([...images]);
 
+            // Check for duplicates in initial data
+            checkForDuplicates('headlines', paddedHeadlines);
+            checkForDuplicates('descriptions', paddedDescriptions);
+
             setIsInit(false);
         }
-    }, [currentAdGroup, isInit])
+    }, [currentAdGroup, isInit, checkForDuplicates])
 
     const renderImagesSection = () => {
         const selectedImages = images.filter(item => item.trim().length > 0);
@@ -620,7 +657,9 @@ export const AdGroupInfo = ({
                                     </Select>
                                 </div>
                                 <Separator className="my-2" />
-                                <DialogTitle>Headlines</DialogTitle>
+                                <DialogTitle className={errors.includes("headlinesDuplicate") ? "text-red-500" : ""}>
+                                    Headlines {errors.includes("headlinesDuplicate") && <span className="text-red-500">*</span>}
+                                </DialogTitle>
                                 {headlines.map((headline, index) => (
                                     <div key={index} className="w-full relative">
                                         <Input
@@ -629,14 +668,20 @@ export const AdGroupInfo = ({
                                             value={headlines[index]}
                                             onChange={handleChangeHeadline}
                                             maxLength={30}
+                                            className={errors.includes("headlinesDuplicate") ? "border-red-500 focus-visible:ring-red-500" : ""}
                                         />
                                         <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-xs text-muted-foreground">
                                             {headlines[index].length}/{30}
                                         </div>
                                     </div>
                                 ))}
+                                {errors.includes("headlinesDuplicate") && (
+                                    <p className="text-sm text-red-500">Each headline must be unique</p>
+                                )}
                                 <Separator className="my-2" />
-                                <DialogTitle>Descriptions</DialogTitle>
+                                <DialogTitle className={errors.includes("descriptionsDuplicate") ? "text-red-500" : ""}>
+                                    Descriptions {errors.includes("descriptionsDuplicate") && <span className="text-red-500">*</span>}
+                                </DialogTitle>
                                 {descriptions.map((description, index) => (
                                     <div key={index} className="w-full relative">
                                         <div className="w-full relative">
@@ -646,6 +691,7 @@ export const AdGroupInfo = ({
                                                 value={descriptions[index]}
                                                 onChange={handleChangeDescription}
                                                 maxLength={90}
+                                                className={errors.includes("descriptionsDuplicate") ? "border-red-500 focus-visible:ring-red-500" : ""}
                                             />
                                             <div className="absolute inset-y-0 right-0 flex items-end pr-3 pointer-events-none text-xs text-muted-foreground">
                                                 {descriptions[index].length}/{90}
@@ -653,6 +699,9 @@ export const AdGroupInfo = ({
                                         </div>
                                     </div>
                                 ))}
+                                {errors.includes("descriptionsDuplicate") && (
+                                    <p className="text-sm text-red-500">Each description must be unique</p>
+                                )}
                                 <Separator className="my-2" />
                                 <DialogTitle>Images</DialogTitle>
                                 {renderImagesSection()}
@@ -734,24 +783,50 @@ export const AdGroupInfo = ({
                                     }}
                                     onApplyContent={(content, field) => {
                                         if (field === 'headlines') {
+                                            // Check for duplicates first
+                                            const isDuplicate = headlines.some(item =>
+                                                item.trim().toLowerCase() === content.trim().toLowerCase()
+                                            );
+
+                                            if (isDuplicate) {
+                                                console.error(`This headline already exists in the headlines section`);
+                                                return;
+                                            }
+
                                             // Find first empty field to fill
                                             const firstEmptyIndex = headlines.findIndex(item => item.trim() === '');
                                             if (firstEmptyIndex !== -1) {
                                                 const newHeadlines = [...headlines];
                                                 newHeadlines[firstEmptyIndex] = content;
                                                 setHeadlines(newHeadlines);
+                                                checkForDuplicates('headlines', newHeadlines);
                                             } else if (headlines.length < 5) {
-                                                setHeadlines([...headlines, content]);
+                                                const newHeadlines = [...headlines, content];
+                                                setHeadlines(newHeadlines);
+                                                checkForDuplicates('headlines', newHeadlines);
                                             }
                                         } else if (field === 'descriptions') {
+                                            // Check for duplicates first
+                                            const isDuplicate = descriptions.some(item =>
+                                                item.trim().toLowerCase() === content.trim().toLowerCase()
+                                            );
+
+                                            if (isDuplicate) {
+                                                console.error(`This description already exists in the descriptions section`);
+                                                return;
+                                            }
+
                                             // Find first empty field to fill
                                             const firstEmptyIndex = descriptions.findIndex(item => item.trim() === '');
                                             if (firstEmptyIndex !== -1) {
                                                 const newDescriptions = [...descriptions];
                                                 newDescriptions[firstEmptyIndex] = content;
                                                 setDescriptions(newDescriptions);
+                                                checkForDuplicates('descriptions', newDescriptions);
                                             } else if (descriptions.length < 5) {
-                                                setDescriptions([...descriptions, content]);
+                                                const newDescriptions = [...descriptions, content];
+                                                setDescriptions(newDescriptions);
+                                                checkForDuplicates('descriptions', newDescriptions);
                                             }
                                         }
                                     }}

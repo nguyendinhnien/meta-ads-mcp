@@ -8,6 +8,16 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Separator } from "@/components/ui/separator";
 
 import { isArrayEqual } from "@/lib/utils";
@@ -20,7 +30,7 @@ import { ListAdGroupsInfo } from "./list-ad-groups-info";
 
 import { useApiGGCampaign } from "@/lib/hooks/use-api-gg-campaign";
 import { CampaignGeneralData, GoogleAdGroupData, GoogleStatus, GoogleCampaignData } from "@/lib/types-gg";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 
 export const PopupCampaign = ({
   open,
@@ -36,7 +46,9 @@ export const PopupCampaign = ({
     currentEditAdGroup?: GoogleAdGroupData | undefined;
 }) => {
 
+  const router = useRouter();
   const params = useSearchParams();
+  const workspaceCode = params.get("workspaceCode") ?? "";
   const adAccountId = params.get("adAccountId") ?? "";
   const {
     isLoading: isLoadingCampaign,
@@ -169,6 +181,9 @@ export const PopupCampaign = ({
   const [libraryImages, setLibraryImages] = useState<any[]>([]);
   const [libraryVideos, setLibraryVideos] = useState<any[]>([]);
 
+  // State for confirmation dialog
+  const [showConfirmDialog, setShowConfirmDialog] = useState(false);
+
 
   const handleChangeTab = (e: any) => {
     setTab(e);
@@ -176,57 +191,68 @@ export const PopupCampaign = ({
 
 
   const handleUpdate = () => {
-    const updateCampaign = async () => {
-      if (currentCampaign === undefined) return;
+    setShowConfirmDialog(true);
+  };
 
-      // Map adGroups to filter out empty strings from headlines and descriptions
-      const mappedAdGroups = listAdGroupsInfo.map(adGroup => ({
-        ...adGroup,
-        ad: {
-          ...adGroup.ad,
-          headlines: adGroup.ad.headlines.filter(headline => headline !== ""),
-          descriptions: adGroup.ad.descriptions.filter(description => description !== ""),
-          metrics: null,
-          lastUpdated: "",
-          primaryStatus: null,
-          primaryStatusReasons: null,
-          assets: [],
-        }
-      }));
+  const handleConfirmUpdate = async () => {
+    await updateCampaign();
+    setShowConfirmDialog(false);
+  };
 
-      const responseData = await updateGGCampaign({
-        [adAccountId]: [{
-          id: currentCampaign.id,
+  const updateCampaign = async () => {
+    if (currentCampaign === undefined) return;
+
+    // Map adGroups to filter out empty strings from headlines and descriptions
+    const mappedAdGroups = listAdGroupsInfo.map(adGroup => ({
+      ...adGroup,
+      ad: {
+        ...adGroup.ad,
+        headlines: adGroup.ad.headlines.filter(headline => headline !== ""),
+        descriptions: adGroup.ad.descriptions.filter(description => description !== ""),
+        metrics: null,
+        lastUpdated: "",
+        primaryStatus: null,
+        primaryStatusReasons: null,
+        assets: [],
+      }
+    }));
+
+    const responseData = await updateGGCampaign({
+      [adAccountId]: [{
+        id: currentCampaign.id,
+        name: generalInfo.fullCampaignName,
+        status: generalInfo.status,
+        campaignBudget: {
+          id: currentCampaign.campaignBudget.id,
           name: generalInfo.fullCampaignName,
-          status: generalInfo.status,
-          campaignBudget: {
-            id: currentCampaign.campaignBudget.id,
-            name: generalInfo.fullCampaignName,
-            amountMicros: "" + generalInfo.dailyBudget * 1000000,
-          },
-          appId: currentCampaign.appId,
-          appStore: currentCampaign.appStore,
-          targetCpaMicros: "" + generalInfo.targetCPA * 1000000,
-          criteria: {
-            locations: generalInfo.locations.positives,
-            locationExcepts: generalInfo.locations.negatives,
-            languages: generalInfo.languages.positives,
-          },
-          adGroups: mappedAdGroups,
-          startTime: "",
-          endTime: "",
-          metrics: null,
-          lastUpdated: "",
-          primaryStatus: null,
-          primaryStatusReasons: null,
-          servingStatus: null,
-        }]
-      });
-      console.log(responseData);
-      setOpen(false);
-      refreshCampaignList();
-    };
-    updateCampaign();
+          amountMicros: "" + generalInfo.dailyBudget * 1000000,
+        },
+        appId: currentCampaign.appId,
+        appStore: currentCampaign.appStore,
+        targetCpaMicros: "" + generalInfo.targetCPA * 1000000,
+        criteria: {
+          locations: generalInfo.locations.positives,
+          locationExcepts: generalInfo.locations.negatives,
+          languages: generalInfo.languages.positives,
+        },
+        adGroups: mappedAdGroups,
+        startTime: "",
+        endTime: "",
+        metrics: null,
+        lastUpdated: "",
+        primaryStatus: null,
+        primaryStatusReasons: null,
+        servingStatus: null,
+      }]
+    });
+    console.log(responseData);
+    setOpen(false);
+    // refreshCampaignList();
+    setTimeout(() => {
+      router.push(
+        `/gg/queue/?workspaceCode=${workspaceCode}&action=update&adAccountId=${adAccountId}`,
+      );
+    }, 500);
   };
 
   useEffect(() => {
@@ -472,6 +498,23 @@ export const PopupCampaign = ({
         </div>
       </DialogContent>
 
+      {/* Confirmation Dialog */}
+      <AlertDialog open={showConfirmDialog} onOpenChange={setShowConfirmDialog}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Confirm update campaign</AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to update the campaign "{generalInfo.fullCampaignName}"?
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isLoadingCampaign}>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={handleConfirmUpdate} disabled={isLoadingCampaign}>
+              {isLoadingCampaign ? "Updating..." : "Update Campaign"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Dialog>
   );
 };

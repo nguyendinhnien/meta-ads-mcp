@@ -451,14 +451,14 @@ export const ImageLibrary = ({
                         className=" w-50"
                     />
                     <Select value={aspectRatio} onValueChange={handleAspectRatioChange}>
-                        <SelectTrigger className="w-30">
+                        <SelectTrigger className="w-45">
                             <SelectValue placeholder="Aspect Ratio" />
                         </SelectTrigger>
-                        <SelectContent className="w-30">
-                            <SelectItem value="all">All</SelectItem>
-                            <SelectItem value="1:1">Square</SelectItem>
-                            <SelectItem value="1.91:1">Landscape</SelectItem>
-                            <SelectItem value="4:5">Portrait</SelectItem>
+                        <SelectContent className="w-45">
+                            <SelectItem value="all">All ratios</SelectItem>
+                            <SelectItem value="1:1">Square (1:1)</SelectItem>
+                            <SelectItem value="1.91:1">Landscape (1.91:1)</SelectItem>
+                            <SelectItem value="4:5">Portrait (4:5)</SelectItem>
                         </SelectContent>
                     </Select>
                     <Select value={authorFilter} onValueChange={handleAuthorFilterChange}>
@@ -466,19 +466,19 @@ export const ImageLibrary = ({
                             <SelectValue placeholder="Author" />
                         </SelectTrigger>
                         <SelectContent>
-                            <SelectItem value="all">All</SelectItem>
+                            <SelectItem value="all">All authors</SelectItem>
                             <SelectItem value="personal">Personal</SelectItem>
-                            <SelectItem value="others">Others</SelectItem>
+                            <SelectItem value="others">Shared</SelectItem>
                         </SelectContent>
                     </Select>
                     <Select value={pageLimit.toString()} onValueChange={(value) => handleLimitChange(Number(value))}>
-                        <SelectTrigger className="w-20">
+                        <SelectTrigger className="w-30">
                             <SelectValue />
                         </SelectTrigger>
-                        <SelectContent className="w-20">
-                            <SelectItem value="10">10</SelectItem>
-                            <SelectItem value="20">20</SelectItem>
-                            <SelectItem value="50">50</SelectItem>
+                        <SelectContent className="w-30">
+                            <SelectItem value="10">10 per page</SelectItem>
+                            <SelectItem value="20">20 per page</SelectItem>
+                            <SelectItem value="50">50 per page</SelectItem>
                         </SelectContent>
                     </Select>
                 </div>
@@ -583,12 +583,12 @@ export const ImageLibrary = ({
                                                         </DropdownMenu>
                                                     </div>
                                         </div>
-                                        <div className="text-xs text-gray-500">
+                                                {/* <div className="text-xs text-gray-500">
                                             {image.size > 1024 * 1024 ?
                                                 `${(image.size / 1024 / 1024).toFixed(1)} MB ` :
                                                 `${(image.size / 1024).toFixed(1)} KB `}
                                             • {image.width}x{image.height}
-                                        </div>
+                                        </div> */}
                                         <div className="flex items-center justify-between mt-2">
                                             <div className="flex items-center text-xs text-gray-500">
                                                 {isCurrentUserAuthor(image) ? (
@@ -647,7 +647,7 @@ export const ImageLibrary = ({
                                                                             </Button>
                                                                         </DropdownMenuTrigger>
                                                                         <DropdownMenuContent align="end">
-                                                                            <DropdownMenuItem onClick={() => handleSync(image)}>
+                                                                            <DropdownMenuItem onClick={() => handleSync(image)} disabled={isImageSynchronized(image)}>
                                                                                 <FiRefreshCw className="h-4 w-4 mr-2" />
                                                                                 Sync
                                                                             </DropdownMenuItem>

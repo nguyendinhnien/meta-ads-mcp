@@ -47,9 +47,21 @@ export const StepAdCreative: React.FC<StepAdCreativeProps> = ({
     images: string[];
     videos: string[];
   }>({
-    adGroupName: originalAdGroup.adGroupName + " (Copy)",
-    headlines: [...originalAdGroup.headlines],
-    descriptions: [...originalAdGroup.descriptions],
+    adGroupName: originalAdGroup.adGroupName,
+    headlines: (() => {
+      const headlines = [...originalAdGroup.headlines];
+      while (headlines.length < 5) {
+        headlines.push("");
+      }
+      return headlines;
+    })(),
+    descriptions: (() => {
+      const descriptions = [...originalAdGroup.descriptions];
+      while (descriptions.length < 5) {
+        descriptions.push("");
+      }
+      return descriptions;
+    })(),
     images: originalAdGroup.images.map(img => img.resource_name),
     videos: originalAdGroup.videos.map(video => video.resource_name)
   });
@@ -84,38 +96,69 @@ export const StepAdCreative: React.FC<StepAdCreativeProps> = ({
     onCreativeUpdate(creative);
   }, [onCreativeUpdate]);
 
-  // Initialize library maps with original data
-  useEffect(() => {
-    // Initialize images map
-    const imagesMap = new Map<string, string>();
-    originalAdGroup.images.forEach(img => {
-      if (img.resource_name && img.url) {
-        imagesMap.set(img.resource_name, img.url);
-        fetchedImagesRef.current.add(img.resource_name);
-      }
-    });
-    setLibraryImagesMap(imagesMap);
+  // Function to check for duplicates in headlines and descriptions
+  const checkForDuplicates = useCallback((field: 'headlines' | 'descriptions', items: string[]) => {
+    const nonEmptyItems = items.filter(item => item.trim().length > 0);
+    const duplicates = new Set<string>();
 
-    // Initialize videos map
-    const videosMap = new Map<string, { videoId: string, videoTitle: string }>();
-    originalAdGroup.videos.forEach(video => {
-      if (video.resource_name && video.youtube_video_id) {
-        videosMap.set(video.resource_name, {
-          videoId: video.youtube_video_id,
-          videoTitle: video.youtube_video_title || ""
-        });
-        fetchedVideosRef.current.add(video.resource_name);
+    // Check for duplicates (case-insensitive)
+    for (let i = 0; i < nonEmptyItems.length; i++) {
+      for (let j = i + 1; j < nonEmptyItems.length; j++) {
+        if (nonEmptyItems[i].trim().toLowerCase() === nonEmptyItems[j].trim().toLowerCase()) {
+          duplicates.add(nonEmptyItems[i].trim());
+        }
       }
+    }
+
+    if (duplicates.size > 0) {
+      setErrors(prev => {
+        const newErrors = prev.filter(e => e !== field + "Duplicate");
+        return [...newErrors, field + "Duplicate"];
+      });
+    } else {
+      setErrors(prev => prev.filter(e => e !== field + "Duplicate"));
+    }
+  }, []);
+
+  // Update form data when originalAdGroup changes
+  useEffect(() => {
+    const newHeadlines = (() => {
+      const headlines = [...originalAdGroup.headlines];
+      while (headlines.length < 5) {
+        headlines.push("");
+      }
+      return headlines;
+    })();
+
+    const newDescriptions = (() => {
+      const descriptions = [...originalAdGroup.descriptions];
+      while (descriptions.length < 5) {
+        descriptions.push("");
+      }
+      return descriptions;
+    })();
+
+    setFormData({
+      adGroupName: originalAdGroup.adGroupName,
+      headlines: newHeadlines,
+      descriptions: newDescriptions,
+      images: originalAdGroup.images.map(img => img.resource_name),
+      videos: originalAdGroup.videos.map(video => video.resource_name)
     });
-    setLibraryVideosMap(videosMap);
-  }, [originalAdGroup]);
+
+    // Check for duplicates in initial data
+    checkForDuplicates('headlines', newHeadlines);
+    checkForDuplicates('descriptions', newDescriptions);
+  }, [originalAdGroup, checkForDuplicates]);
 
   // Function to fetch missing images
   const fetchMissingImages = useCallback(async (selectedImages: string[]) => {
+    console.log("selectedImages", selectedImages);
     if (!selectedImages.length) return;
 
     // Filter out already fetched images
     const imagesToFetch = selectedImages.filter(resourceName => !fetchedImagesRef.current.has(resourceName));
+    console.log("imagesToFetch", imagesToFetch);
     if (imagesToFetch.length === 0) return;
 
     const missingIds = imagesToFetch.map(resourceName => {
@@ -124,7 +167,7 @@ export const StepAdCreative: React.FC<StepAdCreativeProps> = ({
     });
 
     if (missingIds.length === 0) return;
-
+    console.log("missingIds", missingIds);
     try {
       const response = await getListGGImageAssets({
         workspaceCode,
@@ -146,6 +189,7 @@ export const StepAdCreative: React.FC<StepAdCreativeProps> = ({
           });
           return newImagesMap;
         });
+        console.log("newImagesMap", libraryImagesMap);
       }
     } catch (error) {
       console.error("Error fetching missing images:", error);
@@ -302,8 +346,18 @@ export const StepAdCreative: React.FC<StepAdCreativeProps> = ({
         i === index ? value : item
       )
     }));
+
+    // Clear existing errors for this field
     if (errors.includes(field) || errors.includes(field + "Length") || errors.includes(field + "Duplicate")) {
       setErrors(prev => prev.filter(e => e !== field && e !== field + "Length" && e !== field + "Duplicate"));
+    }
+
+    // Check for duplicates after update
+    if (field === 'headlines' || field === 'descriptions') {
+      const updatedItems = (formData[field] as string[]).map((item: string, i: number) =>
+        i === index ? value : item
+      );
+      checkForDuplicates(field, updatedItems);
     }
   };
 
@@ -325,8 +379,8 @@ export const StepAdCreative: React.FC<StepAdCreativeProps> = ({
 
   const removeItem = (field: keyof Pick<typeof formData, 'headlines' | 'descriptions' | 'images' | 'videos'>, index: number) => {
     const minItems = {
-      headlines: 2,
-      descriptions: 1,
+      headlines: 5, // Always maintain 5 headlines
+      descriptions: 5, // Always maintain 5 descriptions
       images: 0,
       videos: 0
     };
@@ -365,7 +419,7 @@ export const StepAdCreative: React.FC<StepAdCreativeProps> = ({
     if (!libraryImagesMap.has(resourceName)) {
       setLibraryImagesMap(prevMap => {
         const newMap = new Map(prevMap);
-        newMap.set(resourceName, image);
+        newMap.set(resourceName, matchingAccount.url);
         return newMap;
       });
     }
@@ -388,7 +442,6 @@ export const StepAdCreative: React.FC<StepAdCreativeProps> = ({
   };
 
   const handleApplyContent = (content: string, field: 'headlines' | 'descriptions') => {
-    const maxItems = field === 'headlines' ? 5 : 5;
     const currentItems = formData[field];
 
     const isDuplicate = currentItems.some(item =>
@@ -402,22 +455,29 @@ export const StepAdCreative: React.FC<StepAdCreativeProps> = ({
 
     const firstEmptyIndex = currentItems.findIndex(item => item.trim() === '');
 
+    let updatedItems: string[];
     if (firstEmptyIndex !== -1) {
-      setFormData(prev => ({
-        ...prev,
-        [field]: prev[field].map((item: string, index: number) =>
-          index === firstEmptyIndex ? content : item
-        )
-      }));
-    } else if (currentItems.length < maxItems) {
-      setFormData(prev => ({
-        ...prev,
-        [field]: [...prev[field], content]
-      }));
+      updatedItems = currentItems.map((item: string, index: number) =>
+        index === firstEmptyIndex ? content : item
+      );
+    } else {
+      // If no empty field, replace the last empty one or add to the end
+      // Since we always maintain 5 items, we can safely replace the last one
+      updatedItems = currentItems.map((item: string, index: number) =>
+        index === 4 ? content : item
+      );
     }
 
-    if (errors.includes(field) || errors.includes(field + "Length") || errors.includes(field + "Duplicate")) {
-      setErrors(prev => prev.filter(e => e !== field && e !== field + "Length" && e !== field + "Duplicate"));
+    setFormData(prev => ({
+      ...prev,
+      [field]: updatedItems
+    }));
+
+    // Check for duplicates after update
+    checkForDuplicates(field, updatedItems);
+
+    if (errors.includes(field) || errors.includes(field + "Length")) {
+      setErrors(prev => prev.filter(e => e !== field && e !== field + "Length"));
     }
   };
 
@@ -591,6 +651,18 @@ export const StepAdCreative: React.FC<StepAdCreativeProps> = ({
                 </div>
               </div>
             )}
+            {/* Only show remove button for images and videos, not for headlines and descriptions */}
+            {((field as string) === 'images' || (field as string) === 'videos') && (
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                onClick={() => removeItem(field, index)}
+                className="flex-shrink-0"
+              >
+                <XIcon className="w-4 h-4" />
+              </Button>
+            )}
           </div>
         ))}
 
@@ -710,7 +782,7 @@ export const StepAdCreative: React.FC<StepAdCreativeProps> = ({
                     <p className="text-sm text-red-500 mt-1">Ad Group Name is required</p>
                   )}
                   {errors.includes("adGroupNameDuplicate") && (
-                    <p className="text-sm text-red-500 mt-1">Ad Group Name must be unique</p>
+                <p className="text-sm text-red-500 mt-1">This ad group name already exists</p>
                   )}
                 </div>
               </div>

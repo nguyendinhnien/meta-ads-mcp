@@ -142,16 +142,27 @@ export const AdCreative: React.FC<{ onDataChange: (data: any) => void; initialDa
     }, [initialData?.creativeList]);
 
     const handleSubmitCreative = (newData: any) => {
+        // Ensure headlines and descriptions have at least 5 items by padding with empty strings
+        const processedData = {
+            ...newData,
+            headlines: Array.isArray(newData.headlines)
+                ? [...newData.headlines, ...Array(Math.max(0, 5 - newData.headlines.length)).fill("")]
+                : Array(5).fill(""),
+            descriptions: Array.isArray(newData.descriptions)
+                ? [...newData.descriptions, ...Array(Math.max(0, 5 - newData.descriptions.length)).fill("")]
+                : Array(5).fill("")
+        };
+
         if (drawerMode === 'edit' && editingCreative) {
             // Update existing creative
             const updatedList = creativeList.map(item =>
-                item.id === editingCreative.id ? newData : item
+                item.id === editingCreative.id ? processedData : item
             );
             setCreativeList(updatedList);
             onDataChange({ creativeList: updatedList });
         } else {
             // Add new creative
-            const updatedList = [...creativeList, newData];
+            const updatedList = [...creativeList, processedData];
             setCreativeList(updatedList);
             onDataChange({ creativeList: updatedList });
         }
