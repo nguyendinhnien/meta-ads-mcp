@@ -162,7 +162,7 @@ export const ImageLibrary = ({
                     toast.success("Image synced successfully!");
 
                     // Refresh the image library to show updated sync status
-                    loadImagesFromLibrary(currentPage);
+                    loadImagesFromLibrary(currentPage, undefined, undefined, selectedGameId, authorFilter);
                 } else {
                     throw new Error(result.message || "Sync failed");
                 }
@@ -314,6 +314,7 @@ export const ImageLibrary = ({
     const handleChangeGame = (gameId: string) => {
         setSelectedGameId(gameId);
         setCurrentPage(1);
+        // Use the gameId parameter directly instead of relying on state
         loadImagesFromLibrary(1, undefined, undefined, gameId, authorFilter);
     };
 
@@ -335,6 +336,9 @@ export const ImageLibrary = ({
 
         setIsLoadingLibrary(true);
         try {
+            // Use the provided gameId parameter, fallback to selectedGameId state
+            const currentGameId = gameId !== undefined ? gameId : selectedGameId;
+
             const result = await getListGGImages({
                 workspaceCode,
                 adAccountId,
@@ -342,7 +346,7 @@ export const ImageLibrary = ({
                 limit: pageLimit,
                 aspectRatio: customAspectRatio || aspectRatio,
                 search: customSearch !== undefined ? customSearch : (searchTerm || undefined),
-                gameId: gameId || selectedGameId,
+                gameId: currentGameId,
                 author: customAuthorFilter || authorFilter
             });
 
@@ -389,14 +393,14 @@ export const ImageLibrary = ({
     const handlePageChange = (newPage: number) => {
         if (newPage >= 1 && newPage <= totalPages) {
             setCurrentPage(newPage);
-            loadImagesFromLibrary(newPage);
+            loadImagesFromLibrary(newPage, undefined, undefined, selectedGameId, authorFilter);
         }
     };
 
     const handleLimitChange = (newLimit: number) => {
         setPageLimit(newLimit);
         setCurrentPage(1);
-        loadImagesFromLibrary(1);
+        loadImagesFromLibrary(1, undefined, undefined, selectedGameId, authorFilter);
     };
 
     const handleAspectRatioChange = (newAspectRatio: string) => {
@@ -423,15 +427,15 @@ export const ImageLibrary = ({
         toast.success("Images uploaded successfully!");
         setUploadDialogOpen(false);
         // Refresh the image library
-        loadImagesFromLibrary(1);
+        loadImagesFromLibrary(1, undefined, undefined, selectedGameId, authorFilter);
     };
 
     // Load images when component mounts or when adAccountId/workspaceCode changes
     useEffect(() => {
         if (workspaceCode && adAccountId) {
-            loadImagesFromLibrary(1);
+            loadImagesFromLibrary(1, undefined, undefined, selectedGameId, authorFilter);
         }
-    }, [workspaceCode, adAccountId]);
+    }, [workspaceCode, adAccountId, selectedGameId, authorFilter]);
 
     return (
         <div className="space-y-6">
