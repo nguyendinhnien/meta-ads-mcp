@@ -11,8 +11,6 @@ import { PlusIcon, ImageIcon, XIcon, FileTextIcon, VideoIcon } from "lucide-reac
 import { toast } from "sonner";
 import { useApiGGAsset } from "@/lib/hooks/use-api-gg-asset";
 import { useSearchParams } from "next/navigation";
-import { DialogImageUploader } from "../../media-library/dialogImageUploader";
-import { DialogVideoUploader } from "../../media-library/dialogVideoUploader";
 import { ImageLibrary } from "../../media-library/imageLibrary";
 import { VideoLibrary } from "../../media-library/videoLibrary";
 import { ContentGenerator } from "../../common/content-generator";
@@ -85,11 +83,9 @@ export const StepAdCreative: React.FC<StepAdCreativeProps> = ({
   const lastLibraryVideosMapRef = useRef<string>("");
 
   const [activeTab, setActiveTab] = useState("content");
-  const [uploadDrawerOpen, setUploadDrawerOpen] = useState(false);
-  const [uploadVideoDrawerOpen, setUploadVideoDrawerOpen] = useState(false);
   const [selectedVideoToPlay, setSelectedVideoToPlay] = useState<string | null>(null);
 
-  const { getListGGImageAssets, getListGGYoutubeVideoAssets, generateContent } = useApiGGAsset();
+  const { getListGGImageAssets, getListGGYoutubeVideoAssets } = useApiGGAsset();
 
   // Memoize onCreativeUpdate to prevent infinite loops
   const onCreativeUpdateCallback = useCallback((creative: CreativeData) => {
@@ -832,7 +828,6 @@ export const StepAdCreative: React.FC<StepAdCreativeProps> = ({
                   adAccountId={adAccountId}
                   selectedImages={formData.images}
                   onImageSelect={handleImageSelect}
-                  onUploadClick={() => setUploadDrawerOpen(true)}
                   maxImages={20}
                   onImageDataUpdate={setLibraryImages}
                   isSelectionMode={true}
@@ -847,7 +842,6 @@ export const StepAdCreative: React.FC<StepAdCreativeProps> = ({
                   adAccountId={adAccountId}
                   selectedVideos={formData.videos}
                   onVideoSelect={handleVideoSelect}
-                  onUploadClick={() => setUploadVideoDrawerOpen(true)}
                   maxVideos={20}
                   onVideoDataUpdate={setLibraryVideos}
                   isSelectionMode={true}
@@ -859,25 +853,6 @@ export const StepAdCreative: React.FC<StepAdCreativeProps> = ({
           </div>
       {/* </CardContent>
       </Card> */}
-
-      {/* Upload Dialogs */}
-      <DialogImageUploader
-        open={uploadDrawerOpen}
-        onOpenChange={setUploadDrawerOpen}
-        onUpload={(uploadedData: any) => {
-          console.log("Uploaded data:", uploadedData);
-          setUploadDrawerOpen(false);
-        }}
-      />
-
-      <DialogVideoUploader
-        open={uploadVideoDrawerOpen}
-        onOpenChange={setUploadVideoDrawerOpen}
-        onUpload={(uploadedData: any) => {
-          console.log("Uploaded data:", uploadedData);
-          setUploadVideoDrawerOpen(false);
-        }}
-      />
     </div>
   );
 };

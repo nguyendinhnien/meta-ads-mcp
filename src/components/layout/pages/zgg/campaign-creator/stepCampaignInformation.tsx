@@ -37,6 +37,23 @@ export const CampaignInformation: React.FC<{ onDataChange: (data: any) => void; 
     const userInfo = keys.userInfo;
     const workspace = keys.workspace;
     const games = (keys?.games ?? []).map(game => ({ label: game.appName, value: game.appNameID }));
+    const getStoreIdFromUrl = (url: string, platform: string) => {
+        if (platform === 'iOS') {
+            const match = url.match(/id(\d+)/);
+            return match ? match[1] : "";
+        } else if (platform === 'Android') {
+            const match = url.match(/id=([a-zA-Z0-9_.]+)/);
+            return match ? match[1] : "";
+        }
+        return "";
+    };
+    const apps = (keys?.apps ?? []).map(app => ({
+        label: app.name,
+        id_app: app.appCode,
+        value: getStoreIdFromUrl(app.storeUrl, app.platform),
+        platform: app.platform,
+        icon_app: app.logoUrl,
+    })) || [];
     const userManageGames = userInfo?.permission?.admin ? workspace?.manageGames : userInfo?.manageGames ?? [];
     const filteredGames = games.filter(game => userManageGames?.includes(game.value)).map(game => ({ label: game.value + " - " + game.label, value: game.value }));
     // State for app options from cache
@@ -377,9 +394,9 @@ export const CampaignInformation: React.FC<{ onDataChange: (data: any) => void; 
                             <SelectValue placeholder="Select app" />
                         </SelectTrigger>
                         <SelectContent>
-                            {appOptions.length > 0 ? (
+                            {apps.length > 0 ? (
                                 // console.log(appOptions),
-                                appOptions.map((app) => (
+                                apps.map((app) => (
                                     <SelectItem key={app.value} value={app.value}>
                                         <div className="flex items-center gap-2">
                                             {/* {app.icon_app && (

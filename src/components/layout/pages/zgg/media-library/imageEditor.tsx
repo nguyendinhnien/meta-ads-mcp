@@ -647,7 +647,10 @@ export const ImageEditor: React.FC<ImageEditorProps> = ({
                     ratioSuffix = '45';
                 }
 
-                const croppedFile = new File([blob], `cropped_${ratioSuffix}_${nameWithoutExt}.png`, {
+                // const croppedFile = new File([blob], `cropped_${ratioSuffix}_${nameWithoutExt}.png`, {
+                //     type: 'image/png'
+                // });
+                const croppedFile = new File([blob], `${originalName}`, {
                     type: 'image/png'
                 });
                 onCropComplete(croppedFile);

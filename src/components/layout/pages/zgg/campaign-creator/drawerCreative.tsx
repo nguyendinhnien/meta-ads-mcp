@@ -10,8 +10,6 @@ import { PlusIcon, ImageIcon, XIcon, FileTextIcon, VideoIcon } from "lucide-reac
 import { toast } from "sonner";
 import { useApiGGAsset } from "@/lib/hooks/use-api-gg-asset";
 import { useSearchParams } from "next/navigation";
-import { DialogImageUploader } from "../media-library/dialogImageUploader";
-import { DialogVideoUploader } from "../media-library/dialogVideoUploader";
 import { ImageLibrary } from "../media-library/imageLibrary";
 import { VideoLibrary } from "../media-library/videoLibrary";
 import { ContentGenerator } from "../common/content-generator";
@@ -72,8 +70,6 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
     const [libraryVideosMap, setLibraryVideosMap] = useState<Map<string, { videoId: string, videoTitle: string }>>(new Map());
 
     const [activeTab, setActiveTab] = useState("content");
-    const [uploadDrawerOpen, setUploadDrawerOpen] = useState(false);
-    const [uploadVideoDrawerOpen, setUploadVideoDrawerOpen] = useState(false);
     const [selectedVideoToPlay, setSelectedVideoToPlay] = useState<string | null>(null);
 
     const { getListGGImageAssets, getListGGYoutubeVideoAssets, generateContent } = useApiGGAsset();
@@ -945,7 +941,6 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
                                             adAccountId={adAccountId}
                                             selectedImages={formData.images}
                                             onImageSelect={handleImageSelect}
-                                            onUploadClick={() => setUploadDrawerOpen(true)}
                                             maxImages={20}
                                             onImageDataUpdate={setLibraryImages}
                                             isSelectionMode={true}
@@ -976,7 +971,6 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
                                             adAccountId={adAccountId}
                                             selectedVideos={formData.videos}
                                             onVideoSelect={handleVideoSelect}
-                                            onUploadClick={() => setUploadVideoDrawerOpen(true)}
                                             maxVideos={20}
                                             onVideoDataUpdate={setLibraryVideos}
                                             isSelectionMode={true}
@@ -988,27 +982,6 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
                     </div>
                 </div>
             </DialogContent>
-
-            {/* Upload Creative Drawer */}
-            <DialogImageUploader
-                open={uploadDrawerOpen}
-                onOpenChange={setUploadDrawerOpen}
-                onUpload={(uploadedData: any) => {
-                    // Handle uploaded creative data
-                    console.log("Uploaded data:", uploadedData);
-                    setUploadDrawerOpen(false);
-                }}
-            />
-
-            <DialogVideoUploader
-                open={uploadVideoDrawerOpen}
-                onOpenChange={setUploadVideoDrawerOpen}
-                onUpload={(uploadedData: any) => {
-                    // Handle uploaded creative data
-                    console.log("Uploaded data:", uploadedData);
-                    setUploadVideoDrawerOpen(false);
-                }}
-            />
 
             {/* Inline YouTube Video Player */}
             {selectedVideoToPlay && (

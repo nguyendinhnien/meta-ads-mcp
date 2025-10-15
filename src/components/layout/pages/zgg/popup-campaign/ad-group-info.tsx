@@ -18,8 +18,6 @@ import { Textarea } from "@/components/ui/textarea";
 import { ImageLibrary } from "../media-library/imageLibrary";
 import { VideoLibrary } from "../media-library/videoLibrary";
 import { ContentGenerator } from "../common/content-generator";
-import { DialogImageUploader } from "../media-library/dialogImageUploader";
-import { DialogVideoUploader } from "../media-library/dialogVideoUploader";
 import { useApiGGAsset } from "@/lib/hooks/use-api-gg-asset";
 import { YoutubeVideoLibraryData } from "@/lib/types-gg";
 
@@ -103,8 +101,6 @@ export const AdGroupInfo = ({
     // Right Side Panel states
     const [activeTab, setActiveTab] = useState("content"); // content, images, videos
     const [selectedVideoToPlay, setSelectedVideoToPlay] = useState<string | null>(null);
-    const [uploadDrawerOpen, setUploadDrawerOpen] = useState(false);
-    const [uploadVideoDrawerOpen, setUploadVideoDrawerOpen] = useState(false);
 
     const handleChangeName = (e: any) => {
         const n = e.target.value;
@@ -761,7 +757,6 @@ export const AdGroupInfo = ({
                                     adAccountId={adAccountId}
                                     selectedImages={images}
                                     onImageSelect={handleImageSelect}
-                                    onUploadClick={() => setUploadDrawerOpen(true)}
                                     maxImages={20}
                                     onImageDataUpdate={(images) => {
                                         setLocalLibraryImages(images);
@@ -841,7 +836,6 @@ export const AdGroupInfo = ({
                                     adAccountId={adAccountId}
                                     selectedVideos={youtubeVideos}
                                     onVideoSelect={handleVideoSelect}
-                                    onUploadClick={() => setUploadVideoDrawerOpen(true)}
                                     maxVideos={20}
                                     onVideoDataUpdate={(videos) => {
                                         setLocalLibraryVideos(videos);
@@ -888,20 +882,6 @@ export const AdGroupInfo = ({
                     </DialogContent>
                 </Dialog>
             )}
-
-            {/* Image Upload Dialog */}
-            <DialogImageUploader
-                open={uploadDrawerOpen}
-                onOpenChange={setUploadDrawerOpen}
-                onUpload={handleImageUpload}
-            />
-
-            {/* Video Upload Dialog */}
-            <DialogVideoUploader
-                open={uploadVideoDrawerOpen}
-                onOpenChange={setUploadVideoDrawerOpen}
-                onUpload={handleVideoUpload}
-            />
         </div>
     );
 };

@@ -147,7 +147,7 @@ function MainComponent() {
             <Link
               href={`/fb/campaigns/?workspaceCode=${workspaceCode}`}
             >
-              Goto Workspace
+              Facebook Ads
             </Link>
           </Button> :
 
@@ -155,7 +155,28 @@ function MainComponent() {
               <Tooltip>
                 <TooltipTrigger asChild>
                   <Button className={cn(!workspaceCode && "opacity-20", "bg-foreground text-background flex h-10 items-center justify-center gap-2 rounded-full border border-solid border-transparent px-4 text-sm transition-colors hover:bg-[#383838] sm:h-12 sm:px-5 sm:text-base dark:hover:bg-[#ccc]")}>
-                    Goto Workspace
+                    Facebook Ads
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>
+                  <p>You don&apos;t have any workspaces assigned</p>
+                </TooltipContent>
+              </Tooltip>
+            </TooltipProvider>}
+
+          {workspaceCode ? <Button asChild className={cn("bg-foreground text-background flex h-10 items-center justify-center gap-2 rounded-full border border-solid border-transparent px-4 text-sm transition-colors hover:bg-[#383838] sm:h-12 sm:px-5 sm:text-base dark:hover:bg-[#ccc]")}>
+            <Link
+              href={`/gg/campaigns/?workspaceCode=${workspaceCode}`}
+            >
+              Google Ads
+            </Link>
+          </Button> :
+
+            <TooltipProvider>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button className={cn(!workspaceCode && "opacity-20", "bg-foreground text-background flex h-10 items-center justify-center gap-2 rounded-full border border-solid border-transparent px-4 text-sm transition-colors hover:bg-[#383838] sm:h-12 sm:px-5 sm:text-base dark:hover:bg-[#ccc]")}>
+                    Google Ads
                   </Button>
                 </TooltipTrigger>
                 <TooltipContent>
