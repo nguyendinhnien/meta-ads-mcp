@@ -85,46 +85,16 @@ export const useApiGGCampaign = () => {
     }
   };
 
-  const updateGGCampaign = async(data: { [key: string]: GoogleCampaignData[] | any[] }) => {
-  // const updateGGCampaign = async ({
-  //   resourceName,
-  //   generalInfo,
-  //   adGroups,
-  // }: {
-  //   resourceName: string;
-  //   generalInfo: CampaignGeneralData;
-  //   adGroups: GoogleAdGroupData[];
-  // }) => {
+  const updateGGCampaign = async(workspaceCode: string, data: { [key: string]: GoogleCampaignData[] | any[] }) => {
+
     setIsLoading(true);
     try {
-      const response = await updateGGCampaignApi(data);
-      // const { fullCampaignName, packageName, dailyBudget, targetCPA, status, locations, languages } = generalInfo;
-      // const response = await updateGGCampaignApi({
-      //   resourceName,
-      //   fullCampaignName,
-      //   packageName,
-      //   dailyBudget,
-      //   targetCPA,
-      //   status,
-      //   locations,
-      //   languages,
-      //   adGroups,
-      // });
+      const response = await updateGGCampaignApi(workspaceCode, data);
       if (response.result != "success") {
         console.log(response);
         throw new Error(response.errorMessage);
       }
       return true;
-      // return {
-      //   currentPage: 1, // response.data.current_page,
-      //   totalPages: 1, //response.data.total_pages,
-      //   pageLimit: 1, //response.data.page_limit,
-      //   totalRecords: response.data.length, // response.data.total_records,
-      //   campaigns: response.data.map(formatGGCampaign),
-      //   ids: response.data.map((c: any) => {
-      //     return c.campaign_id;
-      //   }),
-      // };
     } catch (error) {
       setIsError(true);
       console.error("Error fetch:", error);
@@ -136,10 +106,10 @@ export const useApiGGCampaign = () => {
   };
 
 
-  const createGGCampaign = async (data: { [key: string]: GoogleCampaignData[] }) => {
+  const createGGCampaign = async (workspaceCode: string, data: { [key: string]: GoogleCampaignData[] }) => {
     setIsLoading(true);
     try {
-      const response = await createGGCampaignApi(data);
+      const response = await createGGCampaignApi(workspaceCode, data);
       return response;
     } catch (error) {
       setIsError(true);

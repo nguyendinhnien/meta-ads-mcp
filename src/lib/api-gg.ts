@@ -306,9 +306,11 @@ export async function syncGGVideoApi({ workspaceCode, adAccountId, videoId }: { 
   }
 }
 
-export async function updateGGCampaignApi(data: { [key: string]: GoogleCampaignData[] | any[] }) {
+export async function updateGGCampaignApi(workspaceCode: string, data: { [key: string]: GoogleCampaignData[] | any[] }) {
   const url = generateBaseApiUrl() + `/v1/gg/campaigns`;
-  const fields = convertKeysToSnakeCase(data);
+  const fields: any = {};
+  fields.workspace_code = workspaceCode;
+  fields.payload = convertKeysToSnakeCase(data);
   console.log(fields);
   try {
     const response = await axiosInstance.put(url, fields, {
@@ -324,9 +326,11 @@ export async function updateGGCampaignApi(data: { [key: string]: GoogleCampaignD
   }
 }
 
-export async function createGGCampaignApi(data: { [key: string]: GoogleCampaignData[] }) {
+export async function createGGCampaignApi(workspaceCode: string, data: { [key: string]: GoogleCampaignData[] }) {
   const url = generateBaseApiUrl() + `/v1/gg/campaigns`;
-  const fields = convertKeysToSnakeCase(data);
+  const fields: any = {};
+  fields.workspace_code = workspaceCode;
+  fields.payload = convertKeysToSnakeCase(data);
   console.log(fields);
   try {
     const response = await axiosInstance.post(url, fields, {

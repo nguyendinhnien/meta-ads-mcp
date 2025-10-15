@@ -217,7 +217,7 @@ export const PopupCampaign = ({
       }
     }));
 
-    const responseData = await updateGGCampaign({
+    const responseData = await updateGGCampaign(workspaceCode, {
       [adAccountId]: [{
         id: currentCampaign.id,
         name: generalInfo.fullCampaignName,

@@ -188,7 +188,7 @@ export const CloneAdGroupPopup: React.FC<CloneAdGroupPopupProps> = ({
 
       // Call API to update campaigns
       if (Object.keys(campaignUpdates).length > 0) {
-        await updateGGCampaign(campaignUpdates);
+        await updateGGCampaign(workspaceCode, campaignUpdates);
         toast.success(`Successfully cloned ad group "${creativeData.adGroupName}" to ${selectedCampaigns.length} campaign(s)`);
 
         setTimeout(() => {
