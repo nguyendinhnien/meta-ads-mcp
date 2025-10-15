@@ -1,20 +1,20 @@
 workflow:
   rules:
     - if: $CI_PIPELINE_SOURCE == "web"
-      #    - changes:
-      #        - .gitlab-ci.yml
-      #      when: never
+    - changes:
+        - .gitlab-ci.yml
+      when: never
     - if: $CI_COMMIT_BRANCH == "qc"
 
 variables:
   BRANCH: "qc"
 
 stages:
-  - build-qc
-  - deploy-qc
+  - build
+  - deploy
 
 build:
-  stage: build-qc
+  stage: build
   image:
     name: gcr.io/kaniko-project/executor:debug
     entrypoint: [""]
@@ -28,21 +28,18 @@ build:
   script:
     - /kaniko/executor
       --context "${CI_PROJECT_DIR}"
-      --dockerfile "${CI_PROJECT_DIR}/Dockerfile.dev"
-      --destination "zcr.zingplay.com/ua-booster/the-creator:dev-${CI_COMMIT_TAG:-${CI_COMMIT_SHORT_SHA}}"
-      --destination "zcr.zingplay.com/ua-booster/the-creator:dev-latest"
-      --cache=true
-      --cache-copy-layers=false
-      --cache-run-layers=true
+      --dockerfile "${CI_PROJECT_DIR}/Dockerfile"
+      --destination "${CI_REGISTRY_IMAGE}:${BRANCH}-${CI_COMMIT_SHORT_SHA}"
+      --destination "${CI_REGISTRY_IMAGE}:${BRANCH}"
   rules:
     - exists:
-      - Dockerfile.dev
+      - Dockerfile
   needs: []
   tags:
-    - the-creator
+    - shared
 
 deploy:
-  stage: deploy-qc
+  stage: deploy
   image:
     name: alpine/git:latest
   before_script:
@@ -59,6 +56,4 @@ deploy:
   needs:
     - job: build
   tags:
-    - the-creator
-
-
+    - shared
