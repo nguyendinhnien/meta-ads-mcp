@@ -35,8 +35,6 @@ build:
     - exists:
       - Dockerfile
   needs: []
-  tags:
-    - shared
 
 deploy:
   stage: deploy
@@ -55,5 +53,3 @@ deploy:
     - git push --set-upstream origin ${BRANCH}
   needs:
     - job: build
-  tags:
-    - shared
