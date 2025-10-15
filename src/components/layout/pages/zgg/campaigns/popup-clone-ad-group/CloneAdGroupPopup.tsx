@@ -327,7 +327,7 @@ export const CloneAdGroupPopup: React.FC<CloneAdGroupPopupProps> = ({
           <AlertDialogHeader>
             <AlertDialogTitle>Confirm clone ad group</AlertDialogTitle>
             <AlertDialogDescription>
-              Are you sure you want to clone the ad group "{creativeData.adGroupName}" to {selectedCampaigns.length} campaign(s)?
+              Are you sure you want to clone the ad group {creativeData.adGroupName} to {selectedCampaigns.length} campaign(s)?
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

@@ -504,7 +504,7 @@ export const PopupCampaign = ({
           <AlertDialogHeader>
             <AlertDialogTitle>Confirm update campaign</AlertDialogTitle>
             <AlertDialogDescription>
-              Are you sure you want to update the campaign "{generalInfo.fullCampaignName}"?
+              Are you sure you want to update the campaign {generalInfo.fullCampaignName}?
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
