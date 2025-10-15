@@ -211,23 +211,6 @@ export const AdGroupInfo = ({
         setActiveTab("videos");
     };
 
-    // Upload handlers
-    const handleImageUpload = (uploadedData: any) => {
-        console.log("Uploaded image data:", uploadedData);
-        setUploadDrawerOpen(false);
-        // Refresh image library data
-        onImageDataUpdate([]);
-        setLocalLibraryImages([]);
-    };
-
-    const handleVideoUpload = (uploadedData: any) => {
-        console.log("Uploaded video data:", uploadedData);
-        setUploadVideoDrawerOpen(false);
-        // Refresh video library data
-        onVideoDataUpdate([]);
-        setLocalLibraryVideos([]);
-    };
-
     // Function to fetch missing images
     const fetchMissingImages = useCallback(async (selectedImages: string[]) => {
         if (isImagesLoading) return;
