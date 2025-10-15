@@ -17,9 +17,7 @@ import {
 import {
   Select,
   SelectContent,
-  SelectGroup,
   SelectItem,
-  SelectLabel,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
@@ -35,13 +33,6 @@ import { toast } from "sonner";
 import { z } from "zod";
 import { Textarea } from "@/components/ui/textarea";
 import { useApiAuthentication } from "@/lib/hooks/use-api-authentication";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 
 interface CreateAdAccountProps {
   openCreateAdAccount: boolean;
@@ -54,8 +45,8 @@ interface CreateAdAccountProps {
 const formSchema = z.object({
   adAccountName: z.string({ required_error: "Name is required" }).min(1, "Name cannot be empty"),
   adAccountId: z.string({ required_error: "AdAccount Id is required" }).min(1, "AdAccount Id cannot be empty"),
-  adAccountType: z.string({ required_error: "AdAccount Type is required" }).min(1, "AdAccount Type cannot be empty"),
-  //adAccountType: z.enum(["facebook", "google"], { required_error: "AdAccount Type is required" }),
+  // adAccountType: z.string({ required_error: "AdAccount Type is required" }).min(1, "AdAccount Type cannot be empty"),
+  adAccountType: z.enum(["facebook", "google"], { required_error: "AdAccount Type is required" }),
   config: z.string(),
 });
 
