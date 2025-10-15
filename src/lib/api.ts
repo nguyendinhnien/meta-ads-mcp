@@ -874,14 +874,18 @@ export async function getFbListAdsApi({
   workspaceCode,
   adAccountId,
   campaignId,
+  adId,
 }: {
   workspaceCode: string;
   adAccountId: string;
-  campaignId: string;
+  campaignId?: string;
+  adId?: string;
 }) {
-  const url =
-    generateBaseApiUrl() + `/v1/facebook/ads/${workspaceCode}/${adAccountId}/${campaignId}`;
-  const fields = {};
+  const url = generateBaseApiUrl() + `/v1/facebook/ads/${workspaceCode}/${adAccountId}`;
+  const fields = {
+    campaignId,
+    adId,
+  };
   const query = qs.stringify(fields);
 
   try {

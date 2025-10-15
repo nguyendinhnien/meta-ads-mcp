@@ -93,7 +93,7 @@
     "@types/qs": "^6.9.18",
     "@types/react": "19.1.4",
     "@types/react-dom": "19.1.4",
-    "cypress": "^15.3.0",
+    "cypress": "^15.4.0",
     "dotenv": "^17.2.3",
     "env-cmd": "^10.1.0",
     "eslint": "^9.18.0",
