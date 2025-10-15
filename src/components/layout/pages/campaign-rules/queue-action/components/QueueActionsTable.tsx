@@ -14,11 +14,10 @@ import { formatTimeRemainingTo } from "../utils/queue-actions-utils";
 
 export interface QueueActionsTableProps {
     data: TargetPending[];
-    targetType: string;
     onActionClick: (row: TargetPending) => void;
 }
 
-function QueueActionsTable({ data, targetType, onActionClick }: QueueActionsTableProps) {
+function QueueActionsTable({ data, onActionClick }: QueueActionsTableProps) {
     return (
         <div className="rounded-md border">
             <Table>

@@ -31,7 +31,6 @@ export default function QueueActions() {
         isLoading,
         currentPage,
         setCurrentPage,
-        targetType,
         forceRefreshData
     } = useQueueActions(ruleFilters, adAccountId);
 
@@ -92,7 +91,6 @@ export default function QueueActions() {
 
             <QueueActionsTable
                 data={dataConvert.items}
-                targetType={targetType}
                 onActionClick={(row) => {
                     setSelected(row);
                     setTargetDetailOpen(true);
@@ -105,7 +103,6 @@ export default function QueueActions() {
                 onDetailOpenChange={setTargetDetailOpen}
                 detailSelected={selected}
                 detailRules={detailRulesOfTarget}
-                targetType={targetType}
                 isProcessingAction={isProcessingAction}
                 isRefreshingData={isRefreshingData}
                 onPendingAction={handlePendingAction}

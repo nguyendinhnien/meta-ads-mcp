@@ -14,6 +14,15 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectLabel,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { useApiAdAccount } from "@/lib/hooks/use-api-ad-account";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { SaveIcon, Loader2Icon } from "lucide-react";
@@ -25,6 +34,7 @@ import { AdAccountConfig } from "@/lib/types";
 import { toast } from "sonner";
 import { z } from "zod";
 import { Textarea } from "@/components/ui/textarea";
+import { useApiAuthentication } from "@/lib/hooks/use-api-authentication";
 import {
   Select,
   SelectContent,
@@ -44,7 +54,8 @@ interface CreateAdAccountProps {
 const formSchema = z.object({
   adAccountName: z.string({ required_error: "Name is required" }).min(1, "Name cannot be empty"),
   adAccountId: z.string({ required_error: "AdAccount Id is required" }).min(1, "AdAccount Id cannot be empty"),
-  adAccountType: z.enum(["facebook", "google"], { required_error: "AdAccount Type is required" }),
+  adAccountType: z.string({ required_error: "AdAccount Type is required" }).min(1, "AdAccount Type cannot be empty"),
+  //adAccountType: z.enum(["facebook", "google"], { required_error: "AdAccount Type is required" }),
   config: z.string(),
 });
 
@@ -57,7 +68,8 @@ export const CreateUpdateAdAccount = ({
 }: CreateAdAccountProps) => {
   const [iconAdAccount, setIconAdAccount] = useState<string>("");
   const { isLoading, isError, createAdAccount, updateAdAccount } = useApiAdAccount();
-  console.log("adAccountSelect", adAccountSelect);
+  const { getUserInfo } = useApiAuthentication();
+
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -131,6 +143,7 @@ export const CreateUpdateAdAccount = ({
         triggerRefresh();
       }
     }
+    getUserInfo({ force: true });
   }
 
   const handleClose = (v: boolean) => {
@@ -163,6 +176,31 @@ export const CreateUpdateAdAccount = ({
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
             <div className="grid gap-4 py-4">
+              <div className="grid grid-cols-4 items-center gap-4">
+                <FormLabel className="text-right">Type</FormLabel>
+
+                <FormField
+                  control={form.control}
+                  name="adAccountType"
+                  render={({ field }) => (
+                    <FormItem>
+                      <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select a role" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          <SelectItem value="facebook">Facebook Ad</SelectItem>
+                          <SelectItem value="google">Google Ad</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+
               <FormField
                 control={form.control}
                 name="adAccountName"

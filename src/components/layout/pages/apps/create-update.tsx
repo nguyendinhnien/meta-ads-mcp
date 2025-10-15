@@ -25,6 +25,7 @@ import { useForm } from "react-hook-form";
 import { AppConfig } from "@/lib/types";
 import { toast } from "sonner";
 import { z } from "zod";
+import { useApiAuthentication } from "@/lib/hooks/use-api-authentication";
 
 interface CreateAppProps {
   openCreateApp: boolean;
@@ -53,6 +54,7 @@ export const CreateUpdateApp = ({
 }: CreateAppProps) => {
   const [iconApp, setIconApp] = useState<string>("");
   const { isLoading, isError, createApp, updateApp } = useApiApp();
+  const { getUserInfo } = useApiAuthentication();
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -129,6 +131,8 @@ export const CreateUpdateApp = ({
         form.reset();
       }
     }
+
+    getUserInfo({ force: true });
   }
 
   const handleClose = (v: boolean) => {

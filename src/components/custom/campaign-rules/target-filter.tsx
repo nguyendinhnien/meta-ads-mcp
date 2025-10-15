@@ -229,12 +229,12 @@ export function TargetFilter({
             {/* Action Buttons */}
             <div className="space-y-4">
                 <div className="flex items-center gap-4">
-                    <Button
+                    {onClear && <Button
                         variant="outline"
                         onClick={clearFilters}
                     >
                         Clear
-                    </Button>
+                    </Button>}
                     <Button onClick={applyFilter}>Search</Button>
                 </div>
             </div>

@@ -10,7 +10,7 @@ import { CreateRuleConst } from "@/constants/rules-constants";
 import { RuleAction, RuleCreateInput } from "@/lib/types-rule";
 import { cn } from "@/lib/utils";
 import { CheckIcon, ChevronsUpDownIcon, PlusIcon, Trash2Icon, XIcon } from "lucide-react";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { FixedSizeList as List } from "react-window";
 
 type UpdateActionParam = <K extends keyof Omit<RuleAction, 'value'> | 'param' | 'params'>(index: number, field: K, value: any, paramKey?: string) => void;
@@ -52,7 +52,6 @@ export default function RuleActionsSection({
   const isSwitchBudgetFormat = formData.format === "switch_budget";
   const budgetActionTypes = ["increase_budget", "decrease_budget", "set_budget", "rebalance_budget"];
   const showValueInput = (type: string) => budgetActionTypes.includes(type);
-  const showFrequency = (type: string) => false;
   const showUnitSelector = (type: string) => ["increase_budget", "decrease_budget", "rebalance_budget"].includes(type);
   const showAdvancedParams = (type: string) => ["increase_budget", "decrease_budget", "rebalance_budget"].includes(type);
 
@@ -195,18 +194,26 @@ export default function RuleActionsSection({
                         <SelectValue placeholder="Select type" />
                       </SelectTrigger>
                       <SelectContent>
-                        {CreateRuleConst.actionType.map((group, groupIndex) => (
-                          <SelectGroup key={groupIndex}>
-                            <SelectLabel>{group.label}</SelectLabel>
-                            {group.options.map(option => (
-                              <SelectItem key={option.value} value={option.value}
-                                disabled={option.disabled || (isSwitchBudgetFormat !== (option.value === 'rebalance_budget'))
-                                }>
-                                {option.label}
-                              </SelectItem>
-                            ))}
-                          </SelectGroup>
-                        ))}
+                        {CreateRuleConst.actionType.map((group, groupIndex) => {
+                          const filteredOptions = group.options.filter(option => 
+                            !option.allowedTargetTypes || option.allowedTargetTypes.includes(formData.target)
+                          );
+                          
+                          if (filteredOptions.length === 0) return null;
+                          
+                          return (
+                            <SelectGroup key={groupIndex}>
+                              <SelectLabel>{group.label}</SelectLabel>
+                              {filteredOptions.map(option => (
+                                <SelectItem key={option.value} value={option.value}
+                                  disabled={option.disabled || (isSwitchBudgetFormat !== (option.value === 'rebalance_budget'))
+                                  }>
+                                  {option.label}
+                                </SelectItem>
+                              ))}
+                            </SelectGroup>
+                          );
+                        })}
                       </SelectContent>
                     </Select>
                   </div>
@@ -265,21 +272,6 @@ export default function RuleActionsSection({
                       {validationErrors?.[`action_${index}_value`] && (
                         <p className="text-red-500 text-sm mt-1">{validationErrors[`action_${index}_value`]}</p>
                       )}
-                    </div>
-                  )}
-
-                  {showFrequency(action.type) && (
-                    <div>
-                      <Label htmlFor={`action-frequency-${index}`}>Action Frequency (minutes)</Label>
-                      <Input
-                        id={`action-frequency-${index}`}
-                        type="number"
-                        min="1"
-                        value={action.action_frequency ?? ''}
-                        onChange={e => updateAction(index, "action_frequency", e.target.value)}
-                        placeholder="e.g., 60"
-                        className="mt-1"
-                      />
                     </div>
                   )}
                 </div>

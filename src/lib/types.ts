@@ -12,6 +12,21 @@ export type DataConfigCreator = {
   adGroupConfig: any;
   restructureMode: string;
 };
+export type DataConfigCreatorAdset = {
+  campaigns: any[];
+  budgets: number[];
+  adsetConfig: any;
+  adGroupConfig: any;
+  restructureMode: string;
+  dataUpdate?: any;
+};
+export type DataConfigCreatorAd = {
+  campaigns: any[];
+  adsets: any[];
+  adGroupConfig: any;
+  restructureMode: string;
+  dataUpdate?: any;
+};
 export type UserConfig = {
   userCode: string;
   firstName: string;
@@ -68,8 +83,62 @@ export type CampaignConfig = {
   adAccount: AdAccountConfig;
   insights: any;
   totalAdsets: number;
+  totalAds: number;
   startTime: string;
   endTime: string;
+  applicationId: string;
+  storeUrl: string;
+  fbPageId: string;
+  fbInstagramUserId: string;
+};
+export type CreativeConfig = {
+  id: string;
+  name: string;
+  thumbnail_url: string;
+  object_story_spec: any;
+  asset_feed_spec: any;
+  degrees_of_freedom_spec: any;
+};
+export type AdConfig = {
+  id: string;
+  campaign_id: string;
+  adset_id: string;
+  name: string;
+  status: string;
+  creative: CreativeConfig;
+  insights: any;
+};
+export type AdsetConfig = {
+  id: string;
+  campaign_id: string;
+  name: string;
+  effective_status: string;
+  daily_budget: number;
+  lifetime_budget: number;
+  budget_remaining: number;
+  total_ads: number;
+  optimization_goal: string;
+  billing_event: string;
+  bid_strategy: string;
+  destination_type: string;
+  start_time: string;
+  created_time: string;
+  targeting: Record<string, unknown>;
+  promoted_object: Record<string, unknown>;
+  attribution_spec: Record<string, unknown>[];
+  targeting_optimization_types: Record<string, unknown>[];
+  excluded_custom_audiences: Record<string, unknown>[];
+  custom_audiences: Record<string, unknown>[];
+  campaign_attribution: string;
+  campaign_name: string | null;
+  campaign_app_code: string | null;
+  campaign_country_code: string | null;
+  campaign_type: string | null;
+  campaign_platform: string | null;
+  status: string | null;
+  campaign_name_obj: NameCampaignConfig;
+  ads: AdConfig[];
+  insights: any;
 };
 export type AdAccountConfig = {
   adAccountCode: string;
@@ -170,9 +239,11 @@ export type QueueGroupConfig = {
   workflowUser: UserConfig;
   queues: QueueConfig[];
   mainAction: string;
+  optimizerAction: string;
   groupInformation: any;
   approvalData: any;
   creationType: string;
+  groupNote: any;
 };
 export type QueueConfig = {
   idQueue: number;
