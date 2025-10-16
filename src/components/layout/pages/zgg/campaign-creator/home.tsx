@@ -314,7 +314,7 @@ function MainComponent() {
         }
 
         // Fetch video assets to get YouTube video IDs
-        let videoAssetsMap = new Map<string, { videoId: string, videoTitle: string }>();
+        const videoAssetsMap = new Map<string, { videoId: string, videoTitle: string }>();
 
         try {
             const response = await getListGGYoutubeVideoAssets({
