@@ -403,8 +403,8 @@ export const ListAdAssets = ({
                 )}
 
                 {(() => {
-                  // Group all content items by campaign for rowSpan calculation
-                  const campaignGroups: { [campaignId: string]: { campaign: GoogleCampaignData | undefined, adGroup: GoogleAdGroupData | undefined, contentItems: any[] } } = {};
+                  // Group all content items by campaign and ad group for rowSpan calculation
+                  const campaignAdGroupGroups: { [key: string]: { campaign: GoogleCampaignData | undefined, adGroup: GoogleAdGroupData | undefined, contentItems: any[] } } = {};
 
                   adAssets.forEach((adAsset, index) => {
                     const allContentItems = [
@@ -437,41 +437,47 @@ export const ListAdAssets = ({
                     const parentAdGroup = findParentAdGroup(adAsset.id);
                     const parentCampaign = parentAdGroup ? findParentCampaign(parentAdGroup.id) : undefined;
                     const campaignId = parentCampaign?.id || 'unknown';
+                    const adGroupId = parentAdGroup?.id || 'unknown';
 
-                    if (!campaignGroups[campaignId]) {
-                      campaignGroups[campaignId] = {
+                    // Create unique key for campaign + ad group combination
+                    const groupKey = `${campaignId}-${adGroupId}`;
+
+                    if (!campaignAdGroupGroups[groupKey]) {
+                      campaignAdGroupGroups[groupKey] = {
                         campaign: parentCampaign,
                         adGroup: parentAdGroup,
                         contentItems: []
                       };
                     }
-                    campaignGroups[campaignId].contentItems.push(...allContentItems);
+                    campaignAdGroupGroups[groupKey].contentItems.push(...allContentItems);
                   });
 
-                  // Flatten all content items while preserving campaign grouping info
-                  const allContentItemsWithCampaign = Object.values(campaignGroups).flatMap(group =>
+                  // Flatten all content items while preserving campaign and ad group grouping info
+                  const allContentItemsWithGroup = Object.values(campaignAdGroupGroups).flatMap(group =>
                     group.contentItems.map(item => ({
                       ...item,
                       campaign: group.campaign,
                       adGroup: group.adGroup,
-                      campaignId: group.campaign?.id || 'unknown'
+                      campaignId: group.campaign?.id || 'unknown',
+                      adGroupId: group.adGroup?.id || 'unknown',
+                      groupKey: `${group.campaign?.id || 'unknown'}-${group.adGroup?.id || 'unknown'}`
                     }))
                   );
 
-                  return allContentItemsWithCampaign.map((contentItem, contentIndex) => {
-                    const isFirstItemInCampaign = contentIndex === 0 ||
-                      allContentItemsWithCampaign[contentIndex - 1].campaignId !== contentItem.campaignId;
+                  return allContentItemsWithGroup.map((contentItem, contentIndex) => {
+                    const isFirstItemInGroup = contentIndex === 0 ||
+                      allContentItemsWithGroup[contentIndex - 1].groupKey !== contentItem.groupKey;
 
-                    const campaignItemCount = allContentItemsWithCampaign.filter(item =>
-                      item.campaignId === contentItem.campaignId
+                    const groupItemCount = allContentItemsWithGroup.filter(item =>
+                      item.groupKey === contentItem.groupKey
                     ).length;
 
                     return (
                       <TableRow key={contentItem.key}>
                         {(
                           <>
-                            {isFirstItemInCampaign ? (
-                              <TableCell rowSpan={campaignItemCount} className="align-top">
+                            {isFirstItemInGroup ? (
+                              <TableCell rowSpan={groupItemCount} className="align-top">
                                 <div className="text-left">
                                   <div className="font-medium text-sm">
                                     {contentItem.campaign?.name || 'N/A'}
