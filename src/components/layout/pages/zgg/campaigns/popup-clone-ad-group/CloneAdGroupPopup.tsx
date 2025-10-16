@@ -20,6 +20,7 @@ import { StepAdCreative } from "./stepAdCreative";
 import { StepReviewConfirm } from "./stepReviewConfirm";
 import { GoogleCampaignData, GoogleAdGroupData, GoogleStatus } from "@/lib/types-gg";
 import { useApiGGCampaign } from "@/lib/hooks/use-api-gg-campaign";
+import { useApiGGAsset } from "@/lib/hooks/use-api-gg-asset";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 
@@ -76,6 +77,7 @@ export const CloneAdGroupPopup: React.FC<CloneAdGroupPopupProps> = ({
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
 
   const { updateGGCampaign } = useApiGGCampaign();
+  const { getListGGYoutubeVideoAssets } = useApiGGAsset();
 
   // Reset state when popup opens/closes
   useEffect(() => {
@@ -196,7 +198,7 @@ export const CloneAdGroupPopup: React.FC<CloneAdGroupPopupProps> = ({
             `/gg/queue/?workspaceCode=${workspaceCode}&action=update&adAccountId=${adAccountId}`,
           );
         }, 500);
-      onOpenChange(false);
+        onOpenChange(false);
       } else {
         throw new Error("No valid campaigns found to update");
       }
@@ -211,6 +213,83 @@ export const CloneAdGroupPopup: React.FC<CloneAdGroupPopupProps> = ({
 
   const [allCampaigns, setAllCampaigns] = useState<GoogleCampaignData[]>([]);
 
+  // Helper function to validate YouTube videos
+  const validateYouTubeVideos = async (creativeData: CreativeData): Promise<{ isValid: boolean; invalidVideos: string[] }> => {
+    const invalidVideos: string[] = [];
+
+    if (!creativeData.videos || creativeData.videos.length === 0) {
+      return { isValid: true, invalidVideos: [] };
+    }
+
+    // Collect all video resource names from creative data
+    const allVideoResourceNames: string[] = creativeData.videos
+      .filter(video => video.resource_name && video.resource_name.trim() !== "")
+      .map(video => video.resource_name.trim());
+
+    if (allVideoResourceNames.length === 0) {
+      return { isValid: true, invalidVideos: [] };
+    }
+
+    // Extract IDs from resource names (split by '/' and get last element)
+    const videoAssetIds = allVideoResourceNames.map(resourceName => {
+      const parts = resourceName.split('/');
+      return parts[parts.length - 1];
+    }).filter(id => id && id.trim().length > 0);
+
+    if (videoAssetIds.length === 0) {
+      return { isValid: true, invalidVideos: [] };
+    }
+
+    // Fetch video assets to get YouTube video IDs
+    let videoAssetsMap = new Map<string, { videoId: string, videoTitle: string }>();
+
+    try {
+      const response = await getListGGYoutubeVideoAssets({
+        workspaceCode,
+        adAccountId,
+        page: 1,
+        search: "",
+        limit: videoAssetIds.length,
+        inIds: videoAssetIds,
+      });
+
+      if (response.videos && response.videos.length > 0) {
+        response.videos.forEach((video: any) => {
+          if (video.resource_name) {
+            videoAssetsMap.set(video.resource_name, {
+              videoId: video.youtube_video_id,
+              videoTitle: video.youtube_video_title
+            });
+          }
+        });
+      }
+    } catch (error) {
+      console.error("Error fetching video assets:", error);
+      return { isValid: false, invalidVideos: ["Failed to fetch video assets"] };
+    }
+
+    // Check each YouTube video ID
+    for (const resourceName of allVideoResourceNames) {
+      const videoAsset = videoAssetsMap.get(resourceName);
+      if (!videoAsset || !videoAsset.videoId) {
+        invalidVideos.push(resourceName);
+        continue;
+      }
+
+      try {
+        const response = await fetch(`https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=${videoAsset.videoId}&format=json`);
+        if (!response.ok) {
+          invalidVideos.push(videoAsset.videoId);
+        }
+      } catch (error) {
+        console.error(`Error checking video ${videoAsset.videoId}:`, error);
+        invalidVideos.push(videoAsset.videoId);
+      }
+    }
+
+    return { isValid: invalidVideos.length === 0, invalidVideos };
+  };
+
   // Validation functions for each step
   const validateTargetCampaigns = () => {
     const errors: string[] = [];
@@ -221,7 +300,7 @@ export const CloneAdGroupPopup: React.FC<CloneAdGroupPopupProps> = ({
     return errors.length === 0;
   };
 
-  const validateAdCreative = () => {
+  const validateAdCreative = async () => {
     const errors: string[] = [];
     if (!creativeData.adGroupName.trim()) {
       errors.push("Ad group name is required");
@@ -247,6 +326,17 @@ export const CloneAdGroupPopup: React.FC<CloneAdGroupPopupProps> = ({
     if (creativeData.descriptions.filter(d => d.trim().length > 0).length < 1) {
       errors.push("At least 1 description is required");
     }
+
+    // Check YouTube videos if videos exist
+    if (creativeData.videos && creativeData.videos.length > 0) {
+      const videoValidation = await validateYouTubeVideos(creativeData);
+
+      if (!videoValidation.isValid) {
+        toast.error(`The following YouTube videos do not exist or are not accessible: ${videoValidation.invalidVideos.join(", ")}`);
+        errors.push("Invalid YouTube videos");
+      }
+    }
+
     setValidationErrors(errors);
     return errors.length === 0;
   };

@@ -359,10 +359,10 @@ export const ListAdAssets = ({
             <Table className="table-fixedx">
               <TableHeader>
                 <TableRow>
-                  <TableHead>Campaign</TableHead>
+                  <TableHead>Campaign/Ad Group</TableHead>
                   <TableHead>
-                    <div>
-                      {totalRecords > 1 ? `Ad Assets (${totalRecords})` : "Ad Asset"}</div>
+                    {/* <div>{totalRecords > 1 ? `Ad Assets (${totalRecords})` : "Ad Asset"}</div> */}
+                    Assets
                   </TableHead>
                   <TableHead></TableHead>
                   <TableHead>Eligibility</TableHead>
@@ -482,80 +482,80 @@ export const ListAdAssets = ({
                                 </div>
                               </TableCell>
                             ) : null}
-                          <TableCell>
-                            <div className="flex items-center space-x-2">
-                              {contentItem.type === 'Image' ? (
-                                (() => {
-                                  // Handle both old and new format (based on stepAdCreative.tsx)
-                                  const resourceName = typeof contentItem.content === 'string' ? contentItem.content : contentItem.content?.resource_name;
-                                  const imageAsset = imageAssetsMap.get(resourceName);
-                                  const imageUrl = typeof contentItem.content === 'string' ? null : contentItem.content?.url;
+                            <TableCell>
+                              <div className="flex items-center space-x-2">
+                                {contentItem.type === 'Image' ? (
+                                  (() => {
+                                    // Handle both old and new format (based on stepAdCreative.tsx)
+                                    const resourceName = typeof contentItem.content === 'string' ? contentItem.content : contentItem.content?.resource_name;
+                                    const imageAsset = imageAssetsMap.get(resourceName);
+                                    const imageUrl = typeof contentItem.content === 'string' ? null : contentItem.content?.url;
 
-                                  // If URL is not valid, try to fetch from library
-                                  const finalImageUrl = isValidUrl(imageUrl) ? imageUrl : (imageAsset?.url || null);
+                                    // If URL is not valid, try to fetch from library
+                                    const finalImageUrl = isValidUrl(imageUrl) ? imageUrl : (imageAsset?.url || null);
 
-                                  return finalImageUrl ? (
-                                    <div className="flex items-center space-x-2">
-                                      <TooltipProvider>
-                                        <Tooltip>
-                                          <TooltipTrigger asChild>
-                                            <div className="w-16 h-16 bg-gray-100 rounded border flex items-center justify-center cursor-help overflow-hidden">
-                                              <img
-                                                src={finalImageUrl}
-                                                alt={imageAsset?.name || 'Image'}
-                                                className="w-full h-full object-cover"
-                                                onError={(e) => {
-                                                  e.currentTarget.style.display = 'none';
-                                                  e.currentTarget.nextElementSibling?.classList.remove('hidden');
-                                                }}
-                                              />
-                                              <div className="w-full h-full flex items-center justify-center text-center text-xs text-gray-500 hidden">
-                                                <div>
-                                                  <div className="w-4 h-4 mx-auto mb-1">🖼️</div>
-                                                  <span className="text-[8px] leading-none">
-                                                    {imageAsset?.name || resourceName || 'No name'}
-                                                  </span>
+                                    return finalImageUrl ? (
+                                      <div className="flex items-center space-x-2">
+                                        <TooltipProvider>
+                                          <Tooltip>
+                                            <TooltipTrigger asChild>
+                                              <div className="w-16 h-16 bg-gray-100 rounded border flex items-center justify-center cursor-help overflow-hidden">
+                                                <img
+                                                  src={finalImageUrl}
+                                                  alt={imageAsset?.name || 'Image'}
+                                                  className="w-full h-full object-cover"
+                                                  onError={(e) => {
+                                                    e.currentTarget.style.display = 'none';
+                                                    e.currentTarget.nextElementSibling?.classList.remove('hidden');
+                                                  }}
+                                                />
+                                                <div className="w-full h-full flex items-center justify-center text-center text-xs text-gray-500 hidden">
+                                                  <div>
+                                                    <div className="w-4 h-4 mx-auto mb-1">🖼️</div>
+                                                    <span className="text-[8px] leading-none">
+                                                      {imageAsset?.name || resourceName || 'No name'}
+                                                    </span>
+                                                  </div>
                                                 </div>
                                               </div>
-                                            </div>
-                                          </TooltipTrigger>
-                                          <TooltipContent side="top" className="max-w-xs bg-white">
-                                            <div className="text-center">
-                                              <img
-                                                src={finalImageUrl}
-                                                alt={`Preview ${imageAsset?.name || 'Image'}`}
-                                                className="max-w-[500px] max-h-[500px] object-cover rounded border"
-                                              />
-                                            </div>
-                                          </TooltipContent>
-                                        </Tooltip>
-                                      </TooltipProvider>
+                                            </TooltipTrigger>
+                                            <TooltipContent side="top" className="max-w-xs bg-white">
+                                              <div className="text-center">
+                                                <img
+                                                  src={finalImageUrl}
+                                                  alt={`Preview ${imageAsset?.name || 'Image'}`}
+                                                  className="max-w-[500px] max-h-[500px] object-cover rounded border"
+                                                />
+                                              </div>
+                                            </TooltipContent>
+                                          </Tooltip>
+                                        </TooltipProvider>
+                                        <span className="text-sm text-muted-foreground">
+                                          {imageAsset?.name || resourceName}
+                                        </span>
+                                      </div>
+                                    ) : (
                                       <span className="text-sm text-muted-foreground">
-                                        {imageAsset?.name || resourceName}
+                                        {imageAsset?.name || resourceName || 'No image URL'}
                                       </span>
-                                    </div>
-                                  ) : (
-                                    <span className="text-sm text-muted-foreground">
-                                      {imageAsset?.name || resourceName || 'No image URL'}
-                                    </span>
-                                  );
-                                })()
+                                    );
+                                  })()
                                 ) : contentItem.type === 'Video' ? (
-                                (() => {
-                                  // Handle both old and new format (based on drawerCreative.tsx)
-                                  const resourceName = typeof contentItem.content === 'string' ? contentItem.content : contentItem.content?.resource_name;
-                                  const videoAsset = videoAssetsMap.get(resourceName);
-                                  const youtubeVideoId = videoAsset?.youtube_video_id || (typeof contentItem.content === 'object' ? contentItem.content?.youtube_video_id : null);
+                                  (() => {
+                                    // Handle both old and new format (based on drawerCreative.tsx)
+                                    const resourceName = typeof contentItem.content === 'string' ? contentItem.content : contentItem.content?.resource_name;
+                                    const videoAsset = videoAssetsMap.get(resourceName);
+                                    const youtubeVideoId = videoAsset?.youtube_video_id || (typeof contentItem.content === 'object' ? contentItem.content?.youtube_video_id : null);
 
-                                  return youtubeVideoId ? (
-                                    <div className="flex items-center space-x-2">
+                                    return youtubeVideoId ? (
+                                      <div className="flex items-center space-x-2">
                                         <div
                                           className="relative w-16 h-16 rounded border overflow-hidden cursor-pointer group"
                                           onClick={() => openYouTubeVideo(youtubeVideoId)}
                                         >
                                           <img
                                             src={`https://img.youtube.com/vi/${youtubeVideoId}/mqdefault.jpg`}
-                                          alt={videoAsset?.youtube_video_title || 'Video'}
+                                            alt={videoAsset?.youtube_video_title || 'Video'}
                                             className="w-full h-full object-cover"
                                             onError={(e) => {
                                               // Fallback to text if thumbnail fails to load
@@ -590,63 +590,63 @@ export const ListAdAssets = ({
                                   })()
                                 ) : (
                                   typeof contentItem.content === 'string'
-                                ? contentItem.content
-                                : contentItem.content?.text || contentItem.content?.url || JSON.stringify(contentItem.content)
-                              )}
-                            </div>
-                          </TableCell>
-                          <TableCell>
-                            <DropdownMenu>
-                              <DropdownMenuTrigger asChild>
-                                <Button variant={"ghost"}>
-                                  <ChevronDownIcon />
-                                </Button>
-                              </DropdownMenuTrigger>
-                              <DropdownMenuContent className="w-56">
-                                <DropdownMenuGroup>
+                                    ? contentItem.content
+                                    : contentItem.content?.text || contentItem.content?.url || JSON.stringify(contentItem.content)
+                                )}
+                              </div>
+                            </TableCell>
+                            <TableCell>
+                              <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                  <Button variant={"ghost"}>
+                                    <ChevronDownIcon />
+                                  </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent className="w-56">
+                                  <DropdownMenuGroup>
                                     <DropdownMenuItem onClick={() => handleEdit(contentItem.adAsset)}>
-                                    <EditIcon />
-                                    <span>Edit</span>
-                                  </DropdownMenuItem>
-                                </DropdownMenuGroup>
-                              </DropdownMenuContent>
-                            </DropdownMenu>
-                          </TableCell>
-                          <TableCell>
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <div className="text-xs text-muted-foreground cursor-help">
+                                      <EditIcon />
+                                      <span>Edit</span>
+                                    </DropdownMenuItem>
+                                  </DropdownMenuGroup>
+                                </DropdownMenuContent>
+                              </DropdownMenu>
+                            </TableCell>
+                            <TableCell>
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <div className="text-xs text-muted-foreground cursor-help">
                                     {formatGoogleStatus(contentItem.adAsset.primaryStatus)}
-                                </div>
-                              </TooltipTrigger>
-                              <TooltipContent>
+                                  </div>
+                                </TooltipTrigger>
+                                <TooltipContent>
                                   <p>{formatGoogleStatus(contentItem.adAsset.primaryStatusReasons)}</p>
-                              </TooltipContent>
-                            </Tooltip>
-                          </TableCell>
-                          <TableCell>
-                            <span className={`inline-flex items-center rounded-full px-2 py-1 text-xs font-medium ${getTypeBadgeColor(contentItem.type)}`}>
-                              {contentItem.type}
-                            </span>
-                          </TableCell>
-                          {selectedColumns.includes("bidding") && <TableCell>{(() => {
+                                </TooltipContent>
+                              </Tooltip>
+                            </TableCell>
+                            <TableCell>
+                              <span className={`inline-flex items-center rounded-full px-2 py-1 text-xs font-medium ${getTypeBadgeColor(contentItem.type)}`}>
+                                {contentItem.type}
+                              </span>
+                            </TableCell>
+                            {selectedColumns.includes("bidding") && <TableCell>{(() => {
                               return contentItem.campaign && Number(contentItem.campaign.targetCpaMicros) > 0 ?
                                 <Budget budget={formatCurrencyUSD(Number(contentItem.campaign.targetCpaMicros) / 1000000, true, "en-US", currencyCode)} /> :
-                              null;
-                          })()}</TableCell>}
+                                null;
+                            })()}</TableCell>}
                             {selectedColumns.includes("install") && <TableCell>{formatNumberWithThousandSeparator(contentItem.adAsset.metrics?.conversions ?? 0)}</TableCell>}
                             <TableCell>{formatNumberWithThousandSeparator(contentItem.adAsset.metrics?.impressions ?? 0)}</TableCell>
                             <TableCell>{(contentItem.adAsset.metrics?.cost ?? 0 > 0) && formatCurrencyUSD(contentItem.adAsset.metrics?.cost ?? 0)}</TableCell>
                             <TableCell>{contentItem.adAsset.metrics?.costPerConversion ?? 0}</TableCell>
                             <TableCell>{formatNumberWithThousandSeparator(contentItem.adAsset.metrics?.ctr ?? 0)}</TableCell>
-                          <TableCell>
+                            <TableCell>
                               {(contentItem.adAsset.metrics?.impressions ?? 0 > 0) && formatNumberWithThousandSeparator(contentItem.adAsset.metrics?.cost ?? 0 / (contentItem.adAsset.metrics?.impressions ?? 0))}
-                          </TableCell>
+                            </TableCell>
                             <TableCell>{formatNumberWithThousandSeparator(contentItem.adAsset.metrics?.clicks ?? 0)}</TableCell>
                             <TableCell>{contentItem.adAsset.lastUpdated}</TableCell>
-                        </>
-                      )}
-                      {/* <TableCell className="max-w-md">
+                          </>
+                        )}
+                        {/* <TableCell className="max-w-md">
                         <div className="truncate">
                           {typeof contentItem.content === 'string'
                             ? contentItem.content
@@ -654,7 +654,7 @@ export const ListAdAssets = ({
                           }
                         </div>
                       </TableCell> */}
-                    </TableRow>
+                      </TableRow>
                     );
                   });
                 })()}

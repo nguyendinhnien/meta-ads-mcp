@@ -137,7 +137,7 @@ export const Step: React.FC<StepProps> = ({
         const stepErrors: { [key: number]: string[] } = {
             0: ["Campaign name", "Criteria", "Game", "App", "Start date", "Product"], // Campaign Information
             1: ["Budget", "Performance goal", "User target", "Bidding strategy"], // Budget & Bidding
-            2: ["Headline", "Description"] // Ad Creative
+            2: ["Ad Creative", "Invalid YouTube videos"] // Ad Creative
         };
         return stepErrors[stepIndex] || [];
     };
