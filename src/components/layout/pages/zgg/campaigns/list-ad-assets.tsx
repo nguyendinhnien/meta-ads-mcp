@@ -359,7 +359,7 @@ export const ListAdAssets = ({
             <Table className="table-fixedx">
               <TableHeader>
                 <TableRow>
-                  <TableHead>Campaign/Ad Group</TableHead>
+                  <TableHead>Ad Group</TableHead>
                   <TableHead>
                     {/* <div>{totalRecords > 1 ? `Ad Assets (${totalRecords})` : "Ad Asset"}</div> */}
                     Assets
@@ -452,50 +452,97 @@ export const ListAdAssets = ({
                     campaignAdGroupGroups[groupKey].contentItems.push(...allContentItems);
                   });
 
-                  // Flatten all content items while preserving campaign and ad group grouping info
-                  const allContentItemsWithGroup = Object.values(campaignAdGroupGroups).flatMap(group =>
-                    group.contentItems.map(item => ({
-                      ...item,
-                      campaign: group.campaign,
-                      adGroup: group.adGroup,
-                      campaignId: group.campaign?.id || 'unknown',
-                      adGroupId: group.adGroup?.id || 'unknown',
-                      groupKey: `${group.campaign?.id || 'unknown'}-${group.adGroup?.id || 'unknown'}`
-                    }))
-                  );
+                  // Group by campaign to create campaign header rows
+                  const campaignGroups: { [campaignId: string]: { campaign: GoogleCampaignData | undefined, adGroups: any[] } } = {};
+                  Object.values(campaignAdGroupGroups).forEach(group => {
+                    const campaignId = group.campaign?.id || 'unknown';
+                    if (!campaignGroups[campaignId]) {
+                      campaignGroups[campaignId] = {
+                        campaign: group.campaign,
+                        adGroups: []
+                      };
+                    }
+                    campaignGroups[campaignId].adGroups.push(group);
+                  });
 
-                  return allContentItemsWithGroup.map((contentItem, contentIndex) => {
-                    const isFirstItemInGroup = contentIndex === 0 ||
-                      allContentItemsWithGroup[contentIndex - 1].groupKey !== contentItem.groupKey;
+                  // Create rows: campaign headers + content items
+                  const allRows: any[] = [];
 
-                    const groupItemCount = allContentItemsWithGroup.filter(item =>
-                      item.groupKey === contentItem.groupKey
+                  Object.values(campaignGroups).forEach(campaignGroup => {
+                    const campaignId = campaignGroup.campaign?.id || 'unknown';
+                    const totalItemsInCampaign = campaignGroup.adGroups.reduce((sum, adGroup) => sum + adGroup.contentItems.length, 0);
+
+                    // Add campaign header row
+                    allRows.push({
+                      type: 'campaign-header',
+                      campaign: campaignGroup.campaign,
+                      campaignId,
+                      totalItems: totalItemsInCampaign,
+                      key: `campaign-${campaignId}`
+                    });
+
+                    // Add content items for each ad group
+                    campaignGroup.adGroups.forEach(adGroup => {
+                      adGroup.contentItems.forEach((item: any) => {
+                        allRows.push({
+                          ...item,
+                          campaign: adGroup.campaign,
+                          adGroup: adGroup.adGroup,
+                          campaignId: adGroup.campaign?.id || 'unknown',
+                          adGroupId: adGroup.adGroup?.id || 'unknown',
+                          groupKey: `${adGroup.campaign?.id || 'unknown'}-${adGroup.adGroup?.id || 'unknown'}`,
+                          rowType: 'content'
+                        });
+                      });
+                    });
+                  });
+
+                  // Calculate total columns dynamically
+                  // Fixed columns: Campaign/Ad Group, Assets, Actions, Eligibility, Type, Impression, Spend, CPI, CTR, CPM, Click, Last updated = 12
+                  // Conditional columns: Bidding, Install = 2
+                  const totalColumns = 12 + (selectedColumns.includes("bidding") ? 1 : 0) + (selectedColumns.includes("install") ? 1 : 0);
+
+                  return allRows.map((row, rowIndex) => {
+                    if (row.type === 'campaign-header') {
+                      return (
+                        <TableRow key={row.key} className="bg-muted/50">
+                          <TableCell colSpan={totalColumns} className="text-center font-semibold py-4">
+                            {row.campaign?.name || 'N/A'}
+                          </TableCell>
+                        </TableRow>
+                      );
+                    }
+
+                    // Content row logic
+                    const isFirstItemInGroup = rowIndex === 0 ||
+                      allRows[rowIndex - 1].type === 'campaign-header' ||
+                      (allRows[rowIndex - 1].rowType === 'content' && allRows[rowIndex - 1].groupKey !== row.groupKey);
+
+                    const groupItemCount = allRows.filter(item =>
+                      item.rowType === 'content' && item.groupKey === row.groupKey
                     ).length;
 
                     return (
-                      <TableRow key={contentItem.key}>
+                      <TableRow key={row.key}>
                         {(
                           <>
                             {isFirstItemInGroup ? (
                               <TableCell rowSpan={groupItemCount} className="align-top">
                                 <div className="text-left">
-                                  <div className="font-medium text-sm">
-                                    {contentItem.campaign?.name || 'N/A'}
-                                  </div>
-                                  <div className="text-xs text-muted-foreground mt-1">
-                                    {contentItem.adGroup?.adGroupName || 'N/A'}
+                                  <div className="text-sm bold text-muted-foreground">
+                                    {row.adGroup?.adGroupName || 'N/A'}
                                   </div>
                                 </div>
                               </TableCell>
                             ) : null}
                             <TableCell>
                               <div className="flex items-center space-x-2">
-                                {contentItem.type === 'Image' ? (
+                                {row.type === 'Image' ? (
                                   (() => {
                                     // Handle both old and new format (based on stepAdCreative.tsx)
-                                    const resourceName = typeof contentItem.content === 'string' ? contentItem.content : contentItem.content?.resource_name;
+                                    const resourceName = typeof row.content === 'string' ? row.content : row.content?.resource_name;
                                     const imageAsset = imageAssetsMap.get(resourceName);
-                                    const imageUrl = typeof contentItem.content === 'string' ? null : contentItem.content?.url;
+                                    const imageUrl = typeof row.content === 'string' ? null : row.content?.url;
 
                                     // If URL is not valid, try to fetch from library
                                     const finalImageUrl = isValidUrl(imageUrl) ? imageUrl : (imageAsset?.url || null);
@@ -546,12 +593,12 @@ export const ListAdAssets = ({
                                       </span>
                                     );
                                   })()
-                                ) : contentItem.type === 'Video' ? (
+                                ) : row.type === 'Video' ? (
                                   (() => {
                                     // Handle both old and new format (based on drawerCreative.tsx)
-                                    const resourceName = typeof contentItem.content === 'string' ? contentItem.content : contentItem.content?.resource_name;
+                                    const resourceName = typeof row.content === 'string' ? row.content : row.content?.resource_name;
                                     const videoAsset = videoAssetsMap.get(resourceName);
-                                    const youtubeVideoId = videoAsset?.youtube_video_id || (typeof contentItem.content === 'object' ? contentItem.content?.youtube_video_id : null);
+                                    const youtubeVideoId = videoAsset?.youtube_video_id || (typeof row.content === 'object' ? row.content?.youtube_video_id : null);
 
                                     return youtubeVideoId ? (
                                       <div className="flex items-center space-x-2">
@@ -595,9 +642,9 @@ export const ListAdAssets = ({
                                     );
                                   })()
                                 ) : (
-                                  typeof contentItem.content === 'string'
-                                    ? contentItem.content
-                                    : contentItem.content?.text || contentItem.content?.url || JSON.stringify(contentItem.content)
+                                  typeof row.content === 'string'
+                                    ? row.content
+                                    : row.content?.text || row.content?.url || JSON.stringify(row.content)
                                 )}
                               </div>
                             </TableCell>
@@ -610,7 +657,7 @@ export const ListAdAssets = ({
                                 </DropdownMenuTrigger>
                                 <DropdownMenuContent className="w-56">
                                   <DropdownMenuGroup>
-                                    <DropdownMenuItem onClick={() => handleEdit(contentItem.adAsset)}>
+                                    <DropdownMenuItem onClick={() => handleEdit(row.adAsset)}>
                                       <EditIcon />
                                       <span>Edit</span>
                                     </DropdownMenuItem>
@@ -622,34 +669,34 @@ export const ListAdAssets = ({
                               <Tooltip>
                                 <TooltipTrigger asChild>
                                   <div className="text-xs text-muted-foreground cursor-help">
-                                    {formatGoogleStatus(contentItem.adAsset.primaryStatus)}
+                                    {formatGoogleStatus(row.adAsset.primaryStatus)}
                                   </div>
                                 </TooltipTrigger>
                                 <TooltipContent>
-                                  <p>{formatGoogleStatus(contentItem.adAsset.primaryStatusReasons)}</p>
+                                  <p>{formatGoogleStatus(row.adAsset.primaryStatusReasons)}</p>
                                 </TooltipContent>
                               </Tooltip>
                             </TableCell>
                             <TableCell>
-                              <span className={`inline-flex items-center rounded-full px-2 py-1 text-xs font-medium ${getTypeBadgeColor(contentItem.type)}`}>
-                                {contentItem.type}
+                              <span className={`inline-flex items-center rounded-full px-2 py-1 text-xs font-medium ${getTypeBadgeColor(row.type)}`}>
+                                {row.type}
                               </span>
                             </TableCell>
                             {selectedColumns.includes("bidding") && <TableCell>{(() => {
-                              return contentItem.campaign && Number(contentItem.campaign.targetCpaMicros) > 0 ?
-                                <Budget budget={formatCurrencyUSD(Number(contentItem.campaign.targetCpaMicros) / 1000000, true, "en-US", currencyCode)} /> :
+                              return row.campaign && Number(row.campaign.targetCpaMicros) > 0 ?
+                                <Budget budget={formatCurrencyUSD(Number(row.campaign.targetCpaMicros) / 1000000, true, "en-US", currencyCode)} /> :
                                 null;
                             })()}</TableCell>}
-                            {selectedColumns.includes("install") && <TableCell>{formatNumberWithThousandSeparator(contentItem.adAsset.metrics?.conversions ?? 0)}</TableCell>}
-                            <TableCell>{formatNumberWithThousandSeparator(contentItem.adAsset.metrics?.impressions ?? 0)}</TableCell>
-                            <TableCell>{(contentItem.adAsset.metrics?.cost ?? 0 > 0) && formatCurrencyUSD(contentItem.adAsset.metrics?.cost ?? 0)}</TableCell>
-                            <TableCell>{contentItem.adAsset.metrics?.costPerConversion ?? 0}</TableCell>
-                            <TableCell>{formatNumberWithThousandSeparator(contentItem.adAsset.metrics?.ctr ?? 0)}</TableCell>
+                            {selectedColumns.includes("install") && <TableCell>{formatNumberWithThousandSeparator(row.adAsset.metrics?.conversions ?? 0)}</TableCell>}
+                            <TableCell>{formatNumberWithThousandSeparator(row.adAsset.metrics?.impressions ?? 0)}</TableCell>
+                            <TableCell>{(row.adAsset.metrics?.cost ?? 0 > 0) && formatCurrencyUSD(row.adAsset.metrics?.cost ?? 0)}</TableCell>
+                            <TableCell>{row.adAsset.metrics?.costPerConversion ?? 0}</TableCell>
+                            <TableCell>{formatNumberWithThousandSeparator(row.adAsset.metrics?.ctr ?? 0)}</TableCell>
                             <TableCell>
-                              {(contentItem.adAsset.metrics?.impressions ?? 0 > 0) && formatNumberWithThousandSeparator(contentItem.adAsset.metrics?.cost ?? 0 / (contentItem.adAsset.metrics?.impressions ?? 0))}
+                              {(row.adAsset.metrics?.impressions ?? 0 > 0) && formatNumberWithThousandSeparator(row.adAsset.metrics?.cost ?? 0 / (row.adAsset.metrics?.impressions ?? 0))}
                             </TableCell>
-                            <TableCell>{formatNumberWithThousandSeparator(contentItem.adAsset.metrics?.clicks ?? 0)}</TableCell>
-                            <TableCell>{contentItem.adAsset.lastUpdated}</TableCell>
+                            <TableCell>{formatNumberWithThousandSeparator(row.adAsset.metrics?.clicks ?? 0)}</TableCell>
+                            <TableCell>{row.adAsset.lastUpdated}</TableCell>
                           </>
                         )}
                         {/* <TableCell className="max-w-md">
