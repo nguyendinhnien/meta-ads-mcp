@@ -1,3 +1,5 @@
+import { GoogleAdGroupData } from "./types-gg";
+
 export type DataConfigCreator = {
   temporaryName: string;
   storeAppInfo: any;
@@ -142,7 +144,7 @@ export type AdAccountConfig = {
   adAccountCode: string;
   adAccountId: string;
   adAccountName: string;
-  adAccountType: string;
+  adAccountType: "facebook" | "google";
   config: any;
   isActive: boolean;
 };
@@ -339,11 +341,43 @@ export type WorkspaceConfig = {
   createdAt: number;
   updatedAt: number;
   isActive: boolean;
-  manageAdAccounts: Array<{ name: string; id: string }>;
+  manageAdAccounts: Array<{ name: string; id: string; adAccountType: "facebook" | "google" }>;
   members: UserConfig[];
   managePages: string[];
   manageApps: string[];
   manageGames: string[];
   manageCountries: string[];
   telegramId: string;
+};
+
+export type GGCampaignConfig = {
+  id: string;
+  campaignCode: string;
+  campaignPlatformId: string;
+  campaignName: string;
+  campaignNameObj: NameCampaignConfig;
+  delivery: string; // unknown
+  bidStrategy: string; // unknown
+  dailyBudget: number;
+  budget: number; // unknown
+  reach: number; // unknown
+  budgetRemain: number;
+  status: string;
+  createdTime: string;
+  updatedTime: string;
+  isActive: boolean;
+  dataJson: any;
+  adAccountId: string;
+  adAccount: AdAccountConfig;
+  insights: any;
+  totalAdsets: number;
+
+  targetCPA: number;
+  appId: string;
+  locations: { [key: string]: string[] };
+  languages: { [key: string]: string[] };
+  startTime: string;
+  endTime: string;
+
+  campaignAdGroups: GoogleAdGroupData[];
 };
