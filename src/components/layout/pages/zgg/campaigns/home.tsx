@@ -248,6 +248,7 @@ function MainComponent() {
   const from = params.get("from") ?? "";
   const to = params.get("to") ?? "";
   const gameId = params.get("gameId") ?? "";
+  const page = parseInt(params.get("page") ?? "1");
 
   // Fetch data when component mounts or dependencies change
   useEffect(() => {
@@ -255,7 +256,7 @@ function MainComponent() {
     fetchCampaigns();
     // fetchTags();
     // }, [adAccountId, workspaceCode, params]);
-  }, [adAccountId, workspaceCode, limit, search, country, from, to, gameId]);
+  }, [adAccountId, workspaceCode, limit, search, country, from, to, gameId, page]);
 
   if (!inited) return;
   if (!workspaceCode) return;
