@@ -15,6 +15,8 @@ export interface MultiSelectProps {
     dropdownClassName?: string;
     optionRender?: (props: { option: MultiSelectOption; checked: boolean }) => React.ReactNode;
     searchPlaceholder?: string;
+    maxDisplayItems?: number;
+    showAsTags?: boolean;
 }
 
 export const MultiSelect: React.FC<MultiSelectProps> = ({
@@ -27,6 +29,8 @@ export const MultiSelect: React.FC<MultiSelectProps> = ({
     dropdownClassName = "",
     optionRender,
     searchPlaceholder = "Search...",
+    maxDisplayItems = 3,
+    showAsTags = false,
 }) => {
     const [open, setOpen] = useState(false);
     const [search, setSearch] = useState("");
@@ -72,6 +76,58 @@ export const MultiSelect: React.FC<MultiSelectProps> = ({
         );
     }, [options, search]);
 
+    const selectedOptions = useMemo(() => {
+        return options.filter((option) => values.includes(option.value));
+    }, [options, values]);
+
+    const renderSelectedValues = () => {
+        if (!values.length) {
+            return <span className="text-muted-foreground">{placeholder}</span>;
+        }
+
+        if (renderValue) {
+            return renderValue(values);
+        }
+
+        if (showAsTags) {
+            const displayItems = selectedOptions.slice(0, maxDisplayItems);
+            const remainingCount = selectedOptions.length - maxDisplayItems;
+
+            return (
+                <div className="flex flex-wrap gap-1 items-center">
+                    {displayItems.map((option) => (
+                        <span
+                            key={option.value}
+                            className="inline-flex items-center gap-1 px-2 py-1 text-xs bg-primary/10 text-primary rounded-md border"
+                        >
+                            {option.label}
+                            <button
+                                type="button"
+                                className="hover:text-destructive focus:outline-none"
+                                onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleSelect(option.value);
+                                }}
+                                aria-label={`Remove ${option.label}`}
+                            >
+                                ×
+                            </button>
+                        </span>
+                    ))}
+                    {remainingCount > 0 && (
+                        <span className="text-xs text-muted-foreground">
+                            +{remainingCount} more
+                        </span>
+                    )}
+                </div>
+            );
+        }
+
+        // Fallback to original text display
+        const displayText = selectedOptions.map((o) => o.label).join(", ");
+        return <span className="truncate">{displayText}</span>;
+    };
+
     return (
         <div className={cn("relative", className)} ref={containerRef}>
             <div
@@ -80,8 +136,9 @@ export const MultiSelect: React.FC<MultiSelectProps> = ({
                 aria-haspopup="listbox"
                 aria-expanded={open}
                 className={cn(
-                    "flex w-full items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 cursor-pointer",
-                    open && "ring-2 ring-primary"
+                    "flex w-full items-start justify-between rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 cursor-pointer min-h-[2.5rem]",
+                    open && "ring-2 ring-primary",
+                    showAsTags && values.length > 0 && "py-2"
                 )}
                 onClick={handleToggle}
                 onKeyDown={e => {
@@ -91,14 +148,10 @@ export const MultiSelect: React.FC<MultiSelectProps> = ({
                     }
                 }}
             >
-                <span className={cn("truncate", !values.length && "text-muted-foreground")}>
-                    {renderValue
-                        ? renderValue(values)
-                        : values.length
-                            ? options.filter((o) => values.includes(o.value)).map((o) => o.label).join(", ")
-                            : placeholder}
-                </span>
-                <span className="ml-2 flex items-center gap-1">
+                <div className="flex-1 min-w-0">
+                    {renderSelectedValues()}
+                </div>
+                <span className="ml-2 flex items-center gap-1 flex-shrink-0">
                     {values.length > 0 && (
                         <span
                             className="text-muted-foreground hover:text-destructive focus:outline-none cursor-pointer"

@@ -1,20 +1,20 @@
 workflow:
   rules:
     - if: $CI_PIPELINE_SOURCE == "web"
-      #    - changes:
-      #        - .gitlab-ci.yml
-      #      when: never
+    - changes:
+        - .gitlab-ci.yml
+      when: never
     - if: $CI_COMMIT_BRANCH == "qc"
 
 variables:
   BRANCH: "qc"
 
 stages:
-  - build-qc
-  - deploy-qc
+  - build
+  - deploy
 
 build:
-  stage: build-qc
+  stage: build
   image:
     name: gcr.io/kaniko-project/executor:debug
     entrypoint: [""]
@@ -35,11 +35,9 @@ build:
     - exists:
       - Dockerfile
   needs: []
-  tags:
-    - the-creator
 
 deploy:
-  stage: deploy-qc
+  stage: deploy
   image:
     name: alpine/git:latest
   before_script:
@@ -55,7 +53,3 @@ deploy:
     - git push --set-upstream origin ${BRANCH}
   needs:
     - job: build
-  tags:
-    - the-creator
-
-
