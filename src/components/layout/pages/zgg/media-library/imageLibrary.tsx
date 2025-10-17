@@ -483,6 +483,7 @@ export const ImageLibrary = ({
                             <SelectItem value="10">10/page</SelectItem>
                             <SelectItem value="20">20/page</SelectItem>
                             <SelectItem value="50">50/page</SelectItem>
+                            <SelectItem value="100">100/page</SelectItem>
                         </SelectContent>
                     </Select>
                 </div>
