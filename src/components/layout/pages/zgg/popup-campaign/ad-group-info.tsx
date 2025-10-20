@@ -20,6 +20,7 @@ import { VideoLibrary } from "../media-library/videoLibrary";
 import { ContentGenerator } from "../common/content-generator";
 import { useApiGGAsset } from "@/lib/hooks/use-api-gg-asset";
 import { YoutubeVideoLibraryData } from "@/lib/types-gg";
+import { toast } from "sonner";
 
 export const AdGroupInfo = ({
     currentAdGroupIndex,
@@ -36,13 +37,13 @@ export const AdGroupInfo = ({
     currentAdGroupIndex: number;
     currentAdGroup: GoogleAdGroupData | undefined;
     setAdGroupInfo: (index: number, adGroupInfo: GoogleAdGroupData) => void;
-        isShow: boolean;
-        libraryImages?: any[];
-        libraryVideos?: any[];
-        workspaceCode: string;
-        adAccountId: string;
-        onImageDataUpdate: (images: any[]) => void;
-        onVideoDataUpdate: (videos: any[]) => void;
+    isShow: boolean;
+    libraryImages?: any[];
+    libraryVideos?: any[];
+    workspaceCode: string;
+    adAccountId: string;
+    onImageDataUpdate: (images: any[]) => void;
+    onVideoDataUpdate: (videos: any[]) => void;
 }) => {
     const MIN_HEADLINES = 2;
     const MIN_DESCRIPTIONS = 1;
@@ -141,7 +142,7 @@ export const AdGroupInfo = ({
         const matchingAccount = image.accounts?.find((account: any) => account.accountId === adAccountId);
 
         if (!matchingAccount) {
-            console.error("Image not available for current account");
+            toast.error("Image not available for current account, sync the image first");
             return;
         }
 
@@ -157,7 +158,7 @@ export const AdGroupInfo = ({
 
         // Check if max images limit reached
         if (images.filter(img => img.trim().length > 0).length >= 20) {
-            console.error("Maximum 20 images allowed");
+            toast.error("Maximum 20 images allowed");
             return;
         }
 
@@ -170,7 +171,7 @@ export const AdGroupInfo = ({
         const matchingAccount = video.accounts?.find((account: any) => account.accountId === adAccountId);
 
         if (!matchingAccount) {
-            console.error("Video not available for current account");
+            toast.error("Video not available for current account, sync the video first");
             return;
         }
 
@@ -186,7 +187,7 @@ export const AdGroupInfo = ({
 
         // Check if max videos limit reached
         if (youtubeVideos.filter(v => v.trim().length > 0).length >= 20) {
-            console.error("Maximum 20 videos allowed");
+            toast.error("Maximum 20 videos allowed");
             return;
         }
 
