@@ -146,7 +146,7 @@ export const CreateUpdateWorkspace = ({
         }
         return null;
       })
-      .filter((adAccount): adAccount is { id: string; name: string; type: string } => adAccount !== null);
+      .filter((adAccount): adAccount is { id: string; name: string; type: "facebook" | "google" } => adAccount !== null);
 
     const filterAppsSelected = appsSelected.filter((appCode) => {
       const app = apps.find((app) => app.appCode === appCode || app.applicationId === appCode);
