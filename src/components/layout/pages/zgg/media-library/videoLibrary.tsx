@@ -291,7 +291,7 @@ export const VideoLibrary = ({
                 page,
                 search: customSearch !== undefined ? customSearch : (searchTerm || undefined),
                 limit: pageLimit,
-                gameId: gameId || selectedGameId,
+                gameId: gameId !== undefined ? gameId : selectedGameId,
                 author: customAuthorFilter || authorFilter
             });
 

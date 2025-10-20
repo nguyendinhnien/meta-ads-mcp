@@ -34,50 +34,11 @@ import { useState, useEffect, useRef } from "react";
 import { useApiGGAsset } from "@/lib/hooks/use-api-gg-asset";
 import { Budget } from "@/components/layout/pages/zgg/common/components";
 import { SkeletonOverviewLoading } from "@/components/layout/pages/zgg/common/SkeletonOverviewLoading";
-import { CircleIcon } from "lucide-react";
-
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuTrigger
-} from "@/components/ui/dropdown-menu"
-
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip"
-
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
-
-import {
-  EditIcon,
-  ChevronsLeftIcon,
-  ChevronLeftIcon,
-  ChevronsRightIcon,
-  ChevronRightIcon,
-  ChevronDownIcon,
-} from "lucide-react";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Label } from "@/components/ui/label";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger, } from "@/components/ui/tooltip"
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { EditIcon, ChevronDownIcon } from "lucide-react";
 import { useRouter } from "next/navigation"; // For Client
-
-import { ActionBar } from "./action-bar";
 import { GoogleAdData, GoogleCampaignData, GoogleAdGroupData } from "@/lib/types-gg";
 import { TagConfig } from "@/lib/types";
 
@@ -266,16 +227,10 @@ export const ListAdAssets = ({
   const googleAdAccount = googleAdAccounts.find((account: any) => account.id === adAccountId);
   const currencyCode = googleAdAccount?.currency_code || "USD";
 
-  // const defaultColumns = ["status", "dailyBudget", "install"];
-  const defaultColumns = ["bidding", "install"];
-  const selectedColumns = visible !== "" ? visible.split(",").filter((col) => col !== "") : defaultColumns;
+  const selectedColumns = visible !== "" ? visible.split(",").filter((col) => col !== "") : [];
 
   const limit = parseInt(params.get("limit") ?? "10");
   const userInfo = keys.userInfo;
-
-  // const [items, setItems] = useState([1, 2, 3]);
-
-  // const [activeId, setActiveId] = useState<number | null>(null);
 
   const handleClone = (campaignCode: string) => {
     console.log("handleClone");
@@ -338,23 +293,8 @@ export const ListAdAssets = ({
 
   return (
     <>
-      {/* <ActionBar
-        defaultColumns={defaultColumns}
-        totalRecords={totalRecords}
-        // handleUpdateBulkEdit={handleUpdateBulkEdit}
-        // openBulkSection={openBulkSection}
-        // setOpenBulkSection={setOpenBulkSection}
-        // showConfirmTurn={showConfirmTurn}
-        // setShowConfirmTurn={setShowConfirmTurn}
-        selectedAdAssetIds={selectedAdAssetIds}
-        refreshCampaignList={fetchAdAssets}
-      /> */}
       <div className="bg-muted/30 mx-4 mb-4 flex min-h-[100vh] flex-1 flex-row gap-4 rounded-xl md:min-h-min">
         <div className="light:bg-white relative w-full rounded-xl p-3 shadow-md">
-          {/* Make overlay loading */}
-          {/* <div className="absolute top-0 left-0 z-50 w-full h-full bg-white bg-opacity-90">
-          <div className="p-10 text-center ">Loading...</div>
-        </div> */}
           <ScrollArea className="w-full rounded-md border pb-2">
             <Table className="table-fixedx">
               <TableHeader>
@@ -367,14 +307,15 @@ export const ListAdAssets = ({
                   <TableHead></TableHead>
                   <TableHead>Eligibility</TableHead>
                   <TableHead>Type</TableHead>
-                  {selectedColumns.includes("bidding") && <TableHead className="py-1">Bidding</TableHead>}
-                  {selectedColumns.includes("install") && <TableHead><div className="flex flex-nowrap"><a href="#">Installs</a> {/* <ChevronDownIcon /> */}</div></TableHead>}
-                  <TableHead>Impression</TableHead>
+                  <TableHead className="py-1">Bidding</TableHead>
+                  <TableHead>Installs</TableHead>
                   <TableHead>Spend</TableHead>
                   <TableHead>CPI</TableHead>
                   <TableHead>CTR</TableHead>
                   <TableHead>CPM</TableHead>
-                  <TableHead>Click</TableHead>
+                  {selectedColumns.includes("impressions") && <TableHead>Impressions</TableHead>}
+                  {selectedColumns.includes("reach") && <TableHead>Reach</TableHead>}
+                  {selectedColumns.includes("clicks") && <TableHead>Clicks</TableHead>}
                   <TableHead>Last updated</TableHead>
                 </TableRow>
               </TableHeader>
@@ -497,10 +438,8 @@ export const ListAdAssets = ({
                     });
                   });
 
-                  // Calculate total columns dynamically
-                  // Fixed columns: Campaign/Ad Group, Assets, Actions, Eligibility, Type, Impression, Spend, CPI, CTR, CPM, Click, Last updated = 12
-                  // Conditional columns: Bidding, Install = 2
-                  const totalColumns = 12 + (selectedColumns.includes("bidding") ? 1 : 0) + (selectedColumns.includes("install") ? 1 : 0);
+                  // Dynamic columns calculation
+                  const totalColumns = 12 + (selectedColumns.includes("impressions") ? 1 : 0) + (selectedColumns.includes("clicks") ? 1 : 0) + (selectedColumns.includes("reach") ? 1 : 0);
 
                   return allRows.map((row, rowIndex) => {
                     if (row.type === 'campaign-header') {
@@ -682,31 +621,22 @@ export const ListAdAssets = ({
                                 {row.type}
                               </span>
                             </TableCell>
-                            {selectedColumns.includes("bidding") && <TableCell>{(() => {
+                            <TableCell>{(() => {
                               return row.campaign && Number(row.campaign.targetCpaMicros) > 0 ?
                                 <Budget budget={formatCurrencyUSD(Number(row.campaign.targetCpaMicros) / 1000000, true, "en-US", currencyCode)} /> :
                                 null;
-                            })()}</TableCell>}
-                            {selectedColumns.includes("install") && <TableCell>{formatNumberWithThousandSeparator(row.adAsset.metrics?.conversions ?? 0)}</TableCell>}
-                            <TableCell>{formatNumberWithThousandSeparator(row.adAsset.metrics?.impressions ?? 0)}</TableCell>
-                            <TableCell>{(row.adAsset.metrics?.cost ?? 0 > 0) && formatCurrencyUSD(row.adAsset.metrics?.cost ?? 0)}</TableCell>
-                            <TableCell>{row.adAsset.metrics?.costPerConversion ?? 0}</TableCell>
-                            <TableCell>{formatNumberWithThousandSeparator(row.adAsset.metrics?.ctr ?? 0)}</TableCell>
-                            <TableCell>
-                              {(row.adAsset.metrics?.impressions ?? 0 > 0) && formatNumberWithThousandSeparator(row.adAsset.metrics?.cost ?? 0 / (row.adAsset.metrics?.impressions ?? 0))}
-                            </TableCell>
-                            <TableCell>{formatNumberWithThousandSeparator(row.adAsset.metrics?.clicks ?? 0)}</TableCell>
+                            })()}</TableCell>
+                            <TableCell>{formatNumberWithThousandSeparator(row.adAsset.metrics?.installs ?? 0)}</TableCell>
+                            <TableCell>{(Number(row.adAsset.metrics?.spend ?? 0) > 0) && formatCurrencyUSD(Number(row.adAsset.metrics?.spend ?? 0))}</TableCell>
+                            <TableCell>{(Number(row.adAsset.metrics?.cpi ?? 0) > 0) && formatCurrencyUSD(Number(row.adAsset.metrics?.cpi ?? 0), true, "en-US", currencyCode)}</TableCell>
+                            <TableCell>{(Number(row.adAsset.metrics?.ctr ?? 0) > 0) && (Number(row.adAsset.metrics?.ctr ?? 0)).toFixed(2)}</TableCell>
+                            <TableCell>{(Number(row.adAsset.metrics?.cpm ?? 0) > 0) && formatCurrencyUSD(Number(row.adAsset.metrics?.cpm ?? 0), true, "en-US", currencyCode)}</TableCell>
+                            {selectedColumns.includes("impressions") && <TableCell>{formatNumberWithThousandSeparator(row.adAsset.metrics?.impressions ?? 0)}</TableCell>}
+                            {selectedColumns.includes("reach") && <TableCell></TableCell>}
+                            {selectedColumns.includes("clicks") && <TableCell>{formatNumberWithThousandSeparator(row.adAsset.metrics?.clicks ?? 0)}</TableCell>}
                             <TableCell>{row.adAsset.lastUpdated}</TableCell>
                           </>
                         )}
-                        {/* <TableCell className="max-w-md">
-                        <div className="truncate">
-                          {typeof contentItem.content === 'string'
-                            ? contentItem.content
-                            : contentItem.content?.text || contentItem.content?.url || JSON.stringify(contentItem.content)
-                          }
-                        </div>
-                      </TableCell> */}
                       </TableRow>
                     );
                   });
@@ -715,74 +645,6 @@ export const ListAdAssets = ({
             </Table>
             <ScrollBar orientation="horizontal" />
           </ScrollArea>
-          {/* <div className="flex justify-end mt-2">
-            <div className="items-between flex w-full gap-8 lg:w-fit">
-              <div className="hidden items-center gap-2 lg:flex">
-                <Label htmlFor="rows-per-page" className="text-sm font-medium">
-                  Rows per page
-                </Label>
-                <Select
-                  value={limit.toString()}
-                  onValueChange={(value) => handleLimit(Number(value))}
-                >
-                  <SelectTrigger className="w-20" id="rows-per-page">
-                    <SelectValue placeholder={10} />
-                  </SelectTrigger>
-                  <SelectContent side="top">
-                    {[10, 20, 30, 40, 50].map((pageSize) => (
-                      <SelectItem key={pageSize} value={`${pageSize}`}>
-                        {pageSize}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="flex w-fit items-center justify-center text-sm font-medium">
-                Page {page} of {totalPages}
-              </div>
-              <div className="ml-auto flex items-center gap-2 lg:ml-0">
-                <Button
-                  variant="outline"
-                  className="hidden h-8 w-8 p-0 lg:flex"
-                  onClick={(e) => handlePage(e, 1)}
-                  disabled={page == 1}
-                >
-                  <span className="sr-only">Go to first page</span>
-                  <ChevronsLeftIcon />
-                </Button>
-                <Button
-                  variant="outline"
-                  className="size-8"
-                  size="icon"
-                  onClick={(e) => handlePage(e, page - 1)}
-                  disabled={page == 1}
-                >
-                  <span className="sr-only">Go to previous page</span>
-                  <ChevronLeftIcon />
-                </Button>
-                <Button
-                  variant="outline"
-                  className="size-8"
-                  size="icon"
-                  onClick={(e) => handlePage(e, page + 1)}
-                  disabled={totalPages == page}
-                >
-                  <span className="sr-only">Go to next page</span>
-                  <ChevronRightIcon />
-                </Button>
-                <Button
-                  variant="outline"
-                  className="hidden size-8 lg:flex"
-                  size="icon"
-                  onClick={(e) => handlePage(e, totalPages)}
-                  disabled={totalPages == page}
-                >
-                  <span className="sr-only">Go to last page</span>
-                  <ChevronsRightIcon />
-                </Button>
-              </div>
-            </div>
-          </div> */}
         </div>
       </div>
 

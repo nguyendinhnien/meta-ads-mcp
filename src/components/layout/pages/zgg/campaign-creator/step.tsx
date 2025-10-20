@@ -62,9 +62,10 @@ export const Step: React.FC<StepProps> = ({
                 try {
                     const isValid = await currentStepConfig.validation();
                     if (!isValid) {
-                        // Use validation errors from step config if available, otherwise use default
-                        const stepErrors = currentStepConfig.validationErrors || getValidationErrorsForStep(currentStep);
-                        setValidationErrors(stepErrors);
+                        // Use validation errors from step config if available
+                        if (currentStepConfig.validationErrors) {
+                            setValidationErrors(currentStepConfig.validationErrors);
+                        }
                         return; // Don't proceed if validation fails
                     }
                 } catch (error) {
@@ -131,16 +132,6 @@ export const Step: React.FC<StepProps> = ({
     };
 
     const isLastStep = currentStep === steps.length - 1;
-
-    // Helper function to get validation errors for each step
-    const getValidationErrorsForStep = (stepIndex: number): string[] => {
-        const stepErrors: { [key: number]: string[] } = {
-            0: ["Campaign name", "Criteria", "Game", "App", "Start date", "Product"], // Campaign Information
-            1: ["Budget", "Performance goal", "User target", "Bidding strategy"], // Budget & Bidding
-            2: ["Ad Creative", "Invalid YouTube videos"] // Ad Creative
-        };
-        return stepErrors[stepIndex] || [];
-    };
 
     return (
         <div className={cn("w-full", className)}>

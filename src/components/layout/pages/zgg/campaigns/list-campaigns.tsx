@@ -106,16 +106,10 @@ export const ListCampaigns = ({
   const countries = getCountryOptions();
   const languages = getLanguageOptions();
 
-  // const defaultColumns = ["status", "dailyBudget", "install"];
-  const defaultColumns = ["dailyBudget", "bidding", "install"];
-  const selectedColumns = visible !== "" ? visible.split(",").filter((col) => col !== "") : defaultColumns;
+  const selectedColumns = visible !== "" ? visible.split(",").filter((col) => col !== "") : [];
 
   const limit = parseInt(params.get("limit") ?? "10");
   const userInfo = keys.userInfo;
-
-  // const [items, setItems] = useState([1, 2, 3]);
-
-  // const [activeId, setActiveId] = useState<number | null>(null);
 
   const handleClone = (campaign: GoogleCampaignData) => {
     console.log("handleClone", campaign);
@@ -271,10 +265,6 @@ export const ListCampaigns = ({
     <>
       <div className="bg-muted/30 mx-4 mb-4 flex min-h-[100vh] flex-1 flex-row gap-4 rounded-xl md:min-h-min">
         <div className="light:bg-white relative w-full rounded-xl p-3 shadow-md">
-          {/* Make overlay loading */}
-          {/* <div className="absolute top-0 left-0 z-50 w-full h-full bg-white bg-opacity-90">
-          <div className="p-10 text-center ">Loading...</div>
-        </div> */}
           <ScrollArea className="w-full rounded-md border pb-2">
             <Table className="table-fixedx">
               <TableHeader>
@@ -292,18 +282,17 @@ export const ListCampaigns = ({
                       {totalRecords > 1 ? `Campaigns (${totalRecords})` : "Campaign"}</div>
                   </TableHead>
                   <TableHead></TableHead>
-                  {/* <TableHead><div className="flex flex-nowrap"><a href="#">Updated</a> <ChevronDownIcon /></div></TableHead> */}
                   <TableHead>Eligibility</TableHead>
-                  {selectedColumns.includes("dailyBudget") && <TableHead className="py-1">Budget</TableHead>}
-                  {selectedColumns.includes("bidding") && <TableHead className="py-1">Bidding</TableHead>}
-                  {selectedColumns.includes("install") && <TableHead><div className="flex flex-nowrap"><a href="#">Installs</a> {/* <ChevronDownIcon /> */}</div></TableHead>}
-
-                  <TableHead>Impression</TableHead>
+                  <TableHead className="py-1">Budget</TableHead>
+                  <TableHead className="py-1">Bidding</TableHead>
+                  <TableHead>Installs</TableHead>
                   <TableHead>Spend</TableHead>
                   <TableHead>CPI</TableHead>
                   <TableHead>CTR</TableHead>
                   <TableHead>CPM</TableHead>
-                  <TableHead>Click</TableHead>
+                  {selectedColumns.includes("impressions") && <TableHead>Impressions</TableHead>}
+                  {selectedColumns.includes("reach") && <TableHead>Reach</TableHead>}
+                  {selectedColumns.includes("clicks") && <TableHead>Clicks</TableHead>}
                   <TableHead>Last updated</TableHead>
                 </TableRow>
               </TableHeader>
@@ -377,7 +366,6 @@ export const ListCampaigns = ({
                       </div>
                       <div className="text-xs text-muted-foreground">
                         Start date: {formatDateTime(campaign.startTime, true)}
-                        {/* - End date: {formatDateTime(campaign.endTime, true)} */}
                       </div>
                     </TableCell>
                     <TableCell>
@@ -404,29 +392,7 @@ export const ListCampaigns = ({
                           </DropdownMenuGroup>
                         </DropdownMenuContent>
                       </DropdownMenu>
-
-                      {false && <div className="flex space-x-2">
-                        {campaign.appStore && (
-                          <Button
-                            onClick={() => handleEdit(campaign)}
-                            variant="outline"
-                            size="sm"
-                          >
-                            <EditIcon />
-                          </Button>
-                        )}
-                        {/* {campaign.appStore && (
-                          <Button
-                            onClick={() => handleClone(campaign.campaignCode)}
-                            variant="outline"
-                            size="sm"
-                          >
-                            <CopyIcon />
-                          </Button>
-                        )} */}
-                      </div>}
                     </TableCell>
-                    {/* <TableCell>{formatDateTime(campaign.updatedTime)}</TableCell> */}
                     <TableCell>
                       <Tooltip>
                         <TooltipTrigger asChild>
@@ -439,17 +405,16 @@ export const ListCampaigns = ({
                         </TooltipContent>
                       </Tooltip>
                     </TableCell>
-                    {selectedColumns.includes("dailyBudget") && <TableCell>{Number(campaign.campaignBudget.amountMicros) > 0 && <Budget budget={formatCurrencyUSD(Number(campaign.campaignBudget.amountMicros) / 1000000, true, "en-US", currencyCode)} />}</TableCell>}
-                    {selectedColumns.includes("bidding") && <TableCell>{Number(campaign.targetCpaMicros) > 0 && <Budget budget={formatCurrencyUSD(Number(campaign.targetCpaMicros) / 1000000, true, "en-US", currencyCode)} />}</TableCell>}
-                    {selectedColumns.includes("install") && <TableCell>{formatNumberWithThousandSeparator(campaign.metrics?.conversions ?? 0)}</TableCell>}
-                    <TableCell>{formatNumberWithThousandSeparator(campaign.metrics?.impressions ?? 0)}</TableCell>
-                    <TableCell>{(campaign.metrics?.cost ?? 0 > 0) && formatCurrencyUSD(campaign.metrics?.cost ?? 0)}</TableCell>
-                    <TableCell>{campaign.metrics?.costPerConversion ?? 0}</TableCell>
-                    <TableCell>{formatNumberWithThousandSeparator(campaign.metrics?.ctr ?? 0)}</TableCell>
-                    <TableCell>
-                      {(campaign.metrics?.impressions ?? 0 > 0) && formatNumberWithThousandSeparator(campaign.metrics?.cost ?? 0 / (campaign.metrics?.impressions ?? 0))}
-                    </TableCell>
-                    <TableCell>{formatNumberWithThousandSeparator(campaign.metrics?.clicks ?? 0)}</TableCell>
+                    <TableCell>{Number(campaign.campaignBudget.amountMicros) > 0 && <Budget budget={formatCurrencyUSD(Number(campaign.campaignBudget.amountMicros) / 1000000, true, "en-US", currencyCode)} />}</TableCell>
+                    <TableCell>{Number(campaign.targetCpaMicros) > 0 && <Budget budget={formatCurrencyUSD(Number(campaign.targetCpaMicros) / 1000000, true, "en-US", currencyCode)} />}</TableCell>
+                    <TableCell>{formatNumberWithThousandSeparator(campaign.metrics?.installs ?? 0)}</TableCell>
+                    <TableCell>{(Number(campaign.metrics?.spend ?? 0) > 0) && formatCurrencyUSD(Number(campaign.metrics?.spend ?? 0))}</TableCell>
+                    <TableCell>{(Number(campaign.metrics?.cpi ?? 0) > 0) && formatCurrencyUSD(Number(campaign.metrics?.cpi ?? 0), true, "en-US", currencyCode)}</TableCell>
+                    <TableCell>{(Number(campaign.metrics?.ctr ?? 0) > 0) && (Number(campaign.metrics?.ctr ?? 0)).toFixed(2)}</TableCell>
+                    <TableCell>{(Number(campaign.metrics?.cpm ?? 0) > 0) && formatCurrencyUSD(Number(campaign.metrics?.cpm ?? 0), true, "en-US", currencyCode)}</TableCell>
+                    {selectedColumns.includes("impressions") && <TableCell>{formatNumberWithThousandSeparator(campaign.metrics?.impressions ?? 0)}</TableCell>}
+                    {selectedColumns.includes("reach") && <TableCell></TableCell>}
+                    {selectedColumns.includes("clicks") && <TableCell>{formatNumberWithThousandSeparator(campaign.metrics?.clicks ?? 0)}</TableCell>}
                     <TableCell>{campaign.lastUpdated}</TableCell>
                   </TableRow>
                 ))}

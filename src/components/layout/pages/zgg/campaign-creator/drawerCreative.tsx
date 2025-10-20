@@ -429,7 +429,7 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
         const matchingAccount = image.accounts?.find((account: any) => account.accountId === adAccountId);
 
         if (!matchingAccount) {
-            toast.error("Image not available for current account");
+            toast.error("Image not available for current account, sync the image first");
             return;
         }
 
@@ -525,7 +525,7 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
         const matchingAccount = video.accounts?.find((account: any) => account.accountId === adAccountId);
 
         if (!matchingAccount) {
-            toast.error("Video not available for current account");
+            toast.error("Video not available for current account, sync the video first");
             return;
         }
 
@@ -687,31 +687,31 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
                     <div key={index} className="flex gap-2">
                         {isTextarea ? (
                             <div className="w-full relative">
-                            <Textarea
-                                placeholder={placeholder}
-                                value={item}
-                                onChange={(e) => handleChange(field, index, e.target.value)}
+                                <Textarea
+                                    placeholder={placeholder}
+                                    value={item}
+                                    onChange={(e) => handleChange(field, index, e.target.value)}
                                     className={`flex-1 ${hasError ? "border-red-500 focus-visible:ring-red-500" : ""}`}
-                                maxLength={maxChars}
-                            />
+                                    maxLength={maxChars}
+                                />
                                 <div className="absolute inset-y-0 right-0 flex items-end pr-3 pointer-events-none text-xs text-muted-foreground">
                                     {item.length}/{maxChars}
                                 </div>
                             </div>
                         ) : (
-                                <div className="w-full relative">
-                                    <Input
-                                        type={isUrl ? "url" : "text"}
-                                        placeholder={placeholder}
-                                        value={item}
-                                        onChange={(e) => handleChange(field, index, e.target.value)}
-                                        className={`flex-1 ${hasError ? "border-red-500 focus-visible:ring-red-500" : ""}`}
-                                        maxLength={maxChars}
-                                    />
-                                    <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-xs text-muted-foreground">
-                                        {item.length}/{maxChars}
-                                    </div>
+                            <div className="w-full relative">
+                                <Input
+                                    type={isUrl ? "url" : "text"}
+                                    placeholder={placeholder}
+                                    value={item}
+                                    onChange={(e) => handleChange(field, index, e.target.value)}
+                                    className={`flex-1 ${hasError ? "border-red-500 focus-visible:ring-red-500" : ""}`}
+                                    maxLength={maxChars}
+                                />
+                                <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-xs text-muted-foreground">
+                                    {item.length}/{maxChars}
                                 </div>
+                            </div>
                         )}
                         {/* <Button
                             type="button"

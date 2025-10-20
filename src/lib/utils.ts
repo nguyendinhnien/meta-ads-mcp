@@ -37,6 +37,7 @@ import {
   YoutubeVideoAccountData,
   YoutubeVideoLibraryData,
   GoogleAdAssetData,
+  GoogleMetricsData,
 } from "./types-gg";
 
 export function cn(...inputs: ClassValue[]) {
@@ -307,6 +308,20 @@ export const formatAdObj = (data: any) => {
   return obj;
 };
 
+export const formatGoogleMetrics = (data: any) => {
+  const obj = {
+    clicks: Number(data?.clicks ?? 0),
+    installs: Number(data?.installs ?? 0),
+    spend: Number(data?.spend ?? 0),
+    cpi: Number(data?.cpi ?? 0),
+    cpm: Number(data?.cpm ?? 0),
+    cpc: Number(data?.cpc ?? 0),
+    cti: Number(data?.cti ?? 0),
+    impressions: Number(data?.impressions ?? 0),
+    ctr: Number(data?.ctr ?? 0),
+  };
+  return obj as GoogleMetricsData;
+};
 
 export const formatGGAdGroup = (data: any) => {
   if (!data.ad_group_id) {
@@ -319,16 +334,7 @@ export const formatGGAdGroup = (data: any) => {
     ad: formatGGAd(data.ad),
     startTime: data.start_date,
     endTime: data.end_date,
-    metrics: {
-      clicks: data.metrics?.clicks ?? 0,
-      conversionRate: data.metrics?.conversion_rate ?? 0,
-      conversions: data.metrics?.conversions ?? 0,
-      cost: data.metrics?.cost ?? 0,
-      impressions: data.metrics?.impressions ?? 0,
-      ctr: data.metrics?.ctr ?? 0,
-      costPerConversion: data.metrics?.cost_per_conversion ?? 0,
-      interactionTypes: data.metrics?.interaction_types ?? "",
-    },
+    metrics: formatGoogleMetrics(data.metrics),
     lastUpdated: data.last_updated,
     primaryStatus: data.primary_status,
     primaryStatusReasons: data.primary_status_reasons,
@@ -371,16 +377,7 @@ export const formatGGAdAsset = (data: any) => {
     pinnedField: data.pinned_field,
     approvalStatus: data.approval_status,
     reviewStatus: data.review_status,
-    metrics: {
-      clicks: data.metrics?.clicks ?? 0,
-      conversionRate: data.metrics?.conversion_rate ?? 0,
-      conversions: data.metrics?.conversions ?? 0,
-      cost: data.metrics?.cost ?? 0,
-      impressions: data.metrics?.impressions ?? 0,
-      ctr: data.metrics?.ctr ?? 0,
-      costPerConversion: data.metrics?.cost_per_conversion ?? 0,
-      interactionTypes: data.metrics?.interaction_types ?? "",
-    },
+    metrics: formatGoogleMetrics(data.metrics),
     lastUpdated: data.last_updated,
   };
   return obj as GoogleAdAssetData;
@@ -413,16 +410,7 @@ export const formatGGCampaign = (data: any) => {
     adGroups: data.ad_groups.map(formatGGAdGroup),
     startTime: data.start_date,
     endTime: data.end_date,
-    metrics: {
-      clicks: data.metrics?.clicks ?? 0,
-      conversionRate: data.metrics?.conversion_rate ?? 0,
-      conversions: data.metrics?.conversions ?? 0,
-      cost: data.metrics?.cost ?? 0,
-      impressions: data.metrics?.impressions ?? 0,
-      ctr: data.metrics?.ctr ?? 0,
-      costPerConversion: data.metrics?.cost_per_conversion ?? 0,
-      interactionTypes: data.metrics?.interaction_types ?? "",
-    },
+    metrics: formatGoogleMetrics(data.metrics),
     lastUpdated: data.last_updated,
     primaryStatus: data.primary_status,
     primaryStatusReasons: data.primary_status_reasons,
