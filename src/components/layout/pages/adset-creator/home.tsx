@@ -230,41 +230,141 @@ function MainComponent() {
     }
     fetchCampaignAndGatherData();
 
-  }, [adAccountId, workspaceCode]);
+    if (campaignIds.length > 0) {
 
-  useEffect(() => {
-    if (campaignIds.length == 0 || adIds.length == 0) return;
+      const fetchSelectedCampaign = async () => {
+        /* const existCampaigns = dataConfig?.campaigns ?? [];
+        // check exist campaign
+        for (let i = 0; i < campaignIds.length; i++) {
+          const campaignId = campaignIds[i] ?? '';
+          const existCamp = existCampaigns.find(camp => camp.id === campaignId);
+          if (existCamp) {
+            // remove index from campaignIds
+            campaignIds.splice(i, 1);
+            continue;
+          }
+        } */
+        await handleUpdateSelectedCampaigns(campaignIds);
 
-    const fetchSelectedCampaign = async () => {
+        // remove parameter adIds in url
+        /* const url = new URL(window.location.href);
+        url.searchParams.delete("campaign_ids");
+        window.history.replaceState({}, "", url); */
+      }
 
-
-      await handleUpdateSelectedCampaigns(campaignIds);
-
-      adIds.forEach(async adId => {
-        // Get Ads if exist
-        const fbAdsResponse = await getFbListAds({
-          workspaceCode,
-          adAccountId,
-          adId,
-        });
-        if (fbAdsResponse?.result === "success") {
-          const assetsData = fbAdsResponse?.assets ?? [];
-          handleAddAds(assetsData);
-        }
-      });
-      // remove parameter adIds in url
-      const url = new URL(window.location.href);
-      url.searchParams.delete("ad_ids");
-      window.history.replaceState({}, "", url);
-
+      // Fetch selected campaigns
+      fetchSelectedCampaign();
     }
 
-    // Fetch selected campaigns
-    fetchSelectedCampaign();
+
+  }, [adAccountId, workspaceCode,]);
+
+  const handleUpdateSelectedCampaigns = async (campaignIds: string[]) => {
 
 
+    // Fetch App/Page from campaigns in parallel
+    const campaignPromises = campaignIds.map(async (campaignId, index) => {
+      const fbCampaignResponse = await getFbCampaignCreator({
+        workspaceCode,
+        adAccountId,
+        campaignId: campaignId ?? '',
+      });
+      setLoadingCampaignPercent(Math.round(((index + 1) / campaignIds.length) * 100));
+      return fbCampaignResponse?.result === "success" && fbCampaignResponse?.campaign
+        ? fbCampaignResponse.campaign
+        : null;
+    });
 
-  }, [adIds]);
+    const campaignResults = await Promise.all(campaignPromises);
+    const campaigns: CampaignConfig[] = campaignResults.filter((campaign): campaign is CampaignConfig => campaign !== null);
+    setLoadingCampaignPercent(0);
+
+    //.filter(camp => dataConfig?.campaigns.some(existingCamp => existingCamp.id !== camp.id) )
+    const newCampaigns = campaigns.map(camp => {
+      const platform = camp.storeUrl?.includes('google.com') ? 'Android' : camp.storeUrl?.includes('apple.com') ? 'iOS' : '';
+      // appCode
+      const appCode = apps.filter(app => app.applicationId === camp.applicationId && platform == app.platform).map(app => app.appCode)[0] || '';
+      // pageCode
+      const pageCode = pages.filter(page => page.pageId === camp.fbPageId).map(page => page.pageCode)[0] || '';
+
+      return {
+        id: camp.campaignPlatformId,
+        ad_account_id: camp.adAccountId,
+        name: camp.campaignName,
+        nameObj: formatNameCampaign(camp.campaignName.split("|")) as any,
+        country: { code: camp.campaignNameObj.country },
+        game: camp.campaignNameObj.appCode,
+        daily_budget: camp.dailyBudget,
+        total_adsets: camp.totalAdsets,
+        total_ads: camp.totalAds,
+        status: camp.status,
+        // platform: camp.storeUrl?.inludes('google.com') ? 'Android' : 'iOS',
+        storeAppInfo: {
+          appCode,
+          applicationId: camp.applicationId,
+          storeUrl: camp.storeUrl,
+          platform,
+        },
+        pageInfo: {
+          pageCode,
+          pageId: camp.fbPageId,
+          instagramUserId: camp.fbInstagramUserId,
+        },
+        zps_action: "no_change",
+      }
+    });
+
+    // make sure unique Countries
+    // const uniqueCountries = newCampaigns.map(c => c.country).map(c => c.code).filter((value, index, self) => self.indexOf(value) === index).map(code => ({ code }));
+    const uniqueCountries = [...new Set(newCampaigns.map(c => c.country.code))].map(code => ({ code }));
+
+    const newData = {
+      dataUpdate: dataConfig?.dataUpdate ?? {},
+      adsetConfig: dataConfig?.adsetConfig ?? {},
+      adGroupConfig: dataConfig?.adGroupConfig ?? {},
+      restructureMode: dataConfig?.restructureMode ?? '',
+      campaigns: newCampaigns,
+      countries: uniqueCountries,
+      budgets: []
+    };
+    setDataConfig(newData);
+
+    if (adIds.length > 0) {
+      // Clear Ad Groups
+      newData.adGroupConfig = {};
+      const newAssets: AssetConfig[] = [];
+
+      await Promise.all(
+        adIds.map(async (adId) => {
+          // Get Ads if exist
+          const fbAdsResponse = await getFbListAds({
+            workspaceCode,
+            adAccountId,
+            adId,
+          });
+          if (fbAdsResponse?.result === "success") {
+            const assetsData = fbAdsResponse?.assets ?? [];
+            newAssets.push(...assetsData);
+          }
+        })
+      );
+      handleAddAds(newAssets, newData);
+      // remove parameter adIds in url
+      /* const url = new URL(window.location.href);
+      url.searchParams.delete("ad_ids");
+      window.history.replaceState({}, "", url); */
+    } else {
+
+      // save to local storage
+      setKeys((prev) => ({
+        ...prev,
+        creator_adset: { ...newData }
+      }));
+
+      handleUpdateConfig(newData);
+    }
+  }
+
 
   // const [isExpanded, setIsExpanded] = useState(true)
   const [tempChangeAccountId, setTempChangeAccountId] = useState(adAccountId);
@@ -273,7 +373,7 @@ function MainComponent() {
 
   const [queueGroup, setQueueGroup] = useState<QueueGroupConfig | null>(null);
 
-  useEffect(() => {
+  /* useEffect(() => {
 
     if (idQueueGroup <= 0) return;
 
@@ -298,25 +398,9 @@ function MainComponent() {
     };
     fetchList();
 
-  }, [idQueueGroup]);
+  }, [idQueueGroup]); */
 
 
-  const [inited, setInited] = useState(false);
-  useEffect(() => {
-    if (inited) return;
-    setInited(true);
-
-    // Show modal choose campaigns first time if no campaigns
-    /* if (dataConfig?.campaigns?.length == 0) {
-      setIsCampaignModalOpen(true);
-    } */
-
-  }, [inited]);
-
-
-
-  if (!inited) return;
-  if (!workspace) return;
 
   const handleSelectAccount = (value: string) => {
     setTempChangeAccountId(value);
@@ -428,103 +512,7 @@ function MainComponent() {
       creator_adset: { ...newData }
     }));
   } */
-  const handleUpdateSelectedCampaigns = async (campaignIds: string[]) => {
 
-    const campaigns: CampaignConfig[] = [];
-    // Fetch App/Page from campaigns
-    for (let i = 0; i < campaignIds.length; i++) {
-      const campaignId = campaignIds[i] ?? '';
-
-      // Get campaign
-      const fbCampaignResponse = await getFbCampaignCreator({
-        workspaceCode,
-        adAccountId,
-        campaignId,
-      });
-      setLoadingCampaignPercent(Math.round(((i + 1) / campaignIds.length) * 100));
-      if (fbCampaignResponse?.result === "success" && fbCampaignResponse?.campaign) {
-        campaigns.push(fbCampaignResponse.campaign);
-      }
-    }
-    setLoadingCampaignPercent(0);
-
-    //.filter(camp => dataConfig?.campaigns.some(existingCamp => existingCamp.id !== camp.id) )
-    const newCampaigns = campaigns.map(camp => {
-      const platform = camp.storeUrl?.includes('google.com') ? 'Android' : camp.storeUrl?.includes('apple.com') ? 'iOS' : '';
-      // appCode
-      const appCode = apps.filter(app => app.applicationId === camp.applicationId && platform == app.platform).map(app => app.appCode)[0] || '';
-      // pageCode
-      const pageCode = pages.filter(page => page.pageId === camp.fbPageId).map(page => page.pageCode)[0] || '';
-
-      return {
-        id: camp.campaignPlatformId,
-        ad_account_id: camp.adAccountId,
-        name: camp.campaignName,
-        nameObj: formatNameCampaign(camp.campaignName.split("|")) as any,
-        country: { code: camp.campaignNameObj.country },
-        game: camp.campaignNameObj.appCode,
-        daily_budget: camp.dailyBudget,
-        total_adsets: camp.totalAdsets,
-        total_ads: camp.totalAds,
-        status: camp.status,
-        // platform: camp.storeUrl?.inludes('google.com') ? 'Android' : 'iOS',
-        storeAppInfo: {
-          appCode,
-          applicationId: camp.applicationId,
-          storeUrl: camp.storeUrl,
-          platform,
-        },
-        pageInfo: {
-          pageCode,
-          pageId: camp.fbPageId,
-          instagramUserId: camp.fbInstagramUserId,
-        },
-        zps_action: "no_change",
-      }
-    });
-
-    // make sure unique Countries
-    // const uniqueCountries = newCampaigns.map(c => c.country).map(c => c.code).filter((value, index, self) => self.indexOf(value) === index).map(code => ({ code }));
-    const uniqueCountries = [...new Set(newCampaigns.map(c => c.country.code))].map(code => ({ code }));
-
-    const newData = {
-      dataUpdate: dataConfig?.dataUpdate ?? {},
-      adsetConfig: dataConfig?.adsetConfig ?? {},
-      adGroupConfig: dataConfig?.adGroupConfig ?? {},
-      restructureMode: dataConfig?.restructureMode ?? '',
-      campaigns: newCampaigns,
-      countries: uniqueCountries,
-      budgets: []
-    };
-    setDataConfig(newData);
-
-    if (1 != 1 && adIds.length > 0) {
-      adIds.forEach(async adId => {
-        // Get Ads if exist
-        const fbAdsResponse = await getFbListAds({
-          workspaceCode,
-          adAccountId,
-          adId,
-        });
-        if (fbAdsResponse?.result === "success") {
-          const assetsData = fbAdsResponse?.assets ?? [];
-          assetsData.forEach((asset: AssetConfig) => handleAddAd(asset, newData));
-        }
-      });
-      // remove parameter adIds in url
-      const url = new URL(window.location.href);
-      url.searchParams.delete("ad_ids");
-      window.history.replaceState({}, "", url);
-    }
-
-    // save to local storage
-    setKeys((prev) => ({
-      ...prev,
-      creator_adset: { ...newData }
-    }));
-
-    handleUpdateConfig(newData);
-  }
   const handleUpdateAdset = (data: any) => {
     if (!dataConfig || !dataConfig.campaigns) return;
     const newCampaigns = [...dataConfig.campaigns];
@@ -673,8 +661,10 @@ function MainComponent() {
     }));
   }
 
-  const handleAddAds = (assets: AssetConfig[]) => {
+  const handleAddAds = (assets: AssetConfig[], dataConfig?: any) => {
+
     if (!dataConfig || assets.length == 0) return;
+
 
     if (selectedAdGroup > -1) {
       const updatedGroups = [...(dataConfig.adGroupConfig?.groups ?? [])];
@@ -786,7 +776,7 @@ function MainComponent() {
       );
 
     } else {
-      updatedGroups = [{ name: `Ad GroupAA #${totalGroups + 1}`, assets: [asset.assetCode], dataAssets: [asset], titles: [], bodies: [], callToAction: "" }];
+      updatedGroups = [{ name: `Ad Group #${totalGroups + 1}`, assets: [asset.assetCode], dataAssets: [asset], titles: [], bodies: [], callToAction: "" }];
       toast.success("Add asset successfully");
     }
 
@@ -1625,6 +1615,22 @@ function MainComponent() {
     return data;
   }
 
+
+  const [inited, setInited] = useState(false);
+  useEffect(() => {
+    if (inited) return;
+    setInited(true);
+
+    // Show modal choose campaigns first time if no campaigns
+    /* if (dataConfig?.campaigns?.length == 0) {
+      setIsCampaignModalOpen(true);
+    } */
+
+  }, [inited]);
+
+  if (!inited) return;
+  if (!workspace) return;
+
   return (
     <>
       {isLoading ? (
@@ -1655,7 +1661,7 @@ function MainComponent() {
                         // onClick={() => buttonUpdateCampaignModalRef.current?.openModal(true)}
                         onClick={handleSelectCampaigns}
                       >
-                        {isLoadingCampaignCreator && `${loadingCampaignPercent}% `}
+                        {isLoadingCampaignCreator && loadingCampaignPercent > 0 && `${loadingCampaignPercent}% `}
 
                         {isLoadingCampaign || isLoadingCampaignCreator ? <Loader2Icon className="h-4 w-4 animate-spin" /> : <LightbulbIcon className="w-4 h-4" />}
                         Start by select your campaigns

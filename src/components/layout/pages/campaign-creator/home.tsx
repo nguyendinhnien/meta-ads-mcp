@@ -634,7 +634,7 @@ function MainComponent() {
       );
 
     } else {
-      updatedGroups = [{ name: `Ad GroupAA #${totalGroups + 1}`, assets: [asset.assetCode], dataAssets: [asset], titles: [], bodies: [], callToAction: "" }];
+      updatedGroups = [{ name: `Ad Group #${totalGroups + 1}`, assets: [asset.assetCode], dataAssets: [asset], titles: [], bodies: [], callToAction: "" }];
       toast.success("Add asset successfully");
     }
 
