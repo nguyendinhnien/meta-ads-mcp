@@ -155,7 +155,9 @@ function MainComponent() {
   const workspaceCode = params.get("workspaceCode") ?? "";
   const adAccountId = params.get("adAccountId") ?? "";
   const idQueueGroup = parseInt(params.get("id") ?? "0");
-  const adIds = (params.get("adIds") ?? "").split(",").filter(id => id !== "") ?? [];
+  const adIds = (params.get("ad_ids") ?? "").split(",").filter(id => id !== "") ?? [];
+  // const adsetIds = (params.get("adset_ids") ?? "").split(",").filter(id => id !== "") ?? [];
+  const campaignIds = (params.get("campaign_ids") ?? "").split(",").filter(id => id !== "") ?? [];
 
   const workspace = keys.workspace;
   const userInfo = keys.userInfo;
@@ -229,6 +231,40 @@ function MainComponent() {
     fetchCampaignAndGatherData();
 
   }, [adAccountId, workspaceCode]);
+
+  useEffect(() => {
+    if (campaignIds.length == 0 || adIds.length == 0) return;
+
+    const fetchSelectedCampaign = async () => {
+
+
+      await handleUpdateSelectedCampaigns(campaignIds);
+
+      adIds.forEach(async adId => {
+        // Get Ads if exist
+        const fbAdsResponse = await getFbListAds({
+          workspaceCode,
+          adAccountId,
+          adId,
+        });
+        if (fbAdsResponse?.result === "success") {
+          const assetsData = fbAdsResponse?.assets ?? [];
+          handleAddAds(assetsData);
+        }
+      });
+      // remove parameter adIds in url
+      const url = new URL(window.location.href);
+      url.searchParams.delete("ad_ids");
+      window.history.replaceState({}, "", url);
+
+    }
+
+    // Fetch selected campaigns
+    fetchSelectedCampaign();
+
+
+
+  }, [adIds]);
 
   // const [isExpanded, setIsExpanded] = useState(true)
   const [tempChangeAccountId, setTempChangeAccountId] = useState(adAccountId);
@@ -462,7 +498,7 @@ function MainComponent() {
     };
     setDataConfig(newData);
 
-    if (adIds.length > 0) {
+    if (1 != 1 && adIds.length > 0) {
       adIds.forEach(async adId => {
         // Get Ads if exist
         const fbAdsResponse = await getFbListAds({
@@ -477,7 +513,7 @@ function MainComponent() {
       });
       // remove parameter adIds in url
       const url = new URL(window.location.href);
-      url.searchParams.delete("adIds");
+      url.searchParams.delete("ad_ids");
       window.history.replaceState({}, "", url);
     }
 
