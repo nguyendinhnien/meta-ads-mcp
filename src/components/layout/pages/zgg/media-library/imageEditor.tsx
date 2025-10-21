@@ -597,7 +597,7 @@ export const ImageEditor: React.FC<ImageEditorProps> = ({
         const targetAspectRatio = selectedRatio;
         const currentAspectRatio = finalWidth / finalHeight;
 
-        let adjustedWidth = finalWidth;
+        const adjustedWidth = finalWidth;
         let adjustedHeight = finalHeight;
 
         if (Math.abs(currentAspectRatio - targetAspectRatio) > 0.01) {
