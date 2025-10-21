@@ -6,7 +6,6 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { useApiGGAsset } from "@/lib/hooks/use-api-gg-asset";
-import { getLanguageOptions } from "@/lib/gg-constants";
 import {
     Select,
     SelectContent,
@@ -15,6 +14,7 @@ import {
     SelectValue,
 } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
+import { useKeys } from "@/providers/keys-provider";
 
 interface ContentGeneratorProps {
     workspaceCode: string;
@@ -32,6 +32,7 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
     formData,
     onApplyContent
 }) => {
+    const { keys } = useKeys();
     // Content generation states
     const [contentType, setContentType] = useState("all");
     const [contentPrompt, setContentPrompt] = useState("");
@@ -40,7 +41,7 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
     const [isGenerating, setIsGenerating] = useState(false);
     const [filteredLanguageOptions, setFilteredLanguageOptions] = useState<any>([]);
     // Get language options
-    const languageOptions = getLanguageOptions();
+    const languageOptions = keys?.googleLanguages || [];
     useEffect(() => {
         setFilteredLanguageOptions(languageOptions);
     }, []);

@@ -32,6 +32,7 @@ export const useApiGGCampaign = () => {
     ids,
     budgetStrategy,
     platform,
+    status,
   }: {
     workspaceCode: string;
     adAccountId: string;
@@ -45,6 +46,7 @@ export const useApiGGCampaign = () => {
     ids?: string[];
     budgetStrategy?: string;
     platform?: string;
+    status?: string;
   }) => {
     setIsLoading(true);
     try {
@@ -61,6 +63,7 @@ export const useApiGGCampaign = () => {
         ids,
         budgetStrategy,
         platform,
+        status,
       });
       // if (response.result != "success") {
       //   throw new Error(response.errorMessage);

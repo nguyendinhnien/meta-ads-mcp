@@ -9,7 +9,6 @@ import { Table, TableHeader, TableBody, TableHead, TableRow, TableCell } from "@
 import { Edit2Icon, PlusIcon, TrashIcon } from "lucide-react";
 import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from "@/components/ui/tooltip";
 import { CountryLanguageDrawer } from "./drawer";
-import { getCountryNamesByIds, getLanguageNamesByIds, getAppOptions, getGameOptions } from '@/lib/gg-constants';
 import { useKeys } from "@/providers/keys-provider";
 import { Checkbox } from "@/components/ui/checkbox";
 
@@ -32,7 +31,7 @@ export const CampaignInformation: React.FC<{ onDataChange: (data: any) => void; 
         fullCampaignName: initialData?.fullCampaignName || "",
         appsflyer: initialData?.appsflyer || false,
     });
-    
+
     const { keys, setKeys } = useKeys();
     const userInfo = keys.userInfo;
     const workspace = keys.workspace;
@@ -56,8 +55,6 @@ export const CampaignInformation: React.FC<{ onDataChange: (data: any) => void; 
     })) || [];
     const userManageGames = userInfo?.permission?.admin ? workspace?.manageGames : userInfo?.manageGames ?? [];
     const filteredGames = games.filter(game => userManageGames?.includes(game.value)).map(game => ({ label: game.value + " - " + game.label, value: game.value }));
-    // State for app options from cache
-    const [appOptions, setAppOptions] = useState<Array<{ label: string, value: string, packageName?: string, platform?: string, icon_app?: string }>>([]);
 
     // State for game options from cache
     const [gameOptions, setGameOptions] = useState<Array<{ label: string, value: string }>>([]);
@@ -71,22 +68,6 @@ export const CampaignInformation: React.FC<{ onDataChange: (data: any) => void; 
         { label: "GST Game 2", value: "C|085" },
         { label: "BCO", value: "T|698" },
     ];
-
-    // Load app options from cache
-    React.useEffect(() => {
-        const loadAppOptions = () => {
-            try {
-                const apps = getAppOptions();
-                if (apps.length > 0) {
-                    setAppOptions(apps);
-                }
-            } catch (error) {
-                console.error('Failed to load app options from constants:', error);
-            }
-        };
-
-        loadAppOptions();
-    }, []);
 
     // Load game options from cache
     React.useEffect(() => {
@@ -202,28 +183,6 @@ export const CampaignInformation: React.FC<{ onDataChange: (data: any) => void; 
 
     return (
         <div className="space-y-6">
-            {/* <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <Badge variant="default" className="w-fit text-lg">
-                    {formData.fullCampaignName || "N/A"}
-                </Badge>
-            </div> */}
-
-            {/* <div>
-                <Label htmlFor="campaign-name" className={isFieldError("Campaign name") ? "text-red-500" : ""}>
-                    Custom Name {isFieldError("Campaign name") && <span className="text-red-500">*</span>}
-                </Label>
-                <Input
-                    id="campaign-name"
-                    placeholder="Enter custom campaign name"
-                    value={formData.name}
-                    onChange={(e) => handleChange("name", e.target.value)}
-                    className={isFieldError("Campaign name") ? "border-red-500 focus-visible:ring-red-500" : ""}
-                />
-                {isFieldError("Campaign name") && (
-                    <p className="text-sm text-red-500 mt-1">Campaign name is required</p>
-                )}
-            </div> */}
-
             <div>
                 <div className="flex items-center justify-between mb-2">
                     <Label className={isFieldError("Criteria") ? "text-red-500" : ""}>
@@ -419,9 +378,9 @@ export const CampaignInformation: React.FC<{ onDataChange: (data: any) => void; 
                                     </SelectItem>
                                 ))
                             ) : (
-                                    <div className="p-4 text-center text-muted-foreground">
-                                        No app found
-                                    </div>
+                                <div className="p-4 text-center text-muted-foreground">
+                                    No app found
+                                </div>
                             )}
                         </SelectContent>
                     </Select>
@@ -442,12 +401,12 @@ export const CampaignInformation: React.FC<{ onDataChange: (data: any) => void; 
                         </SelectTrigger>
                         <SelectContent>
                             {productOptions.map((product) => (
-                                    <SelectItem key={product.value} value={product.value}>
-                                        <div className="flex items-center gap-2">
-                                            <span className="flex-1">{product.label}</span>
-                                        </div>
-                                    </SelectItem>
-                                ))}
+                                <SelectItem key={product.value} value={product.value}>
+                                    <div className="flex items-center gap-2">
+                                        <span className="flex-1">{product.label}</span>
+                                    </div>
+                                </SelectItem>
+                            ))}
                         </SelectContent>
                     </Select>
                     {isFieldError("Product") && (

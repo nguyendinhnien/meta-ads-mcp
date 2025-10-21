@@ -360,6 +360,7 @@ export async function getListGGCampaignsApi({
   ids,
   budgetStrategy,
   platform,
+  status,
 }: {
   workspaceCode: string;
   adAccountId: string;
@@ -373,6 +374,7 @@ export async function getListGGCampaignsApi({
   ids?: string[];
   budgetStrategy?: string;
   platform?: string;
+  status?: string;
 }) {
   const url = generateBaseApiUrl() + `/v1/gg/campaigns`;
 
@@ -389,6 +391,7 @@ export async function getListGGCampaignsApi({
     ids,
     budget_strategy: budgetStrategy,
     platform,
+    status,
   };
   const query = qs.stringify(fields);
 

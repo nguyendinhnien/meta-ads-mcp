@@ -10,7 +10,6 @@ import { MultiSelect, MultiSelectOption } from "@/components/ui/multi-select";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { getCountryOptions, getLanguageOptions } from "@/lib/gg-constants";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useKeys } from "@/providers/keys-provider";
 
@@ -99,12 +98,13 @@ export const CountryLanguageDrawer: React.FC<CountryLanguageDrawerProps> = ({
     const userInfo = keys.userInfo;
     const userManageGames = userInfo?.permission?.admin ? workspace?.manageGames : userInfo?.manageGames ?? [];
 
+    const languages = keys?.googleLanguages || [];
+    const countries = keys?.googleLocations || [];
+
     // Load options from centralized constants
     React.useEffect(() => {
         const loadOptions = () => {
             try {
-                const countries = getCountryOptions();
-                const languages = getLanguageOptions();
                 if (countries.length > 0) {
                     const filteredCountries = countries.filter(
                         (country: any) =>

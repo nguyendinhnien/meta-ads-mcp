@@ -36,7 +36,7 @@ export const AdGroupInfo = ({
 }: {
     currentAdGroupIndex: number;
     currentAdGroup: GoogleAdGroupData | undefined;
-    setAdGroupInfo: (index: number, adGroupInfo: GoogleAdGroupData) => void;
+    setAdGroupInfo: (index: number, adGroupInfo: GoogleAdGroupData | any) => void;
     isShow: boolean;
     libraryImages?: any[];
     libraryVideos?: any[];

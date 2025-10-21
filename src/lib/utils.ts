@@ -1,6 +1,5 @@
 import {
   CampaignConfig,
-  GGCampaignConfig,
   UserConfig,
   AdAccountConfig,
   NameCampaignConfig,
@@ -37,6 +36,7 @@ import {
   YoutubeVideoAccountData,
   YoutubeVideoLibraryData,
   GoogleAdAssetData,
+  GoogleAdAssetViewData,
   GoogleMetricsData,
 } from "./types-gg";
 
@@ -352,17 +352,12 @@ export const formatGGAd = (data: any) => {
     descriptions: data.descriptions,
     images: data.images,
     youtubeVideos: data.youtube_videos,
-    // metrics: {
-    //   clicks: data.metrics?.clicks ?? 0,
-    //   conversionRate: data.metrics?.conversion_rate ?? 0,
-    //   conversions: data.metrics?.conversions ?? 0,
-    //   cost: data.metrics?.cost ?? 0,
-    //   impressions: data.metrics?.impressions ?? 0,
-    //   ctr: data.metrics?.ctr ?? 0,
-    //   costPerConversion: data.metrics?.cost_per_conversion ?? 0,
-    //   interactionTypes: data.metrics?.interaction_types ?? "",
-    // },
-    assets: data.asset_views.map(formatGGAdAsset),
+    assets: data.asset_views.map(formatGGAdAssetView),
+    metrics: formatGoogleMetrics(data.metrics),
+    imageViews: data.asset_views.filter((asset: any) => asset.type === "IMAGE").map(formatGGAdAssetView),
+    youtubeVideosViews: data.asset_views.filter((asset: any) => asset.type === "YOUTUBE_VIDEO").map(formatGGAdAssetView),
+    headlinesViews: data.asset_views.filter((asset: any) => asset.type === "HEADLINE").map(formatGGAdAssetView),
+    descriptionsViews: data.asset_views.filter((asset: any) => asset.type === "DESCRIPTION").map(formatGGAdAssetView),
     lastUpdated: data.last_updated,
     primaryStatus: data.primary_status,
     primaryStatusReasons: data.primary_status_reasons,
@@ -370,15 +365,32 @@ export const formatGGAd = (data: any) => {
   return obj as GoogleAdData;
 };
 
-export const formatGGAdAsset = (data: any) => {
+export const formatGGAdAssetView = (data: any) => {
   const obj = {
     id: data.id,
+    type: data.field_type == "MARKETING_IMAGE" ? "IMAGE" : data.field_type,
+    asset: formatGGAdAsset(data.asset),
     performanceLabel: data.performance_label,
     pinnedField: data.pinned_field,
     approvalStatus: data.approval_status,
     reviewStatus: data.review_status,
     metrics: formatGoogleMetrics(data.metrics),
     lastUpdated: data.last_updated,
+  };
+  return obj as GoogleAdAssetViewData;
+};
+
+export const formatGGAdAsset = (data: any) => {
+  if (data == null) {
+    return null;
+  }
+  const obj = {
+    resourceName: data.resource_name,
+    type: data.type,
+    text: data.text_asset,
+    youtubeVideoId: data.youtube_video_id,
+    youtubeVideoTitle: data.youtube_video_title,
+    imageUrl: data.image_url,
   };
   return obj as GoogleAdAssetData;
 };
