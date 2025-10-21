@@ -6,7 +6,6 @@ import { toast } from "sonner";
 import { useApiGGCampaign } from "@/lib/hooks/use-api-gg-campaign";
 import { useApiGGAsset } from "@/lib/hooks/use-api-gg-asset";
 import { GoogleCampaignData, GoogleStatus, GoogleCampaignPlatform } from "@/lib/types-gg";
-import { getAppOptions, getCountryCodeById } from '@/lib/gg-constants';
 import { useRouter, useSearchParams } from "next/navigation";
 import { CampaignInformation } from "./stepCampaignInformation";
 import { BudgetAndBidding } from "./stepBudgetAndBidding";
@@ -92,8 +91,7 @@ function MainComponent() {
         const customName = campaignData.campaignInfo?.name || "";
         const appsflyer = campaignData.campaignInfo?.appsflyer ? "AF" : "";
         for (let c = 0; c < criteria.length; c++) {
-            // Get country code
-            const countryCode = getCountryCodeById(criteria[c].countryPositives?.[0]?.value || "");
+            const countryCode = criteria[c].countryPositives?.[0]?.label.split("-")[0].trim();
             const fullCampaignName = `${campaignData.campaignInfo.product}||${device}|IN|${appNameID}||${startDate}||${countryCode}|${appsflyer}|${customName}`;
             for (let b = 0; b < budgetConfigs.length; b++) {
                 const id = rowId.toString();

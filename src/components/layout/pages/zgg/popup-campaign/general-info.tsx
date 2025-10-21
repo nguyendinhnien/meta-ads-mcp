@@ -2,12 +2,11 @@ import { useEffect, useState } from "react";
 
 import { DialogTitle } from "@/components/ui/dialog";
 import { Separator } from "@/components/ui/separator";
-import { GGCampaignConfig } from "@/lib/types";
 import { CheckIcon } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { CircleIcon } from "lucide-react";
-import { CampaignGeneralData, GoogleStatus, GoogleCampaignData } from "@/lib/types-gg";
+import { GoogleStatus, GoogleCampaignData } from "@/lib/types-gg";
 import {
     Select,
     SelectContent,
@@ -17,7 +16,6 @@ import {
 } from "@/components/ui/select";
 import { MultiSelect, MultiSelectOption } from "@/components/ui/multi-select";
 import { useKeys } from "@/providers/keys-provider";
-import { getCountryOptions, getLanguageOptions } from "@/lib/gg-constants";
 
 export const GeneralInfo = ({
     // Values
@@ -43,28 +41,28 @@ export const GeneralInfo = ({
     // Other props
     currentCampaign,
 }: {
-        // Values
-        fullCampaignName: string;
-        packageName: string;
-        dailyBudget: number;
-        targetCPA: number;
-        status: GoogleStatus;
-        locationPositives: string[];
-        locationNegatives: string[];
-        languagePositives: string[];
-        languageNegatives: string[];
-        // Callbacks
-        setFullCampaignName: (value: string) => void;
-        setPackageName: (value: string) => void;
-        setDailyBudget: (value: number) => void;
-        setTargetCPA: (value: number) => void;
-        setStatus: (value: GoogleStatus) => void;
-        setLocationPositives: (value: string[]) => void;
-        setLocationNegatives: (value: string[]) => void;
-        setLanguagePositives: (value: string[]) => void;
-        setLanguageNegatives: (value: string[]) => void;
-        // Other props
-        currentCampaign: GoogleCampaignData | undefined;
+    // Values
+    fullCampaignName: string;
+    packageName: string;
+    dailyBudget: number;
+    targetCPA: number;
+    status: GoogleStatus;
+    locationPositives: string[];
+    locationNegatives: string[];
+    languagePositives: string[];
+    languageNegatives: string[];
+    // Callbacks
+    setFullCampaignName: (value: string) => void;
+    setPackageName: (value: string) => void;
+    setDailyBudget: (value: number) => void;
+    setTargetCPA: (value: number) => void;
+    setStatus: (value: GoogleStatus) => void;
+    setLocationPositives: (value: string[]) => void;
+    setLocationNegatives: (value: string[]) => void;
+    setLanguagePositives: (value: string[]) => void;
+    setLanguageNegatives: (value: string[]) => void;
+    // Other props
+    currentCampaign: GoogleCampaignData | undefined;
 }) => {
     const LOCATIONS = [
         { label: "Hanoi", value: "9073458" },
@@ -116,15 +114,10 @@ export const GeneralInfo = ({
     useEffect(() => {
         const loadOptions = () => {
             try {
-                const countries = getCountryOptions();
-                const languages = getLanguageOptions();
-                if (countries.length > 0) {
-                    setCountryOptions(countries);
-                }
-
-                if (languages.length > 0) {
-                    setLanguageOptions(languages);
-                }
+                const countries = keys?.googleLocations || [];
+                const languages = keys?.googleLanguages || [];
+                setCountryOptions(countries);
+                setLanguageOptions(languages);
             } catch (error) {
                 console.error('Failed to load options from constants:', error);
             }

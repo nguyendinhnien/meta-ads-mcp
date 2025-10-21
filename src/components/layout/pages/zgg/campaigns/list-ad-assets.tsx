@@ -151,9 +151,9 @@ export const ListAdAssets = ({
     if (!selectedVideos.length) return;
 
     // Find videos that don't exist in videoAssetsMap
-    const missingVideos = selectedVideos.filter(resourceName =>
-      resourceName.trim().length > 0 && !videoAssetsMap.has(resourceName)
-    );
+    const missingVideos = selectedVideos.filter((video: any) =>
+      video.resourceName.trim().length > 0 && !videoAssetsMap.has(video.resourceName)
+    ).map((video: any) => video.resourceName);
 
     if (missingVideos.length === 0) return;
 
@@ -194,14 +194,14 @@ export const ListAdAssets = ({
   // Fetch image and video assets when component mounts or adAssets change
   useEffect(() => {
     const allImageResourceNames = adAssets.flatMap(adAsset =>
-      adAsset.images?.map((img: any) =>
-        typeof img === 'string' ? img : img.resource_name
+      adAsset.assets?.filter((asset: any) => asset.type === "IMAGE").map((asset: any) =>
+        asset.asset?.resource_name || asset.asset
       ).filter(Boolean) || []
     );
 
     const allVideoResourceNames = adAssets.flatMap(adAsset =>
-      adAsset.youtubeVideos?.map((video: any) =>
-        typeof video === 'string' ? video : video.resource_name
+      adAsset.assets?.filter((asset: any) => asset.type === "YOUTUBE_VIDEO").map((asset: any) =>
+        asset.asset?.resource_name || asset.asset
       ).filter(Boolean) || []
     );
 
@@ -349,29 +349,33 @@ export const ListAdAssets = ({
 
                   adAssets.forEach((adAsset, index) => {
                     const allContentItems = [
-                      ...(adAsset.headlines || []).map((item: any, itemIndex: number) => ({
-                        content: item,
+                      ...(adAsset.assets || []).filter((asset: any) => asset.type === "HEADLINE").map((asset: any, itemIndex: number) => ({
+                        content: asset.asset?.text || asset.asset,
                         type: 'Headline',
                         key: `headline-${index}-${itemIndex}`,
-                        adAsset: adAsset
+                        adAsset: adAsset,
+                        metrics: asset.metrics,
                       })),
-                      ...(adAsset.descriptions || []).map((item: any, itemIndex: number) => ({
-                        content: item,
+                      ...(adAsset.assets || []).filter((asset: any) => asset.type === "DESCRIPTION").map((asset: any, itemIndex: number) => ({
+                        content: asset.asset?.text || asset.asset,
                         type: 'Description',
                         key: `description-${index}-${itemIndex}`,
-                        adAsset: adAsset
+                        adAsset: adAsset,
+                        metrics: asset.metrics,
                       })),
-                      ...(adAsset.images || []).map((item: any, itemIndex: number) => ({
-                        content: item,
+                      ...(adAsset.assets || []).filter((asset: any) => asset.type === "IMAGE").map((asset: any, itemIndex: number) => ({
+                        content: asset.asset,
                         type: 'Image',
                         key: `image-${index}-${itemIndex}`,
-                        adAsset: adAsset
+                        adAsset: adAsset,
+                        metrics: asset.metrics,
                       })),
-                      ...(adAsset.youtubeVideos || []).map((item: any, itemIndex: number) => ({
-                        content: item,
+                      ...(adAsset.assets || []).filter((asset: any) => asset.type === "YOUTUBE_VIDEO").map((asset: any, itemIndex: number) => ({
+                        content: asset.asset,
                         type: 'Video',
                         key: `video-${index}-${itemIndex}`,
-                        adAsset: adAsset
+                        adAsset: adAsset,
+                        metrics: asset.metrics,
                       }))
                     ];
 
@@ -478,13 +482,12 @@ export const ListAdAssets = ({
                               <div className="flex items-center space-x-2">
                                 {row.type === 'Image' ? (
                                   (() => {
-                                    // Handle both old and new format (based on stepAdCreative.tsx)
-                                    const resourceName = typeof row.content === 'string' ? row.content : row.content?.resource_name;
-                                    const imageAsset = imageAssetsMap.get(resourceName);
-                                    const imageUrl = typeof row.content === 'string' ? null : row.content?.url;
+                                    // Handle new format with GoogleAdAssetData
+                                    const imageAsset = row.content;
+                                    const imageUrl = imageAsset?.imageUrl;
 
                                     // If URL is not valid, try to fetch from library
-                                    const finalImageUrl = isValidUrl(imageUrl) ? imageUrl : (imageAsset?.url || null);
+                                    const finalImageUrl = isValidUrl(imageUrl) ? imageUrl : null;
 
                                     return finalImageUrl ? (
                                       <div className="flex items-center space-x-2">
@@ -494,7 +497,7 @@ export const ListAdAssets = ({
                                               <div className="w-16 h-16 bg-gray-100 rounded border flex items-center justify-center cursor-help overflow-hidden">
                                                 <img
                                                   src={finalImageUrl}
-                                                  alt={imageAsset?.name || 'Image'}
+                                                  alt={imageAsset?.youtubeVideoTitle || 'Image'}
                                                   className="w-full h-full object-cover"
                                                   onError={(e) => {
                                                     e.currentTarget.style.display = 'none';
@@ -505,7 +508,7 @@ export const ListAdAssets = ({
                                                   <div>
                                                     <div className="w-4 h-4 mx-auto mb-1">🖼️</div>
                                                     <span className="text-[8px] leading-none">
-                                                      {imageAsset?.name || resourceName || 'No name'}
+                                                      {imageAsset?.youtubeVideoTitle || 'No name'}
                                                     </span>
                                                   </div>
                                                 </div>
@@ -515,7 +518,7 @@ export const ListAdAssets = ({
                                               <div className="text-center">
                                                 <img
                                                   src={finalImageUrl}
-                                                  alt={`Preview ${imageAsset?.name || 'Image'}`}
+                                                  alt={`Preview ${imageAsset?.youtubeVideoTitle || 'Image'}`}
                                                   className="max-w-[500px] max-h-[500px] object-cover rounded border"
                                                 />
                                               </div>
@@ -523,21 +526,20 @@ export const ListAdAssets = ({
                                           </Tooltip>
                                         </TooltipProvider>
                                         <span className="text-sm text-muted-foreground">
-                                          {imageAsset?.name || resourceName}
+                                          {imageAsset?.youtubeVideoTitle || 'Image'}
                                         </span>
                                       </div>
                                     ) : (
                                       <span className="text-sm text-muted-foreground">
-                                        {imageAsset?.name || resourceName || 'No image URL'}
+                                        {imageAsset?.youtubeVideoTitle || 'No image URL'}
                                       </span>
                                     );
                                   })()
                                 ) : row.type === 'Video' ? (
                                   (() => {
-                                    // Handle both old and new format (based on drawerCreative.tsx)
-                                    const resourceName = typeof row.content === 'string' ? row.content : row.content?.resource_name;
-                                    const videoAsset = videoAssetsMap.get(resourceName);
-                                    const youtubeVideoId = videoAsset?.youtube_video_id || (typeof row.content === 'object' ? row.content?.youtube_video_id : null);
+                                    // Handle new format with GoogleAdAssetData
+                                    const videoAsset = row.content;
+                                    const youtubeVideoId = videoAsset?.youtubeVideoId;
 
                                     return youtubeVideoId ? (
                                       <div className="flex items-center space-x-2">
@@ -547,7 +549,7 @@ export const ListAdAssets = ({
                                         >
                                           <img
                                             src={`https://img.youtube.com/vi/${youtubeVideoId}/mqdefault.jpg`}
-                                            alt={videoAsset?.youtube_video_title || 'Video'}
+                                            alt={videoAsset?.youtubeVideoTitle || 'Video'}
                                             className="w-full h-full object-cover"
                                             onError={(e) => {
                                               // Fallback to text if thumbnail fails to load
@@ -571,12 +573,12 @@ export const ListAdAssets = ({
                                           </div>
                                         </div>
                                         <span className="text-sm text-muted-foreground">
-                                          {(videoAsset?.youtube_video_title || resourceName).substr(0, 80)}
+                                          {(videoAsset?.youtubeVideoTitle || 'Video').substr(0, 80)}
                                         </span>
                                       </div>
                                     ) : (
                                       <span className="text-sm text-muted-foreground">
-                                        {videoAsset?.youtube_video_title || resourceName || 'No video ID'}
+                                        {videoAsset?.youtubeVideoTitle || 'No video ID'}
                                       </span>
                                     );
                                   })()
@@ -626,14 +628,14 @@ export const ListAdAssets = ({
                                 <Budget budget={formatCurrencyUSD(Number(row.campaign.targetCpaMicros) / 1000000, true, "en-US", currencyCode)} /> :
                                 null;
                             })()}</TableCell>
-                            <TableCell>{formatNumberWithThousandSeparator(row.adAsset.metrics?.installs ?? 0)}</TableCell>
-                            <TableCell>{(Number(row.adAsset.metrics?.spend ?? 0) > 0) && formatCurrencyUSD(Number(row.adAsset.metrics?.spend ?? 0))}</TableCell>
-                            <TableCell>{(Number(row.adAsset.metrics?.cpi ?? 0) > 0) && formatCurrencyUSD(Number(row.adAsset.metrics?.cpi ?? 0), true, "en-US", currencyCode)}</TableCell>
-                            <TableCell>{(Number(row.adAsset.metrics?.ctr ?? 0) > 0) && (Number(row.adAsset.metrics?.ctr ?? 0)).toFixed(2)}</TableCell>
-                            <TableCell>{(Number(row.adAsset.metrics?.cpm ?? 0) > 0) && formatCurrencyUSD(Number(row.adAsset.metrics?.cpm ?? 0), true, "en-US", currencyCode)}</TableCell>
-                            {selectedColumns.includes("impressions") && <TableCell>{formatNumberWithThousandSeparator(row.adAsset.metrics?.impressions ?? 0)}</TableCell>}
+                            <TableCell>{formatNumberWithThousandSeparator(row.metrics?.installs ?? 0)}</TableCell>
+                            <TableCell>{(Number(row.metrics?.spend ?? 0) > 0) && formatCurrencyUSD(Number(row.metrics?.spend ?? 0))}</TableCell>
+                            <TableCell>{(Number(row.metrics?.cpi ?? 0) > 0) && formatCurrencyUSD(Number(row.metrics?.cpi ?? 0), true, "en-US", currencyCode)}</TableCell>
+                            <TableCell>{(Number(row.metrics?.ctr ?? 0) > 0) && (Number(row.metrics?.ctr ?? 0)).toFixed(2)}</TableCell>
+                            <TableCell>{(Number(row.metrics?.cpm ?? 0) > 0) && formatCurrencyUSD(Number(row.metrics?.cpm ?? 0), true, "en-US", currencyCode)}</TableCell>
+                            {selectedColumns.includes("impressions") && <TableCell>{formatNumberWithThousandSeparator(row.metrics?.impressions ?? 0)}</TableCell>}
                             {selectedColumns.includes("reach") && <TableCell></TableCell>}
-                            {selectedColumns.includes("clicks") && <TableCell>{formatNumberWithThousandSeparator(row.adAsset.metrics?.clicks ?? 0)}</TableCell>}
+                            {selectedColumns.includes("clicks") && <TableCell>{formatNumberWithThousandSeparator(row.metrics?.clicks ?? 0)}</TableCell>}
                             <TableCell>{row.adAsset.lastUpdated}</TableCell>
                           </>
                         )}

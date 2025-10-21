@@ -10,7 +10,6 @@ import {
 import { formatNumberWithThousandSeparator, formatCurrencyUSD, formatDateTime, formatGoogleStatus } from "@/lib/utils";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { useKeys } from "@/providers/keys-provider";
-import { getCountryOptions, getLanguageOptions } from "@/lib/gg-constants";
 import { useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { useState, useEffect } from "react";
@@ -103,8 +102,8 @@ export const ListCampaigns = ({
   const googleAdAccount = googleAdAccounts.find((account: any) => account.id === adAccountId);
   const currencyCode = googleAdAccount?.currency_code || "USD";
   const games = (keys?.games ?? []).map(game => ({ label: game.appName, value: game.appNameID }));
-  const countries = getCountryOptions();
-  const languages = getLanguageOptions();
+  const languages = keys?.googleLanguages || [];
+  const countries = keys?.googleLocations || [];
 
   const selectedColumns = visible !== "" ? visible.split(",").filter((col) => col !== "") : [];
 
