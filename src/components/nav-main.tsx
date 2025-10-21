@@ -71,7 +71,7 @@ function getActiveTab(path: string) {
   ) return TABS.GOOGLE;
   if (path.includes("/campaign-rules")) return TABS.RULES;
   if (path.includes("/fb/configuration") || path.includes("/fb/apps") || path.includes("/fb/pages")) return TABS.SETTINGS;
-  if (path.startsWith("/tracking") || path.includes("/tracking/fb-tracking") || path.includes("/tracking/creative-tracking")) return TABS.TRACKING;
+  if (path.includes("/tracking")) return TABS.TRACKING;
   return "";
 }
 
@@ -442,49 +442,19 @@ export const NavMain = ({ userInfo }: { userInfo?: UserConfig }) => {
             </CollapsibleContent>
           </SidebarMenuItem>
         </Collapsible>
-        <Collapsible
-          asChild
+        <Collapsible asChild
           open={openTabs.includes(TABS.TRACKING)}
-          onOpenChange={() => handleOpenTab(TABS.TRACKING)}
-          className="group/collapsible"
-        >
+          onOpenChange={open => handleOpenTab(TABS.TRACKING)}
+          className="group/collapsible">
           <SidebarMenuItem>
-            <CollapsibleTrigger asChild>
-              <SidebarMenuButton tooltip="Tracking">
-                <TrackingIcon />
-                <span>Tracking</span>
-                <ChevronRightIcon className="ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" />
-              </SidebarMenuButton>
-            </CollapsibleTrigger>
             <CollapsibleContent>
-              <SidebarMenuSub>
-                <SidebarMenuSubItem>
-                  <SidebarMenuSubButton
-                    asChild
-                    isActive={pathname.startsWith("/tracking/fb-tracking")}
-                  >
-                    <Link
-                      href={`/tracking/fb-tracking?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
-                      className="flex flex-nowrap gap-2"
-                    >
-                      <span>FB Tracking</span>
-                    </Link>
-                  </SidebarMenuSubButton>
-                </SidebarMenuSubItem>
-                <SidebarMenuSubItem>
-                  <SidebarMenuSubButton
-                    asChild
-                    isActive={pathname.startsWith("/tracking/creative-tracking")}
-                  >
-                    <Link
-                      href={`/tracking/creative-tracking?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
-                      className="flex flex-nowrap gap-2"
-                    >
-                      <span>Creative Tracking</span>
-                    </Link>
-                  </SidebarMenuSubButton>
-                </SidebarMenuSubItem>
-              </SidebarMenuSub>
+              <SidebarMenuButton asChild>
+                <Link
+                  href={`/tracking?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}>
+                  <TrackingIcon />
+                  <span>FB Tracking</span>
+                </Link>
+              </SidebarMenuButton>
             </CollapsibleContent>
           </SidebarMenuItem>
         </Collapsible>
