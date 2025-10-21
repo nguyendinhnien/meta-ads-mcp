@@ -1,6 +1,7 @@
 import GoogleAnalytics from "@/components/GoogleAnalytics";
 import { KeysProvider } from "@/providers/keys-provider";
 import ServiceWorker from "@/components/ServiceWorker";
+import { AppInitializer } from "@/components/AppInitializer";
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { Toaster } from "sonner";
@@ -84,6 +85,7 @@ export default async function RootLayout({
         <ServiceWorker />
         <GoogleAnalytics />
         <Toaster visibleToasts={1} richColors />
+        <AppInitializer />
 
         <KeysProvider>{children}</KeysProvider>
       </body>

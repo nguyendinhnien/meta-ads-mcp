@@ -29,6 +29,7 @@ import {
   formatAdsetObj,
   formatAdCreator,
   formatAdObj,
+  formatAsset,
 } from "@/lib/utils";
 import { useKeys } from "@/providers/keys-provider";
 import { toast } from "sonner";
@@ -483,14 +484,21 @@ export const useApiCampaign = () => {
     workspaceCode,
     adAccountId,
     campaignId,
+    adId,
   }: {
     workspaceCode: string;
     adAccountId: string;
-    campaignId: string;
+    campaignId?: string;
+    adId?: string;
   }) => {
+    if (!campaignId && !adId) {
+      toast.error("Please provide campaignId or adId");
+      return {};
+    }
     setIsLoading(true);
+
     try {
-      const response = await getFbListAdsApi({ workspaceCode, adAccountId, campaignId });
+      const response = await getFbListAdsApi({ workspaceCode, adAccountId, campaignId, adId });
       if (response.result != "success") {
         toast.error(response.error.description);
         return {};
@@ -498,6 +506,7 @@ export const useApiCampaign = () => {
       return {
         result: response.result,
         ads: response.ads,
+        assets: response.assets.map(formatAsset),
       };
     } catch (error) {
       setIsError(true);

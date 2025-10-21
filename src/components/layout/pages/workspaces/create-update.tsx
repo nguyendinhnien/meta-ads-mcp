@@ -141,11 +141,12 @@ export const CreateUpdateWorkspace = ({
           return {
             id: adAccount.adAccountId,
             name: adAccount.adAccountName,
+            type: adAccount.adAccountType,
           };
         }
         return null;
       })
-      .filter((adAccount): adAccount is { id: string; name: string } => adAccount !== null);
+      .filter((adAccount): adAccount is { id: string; name: string; type: "facebook" | "google" } => adAccount !== null);
 
     const filterAppsSelected = appsSelected.filter((appCode) => {
       const app = apps.find((app) => app.appCode === appCode || app.applicationId === appCode);

@@ -70,6 +70,7 @@ function MainComponent() {
   const {
     isLoading: isLoadingCampaignCreator,
     getFbCampaignCreator,
+    getFbListAds,
   } = useApiCampaign();
 
   // Refs for the modals
@@ -165,7 +166,8 @@ function MainComponent() {
   const workspaceCode = params.get("workspaceCode") ?? "";
   const adAccountId = params.get("adAccountId") ?? "";
   const idQueueGroup = parseInt(params.get("id") ?? "0");
-
+  const adIds = (params.get("ad_ids") ?? "").split(",").filter(id => id !== "") ?? [];
+  const adsets = (params.get("adsets") ?? "[]") ? JSON.parse(params.get("adsets") ?? "[]") : [];
 
   const workspace = keys.workspace;
   const userInfo = keys.userInfo;
@@ -189,25 +191,6 @@ function MainComponent() {
         // && userManageGames.includes(game.appNameID)
       )
       : [];
-
-
-
-  const filteredApps = Array.isArray(apps) && Array.isArray(workspace?.manageApps)
-    // && Array.isArray(userManageApps)
-    ? apps.filter((app: any) =>
-      (workspace.manageApps.includes(app.applicationId) || workspace.manageApps.includes(app.appCode))
-      // && userManageApps.includes(app.applicationId)
-    )
-    : [];
-
-
-  const filteredPages = Array.isArray(pages) && Array.isArray(workspace?.managePages)
-    // && Array.isArray(userManagePages)
-    ? pages.filter((page: any) =>
-      workspace.managePages.includes(page.pageId)
-      // && userManagePages.includes(page.pageId)
-    )
-    : [];
 
   // const adAccounts = userInfo?.manageAdAccounts;
 
@@ -238,6 +221,23 @@ function MainComponent() {
     }
     fetchCampaignAndGatherData();
 
+
+    if (adsets.length > 0) {
+
+      const fetchSelectedAdsets = async () => {
+
+        await handleUpdateSelectedAdsets(adsets);
+
+        // remove parameter adIds in url
+        /* const url = new URL(window.location.href);
+        url.searchParams.delete("adsets");
+        window.history.replaceState({}, "", url); */
+      }
+
+      // Fetch selected Adsets
+      fetchSelectedAdsets();
+    }
+
   }, [adAccountId, workspaceCode]);
 
   // const [isExpanded, setIsExpanded] = useState(true)
@@ -247,50 +247,9 @@ function MainComponent() {
 
   const [queueGroup, setQueueGroup] = useState<QueueGroupConfig | null>(null);
 
-  useEffect(() => {
-
-    if (idQueueGroup <= 0) return;
-
-    const fetchList = async () => {
-      const responseData = await getQueueGroup({
-        idQueueGroup
-      });
-      const queueGroup = responseData?.queueGroup;
-      if (queueGroup) {
-        setQueueGroup(queueGroup);
-      }
-
-      const dataConfig = responseData?.dataConfig;
-      setDataConfig(dataConfig);
-      if (dataConfig?.restructureMode) {
-        setRestructureMode(dataConfig.restructureMode);
-        setupRestructure(dataConfig.restructureMode);
-      } else {
-        setRestructureMode('');
-      }
-
-    };
-    fetchList();
-
-  }, [idQueueGroup]);
-
-
-  const [inited, setInited] = useState(false);
-  useEffect(() => {
-    if (inited) return;
-    setInited(true);
-
-    // Show modal choose campaigns first time if no campaigns
-    /* if (dataConfig?.campaigns?.length == 0) {
-      setIsAdsetModalOpen(true);
-    } */
-
-  }, [inited]);
 
 
 
-  if (!inited) return;
-  if (!workspace) return;
 
   const handleSelectAccount = (value: string) => {
     setTempChangeAccountId(value);
@@ -400,31 +359,43 @@ function MainComponent() {
 
   const handleUpdateSelectedAdsets = async (objIds: { campaignId: string, adsetId: string }[]) => {
 
+    console.log(objIds);
+
     const campaigns: CampaignConfig[] = [];
     const adsets: AdsetConfig[] = [];
     // Fetch App/Page from campaigns
-    for (let i = 0; i < objIds.length; i++) {
-      const adsetId = objIds[i]?.adsetId ?? '';
-      const campaignId = objIds[i]?.campaignId ?? '';
-      if (!adsetId || !campaignId) {
-        continue;
-      }
+    await Promise.all(
+      objIds.map(async (obj, index) => {
+        const adsetId = obj?.adsetId ?? '';
+        const campaignId = obj?.campaignId ?? '';
 
-      // Get campaign
-      const fbCampaignResponse = await getFbCampaignCreator({
-        workspaceCode,
-        adAccountId,
-        campaignId,
-        adsetId,
-      });
-      setLoadingCampaignPercent(Math.round(((i + 1) / objIds.length) * 100));
-      if (fbCampaignResponse?.result === "success" && fbCampaignResponse?.campaign) {
-        campaigns.push(fbCampaignResponse.campaign);
-        if (fbCampaignResponse.adset) {
-          adsets.push(fbCampaignResponse.adset);
+        if (!adsetId || !campaignId) {
+          return;
         }
-      }
-    }
+
+        try {
+          // Get campaign
+          const fbCampaignResponse = await getFbCampaignCreator({
+            workspaceCode,
+            adAccountId,
+            campaignId,
+            adsetId,
+          });
+
+          setLoadingCampaignPercent(Math.round(((index + 1) / objIds.length) * 100));
+
+          if (fbCampaignResponse?.result === "success" && fbCampaignResponse?.campaign) {
+            campaigns.push(fbCampaignResponse.campaign);
+            if (fbCampaignResponse.adset) {
+              adsets.push(fbCampaignResponse.adset);
+            }
+          }
+        } catch (error) {
+          console.error(`Failed to fetch campaign ${campaignId}:`, error);
+        }
+      })
+    );
+
     setLoadingCampaignPercent(0);
 
     // filter unique campaigns with campaignPlatformId
@@ -487,13 +458,36 @@ function MainComponent() {
     };
     setDataConfig(newData);
 
-    // save to local storage
-    setKeys((prev) => ({
-      ...prev,
-      creator_ad: { ...newData }
-    }));
+    if (adIds.length > 0) {
+      // Clear Ad Groups
+      newData.adGroupConfig = {};
+      const newAssets: AssetConfig[] = [];
 
-    handleUpdateConfig(newData);
+      await Promise.all(
+        adIds.map(async (adId) => {
+          // Get Ads if exist
+          const fbAdsResponse = await getFbListAds({
+            workspaceCode,
+            adAccountId,
+            adId,
+          });
+          if (fbAdsResponse?.result === "success") {
+            const assetsData = fbAdsResponse?.assets ?? [];
+            newAssets.push(...assetsData);
+          }
+        })
+      );
+      handleAddAds(newAssets, newData);
+    } else {
+
+      // save to local storage
+      setKeys((prev) => ({
+        ...prev,
+        creator_ad: { ...newData }
+      }));
+
+      handleUpdateConfig(newData);
+    }
 
 
   }
@@ -643,7 +637,7 @@ function MainComponent() {
     }));
   }
 
-  const handleAddAds = (assets: AssetConfig[]) => {
+  const handleAddAds = (assets: AssetConfig[], dataConfig?: any) => {
     if (!dataConfig || assets.length == 0) return;
 
     if (selectedAdGroup > -1) {
@@ -717,7 +711,7 @@ function MainComponent() {
     }
   }
 
-  const handleAddAd = (asset: AssetConfig) => {
+  const handleAddAd = (asset: AssetConfig, dataConfig?: any) => {
     if (!dataConfig) return;
 
 
@@ -760,7 +754,7 @@ function MainComponent() {
       );
 
     } else {
-      updatedGroups = [{ name: `Ad GroupAA #${totalGroups + 1}`, assets: [asset.assetCode], dataAssets: [asset], titles: [], bodies: [], callToAction: "" }];
+      updatedGroups = [{ name: `Ad Group #${totalGroups + 1}`, assets: [asset.assetCode], dataAssets: [asset], titles: [], bodies: [], callToAction: "" }];
       toast.success("Add asset successfully");
     }
 
@@ -1607,6 +1601,18 @@ function MainComponent() {
     return data;
   }
 
+  const [inited, setInited] = useState(false);
+  useEffect(() => {
+    if (inited) return;
+    setInited(true);
+
+  }, [inited]);
+
+
+
+  if (!inited) return;
+  if (!workspace) return;
+
   return (
     <>
       {isLoading ? (
@@ -1902,7 +1908,7 @@ function MainComponent() {
                                       </div>
                                       <div className="border light:bg-white rounded-lg p-3 flex flex-col gap-2">
                                         {dataConfig?.campaigns?.map(campaign => <div key={`campaign-list-${campaign.id}`} >
-                                          {campaign.adsets.map((adset: any, i: number) => (
+                                          {campaign.adsets?.map((adset: any, i: number) => (
                                             <div key={`adset-${i}`} className="mb-5">
                                               <div className="flex items-center justify-between">
                                                 <div className=" flex flex-col items-start gap-1">

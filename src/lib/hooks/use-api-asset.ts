@@ -164,5 +164,12 @@ export const useApiAsset = () => {
     }
   };
 
-  return { isLoading, isError, createAsset, updateAsset, removeAsset, getListAssets };
+  return {
+    isLoading, 
+    isError, 
+    createAsset, 
+    updateAsset, 
+    removeAsset, 
+    getListAssets, 
+  };
 };

@@ -132,6 +132,31 @@ export async function getPromptsApi(params?: { force: boolean }) {
     // throw error;
   }
 }
+export async function getGeneralDataGoogleApi() {
+  // version default v1
+  const url = generateBaseApiUrl() + `/v1/general/data-google`;
+  const query = qs.stringify({});
+
+  try {
+    if (!url) {
+      throw new Error("Invalid URL");
+    }
+    const response = await axiosInstance.get(`${url}?${query}`, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    if (axios.isAxiosError(error) && error.response) {
+      return error.response.data;
+    }
+    throw error;
+  }
+}
 export async function getLimitsApi() {
   // version default v1
   const url = generateBaseApiUrl() + `/v1/admin/limits`;
@@ -874,14 +899,18 @@ export async function getFbListAdsApi({
   workspaceCode,
   adAccountId,
   campaignId,
+  adId,
 }: {
   workspaceCode: string;
   adAccountId: string;
-  campaignId: string;
+  campaignId?: string;
+  adId?: string;
 }) {
-  const url =
-    generateBaseApiUrl() + `/v1/facebook/ads/${workspaceCode}/${adAccountId}/${campaignId}`;
-  const fields = {};
+  const url = generateBaseApiUrl() + `/v1/facebook/ads/${workspaceCode}/${adAccountId}`;
+  const fields = {
+    campaignId,
+    adId,
+  };
   const query = qs.stringify(fields);
 
   try {
