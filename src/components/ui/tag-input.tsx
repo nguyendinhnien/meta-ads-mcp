@@ -70,7 +70,7 @@ export function TagInput({
         onChange={(e) => setInput(e.target.value)}
         onKeyDown={handleKeyDown}
         placeholder={placeholder}
-        className="flex-1 !border-0 focus-visible:ring-0 focus-visible:ring-offset-0 min-w-[180px]"
+        className="flex-1 !border-0 focus-visible:ring-0 focus-visible:ring-offset-0 min-w-[200px]"
         disabled={disabled}
       />
     </div>

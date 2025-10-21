@@ -8,7 +8,7 @@ import { ChartFilter } from "./chart-filter";
 import { FilterTrackingProvider } from "./FilterContextTracking";
 import { ChartProvider } from "./ChartContext";
 
-export const FBTrackingSection = () => {
+export const TrackingSection = () => {
     return (
         <Suspense>
             <FilterTrackingProvider>
@@ -32,18 +32,18 @@ function MainComponent() {
             ) : (
                 <>
                     <Header />
-                    <div>
-                        <FormFilter />
-                    </div>
-                    <div>
-                        <ChartFilter defaultMetric="cpi" chartId="chart1" />
-                    </div>
-                    <div>
-                        <ChartFilter defaultMetric="spend" chartId="chart2" />
-                    </div>
-                    <div>
-                        <ChartFilter defaultMetric="installs" chartId="chart3" />
-                    </div>
+                        <div>
+                            <FormFilter />
+                        </div>
+                        <div>
+                            <ChartFilter defaultMetric="cpi" chartId="chart1" />
+                        </div>
+                        <div>
+                            <ChartFilter defaultMetric="spend" chartId="chart2" />
+                        </div>
+                        <div>
+                            <ChartFilter defaultMetric="installs" chartId="chart3" />
+                        </div>
                 </>
             )}
         </>
