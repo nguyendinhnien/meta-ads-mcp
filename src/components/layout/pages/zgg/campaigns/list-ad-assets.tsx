@@ -34,50 +34,11 @@ import { useState, useEffect, useRef } from "react";
 import { useApiGGAsset } from "@/lib/hooks/use-api-gg-asset";
 import { Budget } from "@/components/layout/pages/zgg/common/components";
 import { SkeletonOverviewLoading } from "@/components/layout/pages/zgg/common/SkeletonOverviewLoading";
-import { CircleIcon } from "lucide-react";
-
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuTrigger
-} from "@/components/ui/dropdown-menu"
-
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip"
-
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
-
-import {
-  EditIcon,
-  ChevronsLeftIcon,
-  ChevronLeftIcon,
-  ChevronsRightIcon,
-  ChevronRightIcon,
-  ChevronDownIcon,
-} from "lucide-react";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Label } from "@/components/ui/label";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger, } from "@/components/ui/tooltip"
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { EditIcon, ChevronDownIcon } from "lucide-react";
 import { useRouter } from "next/navigation"; // For Client
-
-import { ActionBar } from "./action-bar";
 import { GoogleAdData, GoogleCampaignData, GoogleAdGroupData } from "@/lib/types-gg";
 import { TagConfig } from "@/lib/types";
 
@@ -266,16 +227,10 @@ export const ListAdAssets = ({
   const googleAdAccount = googleAdAccounts.find((account: any) => account.id === adAccountId);
   const currencyCode = googleAdAccount?.currency_code || "USD";
 
-  // const defaultColumns = ["status", "dailyBudget", "install"];
-  const defaultColumns = ["bidding", "install"];
-  const selectedColumns = visible !== "" ? visible.split(",").filter((col) => col !== "") : defaultColumns;
+  const selectedColumns = visible !== "" ? visible.split(",").filter((col) => col !== "") : [];
 
   const limit = parseInt(params.get("limit") ?? "10");
   const userInfo = keys.userInfo;
-
-  // const [items, setItems] = useState([1, 2, 3]);
-
-  // const [activeId, setActiveId] = useState<number | null>(null);
 
   const handleClone = (campaignCode: string) => {
     console.log("handleClone");
@@ -338,43 +293,29 @@ export const ListAdAssets = ({
 
   return (
     <>
-      {/* <ActionBar
-        defaultColumns={defaultColumns}
-        totalRecords={totalRecords}
-        // handleUpdateBulkEdit={handleUpdateBulkEdit}
-        // openBulkSection={openBulkSection}
-        // setOpenBulkSection={setOpenBulkSection}
-        // showConfirmTurn={showConfirmTurn}
-        // setShowConfirmTurn={setShowConfirmTurn}
-        selectedAdAssetIds={selectedAdAssetIds}
-        refreshCampaignList={fetchAdAssets}
-      /> */}
       <div className="bg-muted/30 mx-4 mb-4 flex min-h-[100vh] flex-1 flex-row gap-4 rounded-xl md:min-h-min">
         <div className="light:bg-white relative w-full rounded-xl p-3 shadow-md">
-          {/* Make overlay loading */}
-          {/* <div className="absolute top-0 left-0 z-50 w-full h-full bg-white bg-opacity-90">
-          <div className="p-10 text-center ">Loading...</div>
-        </div> */}
           <ScrollArea className="w-full rounded-md border pb-2">
             <Table className="table-fixedx">
               <TableHeader>
                 <TableRow>
-                  <TableHead>Campaign</TableHead>
+                  <TableHead>Ad Group</TableHead>
                   <TableHead>
-                    <div>
-                      {totalRecords > 1 ? `Ad Assets (${totalRecords})` : "Ad Asset"}</div>
+                    {/* <div>{totalRecords > 1 ? `Ad Assets (${totalRecords})` : "Ad Asset"}</div> */}
+                    Assets
                   </TableHead>
                   <TableHead></TableHead>
                   <TableHead>Eligibility</TableHead>
                   <TableHead>Type</TableHead>
-                  {selectedColumns.includes("bidding") && <TableHead className="py-1">Bidding</TableHead>}
-                  {selectedColumns.includes("install") && <TableHead><div className="flex flex-nowrap"><a href="#">Installs</a> {/* <ChevronDownIcon /> */}</div></TableHead>}
-                  <TableHead>Impression</TableHead>
+                  <TableHead className="py-1">Bidding</TableHead>
+                  <TableHead>Installs</TableHead>
                   <TableHead>Spend</TableHead>
                   <TableHead>CPI</TableHead>
                   <TableHead>CTR</TableHead>
                   <TableHead>CPM</TableHead>
-                  <TableHead>Click</TableHead>
+                  {selectedColumns.includes("impressions") && <TableHead>Impressions</TableHead>}
+                  {selectedColumns.includes("reach") && <TableHead>Reach</TableHead>}
+                  {selectedColumns.includes("clicks") && <TableHead>Clicks</TableHead>}
                   <TableHead>Last updated</TableHead>
                 </TableRow>
               </TableHeader>
@@ -403,8 +344,8 @@ export const ListAdAssets = ({
                 )}
 
                 {(() => {
-                  // Group all content items by campaign for rowSpan calculation
-                  const campaignGroups: { [campaignId: string]: { campaign: GoogleCampaignData | undefined, adGroup: GoogleAdGroupData | undefined, contentItems: any[] } } = {};
+                  // Group all content items by campaign and ad group for rowSpan calculation
+                  const campaignAdGroupGroups: { [key: string]: { campaign: GoogleCampaignData | undefined, adGroup: GoogleAdGroupData | undefined, contentItems: any[] } } = {};
 
                   adAssets.forEach((adAsset, index) => {
                     const allContentItems = [
@@ -437,125 +378,176 @@ export const ListAdAssets = ({
                     const parentAdGroup = findParentAdGroup(adAsset.id);
                     const parentCampaign = parentAdGroup ? findParentCampaign(parentAdGroup.id) : undefined;
                     const campaignId = parentCampaign?.id || 'unknown';
+                    const adGroupId = parentAdGroup?.id || 'unknown';
 
-                    if (!campaignGroups[campaignId]) {
-                      campaignGroups[campaignId] = {
+                    // Create unique key for campaign + ad group combination
+                    const groupKey = `${campaignId}-${adGroupId}`;
+
+                    if (!campaignAdGroupGroups[groupKey]) {
+                      campaignAdGroupGroups[groupKey] = {
                         campaign: parentCampaign,
                         adGroup: parentAdGroup,
                         contentItems: []
                       };
                     }
-                    campaignGroups[campaignId].contentItems.push(...allContentItems);
+                    campaignAdGroupGroups[groupKey].contentItems.push(...allContentItems);
                   });
 
-                  // Flatten all content items while preserving campaign grouping info
-                  const allContentItemsWithCampaign = Object.values(campaignGroups).flatMap(group =>
-                    group.contentItems.map(item => ({
-                      ...item,
-                      campaign: group.campaign,
-                      adGroup: group.adGroup,
-                      campaignId: group.campaign?.id || 'unknown'
-                    }))
-                  );
+                  // Group by campaign to create campaign header rows
+                  const campaignGroups: { [campaignId: string]: { campaign: GoogleCampaignData | undefined, adGroups: any[] } } = {};
+                  Object.values(campaignAdGroupGroups).forEach(group => {
+                    const campaignId = group.campaign?.id || 'unknown';
+                    if (!campaignGroups[campaignId]) {
+                      campaignGroups[campaignId] = {
+                        campaign: group.campaign,
+                        adGroups: []
+                      };
+                    }
+                    campaignGroups[campaignId].adGroups.push(group);
+                  });
 
-                  return allContentItemsWithCampaign.map((contentItem, contentIndex) => {
-                    const isFirstItemInCampaign = contentIndex === 0 ||
-                      allContentItemsWithCampaign[contentIndex - 1].campaignId !== contentItem.campaignId;
+                  // Create rows: campaign headers + content items
+                  const allRows: any[] = [];
 
-                    const campaignItemCount = allContentItemsWithCampaign.filter(item =>
-                      item.campaignId === contentItem.campaignId
+                  Object.values(campaignGroups).forEach(campaignGroup => {
+                    const campaignId = campaignGroup.campaign?.id || 'unknown';
+                    const totalItemsInCampaign = campaignGroup.adGroups.reduce((sum, adGroup) => sum + adGroup.contentItems.length, 0);
+
+                    // Add campaign header row
+                    allRows.push({
+                      type: 'campaign-header',
+                      campaign: campaignGroup.campaign,
+                      campaignId,
+                      totalItems: totalItemsInCampaign,
+                      key: `campaign-${campaignId}`
+                    });
+
+                    // Add content items for each ad group
+                    campaignGroup.adGroups.forEach(adGroup => {
+                      adGroup.contentItems.forEach((item: any) => {
+                        allRows.push({
+                          ...item,
+                          campaign: adGroup.campaign,
+                          adGroup: adGroup.adGroup,
+                          campaignId: adGroup.campaign?.id || 'unknown',
+                          adGroupId: adGroup.adGroup?.id || 'unknown',
+                          groupKey: `${adGroup.campaign?.id || 'unknown'}-${adGroup.adGroup?.id || 'unknown'}`,
+                          rowType: 'content'
+                        });
+                      });
+                    });
+                  });
+
+                  // Dynamic columns calculation
+                  const totalColumns = 12 + (selectedColumns.includes("impressions") ? 1 : 0) + (selectedColumns.includes("clicks") ? 1 : 0) + (selectedColumns.includes("reach") ? 1 : 0);
+
+                  return allRows.map((row, rowIndex) => {
+                    if (row.type === 'campaign-header') {
+                      return (
+                        <TableRow key={row.key} className="bg-muted/50">
+                          <TableCell colSpan={totalColumns} className="text-center font-semibold py-4">
+                            {row.campaign?.name || 'N/A'}
+                          </TableCell>
+                        </TableRow>
+                      );
+                    }
+
+                    // Content row logic
+                    const isFirstItemInGroup = rowIndex === 0 ||
+                      allRows[rowIndex - 1].type === 'campaign-header' ||
+                      (allRows[rowIndex - 1].rowType === 'content' && allRows[rowIndex - 1].groupKey !== row.groupKey);
+
+                    const groupItemCount = allRows.filter(item =>
+                      item.rowType === 'content' && item.groupKey === row.groupKey
                     ).length;
 
                     return (
-                      <TableRow key={contentItem.key}>
+                      <TableRow key={row.key}>
                         {(
                           <>
-                            {isFirstItemInCampaign ? (
-                              <TableCell rowSpan={campaignItemCount} className="align-top">
+                            {isFirstItemInGroup ? (
+                              <TableCell rowSpan={groupItemCount} className="align-top">
                                 <div className="text-left">
-                                  <div className="font-medium text-sm">
-                                    {contentItem.campaign?.name || 'N/A'}
-                                  </div>
-                                  <div className="text-xs text-muted-foreground mt-1">
-                                    {contentItem.adGroup?.adGroupName || 'N/A'}
+                                  <div className="text-sm bold text-muted-foreground">
+                                    {row.adGroup?.adGroupName || 'N/A'}
                                   </div>
                                 </div>
                               </TableCell>
                             ) : null}
-                          <TableCell>
-                            <div className="flex items-center space-x-2">
-                              {contentItem.type === 'Image' ? (
-                                (() => {
-                                  // Handle both old and new format (based on stepAdCreative.tsx)
-                                  const resourceName = typeof contentItem.content === 'string' ? contentItem.content : contentItem.content?.resource_name;
-                                  const imageAsset = imageAssetsMap.get(resourceName);
-                                  const imageUrl = typeof contentItem.content === 'string' ? null : contentItem.content?.url;
+                            <TableCell>
+                              <div className="flex items-center space-x-2">
+                                {row.type === 'Image' ? (
+                                  (() => {
+                                    // Handle both old and new format (based on stepAdCreative.tsx)
+                                    const resourceName = typeof row.content === 'string' ? row.content : row.content?.resource_name;
+                                    const imageAsset = imageAssetsMap.get(resourceName);
+                                    const imageUrl = typeof row.content === 'string' ? null : row.content?.url;
 
-                                  // If URL is not valid, try to fetch from library
-                                  const finalImageUrl = isValidUrl(imageUrl) ? imageUrl : (imageAsset?.url || null);
+                                    // If URL is not valid, try to fetch from library
+                                    const finalImageUrl = isValidUrl(imageUrl) ? imageUrl : (imageAsset?.url || null);
 
-                                  return finalImageUrl ? (
-                                    <div className="flex items-center space-x-2">
-                                      <TooltipProvider>
-                                        <Tooltip>
-                                          <TooltipTrigger asChild>
-                                            <div className="w-16 h-16 bg-gray-100 rounded border flex items-center justify-center cursor-help overflow-hidden">
-                                              <img
-                                                src={finalImageUrl}
-                                                alt={imageAsset?.name || 'Image'}
-                                                className="w-full h-full object-cover"
-                                                onError={(e) => {
-                                                  e.currentTarget.style.display = 'none';
-                                                  e.currentTarget.nextElementSibling?.classList.remove('hidden');
-                                                }}
-                                              />
-                                              <div className="w-full h-full flex items-center justify-center text-center text-xs text-gray-500 hidden">
-                                                <div>
-                                                  <div className="w-4 h-4 mx-auto mb-1">🖼️</div>
-                                                  <span className="text-[8px] leading-none">
-                                                    {imageAsset?.name || resourceName || 'No name'}
-                                                  </span>
+                                    return finalImageUrl ? (
+                                      <div className="flex items-center space-x-2">
+                                        <TooltipProvider>
+                                          <Tooltip>
+                                            <TooltipTrigger asChild>
+                                              <div className="w-16 h-16 bg-gray-100 rounded border flex items-center justify-center cursor-help overflow-hidden">
+                                                <img
+                                                  src={finalImageUrl}
+                                                  alt={imageAsset?.name || 'Image'}
+                                                  className="w-full h-full object-cover"
+                                                  onError={(e) => {
+                                                    e.currentTarget.style.display = 'none';
+                                                    e.currentTarget.nextElementSibling?.classList.remove('hidden');
+                                                  }}
+                                                />
+                                                <div className="w-full h-full flex items-center justify-center text-center text-xs text-gray-500 hidden">
+                                                  <div>
+                                                    <div className="w-4 h-4 mx-auto mb-1">🖼️</div>
+                                                    <span className="text-[8px] leading-none">
+                                                      {imageAsset?.name || resourceName || 'No name'}
+                                                    </span>
+                                                  </div>
                                                 </div>
                                               </div>
-                                            </div>
-                                          </TooltipTrigger>
-                                          <TooltipContent side="top" className="max-w-xs bg-white">
-                                            <div className="text-center">
-                                              <img
-                                                src={finalImageUrl}
-                                                alt={`Preview ${imageAsset?.name || 'Image'}`}
-                                                className="max-w-[500px] max-h-[500px] object-cover rounded border"
-                                              />
-                                            </div>
-                                          </TooltipContent>
-                                        </Tooltip>
-                                      </TooltipProvider>
+                                            </TooltipTrigger>
+                                            <TooltipContent side="top" className="max-w-xs bg-white">
+                                              <div className="text-center">
+                                                <img
+                                                  src={finalImageUrl}
+                                                  alt={`Preview ${imageAsset?.name || 'Image'}`}
+                                                  className="max-w-[500px] max-h-[500px] object-cover rounded border"
+                                                />
+                                              </div>
+                                            </TooltipContent>
+                                          </Tooltip>
+                                        </TooltipProvider>
+                                        <span className="text-sm text-muted-foreground">
+                                          {imageAsset?.name || resourceName}
+                                        </span>
+                                      </div>
+                                    ) : (
                                       <span className="text-sm text-muted-foreground">
-                                        {imageAsset?.name || resourceName}
+                                        {imageAsset?.name || resourceName || 'No image URL'}
                                       </span>
-                                    </div>
-                                  ) : (
-                                    <span className="text-sm text-muted-foreground">
-                                      {imageAsset?.name || resourceName || 'No image URL'}
-                                    </span>
-                                  );
-                                })()
-                                ) : contentItem.type === 'Video' ? (
-                                (() => {
-                                  // Handle both old and new format (based on drawerCreative.tsx)
-                                  const resourceName = typeof contentItem.content === 'string' ? contentItem.content : contentItem.content?.resource_name;
-                                  const videoAsset = videoAssetsMap.get(resourceName);
-                                  const youtubeVideoId = videoAsset?.youtube_video_id || (typeof contentItem.content === 'object' ? contentItem.content?.youtube_video_id : null);
+                                    );
+                                  })()
+                                ) : row.type === 'Video' ? (
+                                  (() => {
+                                    // Handle both old and new format (based on drawerCreative.tsx)
+                                    const resourceName = typeof row.content === 'string' ? row.content : row.content?.resource_name;
+                                    const videoAsset = videoAssetsMap.get(resourceName);
+                                    const youtubeVideoId = videoAsset?.youtube_video_id || (typeof row.content === 'object' ? row.content?.youtube_video_id : null);
 
-                                  return youtubeVideoId ? (
-                                    <div className="flex items-center space-x-2">
+                                    return youtubeVideoId ? (
+                                      <div className="flex items-center space-x-2">
                                         <div
                                           className="relative w-16 h-16 rounded border overflow-hidden cursor-pointer group"
                                           onClick={() => openYouTubeVideo(youtubeVideoId)}
                                         >
                                           <img
                                             src={`https://img.youtube.com/vi/${youtubeVideoId}/mqdefault.jpg`}
-                                          alt={videoAsset?.youtube_video_title || 'Video'}
+                                            alt={videoAsset?.youtube_video_title || 'Video'}
                                             className="w-full h-full object-cover"
                                             onError={(e) => {
                                               // Fallback to text if thumbnail fails to load
@@ -589,72 +581,63 @@ export const ListAdAssets = ({
                                     );
                                   })()
                                 ) : (
-                                  typeof contentItem.content === 'string'
-                                ? contentItem.content
-                                : contentItem.content?.text || contentItem.content?.url || JSON.stringify(contentItem.content)
-                              )}
-                            </div>
-                          </TableCell>
-                          <TableCell>
-                            <DropdownMenu>
-                              <DropdownMenuTrigger asChild>
-                                <Button variant={"ghost"}>
-                                  <ChevronDownIcon />
-                                </Button>
-                              </DropdownMenuTrigger>
-                              <DropdownMenuContent className="w-56">
-                                <DropdownMenuGroup>
-                                    <DropdownMenuItem onClick={() => handleEdit(contentItem.adAsset)}>
-                                    <EditIcon />
-                                    <span>Edit</span>
-                                  </DropdownMenuItem>
-                                </DropdownMenuGroup>
-                              </DropdownMenuContent>
-                            </DropdownMenu>
-                          </TableCell>
-                          <TableCell>
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <div className="text-xs text-muted-foreground cursor-help">
-                                    {formatGoogleStatus(contentItem.adAsset.primaryStatus)}
-                                </div>
-                              </TooltipTrigger>
-                              <TooltipContent>
-                                  <p>{formatGoogleStatus(contentItem.adAsset.primaryStatusReasons)}</p>
-                              </TooltipContent>
-                            </Tooltip>
-                          </TableCell>
-                          <TableCell>
-                            <span className={`inline-flex items-center rounded-full px-2 py-1 text-xs font-medium ${getTypeBadgeColor(contentItem.type)}`}>
-                              {contentItem.type}
-                            </span>
-                          </TableCell>
-                          {selectedColumns.includes("bidding") && <TableCell>{(() => {
-                              return contentItem.campaign && Number(contentItem.campaign.targetCpaMicros) > 0 ?
-                                <Budget budget={formatCurrencyUSD(Number(contentItem.campaign.targetCpaMicros) / 1000000, true, "en-US", currencyCode)} /> :
-                              null;
-                          })()}</TableCell>}
-                            {selectedColumns.includes("install") && <TableCell>{formatNumberWithThousandSeparator(contentItem.adAsset.metrics?.conversions ?? 0)}</TableCell>}
-                            <TableCell>{formatNumberWithThousandSeparator(contentItem.adAsset.metrics?.impressions ?? 0)}</TableCell>
-                            <TableCell>{(contentItem.adAsset.metrics?.cost ?? 0 > 0) && formatCurrencyUSD(contentItem.adAsset.metrics?.cost ?? 0)}</TableCell>
-                            <TableCell>{contentItem.adAsset.metrics?.costPerConversion ?? 0}</TableCell>
-                            <TableCell>{formatNumberWithThousandSeparator(contentItem.adAsset.metrics?.ctr ?? 0)}</TableCell>
-                          <TableCell>
-                              {(contentItem.adAsset.metrics?.impressions ?? 0 > 0) && formatNumberWithThousandSeparator(contentItem.adAsset.metrics?.cost ?? 0 / (contentItem.adAsset.metrics?.impressions ?? 0))}
-                          </TableCell>
-                            <TableCell>{formatNumberWithThousandSeparator(contentItem.adAsset.metrics?.clicks ?? 0)}</TableCell>
-                            <TableCell>{contentItem.adAsset.lastUpdated}</TableCell>
-                        </>
-                      )}
-                      {/* <TableCell className="max-w-md">
-                        <div className="truncate">
-                          {typeof contentItem.content === 'string'
-                            ? contentItem.content
-                            : contentItem.content?.text || contentItem.content?.url || JSON.stringify(contentItem.content)
-                          }
-                        </div>
-                      </TableCell> */}
-                    </TableRow>
+                                  typeof row.content === 'string'
+                                    ? row.content
+                                    : row.content?.text || row.content?.url || JSON.stringify(row.content)
+                                )}
+                              </div>
+                            </TableCell>
+                            <TableCell>
+                              <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                  <Button variant={"ghost"}>
+                                    <ChevronDownIcon />
+                                  </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent className="w-56">
+                                  <DropdownMenuGroup>
+                                    <DropdownMenuItem onClick={() => handleEdit(row.adAsset)}>
+                                      <EditIcon />
+                                      <span>Edit</span>
+                                    </DropdownMenuItem>
+                                  </DropdownMenuGroup>
+                                </DropdownMenuContent>
+                              </DropdownMenu>
+                            </TableCell>
+                            <TableCell>
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <div className="text-xs text-muted-foreground cursor-help">
+                                    {formatGoogleStatus(row.adAsset.primaryStatus)}
+                                  </div>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                  <p>{formatGoogleStatus(row.adAsset.primaryStatusReasons)}</p>
+                                </TooltipContent>
+                              </Tooltip>
+                            </TableCell>
+                            <TableCell>
+                              <span className={`inline-flex items-center rounded-full px-2 py-1 text-xs font-medium ${getTypeBadgeColor(row.type)}`}>
+                                {row.type}
+                              </span>
+                            </TableCell>
+                            <TableCell>{(() => {
+                              return row.campaign && Number(row.campaign.targetCpaMicros) > 0 ?
+                                <Budget budget={formatCurrencyUSD(Number(row.campaign.targetCpaMicros) / 1000000, true, "en-US", currencyCode)} /> :
+                                null;
+                            })()}</TableCell>
+                            <TableCell>{formatNumberWithThousandSeparator(row.adAsset.metrics?.installs ?? 0)}</TableCell>
+                            <TableCell>{(Number(row.adAsset.metrics?.spend ?? 0) > 0) && formatCurrencyUSD(Number(row.adAsset.metrics?.spend ?? 0))}</TableCell>
+                            <TableCell>{(Number(row.adAsset.metrics?.cpi ?? 0) > 0) && formatCurrencyUSD(Number(row.adAsset.metrics?.cpi ?? 0), true, "en-US", currencyCode)}</TableCell>
+                            <TableCell>{(Number(row.adAsset.metrics?.ctr ?? 0) > 0) && (Number(row.adAsset.metrics?.ctr ?? 0)).toFixed(2)}</TableCell>
+                            <TableCell>{(Number(row.adAsset.metrics?.cpm ?? 0) > 0) && formatCurrencyUSD(Number(row.adAsset.metrics?.cpm ?? 0), true, "en-US", currencyCode)}</TableCell>
+                            {selectedColumns.includes("impressions") && <TableCell>{formatNumberWithThousandSeparator(row.adAsset.metrics?.impressions ?? 0)}</TableCell>}
+                            {selectedColumns.includes("reach") && <TableCell></TableCell>}
+                            {selectedColumns.includes("clicks") && <TableCell>{formatNumberWithThousandSeparator(row.adAsset.metrics?.clicks ?? 0)}</TableCell>}
+                            <TableCell>{row.adAsset.lastUpdated}</TableCell>
+                          </>
+                        )}
+                      </TableRow>
                     );
                   });
                 })()}
@@ -662,74 +645,6 @@ export const ListAdAssets = ({
             </Table>
             <ScrollBar orientation="horizontal" />
           </ScrollArea>
-          {/* <div className="flex justify-end mt-2">
-            <div className="items-between flex w-full gap-8 lg:w-fit">
-              <div className="hidden items-center gap-2 lg:flex">
-                <Label htmlFor="rows-per-page" className="text-sm font-medium">
-                  Rows per page
-                </Label>
-                <Select
-                  value={limit.toString()}
-                  onValueChange={(value) => handleLimit(Number(value))}
-                >
-                  <SelectTrigger className="w-20" id="rows-per-page">
-                    <SelectValue placeholder={10} />
-                  </SelectTrigger>
-                  <SelectContent side="top">
-                    {[10, 20, 30, 40, 50].map((pageSize) => (
-                      <SelectItem key={pageSize} value={`${pageSize}`}>
-                        {pageSize}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="flex w-fit items-center justify-center text-sm font-medium">
-                Page {page} of {totalPages}
-              </div>
-              <div className="ml-auto flex items-center gap-2 lg:ml-0">
-                <Button
-                  variant="outline"
-                  className="hidden h-8 w-8 p-0 lg:flex"
-                  onClick={(e) => handlePage(e, 1)}
-                  disabled={page == 1}
-                >
-                  <span className="sr-only">Go to first page</span>
-                  <ChevronsLeftIcon />
-                </Button>
-                <Button
-                  variant="outline"
-                  className="size-8"
-                  size="icon"
-                  onClick={(e) => handlePage(e, page - 1)}
-                  disabled={page == 1}
-                >
-                  <span className="sr-only">Go to previous page</span>
-                  <ChevronLeftIcon />
-                </Button>
-                <Button
-                  variant="outline"
-                  className="size-8"
-                  size="icon"
-                  onClick={(e) => handlePage(e, page + 1)}
-                  disabled={totalPages == page}
-                >
-                  <span className="sr-only">Go to next page</span>
-                  <ChevronRightIcon />
-                </Button>
-                <Button
-                  variant="outline"
-                  className="hidden size-8 lg:flex"
-                  size="icon"
-                  onClick={(e) => handlePage(e, totalPages)}
-                  disabled={totalPages == page}
-                >
-                  <span className="sr-only">Go to last page</span>
-                  <ChevronsRightIcon />
-                </Button>
-              </div>
-            </div>
-          </div> */}
         </div>
       </div>
 

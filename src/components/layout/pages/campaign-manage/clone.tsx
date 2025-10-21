@@ -18,7 +18,7 @@ import {
 // import { convertCampaignToFacebookPayload } from "@/lib/utils";
 import { TrashIcon, Loader2Icon, PlusIcon, EditIcon } from "lucide-react";
 import { Adset } from "@/components/layout/pages/campaign-manage/adset";
-import { CampaignConfig, UserConfig, AssetConfig, AppConfig, QueueGroupConfig } from "@/lib/types";
+import { CampaignConfig, UserConfig, AssetConfig, AppConfig, QueueGroupConfig, CountryConfig } from "@/lib/types";
 import { Card, CardHeader, CardContent } from "@/components/ui/card";
 import { ButtonUpdateCampaign } from "./update-campaign";
 import { useApiQueue } from "@/lib/hooks/use-api-queue";
@@ -42,6 +42,7 @@ import {
   parseCampaignFacebook,
   formatNameCampaign,
   joinNameCampaign,
+  validSavedAudiences,
 } from "@/lib/utils";
 import { CreateQueue } from "./create-queue";
 
@@ -661,7 +662,7 @@ export const Clone = ({
     const ad = cloneCampaigns[indx].adsets[indx2].ads[indx3];
     if (action == "edit" && ad.zps_action !== "create_ad") {
       const newCampaigns = [...cloneCampaigns];
-      newCampaigns[indx].adsets[indx2].ads[indx3].zps_action = "delete_ad";
+      newCampaigns[indx].adsets[indx2].ads[indx3].zps_action = "update_ad";
       setCloneCampaigns(newCampaigns);
     } else {
       const newCampaigns = [...cloneCampaigns];
@@ -673,12 +674,16 @@ export const Clone = ({
     const adOld = cloneCampaigns[indx].adsets[indx2].ads[indx3];
     const newCampaigns = [...cloneCampaigns];
 
-    const zps_action = action === "edit" ? "update_ad" : adOld.zps_action;
+    const zps_action = adOld.zps_action == 'create_ad' ? adOld.zps_action : action === "edit" ? "update_ad" : adOld.zps_action;
 
     newCampaigns[indx].adsets[indx2].ads[indx3] = { ...adOld, ...ad, zps_action };
 
     setCloneCampaigns(newCampaigns);
   };
+
+
+
+
 
   let errorMessage = "";
   const checkValidCampaign = () => {
@@ -759,6 +764,31 @@ export const Clone = ({
             updateCounter++;
           }
         });
+
+
+        // Check valid saved audiences with Country campaign
+        if (adset.saved_audience) {
+          const saved_audience_id = adset.saved_audience.id;
+          const convertedValidSavedAudiences = fbSavedAudiences.map((audience) => {
+            const dataConfig = {
+              countries: [campaign.country] as CountryConfig[],
+            }
+            const { valid, message } = validSavedAudiences(audience, dataConfig);
+            return { ...audience, valid, message };
+          });
+
+          const findSavedAudience = convertedValidSavedAudiences.find((audience) => audience.id === saved_audience_id);
+          if (findSavedAudience) {
+            if (!findSavedAudience.valid) {
+              valid = false;
+              errorMessage = `Saved Audience "${findSavedAudience.name}" is not valid for country ${campaign.country.name}.`;
+            }
+          } else {
+            valid = false;
+            errorMessage = `Saved Audience not found`;
+          }
+        }
+
       });
     });
     // Check if no changes made

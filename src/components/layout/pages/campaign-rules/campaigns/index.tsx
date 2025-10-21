@@ -1,6 +1,7 @@
 /* eslint-disable react/no-unescaped-entities */
 "use client";
 
+import NameIdCell from "@/components/custom/campaign-rules/name-id-cell";
 import { CountrySelector } from "@/components/custom/country-selector";
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -31,7 +32,8 @@ import {
     TableRow,
 } from '@/components/ui/table';
 import { useApiRule } from '@/lib/hooks/use-api-rule';
-import { formatCurrency } from '@/lib/utils';
+import { formatCurrencyDollar } from "@/lib/rule-util";
+import { Adset, Campaign, PaginatedResponse } from "@/lib/types-rule";
 import { CheckIcon, ChevronDownIcon, ChevronRightIcon, RefreshCwIcon, SlidersHorizontalIcon, XCircleIcon } from 'lucide-react';
 import React, { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
@@ -40,59 +42,10 @@ import { useKeysProvider } from "../hooks/use-keys-provider";
 
 const ITEMS_PER_PAGE = 20;
 
-interface CampaignItem {
-    id: string;
-    campaign_name: string;
-    platform: string;
-    status: string;
-    daily_budget: number;
-    budget_remaining: number;
-    app_code: string;
-    country_code: string;
-    is_active: boolean;
-    objective: string;
-    has_cbo?: boolean;
-}
-
-interface AdsetItem {
-    id: string;
-    name: string;
-    status: string;
-    effective_status: string;
-    daily_budget: number;
-    lifetime_budget: number;
-    budget_remaining: number;
-    campaign_id: string;
-}
-
-interface PaginatedCampaignsResponse {
-    items: CampaignItem[];
-    metadata: {
-        page: number;
-        page_size: number;
-        total: number;
-        pages: number;
-        has_next: boolean;
-        has_prev: boolean;
-    };
-}
-
-interface PaginatedAdsetsResponse {
-    items: AdsetItem[];
-    metadata: {
-        page: number;
-        page_size: number;
-        total: number;
-        pages: number;
-        has_next: boolean;
-        has_prev: boolean;
-    };
-}
-
 interface ExpandedCampaignsState {
     [campaignId: string]: {
         isLoading: boolean;
-        adsets: AdsetItem[];
+        adsets: Adset[];
         error?: string | null;
         currentPage: number;
         totalPages: number;
@@ -153,7 +106,7 @@ export default function ManageCampaigns() {
         handleFilterChange('country', country)
     };
     const { getTargetsV1, triggerOptimizerSync } = useApiRule();
-    const [campaignsData, setCampaignsData] = useState<PaginatedCampaignsResponse | null>(null);
+    const [campaignsData, setCampaignsData] = useState<PaginatedResponse<Campaign> | null>(null);
     const [isLoadingCampaigns, setIsLoadingCampaigns] = useState(true);
     const [campaignsError, setCampaignsError] = useState<string | null>(null);
     const [currentCampaignsPage, setCurrentCampaignsPage] = useState(1);
@@ -186,7 +139,7 @@ export default function ManageCampaigns() {
             if (appliedFilters.is_active !== 'all') apiParams.is_active = appliedFilters.is_active === 'true';
             if (appliedFilters.has_cbo !== 'all') apiParams.has_cbo = appliedFilters.has_cbo === 'true';
 
-            const response = await getTargetsV1('campaign', apiParams) as unknown as PaginatedCampaignsResponse;
+            const response = await getTargetsV1('campaign', apiParams) as unknown as PaginatedResponse<Campaign>;
             setCampaignsData(response);
         } catch (error) {
             console.error('Failed to fetch campaigns:', error);
@@ -277,7 +230,7 @@ export default function ManageCampaigns() {
                     page_size: ITEMS_PER_PAGE,
                     sort_by: 'created_time',
                     sort_order: 'desc',
-                }) as unknown as PaginatedAdsetsResponse;
+                }) as unknown as PaginatedResponse<Adset>;
 
                 setExpandedCampaigns(prev => ({
                     ...prev,
@@ -324,7 +277,7 @@ export default function ManageCampaigns() {
                 page_size: ITEMS_PER_PAGE,
                 sort_by: 'created_time',
                 sort_order: 'desc',
-            }) as unknown as PaginatedAdsetsResponse;
+            }) as unknown as PaginatedResponse<Adset>;
 
             setExpandedCampaigns(prev => ({
                 ...prev,
@@ -512,13 +465,13 @@ export default function ManageCampaigns() {
                             </TableRow>
                         ) : campaignsData && campaignsData.items.length > 0 ? (
                             campaignsData.items.map(campaign => (
-                                <React.Fragment key={campaign.id}>
-                                    <TableRow className={`${expandedCampaigns[campaign.id] ? 'bg-muted/50' : ''}`}>
+                                <React.Fragment key={campaign.campaign_id}>
+                                    <TableRow className={`${expandedCampaigns[campaign.campaign_id] ? 'bg-muted/50' : ''}`}>
                                         <TableCell>
-                                            <Button variant="ghost" size="icon" onClick={() => handleToggleAdsets(campaign.id)}>
-                                                {expandedCampaigns[campaign.id]?.isLoading ? (
+                                            <Button variant="ghost" size="icon" onClick={() => handleToggleAdsets(campaign.campaign_id)}>
+                                                {expandedCampaigns[campaign.campaign_id]?.isLoading ? (
                                                     <RefreshCwIcon className="h-4 w-4 animate-spin" />
-                                                ) : expandedCampaigns[campaign.id] ? (
+                                                ) : expandedCampaigns[campaign.campaign_id] ? (
                                                     <ChevronDownIcon className="h-4 w-4" />
                                                 ) : (
                                                     <ChevronRightIcon className="h-4 w-4" />
@@ -526,8 +479,7 @@ export default function ManageCampaigns() {
                                             </Button>
                                         </TableCell>
                                         <TableCell>
-                                            <div className="font-medium">{campaign.campaign_name}</div>
-                                            <div className="text-xs text-muted-foreground">ID: {campaign.id}</div>
+                                            <NameIdCell maxLength={100} name={campaign.campaign_name} id={campaign.campaign_id} />
                                         </TableCell>
                                         <TableCell>{campaign.platform}</TableCell>
                                         <TableCell>{campaign.status}</TableCell>
@@ -537,21 +489,21 @@ export default function ManageCampaigns() {
                                         </TableCell>
                                         <TableCell className="text-right">
                                             <span className={`${campaign.daily_budget > 0 ? "border border-green-500 dark:border-green-400 rounded px-2 py-1" : ""}`}>
-                                                {formatCurrency(Number(campaign.daily_budget * 100))}
+                                                {formatCurrencyDollar(campaign.daily_budget)}
                                             </span>
                                         </TableCell>
                                     </TableRow>
-                                    {expandedCampaigns[campaign.id] && (
-                                        <TableRow key={`${campaign.id}-adsets`} className="bg-muted/20 hover:bg-muted/30">
+                                    {expandedCampaigns[campaign.campaign_id] && (
+                                        <TableRow key={`${campaign.campaign_id}-adsets`} className="bg-muted/20 hover:bg-muted/30">
                                             <TableCell colSpan={8} className="p-0">
                                                 <div className="p-4">
-                                                    {expandedCampaigns[campaign.id]?.isLoading ? (
+                                                    {expandedCampaigns[campaign.campaign_id]?.isLoading ? (
                                                         <div className="text-center py-4">Loading adsets...</div>
-                                                    ) : expandedCampaigns[campaign.id]?.error ? (
+                                                    ) : expandedCampaigns[campaign.campaign_id]?.error ? (
                                                         <div className="text-center py-4 text-red-500">
-                                                            {expandedCampaigns[campaign.id]?.error}
+                                                            {expandedCampaigns[campaign.campaign_id]?.error}
                                                         </div>
-                                                    ) : expandedCampaigns[campaign.id]?.adsets && expandedCampaigns[campaign.id]!.adsets.length > 0 ? (
+                                                    ) : expandedCampaigns[campaign.campaign_id]?.adsets && expandedCampaigns[campaign.campaign_id]!.adsets.length > 0 ? (
                                                         <>
                                                             <h4 className="text-md font-semibold mb-2">Adsets for "{campaign.campaign_name}"</h4>
                                                             <Table>
@@ -563,47 +515,47 @@ export default function ManageCampaigns() {
                                                                     </TableRow>
                                                                 </TableHeader>
                                                                 <TableBody>
-                                                                    {expandedCampaigns[campaign.id]!.adsets.map(adset => (
-                                                                        <TableRow key={adset.id}>
-                                                                            <TableCell className="font-medium">{adset.name}</TableCell>
+                                                                    {expandedCampaigns[campaign.campaign_id]!.adsets.map(adset => (
+                                                                        <TableRow key={adset.adset_id}>
+                                                                            <TableCell className="font-medium">{adset.adset_name}</TableCell>
                                                                             <TableCell>{adset.status}</TableCell>
                                                                             <TableCell className="text-left">
                                                                                 <span className={`${adset.daily_budget > 0 ? "border border-green-500 dark:border-green-400 rounded px-2 py-1" : ""}`}>
-                                                                                    {formatCurrency(Number(adset.daily_budget * 100))}
+                                                                                    {formatCurrencyDollar(adset.daily_budget)}
                                                                                 </span>
                                                                             </TableCell>
                                                                         </TableRow>
                                                                     ))}
                                                                 </TableBody>
                                                             </Table>
-                                                            {expandedCampaigns[campaign.id]!.totalPages > 1 && (
+                                                            {expandedCampaigns[campaign.campaign_id]!.totalPages > 1 && (
                                                                 <div className="mt-4 flex justify-center">
                                                                     <Pagination>
                                                                         <PaginationContent>
-                                                                            {expandedCampaigns[campaign.id]!.currentPage > 1 && (
+                                                                            {expandedCampaigns[campaign.campaign_id]!.currentPage > 1 && (
                                                                                 <PaginationItem>
-                                                                                    <PaginationPrevious onClick={() => handleFetchAdsetPage(campaign.id, expandedCampaigns[campaign.id]!.currentPage - 1)} />
+                                                                                    <PaginationPrevious onClick={() => handleFetchAdsetPage(campaign.campaign_id, expandedCampaigns[campaign.campaign_id]!.currentPage - 1)} />
                                                                                 </PaginationItem>
                                                                             )}
-                                                                            {Array.from({ length: expandedCampaigns[campaign.id]!.totalPages }, (_, i) => i + 1).map(pageNum => (
+                                                                            {Array.from({ length: expandedCampaigns[campaign.campaign_id]!.totalPages }, (_, i) => i + 1).map(pageNum => (
                                                                                 <PaginationItem key={pageNum}>
                                                                                     <PaginationLink
-                                                                                        onClick={() => handleFetchAdsetPage(campaign.id, pageNum)}
-                                                                                        isActive={expandedCampaigns[campaign.id]!.currentPage === pageNum}
+                                                                                        onClick={() => handleFetchAdsetPage(campaign.campaign_id, pageNum)}
+                                                                                        isActive={expandedCampaigns[campaign.campaign_id]!.currentPage === pageNum}
                                                                                     >
                                                                                         {pageNum}
                                                                                     </PaginationLink>
                                                                                 </PaginationItem>
                                                                             ))}
-                                                                            {expandedCampaigns[campaign.id]!.currentPage < expandedCampaigns[campaign.id]!.totalPages && (
+                                                                            {expandedCampaigns[campaign.campaign_id]!.currentPage < expandedCampaigns[campaign.campaign_id]!.totalPages && (
                                                                                 <PaginationItem>
-                                                                                    <PaginationNext onClick={() => handleFetchAdsetPage(campaign.id, expandedCampaigns[campaign.id]!.currentPage + 1)} />
+                                                                                    <PaginationNext onClick={() => handleFetchAdsetPage(campaign.campaign_id, expandedCampaigns[campaign.campaign_id]!.currentPage + 1)} />
                                                                                 </PaginationItem>
                                                                             )}
                                                                         </PaginationContent>
                                                                     </Pagination>
                                                                     <div className="ml-4 text-center text-xs text-muted-foreground self-center">
-                                                                        Page {expandedCampaigns[campaign.id]!.currentPage} of {expandedCampaigns[campaign.id]!.totalPages} ({expandedCampaigns[campaign.id]!.totalItems} adsets)
+                                                                        Page {expandedCampaigns[campaign.campaign_id]!.currentPage} of {expandedCampaigns[campaign.campaign_id]!.totalPages} ({expandedCampaigns[campaign.campaign_id]!.totalItems} adsets)
                                                                     </div>
                                                                 </div>
                                                             )}

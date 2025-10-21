@@ -21,10 +21,12 @@ import { toast } from "sonner";
 import {
   enableSystemApi,
   updateLimitsApi,
+  updatePromptsApi,
   signInApi,
   signInSocialApi,
   getUserInfoApi,
   getGeneralDataApi,
+  getPromptsApi,
   getLimitsApi,
   getGeneralDataGoogleApi,
 } from "@/lib/api";
@@ -97,7 +99,7 @@ export const useApiAuthentication = () => {
     }
   };
 
-  const getUserInfo = async () => {
+  const getUserInfo = async (params?: { force: boolean }) => {
     try {
       const res = await getUserInfoApi();
 
@@ -118,7 +120,7 @@ export const useApiAuthentication = () => {
             workspaces: user.workspaces,
           };
 
-          const res = await getGeneralDataApi();
+          const res = await getGeneralDataApi(params);
           /* setKeys((prevKeys) => ({
             ...prevKeys,
             userInfo: formatUser(u) || undefined,
@@ -202,6 +204,24 @@ export const useApiAuthentication = () => {
       toast.error("Failed to fetch");
       return { result: "error", errorMessage: "Failed to fetch" };
     } finally {
+    }
+  };
+  const getPrompts = async () => {
+    try {
+      setIsLoading(true);
+      const res = await getPromptsApi();
+
+      return { result: "success", errorMessage: "", prompts: res.prompts ?? [] };
+    } catch (error: unknown) {
+      if (error instanceof Error) {
+        console.error("Error fetching data:", error.message);
+      } else {
+        console.error("Unknown error occurred");
+      }
+      toast.error("Failed to fetch");
+      return { result: "error", errorMessage: "Failed to fetch" };
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -311,10 +331,10 @@ export const useApiAuthentication = () => {
         ? { domain: "." + mainDomain }
         : {}),
     });
-    // remove property userInfo from keys
-    delete keys?.userInfo;
-    delete keys?.creator;
-    delete keys?.workspace;
+    // Remove all properties from keys object
+    Object.keys(keys).forEach((key) => {
+      delete keys[key as keyof typeof keys];
+    });
     setKeys(keys);
   };
 
@@ -387,6 +407,42 @@ export const useApiAuthentication = () => {
       setIsLoading(false);
     }
   };
+  const doUpdatePrompts = async (payload: any) => {
+    setIsLoading(true);
+    const formatted = {
+      prompts: payload.prompts.map((it: any) => ({
+        code: it.code,
+        system_prompt: it.system_prompt,
+      })),
+    };
+    try {
+      const res = await updatePromptsApi({ payload: formatted });
+      if (res.result != "success") {
+        if (res.error) {
+          return {
+            result: "fail",
+            errorCode: res.error.code,
+            error: res.error.description,
+          };
+        }
+        throw new Error(res.errorMessage);
+      }
+
+      return {
+        result: res.result,
+      };
+    } catch (error) {
+      setIsError(true);
+      console.error("Error fetch:", error);
+      // toast.error("Failed to create user");
+      return {
+        result: "error",
+        message: error,
+      };
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   return {
     isLoading,
@@ -397,7 +453,9 @@ export const useApiAuthentication = () => {
     getUserInfo,
     signOut,
     getGeneralData,
+    getPrompts,
     doEnableSystem,
     doUpdateLimits,
+    doUpdatePrompts,
   };
 };

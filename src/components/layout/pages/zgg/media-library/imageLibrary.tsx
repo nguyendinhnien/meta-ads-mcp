@@ -480,9 +480,10 @@ export const ImageLibrary = ({
                             <SelectValue />
                         </SelectTrigger>
                         <SelectContent className="w-30">
-                            <SelectItem value="10">10 per page</SelectItem>
-                            <SelectItem value="20">20 per page</SelectItem>
-                            <SelectItem value="50">50 per page</SelectItem>
+                            <SelectItem value="10">10/page</SelectItem>
+                            <SelectItem value="20">20/page</SelectItem>
+                            <SelectItem value="50">50/page</SelectItem>
+                            <SelectItem value="100">100/page</SelectItem>
                         </SelectContent>
                     </Select>
                 </div>
@@ -518,164 +519,83 @@ export const ImageLibrary = ({
             ) : libraryImages.length > 0 ? (
                 <>
                     {viewMode === 'grid' ? (
-                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-6 gap-4">
-                                {libraryImages.map((image) => {
-                                    const isSelected = isImageSelected(image);
-                                    return (
-                                        <Card
-                                            key={image.id}
-                                            className={`overflow-hidden hover:shadow-lg transition-shadow ${isSelectionMode ? 'cursor-pointer' : ''} ${isSelected ? 'ring-2 ring-blue-500 ring-offset-2' : ''}`}
-                                            onClick={isSelectionMode ? () => handleImageClick(image) : undefined}
-                                        >
-                                            <div className="aspect-square bg-gray-200 flex items-center justify-center overflow-hidden relative">
-                                        {image.accounts[0].url ? (
-                                            <img
-                                                src={image.accounts[0].url}
-                                                alt={image.fileName || `Image ${image.id}`}
-                                                className="w-full h-full object-contain"
-                                                onError={(e) => {
-                                                    e.currentTarget.style.display = 'none';
-                                                    e.currentTarget.nextElementSibling?.classList.remove('hidden');
-                                                }}
-                                            />
-                                        ) : null}
-                                        <div className={`w-full h-full flex items-center justify-center text-center text-xs text-gray-500 ${image.accounts[0].url ? 'hidden' : ''}`}>
-                                            <div>
-                                                <div className="text-gray-400 mb-1">No Preview</div>
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-6 gap-4">
+                            {libraryImages.map((image) => {
+                                const isSelected = isImageSelected(image);
+                                return (
+                                    <Card
+                                        key={image.id}
+                                        className={`overflow-hidden hover:shadow-lg transition-shadow ${isSelectionMode ? 'cursor-pointer' : ''} ${isSelected ? 'ring-2 ring-blue-500 ring-offset-2' : ''}`}
+                                        onClick={isSelectionMode ? () => handleImageClick(image) : undefined}
+                                    >
+                                        <div className="aspect-square bg-gray-200 flex items-center justify-center overflow-hidden relative">
+                                            {image.accounts[0].url ? (
+                                                <img
+                                                    src={image.accounts[0].url}
+                                                    alt={image.fileName || `Image ${image.id}`}
+                                                    className="w-full h-full object-contain"
+                                                    onError={(e) => {
+                                                        e.currentTarget.style.display = 'none';
+                                                        e.currentTarget.nextElementSibling?.classList.remove('hidden');
+                                                    }}
+                                                />
+                                            ) : null}
+                                            <div className={`w-full h-full flex items-center justify-center text-center text-xs text-gray-500 ${image.accounts[0].url ? 'hidden' : ''}`}>
+                                                <div>
+                                                    <div className="text-gray-400 mb-1">No Preview</div>
+                                                </div>
                                             </div>
-                                        </div>
 
-                                                {/* Selection indicator */}
-                                                {isSelectionMode && isSelected && (
-                                                    <div className="absolute bottom-1 right-1 bg-blue-500 text-white rounded-full w-5 h-5 flex items-center justify-center">
-                                                        <span className="text-xs">✓</span>
-                                                    </div>
-                                                )}
-                                    </div>
-                                    <CardContent className="p-3">
-                                        <div className="flex items-center justify-between">
-                                            <div className="text-sm font-medium truncate flex-1">{image.fileName || `image_${image.id}.jpg`}</div>
-                                                    <div className="flex items-center space-x-1">
-                                                        {isImageSynchronized(image) && (
-                                                            <FiCheck className="h-4 w-4 text-green-500 flex-shrink-0" />
-                                                        )}
-                                                        <DropdownMenu>
-                                                            <DropdownMenuTrigger asChild>
-                                                                <Button variant="ghost" size="sm" className="h-6 w-6 p-0">
-                                                                    <FiMoreVertical className="h-4 w-4" />
-                                                                </Button>
-                                                            </DropdownMenuTrigger>
-                                                            <DropdownMenuContent align="end">
-                                                                <DropdownMenuItem onClick={() => handleSync(image)} disabled={isImageSynchronized(image)}>
-                                                                    <FiRefreshCw className="h-4 w-4 mr-2" />
-                                                                    {isImageSynchronized(image) ? "Synced" : "Sync"}
-                                                                </DropdownMenuItem>
-                                                                <DropdownMenuItem onClick={() => handleOpenCreateTagModal(image)} disabled={!isCurrentUserAuthor(image)}>
-                                                                    <FiPlus className="h-4 w-4" />
-                                                                    Manage tag
-                                                                </DropdownMenuItem>
-                                                                <DropdownMenuItem onClick={() => handleShare(image)} disabled={!isCurrentUserAuthor(image)}>
-                                                                    <FiShare className="h-4 w-4" />
-                                                                    {image.shared ? "Unshare" : "Share"}
-                                                                </DropdownMenuItem>
-                                                                <DropdownMenuSeparator />
-                                                                <DropdownMenuItem onClick={() => handleDelete(image)} className="text-red-600 hover:text-red-700 hover:bg-red-50" disabled={!isCurrentUserAuthor(image)}>
-                                                                    <FiTrash2 className="h-4 w-4 text-red-600" />
-                                                                    Delete
-                                                                </DropdownMenuItem>
-                                                            </DropdownMenuContent>
-                                                        </DropdownMenu>
-                                                    </div>
+                                            {/* Selection indicator */}
+                                            {isSelectionMode && isSelected && (
+                                                <div className="absolute bottom-1 right-1 bg-blue-500 text-white rounded-full w-5 h-5 flex items-center justify-center">
+                                                    <span className="text-xs">✓</span>
+                                                </div>
+                                            )}
                                         </div>
-                                                {/* <div className="text-xs text-gray-500">
+                                        <CardContent className="p-3">
+                                            <div className="flex items-center justify-between">
+                                                <div className="text-sm font-medium truncate flex-1">{image.fileName || `image_${image.id}.jpg`}</div>
+                                                <div className="flex items-center space-x-1">
+                                                    {isImageSynchronized(image) && (
+                                                        <FiCheck className="h-4 w-4 text-green-500 flex-shrink-0" />
+                                                    )}
+                                                    <DropdownMenu>
+                                                        <DropdownMenuTrigger asChild>
+                                                            <Button variant="ghost" size="sm" className="h-6 w-6 p-0">
+                                                                <FiMoreVertical className="h-4 w-4" />
+                                                            </Button>
+                                                        </DropdownMenuTrigger>
+                                                        <DropdownMenuContent align="end">
+                                                            <DropdownMenuItem onClick={() => handleSync(image)} disabled={isImageSynchronized(image)}>
+                                                                <FiRefreshCw className="h-4 w-4 mr-2" />
+                                                                {isImageSynchronized(image) ? "Synced" : "Sync"}
+                                                            </DropdownMenuItem>
+                                                            <DropdownMenuItem onClick={() => handleOpenCreateTagModal(image)} disabled={!isCurrentUserAuthor(image)}>
+                                                                <FiPlus className="h-4 w-4" />
+                                                                Manage tag
+                                                            </DropdownMenuItem>
+                                                            <DropdownMenuItem onClick={() => handleShare(image)} disabled={!isCurrentUserAuthor(image)}>
+                                                                <FiShare className="h-4 w-4" />
+                                                                {image.shared ? "Unshare" : "Share"}
+                                                            </DropdownMenuItem>
+                                                            <DropdownMenuSeparator />
+                                                            <DropdownMenuItem onClick={() => handleDelete(image)} className="text-red-600 hover:text-red-700 hover:bg-red-50" disabled={!isCurrentUserAuthor(image)}>
+                                                                <FiTrash2 className="h-4 w-4 text-red-600" />
+                                                                Delete
+                                                            </DropdownMenuItem>
+                                                        </DropdownMenuContent>
+                                                    </DropdownMenu>
+                                                </div>
+                                            </div>
+                                            {/* <div className="text-xs text-gray-500">
                                             {image.size > 1024 * 1024 ?
                                                 `${(image.size / 1024 / 1024).toFixed(1)} MB ` :
                                                 `${(image.size / 1024).toFixed(1)} KB `}
                                             • {image.width}x{image.height}
                                         </div> */}
-                                        <div className="flex items-center justify-between mt-2">
-                                            <div className="flex items-center text-xs text-gray-500">
-                                                {isCurrentUserAuthor(image) ? (
-                                                    <FiUser className="h-3 w-3 mr-1" />
-                                                ) : (
-                                                    <FiUsers className="h-3 w-3 mr-1" />
-                                                )}
-                                                <span className="truncate">{image.author}</span>
-                                            </div>
-                                        </div>
-                                                <TagsDisplay tags={image.tags} />
-                                    </CardContent>
-                                </Card>
-                                    );
-                                })}
-                        </div>
-                    ) : (
-                        <div className="space-y-3">
-                                    {libraryImages.map((image) => {
-                                        const isSelected = isImageSelected(image);
-                                        return (
-                                            <Card
-                                                key={image.id}
-                                                className={`hover:shadow-lg transition-shadow ${isSelectionMode ? 'cursor-pointer' : ''} ${isSelected ? 'ring-2 ring-blue-500 ring-offset-2' : ''}`}
-                                                onClick={isSelectionMode ? () => handleImageClick(image) : undefined}
-                                            >
-                                    <CardContent className="p-4">
-                                        <div className="flex items-center space-x-4">
-                                            <div className="w-16 h-16 bg-gray-200 rounded flex items-center justify-center flex-shrink-0 overflow-hidden">
-                                                {image.accounts[0].url ? (
-                                                    <img
-                                                        src={image.accounts[0].url}
-                                                        alt={image.fileName || `Image ${image.id}`}
-                                                        className="w-full h-full object-contain"
-                                                        onError={(e) => {
-                                                            e.currentTarget.style.display = 'none';
-                                                            e.currentTarget.nextElementSibling?.classList.remove('hidden');
-                                                        }}
-                                                    />
-                                                ) : null}
-                                                <div className={`w-full h-full flex items-center justify-center text-center text-xs text-gray-500 ${image.accounts[0].url ? 'hidden' : ''}`}>
-                                                    <div>No Preview</div>
-                                                </div>
-                                            </div>
-                                            <div className="flex-1 min-w-0">
-                                                <div className="flex items-center justify-between">
-                                                    <div className="text-sm font-medium truncate">{image.fileName || `image_${image.id}.jpg`}</div>
-                                                                <div className="flex items-center space-x-1">
-                                                                    {isImageSynchronized(image) && (
-                                                                        <FiCheck className="h-4 w-4 text-green-500 flex-shrink-0" />
-                                                                    )}
-                                                                    <DropdownMenu>
-                                                                        <DropdownMenuTrigger asChild>
-                                                                            <Button variant="ghost" size="sm" className="h-6 w-6 p-0">
-                                                                                <FiMoreVertical className="h-4 w-4" />
-                                                                            </Button>
-                                                                        </DropdownMenuTrigger>
-                                                                        <DropdownMenuContent align="end">
-                                                                            <DropdownMenuItem onClick={() => handleSync(image)} disabled={isImageSynchronized(image)}>
-                                                                                <FiRefreshCw className="h-4 w-4 mr-2" />
-                                                                                Sync
-                                                                            </DropdownMenuItem>
-                                                                            <DropdownMenuItem onClick={() => handleOpenCreateTagModal(image)} disabled={!isCurrentUserAuthor(image)}>
-                                                                                <FiPlus className="h-4 w-4" />
-                                                                                Manage tag
-                                                                            </DropdownMenuItem>
-                                                                            <DropdownMenuItem onClick={() => handleShare(image)} disabled={!isCurrentUserAuthor(image)}>
-                                                                                <FiShare className="h-4 w-4" />
-                                                                                {image.shared ? "Unshare" : "Share"}
-                                                                            </DropdownMenuItem>
-                                                                            <DropdownMenuSeparator />
-                                                                            <DropdownMenuItem onClick={() => handleDelete(image)} className="text-red-600 hover:text-red-700 hover:bg-red-50" disabled={!isCurrentUserAuthor(image)}>
-                                                                                <FiTrash2 className="h-4 w-4 text-red-600" />
-                                                                                Delete
-                                                                            </DropdownMenuItem>
-                                                                        </DropdownMenuContent>
-                                                                    </DropdownMenu>
-                                                                </div>
-                                                </div>
-                                                <div className="text-xs text-gray-500">
-                                                    {(image.size / 1024 / 1024).toFixed(1)} MB • {image.width}x{image.height} • {image.mimeType}
-                                                </div>
-                                                <div className="flex items-center text-xs text-gray-500 mt-1">
+                                            <div className="flex items-center justify-between mt-2">
+                                                <div className="flex items-center text-xs text-gray-500">
                                                     {isCurrentUserAuthor(image) ? (
                                                         <FiUser className="h-3 w-3 mr-1" />
                                                     ) : (
@@ -683,15 +603,96 @@ export const ImageLibrary = ({
                                                     )}
                                                     <span className="truncate">{image.author}</span>
                                                 </div>
-                                                            <TagsDisplay tags={image.tags} maxVisibleTags={5} />
                                             </div>
-                                                        <div className="flex items-center space-x-2">
+                                            <TagsDisplay tags={image.tags} />
+                                        </CardContent>
+                                    </Card>
+                                );
+                            })}
+                        </div>
+                    ) : (
+                        <div className="space-y-3">
+                            {libraryImages.map((image) => {
+                                const isSelected = isImageSelected(image);
+                                return (
+                                    <Card
+                                        key={image.id}
+                                        className={`hover:shadow-lg transition-shadow ${isSelectionMode ? 'cursor-pointer' : ''} ${isSelected ? 'ring-2 ring-blue-500 ring-offset-2' : ''}`}
+                                        onClick={isSelectionMode ? () => handleImageClick(image) : undefined}
+                                    >
+                                        <CardContent className="p-4">
+                                            <div className="flex items-center space-x-4">
+                                                <div className="w-16 h-16 bg-gray-200 rounded flex items-center justify-center flex-shrink-0 overflow-hidden">
+                                                    {image.accounts[0].url ? (
+                                                        <img
+                                                            src={image.accounts[0].url}
+                                                            alt={image.fileName || `Image ${image.id}`}
+                                                            className="w-full h-full object-contain"
+                                                            onError={(e) => {
+                                                                e.currentTarget.style.display = 'none';
+                                                                e.currentTarget.nextElementSibling?.classList.remove('hidden');
+                                                            }}
+                                                        />
+                                                    ) : null}
+                                                    <div className={`w-full h-full flex items-center justify-center text-center text-xs text-gray-500 ${image.accounts[0].url ? 'hidden' : ''}`}>
+                                                        <div>No Preview</div>
+                                                    </div>
+                                                </div>
+                                                <div className="flex-1 min-w-0">
+                                                    <div className="flex items-center justify-between">
+                                                        <div className="text-sm font-medium truncate">{image.fileName || `image_${image.id}.jpg`}</div>
+                                                        <div className="flex items-center space-x-1">
+                                                            {isImageSynchronized(image) && (
+                                                                <FiCheck className="h-4 w-4 text-green-500 flex-shrink-0" />
+                                                            )}
+                                                            <DropdownMenu>
+                                                                <DropdownMenuTrigger asChild>
+                                                                    <Button variant="ghost" size="sm" className="h-6 w-6 p-0">
+                                                                        <FiMoreVertical className="h-4 w-4" />
+                                                                    </Button>
+                                                                </DropdownMenuTrigger>
+                                                                <DropdownMenuContent align="end">
+                                                                    <DropdownMenuItem onClick={() => handleSync(image)} disabled={isImageSynchronized(image)}>
+                                                                        <FiRefreshCw className="h-4 w-4 mr-2" />
+                                                                        Sync
+                                                                    </DropdownMenuItem>
+                                                                    <DropdownMenuItem onClick={() => handleOpenCreateTagModal(image)} disabled={!isCurrentUserAuthor(image)}>
+                                                                        <FiPlus className="h-4 w-4" />
+                                                                        Manage tag
+                                                                    </DropdownMenuItem>
+                                                                    <DropdownMenuItem onClick={() => handleShare(image)} disabled={!isCurrentUserAuthor(image)}>
+                                                                        <FiShare className="h-4 w-4" />
+                                                                        {image.shared ? "Unshare" : "Share"}
+                                                                    </DropdownMenuItem>
+                                                                    <DropdownMenuSeparator />
+                                                                    <DropdownMenuItem onClick={() => handleDelete(image)} className="text-red-600 hover:text-red-700 hover:bg-red-50" disabled={!isCurrentUserAuthor(image)}>
+                                                                        <FiTrash2 className="h-4 w-4 text-red-600" />
+                                                                        Delete
+                                                                    </DropdownMenuItem>
+                                                                </DropdownMenuContent>
+                                                            </DropdownMenu>
+                                                        </div>
+                                                    </div>
+                                                    <div className="text-xs text-gray-500">
+                                                        {(image.size / 1024 / 1024).toFixed(1)} MB • {image.width}x{image.height} • {image.mimeType}
+                                                    </div>
+                                                    <div className="flex items-center text-xs text-gray-500 mt-1">
+                                                        {isCurrentUserAuthor(image) ? (
+                                                            <FiUser className="h-3 w-3 mr-1" />
+                                                        ) : (
+                                                            <FiUsers className="h-3 w-3 mr-1" />
+                                                        )}
+                                                        <span className="truncate">{image.author}</span>
+                                                    </div>
+                                                    <TagsDisplay tags={image.tags} maxVisibleTags={5} />
+                                                </div>
+                                                <div className="flex items-center space-x-2">
+                                                </div>
                                             </div>
-                                        </div>
-                                    </CardContent>
-                                </Card>
-                                        );
-                                    })}
+                                        </CardContent>
+                                    </Card>
+                                );
+                            })}
                         </div>
                     )}
 

@@ -18,6 +18,9 @@ import {
   QueueGroupConfig,
   LimitConfig,
   AdvantageCreativeConfig,
+  AdsetConfig,
+  AdConfig,
+  CreativeConfig,
 } from "@/lib/types";
 import axiosInstance from "@/lib/axios-instance";
 import { clsx, type ClassValue } from "clsx";
@@ -34,6 +37,7 @@ import {
   YoutubeVideoAccountData,
   YoutubeVideoLibraryData,
   GoogleAdAssetData,
+  GoogleMetricsData,
 } from "./types-gg";
 
 export function cn(...inputs: ClassValue[]) {
@@ -222,11 +226,101 @@ export const formatCampaign = (data: any) => {
     dailyBudget: parseFloat(data.daily_budget),
     totalDailyBudget: parseFloat(data.total_daily_budget),
     totalAdsets: data.total_adsets,
+    totalAds: data.total_ads,
     startTime: data.start_time,
     endTime: data.end_time,
+    applicationId: data.application_id,
+    storeUrl: data.store_url,
+    fbPageId: data.fb_page_id,
+    fbInstagramUserId: data.fb_instagram_user_id,
   };
 
   return obj as CampaignConfig;
+};
+export const formatAdsetCreator = (data: any) => {
+  if (!data.adset_platform_id) {
+    return null;
+  }
+  const obj = {
+    id: data.adset_platform_id,
+    campaign_id: data.campaign_platform_id,
+    name: data.adset_name,
+    daily_budget: data.daily_budget,
+    total_ads: data.total_ads,
+    lifetime_budget: data.lifetime_budget,
+    budget_remaining: data.budget_remaining,
+    status: data.status,
+    created_time: data.created_time,
+    campaign_name: data.campaign_name,
+    campaign_name_obj: formatNameCampaign(data.campaign_name.split("|")),
+    ads: data.ads.map(formatAdCreator),
+    insights: data?.insights ?? [],
+  };
+
+  return obj as AdsetConfig;
+};
+export const formatAdCreator = (data: any) => {
+  if (!data.ad_platform_id) {
+    return null;
+  }
+  const obj = {
+    id: data.ad_platform_id,
+    adset_id: data.adset_platform_id,
+    campaign_id: data.campaign_platform_id,
+    name: data.ad_name,
+    status: data.status,
+    creative: formatCreativeCreator(data.creative),
+    insights: data.insights ?? [],
+  };
+
+  return obj as AdConfig;
+};
+export const formatCreativeCreator = (data: any) => {
+  if (!data.id) {
+    return null;
+  }
+  const obj = {
+    id: data.id,
+    name: data.name,
+    thumbnail_url: data.thumbnail_url,
+    object_story_spec: data.object_story_spec,
+    asset_feed_spec: data.asset_feed_spec,
+    degrees_of_freedom_spec: data.degrees_of_freedom_spec,
+  };
+
+  return obj as CreativeConfig;
+};
+
+export const formatAdsetObj = (data: any) => {
+  const obj = {
+    adsetId: data.adset_id,
+    campaignId: data.campaign_id,
+  };
+
+  return obj;
+};
+export const formatAdObj = (data: any) => {
+  const obj = {
+    adId: data.ad_id,
+    campaignId: data.campaign_id,
+  };
+
+  return obj;
+};
+
+export const formatGoogleMetrics = (data: any) => {
+  const obj = {
+    clicks: Number(data?.clicks ?? 0),
+    installs: Number(data?.installs ?? 0),
+    spend: Number(data?.spend ?? 0),
+    cpi: Number(data?.cpi ?? 0),
+    cpm: Number(data?.cpm ?? 0),
+    cpc: Number(data?.cpc ?? 0),
+    cti: Number(data?.cti ?? 0),
+    impressions: Number(data?.impressions ?? 0),
+    ctr: Number(data?.ctr ?? 0),
+  };
+  return obj as GoogleMetricsData;
 };
 
 export const formatGGAdGroup = (data: any) => {
@@ -240,16 +334,7 @@ export const formatGGAdGroup = (data: any) => {
     ad: formatGGAd(data.ad),
     startTime: data.start_date,
     endTime: data.end_date,
-    metrics: {
-      clicks: data.metrics?.clicks ?? 0,
-      conversionRate: data.metrics?.conversion_rate ?? 0,
-      conversions: data.metrics?.conversions ?? 0,
-      cost: data.metrics?.cost ?? 0,
-      impressions: data.metrics?.impressions ?? 0,
-      ctr: data.metrics?.ctr ?? 0,
-      costPerConversion: data.metrics?.cost_per_conversion ?? 0,
-      interactionTypes: data.metrics?.interaction_types ?? "",
-    },
+    metrics: formatGoogleMetrics(data.metrics),
     lastUpdated: data.last_updated,
     primaryStatus: data.primary_status,
     primaryStatusReasons: data.primary_status_reasons,
@@ -292,16 +377,7 @@ export const formatGGAdAsset = (data: any) => {
     pinnedField: data.pinned_field,
     approvalStatus: data.approval_status,
     reviewStatus: data.review_status,
-    metrics: {
-      clicks: data.metrics?.clicks ?? 0,
-      conversionRate: data.metrics?.conversion_rate ?? 0,
-      conversions: data.metrics?.conversions ?? 0,
-      cost: data.metrics?.cost ?? 0,
-      impressions: data.metrics?.impressions ?? 0,
-      ctr: data.metrics?.ctr ?? 0,
-      costPerConversion: data.metrics?.cost_per_conversion ?? 0,
-      interactionTypes: data.metrics?.interaction_types ?? "",
-    },
+    metrics: formatGoogleMetrics(data.metrics),
     lastUpdated: data.last_updated,
   };
   return obj as GoogleAdAssetData;
@@ -334,16 +410,7 @@ export const formatGGCampaign = (data: any) => {
     adGroups: data.ad_groups.map(formatGGAdGroup),
     startTime: data.start_date,
     endTime: data.end_date,
-    metrics: {
-      clicks: data.metrics?.clicks ?? 0,
-      conversionRate: data.metrics?.conversion_rate ?? 0,
-      conversions: data.metrics?.conversions ?? 0,
-      cost: data.metrics?.cost ?? 0,
-      impressions: data.metrics?.impressions ?? 0,
-      ctr: data.metrics?.ctr ?? 0,
-      costPerConversion: data.metrics?.cost_per_conversion ?? 0,
-      interactionTypes: data.metrics?.interaction_types ?? "",
-    },
+    metrics: formatGoogleMetrics(data.metrics),
     lastUpdated: data.last_updated,
     primaryStatus: data.primary_status,
     primaryStatusReasons: data.primary_status_reasons,
@@ -500,9 +567,11 @@ export const formatQueueGroup = (data: any) => {
     workflowUser: formatUser(data.workflow_user),
     queues: data.queues.map(formatQueue),
     mainAction: data.main_action,
+    optimizerAction: data.optimizer_action,
     groupInformation: data.group_information,
     approvalData: data.approval_data,
     creationType: data.creation_type,
+    groupNote: data.group_note,
   };
 
   return obj as QueueGroupConfig;
@@ -1296,6 +1365,97 @@ export function generatePaginationRange(
 
   return range;
 }
+
+export const validSavedAudiences = (audience: any, dataConfig: any) => {
+  if (!audience.active) {
+    return { valid: false, message: "" }; // Inactive audiences are not valid
+  }
+
+  const selectedCountries = dataConfig?.countries ?? [];
+  if (selectedCountries.length === 0) {
+    return { valid: true, message: "" }; // If no countries are selected, all audiences are valid
+  }
+  const listCountries = Array.from(
+    new Set(selectedCountries.map((country: any) => country.code)),
+  ) as string[];
+
+  if (audience.targeting) {
+    let uniqueAudienceCountries: string[] = [];
+    if (audience.targeting.geo_locations && audience.targeting.geo_locations.countries) {
+      // make audienceCountries unique
+      uniqueAudienceCountries = Array.from(
+        new Set(audience.targeting.geo_locations.countries),
+      ) as string[];
+    }
+    if (audience.targeting.geo_locations && audience.targeting.geo_locations.regions) {
+      const audienceCountries = audience.targeting.geo_locations.regions.map(
+        (region: any) => region.country,
+      );
+      uniqueAudienceCountries = Array.from(new Set(audienceCountries)) as string[];
+      // Check if listCountries exactly matches audienceCountries
+      /* const hasMatchingCountry =
+        listCountries.length === uniqueAudienceCountries.length &&
+        listCountries.every((country: string) => uniqueAudienceCountries.includes(country)) &&
+        uniqueAudienceCountries.every((country: string) => listCountries.includes(country));
+
+      if (hasMatchingCountry) {
+        return { valid: true, message: "" };
+      } else {
+        return { valid: false, message: "No matching countries" };
+      } */
+    }
+    if (audience.targeting.geo_locations && audience.targeting.geo_locations.cities) {
+      const audienceCountries = audience.targeting.geo_locations.cities.map(
+        (city: any) => city.country,
+      );
+      uniqueAudienceCountries = Array.from(new Set(audienceCountries)) as string[];
+      // Check if listCountries exactly matches audienceCountries
+      /* const hasMatchingCountry =
+        listCountries.length === uniqueAudienceCountries.length &&
+        listCountries.every((country: string) => uniqueAudienceCountries.includes(country)) &&
+        uniqueAudienceCountries.every((country: string) => listCountries.includes(country));
+
+      if (hasMatchingCountry) {
+        return { valid: true, message: "" };
+      } else {
+        return { valid: false, message: "No matching countries" };
+      } */
+    }
+    if (audience.targeting.geo_locations && audience.targeting.geo_locations.medium_geo_areas) {
+      const audienceCountries = audience.targeting.geo_locations.medium_geo_areas.map(
+        (area: any) => area.country,
+      );
+      uniqueAudienceCountries = Array.from(new Set(audienceCountries)) as string[];
+      // Check if listCountries exactly matches audienceCountries
+      /* const hasMatchingCountry =
+        listCountries.length === uniqueAudienceCountries.length &&
+        listCountries.every((country: string) => uniqueAudienceCountries.includes(country)) &&
+        uniqueAudienceCountries.every((country: string) => listCountries.includes(country));
+
+      if (hasMatchingCountry) {
+        return { valid: true, message: "" };
+      } else {
+        return { valid: false, message: "No matching countries" };
+      } */
+    }
+
+    if (uniqueAudienceCountries.length > 0) {
+      // Check if any of the selected countries are in the audience countries
+      // Check if listCountries exactly matches audienceCountries
+      const hasMatchingCountry =
+        listCountries.length === uniqueAudienceCountries.length &&
+        listCountries.every((country: string) => uniqueAudienceCountries.includes(country)) &&
+        uniqueAudienceCountries.every((country: string) => listCountries.includes(country));
+
+      if (hasMatchingCountry) {
+        return { valid: true, message: "" };
+      } else {
+        return { valid: false, message: "No matching countries" };
+      }
+    }
+  }
+  return { valid: true, message: "" };
+};
 
 export function isArrayEqual(a: string[], b: string[]): boolean {
   if (a.length !== b.length) {

@@ -242,13 +242,21 @@ function MainComponent() {
     );
   }, [selectedAdGroupIds, campaigns]);
 
+  const limit = parseInt(params.get("limit") ?? "10");
+  const search = params.get("search") ?? "";
+  const country = (params.get("country") ?? "").toUpperCase();
+  const from = params.get("from") ?? "";
+  const to = params.get("to") ?? "";
+  const gameId = params.get("gameId") ?? "";
+  const page = parseInt(params.get("page") ?? "1");
+
   // Fetch data when component mounts or dependencies change
   useEffect(() => {
     if (!adAccountId || !workspaceCode) return;
     fetchCampaigns();
     // fetchTags();
     // }, [adAccountId, workspaceCode, params]);
-  }, [adAccountId, workspaceCode]);
+  }, [adAccountId, workspaceCode, limit, search, country, from, to, gameId, page]);
 
   if (!inited) return;
   if (!workspaceCode) return;
@@ -397,20 +405,20 @@ function MainComponent() {
       ) : (
         <>
           <Header />
-            <Tabs value={view} onValueChange={handleChangeView} className="w-fullX mt-2 flex flex-col justify-start gap-2">
+          <Tabs value={view} onValueChange={handleChangeView} className="w-fullX mt-2 flex flex-col justify-start gap-2">
             <div className="flex items-center justify-between px-4">
-                <TabsList className="grid w-full grid-cols-3">
-                  <TabsTrigger value="campaigns">
-                    Campaigns
-                    {selectedCampaignIds.length > 0 && <Badge>{selectedCampaignIds.length} selected</Badge>}
-                  </TabsTrigger>
-                  <TabsTrigger value="ad-groups">
-                    Ad groups
-                    {selectedAdGroupIds.length > 0 && <Badge>{selectedAdGroupIds.length} selected</Badge>}
-                  </TabsTrigger>
-                  <TabsTrigger value="ad-assets">Ad assets
-                    {selectedAdAssetIds.length > 0 && <Badge>{selectedAdAssetIds.length} selected</Badge>}
-                  </TabsTrigger>
+              <TabsList className="grid w-full grid-cols-3">
+                <TabsTrigger value="campaigns">
+                  Campaigns
+                  {selectedCampaignIds.length > 0 && <Badge>{selectedCampaignIds.length} selected</Badge>}
+                </TabsTrigger>
+                <TabsTrigger value="ad-groups">
+                  Ad groups
+                  {selectedAdGroupIds.length > 0 && <Badge>{selectedAdGroupIds.length} selected</Badge>}
+                </TabsTrigger>
+                <TabsTrigger value="ad-assets">Ad assets
+                  {selectedAdAssetIds.length > 0 && <Badge>{selectedAdAssetIds.length} selected</Badge>}
+                </TabsTrigger>
               </TabsList>
               <Label htmlFor="view-selector" className="sr-only">
                 View
@@ -420,79 +428,79 @@ function MainComponent() {
                   <SelectValue placeholder="Select a view" />
                 </SelectTrigger>
                 <SelectContent>
-                    <SelectItem value="campaigns">Campaigns</SelectItem>
-                    <SelectItem value="ad-groups">Ad groups</SelectItem>
-                    <SelectItem value="ad-assets">Ad assets</SelectItem>
+                  <SelectItem value="campaigns">Campaigns</SelectItem>
+                  <SelectItem value="ad-groups">Ad groups</SelectItem>
+                  <SelectItem value="ad-assets">Ad assets</SelectItem>
                 </SelectContent>
               </Select>
             </div>
 
-              <ActionBar
-                defaultColumns={[]}
-                totalRecords={totalRecords}
-                // handleUpdateBulkEdit={handleUpdateBulkEdit}
-                // openBulkSection={openBulkSection}
-                // setOpenBulkSection={setOpenBulkSection}
-                // showConfirmTurn={showConfirmTurn}
-                // setShowConfirmTurn={setShowConfirmTurn}
-                selectedCampaignIds={selectedCampaignIds}
-                selectedAdGroupIds={selectedAdGroupIds}
-                selectedAdAssetIds={selectedAdAssetIds}
-                refreshCampaignList={fetchCampaigns}
+            <ActionBar
+              defaultColumns={[]}
+              totalRecords={totalRecords}
+              // handleUpdateBulkEdit={handleUpdateBulkEdit}
+              // openBulkSection={openBulkSection}
+              // setOpenBulkSection={setOpenBulkSection}
+              // showConfirmTurn={showConfirmTurn}
+              // setShowConfirmTurn={setShowConfirmTurn}
+              selectedCampaignIds={selectedCampaignIds}
+              selectedAdGroupIds={selectedAdGroupIds}
+              selectedAdAssetIds={selectedAdAssetIds}
+              refreshCampaignList={fetchCampaigns}
+              campaigns={campaigns}
+              currentTab={view}
+            />
+            <TabsContent value="campaigns" className="relative">
+              <ListCampaigns
                 campaigns={campaigns}
-                currentTab={view}
+                campaignIds={campaignIds}
+                totalPages={totalPages}
+                totalRecords={totalRecords}
+                selectedCampaignIds={selectedCampaignIds}
+                tags={tags}
+                isLoading={isLoadingCampaign}
+                isError={isErrorCampaign}
+                onCheckboxChange={handleCheckboxChange}
+                onRefresh={fetchCampaigns}
+                onCampaignSelectAndViewAdGroups={handleCampaignSelectAndViewAdGroups}
+                onEditCampaign={handleEditCampaign}
               />
-              <TabsContent value="campaigns" className="relative">
-                <ListCampaigns
-                  campaigns={campaigns}
-                  campaignIds={campaignIds}
-                  totalPages={totalPages}
-                  totalRecords={totalRecords}
-                  selectedCampaignIds={selectedCampaignIds}
-                  tags={tags}
-                  isLoading={isLoadingCampaign}
-                  isError={isErrorCampaign}
-                  onCheckboxChange={handleCheckboxChange}
-                  onRefresh={fetchCampaigns}
-                  onCampaignSelectAndViewAdGroups={handleCampaignSelectAndViewAdGroups}
-                  onEditCampaign={handleEditCampaign}
-                />
-              </TabsContent>
-              <TabsContent value="ad-groups" className="relative w-[calc(100vw-17rem)]">
-                <ListAdGroups
-                  adGroups={adGroups}
-                  adGroupIds={adGroupIds}
-                  totalRecords={adGroups.length}
-                  totalPages={Math.ceil(adGroups.length / parseInt(params.get("limit") ?? "10"))}
-                  selectedAdGroupIds={selectedAdGroupIds}
-                  tags={tags}
-                  campaigns={campaigns}
-                  isLoading={isLoadingCampaign}
-                  isError={isErrorCampaign}
-                  onCheckboxChange={handleAdGroupCheckboxChange}
-                  onRefresh={fetchCampaigns}
-                  onAdGroupSelectAndViewAdAssets={handleAdGroupSelectAndViewAdAssets}
-                  onEditAdGroup={handleEditAdGroup}
-                />
-              </TabsContent>
-              <TabsContent value="ad-assets" className="relative w-[calc(100vw-17rem)]">
-                <ListAdAssets
-                  adAssets={adAssets}
-                  adAssetIds={adAssetIds}
-                  totalRecords={adAssets.length}
-                  totalPages={Math.ceil(adAssets.length / parseInt(params.get("limit") ?? "10"))}
-                  selectedAdAssetIds={selectedAdAssetIds}
-                  tags={tags}
-                  campaigns={campaigns}
-                  adGroups={adGroups}
-                  isLoading={isLoadingCampaign}
-                  isError={isErrorCampaign}
-                  onCheckboxChange={handleAdAssetCheckboxChange}
-                  onRefresh={fetchCampaigns}
-                  onEditAdAsset={handleEditAdAsset}
-                />
-              </TabsContent>
-            </Tabs>
+            </TabsContent>
+            <TabsContent value="ad-groups" className="relative w-[calc(100vw-17rem)]">
+              <ListAdGroups
+                adGroups={adGroups}
+                adGroupIds={adGroupIds}
+                totalRecords={adGroups.length}
+                totalPages={Math.ceil(adGroups.length / parseInt(params.get("limit") ?? "10"))}
+                selectedAdGroupIds={selectedAdGroupIds}
+                tags={tags}
+                campaigns={campaigns}
+                isLoading={isLoadingCampaign}
+                isError={isErrorCampaign}
+                onCheckboxChange={handleAdGroupCheckboxChange}
+                onRefresh={fetchCampaigns}
+                onAdGroupSelectAndViewAdAssets={handleAdGroupSelectAndViewAdAssets}
+                onEditAdGroup={handleEditAdGroup}
+              />
+            </TabsContent>
+            <TabsContent value="ad-assets" className="relative w-[calc(100vw-17rem)]">
+              <ListAdAssets
+                adAssets={adAssets}
+                adAssetIds={adAssetIds}
+                totalRecords={adAssets.length}
+                totalPages={Math.ceil(adAssets.length / parseInt(params.get("limit") ?? "10"))}
+                selectedAdAssetIds={selectedAdAssetIds}
+                tags={tags}
+                campaigns={campaigns}
+                adGroups={adGroups}
+                isLoading={isLoadingCampaign}
+                isError={isErrorCampaign}
+                onCheckboxChange={handleAdAssetCheckboxChange}
+                onRefresh={fetchCampaigns}
+                onEditAdAsset={handleEditAdAsset}
+              />
+            </TabsContent>
+          </Tabs>
         </>
       )}
     </>

@@ -18,13 +18,7 @@ import { AssetBrowser } from "./../campaign-manage/asset-browser";
 import { CreateQueue } from "@/components/layout/pages/campaign-manage/create-queue";
 import { useApiQueue } from "@/lib/hooks/use-api-queue";
 import { useRouter } from "next/navigation";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+
 import { toast } from "sonner";
 import {
   Breadcrumb,
@@ -44,6 +38,7 @@ import { AssetConfig, DataConfigCreator, QueueGroupConfig } from "@/lib/types";
 import { useApiCampaign } from "@/lib/hooks/use-api-campaign";
 import { EditCampaign } from "./edit-campaign";
 import { EditAdset } from "./edit-adset";
+import HoverZoomImage from "@/components/custom/hover-zoom-image";
 
 export const CampaignCreatorSection = () => {
   return (
@@ -57,7 +52,7 @@ function MainComponent() {
   // const searchParams = useSearchParams();
   // const params = new URLSearchParams(searchParams.toString());
   // const workspaceCode = params.get("workspaceCode") ?? "";
-  // const router = useRouter();
+  const router = useRouter();
   const { keys, setKeys } = useKeys();
 
   const limits = keys?.limits ?? [];
@@ -74,6 +69,8 @@ function MainComponent() {
   const [dataConfig, setDataConfig] = useState<DataConfigCreator | null>(keys?.creator ?? null);
   const [openAssetBrowser, setOpenAssetBrowser] = useState(false);
   const [isNewGroup, setIsNewGroup] = useState(false);
+  const [selectedAdGroup, setSelectedAdGroup] = useState(-1);
+  const [defaultAssetsSelected, setDefaultAssetsSelected] = useState<AssetConfig[]>([]);
   const [selectAdset, setSelectAdset] = useState<any>(null);
   // const [savedAssets, saveSavedAsset] = useState<AssetConfig[]>([]);
 
@@ -475,34 +472,33 @@ function MainComponent() {
   const handleCreateGroupAd = () => {
     setOpenAssetBrowser(true);
     setIsNewGroup(true);
+    setSelectedAdGroup(-1);
+    setDefaultAssetsSelected([]);
   }
 
-  const handleAddAds = (assets: AssetConfig[]) => {
-    if (!dataConfig || assets.length == 0) return;
+  const handleAddMoreAd = (indx: number) => {
+    setOpenAssetBrowser(true);
+    setSelectedAdGroup(indx);
+    setDefaultAssetsSelected(dataConfig?.adGroupConfig?.groups[indx]?.dataAssets ?? []);
+  }
 
-
-    const prevGroups = dataConfig.adGroupConfig?.groups ?? [];
-    let updatedGroups: { name: string; assets: string[], dataAssets: any[], titles: string[], bodies: string[], callToAction: string }[] = [];
-
-    const totalGroups = prevGroups.length;
-    // Generate a unique name for the new Ad Group
-    const baseName = "Ad Group";
-    let name = `${baseName} #${totalGroups + 1}`;
-    let suffix = totalGroups + 1;
-    // Loop to ensure the name is unique among prevGroups
-    while (prevGroups.some((group: any) => group.name === name)) {
-      suffix += 1;
-      name = `${baseName} #${suffix}`;
+  const handleRemoveAd = (i: number, j: number) => {
+    if (!dataConfig) return;
+    const updatedGroups = [...(dataConfig.adGroupConfig?.groups ?? [])];
+    const currentGroup = updatedGroups[i];
+    if (currentGroup) {
+      currentGroup.assets.splice(j, 1);
+      currentGroup.dataAssets.splice(j, 1);
+      updatedGroups[i] = currentGroup;
     }
-
-    updatedGroups = [...prevGroups, { name, assets: assets.map(asset => asset.assetCode), dataAssets: assets, titles: [], bodies: [], callToAction: "" }];
-
+    if (currentGroup.assets.length == 0) {
+      updatedGroups.splice(i, 1);
+    }
     const newData = {
       ...dataConfig,
       adGroupConfig: {
         ...dataConfig.adGroupConfig,
-        groups: updatedGroups.filter((group) => group.assets.length > 0),
-        // groups: updatedGroups,
+        groups: updatedGroups,
       },
     };
     newData.campaigns = generateCampaigns(restructureMode, newData) ?? [];
@@ -513,14 +509,86 @@ function MainComponent() {
       ...prev,
       creator: { ...newData }
     }));
+  }
 
-    // Create temporary data adset
-    const latestGroup = updatedGroups[updatedGroups.length - 1];
-    const adsetTemporary: any = { ads: [] };
-    latestGroup.assets.forEach((assetCode: string) => {
-      adsetTemporary.ads.push({ creative: { asset_code: assetCode } });
-    });
-    setSelectAdset(adsetTemporary);
+  const handleAddAds = (assets: AssetConfig[]) => {
+    if (!dataConfig || assets.length == 0) {
+      toast.error("No assets selected");
+      return;
+    }
+
+    if (selectedAdGroup > -1) {
+      const updatedGroups = [...(dataConfig.adGroupConfig?.groups ?? [])];
+      const currentGroup = updatedGroups[selectedAdGroup];
+      if (currentGroup) {
+        currentGroup.assets = assets.map(asset => asset.assetCode);
+        currentGroup.dataAssets = assets;
+        /* currentGroup.assets.push(...assets.map(asset => asset.assetCode));
+        currentGroup.dataAssets.push(...assets);
+        // Remove duplicates
+        currentGroup.assets = Array.from(new Set(currentGroup.assets));
+        currentGroup.dataAssets = Array.from(new Set(currentGroup.dataAssets)); */
+        updatedGroups[selectedAdGroup] = currentGroup;
+      }
+      const newData = {
+        ...dataConfig,
+        adGroupConfig: {
+          ...dataConfig.adGroupConfig,
+          groups: updatedGroups,
+        },
+      };
+      newData.campaigns = generateCampaigns(restructureMode, newData) ?? [];
+      setDataConfig(newData);
+
+      // save to local storage
+      setKeys((prev) => ({
+        ...prev,
+        creator: { ...newData }
+      }));
+
+
+    } else {
+      const prevGroups = dataConfig.adGroupConfig?.groups ?? [];
+      let updatedGroups: { name: string; assets: string[], dataAssets: any[], titles: string[], bodies: string[], callToAction: string }[] = [];
+
+      const totalGroups = prevGroups.length;
+      // Generate a unique name for the new Ad Group
+      const baseName = "Ad Group";
+      let name = `${baseName} #${totalGroups + 1}`;
+      let suffix = totalGroups + 1;
+      // Loop to ensure the name is unique among prevGroups
+      while (prevGroups.some((group: any) => group.name === name)) {
+        suffix += 1;
+        name = `${baseName} #${suffix}`;
+      }
+
+      updatedGroups = [...prevGroups, { name, assets: assets.map(asset => asset.assetCode), dataAssets: assets, titles: [], bodies: [], callToAction: "" }];
+
+      const newData = {
+        ...dataConfig,
+        adGroupConfig: {
+          ...dataConfig.adGroupConfig,
+          groups: updatedGroups.filter((group) => group.assets.length > 0),
+          // groups: updatedGroups,
+        },
+      };
+      newData.campaigns = generateCampaigns(restructureMode, newData) ?? [];
+      setDataConfig(newData);
+
+      // save to local storage
+      setKeys((prev) => ({
+        ...prev,
+        creator: { ...newData }
+      }));
+
+      // Create temporary data adset
+      const latestGroup = updatedGroups[updatedGroups.length - 1];
+      const adsetTemporary: any = { ads: [] };
+      latestGroup.assets.forEach((assetCode: string) => {
+        adsetTemporary.ads.push({ creative: { asset_code: assetCode } });
+      });
+      setSelectAdset(adsetTemporary);
+    }
   }
 
   const handleAddAd = (asset: AssetConfig) => {
@@ -566,7 +634,7 @@ function MainComponent() {
       );
 
     } else {
-      updatedGroups = [{ name: `Ad GroupAA #${totalGroups + 1}`, assets: [asset.assetCode], dataAssets: [asset], titles: [], bodies: [], callToAction: "" }];
+      updatedGroups = [{ name: `Ad Group #${totalGroups + 1}`, assets: [asset.assetCode], dataAssets: [asset], titles: [], bodies: [], callToAction: "" }];
       toast.success("Add asset successfully");
     }
 
@@ -607,6 +675,8 @@ function MainComponent() {
     if (!show) {
       setIsNewGroup(false);
       setSelectAdset(null);
+      setSelectedAdGroup(-1);
+      setDefaultAssetsSelected([]);
     }
   }
 
@@ -772,10 +842,35 @@ function MainComponent() {
       valid = false;
     }
 
-    if ((totalDailyBudget / 100) < totalAds) {
+
+    // Không còn gặp lỗi này
+    /* const overAdsViaBudget = dataConfig?.campaigns?.some((campaign: any) =>
+      campaign.adsets?.some(
+        (adset: any) =>
+          (adset.daily_budget ?? 0) > 0 && adset.adGroups.reduce((acc: number, adGroup: any) => acc + (adGroup.assets?.length ?? 0), 0) > (adset.daily_budget / 100)
+      )
+    );
+    if (overAdsViaBudget) {
       message = "Total daily budget must be greater than or equal to the number of ads.";
       valid = false;
+    } */
+
+    // Maximum number of ads per ad set, 50 non-archived ads
+    const overAdsPerAdset = dataConfig?.campaigns?.some((campaign: any) =>
+      campaign.adsets?.some(
+        (adset: any) =>
+          adset.adGroups.reduce((acc: number, adGroup: any) => acc + (adGroup.assets?.length ?? 0), 0) > 50
+      )
+    );
+    if (overAdsPerAdset) {
+      message = "Total number of ads per ad set must be less than or equal to 50.";
+      valid = false;
     }
+
+    /* if ((totalDailyBudget / 100) < totalAds) {
+      message = "Total daily budget must be greater than or equal to the number of ads.";
+      valid = false;
+    } */
 
     // Check config Limits
     // Mỗi group campaign <= 20 campaign
@@ -899,7 +994,7 @@ function MainComponent() {
         }),
       }
     });
-    console.log("reFormatCampaigns campaigns", campaigns);
+    // console.log("reFormatCampaigns campaigns", campaigns);
     return campaigns;
   }
 
@@ -1413,6 +1508,11 @@ function MainComponent() {
     return newNameCampaigns;
   }
 
+  const gotoUrl = (str: string) => {
+    const url = `${str}/?workspaceCode=${workspaceCode}&adAccountId=${tempChangeAccountId}`;
+    router.push(url);
+  };
+
   return (
     <>
       {isLoading ? (
@@ -1425,57 +1525,143 @@ function MainComponent() {
 
               <div className="p-3 light:bg-gray-50">
 
-                {!validDataConfig() && <div className="w-full flex items-center justify-center mb-4 mt-10">
-                  <div className="min-w-[340px] max-w-[70%] rounded-lg shadow p-4 bg-secondary/30 text-center">
-                    <h1 className="text-2xl font-bold mb-4">Campaign Creator</h1>
-                    <p className="text-sm text-gray-500 mb-4">
-                      Create and manage your campaigns with ease. Use our intuitive interface to set up your campaigns quickly and efficiently.
-                    </p>
-                    <div className="flex items-center justify-center gap-2 m-2 p-4 rounded-lg mb-2">
+                <div className="flex items-start justify-center gap-5 mt-10">
+                  {!validDataConfig() &&
+                    <div className="rounded-lg w-[33%] shadow p-4 bg-secondary/30 text-center">
+                      <h1 className="text-2xl font-bold mb-4">Campaign Creator</h1>
+                      <p className="text-sm text-gray-500 mb-4">
+                        Create bulk campaigns, ad sets, ad groups.
+                      </p>
+                      <div className="flex items-center justify-center gap-2 m-2 p-4 rounded-lg mb-2">
+                        <Button
+                          disabled={isLoadingCampaign}
+                          variant="outline"
+                          size="sm"
+                          className={cn("flex items-center gap-2", "relative group")}
+                          // onClick={() => buttonUpdateCampaignModalRef.current?.openModal(true)}
+                          onClick={() => setOpenEditDefineCampaigns(true)}
+                        >
+                          {isLoadingCampaign ? <Loader2Icon className="h-4 w-4 animate-spin" /> : <LightbulbIcon className="w-4 h-4" />}
+                          Start by defining your campaigns
+
+                          {/* Sparkle effects */}
+                          <div className="absolute inset-0 group-hover:opacity-0 opacity-100 transition-opacity duration-300">
+                            <div className="absolute top-1 left-2 w-1 h-1 bg-yellow-400 rounded-full animate-ping"></div>
+                            <div
+                              className="absolute top-3 right-3 w-1 h-1 bg-blue-400 rounded-full animate-ping"
+                              style={{ animationDelay: "0.5s" }}
+                            ></div>
+                            <div
+                              className="absolute bottom-2 left-4 w-1 h-1 bg-purple-400 rounded-full animate-ping"
+                              style={{ animationDelay: "1s" }}
+                            ></div>
+                            <div
+                              className="absolute bottom-1 right-2 w-1 h-1 bg-pink-400 rounded-full animate-ping"
+                              style={{ animationDelay: "1.5s" }}
+                            ></div>
+                            <div
+                              className="absolute top-2 left-1/2 w-1 h-1 bg-green-400 rounded-full animate-ping"
+                              style={{ animationDelay: "0.3s" }}
+                            ></div>
+                          </div>
+
+                          {/* Shimmer effect */}
+                          <div className="absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-1000 bg-gradient-to-r from-transparent via-white/20 to-transparent"></div>
 
 
-
-                      <Button
-                        disabled={isLoadingCampaign}
-                        variant="outline"
-                        size="sm"
-                        className={cn("flex items-center gap-2", "relative group")}
-                        // onClick={() => buttonUpdateCampaignModalRef.current?.openModal(true)}
-                        onClick={() => setOpenEditDefineCampaigns(true)}
-                      >
-                        {isLoadingCampaign ? <Loader2Icon className="h-4 w-4 animate-spin" /> : <LightbulbIcon className="w-4 h-4" />}
-                        Start by defining your campaigns
-
-                        {/* Sparkle effects */}
-                        <div className="absolute inset-0 group-hover:opacity-0 opacity-100 transition-opacity duration-300">
-                          <div className="absolute top-1 left-2 w-1 h-1 bg-yellow-400 rounded-full animate-ping"></div>
-                          <div
-                            className="absolute top-3 right-3 w-1 h-1 bg-blue-400 rounded-full animate-ping"
-                            style={{ animationDelay: "0.5s" }}
-                          ></div>
-                          <div
-                            className="absolute bottom-2 left-4 w-1 h-1 bg-purple-400 rounded-full animate-ping"
-                            style={{ animationDelay: "1s" }}
-                          ></div>
-                          <div
-                            className="absolute bottom-1 right-2 w-1 h-1 bg-pink-400 rounded-full animate-ping"
-                            style={{ animationDelay: "1.5s" }}
-                          ></div>
-                          <div
-                            className="absolute top-2 left-1/2 w-1 h-1 bg-green-400 rounded-full animate-ping"
-                            style={{ animationDelay: "0.3s" }}
-                          ></div>
-                        </div>
-
-                        {/* Shimmer effect */}
-                        <div className="absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-1000 bg-gradient-to-r from-transparent via-white/20 to-transparent"></div>
-
-
-                      </Button>
+                        </Button>
+                      </div>
                     </div>
-                  </div>
-                </div>}
+                  }
+                  {false && !validDataConfig() &&
+                    <div className="rounded-lg w-[33%] shadow p-4 bg-secondary/30 text-center">
+                      <h1 className="text-2xl font-bold mb-4">Adset Creator</h1>
+                      <p className="text-sm text-gray-500 mb-4">
+                        Create bulk ad sets, ad groups.
+                      </p>
+                      <div className="flex items-center justify-center gap-2 m-2 p-4 rounded-lg mb-2">
+                        <Button
+                          disabled={isLoadingCampaign}
+                          variant="outline"
+                          size="sm"
+                          className={cn("flex items-center gap-2", "relative group")}
+                          onClick={() => gotoUrl('/fb/adset-creator')}
+                        >
+                          <LightbulbIcon className="w-4 h-4" />
+                          Start by defining your adsets
 
+                          {/* Sparkle effects */}
+                          <div className="absolute inset-0 group-hover:opacity-0 opacity-100 transition-opacity duration-300">
+                            <div className="absolute top-1 left-2 w-1 h-1 bg-yellow-400 rounded-full animate-ping"></div>
+                            <div
+                              className="absolute top-3 right-3 w-1 h-1 bg-blue-400 rounded-full animate-ping"
+                              style={{ animationDelay: "0.5s" }}
+                            ></div>
+                            <div
+                              className="absolute bottom-2 left-4 w-1 h-1 bg-purple-400 rounded-full animate-ping"
+                              style={{ animationDelay: "1s" }}
+                            ></div>
+                            <div
+                              className="absolute bottom-1 right-2 w-1 h-1 bg-pink-400 rounded-full animate-ping"
+                              style={{ animationDelay: "1.5s" }}
+                            ></div>
+                            <div
+                              className="absolute top-2 left-1/2 w-1 h-1 bg-green-400 rounded-full animate-ping"
+                              style={{ animationDelay: "0.3s" }}
+                            ></div>
+                          </div>
+
+                          {/* Shimmer effect */}
+                          <div className="absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-1000 bg-gradient-to-r from-transparent via-white/20 to-transparent"></div>
+                        </Button>
+                      </div>
+                    </div>
+                  }
+                  {false && !validDataConfig() &&
+                    <div className="rounded-lg w-[33%] shadow p-4 bg-secondary/30 text-center">
+                      <h1 className="text-2xl font-bold mb-4">Ad Creator</h1>
+                      <p className="text-sm text-gray-500 mb-4">
+                        Create bulk ad groups.
+                      </p>
+                      <div className="flex items-center justify-center gap-2 m-2 p-4 rounded-lg mb-2">
+                        <Button
+                          disabled={isLoadingCampaign}
+                          variant="outline"
+                          size="sm"
+                          className={cn("flex items-center gap-2", "relative group")}
+                          onClick={() => gotoUrl('/fb/ad-creator')}
+                        >
+                          <LightbulbIcon className="w-4 h-4" />
+                          Start by defining your ads
+
+                          {/* Sparkle effects */}
+                          <div className="absolute inset-0 group-hover:opacity-0 opacity-100 transition-opacity duration-300">
+                            <div className="absolute top-1 left-2 w-1 h-1 bg-yellow-400 rounded-full animate-ping"></div>
+                            <div
+                              className="absolute top-3 right-3 w-1 h-1 bg-blue-400 rounded-full animate-ping"
+                              style={{ animationDelay: "0.5s" }}
+                            ></div>
+                            <div
+                              className="absolute bottom-2 left-4 w-1 h-1 bg-purple-400 rounded-full animate-ping"
+                              style={{ animationDelay: "1s" }}
+                            ></div>
+                            <div
+                              className="absolute bottom-1 right-2 w-1 h-1 bg-pink-400 rounded-full animate-ping"
+                              style={{ animationDelay: "1.5s" }}
+                            ></div>
+                            <div
+                              className="absolute top-2 left-1/2 w-1 h-1 bg-green-400 rounded-full animate-ping"
+                              style={{ animationDelay: "0.3s" }}
+                            ></div>
+                          </div>
+
+                          {/* Shimmer effect */}
+                          <div className="absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-1000 bg-gradient-to-r from-transparent via-white/20 to-transparent"></div>
+                        </Button>
+                      </div>
+                    </div>
+                  }
+                </div>
                 <div className="grid grid-cols-1 lg:grid-cols-4 gap-3">
                   {/* Left sidebar */}
                   <div className={cn("light:bg-white rounded-lg shadow ", !validDataConfig() && "hidden")}>
@@ -1565,7 +1751,7 @@ function MainComponent() {
                               <EyeIcon className="h-8 w-8 bg-primary text-white p-1 rounded" />
                               <CardTitle>Campaign Variations</CardTitle>
                             </div>
-                            <Select value={tempChangeAccountId} onValueChange={handleSelectAccount}>
+                            {/* <Select value={tempChangeAccountId} onValueChange={handleSelectAccount}>
                               <SelectTrigger className="w-[230px] overflow-hidden text-nowrap">
                                 <SelectValue placeholder="" />
                               </SelectTrigger>
@@ -1576,7 +1762,7 @@ function MainComponent() {
                                   </SelectItem>
                                 ))}
                               </SelectContent>
-                            </Select>
+                            </Select> */}
                           </div>
                         </CardHeader>
                         <CardContent className="p-4 pt-0">
@@ -1903,7 +2089,7 @@ function MainComponent() {
                                             </Button>
                                           </div>
 
-                                          <div className="flex mt-2">
+                                          <div className="flex">
                                             {/* <div className="flex-1">
                                         <div className="space-y-2">
                                           <div className="flex items-start gap-1">
@@ -1924,18 +2110,33 @@ function MainComponent() {
                                           </div>
                                         </div>
                                       </div> */}
-                                            <div className="flex gap-2 overflow-auto">
+                                            <div className="flex items-center gap-2 overflow-y-auto pt-2">
                                               {adGroup?.assets?.map((assetCode: string, j: number) => {
                                                 // const asset = savedAssets.find((asset) => asset.assetCode == assetCode);
                                                 const asset = adGroup?.dataAssets?.find((asset: any) => asset.assetCode == assetCode);
                                                 if (!asset) return null;
                                                 const thumbImage = asset.assetType == "image" ? asset.filePathFull : asset.videoThumbnailPathFull;
                                                 return (
-                                                  <div key={`ad-${i}-${j}`} className="w-8 h-8 bg-gray-200 rounded flex-shrink-0">
-                                                    <img src={thumbImage} alt="Ad preview" className="w-full h-full object-cover rounded" />
+                                                  <div key={`ad-${i}-${j}`} className="rounded flex-shrink-0 relative group">
+                                                    {/* <img src={thumbImage} alt="Ad preview" className="w-full h-full object-cover rounded" /> */}
+                                                    <HoverZoomImage width={40} height={40} src={thumbImage} alt={""} />
+                                                    <a
+                                                      className="absolute -top-2 -right-2 p-0.5 cursor-pointer group-hover:opacity-100 opacity-0 transition rounded"
+                                                      onClick={() => handleRemoveAd(i, j)}
+                                                      href="#"
+                                                    >
+                                                      <XIcon className="w-4 h-4 text-red-500 bg-white" />
+                                                    </a>
                                                   </div>
                                                 )
                                               })}
+                                              <Button
+                                                variant="ghost"
+                                                size="sm"
+                                                onClick={() => handleAddMoreAd(i)}
+                                              >
+                                                <PlusIcon className="w-4 h-4" />
+                                              </Button>
                                             </div>
                                             {/* <div>
                                               {adGroup?.titles?.map((title: string, j: number) => (
@@ -2022,7 +2223,7 @@ function MainComponent() {
 
               </div>
 
-                {validDataConfig() && <div className="flex items-end flex-col gap-2">
+              {validDataConfig() && <div className="flex items-end flex-col gap-2">
                 <CreateQueue
                   openCopyDialog={openCopyDialog}
                   setOpenCopyDialog={setOpenCopyDialog}
@@ -2048,6 +2249,7 @@ function MainComponent() {
         handleAddAd={handleAddAd}
         handleAddAds={handleAddAds}
         selectAdset={selectAdset}
+        defaultAssetsSelected={defaultAssetsSelected}
       />
       {openEditGroupAd && (
         <EditGroupAd

@@ -62,7 +62,7 @@ export const VideoLibrary = ({
     const workspaceCode = propWorkspaceCode || (searchParams.get("workspaceCode") ?? "");
 
     const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
-    const [searchQuery, setSearchQuery] = useState(''); 
+    const [searchQuery, setSearchQuery] = useState('');
     const [uploadDialogOpen, setUploadDialogOpen] = useState(false);
 
     // Video library state
@@ -291,7 +291,7 @@ export const VideoLibrary = ({
                 page,
                 search: customSearch !== undefined ? customSearch : (searchTerm || undefined),
                 limit: pageLimit,
-                gameId: gameId || selectedGameId,
+                gameId: gameId !== undefined ? gameId : selectedGameId,
                 author: customAuthorFilter || authorFilter
             });
 
@@ -673,24 +673,24 @@ export const VideoLibrary = ({
                             className="w-50"
                         />
                         <Select value={authorFilter} onValueChange={handleAuthorFilterChange}>
-                            <SelectTrigger className="w-32">
+                            <SelectTrigger className="w-30">
                                 <SelectValue placeholder="Author" />
                             </SelectTrigger>
                             <SelectContent>
-                                <SelectItem value="all">All</SelectItem>
+                                <SelectItem value="all">All authors</SelectItem>
                                 <SelectItem value="personal">Personal</SelectItem>
-                                <SelectItem value="others">Others</SelectItem>
+                                <SelectItem value="others">Shared</SelectItem>
                             </SelectContent>
                         </Select>
                         <Select value={pageLimit.toString()} onValueChange={(value) => handleLimitChange(Number(value))}>
-                            <SelectTrigger className="w-24">
+                            <SelectTrigger className="w-30">
                                 <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
-                                <SelectItem value="10">10</SelectItem>
-                                <SelectItem value="20">20</SelectItem>
-                                <SelectItem value="50">50</SelectItem>
-                                <SelectItem value="100">100</SelectItem>
+                                <SelectItem value="10">10/page</SelectItem>
+                                <SelectItem value="20">20/page</SelectItem>
+                                <SelectItem value="50">50/page</SelectItem>
+                                <SelectItem value="100">100/page</SelectItem>
                             </SelectContent>
                         </Select>
                     </div>
@@ -739,54 +739,54 @@ export const VideoLibrary = ({
 
                         {/* Pagination */}
                         {totalPages > 1 && (
-                                <div className="flex items-center justify-between mt-6">
-                                    <div className="text-sm text-gray-500">
-                                        Showing {((currentPage - 1) * pageLimit) + 1} to {Math.min(currentPage * pageLimit, totalRecords)} of {totalRecords} results
-                                    </div>
-                                    <div className="flex items-center space-x-2">
-                                        <Button
-                                            variant="outline"
-                                            size="sm"
-                                            onClick={() => handlePageChange(1)}
-                                            disabled={currentPage === 1}
-                                        >
-                                            <FiChevronsLeft className="h-4 w-4" />
-                                        </Button>
-                                        <Button
-                                            variant="outline"
-                                            size="sm"
-                                            onClick={() => handlePageChange(currentPage - 1)}
-                                            disabled={currentPage === 1}
-                                        >
-                                            <FiChevronLeft className="h-4 w-4" />
-                                        </Button>
-                                        <span className="text-sm text-gray-500 px-2">
-                                            Page {currentPage} of {totalPages}
-                                        </span>
-                                        <Button
-                                            variant="outline"
-                                            size="sm"
-                                            onClick={() => handlePageChange(currentPage + 1)}
-                                            disabled={currentPage === totalPages}
-                                        >
-                                            <FiChevronRight className="h-4 w-4" />
-                                        </Button>
-                                        <Button
-                                            variant="outline"
-                                            size="sm"
-                                            onClick={() => handlePageChange(totalPages)}
-                                            disabled={currentPage === totalPages}
-                                        >
-                                            <FiChevronsRight className="h-4 w-4" />
-                                        </Button>
-                                    </div>
+                            <div className="flex items-center justify-between mt-6">
+                                <div className="text-sm text-gray-500">
+                                    Showing {((currentPage - 1) * pageLimit) + 1} to {Math.min(currentPage * pageLimit, totalRecords)} of {totalRecords} results
                                 </div>
-                            )}
-                        </>
-                    ) : (
-                            <div className="text-center text-gray-500 py-12">
-                                <div className="text-gray-400 mb-2">No videos found</div>
-                                <p className="text-sm">Try adjusting your search or filters</p>
+                                <div className="flex items-center space-x-2">
+                                    <Button
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={() => handlePageChange(1)}
+                                        disabled={currentPage === 1}
+                                    >
+                                        <FiChevronsLeft className="h-4 w-4" />
+                                    </Button>
+                                    <Button
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={() => handlePageChange(currentPage - 1)}
+                                        disabled={currentPage === 1}
+                                    >
+                                        <FiChevronLeft className="h-4 w-4" />
+                                    </Button>
+                                    <span className="text-sm text-gray-500 px-2">
+                                        Page {currentPage} of {totalPages}
+                                    </span>
+                                    <Button
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={() => handlePageChange(currentPage + 1)}
+                                        disabled={currentPage === totalPages}
+                                    >
+                                        <FiChevronRight className="h-4 w-4" />
+                                    </Button>
+                                    <Button
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={() => handlePageChange(totalPages)}
+                                        disabled={currentPage === totalPages}
+                                    >
+                                        <FiChevronsRight className="h-4 w-4" />
+                                    </Button>
+                                </div>
+                            </div>
+                        )}
+                    </>
+                ) : (
+                    <div className="text-center text-gray-500 py-12">
+                        <div className="text-gray-400 mb-2">No videos found</div>
+                        <p className="text-sm">Try adjusting your search or filters</p>
                     </div>
                 )}
             </div>

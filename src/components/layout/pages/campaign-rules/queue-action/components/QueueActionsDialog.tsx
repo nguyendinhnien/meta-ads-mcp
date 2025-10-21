@@ -24,7 +24,6 @@ export interface QueueActionsDialogProps {
     onDetailOpenChange: (open: boolean) => void;
     detailSelected: { target_id: string; target_type: string; target_name?: string } | null;
     detailRules: RuleHasActionPendingData[]; // Use backend type directly
-    targetType: string;
     isProcessingAction: string | null;
     isRefreshingData: boolean;
     onPendingAction: (ruleId: string, ruleName: string, pendingActions: PendingActionDetail[], apply: boolean) => Promise<void>;
@@ -73,7 +72,6 @@ function QueueActionsDialog(props: QueueActionsDialogProps) {
                             <QueueActionDetailTable
                                 rulesOfTarget={props.detailRules}
                                 selected={props.detailSelected}
-                                targetType={props.targetType}
                                 isProcessingAction={props.isProcessingAction}
                                 isRefreshingData={props.isRefreshingData}
                                 onPendingAction={props.onPendingAction}

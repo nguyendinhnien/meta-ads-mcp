@@ -71,7 +71,7 @@ export const StepAdCreative: React.FC<StepAdCreativeProps> = ({
   // Store library data by id for efficient lookup
   const [libraryImagesMap, setLibraryImagesMap] = useState<Map<string, string>>(new Map());
   const [libraryVideosMap, setLibraryVideosMap] = useState<Map<string, { videoId: string, videoTitle: string }>>(new Map());
-  
+
   // Use refs to track fetched items to prevent duplicate fetches
   const fetchedImagesRef = useRef<Set<string>>(new Set());
   const fetchedVideosRef = useRef<Set<string>>(new Set());
@@ -197,7 +197,7 @@ export const StepAdCreative: React.FC<StepAdCreativeProps> = ({
     if (!selectedVideos.length) return;
 
     // Filter out already fetched videos
-    const videosToFetch = selectedVideos.filter(resourceName => 
+    const videosToFetch = selectedVideos.filter(resourceName =>
       resourceName.trim().length > 0 && !fetchedVideosRef.current.has(resourceName)
     );
 
@@ -393,7 +393,7 @@ export const StepAdCreative: React.FC<StepAdCreativeProps> = ({
     const matchingAccount = image.accounts?.find((account: any) => account.accountId === adAccountId);
 
     if (!matchingAccount) {
-      toast.error("Image not available for current account");
+      toast.error("Image not available for current account, sync the image first");
       return;
     }
 
@@ -481,7 +481,7 @@ export const StepAdCreative: React.FC<StepAdCreativeProps> = ({
     const matchingAccount = video.accounts?.find((account: any) => account.accountId === adAccountId);
 
     if (!matchingAccount) {
-      toast.error("Video not available for current account");
+      toast.error("Video not available for current account, sync the video first");
       return;
     }
 
@@ -756,54 +756,54 @@ export const StepAdCreative: React.FC<StepAdCreativeProps> = ({
         </CardHeader>
         <CardContent> */}
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
-            {/* Left Column - Form */}
+        {/* Left Column - Form */}
         <div className="space-y-6 col-span-1">
-              <div>
-                <Label htmlFor="ad-group-name" className={errors.includes("adGroupName") || errors.includes("adGroupNameDuplicate") ? "text-red-500" : ""}>
-                  Ad Group Name <span className="text-red-500">*</span>
-                </Label>
-                <div className="w-full relative">
-                  <Textarea
-                    id="ad-group-name"
-                    placeholder="Enter ad group name"
-                    value={formData.adGroupName}
-                    onChange={e => handleFieldChange("adGroupName", e.target.value)}
-                    className={errors.includes("adGroupName") || errors.includes("adGroupNameDuplicate") ? "border-red-500 focus-visible:ring-red-500" : ""}
-                    maxLength={255}
-                  />
-                  <div className="absolute inset-y-0 right-0 flex items-end pr-3 pointer-events-none text-xs text-muted-foreground">
-                    {formData.adGroupName.length}/{255}
-                  </div>
-                  {errors.includes("adGroupName") && (
-                    <p className="text-sm text-red-500 mt-1">Ad Group Name is required</p>
-                  )}
-                  {errors.includes("adGroupNameDuplicate") && (
-                <p className="text-sm text-red-500 mt-1">This ad group name already exists</p>
-                  )}
-                </div>
+          <div>
+            <Label htmlFor="ad-group-name" className={errors.includes("adGroupName") || errors.includes("adGroupNameDuplicate") ? "text-red-500" : ""}>
+              Ad Group Name <span className="text-red-500">*</span>
+            </Label>
+            <div className="w-full relative">
+              <Textarea
+                id="ad-group-name"
+                placeholder="Enter ad group name"
+                value={formData.adGroupName}
+                onChange={e => handleFieldChange("adGroupName", e.target.value)}
+                className={errors.includes("adGroupName") || errors.includes("adGroupNameDuplicate") ? "border-red-500 focus-visible:ring-red-500" : ""}
+                maxLength={255}
+              />
+              <div className="absolute inset-y-0 right-0 flex items-end pr-3 pointer-events-none text-xs text-muted-foreground">
+                {formData.adGroupName.length}/{255}
               </div>
-
-              {renderSection("headlines", "Headlines", "Enter headline", 2, 5, 30)}
-              {renderSection("descriptions", "Descriptions", "Enter description", 1, 5, 90, true)}
-              {renderImagesSection()}
-              {renderSection("videos", "Videos", "Select from library", 0, 20, 500, false, false)}
+              {errors.includes("adGroupName") && (
+                <p className="text-sm text-red-500 mt-1">Ad Group Name is required</p>
+              )}
+              {errors.includes("adGroupNameDuplicate") && (
+                <p className="text-sm text-red-500 mt-1">This ad group name already exists</p>
+              )}
             </div>
+          </div>
 
-            {/* Right Column - Tools */}
+          {renderSection("headlines", "Headlines", "Enter headline", 2, 5, 30)}
+          {renderSection("descriptions", "Descriptions", "Enter description", 1, 5, 90, true)}
+          {renderImagesSection()}
+          {renderSection("videos", "Videos", "Select from library", 0, 20, 500, false, false)}
+        </div>
+
+        {/* Right Column - Tools */}
         <div className="space-y-4 col-span-3">
           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
             <TabsList className="grid w-full grid-cols-3">
               <TabsTrigger value="content" className="flex items-center gap-2">
                 <FileTextIcon className="w-4 h-4" />
-                    Content Generator
+                Content Generator
               </TabsTrigger>
               <TabsTrigger value="images" className="flex items-center gap-2">
                 <ImageIcon className="w-4 h-4" />
-                    Image Library
+                Image Library
               </TabsTrigger>
               <TabsTrigger value="videos" className="flex items-center gap-2">
                 <VideoIcon className="w-4 h-4" />
-                    Video Library
+                Video Library
               </TabsTrigger>
             </TabsList>
 
@@ -849,8 +849,8 @@ export const StepAdCreative: React.FC<StepAdCreativeProps> = ({
               </div>
             </TabsContent>
           </Tabs>
-            </div>
-          </div>
+        </div>
+      </div>
       {/* </CardContent>
       </Card> */}
     </div>

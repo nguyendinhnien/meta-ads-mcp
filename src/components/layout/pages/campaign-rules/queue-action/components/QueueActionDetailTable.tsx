@@ -1,5 +1,15 @@
 // components/queue-actions/QueueActionDetailTable.tsx
 import NameIdCell from "@/components/custom/campaign-rules/name-id-cell";
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import {
     Table,
@@ -10,15 +20,16 @@ import {
     TableRow,
 } from "@/components/ui/table";
 import { useApiRule } from "@/lib/hooks/use-api-rule";
+import { formatCurrencyDollar, formatRuleAction } from "@/lib/rule-util";
 import { PendingActionDetail, RuleHasActionPendingData, RulePending } from "@/lib/types-rule";
 import { useKeys } from "@/providers/keys-provider";
 import { Trash2Icon } from "lucide-react";
+import { useState } from "react";
 import { toast } from "sonner";
 
 export interface QueueActionDetailTableProps {
     rulesOfTarget: RuleHasActionPendingData[];
     selected: { target_id: string; target_type: string; target_name?: string } | null;
-    targetType: string;
     isProcessingAction: string | null;
     isRefreshingData: boolean;
     onPendingAction: (ruleId: string, ruleName: string, pendingActions: PendingActionDetail[], isApproved: boolean) => Promise<void>;
@@ -31,7 +42,6 @@ export interface QueueActionDetailTableProps {
 function QueueActionDetailTable({
     rulesOfTarget,
     selected,
-    targetType,
     isProcessingAction,
     isRefreshingData,
     onPendingAction,
@@ -43,6 +53,18 @@ function QueueActionDetailTable({
     const { keys } = useKeys();
     const user = keys.userInfo || { username: "unknown" };
     const { updateActionToExpired } = useApiRule();
+    const [showConfirmDialog, setShowConfirmDialog] = useState(false);
+    const [pendingRule, setPendingRule] = useState<RulePending | null>(null);
+    const handleConfirmAction = async () => {
+        if (!pendingRule) return;
+
+        setShowConfirmDialog(false);
+
+        // Continue with the original logic
+        await onPendingAction(pendingRule.rule_id, pendingRule.rule_name, pendingRule.pending_actions, true);
+
+        setPendingRule(null);
+    };
 
     const handleExpireAction = async (actionRequestId: string, ruleId: string) => {
         try {
@@ -64,35 +86,31 @@ function QueueActionDetailTable({
         return rule.actions.map((action, actionIndex) => (
             <div key={actionIndex} className="mb-1">
                 <span className="capitalize font-medium">
-                    {action.type.replace(/_/g, ' ')}{' '}
+                    {formatRuleAction(action)}
                 </span>
-                {action.params?.method && action.params?.method === "shift" && (
-                    <span className="capitalize font-medium">Shift</span>
-                )}
-                {action.params?.method && action.params?.method !== "shift" && (
-                    <span className="capitalize font-medium">
-                        {action.params?.value}{action.params.method === "percentage" ? `%` : ``}
-                    </span>
-                )}
             </div>
         ));
     };
 
     const renderDetailsTable = (rule: RulePending) => {
+        const firstAction = rule.pending_actions[0];
+        const targetType = firstAction?.target_type;
+        const isAdTarget = targetType === 'ad';
+
         return rule.actions.map((action, actionIndex) => (
             <div key={actionIndex} className="mb-1">
                 {/* Display relative actions if the action type is rebalance_budget */}
                 {action.type === 'rebalance_budget' && rule.relative_actions && (
                     <div className="w-full">
-                        <Table>
+                        <Table className="border">
                             <TableHeader>
                                 <TableRow>
-                                    <TableHead>Target Type</TableHead>
-                                    <TableHead>Campaign</TableHead>
-                                    <TableHead>Adset</TableHead>
-                                    <TableHead>Current State</TableHead>
-                                    <TableHead>New State</TableHead>
-                                    <TableHead>Value Change</TableHead>
+                                    <TableHead className="border font-bold text-foreground">Target Type</TableHead>
+                                    <TableHead className="border font-bold text-foreground">Campaign</TableHead>
+                                    <TableHead className="border font-bold text-foreground">Adset</TableHead>
+                                    <TableHead className="border font-bold text-foreground">Current State</TableHead>
+                                    <TableHead className="border font-bold text-foreground">New State</TableHead>
+                                    <TableHead className="border font-bold text-foreground">Value Change</TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
@@ -101,36 +119,46 @@ function QueueActionDetailTable({
                                         key={relativeIndex}
                                         className={relativeAction.target_id === selected?.target_id ? 'font-bold' : ''}
                                     >
-                                        <TableCell>{relativeAction.target_type}</TableCell>
-                                        <TableCell>
+                                        <TableCell className="border">{relativeAction.target_type}</TableCell>
+                                        <TableCell className="border">
                                             <NameIdCell maxLength={20} name={relativeAction.campaign_name ?? ""} id={relativeAction.campaign_id ?? ""} />
                                         </TableCell>
-                                        <TableCell>
+                                        <TableCell className="border">
                                             <NameIdCell maxLength={20} name={relativeAction.adset_name ?? ""} id={relativeAction.adset_id ?? ""} />
                                         </TableCell>
-                                        <TableCell>{relativeAction.budget_current}</TableCell>
-                                        <TableCell>
-                                            {relativeAction.budget_estimated}{' '}
+                                        <TableCell className="border">
+                                            <div>
+                                                <ul className="space-y-1">
+                                                    <li>Budget: {formatCurrencyDollar(relativeAction.budget_current)}</li>
+                                                    <li className="font-normal">Metrics:</li>
+                                                    {relativeAction.conditions.map((condition, index) => (
+                                                        <li className="font-normal" key={index}>{condition}</li>
+                                                    ))}
+                                                </ul>
+                                            </div>
+                                        </TableCell>
+                                        <TableCell className="border">
+                                            Budget: {formatCurrencyDollar(relativeAction.budget_estimated)}<br />
                                             {relativeAction.status_update && `(${relativeAction.status_update})`}
                                         </TableCell>
-                                        <TableCell>{relativeAction.value_change}</TableCell>
+                                        <TableCell className="border">{formatCurrencyDollar(relativeAction.value_change)}</TableCell>
                                     </TableRow>
                                 ))}
-                                <TableRow>
-                                    <TableCell colSpan={targetType !== "campaign" ? 3 : 2} className="font-medium text-right">
+                                <TableRow className="border">
+                                    <TableCell colSpan={targetType !== "campaign" ? 3 : 2} className="border font-medium text-right">
                                         Total Increase:
                                     </TableCell>
-                                    <TableCell className="font-medium">
+                                    <TableCell className="border font-medium">
                                         {rule.relative_actions
                                             .filter(ra => ra.value_change && ra.value_change > 0)
                                             .reduce((sum, ra) => sum + (ra.value_change || 0), 0)}
                                     </TableCell>
                                 </TableRow>
-                                <TableRow>
-                                    <TableCell colSpan={targetType !== "campaign" ? 3 : 2} className="font-medium text-right">
+                                <TableRow className="border">
+                                    <TableCell colSpan={targetType !== "campaign" ? 3 : 2} className="border font-medium text-right">
                                         Total Decrease:
                                     </TableCell>
-                                    <TableCell className="font-medium">
+                                    <TableCell className="border font-medium">
                                         {rule.relative_actions
                                             .filter(ra => ra.value_change && ra.value_change < 0)
                                             .reduce((sum, ra) => sum + (ra.value_change || 0), 0)}
@@ -138,7 +166,7 @@ function QueueActionDetailTable({
                                 </TableRow>
                                 {Math.abs(rule.relative_actions.filter(ra => ra.value_change != null).reduce((sum, ra) => sum + (ra.value_change || 0), 0)) > 0.001 && (
                                     <TableRow>
-                                        <TableCell colSpan={targetType !== "campaign" ? 6 : 5} className="text-red-500 text-center">
+                                        <TableCell colSpan={targetType !== "campaign" ? 6 : 5} className="border text-red-500 text-center">
                                             <div>
                                                 Alert: Applying this action will change the total budget: {rule.relative_actions.filter(ra => ra.value_change != null).reduce((sum, ra) => sum + (ra.value_change || 0), 0)}
                                             </div>
@@ -153,38 +181,78 @@ function QueueActionDetailTable({
                 {/* Display regular pending actions for non-rebalance actions */}
                 {action.type !== 'rebalance_budget' && (
                     <div className="w-full">
-                        <Table>
+                        <Table className="border">
                             <TableHeader className="border">
                                 <TableRow>
                                     <TableHead className="border font-bold text-foreground">Target Type</TableHead>
                                     <TableHead className="border font-bold text-foreground">Campaign</TableHead>
                                     <TableHead className="border font-bold text-foreground">Adset</TableHead>
-                                    <TableHead className="border font-bold text-foreground">Current State</TableHead>
-                                    <TableHead className="border font-bold text-foreground">New State</TableHead>
-                                    <TableHead className="border font-bold text-foreground">Value Change</TableHead>
+                                    {isAdTarget ? (
+                                        <>
+                                            <TableHead className="border font-bold text-foreground">Ads</TableHead>
+                                        </>
+                                    ) : (
+                                        <>
+                                            <TableHead className="border font-bold text-foreground">Current State</TableHead>
+                                            <TableHead className="border font-bold text-foreground">New State</TableHead>
+                                            <TableHead className="border font-bold text-foreground">Value Change</TableHead>
+                                        </>
+                                    )}
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
-                                {rule.pending_actions.map((pendingAction, pendingIndex) => (
+                                {rule.pending_actions && rule.pending_actions.length > 0 ? (
                                     <TableRow
-                                        key={pendingIndex}
-                                        className={pendingAction.target_id === selected?.target_id ? 'font-bold border' : 'border'}
+                                        key={firstAction.action_request_id}
+                                        className={'font-bold border'}
                                     >
-                                        <TableCell className="border">{pendingAction.target_type}</TableCell>
+                                        <TableCell className="border">{firstAction.target_type}</TableCell>
                                         <TableCell className="border">
-                                            <NameIdCell maxLength={20} name={pendingAction.campaign_name ?? ""} id={pendingAction.campaign_id ?? ""} />
+                                            <NameIdCell maxLength={20} name={firstAction.campaign_name ?? ""} id={firstAction.campaign_id ?? ""} />
                                         </TableCell>
                                         <TableCell className="border">
-                                            <NameIdCell maxLength={20} name={pendingAction.adset_name ?? ""} id={pendingAction.adset_id ?? ""} />
+                                            <NameIdCell maxLength={20} name={firstAction.adset_name ?? ""} id={firstAction.adset_id ?? ""} />
                                         </TableCell>
-                                        <TableCell className="border">{pendingAction.budget_current}</TableCell>
-                                        <TableCell className="border">
-                                            {pendingAction.budget_estimated}{' '}
-                                            {pendingAction.status_update && `(${pendingAction.status_update})`}
-                                        </TableCell>
-                                        <TableCell className="border">{pendingAction.value_change}</TableCell>
+
+                                        {isAdTarget ? (
+                                            <TableCell className="border">
+                                                <div className={`${rule.pending_actions && rule.pending_actions.length > 5 ? 'max-h-32 overflow-y-auto' : ''}`}>
+                                                    <ul className="space-y-1">
+                                                        {rule.pending_actions.map((adAction, index) => (
+                                                            <li key={index}>
+                                                                {adAction.target_name}
+                                                            </li>
+                                                        ))}
+                                                    </ul>
+                                                </div>
+                                            </TableCell>
+                                        ) : (
+                                            <>
+                                                <TableCell className="border">
+                                                    <div>
+                                                        <ul className="space-y-1">
+                                                            <li>Budget: {formatCurrencyDollar(firstAction.budget_current)}</li>
+                                                            <li className="font-normal">Metrics:</li>
+                                                            {firstAction.conditions.map((condition, index) => (
+                                                                <li className="font-normal" key={index}>{condition}</li>
+                                                            ))}
+                                                        </ul>
+                                                    </div>
+                                                </TableCell>
+
+                                                <TableCell className="border">
+                                                    Budget: {formatCurrencyDollar(firstAction.budget_estimated)}<br />
+                                                    {firstAction.status_update && `(${firstAction.status_update})`}
+                                                </TableCell>
+                                                <TableCell className="border">{formatCurrencyDollar(firstAction.value_change)}</TableCell>
+                                            </>
+                                        )}
                                     </TableRow>
-                                ))}
+                                ) : (
+                                    <TableRow>
+                                        <TableCell>No actions</TableCell>
+                                    </TableRow>
+                                )}
                             </TableBody>
                         </Table>
                     </div>
@@ -216,6 +284,17 @@ function QueueActionDetailTable({
             // Set conflict IDs before calling handlePendingAction
             onSetConflictIds(rule.rule_id, rule.pending_actions[0].action_request_id || "");
 
+            if (rule.pending_actions[0].target_type === "ad") {
+                const pauseAdCount = rule.pending_actions.length;
+                const activeAdCount = rule.pending_actions[0].ad_count || 0;
+                console.log("pauseAdCount", pauseAdCount, "activeAdCount", activeAdCount);
+                if (pauseAdCount >= activeAdCount) {
+                    setPendingRule(rule);
+                    setShowConfirmDialog(true);
+                    return;
+                }
+            }
+
             // Call the pending action handler
             await onPendingAction(rule.rule_id, rule.rule_name, rule.pending_actions, true);
         };
@@ -228,10 +307,10 @@ function QueueActionDetailTable({
         const isProcessing = isProcessingAction === rule.rule_id;
 
         return (
-            <div className="flex space-x-2 space-y-2">
+            <div className="flex flex-col space-y-2">
                 <Button
-                    className="bg-emerald-300 hover:bg-emerald-400 w-[80px]"
-                    variant="outline"
+                    className="bg-emerald-400 hover:bg-emerald-300 w-[80px]"
+                    variant="secondary"
                     size="sm"
                     disabled={isProcessing || isRefreshingData || !isUserAuthorized}
                     onClick={handleApprove}
@@ -247,8 +326,8 @@ function QueueActionDetailTable({
                 </Button>
 
                 <Button
-                    className="bg-red-300 hover:bg-red-400 w-[80px]"
-                    variant="outline"
+                    className="bg-red-400 hover:bg-red-300 w-[80px]"
+                    variant="secondary"
                     size="sm"
                     onClick={handleDecline}
                     disabled={!isUserAuthorized || isProcessing}
@@ -308,29 +387,23 @@ function QueueActionDetailTable({
                     <Table>
                         <TableHeader>
                             <TableRow>
-                                <TableHead className="w-auto">Rule Name</TableHead>
-                                <TableHead className="w-auto">Actions</TableHead>
-                                <TableHead className="w-1/2">Details</TableHead>
-                                <TableHead className="w-auto text-right">Frequency</TableHead>
-                                <TableHead className="w-[180px]"></TableHead>
+                                <TableHead className="w-1/6">Rule Name</TableHead>
+                                <TableHead className="w-1/6">Actions</TableHead>
+                                <TableHead className="w-auto">Details</TableHead>
+                                <TableHead className="w-[90px]"></TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>
                             {item.rules.map((rule) => (
                                 <TableRow key={rule.rule_id}>
                                     <TableCell>
-                                        <NameIdCell name={rule.rule_name} id={rule.rule_id} />
+                                        <NameIdCell name={rule.rule_name} id="" />
                                     </TableCell>
                                     <TableCell>
                                         {renderActionDetails(rule)}
                                     </TableCell>
                                     <TableCell>
                                         {renderDetailsTable(rule)}
-                                    </TableCell>
-                                    <TableCell className="text-center">
-                                        {rule.actions[0]?.action_frequency
-                                            ? `${rule.actions[0].action_frequency} mins`
-                                            : '-'}
                                     </TableCell>
                                     <TableCell className="text-center">
                                         {renderActionButtons(rule)}
@@ -341,6 +414,23 @@ function QueueActionDetailTable({
                     </Table>
                 </div>
             ))}
+
+            <AlertDialog open={showConfirmDialog} onOpenChange={setShowConfirmDialog}>
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>Pause all ads</AlertDialogTitle>
+                        <AlertDialogDescription>
+                            This action will pause all active ads in ad set
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogAction onClick={handleConfirmAction}>
+                            Confirm
+                        </AlertDialogAction>
+                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
         </>
     );
 }

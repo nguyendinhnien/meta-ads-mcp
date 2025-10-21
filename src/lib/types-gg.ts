@@ -38,7 +38,7 @@ export interface GoogleAdAssetData {
   pinnedField: string,
   approvalStatus: string,
   reviewStatus: string,
-  metrics: GoogleAdAssetMetricsData | null,
+  metrics: GoogleMetricsData | null,
   lastUpdated: string | null,
 }
 
@@ -49,7 +49,7 @@ export interface GoogleAdData {
   images: string[],
   youtubeVideos: string[],
   assets: GoogleAdAssetData[],
-  metrics: GoogleAdMetricsData | null,
+  metrics: GoogleMetricsData | null,
   lastUpdated: string | null,
   primaryStatus: string | null,
   primaryStatusReasons: string | null,
@@ -60,7 +60,7 @@ export interface GoogleAdGroupData {
   adGroupName: string,
   status: GoogleStatus,
   ad: GoogleAdData,
-  metrics: GoogleAdGroupMetricsData | null,
+  metrics: GoogleMetricsData | null,
   lastUpdated: string | null,
   primaryStatus: string | null,
   primaryStatusReasons: string | null,
@@ -72,43 +72,15 @@ export interface GoogleCampaignBudgetData {
   amountMicros: string,
 }
 
-export interface GoogleAdAssetMetricsData {
+export interface GoogleMetricsData {
   clicks: number,
-  conversionRate: number,
-  conversions: number,
-  cost: number,
-  costPerConversion: number,
+  installs: number,
+  spend: number,
   ctr: number,
-  impressions: number,
-}
-
-export interface GoogleAdGroupMetricsData {
-  clicks: number,
-  conversionRate: number,
-  conversions: number,
-  cost: number,
-  costPerConversion: number,
-  ctr: number,
-  impressions: number,
-}
-
-export interface GoogleAdMetricsData {
-  clicks: number,
-  conversionRate: number,
-  conversions: number,
-  cost: number,
-  costPerConversion: number,
-  ctr: number,
-  impressions: number,
-}
-
-export interface GoogleCampaignMetricsData {
-  clicks: number,
-  conversionRate: number,
-  conversions: number,
-  cost: number,
-  costPerConversion: number,
-  ctr: number,
+  cpi: number,
+  cpm: number,
+  cpc: number,
+  cti: number,
   impressions: number,
 }
 
@@ -124,7 +96,7 @@ export interface GoogleCampaignData {
   adGroups: GoogleAdGroupData[],
   startTime: string,
   endTime: string,
-  metrics: GoogleCampaignMetricsData | null,
+  metrics: GoogleMetricsData | null,
   lastUpdated: string | null,
   primaryStatus: string | null,
   primaryStatusReasons: string | null,

@@ -193,8 +193,9 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
         return adsetAcc + (adset?.daily_budget ?? 0);
       }, 0);
     }
+    const daily_budget = item.zps_action == "change_status_campaign" ? 0 : item?.daily_budget ?? 0;
 
-    return acc + (item?.daily_budget ?? 0) + totalAdsetBudget;
+    return acc + daily_budget + totalAdsetBudget;
   }, 0);
 
 
@@ -345,7 +346,6 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
                                 <td className="border border-gray-300 p-2">{item?.appName}</td>
                                 <td className="border border-gray-300 p-2">{showPlatform(item?.platform)}</td>
                                 <td className="border border-gray-300 p-2">
-
                                   {
                                     (item?.current_name && item?.name && item?.name != item?.current_name) ? <div className="flex flex-col items-start justify-start">
                                       <span className="line-through">{truncateName(item.current_name)}</span>
@@ -359,17 +359,18 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
                                       <span className={cn("font-semibold", { "text-red-500": item.status === "PAUSED", "text-green-600": item.status === "ACTIVE" })}>{item.status}</span>
                                     </div>
                                   }
+                                  {group?.groupNote && group?.groupNote[item?.id] && <div className="mt-1 text-xs italic text-gray-500">{group?.groupNote[item?.id]}</div>}
                                 </td>
                                 {totalAdsets > 0 && <td className="border border-gray-300 p-2"></td>}
                                 {totalTargetAudiences > 0 && <td className="border border-gray-300 p-2"></td>}
                                 {totalBudget > 0 && <td className="border border-gray-300 p-2 text-right">
-                                  {(item?.daily_budget > 0 && item?.old_budget > 0 && item?.daily_budget != item?.old_budget) && <div className="flex items-center justify-end">
+                                  {(item?.zps_action != "change_status_campaign" && item?.daily_budget > 0 && item?.old_budget > 0 && item?.daily_budget != item?.old_budget) && <div className="flex items-center justify-end">
                                     <span className="pl-2 font-semibold">{formatCurrency(item.old_budget, true)}</span>
                                     <span className={cn(item.daily_budget < item.old_budget ? "text-red-500" : "text-green-600", "px-2")}><ArrowRightIcon size={20} /> </span>
                                     <span className="font-semibold">{formatCurrency(item.daily_budget, true)}</span>
 
                                   </div>}
-                                  {(item?.daily_budget > 0 && (!item?.old_budget || item?.old_budget == item?.daily_budget)) && <div>
+                                  {(item?.zps_action != "change_status_campaign" && item?.daily_budget > 0 && (!item?.old_budget || item?.old_budget == item?.daily_budget)) && <div>
                                     <span className="font-semibold">{formatCurrency(item.daily_budget, true)}</span>
                                   </div>}
                                 </td>}
@@ -394,14 +395,27 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
                                       }
                                       {/* {adset.zps_action != 'no_change' && <><ArrowRightIcon size={12} className="mx-2" /> {adset.zps_action}</>} */}
                                     </div>
+                                    {group?.groupNote && group?.groupNote[adset?.id] && <div className="mt-1 text-xs italic text-gray-500">{group?.groupNote[adset?.id]}</div>}
 
                                     {
                                       adset?.ads && adset.ads.length > 0 && adset.ads.filter((ad: any) => ad?.zps_action != 'no_change').map((ad: any, adIndex: number) => (
                                         <div key={`${indx}-${adsetIndex}-${adIndex}`} className="flex items-center flex-nowrap text-xs text-gray-500">
 
-                                          {truncateName(ad?.name)}
+                                          {
+                                            (ad?.current_name && ad?.name && ad?.name != ad?.current_name) ? <div className="flex flex-col items-start justify-start">
+                                              <span className="line-through">{truncateName(ad.current_name)}</span>
+                                              <span className="font-semibold">{truncateName(ad.name)}</span>
+                                            </div> : <div className="flex gap-2 items-center">{truncateName(ad?.name)}</div>
+                                          }
 
-                                          <ArrowRightIcon size={12} className="mx-2" /> {ad.zps_action}
+                                          {/* <span className="mx-2 flex flex-nowrap items-center"><ArrowRightIcon size={12} className="mr-2" /> {ad.zps_action}</span> */}
+                                          {
+                                            (ad?.current_status && ad?.status && ad?.current_status != ad?.status) ? <div className="flex items-center justify-start">
+                                              <span className={cn("font-semibold", { "text-red-500": ad.current_status === "PAUSED", "text-green-600": ad.current_status === "ACTIVE" })}>{ad.current_status}</span>
+                                              <span className={cn("px-2")}><ArrowRightIcon size={20} /> </span>
+                                              <span className={cn("font-semibold", { "text-red-500": ad.status === "PAUSED", "text-green-600": ad.status === "ACTIVE" })}>{ad.status}</span>
+                                            </div> : ad?.status && <div className="flex gap-2 items-center"><span className={cn("font-semibold", { "text-red-500": ad.status === "PAUSED", "text-green-600": ad.status === "ACTIVE" })}>{ad.status}</span></div>
+                                          }
                                         </div>
                                       ))
                                     }
@@ -440,7 +454,7 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
                               ))}
                             </tbody>
                           ))}
-                          <tfoot>
+                          <tfoot className="hidden">
                             <tr className="border-t">
                               <th colSpan={totalCols}></th>
                               {totalBudget > 0 && <th className="border border-gray-300 p-2 text-right">{formatCurrency(totalBudget ?? 0)}</th>}
@@ -487,22 +501,23 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
                                       <span className={cn("font-semibold", { "text-red-500": item.status === "PAUSED", "text-green-600": item.status === "ACTIVE" })}>{item.status}</span>
                                     </div>
                                   }
+                                  {group?.groupNote && group?.groupNote[item?.id] && <div className="mt-1 text-xs italic text-gray-500">{group?.groupNote[item?.id]}</div>}
                                 </td>
                                 {totalTargetAudiences > 0 && <td className="border border-gray-300 p-2">{item.saved_audiences.join(', ')}</td>}
                                 {totalBudget > 0 && <td className="border border-gray-300 p-2 text-right">
 
                                   {/* For campaign budget level */}
-                                  {(item?.daily_budget > 0 && item?.old_budget > 0 && item?.old_budget != item?.daily_budget) && <div className="flex items-center justify-end">
+                                  {(item?.zps_action != "change_status_campaign" && item?.daily_budget > 0 && item?.old_budget > 0 && item?.old_budget != item?.daily_budget) && <div className="flex items-center justify-end">
                                     <span className="pl-2 font-semibold">{formatCurrency(item.old_budget, true)}</span>
                                     <span className={cn(item.daily_budget < item.old_budget ? "text-red-500" : "text-green-600", "px-2")}><ArrowRightIcon size={20} /> </span>
                                     <span className="font-semibold">{formatCurrency(item.daily_budget, true)}</span>
                                   </div>}
-                                  {(item?.daily_budget > 0 && (!item?.old_budget || item?.old_budget == item?.daily_budget)) && <div>
+                                  {(item?.zps_action != "change_status_campaign" && item?.daily_budget > 0 && (!item?.old_budget || item?.old_budget == item?.daily_budget)) && <div>
                                     <span className="font-semibold">{formatCurrency(item.daily_budget, true)}</span>
                                   </div>}
 
                                   {/* For adset budget level */}
-                                  {(item?.total_budget_adsets > 0 && item?.total_old_budget_adsets > 0) && <div className="flex items-center justify-end">
+                                  {(item?.total_budget_adsets > 0 && item?.total_old_budget_adsets > 0 && item?.total_budget_adsets != item?.total_old_budget_adsets) && <div className="flex items-center justify-end">
                                     <span className="pl-2 font-semibold">{formatCurrency(item.total_old_budget_adsets, true)}</span>
                                     <span className={cn(item.total_budget_adsets < item.total_old_budget_adsets ? "text-red-500" : "text-green-600", "px-2")}><ArrowRightIcon size={20} /> </span>
                                     <span className="font-semibold">{formatCurrency(item.total_budget_adsets, true)}</span>
@@ -510,14 +525,17 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
                                   {(item?.total_budget_adsets > 0 && !item?.total_old_budget_adsets) && <div>
                                     <span className="font-semibold">{formatCurrency(item.total_budget_adsets, true)}</span>
                                   </div>}
+                                  {(item?.total_budget_adsets > 0 && item?.total_budget_adsets == item?.total_old_budget_adsets) && <div>
+                                    <span className="font-semibold">{formatCurrency(item.total_budget_adsets, true)}</span>
+                                  </div>}
 
                                 </td>}
                               </tr>
                             </tbody>
                           ))}
-                          {groupAppsArray.length > 1 && <tfoot>
+                          {groupAppsArray.length > 1 && <tfoot className="hidden">
                             <tr className="border-t">
-                              <th colSpan={totalCols - 1}></th>
+                              <th colSpan={totalCols}></th>
                               {totalBudget > 0 && <th className="border border-gray-300 p-2 text-right">{formatCurrency(totalBudget ?? 0)}</th>}
                             </tr>
                           </tfoot>}
@@ -562,21 +580,22 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
                                       <span className={cn("font-semibold", { "text-red-500": item.status === "PAUSED", "text-green-600": item.status === "ACTIVE" })}>{item.status}</span>
                                     </div>
                                   }
+                                  {group?.groupNote && group?.groupNote[item?.id] && <div className="mt-1 text-xs italic text-gray-500">{group?.groupNote[item?.id]}</div>}
                                 </td>
                                 {totalBudget > 0 && <td className="border border-gray-300 p-2 text-right">
 
                                   {/* For campaign budget level */}
-                                  {(item?.daily_budget > 0 && item?.old_budget > 0 && item?.old_budget != item?.daily_budget) && <div className="flex items-center justify-end">
+                                  {(item?.zps_action != "change_status_campaign" && item?.daily_budget > 0 && item?.old_budget > 0 && item?.old_budget != item?.daily_budget) && <div className="flex items-center justify-end">
                                     <span className="pl-2 font-semibold">{formatCurrency(item.old_budget, true)}</span>
                                     <span className={cn(item.daily_budget < item.old_budget ? "text-red-500" : "text-green-600", "px-2")}><ArrowRightIcon size={20} /> </span>
                                     <span className="font-semibold">{formatCurrency(item.daily_budget, true)}</span>
                                   </div>}
-                                  {(item?.daily_budget > 0 && (!item?.old_budget || item?.old_budget == item?.daily_budget)) && <div>
+                                  {(item?.zps_action != "change_status_campaign" && item?.daily_budget > 0 && (!item?.old_budget || item?.old_budget == item?.daily_budget)) && <div>
                                     <span className="font-semibold">{formatCurrency(item.daily_budget, true)}</span>
                                   </div>}
 
                                   {/* For adset budget level */}
-                                  {(item?.total_budget_adsets > 0 && item?.total_old_budget_adsets > 0) && <div className="flex items-center justify-end">
+                                  {(item?.total_budget_adsets > 0 && item?.total_old_budget_adsets > 0 && item?.total_budget_adsets != item?.total_old_budget_adsets) && <div className="flex items-center justify-end">
                                     <span className="pl-2 font-semibold">{formatCurrency(item.total_old_budget_adsets, true)}</span>
                                     <span className={cn(item.total_budget_adsets < item.total_old_budget_adsets ? "text-red-500" : "text-green-600", "px-2")}><ArrowRightIcon size={20} /> </span>
                                     <span className="font-semibold">{formatCurrency(item.total_budget_adsets, true)}</span>
@@ -584,14 +603,17 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
                                   {(item?.total_budget_adsets > 0 && !item?.total_old_budget_adsets) && <div>
                                     <span className="font-semibold">{formatCurrency(item.total_budget_adsets, true)}</span>
                                   </div>}
+                                  {(item?.total_budget_adsets > 0 && item?.total_budget_adsets == item?.total_old_budget_adsets) && <div>
+                                    <span className="font-semibold">{formatCurrency(item.total_budget_adsets, true)}</span>
+                                  </div>}
 
                                 </td>}
                               </tr>
                             </tbody>
                           ))}
-                          {groupAppsArray.length > 1 && <tfoot>
+                          {groupAppsArray.length > 1 && <tfoot className="hidden">
                             <tr className="border-t">
-                              <th colSpan={totalCols - 1}></th>
+                              <th colSpan={totalCols}></th>
                               {totalBudget > 0 && <th className="border border-gray-300 p-2 text-right">{formatCurrency(totalBudget ?? 0)}</th>}
                             </tr>
                           </tfoot>}
@@ -675,7 +697,7 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
           </div>}
         </div>
         <DialogFooter className="pb-6 px-6 flex justify-between w-full">
-          {FeaturesConst.cloneWorkflow && group.typeQueue == 'booster' && group.creationType != '' && <div className="flex w-full justify-start items-center gap-2">
+          {FeaturesConst.cloneWorkflow && group.typeQueue == 'booster' && group.creationType == 'creator' && <div className="flex w-full justify-start items-center gap-2">
             <Button disabled={isSaving} variant={"outline"} onClick={(e) => handleClone(e, group)}>Clone this workflow <ExternalLinkIcon /></Button>
           </div>}
           <div className="flex w-full justify-end items-center gap-2">

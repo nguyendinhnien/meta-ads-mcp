@@ -4,6 +4,7 @@ import React, { useState, Suspense, useEffect } from "react";
 import { Step, StepConfig } from "./step";
 import { toast } from "sonner";
 import { useApiGGCampaign } from "@/lib/hooks/use-api-gg-campaign";
+import { useApiGGAsset } from "@/lib/hooks/use-api-gg-asset";
 import { GoogleCampaignData, GoogleStatus, GoogleCampaignPlatform } from "@/lib/types-gg";
 import { getAppOptions, getCountryCodeById } from '@/lib/gg-constants';
 import { useRouter, useSearchParams } from "next/navigation";
@@ -59,6 +60,7 @@ function MainComponent() {
     const [showConfirmDialog, setShowConfirmDialog] = useState(false);
 
     const { createGGCampaign } = useApiGGCampaign();
+    const { getListGGYoutubeVideoAssets } = useApiGGAsset();
 
     // Load cloned data from localStorage on mount
     useEffect(() => {
@@ -277,10 +279,104 @@ function MainComponent() {
         return errors.length === 0;
     };
 
-    const validateCreative = () => {
+    // Helper function to validate YouTube videos
+    const validateYouTubeVideos = async (creativeList: any[]): Promise<{ isValid: boolean; invalidVideos: string[] }> => {
+        const invalidVideos: string[] = [];
+
+        if (!creativeList || creativeList.length === 0) {
+            return { isValid: true, invalidVideos: [] };
+        }
+
+        // Collect all video resource names from all creatives
+        const allVideoResourceNames: string[] = [];
+        creativeList.forEach((creative: any) => {
+            if (creative.videos && creative.videos.length > 0) {
+                creative.videos.forEach((video: any) => {
+                    if (video.resource_name && video.resource_name.trim() !== "") {
+                        allVideoResourceNames.push(video.resource_name.trim());
+                    }
+                });
+            }
+        });
+
+        if (allVideoResourceNames.length === 0) {
+            return { isValid: true, invalidVideos: [] };
+        }
+
+        // Extract IDs from resource names (split by '/' and get last element)
+        const videoAssetIds = allVideoResourceNames.map(resourceName => {
+            const parts = resourceName.split('/');
+            return parts[parts.length - 1];
+        }).filter(id => id && id.trim().length > 0);
+
+        if (videoAssetIds.length === 0) {
+            return { isValid: true, invalidVideos: [] };
+        }
+
+        // Fetch video assets to get YouTube video IDs
+        const videoAssetsMap = new Map<string, { videoId: string, videoTitle: string }>();
+
+        try {
+            const response = await getListGGYoutubeVideoAssets({
+                workspaceCode,
+                adAccountId,
+                page: 1,
+                search: "",
+                limit: videoAssetIds.length,
+                inIds: videoAssetIds,
+            });
+
+            if (response.videos && response.videos.length > 0) {
+                response.videos.forEach((video: any) => {
+                    if (video.resource_name) {
+                        videoAssetsMap.set(video.resource_name, {
+                            videoId: video.youtube_video_id,
+                            videoTitle: video.youtube_video_title
+                        });
+                    }
+                });
+            }
+        } catch (error) {
+            console.error("Error fetching video assets:", error);
+            return { isValid: false, invalidVideos: ["Failed to fetch video assets"] };
+        }
+
+        // Check each YouTube video ID
+        for (const resourceName of allVideoResourceNames) {
+            const videoAsset = videoAssetsMap.get(resourceName);
+            if (!videoAsset || !videoAsset.videoId) {
+                invalidVideos.push(resourceName);
+                continue;
+            }
+
+            try {
+                const response = await fetch(`https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=${videoAsset.videoId}&format=json`);
+                if (!response.ok) {
+                    invalidVideos.push(videoAsset.videoId);
+                }
+            } catch (error) {
+                console.error(`Error checking video ${videoAsset.videoId}:`, error);
+                invalidVideos.push(videoAsset.videoId);
+            }
+        }
+
+        return { isValid: invalidVideos.length === 0, invalidVideos };
+    };
+
+    const validateCreative = async () => {
         const errors: string[] = [];
         if (!currentStepData.creativeList || currentStepData.creativeList.length === 0) {
             errors.push("Ad Creative");
+        }
+
+        // Check YouTube videos if creativeList exists
+        if (currentStepData.creativeList && currentStepData.creativeList.length > 0) {
+            const videoValidation = await validateYouTubeVideos(currentStepData.creativeList);
+
+            if (!videoValidation.isValid) {
+                toast.error(`The following YouTube videos do not exist or are not accessible: ${videoValidation.invalidVideos.join(", ")}`);
+                errors.push("Invalid YouTube videos");
+            }
         }
         setValidationErrors(errors);
         return errors.length === 0;
@@ -306,7 +402,8 @@ function MainComponent() {
             title: "Ad Creative",
             description: "Create your ad content and format",
             component: <AdCreative onDataChange={handleStepDataChange} initialData={campaignData.creative} validationErrors={validationErrors} />,
-            validation: validateCreative
+            validation: validateCreative,
+            validationErrors: validationErrors
         },
         {
             id: "review-confirm",

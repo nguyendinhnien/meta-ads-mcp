@@ -201,6 +201,9 @@ export const AdCreative: React.FC<{ onDataChange: (data: any) => void; initialDa
             {isFieldError("Ad Creative") && (
                 <p className="text-sm text-red-500 mb-2">At least one creative configuration is required</p>
             )}
+            {isFieldError("Invalid YouTube videos") && (
+                <p className="text-sm text-red-500 mb-2">Some YouTube videos are invalid or not accessible. Please check your video selections.</p>
+            )}
 
             {/* Creative Table */}
             <div className="mt-6">

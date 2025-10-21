@@ -65,11 +65,11 @@ export const ActionBar = ({
   // showConfirmTurn: string;
   // setShowConfirmTurn: (action: string) => void;
   selectedCampaignIds: string[];
-    selectedAdGroupIds: string[];
-    selectedAdAssetIds: string[];
+  selectedAdGroupIds: string[];
+  selectedAdAssetIds: string[];
   refreshCampaignList: () => void;
-    campaigns: GoogleCampaignData[];
-    currentTab: string;
+  campaigns: GoogleCampaignData[];
+  currentTab: string;
 }) => {
   const { keys } = useKeys();
 
@@ -161,7 +161,7 @@ export const ActionBar = ({
         const newStatus = payloadData.status === "on" ? GoogleStatus.ENABLED : GoogleStatus.PAUSED;
         let updatedCampaigns: any[] = [];
         if (action == "change_status") {
-        // Create update data for each campaign with only status field
+          // Create update data for each campaign with only status field
           updatedCampaigns = selectedCampaigns.map(campaign => ({
             id: campaign.id,
             status: newStatus
@@ -210,9 +210,9 @@ export const ActionBar = ({
   const adAccounts = workspace?.manageAdAccounts;
 
   const columns = [
-    { id: "dailyBudget", label: "Daily Budget" },
-    { id: "bidding", label: "Bidding" },
-    { id: "install", label: "Install" },
+    { id: "impressions", label: "Impressions" },
+    { id: "reach", label: "Reach" },
+    { id: "clicks", label: "Clicks" },
   ];
 
   const [selectedColumns, setSelectedColumns] = useState(defaultColumns);
@@ -269,10 +269,10 @@ export const ActionBar = ({
                   </DropdownMenuItem>
                   {currentTab === "campaigns" && <>
                     <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={() => setOpenBulkSection("budget")} >
-                    <CircleDollarSignIcon />
-                    <span>Edit budget & bidding</span>
-                  </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => setOpenBulkSection("budget")} >
+                      <CircleDollarSignIcon />
+                      <span>Edit budget & bidding</span>
+                    </DropdownMenuItem>
                   </>}
                 </DropdownMenuGroup>
               </DropdownMenuContent>
@@ -283,7 +283,7 @@ export const ActionBar = ({
               selected.
             </div>
           </div>
-          {/* <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2">
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="outline" size="sm">
@@ -306,7 +306,7 @@ export const ActionBar = ({
                 ))}
               </DropdownMenuContent>
             </DropdownMenu>
-          </div> */}
+          </div>
         </div>
         {openBulkSection != "" && <BulkEdit
           workspaceCode={workspaceCode}
