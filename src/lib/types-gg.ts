@@ -32,7 +32,7 @@ export interface GoogleCampaignCriteriaData {
   languages: string[],
 }
 
-export interface GoogleAdAssetData {
+export interface GoogleAdAssetViewData {
   id: string,
   performanceLabel: string,
   pinnedField: string,
@@ -40,6 +40,16 @@ export interface GoogleAdAssetData {
   reviewStatus: string,
   metrics: GoogleMetricsData | null,
   lastUpdated: string | null,
+  asset: GoogleAdAssetData,
+}
+
+export interface GoogleAdAssetData {
+  resourceName: string,
+  type: string,
+  text: string,
+  youtubeVideoId: string,
+  youtubeVideoTitle: string,
+  imageUrl: string,
 }
 
 export interface GoogleAdData {
@@ -48,7 +58,11 @@ export interface GoogleAdData {
   descriptions: string[],
   images: string[],
   youtubeVideos: string[],
-  assets: GoogleAdAssetData[],
+  headlinesViews: GoogleAdAssetViewData[],
+  descriptionsViews: GoogleAdAssetViewData[],
+  imageViews: GoogleAdAssetViewData[],
+  youtubeVideosViews: GoogleAdAssetViewData[],
+  assets: GoogleAdAssetViewData[],
   metrics: GoogleMetricsData | null,
   lastUpdated: string | null,
   primaryStatus: string | null,

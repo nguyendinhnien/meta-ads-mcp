@@ -43,12 +43,14 @@ interface CloneAdGroupPopupProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   originalAdGroup: GoogleAdGroupData;
+  originalCampaign: GoogleCampaignData | undefined;
 }
 
 export const CloneAdGroupPopup: React.FC<CloneAdGroupPopupProps> = ({
   open,
   onOpenChange,
-  originalAdGroup
+  originalAdGroup,
+  originalCampaign,
 }) => {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -352,6 +354,7 @@ export const CloneAdGroupPopup: React.FC<CloneAdGroupPopupProps> = ({
           onCampaignToggle={handleCampaignToggle}
           onSelectAll={handleSelectAll}
           onCampaignsUpdate={handleCampaignsUpdate}
+          originalCampaign={originalCampaign}
         />
       ),
       validation: validateTargetCampaigns,

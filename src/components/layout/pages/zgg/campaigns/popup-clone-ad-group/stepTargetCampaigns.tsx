@@ -43,18 +43,20 @@ interface StepTargetCampaignsProps {
   onCampaignToggle: (campaignId: string, selected: boolean, campaignData?: GoogleCampaignData) => void;
   onSelectAll: (selected: boolean) => void;
   onCampaignsUpdate?: (campaigns: GoogleCampaignData[]) => void;
+  originalCampaign: GoogleCampaignData | undefined;
 }
 
 export const StepTargetCampaigns: React.FC<StepTargetCampaignsProps> = ({
   selectedCampaigns,
   onCampaignToggle,
   onSelectAll,
-  onCampaignsUpdate
+  onCampaignsUpdate,
+  originalCampaign,
 }) => {
   const { keys } = useKeys();
   const searchParams = useSearchParams();
   const [params, setParams] = useState(new URLSearchParams(searchParams));
-  
+
   // Sync state with URL on external changes (e.g., browser back button)
   useEffect(() => {
     setParams(new URLSearchParams(searchParams));
@@ -70,8 +72,9 @@ export const StepTargetCampaigns: React.FC<StepTargetCampaignsProps> = ({
   const to = params.get("to") ?? "";
 
   const [searchTerm, setSearchTerm] = useState(search);
-  const [selectedCountry, setSelectedCountry] = useState(country);
-  const [selectedGame, setSelectedGame] = useState(gameId);
+  const [selectedCountry, setSelectedCountry] = useState(originalCampaign?.name.split("|")[9] ?? country);
+  const [selectedGame, setSelectedGame] = useState(originalCampaign?.name.split("|")[5] ?? gameId);
+  const [selectedStatus, setSelectedStatus] = useState<string>("ENABLED");
   const [currentPage, setCurrentPage] = useState(page);
   const [limit, setLimit] = useState(parseInt(params.get("limit") ?? "10"));
 
@@ -96,10 +99,10 @@ export const StepTargetCampaigns: React.FC<StepTargetCampaignsProps> = ({
   // Fetch campaigns function
   const fetchCampaigns = async () => {
     if (!adAccountId || !workspaceCode) return;
-    
+
     setIsLoading(true);
     setIsError(false);
-    
+
     try {
       const responseData = await getListGGCampaigns({
         workspaceCode,
@@ -109,10 +112,11 @@ export const StepTargetCampaigns: React.FC<StepTargetCampaignsProps> = ({
         limit: limit,
         search: searchTerm,
         country: selectedCountry || "",
+        status: selectedStatus || "",
         from: from,
         to: to,
       });
-      
+
       const campaigns = responseData?.campaigns ?? [];
       const ids = responseData?.ids ?? [];
       const totalPages = responseData?.totalPages ?? 0;
@@ -122,7 +126,7 @@ export const StepTargetCampaigns: React.FC<StepTargetCampaignsProps> = ({
       setCampaignIds(ids);
       setTotalPages(totalPages);
       setTotalRecords(totalRecords);
-      
+
       // Notify parent component about campaigns update
       onCampaignsUpdate?.(campaigns);
     } catch (error) {
@@ -136,7 +140,7 @@ export const StepTargetCampaigns: React.FC<StepTargetCampaignsProps> = ({
   // Fetch campaigns when component mounts or filters change
   useEffect(() => {
     fetchCampaigns();
-  }, [adAccountId, workspaceCode, searchTerm, selectedCountry, selectedGame, from, to, currentPage, limit]);
+  }, [adAccountId, workspaceCode, searchTerm, selectedCountry, selectedGame, selectedStatus, from, to, currentPage, limit]);
 
   const filteredGames = useMemo(() => {
     if (
@@ -170,6 +174,7 @@ export const StepTargetCampaigns: React.FC<StepTargetCampaignsProps> = ({
     setSearchTerm("");
     setSelectedCountry("");
     setSelectedGame("");
+    setSelectedStatus("");
   };
 
   const handlePage = (e: any, newPage: number) => {
@@ -182,13 +187,13 @@ export const StepTargetCampaigns: React.FC<StepTargetCampaignsProps> = ({
     setLimit(newLimit);
   };
 
-  const hasFilters = searchTerm || selectedCountry || selectedGame;
+  const hasFilters = searchTerm || selectedCountry || selectedGame || selectedStatus;
 
   // Get selected campaign IDs for filtering
   const selectedCampaignIds = selectedCampaigns.map(campaign => campaign.id);
 
   // Get available campaigns (filter out selected ones)
-  const availableCampaigns = campaigns.filter(campaign => 
+  const availableCampaigns = campaigns.filter(campaign =>
     !selectedCampaignIds.includes(campaign.id)
   );
 
@@ -214,6 +219,19 @@ export const StepTargetCampaigns: React.FC<StepTargetCampaignsProps> = ({
               handleChangeGame={setSelectedGame}
               defaultGameId={selectedGame}
             />
+            <Select
+              value={selectedStatus}
+              onValueChange={setSelectedStatus}
+            >
+              <SelectTrigger className="w-[150px]">
+                <SelectValue placeholder="All Status" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Status</SelectItem>
+                <SelectItem value="ENABLED">Enabled</SelectItem>
+                <SelectItem value="PAUSED">Paused</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
           {hasFilters && (
             <Button variant="ghost" onClick={handleClearFilters} size="sm">
@@ -333,7 +351,7 @@ export const StepTargetCampaigns: React.FC<StepTargetCampaignsProps> = ({
                 )}
 
                 {availableCampaigns.map((campaign, index) => (
-                  <TableRow 
+                  <TableRow
                     key={index}
                     className="cursor-pointer hover:bg-muted/50"
                     onClick={() => onCampaignToggle(campaign.id, true, campaign)}
@@ -379,7 +397,7 @@ export const StepTargetCampaigns: React.FC<StepTargetCampaignsProps> = ({
                 )}
 
                 {selectedCampaigns.map((campaign, index) => (
-                  <TableRow 
+                  <TableRow
                     key={index}
                     className="cursor-pointer hover:bg-muted/50"
                     onClick={() => onCampaignToggle(campaign.id, false)}

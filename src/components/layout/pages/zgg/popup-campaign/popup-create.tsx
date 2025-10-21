@@ -39,11 +39,11 @@ export const PopupCampaign = ({
   currentCampaign,
   currentEditAdGroup,
 }: {
-    open: boolean,
+  open: boolean,
   setOpen: (open: boolean) => void;
   refreshCampaignList: () => void;
   currentCampaign: GoogleCampaignData | undefined;
-    currentEditAdGroup?: GoogleAdGroupData | undefined;
+  currentEditAdGroup?: GoogleAdGroupData | undefined;
 }) => {
 
   const router = useRouter();
@@ -134,7 +134,7 @@ export const PopupCampaign = ({
     setAdGroups(value);
   };
   const cbAddNewAdGroup = () => {
-    const newAdGroup: GoogleAdGroupData = {
+    const newAdGroup: any = {
       id: newGroupId + "",
       status: GoogleStatus.PAUSED,
       adGroupName: "",
@@ -160,7 +160,7 @@ export const PopupCampaign = ({
     setNewGroupId(newGroupId - 1);
     setAdGroupIndex("" + (newAdGroups.length - 1));
   };
-  const cbUpdateAdGroup = (index: number, adGroupInfo: GoogleAdGroupData) => {
+  const cbUpdateAdGroup = (index: number, adGroupInfo: GoogleAdGroupData | any) => {
     const newAdGroups = [...adGroups];
     newAdGroups[index] = adGroupInfo;
     setAdGroups(newAdGroups);

@@ -302,6 +302,7 @@ export const ListAdGroups = ({
           open={clonePopupOpen}
           onOpenChange={setClonePopupOpen}
           originalAdGroup={selectedAdGroupForClone}
+          originalCampaign={findParentCampaign(selectedAdGroupForClone.id)}
         />
       )}
     </TooltipProvider>
