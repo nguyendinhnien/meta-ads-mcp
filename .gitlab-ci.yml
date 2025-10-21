@@ -4,10 +4,14 @@ workflow:
     - changes:
         - .gitlab-ci.yml
       when: never
-    - if: $CI_COMMIT_BRANCH == "dev"
+    - if: $CI_COMMIT_BRANCH == "qc"
+
+variables:
+  BRANCH: "qc"
 
 stages:
   - build
+  - deploy
 
 build:
   stage: build
@@ -20,19 +24,32 @@ build:
       - ${BRANCH}
   before_script:
     - >-
-      echo {\"auths\":{\"${CI_REGISTRY}\":{\"auth\":\"$(printf "%s:%s" "${CI_REGISTRY_USER2}" "${CI_REGISTRY_PASSWORD2}" | base64 | tr -d '\n')\"}}} > /kaniko/.docker/config.json
+      echo {\"auths\":{\"${CI_REGISTRY}\":{\"auth\":\"$(printf "%s:%s" "${CI_REGISTRY_USER}" "${CI_REGISTRY_PASSWORD}" | base64 | tr -d '\n')\"}}} > /kaniko/.docker/config.json
   script:
     - /kaniko/executor
       --context "${CI_PROJECT_DIR}"
-      --dockerfile "${CI_PROJECT_DIR}/Dockerfile.dev"
-      --destination "zcr.zingplay.com/ua-booster/the-creator:dev-${CI_COMMIT_TAG:-${CI_COMMIT_SHORT_SHA}}"
-      --destination "zcr.zingplay.com/ua-booster/the-creator:dev-latest"
-      --cache=true
-      --cache-copy-layers=false
-      --cache-run-layers=true
+      --dockerfile "${CI_PROJECT_DIR}/Dockerfile"
+      --destination "${CI_REGISTRY_IMAGE}:${BRANCH}-${CI_COMMIT_SHORT_SHA}"
+      --destination "${CI_REGISTRY_IMAGE}:${BRANCH}"
   rules:
     - exists:
-      - Dockerfile.dev
+      - Dockerfile
   needs: []
-  tags:
-    - the-creator
+
+deploy:
+  stage: deploy
+  image:
+    name: alpine/git:latest
+  before_script:
+    - git config --global user.email "sangvhh@vng.com.vn"
+    - git config --global user.name "sangvhh"
+  script:
+    - git clone -b ${BRANCH} --single-branch ${CI_ARGOCD_REPO_URL} deploy
+    - cd deploy
+    - >-
+      sed -i "s|image:.*|image: ${CI_REGISTRY_IMAGE}:${BRANCH}-${CI_COMMIT_SHORT_SHA}|" the-creator.yaml
+    - git add the-creator.yaml
+    - git commit -m "Update deployment image to version ${CI_COMMIT_SHORT_SHA}"
+    - git push --set-upstream origin ${BRANCH}
+  needs:
+    - job: build
