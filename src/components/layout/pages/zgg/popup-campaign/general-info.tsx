@@ -78,11 +78,11 @@ export const GeneralInfo = ({
     const countries = keys.countries;
     // console.log(countries);
     const handleChangeTargetCPA = (e: any) => {
-        setTargetCPA(e.target.value > 0 ? e.target.value : 0);
+        setTargetCPA(e.target.value); // > 0 ? e.target.value : 0);
     };
 
     const handleChangeDailyBudget = (e: any) => {
-        setDailyBudget(e.target.value > 0 ? e.target.value : 0);
+        setDailyBudget(e.target.value); // > 0 ? e.target.value : 0);
     };
 
     const handleChangePackageName = (e: any) => {
@@ -127,7 +127,7 @@ export const GeneralInfo = ({
     }, []);
 
     return (
-        <div>
+        <div className="mx-6">
             <DialogTitle>General</DialogTitle>
             <div className="grid gap-4 py-4">
                 <div className="grid grid-cols-4 items-center gap-4">
