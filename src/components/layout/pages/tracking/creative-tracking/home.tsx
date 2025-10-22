@@ -1,6 +1,6 @@
 "use client";
 
-import React, { Fragment, useEffect, useMemo, useState } from "react";
+import React, { Fragment, useEffect, useMemo, useState, useRef } from "react";
 import { format, subDays } from "date-fns";
 import { DateRange } from "react-day-picker";
 import CreativeTrackingFilter, { type FilterApplyPayload } from "./form-filter";
@@ -63,6 +63,28 @@ const AVAILABLE_METRICS: Metric[] = [
     { id: "clicks", name: "Clicks" },
     { id: "cpc", name: "CPC" },
 ];
+
+const useContainerWidth = () => {
+    const [containerWidth, setContainerWidth] = useState(0);
+    const containerRef = useRef<HTMLDivElement>(null);
+
+    useEffect(() => {
+        const updateWidth = () => {
+            if (containerRef.current) {
+                setContainerWidth(containerRef.current.offsetWidth);
+            }
+        };
+
+        // Initial measurement
+        updateWidth();
+
+        // Update on window resize
+        window.addEventListener("resize", updateWidth);
+        return () => window.removeEventListener("resize", updateWidth);
+    }, []);
+
+    return { containerRef, containerWidth };
+};
 
 export const CreativeTrackingSection = () => {
     // ---- default date (last 30 days -> today)
@@ -432,9 +454,9 @@ export const CreativeTrackingSection = () => {
 
             <div className="min-h-screen bg-[#FAF9F1] p-6">
                 <div className="space-y-6">
-                    <h1 className="text-2xl font-bold text-gray-500 mb-2">
+                    {/* <h1 className="text-2xl font-bold text-gray-500 mb-2">
                         Creative Performance Analysis
-                    </h1>
+                    </h1> */}
 
                     {/* Filter */}
                     <CreativeTrackingFilter
@@ -444,122 +466,133 @@ export const CreativeTrackingSection = () => {
                     />
 
                     {/* Selection Bar */}
-                    <div className="bg-[#F6F3E9] p-4 rounded-lg flex items-center justify-between border border-[#DADCE3]">
-                        <div className="flex items-center gap-2 font-bold text-gray-500">
-                            <Edit2Icon className="w-5 h-5" />
-                            <span>{selectionCount} Creatives Selected</span>
-                        </div>
+                    <div className="bg-muted/30 mx-4 my-4 rounded-xl">
+                        <div className="light:bg-white relative w-full rounded-xl p-4 shadow-md">
+                            {/* Top row: count (left) + actions (right) */}
+                            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                                <div className="flex items-center gap-2 font-bold text-gray-500">
+                                    <Edit2Icon className="w-5 h-5" />
+                                    <span>{selectionCount} Creatives Selected</span>
+                                </div>
 
-                        <div className="flex gap-2">
-                            <Button
-                                variant="secondary"
-                                onClick={() => {
-                                    setAction((p) => (p === "variant" ? "none" : "variant"));
-                                    setSelectedCreatives([]);
-                                    setSelectedVariant(null);
-                                }}
-                                className={
-                                    action === "variant"
-                                        ? "bg-[#4A4AFF] text-white hover:bg-[#4A4AFF]"
-                                        : "bg-[#E7E7FF] text-[#4A4AFF] hover:bg-[#DCDCFD]"
-                                }
-                            >
-                                Variant Creation
-                            </Button>
+                                {/* Actions on the right */}
+                                <div className="flex flex-wrap gap-2 sm:justify-end">
+                                    <Button
+                                        variant="secondary"
+                                        onClick={() => {
+                                            setAction((p) => (p === "variant" ? "none" : "variant"));
+                                            setSelectedCreatives([]);
+                                            setSelectedVariant(null);
+                                        }}
+                                        className={
+                                            action === "variant"
+                                                ? "bg-[#4A4AFF] text-white hover:bg-[#4A4AFF]"
+                                                : "bg-[#E7E7FF] text-[#4A4AFF] hover:bg-[#DCDCFD]"
+                                        }
+                                    >
+                                        Variant Creation
+                                    </Button>
 
-                            <Button
-                                variant="secondary"
-                                onClick={() => {
-                                    setAction((p) => (p === "adset" ? "none" : "adset"));
-                                    setSelectedVariant?.(null);
-                                    setSelectedCreatives([]);
-                                }}
-                                className={
-                                    action === "adset"
-                                        ? "bg-[#2E9D63] text-white hover:bg-[#2E9D63]"
-                                        : "bg-[#E7F4ED] text-[#2E9D63] hover:bg-[#D9EFE5]"
-                                }
-                            >
-                                Adset Creation
-                            </Button>
+                                    <Button
+                                        variant="secondary"
+                                        onClick={() => {
+                                            setAction((p) => (p === "adset" ? "none" : "adset"));
+                                            setSelectedVariant?.(null);
+                                            setSelectedCreatives([]);
+                                        }}
+                                        className={
+                                            action === "adset"
+                                                ? "bg-[#2E9D63] text-white hover:bg-[#2E9D63]"
+                                                : "bg-[#E7F4ED] text-[#2E9D63] hover:bg-[#D9EFE5]"
+                                        }
+                                    >
+                                        Adset Creation
+                                    </Button>
 
-                            <Button
-                                variant="secondary"
-                                onClick={() => {
-                                    setAction((p) => (p === "ad" ? "none" : "ad"));
-                                    setSelectedVariant?.(null);
-                                    setSelectedCreatives([]);
-                                }}
-                                className={
-                                    action === "ad"
-                                        ? "bg-[#8B46FF] text-white hover:bg-[#8B46FF]"
-                                        : "bg-[#EFE7FF] text-[#8B46FF] hover:bg-[#E5DBFF]"
-                                }
-                            >
-                                Ad Creation
-                            </Button>
+                                    <Button
+                                        variant="secondary"
+                                        onClick={() => {
+                                            setAction((p) => (p === "ad" ? "none" : "ad"));
+                                            setSelectedVariant?.(null);
+                                            setSelectedCreatives([]);
+                                        }}
+                                        className={
+                                            action === "ad"
+                                                ? "bg-[#8B46FF] text-white hover:bg-[#8B46FF]"
+                                                : "bg-[#EFE7FF] text-[#8B46FF] hover:bg-[#E5DBFF]"
+                                        }
+                                    >
+                                        Ad Creation
+                                    </Button>
+                                </div>
+                            </div>
                         </div>
                     </div>
 
-                    {/* Metrics picker */}
-                    <div className="flex items-center gap-4">
-                        <label className="text-sm font-medium text-gray-700">
-                            Select Metrics
-                        </label>
-                        <Popover open={open} onOpenChange={setOpen}>
-                            <PopoverTrigger asChild>
-                                <Button
-                                    variant="outline"
-                                    role="combobox"
-                                    aria-expanded={open}
-                                    className="w-[600px] justify-between bg-white border-gray-200"
-                                >
-                                    <div className="flex flex-wrap gap-1">
-                                        {selectedMetrics.length === 0 && "Select metrics..."}
-                                        {selectedMetrics.map((metric) => (
-                                            <Badge
-                                                key={metric}
-                                                variant="secondary"
-                                                className="bg-blue-100 text-blue-800"
-                                            >
-                                                {AVAILABLE_METRICS.find((m) => m.id === metric)?.name}
-                                            </Badge>
-                                        ))}
-                                    </div>
-                                    <ChevronsUpDownIcon className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                                </Button>
-                            </PopoverTrigger>
-                            <PopoverContent className="w-[600px] p-0">
-                                <Command>
-                                    <CommandInput placeholder="Search metrics..." />
-                                    <CommandEmpty>No metric found.</CommandEmpty>
-                                    <CommandGroup>
-                                        {AVAILABLE_METRICS.map((metric) => (
-                                            <CommandItem
-                                                key={metric.id}
-                                                onSelect={() => {
-                                                    setSelectedMetrics((prev) =>
-                                                        prev.includes(metric.id)
-                                                            ? prev.filter((v) => v !== metric.id)
-                                                            : [...prev, metric.id]
-                                                    );
-                                                }}
-                                            >
-                                                <CheckIcon
-                                                    className={cn(
-                                                        "mr-2 h-4 w-4",
-                                                        selectedMetrics.includes(metric.id)
-                                                            ? "opacity-100"
-                                                            : "opacity-0"
-                                                    )}
-                                                />
-                                                {metric.name}
-                                            </CommandItem>
-                                        ))}
-                                    </CommandGroup>
-                                </Command>
-                            </PopoverContent>
-                        </Popover>
+                    <div className="bg-muted/30 mx-4 my-4 flex flex-col gap-4 rounded-xl">
+                        <div className="light:bg-white relative w-full rounded-xl p-4 shadow-md">
+                            <div className="flex flex-wrap gap-4"></div>
+                            {/* Metrics picker */}
+                            <div className="flex items-center gap-4">
+                                <label className="text-sm font-medium text-gray-700">
+                                    Select Metrics
+                                </label>
+                                <Popover open={open} onOpenChange={setOpen}>
+                                    <PopoverTrigger asChild>
+                                        <Button
+                                            variant="outline"
+                                            role="combobox"
+                                            aria-expanded={open}
+                                            className="w-[600px] justify-between bg-white border-gray-200"
+                                        >
+                                            <div className="flex flex-wrap gap-1">
+                                                {selectedMetrics.length === 0 && "Select metrics..."}
+                                                {selectedMetrics.map((metric) => (
+                                                    <Badge
+                                                        key={metric}
+                                                        variant="secondary"
+                                                        className="bg-blue-100 text-blue-800"
+                                                    >
+                                                        {AVAILABLE_METRICS.find((m) => m.id === metric)?.name}
+                                                    </Badge>
+                                                ))}
+                                            </div>
+                                            <ChevronsUpDownIcon className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                                        </Button>
+                                    </PopoverTrigger>
+                                    <PopoverContent className="w-[600px] p-0">
+                                        <Command>
+                                            <CommandInput placeholder="Search metrics..." />
+                                            <CommandEmpty>No metric found.</CommandEmpty>
+                                            <CommandGroup>
+                                                {AVAILABLE_METRICS.map((metric) => (
+                                                    <CommandItem
+                                                        key={metric.id}
+                                                        onSelect={() => {
+                                                            setSelectedMetrics((prev) =>
+                                                                prev.includes(metric.id)
+                                                                    ? prev.filter((v) => v !== metric.id)
+                                                                    : [...prev, metric.id]
+                                                            );
+                                                        }}
+                                                    >
+                                                        <CheckIcon
+                                                            className={cn(
+                                                                "mr-2 h-4 w-4",
+                                                                selectedMetrics.includes(metric.id)
+                                                                    ? "opacity-100"
+                                                                    : "opacity-0"
+                                                            )}
+                                                        />
+                                                        {metric.name}
+                                                    </CommandItem>
+                                                ))}
+                                            </CommandGroup>
+                                        </Command>
+                                    </PopoverContent>
+                                </Popover>
+                            </div>
+                        </div>
                     </div>
 
                     {/* Loading / error */}
@@ -570,249 +603,258 @@ export const CreativeTrackingSection = () => {
 
                     {/* Matrix */}
                     {(() => {
+                        const { containerRef, containerWidth } = useContainerWidth();
+
                         const STICKY_COL_W = 260;
                         const COL_MIN_W = 245;
-                        const VISIBLE_COLS = 5;
-                        const HEADER_APPROX_H = 280;
-                        const ROW_APPROX_H = 160;
-                        const VISIBLE_ROWS = 6;
+                        const VISIBLE_COLS = 3;
                         const GAP = 20;
 
-                        const maxWidth =
-                            STICKY_COL_W + VISIBLE_COLS * COL_MIN_W + VISIBLE_COLS * GAP;
-                        const maxHeight =
-                            HEADER_APPROX_H +
-                            VISIBLE_ROWS * ROW_APPROX_H +
-                            (VISIBLE_ROWS + 1) * GAP;
+                        // Calculate how many columns can fit based on container width
+                        const availableWidth = Math.max(0, containerWidth - STICKY_COL_W - GAP);
+                        const possibleCols = Math.floor(availableWidth / (COL_MIN_W + GAP));
+                        const visibleColumns = Math.min(possibleCols, VISIBLE_COLS);
+
+                        const maxHeight = 900;
 
                         return (
                             <>
-                                <div className="relative">
+                                <div className="bg-muted/30 mx-4 my-4 flex flex-col gap-4 rounded-xl">
                                     <div
-                                        className="overflow-auto rounded-md border border-gray-200"
-                                        style={{ maxWidth, maxHeight }}
+                                        ref={containerRef}
+                                        className="light:bg-white relative w-full rounded-xl p-4 shadow-md"
                                     >
-                                        <div
-                                            className="grid gap-3 w-max"
-                                            style={{
-                                                gridTemplateColumns: `${STICKY_COL_W}px repeat(${colHeaders.length}, minmax(${COL_MIN_W}px, max-content))`,
-                                            }}
-                                        >
-                                            {/* Corner cell */}
-                                            <div className="sticky top-0 left-0 z-30 bg-[#FAF9F1] font-semibold text-gray-600 px-3 py-2">
-                                                Campaign / Adset
-                                            </div>
-
-                                            {/* Column headers */}
-                                            {colHeaders.map((c) => (
+                                        <div className="relative">
+                                            <div
+                                                className="overflow-auto rounded-md border border-gray-200 bg-white"
+                                                style={{
+                                                    width: containerWidth ? `${containerWidth - 32}px` : '100%', // 32px accounts for parent padding
+                                                    maxHeight
+                                                }}
+                                            >
                                                 <div
-                                                    key={`hdr-${c.creative_id}`}
-                                                    className="sticky top-0 z-20 bg-[#F6F3E9] border-b border-[#2A2B36] rounded-b-none p-3 min-w-[240px]"
+                                                    className="grid gap-3 w-max"
+                                                    style={{
+                                                        gridTemplateColumns: `${STICKY_COL_W}px repeat(${colHeaders.length}, minmax(${COL_MIN_W}px, max-content))`,
+                                                    }}
                                                 >
-                                                    <div className="flex items-start justify-between gap-2">
-                                                        <div>
-                                                            <div className="text-sm font-semibold text-gray-600 leading-tight">
-                                                                {c.creative_name}
-                                                            </div>
-                                                            <div className="text-[11px] text-gray-500">
-                                                                ID: {c.creative_id}
-                                                            </div>
-                                                        </div>
-
-                                                        {action === "variant" && (c.type?.toLowerCase() === "image") ? (
-                                                            <button
-                                                                type="button"
-                                                                aria-pressed={selectedVariant === c.creative_id}
-                                                                onClick={() =>
-                                                                    setSelectedVariant((prev) =>
-                                                                        prev === c.creative_id ? null : c.creative_id
-                                                                    )
-                                                                }
-                                                                className={cn(
-                                                                    "h-5 w-5 rounded-full border",
-                                                                    selectedVariant === c.creative_id
-                                                                        ? "bg-[#4A4AFF] border-[#4A4AFF]"
-                                                                        : "bg-white border-[#3A3B46] hover:bg-gray-100"
-                                                                )}
-                                                                title="Select this creative for Variant creation"
-                                                            />
-                                                        ) : action === "adset" || action === "ad" ? (
-                                                            <Checkbox
-                                                                className="border-[#3A3B46]"
-                                                                checked={selectedCreatives.includes(
-                                                                    c.creative_id
-                                                                )}
-                                                                onCheckedChange={(checked) =>
-                                                                    toggleCreative(c.creative_id, checked)
-                                                                }
-                                                            />
-                                                        ) : null}
+                                                    {/* Corner cell */}
+                                                    <div className="sticky top-0 left-0 z-30 bg-[#FAF9F1] font-semibold text-gray-600 px-3 py-2">
+                                                        Campaign / Adset
                                                     </div>
 
-                                                    <div className="mt-3 aspect-square rounded-lg bg-[#2A2B36]" />
-                                                </div>
-                                            ))}
-
-                                            {/* Data rows */}
-                                            {rowHeaders.map(
-                                                ({
-                                                    campaign_id,
-                                                    campaign_name,
-                                                    adset_id,
-                                                    adset_name,
-                                                }) => {
-                                                    const rk = rowKey(campaign_id, adset_id);
-                                                    const cmpId = `cmp-${rk}`;
-                                                    const adsId = `ads-${rk}`;
-
-                                                    return (
-                                                        <Fragment key={`row-${rk}`}>
-                                                            {/* Row header */}
-                                                            <div className="sticky left-0 z-10 bg-[#FAF9F1] px-3 py-2 text-sm space-y-1 min-w-[260px]">
-                                                                <div className="flex items-center justify-between gap-2 text-gray-700">
-                                                                    <label
-                                                                        htmlFor={cmpId}
-                                                                        className="flex items-baseline gap-2 truncate"
-                                                                    >
-                                                                        <span className="font-medium">
-                                                                            Campaign:
-                                                                        </span>
-                                                                        <span className="truncate">
-                                                                            {campaign_name}
-                                                                        </span>
-                                                                    </label>
-                                                                    {action === "adset" && (
-                                                                        <Checkbox
-                                                                            id={cmpId}
-                                                                            className="ml-2 border-[#3A3B46]"
-                                                                            checked={selectedCampaignRows.includes(rk)}
-                                                                            onCheckedChange={(checked) =>
-                                                                                toggleCampaignRow(rk, checked)
-                                                                            }
-                                                                        />
-                                                                    )}
+                                                    {/* Column headers */}
+                                                    {colHeaders.map((c) => (
+                                                        <div
+                                                            key={`hdr-${c.creative_id}`}
+                                                            className="sticky top-0 z-20 bg-[#F6F3E9] border-b border-[#2A2B36] rounded-b-none p-3 min-w-[240px]"
+                                                        >
+                                                            <div className="flex items-start justify-between gap-2">
+                                                                <div>
+                                                                    <div className="text-sm font-semibold text-gray-600 leading-tight">
+                                                                        {c.creative_name}
+                                                                    </div>
+                                                                    <div className="text-[11px] text-gray-500">
+                                                                        ID: {c.creative_id}
+                                                                    </div>
                                                                 </div>
 
-                                                                <div className="flex items-center justify-between gap-2 text-gray-700">
-                                                                    <label
-                                                                        htmlFor={adsId}
-                                                                        className="flex items-baseline gap-2 truncate"
-                                                                    >
-                                                                        <span className="font-medium">Adset:</span>
-                                                                        <span className="truncate">
-                                                                            {adset_name}
-                                                                        </span>
-                                                                    </label>
-                                                                    {action === "ad" && (
-                                                                        <Checkbox
-                                                                            id={adsId}
-                                                                            className="ml-2 border-[#3A3B46]"
-                                                                            checked={selectedAdsetRows.includes(rk)}
-                                                                            onCheckedChange={(checked) =>
-                                                                                toggleAdsetRow(rk, checked)
-                                                                            }
-                                                                        />
-                                                                    )}
-                                                                </div>
+                                                                {action === "variant" && (c.type?.toLowerCase() === "image") ? (
+                                                                    <button
+                                                                        type="button"
+                                                                        aria-pressed={selectedVariant === c.creative_id}
+                                                                        onClick={() =>
+                                                                            setSelectedVariant((prev) =>
+                                                                                prev === c.creative_id ? null : c.creative_id
+                                                                            )
+                                                                        }
+                                                                        className={cn(
+                                                                            "h-5 w-5 rounded-full border",
+                                                                            selectedVariant === c.creative_id
+                                                                                ? "bg-[#4A4AFF] border-[#4A4AFF]"
+                                                                                : "bg-white border-[#3A3B46] hover:bg-gray-100"
+                                                                        )}
+                                                                        title="Select this creative for Variant creation"
+                                                                    />
+                                                                ) : action === "adset" || action === "ad" ? (
+                                                                    <Checkbox
+                                                                        className="border-[#3A3B46]"
+                                                                        checked={selectedCreatives.includes(
+                                                                            c.creative_id
+                                                                        )}
+                                                                        onCheckedChange={(checked) =>
+                                                                            toggleCreative(c.creative_id, checked)
+                                                                        }
+                                                                    />
+                                                                ) : null}
                                                             </div>
 
-                                                            {/* Cells */}
-                                                            {colHeaders.map((c) => {
-                                                                const metrics = metricsMap.get(
-                                                                    `${rk}::${c.creative_id}`
-                                                                );
-                                                                return (
-                                                                    <div
-                                                                        key={`cell-${rk}-${c.creative_id}`}
-                                                                        className="bg-white border border-gray-200 rounded px-3 py-2 text-sm min-w-[240px]"
-                                                                    >
-                                                                        {renderAllSelected(selectedMetrics, metrics)}
+                                                            <div className="mt-3 aspect-square rounded-lg bg-[#2A2B36]" />
+                                                        </div>
+                                                    ))}
+
+                                                    {/* Data rows */}
+                                                    {rowHeaders.map(
+                                                        ({
+                                                            campaign_id,
+                                                            campaign_name,
+                                                            adset_id,
+                                                            adset_name,
+                                                        }) => {
+                                                            const rk = rowKey(campaign_id, adset_id);
+                                                            const cmpId = `cmp-${rk}`;
+                                                            const adsId = `ads-${rk}`;
+
+                                                            return (
+                                                                <Fragment key={`row-${rk}`}>
+                                                                    {/* Row header */}
+                                                                    <div className="sticky left-0 z-10 bg-[#FAF9F1] px-3 py-2 text-sm space-y-1 min-w-[260px]">
+                                                                        <div className="flex items-center justify-between gap-2 text-gray-700">
+                                                                            <label
+                                                                                htmlFor={cmpId}
+                                                                                className="flex items-baseline gap-2 truncate"
+                                                                            >
+                                                                                <span className="font-medium">
+                                                                                    Campaign:
+                                                                                </span>
+                                                                                <span className="truncate">
+                                                                                    {campaign_name}
+                                                                                </span>
+                                                                            </label>
+                                                                            {action === "adset" && (
+                                                                                <Checkbox
+                                                                                    id={cmpId}
+                                                                                    className="ml-2 border-[#3A3B46]"
+                                                                                    checked={selectedCampaignRows.includes(rk)}
+                                                                                    onCheckedChange={(checked) =>
+                                                                                        toggleCampaignRow(rk, checked)
+                                                                                    }
+                                                                                />
+                                                                            )}
+                                                                        </div>
+
+                                                                        <div className="flex items-center justify-between gap-2 text-gray-700">
+                                                                            <label
+                                                                                htmlFor={adsId}
+                                                                                className="flex items-baseline gap-2 truncate"
+                                                                            >
+                                                                                <span className="font-medium">Adset:</span>
+                                                                                <span className="truncate">
+                                                                                    {adset_name}
+                                                                                </span>
+                                                                            </label>
+                                                                            {action === "ad" && (
+                                                                                <Checkbox
+                                                                                    id={adsId}
+                                                                                    className="ml-2 border-[#3A3B46]"
+                                                                                    checked={selectedAdsetRows.includes(rk)}
+                                                                                    onCheckedChange={(checked) =>
+                                                                                        toggleAdsetRow(rk, checked)
+                                                                                    }
+                                                                                />
+                                                                            )}
+                                                                        </div>
                                                                     </div>
-                                                                );
-                                                            })}
-                                                        </Fragment>
-                                                    );
-                                                }
-                                            )}
+
+                                                                    {/* Cells */}
+                                                                    {colHeaders.map((c) => {
+                                                                        const metrics = metricsMap.get(
+                                                                            `${rk}::${c.creative_id}`
+                                                                        );
+                                                                        return (
+                                                                            <div
+                                                                                key={`cell-${rk}-${c.creative_id}`}
+                                                                                className="bg-white border border-gray-200 rounded px-3 py-2 text-sm min-w-[240px]"
+                                                                            >
+                                                                                {renderAllSelected(selectedMetrics, metrics)}
+                                                                            </div>
+                                                                        );
+                                                                    })}
+                                                                </Fragment>
+                                                            );
+                                                        }
+                                                    )}
+                                                </div>
+                                            </div>
                                         </div>
-                                    </div>
-                                </div>
 
-                                {/* ===== Pagination Footer (bottom of matrix) ===== */}
-                                <div className="flex justify-between items-center p-4 border-t border-gray-200">
-                                    <div className="flex items-center gap-2">
-                                        <Label
-                                            htmlFor="rows-per-page"
-                                            className="text-sm font-medium"
-                                        >
-                                            Creative per page
-                                        </Label>
-                                        <Select
-                                            value={creativePageSize.toString()}
-                                            onValueChange={handleLimit}
-                                        >
-                                            <SelectTrigger className="w-20" id="rows-per-page">
-                                                <SelectValue />
-                                            </SelectTrigger>
-                                            <SelectContent side="top">
-                                                {[5, 10, 15, 20, 25].map((pageSize) => (
-                                                    <SelectItem key={pageSize} value={`${pageSize}`}>
-                                                        {pageSize}
-                                                    </SelectItem>
-                                                ))}
-                                            </SelectContent>
-                                        </Select>
-                                    </div>
+                                        {/* ===== Pagination Footer (bottom of matrix) ===== */}
+                                        <div className="flex justify-between items-center p-4 border-t border-gray-200">
+                                            <div className="flex items-center gap-2">
+                                                <Label
+                                                    htmlFor="rows-per-page"
+                                                    className="text-sm font-medium"
+                                                >
+                                                    Creative per page
+                                                </Label>
+                                                <Select
+                                                    value={creativePageSize.toString()}
+                                                    onValueChange={handleLimit}
+                                                >
+                                                    <SelectTrigger className="w-20" id="rows-per-page">
+                                                        <SelectValue />
+                                                    </SelectTrigger>
+                                                    <SelectContent side="top">
+                                                        {[5, 10, 15, 20, 25].map((pageSize) => (
+                                                            <SelectItem key={pageSize} value={`${pageSize}`}>
+                                                                {pageSize}
+                                                            </SelectItem>
+                                                        ))}
+                                                    </SelectContent>
+                                                </Select>
+                                            </div>
 
-                                    <div className="text-sm">
-                                        Page {creativePage} of {totalCreativePages}
-                                    </div>
+                                            <div className="text-sm">
+                                                Page {creativePage} of {totalCreativePages}
+                                            </div>
 
-                                    <div className="flex items-center gap-2">
-                                        <Button
-                                            variant="outline"
-                                            className="h-8 w-8 p-0"
-                                            onClick={(e) => handlePage(e, 1)}
-                                            disabled={creativePage === 1 || loading || !lastApplied}
-                                        >
-                                            <span className="sr-only">Go to first page</span>
-                                            <ChevronsLeftIcon className="h-4 w-4" />
-                                        </Button>
-                                        <Button
-                                            variant="outline"
-                                            className="h-8 w-8 p-0"
-                                            onClick={(e) => handlePage(e, creativePage - 1)}
-                                            disabled={creativePage === 1 || loading || !lastApplied}
-                                        >
-                                            <span className="sr-only">Go to previous page</span>
-                                            <ChevronLeftIcon className="h-4 w-4" />
-                                        </Button>
-                                        <Button
-                                            variant="outline"
-                                            className="h-8 w-8 p-0"
-                                            onClick={(e) => handlePage(e, creativePage + 1)}
-                                            disabled={
-                                                creativePage >= totalCreativePages ||
-                                                loading ||
-                                                !lastApplied
-                                            }
-                                        >
-                                            <span className="sr-only">Go to next page</span>
-                                            <ChevronRightIcon className="h-4 w-4" />
-                                        </Button>
-                                        <Button
-                                            variant="outline"
-                                            className="h-8 w-8 p-0"
-                                            onClick={(e) => handlePage(e, totalCreativePages)}
-                                            disabled={
-                                                creativePage >= totalCreativePages ||
-                                                loading ||
-                                                !lastApplied
-                                            }
-                                        >
-                                            <span className="sr-only">Go to last page</span>
-                                            <ChevronsRightIcon className="h-4 w-4" />
-                                        </Button>
+                                            <div className="flex items-center gap-2">
+                                                <Button
+                                                    variant="outline"
+                                                    className="h-8 w-8 p-0"
+                                                    onClick={(e) => handlePage(e, 1)}
+                                                    disabled={creativePage === 1 || loading || !lastApplied}
+                                                >
+                                                    <span className="sr-only">Go to first page</span>
+                                                    <ChevronsLeftIcon className="h-4 w-4" />
+                                                </Button>
+                                                <Button
+                                                    variant="outline"
+                                                    className="h-8 w-8 p-0"
+                                                    onClick={(e) => handlePage(e, creativePage - 1)}
+                                                    disabled={creativePage === 1 || loading || !lastApplied}
+                                                >
+                                                    <span className="sr-only">Go to previous page</span>
+                                                    <ChevronLeftIcon className="h-4 w-4" />
+                                                </Button>
+                                                <Button
+                                                    variant="outline"
+                                                    className="h-8 w-8 p-0"
+                                                    onClick={(e) => handlePage(e, creativePage + 1)}
+                                                    disabled={
+                                                        creativePage >= totalCreativePages ||
+                                                        loading ||
+                                                        !lastApplied
+                                                    }
+                                                >
+                                                    <span className="sr-only">Go to next page</span>
+                                                    <ChevronRightIcon className="h-4 w-4" />
+                                                </Button>
+                                                <Button
+                                                    variant="outline"
+                                                    className="h-8 w-8 p-0"
+                                                    onClick={(e) => handlePage(e, totalCreativePages)}
+                                                    disabled={
+                                                        creativePage >= totalCreativePages ||
+                                                        loading ||
+                                                        !lastApplied
+                                                    }
+                                                >
+                                                    <span className="sr-only">Go to last page</span>
+                                                    <ChevronsRightIcon className="h-4 w-4" />
+                                                </Button>
+                                            </div>
+                                        </div>
                                     </div>
                                 </div>
                             </>

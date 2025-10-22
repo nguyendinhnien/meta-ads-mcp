@@ -461,7 +461,7 @@ export const FormFilter = () => {
                 await refreshChartData();
                 toast.dismiss(loadingToast);
                 toast.success("Data updated successfully");
-            }, 100); 
+            }, 100);
 
             // Show success message
             toast.dismiss(loadingToast);
@@ -737,7 +737,7 @@ export const FormFilter = () => {
                                 className="w-full"
                             />
                         </div>
-                        <div className="flex flex-col min-w-[120px] justify-end">
+                        <div className="flex flex-col min-w-[120px] items-center justify-end">
                             <Button onClick={handleFilter} className="mt-auto h-10 font-bold">Apply</Button>
                         </div>
                     </div>
@@ -996,7 +996,7 @@ export const FormFilter = () => {
                                                     >
                                                         <TableCell
                                                             className="text-gray-700 dark:text-gray-100 text-base cursor-pointer"
-                                                            // onClick={() => handViewCampaignDetail(campaign.campaign_id)}
+                                                        // onClick={() => handViewCampaignDetail(campaign.campaign_id)}
                                                         >
                                                             {campaign.campaign_name ? campaign.campaign_name : "-"}
                                                         </TableCell>

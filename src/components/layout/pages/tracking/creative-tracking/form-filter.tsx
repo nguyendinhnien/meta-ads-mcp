@@ -152,91 +152,93 @@ export default function CreativeTrackingFilter({
     };
 
     return (
-        <div className="bg-[#F6F3E9] p-4 rounded-lg space-y-4">
-            <div className="grid grid-cols-7 gap-4">
-                {/* Game */}
-                <div className="flex flex-col">
-                    <label className="text-sm font-medium text-gray-700 dark:text-gray-200">
-                        Game
-                    </label>
-                    <GameSelector
-                        games={games}
-                        handleChangeGame={handleChangeGame}
-                        defaultGameId={gameIdSelected}
-                    />
-                </div>
+        <div className="bg-muted/30 mx-4 my-4 flex flex-col gap-4 rounded-xl">
+            <div className="light:bg-white relative w-full rounded-xl p-4 shadow-md">
+                <div className="flex flex-wrap gap-4">
+                    {/* Game */}
+                    <div className="flex flex-col">
+                        <label className="text-sm font-medium text-gray-700 dark:text-gray-200">
+                            Game
+                        </label>
+                        <GameSelector
+                            games={games}
+                            handleChangeGame={handleChangeGame}
+                            defaultGameId={gameIdSelected}
+                        />
+                    </div>
 
-                {/* Campaign tags */}
-                <div className="flex flex-col min-w-[120px] md:max-w-[300px]">
-                    <label className="text-sm font-medium text-gray-700 dark:text-gray-200">
-                        Search Campaigns
-                    </label>
-                    <TagInput
-                        value={campaignNamesContains}
-                        onChange={setCampaignNamesContains}
-                        placeholder="Campaign name contains..."
-                        className="w-full"
-                    />
-                </div>
+                    {/* Campaign tags */}
+                    <div className="flex flex-col min-w-[120px] md:max-w-[300px]">
+                        <label className="text-sm font-medium text-gray-700 dark:text-gray-200">
+                            Search Campaigns
+                        </label>
+                        <TagInput
+                            value={campaignNamesContains}
+                            onChange={setCampaignNamesContains}
+                            placeholder="Campaign name contains..."
+                            className="w-full"
+                        />
+                    </div>
 
-                {/* Adset tags */}
-                <div className="flex flex-col min-w-[120px] md:max-w-[300px]">
-                    <label className="text-sm font-medium text-gray-700 dark:text-gray-200">
-                        Search Adsets
-                    </label>
-                    <TagInput
-                        value={adsetNamesContains}
-                        onChange={setAdsetNamesContains}
-                        placeholder="Adsets name contains..."
-                        className="w-full"
-                    />
-                </div>
+                    {/* Adset tags */}
+                    <div className="flex flex-col min-w-[120px] md:max-w-[300px]">
+                        <label className="text-sm font-medium text-gray-700 dark:text-gray-200">
+                            Search Adsets
+                        </label>
+                        <TagInput
+                            value={adsetNamesContains}
+                            onChange={setAdsetNamesContains}
+                            placeholder="Adsets name contains..."
+                            className="w-full"
+                        />
+                    </div>
 
-                {/* Ad tags */}
-                <div className="flex flex-col min-w-[120px] md:max-w-[300px]">
-                    <label className="text-sm font-medium text-gray-700 dark:text-gray-200">
-                        Search Ads
-                    </label>
-                    <TagInput
-                        value={adNamesContains}
-                        onChange={setAdNamesContains}
-                        placeholder="Ads name contains..."
-                        className="w-full"
-                    />
-                </div>
+                    {/* Ad tags */}
+                    <div className="flex flex-col min-w-[120px] md:max-w-[300px]">
+                        <label className="text-sm font-medium text-gray-700 dark:text-gray-200">
+                            Search Ads
+                        </label>
+                        <TagInput
+                            value={adNamesContains}
+                            onChange={setAdNamesContains}
+                            placeholder="Ads name contains..."
+                            className="w-full"
+                        />
+                    </div>
 
-                {/* Platform */}
-                <div>
-                    <label className="text-sm font-medium text-gray-700">Platform</label>
-                    <Select value={platformState} onValueChange={handlePlatformChange}>
-                        <SelectTrigger className="bg-white border-gray-200 text-gray-900">
-                            <SelectValue placeholder="Select platform" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="all">All</SelectItem>
-                            <SelectItem value="ios">iOS</SelectItem>
-                            <SelectItem value="android">Android</SelectItem>
-                        </SelectContent>
-                    </Select>
-                </div>
+                    {/* Platform */}
+                    <div>
+                        <label className="text-sm font-medium text-gray-700">Platform</label>
+                        <Select value={platformState} onValueChange={handlePlatformChange}>
+                            <SelectTrigger className="bg-white border-gray-200 text-gray-900">
+                                <SelectValue placeholder="Select platform" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="all">All</SelectItem>
+                                <SelectItem value="ios">iOS</SelectItem>
+                                <SelectItem value="android">Android</SelectItem>
+                            </SelectContent>
+                        </Select>
+                    </div>
 
-                {/* Date range */}
-                <div>
-                    <label className="text-sm font-medium text-gray-700">Time range</label>
-                    <DatePickerWithRange
-                        dateDefault={date}
-                        handleDate={handleDateChange}
-                    />
-                </div>
+                    {/* Date range */}
+                    <div>
+                        <label className="text-sm font-medium text-gray-700">Time range</label>
+                        <DatePickerWithRange
+                            dateDefault={date}
+                            handleDate={handleDateChange}
+                        />
+                    </div>
 
-                {/* Apply */}
-                <div className="flex items-center justify-end h-full">
-                    <Button
-                        onClick={handleApply}
-                        className="bg-[#4A4AFF] hover:bg-[#3A3AFF] text-white"
-                    >
-                        Apply
-                    </Button>
+                    {/* Apply */}
+                    <div className="flex flex-col min-w-[120px] justify-center">
+                        <Button
+                            onClick={handleApply}
+                            className="bg-[#4A4AFF] hover:bg-[#3A3AFF] text-white w-full"
+                        >
+                            Apply
+                        </Button>
+                    </div>
                 </div>
             </div>
         </div>
