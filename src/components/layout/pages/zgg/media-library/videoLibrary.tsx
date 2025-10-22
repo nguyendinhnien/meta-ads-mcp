@@ -17,6 +17,7 @@ import { DialogVideoUploader } from "./dialogVideoUploader";
 import { toast } from "sonner";
 import { GameSelector } from "@/components/custom/game-selector";
 import { YoutubeVideoAccountData, YoutubeVideoLibraryData } from "@/lib/types-gg";
+import { Gamepad2Icon } from "lucide-react";
 
 interface YouTubeVideoAsset {
     id: string;
@@ -478,6 +479,13 @@ export const VideoLibrary = ({
                         </div>
                     </div>
 
+                    {/* Author icon positioned at top right corner of the image container */}
+                    {!isCurrentUserAuthor(video) && (
+                        <div className="absolute top-2 right-2 z-10 bg-primary px-2 py-1 rounded-md shadow-lg flex items-center gap-1">
+                            <FiUsers className="h-3 w-3 text-white flex-shrink-0" />
+                            <span className="text-xs text-white truncate max-w-20">{video.author}</span>
+                        </div>
+                    )}
                     <div className="absolute inset-0 flex items-center justify-center bg-black bg-opacity-30 opacity-0 group-hover:opacity-100 transition-opacity">
                         <Button
                             type="button"
@@ -532,12 +540,15 @@ export const VideoLibrary = ({
                     </div>
                     <div className="flex items-center justify-between mt-2">
                         <div className="flex items-center text-xs text-gray-500">
-                            {isCurrentUserAuthor(video) ? (
-                                <FiUser className="h-3 w-3 mr-1" />
-                            ) : (
-                                <FiUsers className="h-3 w-3 mr-1" />
-                            )}
-                            <span className="truncate">{video.author}</span>
+                            <Gamepad2Icon className="h-3 w-3 mr-1" />
+                            <span className="truncate">
+                                {(() => {
+                                    const gameNames = video.gameId.split(",").map((gameId: string) => filteredGames.find((game: any) => game.appNameID === gameId)?.appName).filter(Boolean);
+                                    return gameNames.length > 3
+                                        ? gameNames.slice(0, 3).join(" • ") + " ..."
+                                        : gameNames.join(" • ");
+                                })()}
+                            </span>
                         </div>
                     </div>
                     <TagsDisplay tags={video.tags} />
@@ -562,11 +573,11 @@ export const VideoLibrary = ({
                 className={`flex overflow-hidden hover:shadow-lg transition-shadow ${isSelectionMode ? 'cursor-pointer' : ''} ${isSelected ? 'ring-2 ring-blue-500 ring-offset-2' : ''}`}
                 onClick={isSelectionMode ? () => handleVideoClick(video) : undefined}
             >
-                <div className="w-32 h-20 bg-gray-200 flex items-center justify-center relative group flex-shrink-0">
+                <div className="w-32 h-20 bg-gray-200 flex items-center justify-center relative group flex-shrink-0 self-center">
                     <img
                         src={thumbnailUrl}
                         alt={video.fileName || `Video ${index + 1}`}
-                        className="w-full h-full object-cover"
+                        className="w-full h-full object-contain"
                         onError={(e) => {
                             e.currentTarget.style.display = 'none';
                             e.currentTarget.nextElementSibling?.classList.remove('hidden');
@@ -641,6 +652,9 @@ export const VideoLibrary = ({
                                 </DropdownMenu>
                             </div>
                         </div>
+                    </div>
+                    <div className="flex items-center text-xs text-gray-500 mt-1">
+                        <Gamepad2Icon className="h-3 w-3 mr-1 ml-2" /> <span className="truncate">{video.gameId.split(",").map((gameId: string) => filteredGames.find((game: any) => game.appNameID === gameId)?.appName).join(" • ")}</span>
                     </div>
                     <TagsDisplay tags={video.tags} maxVisibleTags={5} />
                     {/* Selection indicator */}
