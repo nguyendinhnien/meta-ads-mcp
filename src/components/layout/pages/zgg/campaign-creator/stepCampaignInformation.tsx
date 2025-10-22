@@ -35,7 +35,7 @@ export const CampaignInformation: React.FC<{ onDataChange: (data: any) => void; 
     const { keys, setKeys } = useKeys();
     const userInfo = keys.userInfo;
     const workspace = keys.workspace;
-    const games = (keys?.games ?? []).map(game => ({ label: game.appName, value: game.appNameID }));
+    // const games = (keys?.games ?? []).map(game => ({ label: game.appName, value: game.appNameID }));
     const getStoreIdFromUrl = (url: string, platform: string) => {
         if (platform === 'iOS') {
             const match = url.match(/id(\d+)/);
@@ -46,15 +46,8 @@ export const CampaignInformation: React.FC<{ onDataChange: (data: any) => void; 
         }
         return "";
     };
-    const apps = (keys?.apps ?? []).map(app => ({
-        label: app.name,
-        id_app: app.appCode,
-        value: getStoreIdFromUrl(app.storeUrl, app.platform),
-        platform: app.platform,
-        icon_app: app.logoUrl,
-    })) || [];
     const userManageGames = userInfo?.permission?.admin ? workspace?.manageGames : userInfo?.manageGames ?? [];
-    const filteredGames = games.filter(game => userManageGames?.includes(game.value)).map(game => ({ label: game.value + " - " + game.label, value: game.value }));
+    // const filteredGames = games.filter(game => userManageGames?.includes(game.value)).map(game => ({ label: game.value + " - " + game.label, value: game.value }));
 
     // State for game options from cache
     const [gameOptions, setGameOptions] = useState<Array<{ label: string, value: string }>>([]);
@@ -69,11 +62,31 @@ export const CampaignInformation: React.FC<{ onDataChange: (data: any) => void; 
         { label: "BCO", value: "T|698" },
     ];
 
+    const [apps, setApps] = useState<Array<{ label: string, id_app: string, value: string, platform: string, icon_app: string }>>([]);
+    const [games, setGames] = useState<Array<{ label: string, value: string }>>([]);
+    const [filteredGames, setFilteredGames] = useState<Array<{ label: string, value: string }>>([]);
+    React.useEffect(() => {
+        setGames((keys?.games ?? []).map(game => ({ label: game.appName, value: game.appNameID })));
+    }, [keys?.games]);
+    React.useEffect(() => {
+        setApps((keys?.apps ?? []).map(app => ({
+            label: app.name,
+            id_app: app.appCode,
+            value: getStoreIdFromUrl(app.storeUrl, app.platform),
+            platform: app.platform,
+            icon_app: app.logoUrl,
+        })) || []);
+    }, [keys?.apps]);
+
+    React.useEffect(() => {
+        setFilteredGames(games.filter(game => userManageGames?.includes(game.value)).map(game => ({ label: game.value + " - " + game.label, value: game.value })));
+    }, [games, userManageGames]);
+
     // Load game options from cache
     React.useEffect(() => {
         // setFilteredGameOptions(games); // Initialize filtered games with all games
         setFilteredGameOptions(filteredGames);
-    }, []);
+    }, [filteredGames]);
 
     // Update fullCampaignName when initialData changes or when component mounts
     React.useEffect(() => {

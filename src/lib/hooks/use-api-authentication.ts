@@ -127,19 +127,19 @@ export const useApiAuthentication = () => {
           })); */
 
           // Get Data
-          setTimeout(async () => {
-            setKeys((prevKeys) => ({
-              ...prevKeys,
-              userInfo: formatUser(u) || undefined,
-              apps: res.apps.map(formatApp) || undefined,
-              pages: res.pages.map(formatPage) || undefined,
-              countries: res.countries.map(formatCountry) || undefined,
-              games: res.games.map(formatGame) || undefined,
-              limits: res.limits.map(formatLimit) || undefined,
-              advantageCreatives: res.advantage_creatives.map(formatAdvantageCreative) || undefined,
-              adAccounts: res.adAccounts.map(formatAdAccount) || undefined,
-            }));
-          }, 2000);
+          // setTimeout(async () => {
+          //   setKeys((prevKeys) => ({
+          //     ...prevKeys,
+          //     userInfo: formatUser(u) || undefined,
+          //     apps: res.apps.map(formatApp) || undefined,
+          //     pages: res.pages.map(formatPage) || undefined,
+          //     countries: res.countries.map(formatCountry) || undefined,
+          //     games: res.games.map(formatGame) || undefined,
+          //     limits: res.limits.map(formatLimit) || undefined,
+          //     advantageCreatives: res.advantage_creatives.map(formatAdvantageCreative) || undefined,
+          //     adAccounts: res.adAccounts.map(formatAdAccount) || undefined,
+          //   }));
+          // }, 2000);
 
           const resGoogle = await getGeneralDataGoogleApi();
           const languages = ((resGoogle.google_languages || []).map((lang: any) => ({
@@ -155,14 +155,23 @@ export const useApiAuthentication = () => {
           })) || []);
           locations.sort((a: any, b: any) => a.label.localeCompare(b.label));
           
-          setTimeout(async () => {
+          // Set Google data after a short delay to avoid conflicts
+          setTimeout(() => {
             setKeys((prevKeys) => ({
               ...prevKeys,
               googleLanguages: languages,
               googleLocations: locations,
               googleAdAccounts: resGoogle.google_ad_accounts || [],
+              userInfo: formatUser(u) || undefined,
+              apps: res.apps.map(formatApp) || undefined,
+              pages: res.pages.map(formatPage) || undefined,
+              countries: res.countries.map(formatCountry) || undefined,
+              games: res.games.map(formatGame) || undefined,
+              limits: res.limits.map(formatLimit) || undefined,
+              advantageCreatives: res.advantage_creatives.map(formatAdvantageCreative) || undefined,
+              adAccounts: res.adAccounts.map(formatAdAccount) || undefined,
             }));
-          }, 2000);
+          }, 1000);
 
           return formatUser(u);
         } else {
