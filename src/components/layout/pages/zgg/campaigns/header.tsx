@@ -157,12 +157,24 @@ export const Header = () => {
 
   const userInfo = keys.userInfo;
   const workspace = keys.workspace;
-  const games = keys.games;
-  const countries = keys.countries;
+  // const games = keys.games;
+  // const countries = keys.countries;
   const adAccounts = workspace?.manageAdAccounts.filter((adAccount) => adAccount.id.length === 10); // .filter((adAccount) => adAccount.adAccountType === "google");
   const defaultAdAccountId = adAccounts?.[0]?.id ?? "";
 
   const userManageGames = userInfo?.permission?.admin ? workspace?.manageGames : userInfo?.manageGames ?? [];
+
+
+  const [games, setGames] = useState<any[]>([]);
+  useEffect(() => {
+    setGames(keys?.games ?? []);
+  }, [keys?.games]);
+
+  const [countries, setCountries] = useState<any[]>([]);
+  useEffect(() => {
+    setCountries(keys?.countries ?? []);
+  }, [keys?.countries]);
+
   const filteredGames = useMemo(() => {
     if (
       Array.isArray(games) &&
