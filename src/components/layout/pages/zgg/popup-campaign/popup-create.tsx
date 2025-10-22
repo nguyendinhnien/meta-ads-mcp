@@ -421,24 +421,28 @@ export const PopupCampaign = ({
       <DialogContent
         className={tab === "ad-groups" ? "mx-auto max-h-[90vh] w-[90vw] overflow-hidden p-0 sm:max-w-9/10" : "mx-auto max-w-[425px] p-0 sm:max-w-[625px]"}
       >
-        <div className="flex h-[90vh]">
+        <div className="flex flex-col h-[90vh]">
+          {/* Header */}
+          <div className="p-6 border-b bg-white flex-shrink-0">
+            <DialogHeader>
+              <DialogTitle>Campaign</DialogTitle>
+              <DialogDescription>
+                {currentCampaign !== undefined ? currentCampaign.name : "Create new Google Ads campaign here."}
+              </DialogDescription>
+            </DialogHeader>
+          </div>
+
           {/* Main Form Content */}
-          <div className="w-full flex flex-col h-full">
-            <div className="p-6 border-b bg-white flex-shrink-0">
-              <DialogHeader>
-                <DialogTitle>Campaign</DialogTitle>
-                <DialogDescription>
-                  {currentCampaign !== undefined ? currentCampaign.name : "Create new Google Ads campaign here."}
-                </DialogDescription>
-              </DialogHeader>
-              <Tabs value={tab} onValueChange={handleChangeTab} className="w-fullX mt-2 flex flex-col justify-start gap-2 h-[75vh] overflow-y-auto">
-                <div className="flex items-center justify-between px-4">
-                  <TabsList className="grid w-full grid-cols-2">
-                    <TabsTrigger value="general">General</TabsTrigger>
-                    <TabsTrigger value="ad-groups">Ad Groups & Assets</TabsTrigger>
-                  </TabsList>
-                </div>
-                <TabsContent value="general" className="relative">
+          <div className="flex-1 overflow-hidden">
+            <Tabs value={tab} onValueChange={handleChangeTab} className="w-full h-full flex flex-col">
+              <div className="flex items-center justify-between px-6 py-4 border-b flex-shrink-0">
+                <TabsList className="grid w-full grid-cols-2">
+                  <TabsTrigger value="general">General</TabsTrigger>
+                  <TabsTrigger value="ad-groups">Ad Groups & Assets</TabsTrigger>
+                </TabsList>
+              </div>
+              <div className="flex-1 overflow-y-auto">
+                <TabsContent value="general" className="relative h-full">
                   <GeneralInfo
                     // Values
                     fullCampaignName={fullCampaignName}
@@ -464,7 +468,7 @@ export const PopupCampaign = ({
                     currentCampaign={currentCampaign}
                   />
                 </TabsContent>
-                <TabsContent value="ad-groups" className="relative">
+                <TabsContent value="ad-groups" className="relative h-full">
                   <ListAdGroupsInfo
                     // Values
                     adGroups={adGroups}
@@ -486,14 +490,18 @@ export const PopupCampaign = ({
                     onVideoDataUpdate={setLibraryVideos}
                   />
                 </TabsContent>
-              </Tabs>
-              <Separator className="my-2" />
-              <DialogFooter className="mt-auto">
-                <Button disabled={!allowSave} onClick={handleUpdate}>
-                  Update campaign
-                </Button>
-              </DialogFooter>
-            </div>
+              </div>
+            </Tabs>
+          </div>
+
+          {/* Footer - Always visible */}
+          <div className="border-t bg-white flex-shrink-0">
+            <Separator />
+            <DialogFooter className="p-3">
+              <Button disabled={!allowSave} onClick={handleUpdate}>
+                Update campaign
+              </Button>
+            </DialogFooter>
           </div>
         </div>
       </DialogContent>
