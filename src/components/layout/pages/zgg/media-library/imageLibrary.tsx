@@ -14,9 +14,9 @@ import { toast } from "sonner";
 import { DialogImageUploader } from "./dialogImageUploader";
 import { ImageLibraryData } from "@/lib/types-gg";
 import { GameSelector } from "@/components/custom/game-selector";
-import { FiSearch } from "react-icons/fi";
 import { Input } from "@/components/ui/input";
 import { DialogTagManage } from "./dialogTagManage";
+import { Gamepad2Icon } from "lucide-react";
 
 interface ImageLibraryProps {
     workspaceCode?: string;
@@ -540,6 +540,15 @@ export const ImageLibrary = ({
                                                     }}
                                                 />
                                             ) : null}
+
+                                            {/* Author icon positioned at top right corner of the image container */}
+                                            {!isCurrentUserAuthor(image) && (
+                                                <div className="absolute top-2 right-2 z-10 bg-primary px-2 py-1 rounded-md shadow-lg flex items-center gap-1">
+                                                    <FiUsers className="h-3 w-3 text-white flex-shrink-0" />
+                                                    <span className="text-xs text-white truncate max-w-20">{image.author}</span>
+                                                </div>
+                                            )}
+
                                             <div className={`w-full h-full flex items-center justify-center text-center text-xs text-gray-500 ${image.accounts[0].url ? 'hidden' : ''}`}>
                                                 <div>
                                                     <div className="text-gray-400 mb-1">No Preview</div>
@@ -596,12 +605,15 @@ export const ImageLibrary = ({
                                         </div> */}
                                             <div className="flex items-center justify-between mt-2">
                                                 <div className="flex items-center text-xs text-gray-500">
-                                                    {isCurrentUserAuthor(image) ? (
-                                                        <FiUser className="h-3 w-3 mr-1" />
-                                                    ) : (
-                                                        <FiUsers className="h-3 w-3 mr-1" />
-                                                    )}
-                                                    <span className="truncate">{image.author}</span>
+                                                    <Gamepad2Icon className="h-3 w-3 mr-1" />
+                                                    <span className="truncate">
+                                                        {(() => {
+                                                            const gameNames = image.gameId.split(",").map((gameId: string) => filteredGames.find((game: any) => game.appNameID === gameId)?.appName).filter(Boolean);
+                                                            return gameNames.length > 3
+                                                                ? gameNames.slice(0, 3).join(" • ") + " ..."
+                                                                : gameNames.join(" • ");
+                                                        })()}
+                                                    </span>
                                                 </div>
                                             </div>
                                             <TagsDisplay tags={image.tags} />
@@ -683,6 +695,8 @@ export const ImageLibrary = ({
                                                             <FiUsers className="h-3 w-3 mr-1" />
                                                         )}
                                                         <span className="truncate">{image.author}</span>
+                                                        <span className="ml-2">|</span>
+                                                        <Gamepad2Icon className="h-3 w-3 mr-1 ml-2" /> <span className="truncate">{image.gameId.split(",").map((gameId: string) => filteredGames.find((game: any) => game.appNameID === gameId)?.appName).join(" • ")}</span>
                                                     </div>
                                                     <TagsDisplay tags={image.tags} maxVisibleTags={5} />
                                                 </div>

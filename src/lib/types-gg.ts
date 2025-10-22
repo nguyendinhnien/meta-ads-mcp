@@ -147,7 +147,7 @@ export type ImageLibraryData = {
   id: string;
   author: string;
   fileName: string;
-  gameId: number;
+  gameId: string;
   width: number;
   height: number;
   size: number;
@@ -173,7 +173,7 @@ export type YoutubeVideoAccountData = {
 export type YoutubeVideoLibraryData = {
   id: string;
   author: string;
-  gameId: number;
+  gameId: string;
   fileName: string;
   shared: boolean;
   tags: string[];

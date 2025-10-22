@@ -31,7 +31,7 @@ interface UploadProgress {
 // Validation constants for videos
 const MAX_FILE_SIZE = 100 * 1024 * 1024; // 100MB
 const VALID_VIDEO_TYPES = ['video/mp4', 'video/avi', 'video/mov', 'video/wmv', 'video/flv', 'video/webm'];
-const MIN_DURATION = 1; // 1 second
+const MIN_DURATION = 10; // 10 seconds
 const MAX_DURATION = 60; // 60 seconds
 
 export const DialogVideoUploader: React.FC<DialogVideoUploaderProps> = ({
@@ -42,7 +42,7 @@ export const DialogVideoUploader: React.FC<DialogVideoUploaderProps> = ({
     const searchParams = useSearchParams();
     const adAccountId = searchParams.get("adAccountId") ?? "";
     const workspaceCode = searchParams.get("workspaceCode") ?? "";
-    
+
     const [files, setFiles] = useState<File[]>([]);
     const [uploadProgress, setUploadProgress] = useState<UploadProgress[]>([]);
     const [isUploading, setIsUploading] = useState(false);
@@ -212,37 +212,39 @@ export const DialogVideoUploader: React.FC<DialogVideoUploaderProps> = ({
 
         try {
             // Update status to uploading
-            setUploadProgress(prev => prev.map((item, i) => 
+            setUploadProgress(prev => prev.map((item, i) =>
                 i === index ? { ...item, status: 'uploading', progress: 0 } : item
             ));
 
             // Simulate progress updates
             const progressInterval = setInterval(() => {
-                setUploadProgress(prev => prev.map((item, i) => 
+                setUploadProgress(prev => prev.map((item, i) =>
                     i === index ? { ...item, progress: Math.min(item.progress + 10, 90) } : item
                 ));
             }, 200);
 
             const result = await uploadGGVideo(workspaceCode, adAccountId, selectedGame, tags, file);
-            
+
             clearInterval(progressInterval);
 
             if (result.result === "success") {
                 // Update status to completed
-                setUploadProgress(prev => prev.map((item, i) => 
+                setUploadProgress(prev => prev.map((item, i) =>
                     i === index ? { ...item, status: 'completed', progress: 100 } : item
                 ));
             } else {
+                console.log(result);
                 throw new Error(result.message || "Upload failed");
             }
 
         } catch (error) {
+            console.log(error);
             // Update status to error
-            setUploadProgress(prev => prev.map((item, i) => 
-                i === index ? { 
-                    ...item, 
-                    status: 'error', 
-                    error: error instanceof Error ? error.message : 'Upload failed' 
+            setUploadProgress(prev => prev.map((item, i) =>
+                i === index ? {
+                    ...item,
+                    status: 'error',
+                    error: error instanceof Error ? error.message : 'Upload failed'
                 } : item
             ));
             throw error;
@@ -261,16 +263,16 @@ export const DialogVideoUploader: React.FC<DialogVideoUploaderProps> = ({
         }
 
         setIsUploading(true);
-        
+
         try {
             // Upload files one by one
             for (let i = 0; i < files.length; i++) {
                 await uploadVideoToAPI(files[i], i);
             }
-            
+
             toast.success("All videos uploaded successfully!");
             onUpload({ files, selectedGame, tags });
-            
+
             // Reset form
             setFiles([]);
             setUploadProgress([]);
@@ -301,7 +303,7 @@ export const DialogVideoUploader: React.FC<DialogVideoUploaderProps> = ({
                 <DialogHeader>
                     <DialogTitle>Upload Videos</DialogTitle>
                 </DialogHeader>
-                
+
                 <div className="space-y-4">
                     {/* Game Selection */}
                     <div>
@@ -397,7 +399,7 @@ export const DialogVideoUploader: React.FC<DialogVideoUploaderProps> = ({
                             </div>
                         </div>
                     </div>
-                    
+
                     {/* File List with Progress */}
                     {files.length > 0 && (
                         <div className="space-y-3">
@@ -440,7 +442,7 @@ export const DialogVideoUploader: React.FC<DialogVideoUploaderProps> = ({
                                                     </Button>
                                                 </div>
                                             </div>
-                                            
+
                                             {/* Progress Bar - Always visible */}
                                             <div className="space-y-2">
                                                 <div className="flex justify-between text-xs text-gray-500">
@@ -466,7 +468,7 @@ export const DialogVideoUploader: React.FC<DialogVideoUploaderProps> = ({
                         </div>
                     )}
                 </div>
-                
+
                 <DialogFooter>
                     <Button variant="outline" onClick={handleClose} disabled={isUploading}>
                         Cancel

@@ -243,10 +243,10 @@ export const useApiGGAsset = () => {
     try {
       const response = await uploadGGImageApi(workspaceCode, adAccountId, game, tags, file);
       if (response.result !== "success") {
-        toast.error(response.error?.description || "Failed to upload image");
+        toast.error(response.error || "Failed to upload image");
         return {
           result: "error",
-          message: response.error?.description || "Failed to upload image",
+          message: response.error || "Failed to upload image",
         };
       }
       return {
@@ -271,10 +271,11 @@ export const useApiGGAsset = () => {
     try {
       const response = await uploadGGVideoApi(workspaceCode, adAccountId, game, tags, file);
       if (response.result !== "success") {
-        toast.error(response.error?.description || "Failed to upload video");
+        toast.error(response.error || "Failed to upload video");
         return {
           result: "error",
-          message: response.error?.description || "Failed to upload video",
+          message: response.error || "Failed to upload video",
+          aaaa: response,
         };
       }
       return {
