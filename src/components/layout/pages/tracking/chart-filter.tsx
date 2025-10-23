@@ -117,13 +117,13 @@ export const ChartFilter = ({ defaultMetric = "cpm", chartId = "default" }: { de
             label: "Spend",
             key: "spend",
             formatter: (value: number) => {
-                const dollars = value / 100;
+                const dollars = value;
                 return dollars >= 1000
                     ? `$${(dollars / 1000).toFixed(1)}K`
                     : `$${dollars.toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
             },
             yAxisFormatter: (value: number) => {
-                const dollars = value / 100;
+                const dollars = value;
                 return dollars >= 1000
                     ? `$${(dollars / 1000).toFixed(1)}K`
                     : `$${dollars.toLocaleString(undefined, { maximumFractionDigits: 0 })}`;
@@ -134,16 +134,16 @@ export const ChartFilter = ({ defaultMetric = "cpm", chartId = "default" }: { de
         cpm: {
             label: "CPM",
             key: "cpm",
-            formatter: (value) => `$${(value / 100).toFixed(2)}`,
-            yAxisFormatter: (value) => `$${(value / 100).toFixed(2)}`,
+            formatter: (value) => `$${value.toFixed(2)}`,
+            yAxisFormatter: (value) => `$${value.toFixed(2)}`,
             color: "#0088FE",
             domain: [0, 'auto'],
         },
         cpc: {
             label: "CPC",
             key: "cpc",
-            formatter: (value) => `$${(value / 100).toFixed(2)}`,
-            yAxisFormatter: (value) => `$${(value / 100).toFixed(2)}`,
+            formatter: (value) => `$${value.toFixed(2)}`,
+            yAxisFormatter: (value) => `$${value.toFixed(2)}`,
             color: "#FFBB28",
             domain: [0, 'auto'],
         },
@@ -158,8 +158,8 @@ export const ChartFilter = ({ defaultMetric = "cpm", chartId = "default" }: { de
         cpi: {
             label: "CPI",
             key: "cpi",
-            formatter: (value) => `$${(value / 100).toFixed(2)}`,
-            yAxisFormatter: (value) => `$${(value / 100).toFixed(2)}`,
+            formatter: (value) => `$${value.toFixed(2)}`,
+            yAxisFormatter: (value) => `$${value.toFixed(2)}`,
             color: "#8884D8",
             domain: [0, 'auto'],
         },
@@ -1198,9 +1198,9 @@ export const ChartFilter = ({ defaultMetric = "cpm", chartId = "default" }: { de
                         </ResponsiveContainer>
                     ) : (
                         <div className="h-full flex items-center justify-center">
-                                <p className="text-gray-500">
-                                    No data available. Please select a metric.
-                                </p>
+                            <p className="text-gray-500">
+                                No data available. Please select a metric.
+                            </p>
                         </div>
                     )}
                     {/* Render popup if popupInfo is set */}
