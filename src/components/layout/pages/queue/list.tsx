@@ -127,7 +127,7 @@ export const ListQueue = () => {
     const fetchList = async () => {
       const responseData = await getListQueue({
         workspaceCode,
-        // adAccountId, // tạm thời ko filter theo adAccountId
+        adAccountId, // mở lại filter theo adAccountId
         page,
         search,
         from,

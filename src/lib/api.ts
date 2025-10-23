@@ -1782,6 +1782,7 @@ export async function getListAdAccountsByIdApi({
 
 export async function getListActivitiesByIdApi({
   workspaceCode,
+  adAccountId,
   page,
   appId,
   search,
@@ -1797,6 +1798,7 @@ export async function getListActivitiesByIdApi({
   showType = "",
 }: {
   workspaceCode: string;
+  adAccountId: string;
   page?: number;
   search?: string;
   member?: string;
@@ -1815,6 +1817,7 @@ export async function getListActivitiesByIdApi({
 
   const fields = {
     workspace_code: workspaceCode,
+    ad_account_id: adAccountId,
     page,
     search,
     member,

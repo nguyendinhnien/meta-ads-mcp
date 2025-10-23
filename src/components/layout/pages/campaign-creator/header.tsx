@@ -59,12 +59,12 @@ export const Header = () => {
             </Breadcrumb>
           </div>
           <div className="flex items-center gap-2">
-            <AccountSelector
+            {/* <AccountSelector
               adAccounts={adAccounts}
               adAccountsFull={adAccountsFull}
               handleChangeAdAccount={handleChangeAdAccount}
               defaultAdAccountId={adAccountId ?? defaultAdAccountId}
-            />
+            /> */}
           </div>
         </div>
       </div>
