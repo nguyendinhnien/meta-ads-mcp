@@ -321,7 +321,7 @@ export const DialogImageUploader: React.FC<DialogImageUploaderProps> = ({
                     i === uploadIndex ? { ...item, status: 'completed', progress: 100 } : item
                 ));
             } else {
-                throw new Error(result.message || "Upload failed");
+                throw new Error((result.message + (result.data ? (": " + JSON.stringify(result.data)) : "")) || "Upload failed");
             }
 
         } catch (error) {
