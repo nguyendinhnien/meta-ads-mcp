@@ -668,7 +668,8 @@ export const ImageEditor: React.FC<ImageEditorProps> = ({
             if (blob) {
                 // Remove old extension from filename
                 const originalName = imageFile?.name || 'image';
-                let nameWithoutExt = originalName.replace(/\.[^/.]+$/, '');
+                const nameWithoutExt = originalName.replace(/\.[^/.]+$/, '');
+                // let nameWithoutExt = originalName.replace(/\.[^/.]+$/, '');
 
                 // // Remove "cropped_" prefix and any existing ratio suffix if it already exists
                 // if (nameWithoutExt.startsWith('cropped_')) {
