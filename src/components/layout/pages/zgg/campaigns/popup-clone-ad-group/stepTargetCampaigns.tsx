@@ -170,11 +170,17 @@ export const StepTargetCampaigns: React.FC<StepTargetCampaignsProps> = ({
     return [];
   }, [countries, workspace?.manageCountries]);
 
+  const handleSearch = (search: string) => {
+    setCurrentPage(1);
+    setSearchTerm(search);
+  };
+
   const handleClearFilters = () => {
     setSearchTerm("");
     setSelectedCountry("");
     setSelectedGame("");
     setSelectedStatus("");
+    setCurrentPage(1);
   };
 
   const handlePage = (e: any, newPage: number) => {
@@ -185,6 +191,21 @@ export const StepTargetCampaigns: React.FC<StepTargetCampaignsProps> = ({
   const handleLimit = (newLimit: number) => {
     setCurrentPage(1);
     setLimit(newLimit);
+  };
+
+  const handleChangeGame = (gameId: string) => {
+    setCurrentPage(1);
+    setSelectedGame(gameId);
+  };
+
+  const handleChangeCountry = (country: string) => {
+    setCurrentPage(1);
+    setSelectedCountry(country);
+  };
+
+  const handleChangeStatus = (status: string) => {
+    setCurrentPage(1);
+    setSelectedStatus(status);
   };
 
   const hasFilters = searchTerm || selectedCountry || selectedGame || selectedStatus;
@@ -206,22 +227,22 @@ export const StepTargetCampaigns: React.FC<StepTargetCampaignsProps> = ({
             <Input
               placeholder="Search campaigns..."
               value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
+              onChange={(e) => handleSearch(e.target.value)}
               className="w-[250px]"
             />
             <CountrySelector
               countries={filteredCountries}
-              handleChangeCountry={setSelectedCountry}
+              handleChangeCountry={handleChangeCountry}
               defaultCountry={selectedCountry}
             />
             <GameSelector
               games={filteredGames}
-              handleChangeGame={setSelectedGame}
+              handleChangeGame={handleChangeGame}
               defaultGameId={selectedGame}
             />
             <Select
               value={selectedStatus}
-              onValueChange={setSelectedStatus}
+              onValueChange={handleChangeStatus}
             >
               <SelectTrigger className="w-[150px]">
                 <SelectValue placeholder="All Status" />
