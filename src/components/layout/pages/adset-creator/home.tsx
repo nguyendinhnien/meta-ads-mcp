@@ -661,13 +661,15 @@ function MainComponent() {
     }));
   }
 
-  const handleAddAds = (assets: AssetConfig[], dataConfig?: any) => {
+  const handleAddAds = (assets: AssetConfig[], dataConfigUpdated?: any) => {
 
-    if (!dataConfig || assets.length == 0) return;
+    const dataConfigAll = dataConfigUpdated ?? dataConfig;
+
+    if (!dataConfigAll || assets.length == 0) return;
 
 
     if (selectedAdGroup > -1) {
-      const updatedGroups = [...(dataConfig.adGroupConfig?.groups ?? [])];
+      const updatedGroups = [...(dataConfigAll.adGroupConfig?.groups ?? [])];
       const currentGroup = updatedGroups[selectedAdGroup];
       if (currentGroup) {
         currentGroup.assets = assets.map(asset => asset.assetCode);
@@ -676,9 +678,9 @@ function MainComponent() {
         updatedGroups[selectedAdGroup] = currentGroup;
       }
       const newData = {
-        ...dataConfig,
+        ...dataConfigAll,
         adGroupConfig: {
-          ...dataConfig.adGroupConfig,
+          ...dataConfigAll.adGroupConfig,
           groups: updatedGroups,
         },
       };
@@ -691,7 +693,7 @@ function MainComponent() {
         creator_adset: { ...newData }
       }));
     } else {
-      const prevGroups = dataConfig.adGroupConfig?.groups ?? [];
+      const prevGroups = dataConfigAll.adGroupConfig?.groups ?? [];
       let updatedGroups: { name: string; assets: string[], dataAssets: any[], titles: string[], bodies: string[], callToAction: string }[] = [];
 
       const totalGroups = prevGroups.length;
@@ -708,9 +710,9 @@ function MainComponent() {
       updatedGroups = [...prevGroups, { name, assets: assets.map(asset => asset.assetCode), dataAssets: assets, titles: [], bodies: [], callToAction: "" }];
 
       const newData = {
-        ...dataConfig,
+        ...dataConfigAll,
         adGroupConfig: {
-          ...dataConfig.adGroupConfig,
+          ...dataConfigAll.adGroupConfig,
           groups: updatedGroups.filter((group) => group.assets.length > 0),
           // groups: updatedGroups,
         },
@@ -734,10 +736,12 @@ function MainComponent() {
     }
   }
 
-  const handleAddAd = (asset: AssetConfig, dataConfig?: any) => {
-    if (!dataConfig) return;
+  const handleAddAd = (asset: AssetConfig, dataConfigUpdated?: any) => {
 
-    const prevGroups = dataConfig.adGroupConfig?.groups ?? [];
+    const dataConfigAll = dataConfigUpdated ?? dataConfig;
+    if (!dataConfigAll) return;
+
+    const prevGroups = dataConfigAll.adGroupConfig?.groups ?? [];
     let updatedGroups: { name: string; assets: string[], dataAssets: any[], titles: string[], bodies: string[], callToAction: string }[] = [];
 
     const totalGroups = prevGroups.length;
@@ -786,9 +790,9 @@ function MainComponent() {
     }
 
     const newData = {
-      ...dataConfig,
+      ...dataConfigAll,
       adGroupConfig: {
-        ...dataConfig.adGroupConfig,
+        ...dataConfigAll.adGroupConfig,
         groups: updatedGroups.filter((group) => group.assets.length > 0),
         // groups: updatedGroups,
       },
