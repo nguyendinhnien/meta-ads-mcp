@@ -53,7 +53,10 @@ export function AccountSelector() {
   );
 
   const handleChangeAdAccountLocal = (adAccount: AdAccount) => () => {
-    const url = `/fb/campaigns/?workspaceCode=${workspaceCode}&adAccountId=${adAccount.id}`;
+    const platform = adAccount.type == "facebook" ? "fb"
+      : adAccount.type == "google" ? "ga"
+        : "fb";
+    const url = `/${platform}/campaigns/?workspaceCode=${workspaceCode}&adAccountId=${adAccount.id}`;
     document.location.href = url;
   };
 
