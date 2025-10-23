@@ -106,6 +106,7 @@ export const ListAdAssets = ({
     if (!selectedImages.length) return;
 
     // Find images that don't exist in imageAssetsMap
+    console.log(selectedImages);
     const missingImages = selectedImages.filter(resourceName =>
       resourceName.trim().length > 0 && !imageAssetsMap.has(resourceName)
     );
@@ -192,27 +193,27 @@ export const ListAdAssets = ({
   };
 
   // Fetch image and video assets when component mounts or adAssets change
-  useEffect(() => {
-    const allImageResourceNames = adAssets.flatMap(adAsset =>
-      adAsset.assets?.filter((asset: any) => asset.type === "IMAGE").map((asset: any) =>
-        asset.asset?.resource_name || asset.asset
-      ).filter(Boolean) || []
-    );
+  // useEffect(() => {
+  //   const allImageResourceNames = adAssets.flatMap(adAsset =>
+  //     adAsset.assets?.filter((asset: any) => asset.type === "IMAGE").map((asset: any) =>
+  //       asset.asset?.resource_name || asset.asset
+  //     ).filter(Boolean) || []
+  //   );
 
-    const allVideoResourceNames = adAssets.flatMap(adAsset =>
-      adAsset.assets?.filter((asset: any) => asset.type === "YOUTUBE_VIDEO").map((asset: any) =>
-        asset.asset?.resource_name || asset.asset
-      ).filter(Boolean) || []
-    );
+  //   const allVideoResourceNames = adAssets.flatMap(adAsset =>
+  //     adAsset.assets?.filter((asset: any) => asset.type === "YOUTUBE_VIDEO").map((asset: any) =>
+  //       asset.asset?.resource_name || asset.asset
+  //     ).filter(Boolean) || []
+  //   );
 
-    if (allImageResourceNames.length > 0) {
-      fetchMissingImages(allImageResourceNames);
-    }
+  //   if (allImageResourceNames.length > 0) {
+  //     fetchMissingImages(allImageResourceNames);
+  //   }
 
-    if (allVideoResourceNames.length > 0) {
-      fetchMissingVideos(allVideoResourceNames);
-    }
-  }, [adAssets, workspaceCode, adAccountId, getListGGImageAssets, getListGGYoutubeVideoAssets]);
+  //   if (allVideoResourceNames.length > 0) {
+  //     fetchMissingVideos(allVideoResourceNames);
+  //   }
+  // }, [adAssets, workspaceCode, adAccountId, getListGGImageAssets, getListGGYoutubeVideoAssets]);
   const gameId = params.get("gameId") ?? "";
   const country = (params.get("country") ?? "").toUpperCase();
   const page = parseInt(params.get("page") ?? "1");
