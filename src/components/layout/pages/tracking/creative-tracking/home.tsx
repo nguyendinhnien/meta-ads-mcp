@@ -9,6 +9,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
+import { PlayIcon } from "lucide-react";
 import {
     Command,
     CommandEmpty,
@@ -36,9 +37,11 @@ import {
     getCreativeAdsetHeadersApi,
     getCreativeHeadersApi,
     getCreativeMatrixApi,
+    getAdIdsFromCreativesApi,
     type AdsetListItem,
     type AdsetListResponse,
     type CreativeHeaderItem,
+    getFbListAdsApi,
 } from "@/lib/api";
 import { useFilterTrackingCreative } from "./FilterContextTracking";
 import {
@@ -125,14 +128,83 @@ export const CreativeTrackingSection = () => {
         setSelectedAdsetRows([]);
     }, [action]);
 
-    const toggleCreative = (id: string, checked: boolean | "indeterminate") => {
-        setSelectedCreatives((prev) => (checked ? [...prev, id] : prev.filter((x) => x !== id)));
+    // Add new state for storing ad IDs
+    const [adIds, setAdIds] = useState<string[]>([]);
+
+    // Modify the toggleCreative function to fetch ad IDs when creatives are selected
+    const toggleCreative = async (id: string, checked: boolean | "indeterminate") => {
+        const newSelectedCreatives = checked
+            ? [...selectedCreatives, id]
+            : selectedCreatives.filter((x) => x !== id);
+
+        setSelectedCreatives(newSelectedCreatives);
+
+        // Only fetch ad IDs if we're in ad creation mode
+        if ((action === "ad" || action === "adset") && newSelectedCreatives.length > 0) {
+            try {
+                const result = await getAdIdsFromCreativesApi({
+                    creativeIds: newSelectedCreatives,
+                    // Optionally include campaign and adset IDs if needed
+                    campaignIds: selectedCampaignRows.map(row => row.split("|||")[0]),
+                    adsetIds: selectedAdsetRows.map(row => row.split("|||")[1])
+                });
+                setAdIds(result.ad_ids);
+            } catch (error) {
+                console.error("Failed to fetch ad IDs:", error);
+                // Optionally show an error message to the user
+                setLoadError("Failed to fetch associated ad IDs");
+            }
+        } else {
+            setAdIds([]); // Clear ad IDs if no creatives selected or not in ad mode
+        }
     };
-    const toggleCampaignRow = (rk: string, checked: boolean | "indeterminate") => {
-        setSelectedCampaignRows((prev) => (checked ? [...prev, rk] : prev.filter((x) => x !== rk)));
+
+    const toggleCampaignRow = async (rk: string, checked: boolean | "indeterminate") => {
+        const newSelectedCampaignRows = checked
+            ? [...selectedCampaignRows, rk]
+            : selectedCampaignRows.filter((x) => x !== rk);
+
+        setSelectedCampaignRows(newSelectedCampaignRows);
+
+        // Fetch ad IDs if we're in adset creation mode and have selected creatives
+        if (action === "adset" && selectedCreatives.length > 0) {
+            try {
+                const campaignIds = newSelectedCampaignRows.map(row => row.split("|||")[0]);
+                const result = await getAdIdsFromCreativesApi({
+                    creativeIds: selectedCreatives,
+                    campaignIds,
+                    adsetIds: selectedAdsetRows.map(row => row.split("|||")[1])
+                });
+                setAdIds(result.ad_ids);
+            } catch (error) {
+                console.error("Failed to fetch ad IDs:", error);
+                setLoadError("Failed to fetch associated ad IDs");
+            }
+        }
     };
-    const toggleAdsetRow = (rk: string, checked: boolean | "indeterminate") => {
-        setSelectedAdsetRows((prev) => (checked ? [...prev, rk] : prev.filter((x) => x !== rk)));
+
+    const toggleAdsetRow = async (rk: string, checked: boolean | "indeterminate") => {
+        const newSelectedAdsetRows = checked
+            ? [...selectedAdsetRows, rk]
+            : selectedAdsetRows.filter((x) => x !== rk);
+
+        setSelectedAdsetRows(newSelectedAdsetRows);
+
+        // Fetch ad IDs if we're in ad creation mode and have selected creatives
+        if (action === "ad" && selectedCreatives.length > 0) {
+            try {
+                const adsetIds = newSelectedAdsetRows.map(row => row.split("|||")[1]);
+                const result = await getAdIdsFromCreativesApi({
+                    creativeIds: selectedCreatives,
+                    campaignIds: selectedCampaignRows.map(row => row.split("|||")[0]),
+                    adsetIds
+                });
+                setAdIds(result.ad_ids);
+            } catch (error) {
+                console.error("Failed to fetch ad IDs:", error);
+                setLoadError("Failed to fetch associated ad IDs");
+            }
+        }
     };
 
     const selectionCount =
@@ -200,11 +272,69 @@ export const CreativeTrackingSection = () => {
             adNameContains: payload.adNamesContains,
         });
 
-        const items = creativeRes.items ?? [];
-        setColHeaders(items);
-        setCreativeTotal(creativeRes.total_items ?? 0);
+        // Get workspace and account from URL
+        const url = new URL(window.location.href);
+        const workspaceCode = url.searchParams.get("workspaceCode") ?? "";
+        const adAccountId = url.searchParams.get("adAccountId") ?? "";
+
+        // Fetch preview URLs for each creative that has an ad_id
+        const updatedHeaders = await Promise.all(
+            creativeRes.items.map(async (header) => {
+                if (!header.ad_id) {
+                    return {
+                        ...header,
+                        type: "video" as const
+                    };
+                }
+
+                try {
+                    const adsResponse = await getFbListAdsApi({
+                        workspaceCode,
+                        adAccountId,
+                        adId: header.ad_id
+                    });
+
+                    // Check if we got a valid response
+                    if (adsResponse?.ads?.[0]?.creative && adsResponse.result === "success") {
+                        const creative = adsResponse.ads[0].creative;
+
+                        // Check if it's a video creative
+                        if (creative.object_story_spec?.video_data) {
+                            return {
+                                ...header,
+                                preview_url: creative.thumbnail_url,
+                                type: "video" as const
+                            };
+                        }
+                        // Otherwise treat as image
+                        else if (creative.image_url) {
+                            return {
+                                ...header,
+                                preview_url: creative.image_url,
+                                type: "image" as const
+                            };
+                        }
+                    }
+                } catch (error) {
+                    console.error(`Failed to fetch preview for ad ${header.ad_id}:`, error);
+                }
+
+                return header;
+            })
+        );
+
+        // Update the response with enriched headers
+        const enrichedResponse = {
+            ...creativeRes,
+            items: updatedHeaders
+        };
+
+        // Update your state
+        setColHeaders(enrichedResponse.items);
+        setCreativeTotal(enrichedResponse.total_items ?? 0);
         setCreativePage(page);
 
+        const items = creativeRes.items ?? [];
         // Fetch matrix for the current page of creatives
         const ids = items.map((i) => i.creative_id);
         await fetchMatrix(startDate, endDate, payload, ids);
@@ -357,37 +487,49 @@ export const CreativeTrackingSection = () => {
             const workspaceCode = url.searchParams.get("workspaceCode") ?? "";
             const adAccountId = url.searchParams.get("adAccountId") ?? "";
 
-            // campaign_ids: from selectedCampaignRows (index 0)
-            const campaignIds = Array.from(
-                new Set(
-                    selectedCampaignRows
-                        .map((k) => k.split("|||")[0])
-                        .filter(Boolean)
-                )
-            );
-
-            // adset_ids: from selectedAdsetRows (BUGFIX: index 1 is adset_id)
-            const adsetIds = Array.from(
-                new Set(
-                    selectedAdsetRows
-                        .map((k) => k.split("|||")[1])
-                        .filter(Boolean)
-                )
-            );
-
-            // ad_ids: from selectedCreatives
-            const adIds = selectedCreatives.filter(Boolean);
+            // Format adsets with campaign IDs for ad creation
+            const formattedAdsets = selectedAdsetRows.map(row => {
+                const [campaignId, adsetId] = row.split("|||");
+                return {
+                    campaignId,
+                    adsetId
+                };
+            });
 
             if (action === "adset" || action === "ad") {
                 const path = action === "adset" ? "adset-creator" : "ad-creator";
                 const qp: string[] = [];
-                const encodeList = (arr: string[]) => arr.map(encodeURIComponent).join(",");
 
-                if (workspaceCode) qp.push(`workspaceCode=${encodeURIComponent(workspaceCode)}`);
-                if (adAccountId) qp.push(`adAccountId=${encodeURIComponent(adAccountId)}`);
-                if (campaignIds.length) qp.push(`campaign_ids=${encodeList(campaignIds)}`);
-                if (adsetIds.length) qp.push(`adset_ids=${encodeList(adsetIds)}`);
-                if (adIds.length) qp.push(`ad_ids=${encodeList(adIds)}`);
+                if (workspaceCode) {
+                    qp.push(`workspaceCode=${encodeURIComponent(workspaceCode)}`);
+                }
+                if (adAccountId) {
+                    qp.push(`adAccountId=${encodeURIComponent(adAccountId)}`);
+                }
+
+                // Handle different formats based on action type
+                if (action === "ad") {
+                    // For ad creation, include the formatted adsets
+                    if (formattedAdsets.length) {
+                        qp.push(`adsets=${encodeURIComponent(JSON.stringify(formattedAdsets))}`);
+                    }
+                } else {
+                    // For adset creation, use the original format
+                    const campaignIds = Array.from(
+                        new Set(
+                            selectedCampaignRows
+                                .map((k) => k.split("|||")[0])
+                                .filter(Boolean)
+                        )
+                    );
+                    if (campaignIds.length) {
+                        qp.push(`campaign_ids=${campaignIds.join(",")}`);
+                    }
+                }
+                // Use the fetched adIds instead of selectedCreatives
+                if (adIds.length) {
+                    qp.push(`ad_ids=${adIds.join(",")}`);
+                }
 
                 const target = `${origin}/fb/${path}/?${qp.join("&")}`;
                 router.push(target);
@@ -410,7 +552,7 @@ export const CreativeTrackingSection = () => {
     };
 
     // ------- layout helpers -------
-    const STICKY_COL_W = 260;
+    const STICKY_COL_W = 350;
     const COL_MIN_W = 245;
     const GAP = 20;
     const maxHeight = 900;
@@ -569,9 +711,30 @@ export const CreativeTrackingSection = () => {
                                             gridTemplateColumns: `${STICKY_COL_W}px repeat(${colHeaders.length}, minmax(${COL_MIN_W}px, max-content))`,
                                         }}
                                     >
-                                        {/* Corner cell */}
-                                        <div className="sticky top-0 left-0 z-30 bg-[#FAF9F1] font-semibold text-gray-600 px-3 py-2">
-                                            Campaign / Adset
+                                        {/* Corner cell with diagonal division */}
+                                        <div className="sticky top-0 left-0 z-30 bg-[#FAF9F1] font-semibold text-gray-600 relative h-[320px] overflow-hidden">
+                                            {/* Diagonal line */}
+                                            <div
+                                                className="absolute inset-0"
+                                                style={{
+                                                    background: `linear-gradient(to top right, 
+                                                                #FAF9F1 calc(50% - 1px), 
+                                                                #2A2B36 calc(50% - 1px), 
+                                                                #2A2B36 calc(50% + 1px), 
+                                                                #FAF9F1 calc(50% + 1px)
+                                                            )`
+                                                }}
+                                            />
+
+                                            {/* Bottom-left text */}
+                                            <div className="absolute bottom-20 left-10 text-xl font-semibold">
+                                                Campaign / Adset
+                                            </div>
+
+                                            {/* Top-right text */}
+                                            <div className="absolute top-20 right-10 text-xl font-semibold">
+                                                Creative
+                                            </div>
                                         </div>
 
                                         {/* Column headers */}
@@ -612,7 +775,35 @@ export const CreativeTrackingSection = () => {
                                                     ) : null}
                                                 </div>
 
-                                                <div className="mt-3 aspect-square rounded-lg bg-[#2A2B36]" />
+                                                {/* Preview Image or Placeholder - Updated with fixed dimensions */}
+                                                <div className="mt-3 w-[260px] h-[245px] rounded-lg overflow-hidden relative">
+                                                    {c.preview_url ? (
+                                                        <>
+                                                            <img
+                                                                src={c.preview_url}
+                                                                alt={c.creative_name || 'Creative preview'}
+                                                                className="w-full h-full object-cover"
+                                                                onError={(e) => {
+                                                                    const target = e.target as HTMLImageElement;
+                                                                    target.style.display = 'none';
+                                                                    target.parentElement!.classList.add('bg-[#2A2B36]');
+                                                                }}
+                                                            />
+                                                            {/* Video Icon Overlay */}
+                                                            {c.type === "video" && (
+                                                                <div className="absolute inset-0 flex items-center justify-center bg-black/30">
+                                                                    <PlayIcon className="w-12 h-12 text-white opacity-80" />
+                                                                </div>
+                                                            )}
+                                                        </>
+                                                    ) : (
+                                                        <div className="w-full h-full bg-[#2A2B36] flex items-center justify-center">
+                                                            {c.type === "video" && (
+                                                                <PlayIcon className="w-12 h-12 text-white/50" />
+                                                            )}
+                                                        </div>
+                                                    )}
+                                                </div>
                                             </div>
                                         ))}
 
@@ -625,34 +816,50 @@ export const CreativeTrackingSection = () => {
                                             return (
                                                 <Fragment key={`row-${rk}`}>
                                                     {/* Row header */}
-                                                    <div className="sticky left-0 z-10 bg-[#FAF9F1] px-3 py-2 text-sm space-y-1 min-w-[260px]">
-                                                        <div className="flex items-center justify-between gap-2 text-gray-700">
-                                                            <label htmlFor={cmpId} className="flex items-baseline gap-2 truncate">
-                                                                <span className="font-medium">Campaign:</span>
-                                                                <span className="truncate">{campaign_name}</span>
-                                                            </label>
+                                                    <div className="sticky left-0 z-10 bg-[#FAF9F1] px-3 py-2 text-sm space-y-1 min-w-[350px]">
+                                                        {/* Campaign row */}
+                                                        <div className="flex items-start gap-2 text-gray-700">
+                                                            <div className="flex-grow">
+                                                                <label
+                                                                    htmlFor={cmpId}
+                                                                    className="flex items-baseline gap-2"
+                                                                >
+                                                                    <span className="font-medium w-[80px] flex-shrink-0">Campaign:</span>
+                                                                    <span className="break-words pr-8">{campaign_name}</span>
+                                                                </label>
+                                                            </div>
                                                             {action === "adset" && (
-                                                                <Checkbox
-                                                                    id={cmpId}
-                                                                    className="ml-2 border-[#3A3B46]"
-                                                                    checked={selectedCampaignRows.includes(rk)}
-                                                                    onCheckedChange={(checked) => toggleCampaignRow(rk, checked)}
-                                                                />
+                                                                <div className="flex-shrink-0 pt-1">
+                                                                    <Checkbox
+                                                                        id={cmpId}
+                                                                        className="border-[#3A3B46]"
+                                                                        checked={selectedCampaignRows.includes(rk)}
+                                                                        onCheckedChange={(checked) => toggleCampaignRow(rk, checked)}
+                                                                    />
+                                                                </div>
                                                             )}
                                                         </div>
 
-                                                        <div className="flex items-center justify-between gap-2 text-gray-700">
-                                                            <label htmlFor={adsId} className="flex items-baseline gap-2 truncate">
-                                                                <span className="font-medium">Adset:</span>
-                                                                <span className="truncate">{adset_name}</span>
-                                                            </label>
+                                                        {/* Adset row */}
+                                                        <div className="flex items-start gap-2 text-gray-700">
+                                                            <div className="flex-grow">
+                                                                <label
+                                                                    htmlFor={adsId}
+                                                                    className="flex items-baseline gap-2"
+                                                                >
+                                                                    <span className="font-medium w-[80px] flex-shrink-0">Adset:</span>
+                                                                    <span className="break-words pr-8">{adset_name}</span>
+                                                                </label>
+                                                            </div>
                                                             {action === "ad" && (
-                                                                <Checkbox
-                                                                    id={adsId}
-                                                                    className="ml-2 border-[#3A3B46]"
-                                                                    checked={selectedAdsetRows.includes(rk)}
-                                                                    onCheckedChange={(checked) => toggleAdsetRow(rk, checked)}
-                                                                />
+                                                                <div className="flex-shrink-0 pt-1">
+                                                                    <Checkbox
+                                                                        id={adsId}
+                                                                        className="border-[#3A3B46]"
+                                                                        checked={selectedAdsetRows.includes(rk)}
+                                                                        onCheckedChange={(checked) => toggleAdsetRow(rk, checked)}
+                                                                    />
+                                                                </div>
                                                             )}
                                                         </div>
                                                     </div>

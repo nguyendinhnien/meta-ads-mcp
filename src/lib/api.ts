@@ -2126,6 +2126,7 @@ export async function getCreativeAdsetHeadersApi(params: ListAdsetsParams) {
 export type CreativeHeaderItem = {
   creative_id: string;
   creative_name: string | null;
+  ad_id: string | null;
   total_spend: number;
   ad_count: number;
   adset_count: number;
@@ -2250,6 +2251,50 @@ export async function getCreativeMatrixApi({
     return res.data;
   } catch (error) {
     console.error("getCreativeMatrixApi error:", error);
+    throw error;
+  }
+}
+
+export type AdIdsResponse = {
+  ad_ids: string[];
+};
+
+// Add this new API function
+export async function getAdIdsFromCreativesApi({
+  creativeIds,
+  campaignIds,
+  adsetIds,
+}: {
+  creativeIds: string[];
+  campaignIds?: string[];
+  adsetIds?: string[];
+}): Promise<AdIdsResponse> {
+  const url = generateBaseApiTrackingUrl() + `/tracking/creative-tracking/ad-ids`;
+
+  const queryObj = {
+    creative_ids: creativeIds,
+    campaign_ids: campaignIds,
+    adset_ids: adsetIds,
+  };
+
+  const query = qs.stringify(queryObj, {
+    arrayFormat: 'repeat', // This will format arrays as repeated params
+    skipNulls: true // Skip null/undefined values
+  });
+
+  try {
+    const response = await axiosInstance.get<AdIdsResponse>(`${url}?${query}`, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+
+    return response.data;
+  } catch (error) {
+    if (axios.isAxiosError(error)) {
+      console.error("getAdIdsFromCreativesApi Error:", error.response?.data || error.message);
+      throw new Error(error.response?.data?.detail || "Failed to get ad IDs");
+    }
     throw error;
   }
 }
