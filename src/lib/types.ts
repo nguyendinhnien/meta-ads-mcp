@@ -341,7 +341,7 @@ export type WorkspaceConfig = {
   createdAt: number;
   updatedAt: number;
   isActive: boolean;
-  manageAdAccounts: Array<{ name: string; id: string; adAccountType: "facebook" | "google" }>;
+  manageAdAccounts: Array<{ name: string; id: string; type: "facebook" | "google" }>;
   members: UserConfig[];
   managePages: string[];
   manageApps: string[];

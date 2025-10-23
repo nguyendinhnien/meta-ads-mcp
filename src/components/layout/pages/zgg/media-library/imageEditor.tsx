@@ -50,6 +50,7 @@ export const ImageEditor: React.FC<ImageEditorProps> = ({
     const [imageLoaded, setImageLoaded] = useState(false);
     const [imageScale, setImageScale] = useState(1);
     const [imageOffset, setImageOffset] = useState({ x: 0, y: 0 });
+    const [compressionQuality, setCompressionQuality] = useState(0.85);
 
     // Load image when component mounts or imageFile changes
     useEffect(() => {
@@ -632,42 +633,93 @@ export const ImageEditor: React.FC<ImageEditorProps> = ({
         );
 
         // Convert to blob and create file
+        // Determine output format based on original file type and size
+        const originalType = imageFile?.type || 'image/jpeg';
+        const originalSize = imageFile?.size || 0;
+        const isOriginalJpeg = originalType === 'image/jpeg' || originalType === 'image/jpg';
+        const isLargeFile = originalSize > 5 * 1024 * 1024; // 5MB threshold
+
+        console.log('Original file:', {
+            type: imageFile?.type,
+            size: `${(originalSize / 1024 / 1024).toFixed(2)}MB`,
+            isJpeg: isOriginalJpeg,
+            isLarge: isLargeFile
+        });
+
+        // Smart format selection for optimal file size
+        let outputType: string;
+        let quality: number | undefined;
+
+        if (isOriginalJpeg) {
+            // Original is JPEG - keep as JPEG with high quality
+            outputType = 'image/jpeg';
+            quality = 0.9;
+        } else if (isLargeFile) {
+            // Large PNG file - convert to JPEG for much smaller size
+            outputType = 'image/jpeg';
+            quality = compressionQuality; // Use user-selected quality
+        } else {
+            // Small PNG file - keep as PNG
+            outputType = 'image/png';
+            quality = undefined;
+        }
+
         cropCanvas.toBlob((blob) => {
             if (blob) {
                 // Remove old extension from filename
                 const originalName = imageFile?.name || 'image';
-                let nameWithoutExt = originalName.replace(/\.[^/.]+$/, '');
+                const nameWithoutExt = originalName.replace(/\.[^/.]+$/, '');
+                // let nameWithoutExt = originalName.replace(/\.[^/.]+$/, '');
 
-                // Remove "cropped_" prefix and any existing ratio suffix if it already exists
-                if (nameWithoutExt.startsWith('cropped_')) {
-                    // Remove "cropped_" prefix (8 characters)
-                    nameWithoutExt = nameWithoutExt.substring(8);
+                // // Remove "cropped_" prefix and any existing ratio suffix if it already exists
+                // if (nameWithoutExt.startsWith('cropped_')) {
+                //     // Remove "cropped_" prefix (8 characters)
+                //     nameWithoutExt = nameWithoutExt.substring(8);
 
-                    // Remove existing ratio suffix if present (e.g., "1911_", "11_", "45_")
-                    nameWithoutExt = nameWithoutExt.replace(/^(1911|11|45)_/, '');
-                }
+                //     // Remove existing ratio suffix if present (e.g., "1911_", "11_", "45_")
+                //     nameWithoutExt = nameWithoutExt.replace(/^(1911|11|45)_/, '');
+                // }
 
-                // Create ratio suffix based on selected ratio
-                let ratioSuffix = '';
-                if (selectedRatio === 1.91) {
-                    ratioSuffix = '1911';
-                } else if (selectedRatio === 1) {
-                    ratioSuffix = '11';
-                } else if (selectedRatio === 0.8) {
-                    ratioSuffix = '45';
-                }
+                // // Create ratio suffix based on selected ratio
+                // let ratioSuffix = '';
+                // if (selectedRatio === 1.91) {
+                //     ratioSuffix = '1911';
+                // } else if (selectedRatio === 1) {
+                //     ratioSuffix = '11';
+                // } else if (selectedRatio === 0.8) {
+                //     ratioSuffix = '45';
+                // }
 
-                // const croppedFile = new File([blob], `cropped_${ratioSuffix}_${nameWithoutExt}.png`, {
-                //     type: 'image/png'
-                // });
-                const croppedFile = new File([blob], `${originalName}`, {
-                    type: 'image/png'
+                // Use appropriate file extension based on output type
+                const fileExtension = outputType === 'image/jpeg' ? '.jpg' : '.png';
+                const croppedFileName = `${nameWithoutExt}${fileExtension}`;
+
+                const croppedFile = new File([blob], croppedFileName, {
+                    type: outputType
                 });
+
+                // Log file size comparison
+                const croppedSize = croppedFile.size;
+                const sizeReduction = ((originalSize - croppedSize) / originalSize * 100).toFixed(1);
+                const sizeIncrease = ((croppedSize - originalSize) / originalSize * 100).toFixed(1);
+
+                console.log('Cropped file:', {
+                    type: outputType,
+                    size: `${(croppedSize / 1024 / 1024).toFixed(2)}MB`,
+                    change: croppedSize < originalSize ?
+                        `-${sizeReduction}% smaller` :
+                        `+${sizeIncrease}% larger`
+                });
+
                 onCropComplete(croppedFile);
-                toast.success("Image cropped successfully!");
+
+                const sizeInfo = croppedSize < originalSize ?
+                    ` (${sizeReduction}% smaller)` :
+                    ` (${sizeIncrease}% larger)`;
+                toast.success(`Image cropped successfully! (${outputType.toUpperCase()})${sizeInfo}`);
                 onOpenChange(false);
             }
-        }, 'image/png');
+        }, outputType, quality);
     };
 
     const handleClose = () => {
@@ -700,6 +752,32 @@ export const ImageEditor: React.FC<ImageEditorProps> = ({
                             </SelectContent>
                         </Select>
                     </div>
+
+                    {/* Compression Quality for Large Files */}
+                    {imageFile && imageFile.size > 5 * 1024 * 1024 && (
+                        <div>
+                            <Label htmlFor="quality-slider">
+                                Compression Quality: {Math.round(compressionQuality * 100)}%
+                                <span className="text-sm text-gray-500 ml-2">
+                                    (Lower = smaller file size)
+                                </span>
+                            </Label>
+                            <input
+                                id="quality-slider"
+                                type="range"
+                                min="0.1"
+                                max="1.0"
+                                step="0.05"
+                                value={compressionQuality}
+                                onChange={(e) => setCompressionQuality(parseFloat(e.target.value))}
+                                className="w-full mt-2"
+                            />
+                            <div className="flex justify-between text-xs text-gray-500 mt-1">
+                                <span>Smaller file</span>
+                                <span>Better quality</span>
+                            </div>
+                        </div>
+                    )}
 
                     {/* Canvas */}
                     <div className="flex justify-center">

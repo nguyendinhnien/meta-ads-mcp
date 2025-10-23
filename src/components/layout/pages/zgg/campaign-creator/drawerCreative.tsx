@@ -408,7 +408,7 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
         setErrors([]);
 
         onOpenChange(false);
-        toast.success(mode === 'edit' ? "Creative updated successfully!" : "Creative created successfully!");
+        // toast.success(mode === 'edit' ? "Creative updated successfully!" : "Creative created successfully!");
     };
 
     const handleClose = () => {
