@@ -306,6 +306,8 @@ export const CloneAdGroupPopup: React.FC<CloneAdGroupPopupProps> = ({
     const errors: string[] = [];
     if (!creativeData.adGroupName.trim()) {
       errors.push("Ad group name is required");
+    } else if ((creativeData.adGroupName?.trim()?.length ?? 0) > 255) {
+      errors.push("Ad group name must be less than 255 characters");
     }
 
     // Check if ad group name matches any existing ad group names in selected campaigns
