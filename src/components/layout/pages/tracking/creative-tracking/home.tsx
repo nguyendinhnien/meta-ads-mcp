@@ -712,7 +712,7 @@ export const CreativeTrackingSection = () => {
                                         }}
                                     >
                                         {/* Corner cell with diagonal division */}
-                                        <div className="sticky top-0 left-0 z-30 bg-[#FAF9F1] font-semibold text-gray-600 relative h-[320px] overflow-hidden">
+                                        <div className="sticky top-0 left-0 z-30 bg-[#FAF9F1] font-semibold text-gray-600 relative h-[230px] overflow-hidden">
                                             {/* Diagonal line */}
                                             <div
                                                 className="absolute inset-0"
@@ -727,7 +727,7 @@ export const CreativeTrackingSection = () => {
                                             />
 
                                             {/* Bottom-left text */}
-                                            <div className="absolute bottom-20 left-10 text-xl font-semibold">
+                                            <div className="absolute bottom-10 left-10 text-xl font-semibold">
                                                 Campaign / Adset
                                             </div>
 
@@ -741,7 +741,7 @@ export const CreativeTrackingSection = () => {
                                         {colHeaders.map((c) => (
                                             <div
                                                 key={`hdr-${c.creative_id}`}
-                                                className="sticky top-0 z-20 bg-[#F6F3E9] border-b border-[#2A2B36] rounded-b-none p-3 min-w-[240px]"
+                                                className="sticky top-0 z-20 bg-[#F6F3E9] border-b border-[#2A2B36] rounded-b-none p-3 min-w-[190px]"
                                             >
                                                 <div className="flex items-start justify-between gap-2">
                                                     <div>
@@ -776,7 +776,7 @@ export const CreativeTrackingSection = () => {
                                                 </div>
 
                                                 {/* Preview Image or Placeholder - Updated with fixed dimensions */}
-                                                <div className="mt-3 w-[260px] h-[245px] rounded-lg overflow-hidden relative">
+                                                <div className="mt-3 w-[220px] h-[155px] rounded-lg overflow-hidden relative">
                                                     {c.preview_url ? (
                                                         <>
                                                             <img
