@@ -32,7 +32,7 @@ import {
     ChevronsLeftIcon,
     ChevronsRightIcon,
 } from "lucide-react";
-import { cn, formatNumberWithThousandSeparator, formatCurrency } from "@/lib/utils";
+import { cn, formatNumberWithThousandSeparator } from "@/lib/utils";
 import { Label } from "@/components/ui/label";
 import { getDetailCampaign, getTrackingCampaignsApi, getTrackingSummaryApi } from "@/lib/api";
 import { useFilterTrackingContext } from "./FilterContextTracking";
@@ -66,7 +66,9 @@ const MetricCard = ({ title, value, change, format }: MetricCardProps) => {
                     maximumFractionDigits: 2
                 }).format(val);
             case 'percentage':
-                return val.toFixed(1) + '%';
+                return Number.isFinite(Number(val))
+                    ? `${(Number(val) * 100).toFixed(2)}%`
+                    : "–"
             case 'number':
                 return new Intl.NumberFormat('en-US').format(val);
             case 'decimal':
@@ -324,6 +326,27 @@ export const FormFilter = () => {
         }
         fetchData();
     }, []); // Empty dependency array means this runs once on mount
+
+    function formatCurrency(
+        amount: number,
+        showDecimal: boolean = true,
+        locale: string = "en-US",
+        currency: string = "USD",
+    ): string {
+        if (isNaN(amount)) return "";
+
+        // If amount is an integer or has only .00, show no decimals
+        const isWhole = Number.isInteger(amount) || (amount * 100) % 100 === 0;
+        const minFrac = showDecimal && !isWhole ? 2 : 0;
+        const maxFrac = showDecimal && !isWhole ? 2 : 0;
+
+        return new Intl.NumberFormat(locale, {
+            style: "currency",
+            currency,
+            minimumFractionDigits: minFrac,
+            maximumFractionDigits: maxFrac,
+        }).format(amount);
+    }
 
     const fetchMetricsData = async () => {
         try {
@@ -751,7 +774,7 @@ export const FormFilter = () => {
                             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                                 <MetricCard
                                     title="Total Spend"
-                                    value={metricsData.metrics.spend.value / 100} // Assuming value is in cents
+                                    value={metricsData.metrics.spend.value}
                                     change={metricsData.metrics.spend.change_ratio}
                                     format="currency"
                                 />
@@ -781,27 +804,27 @@ export const FormFilter = () => {
                                 />
                                 <MetricCard
                                     title="CPM"
-                                    value={metricsData.metrics.cpm.value / 100}
+                                    value={metricsData.metrics.cpm.value}
                                     change={metricsData.metrics.cpm.change_ratio}
                                     format="currency"
                                 />
                                 <MetricCard
                                     title="CPC"
-                                    value={metricsData.metrics.cpc.value / 100}
+                                    value={metricsData.metrics.cpc.value}
                                     change={metricsData.metrics.cpc.change_ratio}
                                     format="currency"
                                 />
                                 <MetricCard
                                     title="CPI"
-                                    value={metricsData.metrics.cpi.value / 100}
+                                    value={metricsData.metrics.cpi.value}
                                     change={metricsData.metrics.cpi.change_ratio}
                                     format="currency"
                                 />
                                 <MetricCard
                                     title="CTI"
-                                    value={metricsData.metrics.cti.value / 100}
+                                    value={metricsData.metrics.cti.value}
                                     change={metricsData.metrics.cti.change_ratio}
-                                    format="currency"
+                                    format="percentage"
                                 />
                                 {metricsData.metrics.conversion_rate && (
                                     <MetricCard
@@ -1027,7 +1050,9 @@ export const FormFilter = () => {
                                                             {formatNumberWithThousandSeparator(campaign.metrics.installs)}
                                                         </TableCell>
                                                         <TableCell className="text-right">
-                                                            {campaign.metrics.ctr.toFixed(2)}%
+                                                            {Number.isFinite(Number(campaign?.metrics?.ctr))
+                                                                ? `${(Number(campaign.metrics.ctr) * 100).toFixed(2)}%`
+                                                                : "–"}
                                                         </TableCell>
                                                         <TableCell className="text-right">
                                                             {formatCurrency(campaign.metrics.cpm)}
@@ -1039,7 +1064,9 @@ export const FormFilter = () => {
                                                             {formatCurrency(campaign.metrics.cpi)}
                                                         </TableCell>
                                                         <TableCell className="text-right">
-                                                            {formatCurrency(campaign.metrics.cti)}
+                                                            {Number.isFinite(Number(campaign?.metrics?.cti))
+                                                                ? `${(Number(campaign.metrics.cti) * 100).toFixed(2)}%`
+                                                                : "–"}
                                                         </TableCell>
                                                     </TableRow>
                                                 ))
