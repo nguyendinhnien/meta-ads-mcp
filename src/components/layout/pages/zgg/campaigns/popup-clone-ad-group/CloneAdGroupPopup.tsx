@@ -298,16 +298,17 @@ export const CloneAdGroupPopup: React.FC<CloneAdGroupPopupProps> = ({
     if (selectedCampaigns.length === 0) {
       errors.push("At least one campaign must be selected");
     }
+    // Update state for UI display
     setValidationErrors(errors);
-    return errors.length === 0;
+    return { isValid: errors.length === 0, errors };
   };
 
   const validateAdCreative = async () => {
     const errors: string[] = [];
     if (!creativeData.adGroupName.trim()) {
       errors.push("Ad group name is required");
-    } else if ((creativeData.adGroupName?.trim()?.length ?? 0) > 255) {
-      errors.push("Ad group name must be less than 255 characters");
+    } else if ((creativeData.adGroupName?.trim()?.length ?? 0) > 254) {
+      errors.push("Ad group name must be less than 254 characters");
     }
 
     // Check if ad group name matches any existing ad group names in selected campaigns
@@ -341,8 +342,9 @@ export const CloneAdGroupPopup: React.FC<CloneAdGroupPopupProps> = ({
       }
     }
 
+    // Update state for UI display
     setValidationErrors(errors);
-    return errors.length === 0;
+    return { isValid: errors.length === 0, errors };
   };
 
   const steps: StepConfig[] = [
@@ -359,8 +361,7 @@ export const CloneAdGroupPopup: React.FC<CloneAdGroupPopupProps> = ({
           originalCampaign={originalCampaign}
         />
       ),
-      validation: validateTargetCampaigns,
-      validationErrors: validationErrors
+      validation: validateTargetCampaigns
     },
     {
       id: "ad-creative",
@@ -372,8 +373,7 @@ export const CloneAdGroupPopup: React.FC<CloneAdGroupPopupProps> = ({
           onCreativeUpdate={handleCreativeUpdate}
         />
       ),
-      validation: validateAdCreative,
-      validationErrors: validationErrors
+      validation: validateAdCreative
     },
     {
       id: "review-confirm",
