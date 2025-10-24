@@ -448,7 +448,7 @@ export const CreativeTrackingSection = () => {
         const formatValue = (val: number | string | null) => {
             if (val == null) return "–";
             if (typeof val === "number") {
-                if (["ctr", "cti"].includes(metric)) return `${val.toFixed(1)}%`;
+                if (["ctr", "cti"].includes(metric)) return `${(val * 100).toFixed(2)}%`;
                 if (["cpi", "cpm", "cpc", "spend"].includes(metric)) return `$${val.toFixed(2)}`;
                 return val.toLocaleString();
             }
@@ -712,7 +712,7 @@ export const CreativeTrackingSection = () => {
                                         }}
                                     >
                                         {/* Corner cell with diagonal division */}
-                                        <div className="sticky top-0 left-0 z-30 bg-[#FAF9F1] font-semibold text-gray-600 relative h-[230px] overflow-hidden">
+                                        <div className="sticky top-0 left-0 z-30 bg-[#FAF9F1] font-semibold text-gray-600 relative border-b border-r border-[#2A2B36] h-[230px] overflow-hidden">
                                             {/* Diagonal line */}
                                             <div
                                                 className="absolute inset-0"
@@ -816,7 +816,7 @@ export const CreativeTrackingSection = () => {
                                             return (
                                                 <Fragment key={`row-${rk}`}>
                                                     {/* Row header */}
-                                                    <div className="sticky left-0 z-10 bg-[#FAF9F1] px-3 py-2 text-sm space-y-1 min-w-[350px]">
+                                                    <div className="sticky left-0 z-10 bg-[#FAF9F1] border-r border-[#2A2B36] px-3 py-2 text-sm space-y-1 min-w-[350px]">
                                                         {/* Campaign row */}
                                                         <div className="flex items-start gap-2 text-gray-700">
                                                             <div className="flex-grow">
