@@ -247,6 +247,7 @@ export const useApiGGAsset = () => {
         return {
           result: "error",
           message: response.error || "Failed to upload image",
+          data: response.data ?? null,
         };
       }
       return {
@@ -275,7 +276,6 @@ export const useApiGGAsset = () => {
         return {
           result: "error",
           message: response.error || "Failed to upload video",
-          aaaa: response,
         };
       }
       return {
