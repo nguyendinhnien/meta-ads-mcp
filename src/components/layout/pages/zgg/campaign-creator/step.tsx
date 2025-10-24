@@ -15,7 +15,7 @@ export interface StepConfig {
     component: React.ReactNode;
     isCompleted?: boolean;
     isDisabled?: boolean;
-    validation?: () => boolean | Promise<boolean>;
+    validation?: () => boolean | Promise<boolean> | { isValid: boolean; errors: string[] } | Promise<{ isValid: boolean; errors: string[] }>;
     validationErrors?: string[];
 }
 
@@ -60,10 +60,15 @@ export const Step: React.FC<StepProps> = ({
                 setIsValidating(true);
                 setValidationErrors([]); // Clear previous errors
                 try {
-                    const isValid = await currentStepConfig.validation();
+                    const validationResult = await currentStepConfig.validation();
+                    const isValid = typeof validationResult === 'boolean' ? validationResult : validationResult.isValid;
+                    const errors = typeof validationResult === 'object' && validationResult.errors ? validationResult.errors : [];
+
                     if (!isValid) {
-                        // Use validation errors from step config if available
-                        if (currentStepConfig.validationErrors) {
+                        // Use errors from validation result or step config
+                        if (errors.length > 0) {
+                            setValidationErrors(errors);
+                        } else if (currentStepConfig.validationErrors) {
                             setValidationErrors(currentStepConfig.validationErrors);
                         }
                         return; // Don't proceed if validation fails
