@@ -225,16 +225,16 @@ export const Header = ({ tags, isBrowser, selectAdset, handleClose }: {
       </div>
       <div className="mb-4 flex w-full items-center justify-between gap-2 px-4">
         <div className="flex items-center space-x-4">
-          {/* {isBrowser ? (
+          {isBrowser ? (
             <div className="flex-nowrap">{`Account ID: ${adAccountId}`}</div>
           ) : (
             <AccountSelector
               adAccounts={adAccounts}
-                adAccountsFull={adAccountsFull}
+              adAccountsFull={adAccountsFull}
               handleChangeAdAccount={handleChangeAdAccount}
               defaultAdAccountId={adAccountId ?? defaultAdAccountId}
             />
-          )} */}
+          )}
           <div className="flex items-center gap-2">
             <p className="text-muted-foreground text-sm">Tags:</p>
             <div className="flex items-center gap-2">
