@@ -311,6 +311,7 @@ export const CreativeTrackingSection = () => {
                             return {
                                 ...header,
                                 preview_url: creative.image_url,
+                                meta_data: adsResponse.assets[0].meta_data,
                                 type: "image" as const
                             };
                         }
@@ -443,6 +444,14 @@ export const CreativeTrackingSection = () => {
         | "impressions"
         | "clicks"
         | "cpc";
+
+    const hasNonEmptyMeta = (m: unknown): boolean => {
+        if (m == null) return false;                     // null / undefined
+        if (typeof m === "string") return m.trim().length > 0; // non-empty string
+        if (Array.isArray(m)) return m.length > 0;       // non-empty array
+        if (typeof m === "object") return Object.keys(m as object).length > 0; // non-empty object
+        return false;                                    // numbers, booleans, etc. => false
+    };
 
     const renderMetric = (metric: string, value: number | string | null) => {
         const formatValue = (val: number | string | null) => {
@@ -712,7 +721,7 @@ export const CreativeTrackingSection = () => {
                                         }}
                                     >
                                         {/* Corner cell with diagonal division */}
-                                        <div className="sticky top-0 left-0 z-30 bg-[#FAF9F1] font-semibold text-gray-600 relative border-b border-r border-[#2A2B36] h-[230px] overflow-hidden">
+                                        <div className="sticky top-0 left-0 z-30 bg-[#FAF9F1] font-semibold text-gray-600 relative border-b border-r border-[#2A2B36] h-[243px] overflow-hidden">
                                             {/* Diagonal line */}
                                             <div
                                                 className="absolute inset-0"
@@ -749,9 +758,12 @@ export const CreativeTrackingSection = () => {
                                                             {c.creative_name}
                                                         </div>
                                                         <div className="text-[11px] text-gray-500">ID: {c.creative_id}</div>
+                                                        {c.type?.toLowerCase() === "image" ? (
+                                                            <div className="text-[11px] text-gray-500">Meta_data: {c.meta_data}</div>
+                                                        ) : null}
                                                     </div>
 
-                                                    {action === "variant" && c.type?.toLowerCase() === "image" ? (
+                                                    {action === "variant" && c.type?.toLowerCase() === "image" && hasNonEmptyMeta(c.meta_data) ? (
                                                         <button
                                                             type="button"
                                                             aria-pressed={selectedVariant === c.creative_id}
