@@ -532,7 +532,7 @@ export const CreativeTrackingSection = () => {
                 }
 
                 const target = `${origin}/fb/${path}/?${qp.join("&")}`;
-                router.push(target);
+                window.open(target, "_blank", "noopener,noreferrer");
                 return;
             }
 
