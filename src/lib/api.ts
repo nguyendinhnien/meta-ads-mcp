@@ -2299,6 +2299,82 @@ export async function getAdIdsFromCreativesApi({
   }
 }
 
+export interface CreativeMetricValues {
+  cpi: number | null;
+  cpm: number | null;
+  ctr: number | null;
+  cti: number | null;
+  spend: number | null;
+  installs: number | null;
+  impressions: number | null;
+  clicks: number | null;
+  cpc: number | null;
+}
+
+export type GetAdsetMetricsParams = {
+  startDate: string;      // YYYY-MM-DD
+  endDate: string;        // YYYY-MM-DD
+  adsetIds: string[];     // at least 1
+};
+
+export async function getAdsetMetricsApi(params: GetAdsetMetricsParams) {
+  const { startDate, endDate, adsetIds } = params;
+  if (!adsetIds?.length) {
+    throw new Error("adsetIds must contain at least one id");
+  }
+
+  const url =
+    generateBaseApiTrackingUrl() + `/tracking/creative-tracking/adset-metrics`;
+
+  const query = qs.stringify(
+    {
+      start_date: startDate,
+      end_date: endDate,
+      adset_ids: adsetIds,
+    },
+    { arrayFormat: "repeat" } // -> ?adset_ids=1&adset_ids=2
+  );
+
+  const res = await axiosInstance.get<Record<string, CreativeMetricValues>>(
+    `${url}?${query}`,
+    { headers: { "Content-Type": "application/json" } }
+  );
+
+  return res.data;
+}
+
+export type GetCreativeMetricsParams = {
+  startDate: string;       // YYYY-MM-DD
+  endDate: string;         // YYYY-MM-DD
+  creativeIds: string[];   // at least 1
+};
+
+export async function getCreativeMetricsApi(params: GetCreativeMetricsParams) {
+  const { startDate, endDate, creativeIds } = params;
+  if (!creativeIds?.length) {
+    throw new Error("creativeIds must contain at least one id");
+  }
+
+  const url =
+    generateBaseApiTrackingUrl() + `/tracking/creative-tracking/creative-metrics`;
+
+  const query = qs.stringify(
+    {
+      start_date: startDate,
+      end_date: endDate,
+      creative_ids: creativeIds,
+    },
+    { arrayFormat: "repeat" } // -> ?creative_ids=1&creative_ids=2
+  );
+
+  const res = await axiosInstance.get<Record<string, CreativeMetricValues>>(
+    `${url}?${query}`,
+    { headers: { "Content-Type": "application/json" } }
+  );
+
+  return res.data;
+}
+
 
 export async function getDetailCampaign({ campaignId }: { campaignId?: string }) {
   const url = generateBaseOptimizerUrl() + `/campaigns/${campaignId}`;
