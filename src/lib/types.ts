@@ -1,3 +1,5 @@
+import { GoogleAdGroupData } from "./types-gg";
+
 export type DataConfigCreator = {
   temporaryName: string;
   storeAppInfo: any;
@@ -104,6 +106,7 @@ export type AdConfig = {
   name: string;
   status: string;
   creative: CreativeConfig;
+  insights: any;
 };
 export type AdsetConfig = {
   id: string;
@@ -135,12 +138,13 @@ export type AdsetConfig = {
   status: string | null;
   campaign_name_obj: NameCampaignConfig;
   ads: AdConfig[];
+  insights: any;
 };
 export type AdAccountConfig = {
   adAccountCode: string;
   adAccountId: string;
   adAccountName: string;
-  adAccountType: string;
+  adAccountType: "facebook" | "google";
   config: any;
   isActive: boolean;
 };
@@ -239,6 +243,7 @@ export type QueueGroupConfig = {
   groupInformation: any;
   approvalData: any;
   creationType: string;
+  groupNote: any;
 };
 export type QueueConfig = {
   idQueue: number;
@@ -336,7 +341,7 @@ export type WorkspaceConfig = {
   createdAt: number;
   updatedAt: number;
   isActive: boolean;
-  manageAdAccounts: Array<{ name: string; id: string }>;
+  manageAdAccounts: Array<{ name: string; id: string; type: "facebook" | "google" }>;
   members: UserConfig[];
   managePages: string[];
   manageApps: string[];

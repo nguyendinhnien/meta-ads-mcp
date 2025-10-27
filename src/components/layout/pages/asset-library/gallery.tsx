@@ -49,16 +49,18 @@ export const GalleryAsset = ({
   handleSelectAsset,
   isBrowser,
   selectAdset,
-  handleClose
+  handleClose,
+  defaultAssetsSelected
 }: {
   tags: TagConfig[];
   setTags: React.Dispatch<React.SetStateAction<TagConfig[]>>;
   handleAddAd?: (asset: AssetConfig) => void;
-    handleSelectAsset?: (assets: AssetConfig[]) => void;
-    handleAddAds?: (assets: AssetConfig[]) => void;
+  handleSelectAsset?: (assets: AssetConfig[]) => void;
+  handleAddAds?: (assets: AssetConfig[]) => void;
   isBrowser?: boolean;
   selectAdset?: any;
-    handleClose?: (open: boolean) => void;
+  handleClose?: (open: boolean) => void;
+  defaultAssetsSelected?: AssetConfig[];
 }) => {
   const { keys } = useKeys();
 
@@ -101,7 +103,7 @@ export const GalleryAsset = ({
 
   const [assetsEdit, setAssetsEdit] = useState<AssetConfig[]>([]);
   const [assetSelect, setAssetSelect] = useState<AssetConfig | null>(null);
-  const [assetsSelected, setAssetsSelected] = useState<AssetConfig[]>([]);
+  const [assetsSelected, setAssetsSelected] = useState<AssetConfig[]>(defaultAssetsSelected ?? []);
 
   const [infoMessage] = useState<string>("");
 
@@ -428,7 +430,6 @@ export const GalleryAsset = ({
     }
   }
 
-  console.log(listAsset);
 
   return (
     <>

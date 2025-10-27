@@ -40,6 +40,7 @@ import { UserConfig, WorkspaceConfig } from "@/lib/types";
 import { ManageMembers } from "./manage-members";
 import { CheckPageAppModal } from "./modal-check";
 import { FeaturesConst } from "@/constants/build-config";
+import { ChangeGoogleAdsKey } from "./change-google-ads-key";
 
 export const ListWorkspaces = ({
   rand,
@@ -86,6 +87,7 @@ export const ListWorkspaces = ({
 
   const [openCreateWorkspace, setOpenCreateWorkspace] = useState<boolean>(false);
   const [openUpdateAccessToken, setOpenUpdateAccessToken] = useState<boolean>(false);
+  const [openChangeGoogleAdsKey, setOpenChangeGoogleAdsKey] = useState<boolean>(false);
   const [openDeleteWorkspace, setOpenDeleteWorkspace] = useState<boolean>(false);
   const [openCheckWorkspace, setOpenCheckWorkspace] = useState<boolean>(false);
 
@@ -95,6 +97,10 @@ export const ListWorkspaces = ({
   const handleEdit = (workspace: WorkspaceConfig) => {
     setWorkspaceSelect(workspace);
     setOpenCreateWorkspace(true);
+  };
+  const handleChangeGoogleAdsKey = (workspace: WorkspaceConfig) => {
+    setWorkspaceSelect(workspace);
+    setOpenChangeGoogleAdsKey(true);
   };
   const handleEditAccessToken = (workspace: WorkspaceConfig) => {
     setWorkspaceSelect(workspace);
@@ -305,6 +311,10 @@ export const ListWorkspaces = ({
                           <FileKey2Icon />
                           <span>Change Access Token</span>
                         </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => handleChangeGoogleAdsKey(workspace)}>
+                          <FileKey2Icon />
+                          <span>Change Google Ads Key</span>
+                        </DropdownMenuItem>
                         <DropdownMenuItem onClick={() => handleEdit(workspace)}>
                           <EditIcon />
                           <span>Edit</span>
@@ -379,6 +389,13 @@ export const ListWorkspaces = ({
         setWorkspaceSelect={setWorkspaceSelect}
         openUpdateAccessToken={openUpdateAccessToken}
         setOpenUpdateAccessToken={setOpenUpdateAccessToken}
+      />}
+      {<ChangeGoogleAdsKey
+        triggerRefresh={triggerRefresh}
+        workspaceSelect={workspaceSelect}
+        setWorkspaceSelect={setWorkspaceSelect}
+        openChangeGoogleAdsKey={openChangeGoogleAdsKey}
+        setOpenChangeGoogleAdsKey={setOpenChangeGoogleAdsKey}
       />}
       <ConfirmAlert
         title="Delete Workspace"

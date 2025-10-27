@@ -21,11 +21,14 @@ import { toast } from "sonner";
 import {
   enableSystemApi,
   updateLimitsApi,
+  updatePromptsApi,
   signInApi,
   signInSocialApi,
   getUserInfoApi,
   getGeneralDataApi,
+  getPromptsApi,
   getLimitsApi,
+  getGeneralDataGoogleApi,
 } from "@/lib/api";
 const access_token_name = "the_creator_access_token_" + process.env.NEXT_PUBLIC_ENVIRONMENT;
 
@@ -124,9 +127,41 @@ export const useApiAuthentication = () => {
           })); */
 
           // Get Data
-          setTimeout(async () => {
+          // setTimeout(async () => {
+          //   setKeys((prevKeys) => ({
+          //     ...prevKeys,
+          //     userInfo: formatUser(u) || undefined,
+          //     apps: res.apps.map(formatApp) || undefined,
+          //     pages: res.pages.map(formatPage) || undefined,
+          //     countries: res.countries.map(formatCountry) || undefined,
+          //     games: res.games.map(formatGame) || undefined,
+          //     limits: res.limits.map(formatLimit) || undefined,
+          //     advantageCreatives: res.advantage_creatives.map(formatAdvantageCreative) || undefined,
+          //     adAccounts: res.adAccounts.map(formatAdAccount) || undefined,
+          //   }));
+          // }, 2000);
+
+          const resGoogle = await getGeneralDataGoogleApi();
+          const languages = ((resGoogle.google_languages || []).map((lang: any) => ({
+            label: lang.LanguageName,
+            value: lang.LanguageID.toString(),
+            languageCode: lang.LanguageCode,
+          })) || []);
+          languages.sort((a: any, b: any) => a.label.localeCompare(b.label));
+          const locations = ((resGoogle.google_locations || []).map((geo: any) => ({
+            label: geo.Name,
+            value: geo.GeoID.toString(),
+            countryCode: geo.CountryCode,
+          })) || []);
+          locations.sort((a: any, b: any) => a.label.localeCompare(b.label));
+          
+          // Set Google data after a short delay to avoid conflicts
+          setTimeout(() => {
             setKeys((prevKeys) => ({
               ...prevKeys,
+              googleLanguages: languages,
+              googleLocations: locations,
+              googleAdAccounts: resGoogle.google_ad_accounts || [],
               userInfo: formatUser(u) || undefined,
               apps: res.apps.map(formatApp) || undefined,
               pages: res.pages.map(formatPage) || undefined,
@@ -136,7 +171,7 @@ export const useApiAuthentication = () => {
               advantageCreatives: res.advantage_creatives.map(formatAdvantageCreative) || undefined,
               adAccounts: res.adAccounts.map(formatAdAccount) || undefined,
             }));
-          }, 2000);
+          }, 1000);
 
           return formatUser(u);
         } else {
@@ -194,6 +229,24 @@ export const useApiAuthentication = () => {
       toast.error("Failed to fetch");
       return { result: "error", errorMessage: "Failed to fetch" };
     } finally {
+    }
+  };
+  const getPrompts = async () => {
+    try {
+      setIsLoading(true);
+      const res = await getPromptsApi();
+
+      return { result: "success", errorMessage: "", prompts: res.prompts ?? [] };
+    } catch (error: unknown) {
+      if (error instanceof Error) {
+        console.error("Error fetching data:", error.message);
+      } else {
+        console.error("Unknown error occurred");
+      }
+      toast.error("Failed to fetch");
+      return { result: "error", errorMessage: "Failed to fetch" };
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -379,6 +432,42 @@ export const useApiAuthentication = () => {
       setIsLoading(false);
     }
   };
+  const doUpdatePrompts = async (payload: any) => {
+    setIsLoading(true);
+    const formatted = {
+      prompts: payload.prompts.map((it: any) => ({
+        code: it.code,
+        system_prompt: it.system_prompt,
+      })),
+    };
+    try {
+      const res = await updatePromptsApi({ payload: formatted });
+      if (res.result != "success") {
+        if (res.error) {
+          return {
+            result: "fail",
+            errorCode: res.error.code,
+            error: res.error.description,
+          };
+        }
+        throw new Error(res.errorMessage);
+      }
+
+      return {
+        result: res.result,
+      };
+    } catch (error) {
+      setIsError(true);
+      console.error("Error fetch:", error);
+      // toast.error("Failed to create user");
+      return {
+        result: "error",
+        message: error,
+      };
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   return {
     isLoading,
@@ -389,7 +478,9 @@ export const useApiAuthentication = () => {
     getUserInfo,
     signOut,
     getGeneralData,
+    getPrompts,
     doEnableSystem,
     doUpdateLimits,
+    doUpdatePrompts,
   };
 };

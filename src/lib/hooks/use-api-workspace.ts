@@ -64,6 +64,7 @@ export const useApiWorkspace = () => {
       ...(payload.countriesSelected ? { countries: payload.countriesSelected } : {}),
       ...(payload.adAccountsSubmit ? { ad_accounts: payload.adAccountsSubmit } : {}),
       ...(payload.accessToken ? { access_token: payload.accessToken } : {}),
+      ...(payload.googleAdsKey ? { google_api_key: payload.googleAdsKey } : {}),
     };
 
     try {

@@ -75,6 +75,7 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
     const fetchList = async () => {
       const responseData = await getListActivities({
         workspaceCode,
+        adAccountId: group.adAccountId,
         page: 1,
         idQueueGroup: group.idQueueGroup,
         limit: 9999,
@@ -359,6 +360,7 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
                                       <span className={cn("font-semibold", { "text-red-500": item.status === "PAUSED", "text-green-600": item.status === "ACTIVE" })}>{item.status}</span>
                                     </div>
                                   }
+                                  {group?.groupNote && group?.groupNote[item?.id] && <div className="mt-1 text-xs italic text-gray-500">{group?.groupNote[item?.id]}</div>}
                                 </td>
                                 {totalAdsets > 0 && <td className="border border-gray-300 p-2"></td>}
                                 {totalTargetAudiences > 0 && <td className="border border-gray-300 p-2"></td>}
@@ -394,6 +396,7 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
                                       }
                                       {/* {adset.zps_action != 'no_change' && <><ArrowRightIcon size={12} className="mx-2" /> {adset.zps_action}</>} */}
                                     </div>
+                                    {group?.groupNote && group?.groupNote[adset?.id] && <div className="mt-1 text-xs italic text-gray-500">{group?.groupNote[adset?.id]}</div>}
 
                                     {
                                       adset?.ads && adset.ads.length > 0 && adset.ads.filter((ad: any) => ad?.zps_action != 'no_change').map((ad: any, adIndex: number) => (
@@ -499,6 +502,7 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
                                       <span className={cn("font-semibold", { "text-red-500": item.status === "PAUSED", "text-green-600": item.status === "ACTIVE" })}>{item.status}</span>
                                     </div>
                                   }
+                                  {group?.groupNote && group?.groupNote[item?.id] && <div className="mt-1 text-xs italic text-gray-500">{group?.groupNote[item?.id]}</div>}
                                 </td>
                                 {totalTargetAudiences > 0 && <td className="border border-gray-300 p-2">{item.saved_audiences.join(', ')}</td>}
                                 {totalBudget > 0 && <td className="border border-gray-300 p-2 text-right">
@@ -577,6 +581,7 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
                                       <span className={cn("font-semibold", { "text-red-500": item.status === "PAUSED", "text-green-600": item.status === "ACTIVE" })}>{item.status}</span>
                                     </div>
                                   }
+                                  {group?.groupNote && group?.groupNote[item?.id] && <div className="mt-1 text-xs italic text-gray-500">{group?.groupNote[item?.id]}</div>}
                                 </td>
                                 {totalBudget > 0 && <td className="border border-gray-300 p-2 text-right">
 

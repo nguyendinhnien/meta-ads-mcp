@@ -45,6 +45,7 @@ export const ListActivities = ({
   }, [searchParams]);
 
   const workspaceCode = params.get("workspaceCode") ?? "";
+  const adAccountId = params.get("adAccountId") ?? "";
   const page = parseInt(params.get("page") ?? "1");
   const search = params.get("search") ?? "";
   const gameId = params.get("gameId") ?? "";
@@ -69,6 +70,7 @@ export const ListActivities = ({
     const fetchList = async () => {
       const responseData = await getListActivities({
         workspaceCode,
+        adAccountId,
         page,
         search,
         member,
@@ -387,117 +389,117 @@ export const viewItemChanged = (workspaceCode: string, activity: ActivityConfig)
 }
 
 export const viewDetails = (activity: ActivityConfig) => {
-    const txt = [];
-    const details = activity.activityDetails;
-    if (details?.old_data) {
-      if (details.old_data?.name) {
+  const txt = [];
+  const details = activity.activityDetails;
+  if (details?.old_data) {
+    if (details.old_data?.name) {
+      txt.push(
+        <>
+          Changed name from:{" "}
+          <span className="font-bold">{details.old_data.name}</span>
+        </>
+      );
+    }
+    if (details.old_data?.status) {
+      txt.push(
+        <>
+          From:{" "}
+          <span className="font-bold">{details.old_data.status}</span>
+        </>
+      );
+    }
+    if (details?.status) {
+      txt.push(
+        <>
+          {" "}to{" "}
+          <span className="font-bold">{details.status}</span>
+        </>
+      );
+    }
+    if (details.old_data?.daily_budget && details?.daily_budget) {
+      txt.push(
+        <>
+          From:{" "}
+          <span className="font-bold">
+            {formatCurrency(details.old_data.daily_budget)}
+          </span>
+        </>
+      );
+    }
+    if (details?.daily_budget) {
+      txt.push(
+        <>
+          {" "}to{" "}
+          <span className="font-bold">
+            {formatCurrency(details.daily_budget)}
+          </span>
+        </>
+      );
+    }
+    if (details?.name) {
+      txt.push(
+        <>
+          {" "} to{" "}
+          <span className="font-bold">{details.name}</span>
+        </>
+      );
+    }
+
+
+  } else {
+    if (activity.actionCode && activity.actionCode.toLowerCase().includes("create")) {
+      txt.push(`---`);
+    } else {
+      /* if (details?.name) {
         txt.push(
           <>
-            Changed name from:{" "}
-            <span className="font-bold">{details.old_data.name}</span>
+            Name:{" "}
+            <span className="font-bold">{details.name}</span>
           </>
         );
-      }
-      if (details.old_data?.status) {
+      } */
+      /* if (details?.status) {
         txt.push(
           <>
-            From:{" "}
-            <span className="font-bold">{details.old_data.status}</span>
-          </>
-        );
-      }
-      if (details?.status) {
-        txt.push(
-          <>
-            {" "}to{" "}
+            Status:{" "}
             <span className="font-bold">{details.status}</span>
           </>
         );
-      }
-      if (details.old_data?.daily_budget && details?.daily_budget) {
+      } */
+      /* if (details?.daily_budget) {
         txt.push(
           <>
-            From:{" "}
-            <span className="font-bold">
-              {formatCurrency(details.old_data.daily_budget)}
-            </span>
-          </>
-        );
-      }
-      if (details?.daily_budget) {
-        txt.push(
-          <>
-            {" "}to{" "}
+            Daily budget:{" "}
             <span className="font-bold">
               {formatCurrency(details.daily_budget)}
             </span>
           </>
         );
-      }
-      if (details?.name) {
-        txt.push(
-          <>
-            {" "} to{" "}
-            <span className="font-bold">{details.name}</span>
-          </>
-        );
-      }
-
-
-    } else {
-      if (activity.actionCode && activity.actionCode.toLowerCase().includes("create")) {
-        txt.push(`---`);
-      } else {
-        /* if (details?.name) {
-          txt.push(
-            <>
-              Name:{" "}
-              <span className="font-bold">{details.name}</span>
-            </>
-          );
-        } */
-        /* if (details?.status) {
-          txt.push(
-            <>
-              Status:{" "}
-              <span className="font-bold">{details.status}</span>
-            </>
-          );
-        } */
-        /* if (details?.daily_budget) {
-          txt.push(
-            <>
-              Daily budget:{" "}
-              <span className="font-bold">
-                {formatCurrency(details.daily_budget)}
-              </span>
-            </>
-          );
-        } */
-      }
+      } */
     }
+  }
 
-    if (activity.actionCode.toLowerCase().includes("approved_l1")) {
-      txt.push(`Approved L1`);
-    } else if (activity.actionCode.toLowerCase().includes("approved_l2")) {
-      txt.push(`Approved L2`);
-    } else if (activity.actionCode.toLowerCase().includes("approved")) {
-      txt.push(`Approved`);
-    } else if (activity.actionCode.toLowerCase().includes("submit")) {
-      txt.push(`Submitted`);
-    } else if (activity.actionCode.toLowerCase().includes("rejected")) {
-      txt.push(`Rejected`);
-    } else if (activity.actionCode.toLowerCase().includes("cancelled")) {
-      txt.push(`Cancelled`);
-    }
+  if (activity.actionCode.toLowerCase().includes("approved_l1")) {
+    txt.push(`Approved L1`);
+  } else if (activity.actionCode.toLowerCase().includes("approved_l2")) {
+    txt.push(`Approved L2`);
+  } else if (activity.actionCode.toLowerCase().includes("approved")) {
+    txt.push(`Approved`);
+  } else if (activity.actionCode.toLowerCase().includes("submit")) {
+    txt.push(`Submitted`);
+  } else if (activity.actionCode.toLowerCase().includes("rejected")) {
+    txt.push(`Rejected`);
+  } else if (activity.actionCode.toLowerCase().includes("cancelled")) {
+    txt.push(`Cancelled`);
+  }
 
-    return (
-      <div className="text-sm">
-        {txt.map((item, index) => (
-          <span key={index}>
-            {item}
-          </span>
-        ))}
-      </div>
-    );
+  return (
+    <div className="text-sm">
+      {txt.map((item, index) => (
+        <span key={index}>
+          {item}
+        </span>
+      ))}
+    </div>
+  );
 }

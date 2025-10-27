@@ -261,6 +261,7 @@ export const Header = () => {
             />
             <Button disabled={isLoading} variant={"outline"} onClick={handleSyncCampaign}>
               {isLoading ? <Loader2Icon className="h-5 w-5 animate-spin" /> : <RefreshCcwIcon />}
+              <span className="ml-2">Sync Campaigns</span>
             </Button>
             {/* <Button onClick={handleCreateCampaign}>Create Campaign</Button> */}
           </div>
@@ -268,7 +269,7 @@ export const Header = () => {
       </div>
       <div className="mb-2 px-4">
         <form className="flex justify-between gap-2" autoComplete="on">
-        {/* <Tabs defaultValue={"list"} onValueChange={handleLayoutChange}>
+          {/* <Tabs defaultValue={"list"} onValueChange={handleLayoutChange}>
           <TabsList>
             <TabsTrigger value="list">
               <ListIcon className="w-4 mr-2" /> List
@@ -279,14 +280,14 @@ export const Header = () => {
           </TabsList>
         </Tabs> */}
 
-        <CountrySelector
-          countries={filteredCountries}
-          handleChangeCountry={handleChangeCountry}
-          defaultCountry={country}
-        />
-        <GameSelector games={filteredGames} handleChangeGame={handleChangeGame} defaultGameId={gameId} />
+          <CountrySelector
+            countries={filteredCountries}
+            handleChangeCountry={handleChangeCountry}
+            defaultCountry={country}
+          />
+          <GameSelector games={filteredGames} handleChangeGame={handleChangeGame} defaultGameId={gameId} />
 
-        {/* <Select defaultValue={adAccountId ?? defaultAdAccountId} onValueChange={handleChangeAdAccount}>
+          {/* <Select defaultValue={adAccountId ?? defaultAdAccountId} onValueChange={handleChangeAdAccount}>
           <SelectTrigger className="w-[250px] [&>span]:truncate">
             <SelectValue placeholder={adAccountId ?? defaultAdAccountId} />
           </SelectTrigger>
@@ -299,7 +300,7 @@ export const Header = () => {
           </SelectContent>
         </Select> */}
 
-        <Input
+          <Input
             id="search"
             onChange={handleSearch}
             onKeyDown={handleKeyDown}
@@ -307,13 +308,13 @@ export const Header = () => {
             value={searchVal}
             placeholder="By name, id"
             autoComplete="on"
-        />
-        <DatePickerWithRange dateDefault={date} handleDate={handleDate} />
+          />
+          <DatePickerWithRange dateDefault={date} handleDate={handleDate} />
 
-        {haveFilter && <Button variant="ghost" onClick={handleClearFilter} >
-          <FilterXIcon /> Clear
-        </Button>}
-        {/* <DropdownMenu>
+          {haveFilter && <Button variant="ghost" onClick={handleClearFilter} >
+            <FilterXIcon /> Clear
+          </Button>}
+          {/* <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" disabled>
               <FilterIcon />

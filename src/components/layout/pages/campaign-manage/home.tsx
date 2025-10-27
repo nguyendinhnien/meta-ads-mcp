@@ -206,6 +206,7 @@ function BoardComponent() {
       adAccountId: campaign?.adAccount.adAccountId,
     });
   }, [campaignCode]);
+
   useEffect(() => {
     if (action == "create") {
       setGatherValue(101);

@@ -84,7 +84,6 @@ export default async function RootLayout({
         <ServiceWorker />
         <GoogleAnalytics />
         <Toaster visibleToasts={1} richColors />
-
         <KeysProvider>{children}</KeysProvider>
       </body>
     </html>

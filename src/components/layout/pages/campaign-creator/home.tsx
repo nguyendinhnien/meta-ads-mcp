@@ -38,6 +38,7 @@ import { AssetConfig, DataConfigCreator, QueueGroupConfig } from "@/lib/types";
 import { useApiCampaign } from "@/lib/hooks/use-api-campaign";
 import { EditCampaign } from "./edit-campaign";
 import { EditAdset } from "./edit-adset";
+import HoverZoomImage from "@/components/custom/hover-zoom-image";
 
 export const CampaignCreatorSection = () => {
   return (
@@ -68,6 +69,8 @@ function MainComponent() {
   const [dataConfig, setDataConfig] = useState<DataConfigCreator | null>(keys?.creator ?? null);
   const [openAssetBrowser, setOpenAssetBrowser] = useState(false);
   const [isNewGroup, setIsNewGroup] = useState(false);
+  const [selectedAdGroup, setSelectedAdGroup] = useState(-1);
+  const [defaultAssetsSelected, setDefaultAssetsSelected] = useState<AssetConfig[]>([]);
   const [selectAdset, setSelectAdset] = useState<any>(null);
   // const [savedAssets, saveSavedAsset] = useState<AssetConfig[]>([]);
 
@@ -469,34 +472,33 @@ function MainComponent() {
   const handleCreateGroupAd = () => {
     setOpenAssetBrowser(true);
     setIsNewGroup(true);
+    setSelectedAdGroup(-1);
+    setDefaultAssetsSelected([]);
   }
 
-  const handleAddAds = (assets: AssetConfig[]) => {
-    if (!dataConfig || assets.length == 0) return;
+  const handleAddMoreAd = (indx: number) => {
+    setOpenAssetBrowser(true);
+    setSelectedAdGroup(indx);
+    setDefaultAssetsSelected(dataConfig?.adGroupConfig?.groups[indx]?.dataAssets ?? []);
+  }
 
-
-    const prevGroups = dataConfig.adGroupConfig?.groups ?? [];
-    let updatedGroups: { name: string; assets: string[], dataAssets: any[], titles: string[], bodies: string[], callToAction: string }[] = [];
-
-    const totalGroups = prevGroups.length;
-    // Generate a unique name for the new Ad Group
-    const baseName = "Ad Group";
-    let name = `${baseName} #${totalGroups + 1}`;
-    let suffix = totalGroups + 1;
-    // Loop to ensure the name is unique among prevGroups
-    while (prevGroups.some((group: any) => group.name === name)) {
-      suffix += 1;
-      name = `${baseName} #${suffix}`;
+  const handleRemoveAd = (i: number, j: number) => {
+    if (!dataConfig) return;
+    const updatedGroups = [...(dataConfig.adGroupConfig?.groups ?? [])];
+    const currentGroup = updatedGroups[i];
+    if (currentGroup) {
+      currentGroup.assets.splice(j, 1);
+      currentGroup.dataAssets.splice(j, 1);
+      updatedGroups[i] = currentGroup;
     }
-
-    updatedGroups = [...prevGroups, { name, assets: assets.map(asset => asset.assetCode), dataAssets: assets, titles: [], bodies: [], callToAction: "" }];
-
+    if (currentGroup.assets.length == 0) {
+      updatedGroups.splice(i, 1);
+    }
     const newData = {
       ...dataConfig,
       adGroupConfig: {
         ...dataConfig.adGroupConfig,
-        groups: updatedGroups.filter((group) => group.assets.length > 0),
-        // groups: updatedGroups,
+        groups: updatedGroups,
       },
     };
     newData.campaigns = generateCampaigns(restructureMode, newData) ?? [];
@@ -507,14 +509,86 @@ function MainComponent() {
       ...prev,
       creator: { ...newData }
     }));
+  }
 
-    // Create temporary data adset
-    const latestGroup = updatedGroups[updatedGroups.length - 1];
-    const adsetTemporary: any = { ads: [] };
-    latestGroup.assets.forEach((assetCode: string) => {
-      adsetTemporary.ads.push({ creative: { asset_code: assetCode } });
-    });
-    setSelectAdset(adsetTemporary);
+  const handleAddAds = (assets: AssetConfig[]) => {
+    if (!dataConfig || assets.length == 0) {
+      toast.error("No assets selected");
+      return;
+    }
+
+    if (selectedAdGroup > -1) {
+      const updatedGroups = [...(dataConfig.adGroupConfig?.groups ?? [])];
+      const currentGroup = updatedGroups[selectedAdGroup];
+      if (currentGroup) {
+        currentGroup.assets = assets.map(asset => asset.assetCode);
+        currentGroup.dataAssets = assets;
+        /* currentGroup.assets.push(...assets.map(asset => asset.assetCode));
+        currentGroup.dataAssets.push(...assets);
+        // Remove duplicates
+        currentGroup.assets = Array.from(new Set(currentGroup.assets));
+        currentGroup.dataAssets = Array.from(new Set(currentGroup.dataAssets)); */
+        updatedGroups[selectedAdGroup] = currentGroup;
+      }
+      const newData = {
+        ...dataConfig,
+        adGroupConfig: {
+          ...dataConfig.adGroupConfig,
+          groups: updatedGroups,
+        },
+      };
+      newData.campaigns = generateCampaigns(restructureMode, newData) ?? [];
+      setDataConfig(newData);
+
+      // save to local storage
+      setKeys((prev) => ({
+        ...prev,
+        creator: { ...newData }
+      }));
+
+
+    } else {
+      const prevGroups = dataConfig.adGroupConfig?.groups ?? [];
+      let updatedGroups: { name: string; assets: string[], dataAssets: any[], titles: string[], bodies: string[], callToAction: string }[] = [];
+
+      const totalGroups = prevGroups.length;
+      // Generate a unique name for the new Ad Group
+      const baseName = "Ad Group";
+      let name = `${baseName} #${totalGroups + 1}`;
+      let suffix = totalGroups + 1;
+      // Loop to ensure the name is unique among prevGroups
+      while (prevGroups.some((group: any) => group.name === name)) {
+        suffix += 1;
+        name = `${baseName} #${suffix}`;
+      }
+
+      updatedGroups = [...prevGroups, { name, assets: assets.map(asset => asset.assetCode), dataAssets: assets, titles: [], bodies: [], callToAction: "" }];
+
+      const newData = {
+        ...dataConfig,
+        adGroupConfig: {
+          ...dataConfig.adGroupConfig,
+          groups: updatedGroups.filter((group) => group.assets.length > 0),
+          // groups: updatedGroups,
+        },
+      };
+      newData.campaigns = generateCampaigns(restructureMode, newData) ?? [];
+      setDataConfig(newData);
+
+      // save to local storage
+      setKeys((prev) => ({
+        ...prev,
+        creator: { ...newData }
+      }));
+
+      // Create temporary data adset
+      const latestGroup = updatedGroups[updatedGroups.length - 1];
+      const adsetTemporary: any = { ads: [] };
+      latestGroup.assets.forEach((assetCode: string) => {
+        adsetTemporary.ads.push({ creative: { asset_code: assetCode } });
+      });
+      setSelectAdset(adsetTemporary);
+    }
   }
 
   const handleAddAd = (asset: AssetConfig) => {
@@ -560,7 +634,7 @@ function MainComponent() {
       );
 
     } else {
-      updatedGroups = [{ name: `Ad GroupAA #${totalGroups + 1}`, assets: [asset.assetCode], dataAssets: [asset], titles: [], bodies: [], callToAction: "" }];
+      updatedGroups = [{ name: `Ad Group #${totalGroups + 1}`, assets: [asset.assetCode], dataAssets: [asset], titles: [], bodies: [], callToAction: "" }];
       toast.success("Add asset successfully");
     }
 
@@ -601,6 +675,8 @@ function MainComponent() {
     if (!show) {
       setIsNewGroup(false);
       setSelectAdset(null);
+      setSelectedAdGroup(-1);
+      setDefaultAssetsSelected([]);
     }
   }
 
@@ -918,7 +994,7 @@ function MainComponent() {
         }),
       }
     });
-    console.log("reFormatCampaigns campaigns", campaigns);
+    // console.log("reFormatCampaigns campaigns", campaigns);
     return campaigns;
   }
 
@@ -2013,7 +2089,7 @@ function MainComponent() {
                                             </Button>
                                           </div>
 
-                                          <div className="flex mt-2">
+                                          <div className="flex">
                                             {/* <div className="flex-1">
                                         <div className="space-y-2">
                                           <div className="flex items-start gap-1">
@@ -2034,18 +2110,33 @@ function MainComponent() {
                                           </div>
                                         </div>
                                       </div> */}
-                                            <div className="flex gap-2 overflow-auto">
+                                            <div className="flex items-center gap-2 overflow-y-auto pt-2">
                                               {adGroup?.assets?.map((assetCode: string, j: number) => {
                                                 // const asset = savedAssets.find((asset) => asset.assetCode == assetCode);
                                                 const asset = adGroup?.dataAssets?.find((asset: any) => asset.assetCode == assetCode);
                                                 if (!asset) return null;
                                                 const thumbImage = asset.assetType == "image" ? asset.filePathFull : asset.videoThumbnailPathFull;
                                                 return (
-                                                  <div key={`ad-${i}-${j}`} className="w-8 h-8 bg-gray-200 rounded flex-shrink-0">
-                                                    <img src={thumbImage} alt="Ad preview" className="w-full h-full object-cover rounded" />
+                                                  <div key={`ad-${i}-${j}`} className="rounded flex-shrink-0 relative group">
+                                                    {/* <img src={thumbImage} alt="Ad preview" className="w-full h-full object-cover rounded" /> */}
+                                                    <HoverZoomImage width={40} height={40} src={thumbImage} alt={""} />
+                                                    <a
+                                                      className="absolute -top-2 -right-2 p-0.5 cursor-pointer group-hover:opacity-100 opacity-0 transition rounded"
+                                                      onClick={() => handleRemoveAd(i, j)}
+                                                      href="#"
+                                                    >
+                                                      <XIcon className="w-4 h-4 text-red-500 bg-white" />
+                                                    </a>
                                                   </div>
                                                 )
                                               })}
+                                              <Button
+                                                variant="ghost"
+                                                size="sm"
+                                                onClick={() => handleAddMoreAd(i)}
+                                              >
+                                                <PlusIcon className="w-4 h-4" />
+                                              </Button>
                                             </div>
                                             {/* <div>
                                               {adGroup?.titles?.map((title: string, j: number) => (
@@ -2158,6 +2249,7 @@ function MainComponent() {
         handleAddAd={handleAddAd}
         handleAddAds={handleAddAds}
         selectAdset={selectAdset}
+        defaultAssetsSelected={defaultAssetsSelected}
       />
       {openEditGroupAd && (
         <EditGroupAd

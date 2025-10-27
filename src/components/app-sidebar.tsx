@@ -9,6 +9,7 @@ import { NavSecondary } from "@/components/nav-secondary";
 // import { NavProjects } from "@/components/nav-projects";
 import { NavMain } from "@/components/nav-main";
 import { NavUser } from "@/components/nav-user";
+import { AccountSelector } from "@/components/custom/account-selector";
 import { UserConfig } from "@/lib/types";
 
 const data = {
@@ -46,6 +47,8 @@ const AppSidebar: React.FC<AppSidebarProps> = ({ userInfo, ...props }) => {
     <Sidebar variant="inset" {...props}>
       <SidebarHeader>
         <TeamSwitcher />
+        {/* <AccountSelector /> */}
+
       </SidebarHeader>
       <SidebarContent>
         <NavMain userInfo={userInfo} />

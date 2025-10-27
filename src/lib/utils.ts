@@ -25,6 +25,20 @@ import axiosInstance from "@/lib/axios-instance";
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
 import confetti from "canvas-confetti";
+import {
+  GoogleAdData, 
+  GoogleAdGroupData, 
+  GoogleCampaignData, 
+  GoogleCampaignPlatform, 
+  GoogleQueueData, 
+  ImageAccountData, 
+  ImageLibraryData,
+  YoutubeVideoAccountData,
+  YoutubeVideoLibraryData,
+  GoogleAdAssetData,
+  GoogleAdAssetViewData,
+  GoogleMetricsData,
+} from "./types-gg";
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -240,6 +254,7 @@ export const formatAdsetCreator = (data: any) => {
     campaign_name: data.campaign_name,
     campaign_name_obj: formatNameCampaign(data.campaign_name.split("|")),
     ads: data.ads.map(formatAdCreator),
+    insights: data?.insights ?? [],
   };
 
   return obj as AdsetConfig;
@@ -255,6 +270,7 @@ export const formatAdCreator = (data: any) => {
     name: data.ad_name,
     status: data.status,
     creative: formatCreativeCreator(data.creative),
+    insights: data.insights ?? [],
   };
 
   return obj as AdConfig;
@@ -275,7 +291,6 @@ export const formatCreativeCreator = (data: any) => {
   return obj as CreativeConfig;
 };
 
-
 export const formatAdsetObj = (data: any) => {
   const obj = {
     adsetId: data.adset_id,
@@ -283,6 +298,221 @@ export const formatAdsetObj = (data: any) => {
   };
 
   return obj;
+};
+export const formatAdObj = (data: any) => {
+  const obj = {
+    adId: data.ad_id,
+    campaignId: data.campaign_id,
+  };
+
+  return obj;
+};
+
+export const formatGoogleMetrics = (data: any) => {
+  const obj = {
+    clicks: Number(data?.clicks ?? 0),
+    installs: Number(data?.installs ?? 0),
+    spend: Number(data?.spend ?? 0),
+    cpi: Number(data?.cpi ?? 0),
+    cpm: Number(data?.cpm ?? 0),
+    cpc: Number(data?.cpc ?? 0),
+    cti: Number(data?.cti ?? 0),
+    impressions: Number(data?.impressions ?? 0),
+    ctr: Number(data?.ctr ?? 0),
+  };
+  return obj as GoogleMetricsData;
+};
+
+export const formatGGAdGroup = (data: any) => {
+  if (!data.ad_group_id) {
+    return null;
+  }
+  const obj = {
+    id: data.ad_group_id,
+    adGroupName: data.ad_group_name,
+    status: data.status,
+    ad: formatGGAd(data.ad),
+    startTime: data.start_date,
+    endTime: data.end_date,
+    metrics: formatGoogleMetrics(data.metrics),
+    lastUpdated: data.last_updated,
+    primaryStatus: data.primary_status,
+    primaryStatusReasons: data.primary_status_reasons,
+  };
+  return obj as GoogleAdGroupData;
+};
+
+export const formatGGAd = (data: any) => {
+  if (data == null) {
+    return null;
+  }
+  const obj = {
+    id: data.ad_id,
+    headlines: data.headlines,
+    descriptions: data.descriptions,
+    images: data.images,
+    youtubeVideos: data.youtube_videos,
+    assets: data.asset_views.map(formatGGAdAssetView),
+    metrics: formatGoogleMetrics(data.metrics),
+    imageViews: data.asset_views.filter((asset: any) => asset.type === "IMAGE").map(formatGGAdAssetView),
+    youtubeVideosViews: data.asset_views.filter((asset: any) => asset.type === "YOUTUBE_VIDEO").map(formatGGAdAssetView),
+    headlinesViews: data.asset_views.filter((asset: any) => asset.type === "HEADLINE").map(formatGGAdAssetView),
+    descriptionsViews: data.asset_views.filter((asset: any) => asset.type === "DESCRIPTION").map(formatGGAdAssetView),
+    lastUpdated: data.last_updated,
+    primaryStatus: data.primary_status,
+    primaryStatusReasons: data.primary_status_reasons,
+  };
+  return obj as GoogleAdData;
+};
+
+export const formatGGAdAssetView = (data: any) => {
+  const obj = {
+    id: data.id,
+    type: data.field_type == "MARKETING_IMAGE" ? "IMAGE" : data.field_type,
+    asset: formatGGAdAsset(data.asset),
+    performanceLabel: data.performance_label,
+    pinnedField: data.pinned_field,
+    approvalStatus: data.approval_status,
+    reviewStatus: data.review_status,
+    metrics: formatGoogleMetrics(data.metrics),
+    lastUpdated: data.last_updated,
+  };
+  return obj as GoogleAdAssetViewData;
+};
+
+export const formatGGAdAsset = (data: any) => {
+  if (data == null) {
+    return null;
+  }
+  const obj = {
+    resourceName: data.resource_name,
+    type: data.type,
+    text: data.text_asset,
+    youtubeVideoId: data.youtube_video_id,
+    youtubeVideoTitle: data.youtube_video_title,
+    imageUrl: data.image_url,
+  };
+  return obj as GoogleAdAssetData;
+};
+
+export const formatGGCampaign = (data: any) => {
+  if (!data.resource_name) {
+    return null;
+  }
+  const obj = {
+    id: data.campaign_id,
+    name: data.campaign_name,
+    status: data.status, //GoogleStatus,
+    campaignBudget: {
+      id: data.budget?.budget_id ?? "0",
+      name: data.budget?.budget_name ?? "",
+      amountMicros: data.budget?.amount_micros ?? 0,
+    },
+    appId: data.app_id,
+    appStore: data.app_store as GoogleCampaignPlatform,
+    targetCpaMicros: data.target_cpa_micros,
+    criteria: {
+      locations: data.criteria.filter((criterion: any) => criterion.type == "LOCATION" && !criterion.negative)
+        .map((criterion: any) => criterion.criterion_id),
+      locationExcepts: data.criteria.filter((criterion: any) => criterion.type == "LOCATION" && criterion.negative)
+        .map((criterion: any) => criterion.criterion_id),
+      languages: data.criteria.filter((criterion: any) => criterion.type == "LANGUAGE" && !criterion.negative)
+        .map((criterion: any) => criterion.criterion_id),
+    },
+    adGroups: data.ad_groups.map(formatGGAdGroup),
+    startTime: data.start_date,
+    endTime: data.end_date,
+    metrics: formatGoogleMetrics(data.metrics),
+    lastUpdated: data.last_updated,
+    primaryStatus: data.primary_status,
+    primaryStatusReasons: data.primary_status_reasons,
+    servingStatus: data.serving_status,
+  };
+  // console.log(obj);
+  return obj as GoogleCampaignData;
+};
+
+export const formatGGYoutubeVideoLibrary = (data: any) => {
+  const obj = {
+    id: data.id,
+    author: data.author,
+    gameId: data.game_id,
+    fileName: data.file_name,
+    shared: data.shared,
+    tags: JSON.parse(data.tags),
+    md5: data.md5,
+    youtubeVideoId: data.youtube_video_id,
+    status: data.status,
+    createdAt: data.created_at,
+    updatedAt: data.updated_at,
+    accounts: data.accounts.map(formatGGYoutubeVideoAccount),
+  };
+  return obj as YoutubeVideoLibraryData;
+};
+
+export const formatGGYoutubeVideoAccount = (data: any) => {
+  const obj = {
+    id: data.id,
+    accountId: data.account_id,
+    assetId: data.asset_id,
+    videoId: data.video_id,
+    videoMd5: data.video_md5,
+  };
+  return obj as YoutubeVideoAccountData;
+};
+
+export const formatGGImageLibrary = (data: any) => {
+  const obj = {
+    id: data.id,
+    author: data.author,
+    fileName: data.file_name,
+    gameId: data.game_id,
+    width: data.width,
+    height: data.height,
+    size: data.size,
+    ratio: data.ratio,
+    tags: JSON.parse(data.tags),
+    createdAt: data.created_at,
+    updatedAt: data.updated_at,
+    md5: data.md5,
+    mimeType: data.mime_type,
+    shared: data.shared,
+    status: data.status,
+    accounts: data.accounts.map(formatGGImageAccount),
+  };
+  return obj as ImageLibraryData;
+};
+
+export const formatGGImageAccount = (data: any) => {
+  const obj = {
+    id: data.id,
+    accountId: data.account_id,
+    assetId: data.asset_id,
+    createdAt: data.created_at,
+    imageId: data.image_id,
+    imageMd5: data.image_md5,
+    url: data.url,
+  };
+  return obj as ImageAccountData;
+};
+
+export const formatGGQueue = (data: any) => {
+  const obj = {
+    id: data.id,
+    queue: data.queue,
+    jobClass: data.job_class,
+    payload: data.payload,
+    payloadVerify: data.payload_verify,
+    status: data.status,
+    attempts: data.attempts,
+    availableAt: data.available_at,
+    reservedAt: data.reserved_at,
+    doneAt: data.done_at,
+    logs: data.logs,
+    createdAt: data.created_at,
+    updatedAt: data.updated_at,
+  };
+  return obj as GoogleQueueData;
 };
 
 export const formatTag = (data: any) => {
@@ -353,6 +583,7 @@ export const formatQueueGroup = (data: any) => {
     groupInformation: data.group_information,
     approvalData: data.approval_data,
     creationType: data.creation_type,
+    groupNote: data.group_note,
   };
 
   return obj as QueueGroupConfig;
@@ -527,6 +758,28 @@ function replaceParam(key: string, sourceURL: string, strReplace: string): strin
   }
   return rtn;
 }
+
+export function formatCurrencyUSD(
+  amount: number,
+  showDecimal: boolean = true,
+  locale: string = "en-US",
+  currency: string = "USD",
+): string {
+  if (isNaN(amount)) return "";
+
+  // If amount is an integer or has only .00, show no decimals
+  const isWhole = Number.isInteger(amount) || (amount * 100) % 100 === 0;
+  const minFrac = showDecimal && !isWhole ? 2 : 0;
+  const maxFrac = showDecimal && !isWhole ? 2 : 0;
+
+  return new Intl.NumberFormat(locale, {
+    style: "currency",
+    currency,
+    minimumFractionDigits: minFrac,
+    maximumFractionDigits: maxFrac,
+  }).format(amount);
+}
+
 export function formatCurrency(
   amount: number,
   showDecimal: boolean = true,
@@ -1123,4 +1376,131 @@ export function generatePaginationRange(
   }
 
   return range;
+}
+
+export const validSavedAudiences = (audience: any, dataConfig: any) => {
+  if (!audience.active) {
+    return { valid: false, message: "" }; // Inactive audiences are not valid
+  }
+
+  const selectedCountries = dataConfig?.countries ?? [];
+  if (selectedCountries.length === 0) {
+    return { valid: true, message: "" }; // If no countries are selected, all audiences are valid
+  }
+  const listCountries = Array.from(
+    new Set(selectedCountries.map((country: any) => country.code)),
+  ) as string[];
+
+  if (audience.targeting) {
+    let uniqueAudienceCountries: string[] = [];
+    if (audience.targeting.geo_locations && audience.targeting.geo_locations.countries) {
+      // make audienceCountries unique
+      uniqueAudienceCountries = Array.from(
+        new Set(audience.targeting.geo_locations.countries),
+      ) as string[];
+    }
+    if (audience.targeting.geo_locations && audience.targeting.geo_locations.regions) {
+      const audienceCountries = audience.targeting.geo_locations.regions.map(
+        (region: any) => region.country,
+      );
+      uniqueAudienceCountries = Array.from(new Set(audienceCountries)) as string[];
+      // Check if listCountries exactly matches audienceCountries
+      /* const hasMatchingCountry =
+        listCountries.length === uniqueAudienceCountries.length &&
+        listCountries.every((country: string) => uniqueAudienceCountries.includes(country)) &&
+        uniqueAudienceCountries.every((country: string) => listCountries.includes(country));
+
+      if (hasMatchingCountry) {
+        return { valid: true, message: "" };
+      } else {
+        return { valid: false, message: "No matching countries" };
+      } */
+    }
+    if (audience.targeting.geo_locations && audience.targeting.geo_locations.cities) {
+      const audienceCountries = audience.targeting.geo_locations.cities.map(
+        (city: any) => city.country,
+      );
+      uniqueAudienceCountries = Array.from(new Set(audienceCountries)) as string[];
+      // Check if listCountries exactly matches audienceCountries
+      /* const hasMatchingCountry =
+        listCountries.length === uniqueAudienceCountries.length &&
+        listCountries.every((country: string) => uniqueAudienceCountries.includes(country)) &&
+        uniqueAudienceCountries.every((country: string) => listCountries.includes(country));
+
+      if (hasMatchingCountry) {
+        return { valid: true, message: "" };
+      } else {
+        return { valid: false, message: "No matching countries" };
+      } */
+    }
+    if (audience.targeting.geo_locations && audience.targeting.geo_locations.medium_geo_areas) {
+      const audienceCountries = audience.targeting.geo_locations.medium_geo_areas.map(
+        (area: any) => area.country,
+      );
+      uniqueAudienceCountries = Array.from(new Set(audienceCountries)) as string[];
+      // Check if listCountries exactly matches audienceCountries
+      /* const hasMatchingCountry =
+        listCountries.length === uniqueAudienceCountries.length &&
+        listCountries.every((country: string) => uniqueAudienceCountries.includes(country)) &&
+        uniqueAudienceCountries.every((country: string) => listCountries.includes(country));
+
+      if (hasMatchingCountry) {
+        return { valid: true, message: "" };
+      } else {
+        return { valid: false, message: "No matching countries" };
+      } */
+    }
+
+    if (uniqueAudienceCountries.length > 0) {
+      // Check if any of the selected countries are in the audience countries
+      // Check if listCountries exactly matches audienceCountries
+      const hasMatchingCountry =
+        listCountries.length === uniqueAudienceCountries.length &&
+        listCountries.every((country: string) => uniqueAudienceCountries.includes(country)) &&
+        uniqueAudienceCountries.every((country: string) => listCountries.includes(country));
+
+      if (hasMatchingCountry) {
+        return { valid: true, message: "" };
+      } else {
+        return { valid: false, message: "No matching countries" };
+      }
+    }
+  }
+  return { valid: true, message: "" };
+};
+
+export function isArrayEqual(a: string[], b: string[]): boolean {
+  if (a.length !== b.length) {
+    return false;
+  }
+  const sortedA = [...a].sort();
+  const sortedB = [...b].sort();
+  return sortedA.every((val, index) => val === sortedB[index]);
+}
+
+
+export function toSnakeCase(str: string): string {
+  return str.replace(/[A-Z]/g, letter => `_${letter.toLowerCase()}`);
+}
+
+export function convertKeysToSnakeCase<T>(input: T): any {
+  if (Array.isArray(input)) {
+    return input.map(convertKeysToSnakeCase);
+  } else if (input !== null && typeof input === "object") {
+    return Object.fromEntries(
+      Object.entries(input).map(([key, value]) => [
+        toSnakeCase(key),
+        convertKeysToSnakeCase(value),
+      ])
+    );
+  }
+  return input;
+}
+
+export function formatGoogleStatus(status: string | null): string {
+  if (!status) return "";
+  status = status.toLowerCase();
+  status = status.charAt(0).toUpperCase() + status.slice(1);
+  status = status.replaceAll("_", " ").replaceAll(',', ', ');
+  return status;
 }
