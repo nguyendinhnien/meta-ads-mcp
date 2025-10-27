@@ -4,7 +4,7 @@ WORKDIR /app
 COPY ./ /app
 
 RUN npm install --force \
-    && npm run build-production
+    && npm run build-qc
 
 FROM nginx:alpine
 WORKDIR /zps/the-creator
