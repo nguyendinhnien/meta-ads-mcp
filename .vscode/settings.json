@@ -14,7 +14,6 @@
     "markdown": true,
     "scminput": false,
     "php": false,
-    "yaml": false,
     "typescriptreact": true
   },
   "typescript.preferences.autoImportSpecifierExcludeRegexes": [

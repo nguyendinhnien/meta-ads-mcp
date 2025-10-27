@@ -32,7 +32,7 @@ import {
     ChevronsLeftIcon,
     ChevronsRightIcon,
 } from "lucide-react";
-import { cn, formatNumberWithThousandSeparator, formatCurrency } from "@/lib/utils";
+import { cn, formatNumberWithThousandSeparator } from "@/lib/utils";
 import { Label } from "@/components/ui/label";
 import { getDetailCampaign, getTrackingCampaignsApi, getTrackingSummaryApi } from "@/lib/api";
 import { useFilterTrackingContext } from "./FilterContextTracking";
@@ -199,6 +199,28 @@ export const FormFilter = () => {
     const gameId = params.get("gameId") ?? "";
     const from_date = params.get("from") ? new Date(params.get("from")!) : defaultFromDate;
     const to_date = params.get("to") ? new Date(params.get("to")!) : new Date();
+
+
+    function formatCurrency(
+        amount: number,
+        showDecimal: boolean = true,
+        locale: string = "en-US",
+        currency: string = "USD",
+    ): string {
+        if (isNaN(amount)) return "";
+
+        // If amount is an integer or has only .00, show no decimals
+        const isWhole = Number.isInteger(amount) || (amount * 100) % 100 === 0;
+        const minFrac = showDecimal && !isWhole ? 2 : 0;
+        const maxFrac = showDecimal && !isWhole ? 2 : 0;
+
+        return new Intl.NumberFormat(locale, {
+            style: "currency",
+            currency,
+            minimumFractionDigits: minFrac,
+            maximumFractionDigits: maxFrac,
+        }).format(amount);
+    }
 
     // region useState
     const [date, setDate] = useState<DateRange | undefined>({
@@ -461,7 +483,7 @@ export const FormFilter = () => {
                 await refreshChartData();
                 toast.dismiss(loadingToast);
                 toast.success("Data updated successfully");
-            }, 100); 
+            }, 100);
 
             // Show success message
             toast.dismiss(loadingToast);
@@ -751,7 +773,7 @@ export const FormFilter = () => {
                             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                                 <MetricCard
                                     title="Total Spend"
-                                    value={metricsData.metrics.spend.value / 100} // Assuming value is in cents
+                                    value={metricsData.metrics.spend.value}
                                     change={metricsData.metrics.spend.change_ratio}
                                     format="currency"
                                 />
@@ -781,25 +803,25 @@ export const FormFilter = () => {
                                 />
                                 <MetricCard
                                     title="CPM"
-                                    value={metricsData.metrics.cpm.value / 100}
+                                    value={metricsData.metrics.cpm.value}
                                     change={metricsData.metrics.cpm.change_ratio}
                                     format="currency"
                                 />
                                 <MetricCard
                                     title="CPC"
-                                    value={metricsData.metrics.cpc.value / 100}
+                                    value={metricsData.metrics.cpc.value}
                                     change={metricsData.metrics.cpc.change_ratio}
                                     format="currency"
                                 />
                                 <MetricCard
                                     title="CPI"
-                                    value={metricsData.metrics.cpi.value / 100}
+                                    value={metricsData.metrics.cpi.value}
                                     change={metricsData.metrics.cpi.change_ratio}
                                     format="currency"
                                 />
                                 <MetricCard
                                     title="CTI"
-                                    value={metricsData.metrics.cti.value / 100}
+                                    value={metricsData.metrics.cti.value}
                                     change={metricsData.metrics.cti.change_ratio}
                                     format="currency"
                                 />
@@ -996,7 +1018,7 @@ export const FormFilter = () => {
                                                     >
                                                         <TableCell
                                                             className="text-gray-700 dark:text-gray-100 text-base cursor-pointer"
-                                                            // onClick={() => handViewCampaignDetail(campaign.campaign_id)}
+                                                        // onClick={() => handViewCampaignDetail(campaign.campaign_id)}
                                                         >
                                                             {campaign.campaign_name ? campaign.campaign_name : "-"}
                                                         </TableCell>
