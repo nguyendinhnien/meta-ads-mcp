@@ -26,7 +26,11 @@ export const useApiAsset = () => {
     try {
       const response = await createAssetApi({ workspaceCode, asset: formattedAsset });
       if (response.result != "success") {
-        toast.error(response.error.description);
+        if (response.error.description) {
+          toast.error(response.error.description);
+        } else if (response.message) {
+          toast.error(response.message);
+        }
         return {};
       }
       return {
@@ -143,7 +147,11 @@ export const useApiAsset = () => {
         limit,
       });
       if (response.result != "success") {
-        toast.error(response.error.description);
+        if (response.error.description) {
+          toast.error(response.error.description);
+        } else if (response.message) {
+          toast.error(response.message);
+        }
         return {};
       }
       return {
@@ -165,11 +173,11 @@ export const useApiAsset = () => {
   };
 
   return {
-    isLoading, 
-    isError, 
-    createAsset, 
-    updateAsset, 
-    removeAsset, 
-    getListAssets, 
+    isLoading,
+    isError,
+    createAsset,
+    updateAsset,
+    removeAsset,
+    getListAssets,
   };
 };
