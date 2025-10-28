@@ -898,11 +898,13 @@ export async function getFbListAdsetsApi({
 export async function getFbListAdsApi({
   workspaceCode,
   adAccountId,
+  getAsset,
   campaignId,
   adId,
 }: {
   workspaceCode: string;
   adAccountId: string;
+  getAsset: boolean;
   campaignId?: string;
   adId?: string;
 }) {
@@ -910,6 +912,7 @@ export async function getFbListAdsApi({
   const fields = {
     campaignId,
     adId,
+    get_asset: getAsset ? 1 : 0,
   };
   const query = qs.stringify(fields);
 
