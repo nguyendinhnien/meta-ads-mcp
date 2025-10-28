@@ -876,8 +876,10 @@ export const CreativeTrackingSection = () => {
 
                                         {/* OPTIONAL: a "Total" row (per-creative totals) — uncomment if you want it visible */}
                                         <div className="sticky left-0 bg-[#FAF9F1] px-3 py-2 font-semibold border-r border-[#2A2B36] min-w-[350px]"></div>
-                                        <div className="bg-[#FAF9F1] text-black border px-3 py-2 text-sm min-w-[240px]">
-                                            <div className="text-lg font-semibold">Total</div>
+                                        <div className="bg-[#FAF9F1] text-black border px-3 min-w-[240px]">
+                                            <div className="h-full flex items-center justify-center text-center py-2">
+                                                <span className="text-lg font-semibold">Total</span>
+                                            </div>
                                         </div>
                                         {colHeaders.map((c) => (
                                             <div
