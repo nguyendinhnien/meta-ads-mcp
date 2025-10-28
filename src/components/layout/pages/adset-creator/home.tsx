@@ -230,6 +230,10 @@ function MainComponent() {
     }
     fetchCampaignAndGatherData();
 
+    if (adIds.length > 0 || campaignIds.length > 0) {
+      handleClearDrafts();
+    }
+
     if (campaignIds.length > 0) {
 
       const fetchSelectedCampaign = async () => {
@@ -257,7 +261,7 @@ function MainComponent() {
     }
 
 
-  }, [adAccountId, workspaceCode,]);
+  }, [adAccountId, workspaceCode]);
 
   const handleUpdateSelectedCampaigns = async (campaignIds: string[]) => {
 
