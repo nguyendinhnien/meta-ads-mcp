@@ -183,7 +183,6 @@ export const ListAdGroups = ({
                   <TableHead>CTR</TableHead>
                   <TableHead>CPM</TableHead>
                   {selectedColumns.includes("impressions") && <TableHead>Impressions</TableHead>}
-                  {selectedColumns.includes("reach") && <TableHead>Reach</TableHead>}
                   {selectedColumns.includes("clicks") && <TableHead>Clicks</TableHead>}
                   <TableHead>Last updated</TableHead>
                 </TableRow>
@@ -283,7 +282,6 @@ export const ListAdGroups = ({
                       <TableCell>{(Number(adGroup.metrics?.ctr ?? 0) > 0) && (Number(adGroup.metrics?.ctr ?? 0)).toFixed(2)}</TableCell>
                       <TableCell>{(Number(adGroup.metrics?.cpm ?? 0) > 0) && formatCurrencyUSD(Number(adGroup.metrics?.cpm ?? 0), true, "en-US", currencyCode)}</TableCell>
                       {selectedColumns.includes("impressions") && <TableCell>{formatNumberWithThousandSeparator(adGroup.metrics?.impressions ?? 0)}</TableCell>}
-                      {selectedColumns.includes("reach") && <TableCell></TableCell>}
                       {selectedColumns.includes("clicks") && <TableCell>{formatNumberWithThousandSeparator(adGroup.metrics?.clicks ?? 0)}</TableCell>}
                       <TableCell>{adGroup.lastUpdated}</TableCell>
                     </TableRow>

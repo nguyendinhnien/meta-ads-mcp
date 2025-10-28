@@ -211,7 +211,6 @@ export const ActionBar = ({
 
   const columns = [
     { id: "impressions", label: "Impressions" },
-    { id: "reach", label: "Reach" },
     { id: "clicks", label: "Clicks" },
   ];
 

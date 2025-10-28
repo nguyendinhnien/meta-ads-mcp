@@ -308,7 +308,7 @@ export const formatAdObj = (data: any) => {
   return obj;
 };
 
-export const formatGoogleMetrics = (data: any) => {
+export const formatGGMetrics = (data: any) => {
   const obj = {
     clicks: Number(data?.clicks ?? 0),
     installs: Number(data?.installs ?? 0),
@@ -334,7 +334,7 @@ export const formatGGAdGroup = (data: any) => {
     ad: formatGGAd(data.ad),
     startTime: data.start_date,
     endTime: data.end_date,
-    metrics: formatGoogleMetrics(data.metrics),
+    metrics: formatGGMetrics(data.metrics),
     lastUpdated: data.last_updated,
     primaryStatus: data.primary_status,
     primaryStatusReasons: data.primary_status_reasons,
@@ -353,7 +353,7 @@ export const formatGGAd = (data: any) => {
     images: data.images,
     youtubeVideos: data.youtube_videos,
     assets: data.asset_views.map(formatGGAdAssetView),
-    metrics: formatGoogleMetrics(data.metrics),
+    metrics: formatGGMetrics(data.metrics),
     imageViews: data.asset_views.filter((asset: any) => asset.type === "IMAGE").map(formatGGAdAssetView),
     youtubeVideosViews: data.asset_views.filter((asset: any) => asset.type === "YOUTUBE_VIDEO").map(formatGGAdAssetView),
     headlinesViews: data.asset_views.filter((asset: any) => asset.type === "HEADLINE").map(formatGGAdAssetView),
@@ -374,7 +374,7 @@ export const formatGGAdAssetView = (data: any) => {
     pinnedField: data.pinned_field,
     approvalStatus: data.approval_status,
     reviewStatus: data.review_status,
-    metrics: formatGoogleMetrics(data.metrics),
+    metrics: formatGGMetrics(data.metrics),
     lastUpdated: data.last_updated,
   };
   return obj as GoogleAdAssetViewData;
@@ -422,7 +422,7 @@ export const formatGGCampaign = (data: any) => {
     adGroups: data.ad_groups.map(formatGGAdGroup),
     startTime: data.start_date,
     endTime: data.end_date,
-    metrics: formatGoogleMetrics(data.metrics),
+    metrics: formatGGMetrics(data.metrics),
     lastUpdated: data.last_updated,
     primaryStatus: data.primary_status,
     primaryStatusReasons: data.primary_status_reasons,

@@ -290,7 +290,6 @@ export const ListCampaigns = ({
                   <TableHead>CTR</TableHead>
                   <TableHead>CPM</TableHead>
                   {selectedColumns.includes("impressions") && <TableHead>Impressions</TableHead>}
-                  {selectedColumns.includes("reach") && <TableHead>Reach</TableHead>}
                   {selectedColumns.includes("clicks") && <TableHead>Clicks</TableHead>}
                   <TableHead>Last updated</TableHead>
                 </TableRow>
@@ -412,7 +411,6 @@ export const ListCampaigns = ({
                     <TableCell>{(Number(campaign.metrics?.ctr ?? 0) > 0) && (Number(campaign.metrics?.ctr ?? 0)).toFixed(2)}</TableCell>
                     <TableCell>{(Number(campaign.metrics?.cpm ?? 0) > 0) && formatCurrencyUSD(Number(campaign.metrics?.cpm ?? 0), true, "en-US", currencyCode)}</TableCell>
                     {selectedColumns.includes("impressions") && <TableCell>{formatNumberWithThousandSeparator(campaign.metrics?.impressions ?? 0)}</TableCell>}
-                    {selectedColumns.includes("reach") && <TableCell></TableCell>}
                     {selectedColumns.includes("clicks") && <TableCell>{formatNumberWithThousandSeparator(campaign.metrics?.clicks ?? 0)}</TableCell>}
                     <TableCell>{campaign.lastUpdated}</TableCell>
                   </TableRow>

@@ -315,7 +315,6 @@ export const ListAdAssets = ({
                   <TableHead>CTR</TableHead>
                   <TableHead>CPM</TableHead>
                   {selectedColumns.includes("impressions") && <TableHead>Impressions</TableHead>}
-                  {selectedColumns.includes("reach") && <TableHead>Reach</TableHead>}
                   {selectedColumns.includes("clicks") && <TableHead>Clicks</TableHead>}
                   <TableHead>Last updated</TableHead>
                 </TableRow>
@@ -444,7 +443,7 @@ export const ListAdAssets = ({
                   });
 
                   // Dynamic columns calculation
-                  const totalColumns = 12 + (selectedColumns.includes("impressions") ? 1 : 0) + (selectedColumns.includes("clicks") ? 1 : 0) + (selectedColumns.includes("reach") ? 1 : 0);
+                  const totalColumns = 12 + (selectedColumns.includes("impressions") ? 1 : 0) + (selectedColumns.includes("clicks") ? 1 : 0);
 
                   return allRows.map((row, rowIndex) => {
                     if (row.type === 'campaign-header') {
@@ -635,7 +634,6 @@ export const ListAdAssets = ({
                             <TableCell>{(Number(row.metrics?.ctr ?? 0) > 0) && (Number(row.metrics?.ctr ?? 0)).toFixed(2)}</TableCell>
                             <TableCell>{(Number(row.metrics?.cpm ?? 0) > 0) && formatCurrencyUSD(Number(row.metrics?.cpm ?? 0), true, "en-US", currencyCode)}</TableCell>
                             {selectedColumns.includes("impressions") && <TableCell>{formatNumberWithThousandSeparator(row.metrics?.impressions ?? 0)}</TableCell>}
-                            {selectedColumns.includes("reach") && <TableCell></TableCell>}
                             {selectedColumns.includes("clicks") && <TableCell>{formatNumberWithThousandSeparator(row.metrics?.clicks ?? 0)}</TableCell>}
                             <TableCell>{row.adAsset.lastUpdated}</TableCell>
                           </>
