@@ -221,6 +221,10 @@ function MainComponent() {
     }
     fetchCampaignAndGatherData();
 
+    if (adIds.length > 0 || adsets.length > 0) {
+      handleClearDrafts();
+    }
+
 
     if (adsets.length > 0) {
 
