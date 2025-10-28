@@ -66,7 +66,7 @@ const MetricCard = ({ title, value, change, format }: MetricCardProps) => {
                     maximumFractionDigits: 2
                 }).format(val);
             case 'percentage':
-                return val.toFixed(1) + '%';
+                return Number.isFinite(Number(val)) ? `${(val * 100).toFixed(2)}%` : "-";
             case 'number':
                 return new Intl.NumberFormat('en-US').format(val);
             case 'decimal':
@@ -823,7 +823,7 @@ export const FormFilter = () => {
                                     title="CTI"
                                     value={metricsData.metrics.cti.value}
                                     change={metricsData.metrics.cti.change_ratio}
-                                    format="currency"
+                                    format="percentage"
                                 />
                                 {metricsData.metrics.conversion_rate && (
                                     <MetricCard
@@ -1049,7 +1049,7 @@ export const FormFilter = () => {
                                                             {formatNumberWithThousandSeparator(campaign.metrics.installs)}
                                                         </TableCell>
                                                         <TableCell className="text-right">
-                                                            {campaign.metrics.ctr.toFixed(2)}%
+                                                            {Number.isFinite(campaign?.metrics?.ctr) ? (campaign.metrics.ctr * 100).toFixed(2) + '%' : "-"}
                                                         </TableCell>
                                                         <TableCell className="text-right">
                                                             {formatCurrency(campaign.metrics.cpm)}
@@ -1061,7 +1061,7 @@ export const FormFilter = () => {
                                                             {formatCurrency(campaign.metrics.cpi)}
                                                         </TableCell>
                                                         <TableCell className="text-right">
-                                                            {formatCurrency(campaign.metrics.cti)}
+                                                            {Number.isFinite(campaign?.metrics?.cti) ? (campaign.metrics.cti * 100).toFixed(2) + '%' : "-"}
                                                         </TableCell>
                                                     </TableRow>
                                                 ))
