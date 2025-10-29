@@ -35,7 +35,7 @@ import { cn } from "@/lib/utils";
 import {
     CreativeMetricValues,
     CreativeMatrixCell,
-    getCreativeAdsetHeadersApi,
+    getAdsetHeadersApi,
     getCreativeHeadersApi,
     getCreativeMatrixApi,
     getAdIdsFromCreativesApi,
@@ -142,21 +142,8 @@ export const CreativeTrackingSection = () => {
 
         setSelectedCreatives(newSelectedCreatives);
 
-        // Only fetch ad IDs if we're in ad creation mode
         if ((action === "ad" || action === "adset") && newSelectedCreatives.length > 0) {
-            try {
-                const result = await getAdIdsFromCreativesApi({
-                    creativeIds: newSelectedCreatives,
-                    // Optionally include campaign and adset IDs if needed
-                    campaignIds: selectedCampaignRows.map(row => row.split("|||")[0]),
-                    adsetIds: selectedAdsetRows.map(row => row.split("|||")[1])
-                });
-                setAdIds(result.ad_ids);
-            } catch (error) {
-                console.error("Failed to fetch ad IDs:", error);
-                // Optionally show an error message to the user
-                setLoadError("Failed to fetch associated ad IDs");
-            }
+            setAdIds(newSelectedCreatives);
         } else {
             setAdIds([]); // Clear ad IDs if no creatives selected or not in ad mode
         }
@@ -169,20 +156,8 @@ export const CreativeTrackingSection = () => {
 
         setSelectedCampaignRows(newSelectedCampaignRows);
 
-        // Fetch ad IDs if we're in adset creation mode and have selected creatives
         if (action === "adset" && selectedCreatives.length > 0) {
-            try {
-                const campaignIds = newSelectedCampaignRows.map(row => row.split("|||")[0]);
-                const result = await getAdIdsFromCreativesApi({
-                    creativeIds: selectedCreatives,
-                    campaignIds,
-                    adsetIds: selectedAdsetRows.map(row => row.split("|||")[1])
-                });
-                setAdIds(result.ad_ids);
-            } catch (error) {
-                console.error("Failed to fetch ad IDs:", error);
-                setLoadError("Failed to fetch associated ad IDs");
-            }
+            setAdIds(selectedCreatives);
         }
     };
 
@@ -195,18 +170,7 @@ export const CreativeTrackingSection = () => {
 
         // Fetch ad IDs if we're in ad creation mode and have selected creatives
         if (action === "ad" && selectedCreatives.length > 0) {
-            try {
-                const adsetIds = newSelectedAdsetRows.map(row => row.split("|||")[1]);
-                const result = await getAdIdsFromCreativesApi({
-                    creativeIds: selectedCreatives,
-                    campaignIds: selectedCampaignRows.map(row => row.split("|||")[0]),
-                    adsetIds
-                });
-                setAdIds(result.ad_ids);
-            } catch (error) {
-                console.error("Failed to fetch ad IDs:", error);
-                setLoadError("Failed to fetch associated ad IDs");
-            }
+            setAdIds(selectedCreatives);
         }
     };
 
@@ -272,6 +236,8 @@ export const CreativeTrackingSection = () => {
         const creativeRes = await getCreativeHeadersApi({
             startDate,
             endDate,
+            app: payload.gameId || undefined,
+            platform: payload.platform === "all" ? undefined : payload.platform,
             page,
             pageSize: effectiveSize,
             campaignNameContains: payload.campaignNamesContains,
@@ -385,7 +351,7 @@ export const CreativeTrackingSection = () => {
             const endDate = format(to, "yyyy-MM-dd");
 
             // row headers (adset list)
-            const res: AdsetListResponse = await getCreativeAdsetHeadersApi({
+            const res: AdsetListResponse = await getAdsetHeadersApi({
                 startDate,
                 endDate,
                 app: payload.gameId || undefined,
@@ -612,14 +578,14 @@ export const CreativeTrackingSection = () => {
     };
 
     // ------- layout helpers -------
-    const STICKY_COL_W = 350;
-    const COL_MIN_W = 245;
-    const GAP = 20;
-    const maxHeight = 900;
+    const STICKY_COL_W = 245;
+    const COL_MIN_W = 171;
+    const GAP = 14;
+    const maxHeight = 800;
 
     // Calculate grid width inside the bordered scroller.
     // We subtract 32px (p-4 left + right) from the measured container width so the scroller fits the card.
-    const scrollerWidth = containerWidth ? `${containerWidth - 32}px` : "100%";
+    const scrollerWidth = containerWidth ? `${containerWidth - 22}px` : "100%";
 
     return (
         <div>
@@ -637,6 +603,61 @@ export const CreativeTrackingSection = () => {
                                 <div className="flex items-center gap-2 font-bold text-gray-500">
                                     <Edit2Icon className="w-5 h-5" />
                                     <span>{selectionCount} Creatives Selected</span>
+                                </div>
+
+                                <div className="flex items-center gap-4">
+                                    <Popover open={open} onOpenChange={setOpen}>
+                                        <PopoverTrigger asChild>
+                                            <Button
+                                                variant="outline"
+                                                role="combobox"
+                                                aria-expanded={open}
+                                                className="w-[600px] justify-between bg-white border-gray-200"
+                                            >
+                                                <div className="flex flex-wrap gap-1">
+                                                    {selectedMetrics.length === 0 && "Select metrics..."}
+                                                    {selectedMetrics.map((metric) => (
+                                                        <Badge
+                                                            key={metric}
+                                                            variant="secondary"
+                                                            className="bg-blue-100 text-blue-800"
+                                                        >
+                                                            {AVAILABLE_METRICS.find((m) => m.id === metric)?.name}
+                                                        </Badge>
+                                                    ))}
+                                                </div>
+                                                <ChevronsUpDownIcon className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                                            </Button>
+                                        </PopoverTrigger>
+                                        <PopoverContent className="w-[600px] p-0">
+                                            <Command>
+                                                <CommandInput placeholder="Search metrics..." />
+                                                <CommandEmpty>No metric found.</CommandEmpty>
+                                                <CommandGroup>
+                                                    {AVAILABLE_METRICS.map((metric) => (
+                                                        <CommandItem
+                                                            key={metric.id}
+                                                            onSelect={() => {
+                                                                setSelectedMetrics((prev) =>
+                                                                    prev.includes(metric.id)
+                                                                        ? prev.filter((v) => v !== metric.id)
+                                                                        : [...prev, metric.id]
+                                                                );
+                                                            }}
+                                                        >
+                                                            <CheckIcon
+                                                                className={cn(
+                                                                    "mr-2 h-4 w-4",
+                                                                    selectedMetrics.includes(metric.id) ? "opacity-100" : "opacity-0"
+                                                                )}
+                                                            />
+                                                            {metric.name}
+                                                        </CommandItem>
+                                                    ))}
+                                                </CommandGroup>
+                                            </Command>
+                                        </PopoverContent>
+                                    </Popover>
                                 </div>
 
                                 <div className="flex flex-wrap gap-2 sm:justify-end">
@@ -692,67 +713,6 @@ export const CreativeTrackingSection = () => {
                         </div>
                     </div>
 
-                    {/* Metrics Picker */}
-                    <div className="bg-muted/30 mx-4 my-4 flex flex-col gap-4 rounded-xl">
-                        <div className="light:bg-white relative w-full rounded-xl p-4 shadow-md">
-                            <div className="flex items-center gap-4">
-                                <label className="text-sm font-medium text-gray-700">Select Metrics</label>
-                                <Popover open={open} onOpenChange={setOpen}>
-                                    <PopoverTrigger asChild>
-                                        <Button
-                                            variant="outline"
-                                            role="combobox"
-                                            aria-expanded={open}
-                                            className="w-[600px] justify-between bg-white border-gray-200"
-                                        >
-                                            <div className="flex flex-wrap gap-1">
-                                                {selectedMetrics.length === 0 && "Select metrics..."}
-                                                {selectedMetrics.map((metric) => (
-                                                    <Badge
-                                                        key={metric}
-                                                        variant="secondary"
-                                                        className="bg-blue-100 text-blue-800"
-                                                    >
-                                                        {AVAILABLE_METRICS.find((m) => m.id === metric)?.name}
-                                                    </Badge>
-                                                ))}
-                                            </div>
-                                            <ChevronsUpDownIcon className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                                        </Button>
-                                    </PopoverTrigger>
-                                    <PopoverContent className="w-[600px] p-0">
-                                        <Command>
-                                            <CommandInput placeholder="Search metrics..." />
-                                            <CommandEmpty>No metric found.</CommandEmpty>
-                                            <CommandGroup>
-                                                {AVAILABLE_METRICS.map((metric) => (
-                                                    <CommandItem
-                                                        key={metric.id}
-                                                        onSelect={() => {
-                                                            setSelectedMetrics((prev) =>
-                                                                prev.includes(metric.id)
-                                                                    ? prev.filter((v) => v !== metric.id)
-                                                                    : [...prev, metric.id]
-                                                            );
-                                                        }}
-                                                    >
-                                                        <CheckIcon
-                                                            className={cn(
-                                                                "mr-2 h-4 w-4",
-                                                                selectedMetrics.includes(metric.id) ? "opacity-100" : "opacity-0"
-                                                            )}
-                                                        />
-                                                        {metric.name}
-                                                    </CommandItem>
-                                                ))}
-                                            </CommandGroup>
-                                        </Command>
-                                    </PopoverContent>
-                                </Popover>
-                            </div>
-                        </div>
-                    </div>
-
                     {/* Loading / error */}
                     {loading && <div className="text-sm text-gray-500">Loading…</div>}
                     {loadError && <div className="text-sm text-red-600">Error: {loadError}</div>}
@@ -773,7 +733,7 @@ export const CreativeTrackingSection = () => {
                                         }}
                                     >
                                         {/* Corner cell with diagonal division */}
-                                        <div className="sticky top-0 left-0 z-30 bg-[#FAF9F1] font-semibold text-gray-600 relative border-b border-r border-[#2A2B36] h-[243px] overflow-hidden">
+                                        <div className="sticky top-0 left-0 z-30 bg-[#FAF9F1] font-semibold text-gray-600 relative border-b border-r border-[#2A2B36] h-[200px] overflow-hidden">
                                             {/* Diagonal line */}
                                             <div
                                                 className="absolute inset-0"
@@ -787,32 +747,32 @@ export const CreativeTrackingSection = () => {
                                                 }}
                                             />
                                             {/* Bottom-left text */}
-                                            <div className="absolute bottom-10 left-10 text-xl font-semibold">
+                                            <div className="absolute bottom-5 left-5 text-xl font-semibold">
                                                 Campaign / Adset
                                             </div>
                                             {/* Top-right text */}
-                                            <div className="absolute top-20 right-10 text-xl font-semibold">
+                                            <div className="absolute top-10 right-5 text-xl font-semibold">
                                                 Creative
                                             </div>
                                         </div>
 
                                         {/* NEW: "Total" column header */}
-                                        <div className="sticky top-0 z-20 bg-[#FAF9F1] text-white border-b border-[#2A2B36] rounded-b-none p-3 min-w-[190px]"></div>
+                                        <div className="sticky top-0 z-20 bg-[#FAF9F1] text-white border-b border-[#2A2B36] rounded-b-none p-3 min-w-[133px]"></div>
 
                                         {/* Column headers */}
                                         {colHeaders.map((c) => (
                                             <div
-                                                key={`hdr-${c.creative_id}`}
-                                                className="sticky top-0 z-20 bg-[#F6F3E9] border-b border-[#2A2B36] rounded-b-none p-3 min-w-[190px]"
+                                                key={`hdr-${c.ad_id}`}
+                                                className="sticky top-0 z-20 bg-[#F6F3E9] border-b border-[#2A2B36] rounded-b-none p-3 min-w-[133px]"
                                             >
                                                 <div className="flex items-start justify-between gap-2">
                                                     <div>
                                                         <div className="text-sm font-semibold text-gray-600 leading-tight">
                                                             {c.creative_name}
                                                         </div>
-                                                        <div className="text-[11px] text-gray-500">ID: {c.creative_id}</div>
+                                                        <div className="text-[10px] text-gray-500">Ad ID: {c.ad_id}</div>
                                                         {c.type?.toLowerCase() === "image" ? (
-                                                            <div className="text-[11px] text-gray-500">Meta_data: {c.meta_data}</div>
+                                                            <div className="text-[10px] text-gray-500">Meta_data: {c.meta_data}</div>
                                                         ) : null}
                                                     </div>
 
@@ -821,15 +781,15 @@ export const CreativeTrackingSection = () => {
                                                         hasNonEmptyMeta(c.meta_data) ? (
                                                         <button
                                                             type="button"
-                                                            aria-pressed={selectedVariant === c.creative_id}
+                                                            aria-pressed={selectedVariant === c.ad_id}
                                                             onClick={() =>
                                                                 setSelectedVariant((prev) =>
-                                                                    prev === c.creative_id ? null : c.creative_id
+                                                                    prev === c.ad_id ? null : c.ad_id
                                                                 )
                                                             }
                                                             className={cn(
                                                                 "h-5 w-5 rounded-full border",
-                                                                selectedVariant === c.creative_id
+                                                                selectedVariant === c.ad_id
                                                                     ? "bg-[#4A4AFF] border-[#4A4AFF]"
                                                                     : "bg-white border-[#3A3B46] hover:bg-gray-100"
                                                             )}
@@ -838,14 +798,14 @@ export const CreativeTrackingSection = () => {
                                                     ) : action === "adset" || action === "ad" ? (
                                                         <Checkbox
                                                             className="border-[#3A3B46]"
-                                                            checked={selectedCreatives.includes(c.creative_id)}
-                                                            onCheckedChange={(checked) => toggleCreative(c.creative_id, checked)}
+                                                            checked={selectedCreatives.includes(c.ad_id)}
+                                                            onCheckedChange={(checked) => toggleCreative(c.ad_id, checked)}
                                                         />
                                                     ) : null}
                                                 </div>
 
                                                 {/* Preview Image or Placeholder - fixed dimensions */}
-                                                <div className="mt-3 w-[220px] h-[155px] rounded-lg overflow-hidden relative">
+                                                <div className="mt-3 w-[154px] h-[108px] rounded-lg overflow-hidden relative">
                                                     {c.preview_url ? (
                                                         <>
                                                             <img
@@ -875,16 +835,16 @@ export const CreativeTrackingSection = () => {
                                         ))}
 
                                         {/* OPTIONAL: a "Total" row (per-creative totals) — uncomment if you want it visible */}
-                                        <div className="sticky left-0 bg-[#FAF9F1] px-3 py-2 font-semibold border-r border-[#2A2B36] min-w-[350px]"></div>
-                                        <div className="bg-[#FAF9F1] text-black border px-3 min-w-[240px]">
+                                        <div className="sticky left-0 bg-[#FAF9F1] px-3 py-2 font-semibold border-r border-[#2A2B36] min-w-[245px]"></div>
+                                        <div className="bg-[#FAF9F1] text-black border px-3 min-w-[168px]">
                                             <div className="h-full flex items-center justify-center text-center py-2">
                                                 <span className="text-lg font-semibold">Total</span>
                                             </div>
                                         </div>
                                         {colHeaders.map((c) => (
                                             <div
-                                                key={`total-row-${c.creative_id}`}
-                                                className="bg-[#FAF9F1] text-black border border-gray-200 rounded px-3 py-2 text-sm min-w-[240px]"
+                                                key={`total-row-${c.ad_id}`}
+                                                className="bg-[#FAF9F1] text-black border border-gray-200 rounded px-3 py-2 text-sm min-w-[168px]"
                                             >
                                                 {renderAllSelected(selectedMetrics, creativeTotals[c.creative_id] as unknown as Record<string, number | null>)}
                                             </div>
@@ -899,13 +859,18 @@ export const CreativeTrackingSection = () => {
                                             return (
                                                 <Fragment key={`row-${rk}`}>
                                                     {/* Row header (sticky left) */}
-                                                    <div className="sticky left-0 z-10 bg-[#FAF9F1] border-r border-[#2A2B36] px-3 py-2 text-sm space-y-1 min-w-[350px]">
+                                                    <div className="sticky left-0 z-10 bg-[#FAF9F1] border-r border-[#2A2B36] px-3 py-2 text-sm space-y-1 min-w-[245px]">
                                                         {/* Campaign row */}
-                                                        <div className="flex items-start gap-2 text-gray-700">
-                                                            <div className="flex-grow">
-                                                                <label htmlFor={cmpId} className="flex items-baseline gap-2">
-                                                                    <span className="font-medium w-[80px] flex-shrink-0">Campaign:</span>
-                                                                    <span className="break-words pr-8">{campaign_name}</span>
+                                                        <div className="flex items-start gap-2 text-gray-700 overflow-hidden">
+                                                            <div className="flex-grow overflow-hidden">
+                                                                <label htmlFor={cmpId} className="flex items-start gap-4">
+                                                                    <span className="font-medium w-[56px] flex-shrink-0">Campaign:</span>
+                                                                    <span
+                                                                        className="pr-0 break-words line-clamp-3"
+                                                                        title={campaign_name}
+                                                                    >
+                                                                        {campaign_name}
+                                                                    </span>
                                                                 </label>
                                                             </div>
                                                             {action === "adset" && (
@@ -924,7 +889,7 @@ export const CreativeTrackingSection = () => {
                                                         <div className="flex items-start gap-2 text-gray-700">
                                                             <div className="flex-grow">
                                                                 <label htmlFor={adsId} className="flex items-baseline gap-2">
-                                                                    <span className="font-medium w-[80px] flex-shrink-0">Adset:</span>
+                                                                    <span className="font-medium w-[56px] flex-shrink-0">Adset:</span>
                                                                     <span className="break-words pr-8">{adset_name}</span>
                                                                 </label>
                                                             </div>
@@ -942,22 +907,24 @@ export const CreativeTrackingSection = () => {
                                                     </div>
 
                                                     {/* NEW: Total column cell for this row */}
-                                                    <div className="bg-[#FAF9F1] text-white border border-gray-200 rounded px-3 py-2 text-sm min-w-[240px]">
+                                                    <div className="bg-[#FAF9F1] text-white border border-gray-200 rounded px-3 py-2 text-sm min-w-[168px]">
                                                         {renderAllSelected(selectedMetrics, adsetTotals[String(adset_id)] as unknown as Record<string, number | null>)}
                                                     </div>
 
                                                     {/* Cells per creative */}
-                                                    {colHeaders.map((c) => {
-                                                        const metrics = metricsMap.get(`${rk}::${c.creative_id}`);
-                                                        return (
-                                                            <div
-                                                                key={`cell-${rk}-${c.creative_id}`}
-                                                                className="bg-white border border-gray-200 rounded px-3 py-2 text-sm min-w-[240px]"
-                                                            >
-                                                                {renderAllSelected(selectedMetrics, metrics)}
-                                                            </div>
-                                                        );
-                                                    })}
+                                                    {
+                                                        colHeaders.map((c) => {
+                                                            const metrics = metricsMap.get(`${rk}::${c.ad_id}`);
+                                                            return (
+                                                                <div
+                                                                    key={`cell-${rk}-${c.ad_id}`}
+                                                                    className="bg-white border border-gray-200 rounded px-3 py-2 text-sm min-w-[168px]"
+                                                                >
+                                                                    {renderAllSelected(selectedMetrics, metrics)}
+                                                                </div>
+                                                            );
+                                                        })
+                                                    }
                                                 </Fragment>
                                             );
                                         })}
@@ -1041,7 +1008,7 @@ export const CreativeTrackingSection = () => {
                     )}
                 </div>
             </div>
-        </div>
+        </div >
     );
 };
 
