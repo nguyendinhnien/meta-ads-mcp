@@ -2079,13 +2079,13 @@ type ListAdsetsParams = {
   endDate: string;   // YYYY-MM-DD
   app?: string | null;
   platform?: string | null;
-  campaignNameContains?: string | string[] | null; // backend accepts list or string
-  adsetNameContains?: string | string[] | null;
-  adNameContains?: string | string[] | null;
+  campaignNameContains?: string[]; // backend accepts list or string
+  adsetNameContains?: string[];
+  adNameContains?: string[];
 };
 
 // Fetch row headers (Campaign / Adset pairs)
-export async function getCreativeAdsetHeadersApi(params: ListAdsetsParams) {
+export async function getAdsetHeadersApi(params: ListAdsetsParams) {
   const {
     startDate,
     endDate,
@@ -2105,9 +2105,9 @@ export async function getCreativeAdsetHeadersApi(params: ListAdsetsParams) {
     app: app || undefined,
     platform: platform || undefined,
     // match backend param names
-    campaign_name_contains: campaignNameContains ?? undefined,
-    adset_name_contains: adsetNameContains ?? undefined,
-    ad_name_contains: adNameContains ?? undefined,
+    campaign_name_contains: campaignNameContains?.join(","),
+    adset_name_contains: adsetNameContains?.join(","),
+    ad_name_contains: adNameContains?.join(","),
   };
 
   const query = qs.stringify(queryObj);
@@ -2118,7 +2118,7 @@ export async function getCreativeAdsetHeadersApi(params: ListAdsetsParams) {
     });
     return res.data; // { items, total_items }
   } catch (error) {
-    console.error("getCreativeAdsetHeadersApi error:", error);
+    console.error("getAdsetHeadersApi error:", error);
     throw error;
   }
 }
@@ -2126,7 +2126,7 @@ export async function getCreativeAdsetHeadersApi(params: ListAdsetsParams) {
 export type CreativeHeaderItem = {
   creative_id: string;
   creative_name: string | null;
-  ad_id: string | null;
+  ad_id: string;
   total_spend: number;
   ad_count: number;
   adset_count: number;
@@ -2148,6 +2148,8 @@ type ListCreativesParams = {
   endDate: string;                   // YYYY-MM-DD
   page?: number;                     // default 1
   pageSize?: number;                 // default 20
+  app?: string | null;
+  platform?: string | null;
   campaignNameContains?: string[];   // optional
   adsetNameContains?: string[];      // optional
   adNameContains?: string[];         // optional
@@ -2159,6 +2161,8 @@ export async function getCreativeHeadersApi(params: ListCreativesParams) {
     endDate,
     page = 1,
     pageSize = 20,
+    app,
+    platform,
     campaignNameContains,
     adsetNameContains,
     adNameContains,
@@ -2173,9 +2177,11 @@ export async function getCreativeHeadersApi(params: ListCreativesParams) {
       end_date: endDate,
       page,
       page_size: pageSize,
-      campaign_name_contains: campaignNameContains ?? undefined,
-      adset_name_contains: adsetNameContains ?? undefined,
-      ad_name_contains: adNameContains ?? undefined,
+      app: app || undefined,
+      platform: platform || undefined,
+      campaign_name_contains: campaignNameContains?.join(","),
+      adset_name_contains: adsetNameContains?.join(","),
+      ad_name_contains: adNameContains?.join(","),
     }
   );
 
@@ -2206,9 +2212,9 @@ type GetCreativeMatrixParams = {
   app?: string | null;
   platform?: string | null;
   deliveryStatus?: string | null;
-  campaignNameContains?: string[] | null;
-  adsetNameContains?: string[] | null;
-  adNameContains?: string[] | null;
+  campaignNameContains?: string[];
+  adsetNameContains?: string[];
+  adNameContains?: string[];
   creativeIds: string[];
 };
 
@@ -2238,10 +2244,10 @@ export async function getCreativeMatrixApi({
     app: app || undefined,
     platform: platform || undefined,
     delivery_status: deliveryStatus || undefined,
-    campaign_name_contains: cleanStrArray(campaignNameContains),
-    adset_name_contains: cleanStrArray(adsetNameContains),
-    ad_name_contains: cleanStrArray(adNameContains),
-    creative_ids: creativeIds, // sent as repeated params
+    campaign_name_contains: campaignNameContains?.join(","),
+    adset_name_contains: adsetNameContains?.join(","),
+    ad_name_contains: adNameContains?.join(","),
+    creative_ids: creativeIds?.join(","),
   };
 
   const query = qs.stringify(queryObj);
