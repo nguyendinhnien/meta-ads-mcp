@@ -26,6 +26,16 @@ import {
     SelectValue,
 } from "@/components/ui/select";
 import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import {
     ChevronLeftIcon,
     ChevronRightIcon,
     ChevronsLeftIcon,
@@ -36,6 +46,7 @@ import {
     CheckCircleIcon,
     XCircleIcon,
     AlertCircleIcon,
+    RotateCcwIcon,
 } from "lucide-react";
 import { Header } from "./header";
 
@@ -49,7 +60,7 @@ export const GGQueueSection = () => {
 
 function MainComponent() {
     const { keys } = useKeys();
-    const { isLoading, isError, getListGGQueue } = useApiGGQueue();
+    const { isLoading, isError, getListGGQueue, retryGGQueue } = useApiGGQueue();
     const searchParams = useSearchParams();
     const [params, setParams] = useState(new URLSearchParams(searchParams));
 
@@ -76,6 +87,8 @@ function MainComponent() {
     const [isJobLogOpen, setIsJobLogOpen] = useState(false);
     const [refreshCountdown, setRefreshCountdown] = useState<number>(0);
     const [shouldAutoRefresh, setShouldAutoRefresh] = useState<boolean>(false);
+    const [isRetryAlertOpen, setIsRetryAlertOpen] = useState(false);
+    const [jobToRetry, setJobToRetry] = useState<GoogleQueueData | null>(null);
 
     const getListGGQueueRef = useRef(getListGGQueue);
 
@@ -189,6 +202,30 @@ function MainComponent() {
         setIsJobLogOpen(true);
     };
 
+    const handleRetryJob = (job: GoogleQueueData) => {
+        setJobToRetry(job);
+        setIsRetryAlertOpen(true);
+    };
+
+    const confirmRetryJob = async () => {
+        if (!jobToRetry) return;
+
+        try {
+            await retryGGQueue({
+                workspaceCode,
+                adAccountId,
+                jobId: jobToRetry.id.toString(),
+            });
+            // After successful retry, refresh the list
+            await fetchQueueJobs();
+        } catch (error) {
+            console.error("Error retrying job:", error);
+        } finally {
+            setIsRetryAlertOpen(false);
+            setJobToRetry(null);
+        }
+    };
+
     const getStatusBadgeVariant = (status: string) => {
         switch (status.toLowerCase()) {
             case "pending":
@@ -251,6 +288,36 @@ function MainComponent() {
 
     return (
         <>
+            <AlertDialog open={isRetryAlertOpen} onOpenChange={setIsRetryAlertOpen}>
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>Retry Job</AlertDialogTitle>
+                        <AlertDialogDescription>
+                            Are you sure you want to retry this job?
+                            {jobToRetry && (
+                                <div className="mt-4 space-y-2 text-sm">
+                                    <div>
+                                        <span className="font-semibold">Job ID:</span> {jobToRetry.id}
+                                    </div>
+                                    <div>
+                                        <span className="font-semibold">Job Class:</span> {jobToRetry.jobClass}
+                                    </div>
+                                    <div className="mt-4 text-muted-foreground">
+                                        This will queue the job for execution again.
+                                    </div>
+                                </div>
+                            )}
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogAction onClick={confirmRetryJob}>
+                            Retry Job
+                        </AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
+
             <JobLog
                 open={isJobLogOpen}
                 onOpenChange={setIsJobLogOpen}
@@ -285,6 +352,7 @@ function MainComponent() {
                                     <TableHead>Job Class</TableHead>
                                     <TableHead>Status</TableHead>
                                     <TableHead>Attempts</TableHead>
+                                    <TableHead>Author</TableHead>
                                     <TableHead>Available At</TableHead>
                                     <TableHead>Reserved At</TableHead>
                                     <TableHead>Done At</TableHead>
@@ -351,6 +419,9 @@ function MainComponent() {
                                             </div>
                                         </TableCell>
                                         <TableCell>
+                                            {job.author}
+                                        </TableCell>
+                                        <TableCell>
                                             {job.availableAt ? formatDateTime(job.availableAt) : '-'}
                                         </TableCell>
                                         <TableCell>
@@ -372,6 +443,27 @@ function MainComponent() {
                                                 >
                                                     <InfoIcon className="h-4 w-4" />
                                                 </Button>
+                                                {job.status.toLowerCase() === 'failed' && !job.retryId && (
+                                                    <Button
+                                                        variant="ghost"
+                                                        size="sm"
+                                                        title="Retry Job"
+                                                        onClick={() => handleRetryJob(job)}
+                                                    >
+                                                        <RotateCcwIcon className="h-4 w-4" />
+                                                    </Button>
+                                                )}
+                                                {job.status.toLowerCase() === 'failed' && job.retryId && (
+                                                    <Button
+                                                        variant="ghost"
+                                                        size="sm"
+                                                        title={`This job has been retried by Job ID: ${job.retryId}`}
+                                                        className="cursor-help"
+                                                        onClick={(e) => e.preventDefault()}
+                                                    >
+                                                        <CheckCircleIcon className="h-4 w-4 text-green-600" />
+                                                    </Button>
+                                                )}
                                             </div>
                                         </TableCell>
                                     </TableRow>

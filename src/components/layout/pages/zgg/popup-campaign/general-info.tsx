@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/select";
 import { MultiSelect, MultiSelectOption } from "@/components/ui/multi-select";
 import { useKeys } from "@/providers/keys-provider";
+import { useSearchParams } from "next/navigation";
 
 export const GeneralInfo = ({
     // Values
@@ -64,17 +65,12 @@ export const GeneralInfo = ({
     // Other props
     currentCampaign: GoogleCampaignData | undefined;
 }) => {
-    const LOCATIONS = [
-        { label: "Hanoi", value: "9073458" },
-        { label: "Ho Chi Minh", value: "1012821" },
-    ];
-    const LANGUAGES = [
-        { label: "English", value: "1000" },
-        { label: "Vietnamese", value: "1014" },
-        { label: "Spanish", value: "1003" },
-    ]
+    const adAccount = useSearchParams().get("adAccountId");
+    const { keys, setKeys } = useKeys();
+    const googleAdAccounts = keys?.googleAdAccounts || [];
+    const googleAdAccount = googleAdAccounts.find((account: any) => account.id === adAccount);
+    const currencyCode = googleAdAccount?.currency_code || "USD";
 
-    const { keys } = useKeys();
     const countries = keys.countries;
     // console.log(countries);
     const handleChangeTargetCPA = (e: any) => {
@@ -164,25 +160,35 @@ export const GeneralInfo = ({
                     <Label htmlFor="daily_budget" className="text-left">
                         Daily budget
                     </Label>
-                    <Input
-                        id="daily_budget"
-                        type="number"
-                        value={dailyBudget}
-                        className="col-span-3"
-                        onChange={handleChangeDailyBudget}
-                    />
+                    <div className="col-span-3 relative">
+                        <Input
+                            id="daily_budget"
+                            type="number"
+                            value={dailyBudget}
+                            className="pr-12"
+                            onChange={handleChangeDailyBudget}
+                        />
+                        <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-sm text-muted-foreground">
+                            {currencyCode}
+                        </div>
+                    </div>
                 </div>
                 <div className="grid grid-cols-4 items-center gap-4">
                     <Label htmlFor="target_cpa" className="text-left">
                         Target CPA
                     </Label>
-                    <Input
-                        id="target_cpa"
-                        type="number"
-                        value={targetCPA}
-                        className="col-span-3"
-                        onChange={handleChangeTargetCPA}
-                    />
+                    <div className="col-span-3 relative">
+                        <Input
+                            id="target_cpa"
+                            type="number"
+                            value={targetCPA}
+                            className="pr-12"
+                            onChange={handleChangeTargetCPA}
+                        />
+                        <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-sm text-muted-foreground">
+                            {currencyCode}
+                        </div>
+                    </div>
                 </div>
                 <div className="grid grid-cols-4 items-center gap-4">
                     <Label htmlFor="status" className="text-left">

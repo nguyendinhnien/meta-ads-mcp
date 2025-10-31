@@ -82,10 +82,74 @@ export const ListCampaigns = ({
   const router = useRouter();
   const searchParams = useSearchParams();
   const [params, setParams] = useState(new URLSearchParams(searchParams));
+  const [sortBy, setSortBy] = useState<string>(params.get("sortBy") ?? "");
+  const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc");
+
+  // Column widths state
+  const [columnWidths, setColumnWidths] = useState<{ [key: string]: number }>({
+    checkbox: 30,
+    campaign: 400,
+    actions: 40,
+    eligibility: 100,
+    budget: 100,
+    bidding: 100,
+    installs: 70,
+    spend: 70,
+    cpi: 70,
+    ctr: 70,
+    cpm: 70,
+    impressions: 70,
+    clicks: 70,
+    lastUpdated: 100,
+  });
+
+  // Resize state
+  const [isResizing, setIsResizing] = useState<string | null>(null);
+  const [startX, setStartX] = useState(0);
+  const [startWidth, setStartWidth] = useState(0);
+
+  // Handle resize start
+  const handleResizeStart = (e: React.MouseEvent, columnKey: string) => {
+    e.preventDefault();
+    setIsResizing(columnKey);
+    setStartX(e.clientX);
+    setStartWidth(columnWidths[columnKey]);
+  };
+
+  // Handle resize move
+  useEffect(() => {
+    const handleMouseMove = (e: MouseEvent) => {
+      if (!isResizing) return;
+
+      const diff = e.clientX - startX;
+      const newWidth = Math.max(70, startWidth + diff); // Minimum width 70px
+
+      setColumnWidths(prev => ({
+        ...prev,
+        [isResizing]: newWidth,
+      }));
+    };
+
+    const handleMouseUp = () => {
+      setIsResizing(null);
+    };
+
+    if (isResizing) {
+      document.addEventListener('mousemove', handleMouseMove);
+      document.addEventListener('mouseup', handleMouseUp);
+    }
+
+    return () => {
+      document.removeEventListener('mousemove', handleMouseMove);
+      document.removeEventListener('mouseup', handleMouseUp);
+    };
+  }, [isResizing, startX, startWidth]);
 
   // Sync state with URL on external changes (e.g., browser back button)
   useEffect(() => {
     setParams(new URLSearchParams(searchParams));
+    setSortBy(searchParams.get("sortBy") ?? "");
+    setSortOrder((searchParams.get("sortOrder") as "asc" | "desc") ?? "desc");
   }, [searchParams]);
 
   const workspaceCode = params.get("workspaceCode") ?? "";
@@ -241,9 +305,11 @@ export const ListCampaigns = ({
     url.searchParams.set("workspaceCode", workspaceCode);
     url.searchParams.set("visible", selectedColumns.join(","));
     url.searchParams.set("limit", limit.toString());
+    url.searchParams.set("sortBy", sortBy);
+    url.searchParams.set("sortOrder", sortOrder);
     // url.searchParams.set("campaignIds", selectedCampaignIds.join(","));
     window.history.pushState({}, "", url.toString());
-  }, [country, gameId, page, search, from, to, workspaceCode, limit, userInfo, selectedColumns, selectedCampaignIds]);
+  }, [country, gameId, page, search, from, to, workspaceCode, limit, userInfo, selectedColumns, selectedCampaignIds, sortBy, sortOrder]);
 
   const handlePage = (e: any, newPage: number) => {
     e.preventDefault();
@@ -260,15 +326,98 @@ export const ListCampaigns = ({
     window.history.pushState({}, "", url.toString());
   };
 
+  const handleSort = (column: string) => {
+    const url = new URL(window.location.href);
+    let newSortOrder: "asc" | "desc" = "desc";
+
+    // Nếu đang sort cùng column, toggle order
+    if (sortBy === column) {
+      newSortOrder = sortOrder === "asc" ? "desc" : "asc";
+    } else {
+      // Nếu sort column mới, mặc định là desc
+      newSortOrder = "desc";
+    }
+
+    setSortBy(column);
+    setSortOrder(newSortOrder);
+    url.searchParams.set("sortBy", column);
+    url.searchParams.set("sortOrder", newSortOrder);
+    url.searchParams.set("page", "1"); // Reset về page 1 khi sort
+    window.history.pushState({}, "", url.toString());
+  };
+
+  // Calculate total table width based on visible columns
+  const totalTableWidth =
+    columnWidths.checkbox +
+    columnWidths.campaign +
+    columnWidths.actions +
+    columnWidths.eligibility +
+    columnWidths.budget +
+    columnWidths.bidding +
+    columnWidths.installs +
+    columnWidths.spend +
+    columnWidths.cpi +
+    columnWidths.ctr +
+    columnWidths.cpm +
+    (selectedColumns.includes("impressions") ? columnWidths.impressions : 0) +
+    (selectedColumns.includes("clicks") ? columnWidths.clicks : 0) +
+    columnWidths.lastUpdated;
+
+  // Sort campaigns
+  const sortedCampaigns = [...campaigns].sort((a, b) => {
+    if (!sortBy) return 0;
+
+    let aValue = 0;
+    let bValue = 0;
+
+    if (sortBy === "budget") {
+      aValue = Number(a.campaignBudget.amountMicros) / 1000000;
+      bValue = Number(b.campaignBudget.amountMicros) / 1000000;
+    } else if (sortBy === "bidding") {
+      aValue = Number(a.targetCpaMicros) / 1000000;
+      bValue = Number(b.targetCpaMicros) / 1000000;
+    } else if (sortBy === "installs") {
+      aValue = Number(a.metrics?.installs ?? 0);
+      bValue = Number(b.metrics?.installs ?? 0);
+    } else if (sortBy === "spend") {
+      aValue = Number(a.metrics?.spend ?? 0);
+      bValue = Number(b.metrics?.spend ?? 0);
+    } else if (sortBy === "cpi") {
+      aValue = Number(a.metrics?.cpi ?? 0);
+      bValue = Number(b.metrics?.cpi ?? 0);
+    } else if (sortBy === "ctr") {
+      aValue = Number(a.metrics?.ctr ?? 0);
+      bValue = Number(b.metrics?.ctr ?? 0);
+    } else if (sortBy === "cpm") {
+      aValue = Number(a.metrics?.cpm ?? 0);
+      bValue = Number(b.metrics?.cpm ?? 0);
+    } else if (sortBy === "impressions") {
+      aValue = Number(a.metrics?.impressions ?? 0);
+      bValue = Number(b.metrics?.impressions ?? 0);
+    } else if (sortBy === "clicks") {
+      aValue = Number(a.metrics?.clicks ?? 0);
+      bValue = Number(b.metrics?.clicks ?? 0);
+    }
+
+    if (sortOrder === "asc") {
+      return aValue - bValue;
+    } else {
+      return bValue - aValue;
+    }
+  });
+
   return (
     <>
+      <style jsx global>{`
+        ${isResizing ? 'body { user-select: none; cursor: col-resize !important; }' : ''}
+      `}</style>
       <div className="bg-muted/30 mx-4 mb-4 flex min-h-[100vh] flex-1 flex-row gap-4 rounded-xl md:min-h-min">
         <div className="light:bg-white relative w-full rounded-xl p-3 shadow-md">
           <ScrollArea className="w-full rounded-md border pb-2">
-            <Table className="table-fixedx">
+            <Table className="table-fixedx" style={{ tableLayout: 'fixed', width: `${totalTableWidth}px`, minWidth: '100%' }}>
               <TableHeader>
                 <TableRow>
-                  <TableHead>
+                  <TableHead style={{ width: `${columnWidths.checkbox}px`, position: 'relative' }}>
                     <div className="w-[20px] text-center">
                       <Checkbox
                         aria-label="Select All"
@@ -276,22 +425,182 @@ export const ListCampaigns = ({
                         onCheckedChange={(checked) => handleCheckboxChange("all", Boolean(checked))}
                       /></div>
                   </TableHead>
-                  <TableHead>
-                    <div className="w-[400px]">
+                  <TableHead style={{ width: `${columnWidths.campaign}px`, position: 'relative' }}>
+                    <div>
                       {totalRecords > 1 ? `Campaigns (${totalRecords})` : "Campaign"}</div>
+                    <div
+                      className="absolute right-0 top-0 bottom-0 w-1 cursor-col-resize hover:bg-blue-500 transition-colors"
+                      onMouseDown={(e) => handleResizeStart(e, 'campaign')}
+                    />
                   </TableHead>
-                  <TableHead></TableHead>
-                  <TableHead>Eligibility</TableHead>
-                  <TableHead className="py-1">Budget</TableHead>
-                  <TableHead className="py-1">Bidding</TableHead>
-                  <TableHead>Installs</TableHead>
-                  <TableHead>Spend</TableHead>
-                  <TableHead>CPI</TableHead>
-                  <TableHead>CTR</TableHead>
-                  <TableHead>CPM</TableHead>
-                  {selectedColumns.includes("impressions") && <TableHead>Impressions</TableHead>}
-                  {selectedColumns.includes("clicks") && <TableHead>Clicks</TableHead>}
-                  <TableHead>Last updated</TableHead>
+                  <TableHead style={{ width: `${columnWidths.actions}px`, position: 'relative' }}>
+                    <div
+                      className="absolute right-0 top-0 bottom-0 w-1 cursor-col-resize hover:bg-blue-500 transition-colors"
+                      onMouseDown={(e) => handleResizeStart(e, 'actions')}
+                    />
+                  </TableHead>
+                  <TableHead style={{ width: `${columnWidths.eligibility}px`, position: 'relative' }}>
+                    Eligibility
+                    <div
+                      className="absolute right-0 top-0 bottom-0 w-1 cursor-col-resize hover:bg-blue-500 transition-colors"
+                      onMouseDown={(e) => handleResizeStart(e, 'eligibility')}
+                    />
+                  </TableHead>
+                  <TableHead className="py-1" style={{ width: `${columnWidths.budget}px`, position: 'relative' }}>
+                    <Button
+                      variant="ghost"
+                      onClick={() => handleSort("budget")}
+                      className="h-auto p-0 hover:bg-transparent pr-2"
+                    >
+                      Budget
+                      {sortBy === "budget" && (
+                        <span className="ml-0">{sortOrder === "asc" ? "▲" : "▼"}</span>
+                      )}
+                    </Button>
+                    <div
+                      className="absolute right-0 top-0 bottom-0 w-1 cursor-col-resize hover:bg-blue-500 transition-colors z-10"
+                      onMouseDown={(e) => handleResizeStart(e, 'budget')}
+                    />
+                  </TableHead>
+                  <TableHead className="py-1" style={{ width: `${columnWidths.bidding}px`, position: 'relative' }}>
+                    <Button
+                      variant="ghost"
+                      onClick={() => handleSort("bidding")}
+                      className="h-auto p-0 hover:bg-transparent pr-2"
+                    >
+                      Bidding
+                      {sortBy === "bidding" && (
+                        <span className="ml-0">{sortOrder === "asc" ? "▲" : "▼"}</span>
+                      )}
+                    </Button>
+                    <div
+                      className="absolute right-0 top-0 bottom-0 w-1 cursor-col-resize hover:bg-blue-500 transition-colors z-10"
+                      onMouseDown={(e) => handleResizeStart(e, 'bidding')}
+                    />
+                  </TableHead>
+                  <TableHead style={{ width: `${columnWidths.installs}px`, position: 'relative' }}>
+                    <Button
+                      variant="ghost"
+                      onClick={() => handleSort("installs")}
+                      className="h-auto p-0 hover:bg-transparent pr-2"
+                    >
+                      Installs
+                      {sortBy === "installs" && (
+                        <span className="ml-0">{sortOrder === "asc" ? "▲" : "▼"}</span>
+                      )}
+                    </Button>
+                    <div
+                      className="absolute right-0 top-0 bottom-0 w-1 cursor-col-resize hover:bg-blue-500 transition-colors z-10"
+                      onMouseDown={(e) => handleResizeStart(e, 'installs')}
+                    />
+                  </TableHead>
+                  <TableHead style={{ width: `${columnWidths.spend}px`, position: 'relative' }}>
+                    <Button
+                      variant="ghost"
+                      onClick={() => handleSort("spend")}
+                      className="h-auto p-0 hover:bg-transparent pr-2"
+                    >
+                      Spend
+                      {sortBy === "spend" && (
+                        <span className="ml-0">{sortOrder === "asc" ? "▲" : "▼"}</span>
+                      )}
+                    </Button>
+                    <div
+                      className="absolute right-0 top-0 bottom-0 w-1 cursor-col-resize hover:bg-blue-500 transition-colors z-10"
+                      onMouseDown={(e) => handleResizeStart(e, 'spend')}
+                    />
+                  </TableHead>
+                  <TableHead style={{ width: `${columnWidths.cpi}px`, position: 'relative' }}>
+                    <Button
+                      variant="ghost"
+                      onClick={() => handleSort("cpi")}
+                      className="h-auto p-0 hover:bg-transparent pr-2"
+                    >
+                      CPI
+                      {sortBy === "cpi" && (
+                        <span className="ml-0">{sortOrder === "asc" ? "▲" : "▼"}</span>
+                      )}
+                    </Button>
+                    <div
+                      className="absolute right-0 top-0 bottom-0 w-1 cursor-col-resize hover:bg-blue-500 transition-colors z-10"
+                      onMouseDown={(e) => handleResizeStart(e, 'cpi')}
+                    />
+                  </TableHead>
+                  <TableHead style={{ width: `${columnWidths.ctr}px`, position: 'relative' }}>
+                    <Button
+                      variant="ghost"
+                      onClick={() => handleSort("ctr")}
+                      className="h-auto p-0 hover:bg-transparent pr-2"
+                    >
+                      CTR
+                      {sortBy === "ctr" && (
+                        <span className="ml-0">{sortOrder === "asc" ? "▲" : "▼"}</span>
+                      )}
+                    </Button>
+                    <div
+                      className="absolute right-0 top-0 bottom-0 w-1 cursor-col-resize hover:bg-blue-500 transition-colors z-10"
+                      onMouseDown={(e) => handleResizeStart(e, 'ctr')}
+                    />
+                  </TableHead>
+                  <TableHead style={{ width: `${columnWidths.cpm}px`, position: 'relative' }}>
+                    <Button
+                      variant="ghost"
+                      onClick={() => handleSort("cpm")}
+                      className="h-auto p-0 hover:bg-transparent pr-2"
+                    >
+                      CPM
+                      {sortBy === "cpm" && (
+                        <span className="ml-0">{sortOrder === "asc" ? "▲" : "▼"}</span>
+                      )}
+                    </Button>
+                    <div
+                      className="absolute right-0 top-0 bottom-0 w-1 cursor-col-resize hover:bg-blue-500 transition-colors z-10"
+                      onMouseDown={(e) => handleResizeStart(e, 'cpm')}
+                    />
+                  </TableHead>
+                  {selectedColumns.includes("impressions") && (
+                    <TableHead style={{ width: `${columnWidths.impressions}px`, position: 'relative' }}>
+                      <Button
+                        variant="ghost"
+                        onClick={() => handleSort("impressions")}
+                        className="h-auto p-0 hover:bg-transparent pr-2"
+                      >
+                        Impr
+                        {sortBy === "impressions" && (
+                          <span className="ml-0">{sortOrder === "asc" ? "▲" : "▼"}</span>
+                        )}
+                      </Button>
+                      <div
+                        className="absolute right-0 top-0 bottom-0 w-1 cursor-col-resize hover:bg-blue-500 transition-colors z-10"
+                        onMouseDown={(e) => handleResizeStart(e, 'impressions')}
+                      />
+                    </TableHead>
+                  )}
+                  {selectedColumns.includes("clicks") && (
+                    <TableHead style={{ width: `${columnWidths.clicks}px`, position: 'relative' }}>
+                      <Button
+                        variant="ghost"
+                        onClick={() => handleSort("clicks")}
+                        className="h-auto p-0 hover:bg-transparent pr-2"
+                      >
+                        Clicks
+                        {sortBy === "clicks" && (
+                          <span className="ml-0">{sortOrder === "asc" ? "▲" : "▼"}</span>
+                        )}
+                      </Button>
+                      <div
+                        className="absolute right-0 top-0 bottom-0 w-1 cursor-col-resize hover:bg-blue-500 transition-colors z-10"
+                        onMouseDown={(e) => handleResizeStart(e, 'clicks')}
+                      />
+                    </TableHead>
+                  )}
+                  <TableHead style={{ width: `${columnWidths.lastUpdated}px`, position: 'relative' }}>
+                    Last updated
+                    <div
+                      className="absolute right-0 top-0 bottom-0 w-1 cursor-col-resize hover:bg-blue-500 transition-colors"
+                      onMouseDown={(e) => handleResizeStart(e, 'lastUpdated')}
+                    />
+                  </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -318,7 +627,7 @@ export const ListCampaigns = ({
                   </TableRow>
                 )}
 
-                {campaigns.map((campaign, index) => (
+                {sortedCampaigns.map((campaign, index) => (
                   <TableRow key={index}>
                     <TableCell>
                       <div className="w-[20px] text-center">
@@ -412,7 +721,7 @@ export const ListCampaigns = ({
                     <TableCell>{(Number(campaign.metrics?.cpm ?? 0) > 0) && formatCurrencyUSD(Number(campaign.metrics?.cpm ?? 0), true, "en-US", currencyCode)}</TableCell>
                     {selectedColumns.includes("impressions") && <TableCell>{formatNumberWithThousandSeparator(campaign.metrics?.impressions ?? 0)}</TableCell>}
                     {selectedColumns.includes("clicks") && <TableCell>{formatNumberWithThousandSeparator(campaign.metrics?.clicks ?? 0)}</TableCell>}
-                    <TableCell>{campaign.lastUpdated}</TableCell>
+                    <TableCell>{campaign.lastUpdated?.split(" ")[0] ?? ""}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>

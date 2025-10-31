@@ -38,6 +38,7 @@ export interface GoogleAdAssetViewData {
   pinnedField: string,
   approvalStatus: string,
   reviewStatus: string,
+  isEnabled: boolean,
   metrics: GoogleMetricsData | null,
   lastUpdated: string | null,
   asset: GoogleAdAssetData,
@@ -121,6 +122,7 @@ export type GoogleQueueData = {
   id: string;
   queue: string;
   jobClass: string;
+  author: string;
   payload: string;
   payloadVerify: string;
   status: string;
@@ -131,6 +133,7 @@ export type GoogleQueueData = {
   logs: string;
   createdAt: string;
   updatedAt: string;
+  retryId: string;
 };
 
 export type ImageAccountData = {
@@ -183,4 +186,14 @@ export type YoutubeVideoLibraryData = {
   createdAt: string;
   updatedAt: string;
   accounts: YoutubeVideoAccountData[];
+}
+
+export type GoogleCampaignBudgetBiddingHistoryData = {
+  id: string;
+  campaignId: string;
+  fromBudget: Number;
+  toBudget: Number;
+  fromBidding: Number;
+  toBidding: Number;
+  createdAt: string;
 }
