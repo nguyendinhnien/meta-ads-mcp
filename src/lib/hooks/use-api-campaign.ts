@@ -535,6 +535,20 @@ export const useApiCampaign = () => {
         }
         return {};
       }
+      if (response?.errors?.video_errors && response.errors.video_errors.length > 0) {
+        response.errors.video_errors.forEach((err: any) => {
+          toast.error("Video ad_id: " + err?.ad_id + " " + JSON.stringify(err.message || err), {
+            duration: 10000,
+          });
+        });
+      }
+      if (response?.errors?.image_errors && response.errors.image_errors.length > 0) {
+        response.errors.image_errors.forEach((err: any) => {
+          toast.error("Image ad_id: " + err?.ad_id + " " + JSON.stringify(err.message || err), {
+            duration: 10000,
+          });
+        });
+      }
       return {
         result: response.result,
         ads: response.ads,
