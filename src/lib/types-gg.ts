@@ -191,9 +191,9 @@ export type YoutubeVideoLibraryData = {
 export type GoogleCampaignBudgetBiddingHistoryData = {
   id: string;
   campaignId: string;
-  fromBudget: Number;
-  toBudget: Number;
-  fromBidding: Number;
-  toBidding: Number;
+  fromBudget: number;
+  toBudget: number;
+  fromBidding: number;
+  toBidding: number;
   createdAt: string;
 }
