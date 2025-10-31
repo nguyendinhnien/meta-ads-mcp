@@ -17,15 +17,15 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "@/components/ui/sidebar";
-import { CaseSensitiveIcon, ImageIcon, Loader2Icon } from "lucide-react";
+import { InfoIcon, Loader2Icon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useState, useEffect, useRef } from "react";
-import { cn, formatNameCampaign, formatNumber, joinNameCampaign } from "@/lib/utils";
+import { cn, formatCurrencyUSD, formatNameCampaign, formatNumber, formatTimeAgo, joinNameCampaign } from "@/lib/utils";
 import { useApiCampaign } from "@/lib/hooks/use-api-campaign";
-import { CampaignConfig, NameCampaignConfig } from "@/lib/types";
-import { GoogleCampaignBudgetData, GoogleCampaignData } from "@/lib/types-gg";
+import { useApiGGCampaign } from "@/lib/hooks/use-api-gg-campaign";
+import { NameCampaignConfig } from "@/lib/types";
+import { GoogleCampaignBudgetBiddingHistoryData, GoogleCampaignData } from "@/lib/types-gg";
 import {
   Table,
   TableBody,
@@ -48,14 +48,6 @@ interface BulkEditProps {
   limitBudgetCampaignInput: number;
   selectedCampaigns: GoogleCampaignData[];
 }
-/* interface Campaign {
-  id: string;
-  name: string;
-  amountSpent: number;
-  budgetType: string;
-  budget: number;
-  currency: string;
-} */
 export const BulkEdit = ({
   workspaceCode,
   adAccountId,
@@ -74,26 +66,56 @@ export const BulkEdit = ({
     getListCampaigns,
   } = useApiCampaign();
 
+  const {
+    getListGGCampaignBudgetBiddingHistory,
+  } = useApiGGCampaign();
+
   // Store getListCampaigns in a ref to prevent it from causing infinite loops
   const getListCampaignsRef = useRef(getListCampaigns);
+  const getListGGCampaignBudgetBiddingHistoryRef = useRef(getListGGCampaignBudgetBiddingHistory);
 
   // Update the ref when getListCampaigns changes
   useEffect(() => {
     getListCampaignsRef.current = getListCampaigns;
   }, [getListCampaigns]);
 
+  // Update the ref when getListGGCampaignBudgetBiddingHistory changes
+  useEffect(() => {
+    getListGGCampaignBudgetBiddingHistoryRef.current = getListGGCampaignBudgetBiddingHistory;
+  }, [getListGGCampaignBudgetBiddingHistory]);
+
   const [campaigns, setCampaigns] = useState<GoogleCampaignData[]>(selectedCampaigns);
   const [updateNameCampaigns, setUpdateNameCampaigns] = useState<any[]>([]);
   const [updateBudgetCampaigns, setUpdateBudgetCampaigns] = useState<any[]>([]);
   const [updateBiddingCampaigns, setUpdateBiddingCampaigns] = useState<any[]>([]);
+  const [campaignBudgetBiddingHistory, setCampaignBudgetBiddingHistory] = useState<{ [key: string]: GoogleCampaignBudgetBiddingHistoryData[] }>({});
+  // Call getListGGCampaignBudgetBiddingHistory when updateBudgetCampaigns changes
+  useEffect(() => {
+    console.log('[Bulk Edit] updateBudgetCampaigns changed:', selectedCampaignIds);
+    if (selectedCampaignIds.length > 0) {
+      const campaignIds = selectedCampaignIds.join(",");
+      const fetchData = async () => {
+        const response = await getListGGCampaignBudgetBiddingHistoryRef.current({
+          workspaceCode,
+          adAccountId,
+          campaignId: campaignIds,
+          limit: 3,
+        });
+        console.log('[Bulk Edit] response:', response);
+        setCampaignBudgetBiddingHistory(response);
+      };
+      fetchData();
+    }
+  }, [selectedCampaignIds, workspaceCode, adAccountId]);
   const [allowSave, setAllowSave] = useState<boolean>(false);
   const [allowSaveBudget, setAllowSaveBudget] = useState<boolean>(false);
   const [allowSaveBidding, setAllowSaveBidding] = useState<boolean>(false);
 
   // State for confirmation dialog
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
+  const [openHistoryDialogId, setOpenHistoryDialogId] = useState<string | null>(null);
 
-  const adAccount = useSearchParams().get("adAccount");
+  const adAccount = useSearchParams().get("adAccountId");
   const { keys, setKeys } = useKeys();
   const googleAdAccounts = keys?.googleAdAccounts || [];
   const googleAdAccount = googleAdAccounts.find((account: any) => account.id === adAccount);
@@ -312,24 +334,6 @@ export const BulkEdit = ({
     setUpdateBiddingCampaigns(newCampaigns);
   };
 
-  const handleUpdateAdjustBudget = () => {
-    handleUpdateBulkEdit("change_budget", updateBudgetCampaigns.map((campaign) => ({
-      id: campaign.id,
-      campaignBudget: {
-        id: campaign.campaignBudget.id,
-        status: campaign.status,
-        amountMicros: campaign.dailyBudget,
-      },
-    })));
-  };
-
-  const handleUpdateAdjustBidding = () => {
-    handleUpdateBulkEdit("change_bidding", updateBiddingCampaigns.map((campaign) => ({
-      id: campaign.id,
-      target_cpa_micros: campaign.targetCpa,
-    })));
-  };
-
   const handleConfirmUpdate = () => {
     setShowConfirmDialog(true);
   };
@@ -343,10 +347,13 @@ export const BulkEdit = ({
   const generateUpdateDescription = () => {
     const changes: Array<{
       campaignName: string;
+      campaignId: string;
       fromBudget: string | null;
       toBudget: string | null;
       fromBidding: string | null;
       toBidding: string | null;
+      lastUpdated: string | null;
+      campaignHistory: GoogleCampaignBudgetBiddingHistoryData[];
     }> = [];
 
     // Get all campaigns that have changes
@@ -362,12 +369,28 @@ export const BulkEdit = ({
       const budgetChange = updateBudgetCampaigns.find(c => c.id === campaignId);
       const biddingChange = updateBiddingCampaigns.find(c => c.id === campaignId);
 
+      // Get the latest history record for this campaign
+      const campaignHistory = campaignBudgetBiddingHistory[campaignId] || [];
+      let lastUpdated: string | null = null;
+      if (campaignHistory.length > 0) {
+        // Sort by createdAt descending and get the first (latest) record
+        const latestHistory = [...campaignHistory].sort((a, b) => {
+          return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+        })[0];
+        lastUpdated = formatTimeAgo(latestHistory.createdAt);
+      }
+
       changes.push({
         campaignName: originalCampaign.name,
-        fromBudget: budgetChange ? `$${(Number(originalCampaign.campaignBudget.amountMicros) / 1000000).toFixed(2)}` : null,
-        toBudget: budgetChange ? `$${(budgetChange.dailyBudget / 1000000).toFixed(2)}` : null,
-        fromBidding: biddingChange ? `$${(Number(originalCampaign.targetCpaMicros) / 1000000).toFixed(2)}` : null,
-        toBidding: biddingChange ? `$${(biddingChange.targetCpa / 1000000).toFixed(2)}` : null,
+        campaignId: originalCampaign.id,
+        fromBudget: budgetChange ? formatCurrencyUSD(Number(originalCampaign.campaignBudget.amountMicros) / 1000000, true, "en-US", currencyCode) : null,
+        toBudget: budgetChange ? formatCurrencyUSD(budgetChange.dailyBudget / 1000000, true, "en-US", currencyCode) : null,
+        fromBidding: biddingChange ? formatCurrencyUSD(Number(originalCampaign.targetCpaMicros) / 1000000, true, "en-US", currencyCode) : null,
+        toBidding: biddingChange ? formatCurrencyUSD(biddingChange.targetCpa / 1000000, true, "en-US", currencyCode) : null,
+        lastUpdated,
+        campaignHistory: [...campaignHistory].sort((a, b) => {
+          return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+        }),
       });
     });
 
@@ -422,29 +445,6 @@ export const BulkEdit = ({
       <Dialog open={openBulkSection != ""} onOpenChange={(open) => setOpenBulkSection(open ? openBulkSection : "")}>
         <DialogContent className="mx-auto min-h-[70vh] w-[95vw] p-0 sm:max-w-[95vw] xl:w-[75vw]">
           <div className="flex gap-4">
-            {/* <div className="w-[230px] border-r border-gray-300 bg-gray-100/60 p-4 shadow-lg">
-              <h5 className="font-bold">Bulk Edit</h5>
-              <div className="mt-2">
-                <SidebarMenu>
-                  <SidebarMenuItem>
-                    <SidebarMenuButton asChild isActive={openBulkSection === "name"}>
-                      <a href="#" onClick={() => handleChangeTab("name")} className={cn(openBulkSection !== "name" && "pointer-events-none opacity-30")}>
-                        <CaseSensitiveIcon />
-                        <span>Name</span>
-                      </a>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                  <SidebarMenuItem>
-                    <SidebarMenuButton asChild isActive={openBulkSection === "budget"}>
-                      <a href="#" onClick={() => handleChangeTab("budget")} className={cn(openBulkSection !== "budget" && "pointer-events-none opacity-30")}>
-                        <ImageIcon />
-                        <span>Budget & Bidding</span>
-                      </a>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                </SidebarMenu>
-              </div>
-            </div> */}
             <div className="w-full space-y-6 py-4">
               {/* Text Section */}
               <div className={cn(openBulkSection === "name" ? "block" : "hidden")}>
@@ -638,27 +638,12 @@ export const BulkEdit = ({
                               <TableCell className="py-4">
                                 <div>
                                   <div className="flex items-center justify-between gap-2">
-                                    {/* <Select value="Daily budget" disabled>
-                                        <SelectTrigger className="w-40">
-                                          <SelectValue placeholder="Budget Type" />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                          <SelectItem value="Daily budget">Daily budget</SelectItem>
-                                          <SelectItem disabled value="Lifetime budget">Lifetime budget</SelectItem>
-                                        </SelectContent>
-                                      </Select> */}
                                     <div className="w-[180px] flex items-center border rounded-md">
-                                        <Input min={1} className="border-0" placeholder="0.00" value={formatNumber(dailyBudget, true)}
-                                          onChange={(e) => handleUpdateBudget(e.target.value, campaign.id, campaign.campaignBudget.amountMicros.toString())} />
-                                        <span className="px-3 text-sm text-gray-500">{currencyCode}</span>
-                                      </div>
+                                      <Input min={1} className="border-0" placeholder="0.00" value={formatNumber(dailyBudget, true)}
+                                        onChange={(e) => handleUpdateBudget(e.target.value, campaign.id, campaign.campaignBudget.amountMicros.toString())} />
+                                      <span className="px-3 text-sm text-gray-500">{currencyCode}</span>
                                     </div>
-                                    {/* {dailyBudget <= 5 && (
-                                      <div className="text-right text-red-500 mt-1">
-                                        Warning: This budget may be too low compared to the number of ad sets.
-                                      </div>
-                                    )} */}
-
+                                  </div>
                                 </div>
                               </TableCell>
                               <TableCell className="py-4">
@@ -677,13 +662,6 @@ export const BulkEdit = ({
                         })}
                       </TableBody>
                     </Table>
-                    {/* {updateBudgetCampaigns.map((c) => {
-                      return (
-                        <div className="mb-2 flex items-center" key={`name-show-${c.id}`}>
-                          {c.campaignPlatformId} | ${c.dailyBudget}
-                        </div>
-                      )
-                    })} */}
                   </div>
 
                   <div className="mt-4 text-right text-sm">
@@ -717,7 +695,7 @@ export const BulkEdit = ({
             <div className="space-y-2">
               <div className="mt-3">
                 <div className="font-medium mb-2">Changes to be applied:</div>
-                <div className="bg-gray-50 p-3 rounded-md max-h-60 overflow-y-auto">
+                <div className="bg-gray-50 p-3 rounded-md max-h-100 overflow-y-auto">
                   {generateUpdateDescription().length > 0 ? (
                     <div className="overflow-x-auto">
                       <table className="w-full text-sm">
@@ -772,7 +750,22 @@ export const BulkEdit = ({
                                 )}
                               </td>
                               <td className="py-2 px-3 text-gray-600 text-xs">
-                                (Coming soon)
+                                <div className="flex items-center gap-1">
+                                  <span>{change.lastUpdated || "-"}</span>
+                                  {change.campaignHistory && change.campaignHistory.length > 0 && (
+                                    <button
+                                      type="button"
+                                      onClick={(e) => {
+                                        e.preventDefault();
+                                        e.stopPropagation();
+                                        setOpenHistoryDialogId(change.campaignId);
+                                      }}
+                                      className="inline-flex items-center justify-center rounded-full hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+                                    >
+                                      <InfoIcon className="h-4 w-4 text-gray-400 hover:text-gray-600" />
+                                    </button>
+                                  )}
+                                </div>
                               </td>
                             </tr>
                           ))}
@@ -793,6 +786,77 @@ export const BulkEdit = ({
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
+
+        {/* History Dialog */}
+        {openHistoryDialogId && (() => {
+          const selectedChange = generateUpdateDescription().find(c => c.campaignId === openHistoryDialogId);
+          const history = selectedChange?.campaignHistory || [];
+          return (
+            <AlertDialog open={!!openHistoryDialogId} onOpenChange={(open) => !open && setOpenHistoryDialogId(null)}>
+              <AlertDialogContent className="max-w-[90vw] w-[1200px] max-h-[80vh]">
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Budget & Bidding History</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    {selectedChange?.campaignName}
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <div className="max-h-[60vh] overflow-y-auto">
+                  <table className="w-full text-xs border-collapse">
+                    <thead>
+                      <tr className="bg-gray-50 border-b border-gray-200 sticky top-0">
+                        <th className="px-3 py-2 text-left font-medium text-gray-700">From Budget</th>
+                        <th className="px-3 py-2 text-left font-medium text-gray-700">To Budget</th>
+                        <th className="px-3 py-2 text-left font-medium text-gray-700">From Bidding</th>
+                        <th className="px-3 py-2 text-left font-medium text-gray-700">To Bidding</th>
+                        <th className="px-3 py-2 text-left font-medium text-gray-700">Created At</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {history.length > 0 ? (
+                        history.map((item, idx) => {
+                          const fromBudget = Number(item.fromBudget);
+                          const toBudget = Number(item.toBudget);
+                          const fromBidding = Number(item.fromBidding);
+                          const toBidding = Number(item.toBidding);
+
+                          return (
+                            <tr key={item.id} className={cn("border-b border-gray-100", idx % 2 === 0 && "bg-gray-50")}>
+                              <td className="px-3 py-2 text-gray-700">
+                                {fromBudget === toBudget ? "-" : formatCurrencyUSD(fromBudget, true, "en-US", currencyCode)}
+                              </td>
+                              <td className="px-3 py-2 text-gray-700">
+                                {fromBudget === toBudget ? "-" : formatCurrencyUSD(toBudget, true, "en-US", currencyCode)}
+                              </td>
+                              <td className="px-3 py-2 text-gray-700">
+                                {fromBidding === toBidding ? "-" : formatCurrencyUSD(fromBidding, true, "en-US", currencyCode)}
+                              </td>
+                              <td className="px-3 py-2 text-gray-700">
+                                {fromBidding === toBidding ? "-" : formatCurrencyUSD(toBidding, true, "en-US", currencyCode)}
+                              </td>
+                              <td className="px-3 py-2 text-gray-600 w-[140px]">
+                                {/* {formatTimeAgo(item.createdAt)} */}
+                                {item.createdAt}
+                              </td>
+                            </tr>
+                          );
+                        })
+                      ) : (
+                        <tr>
+                          <td colSpan={5} className="px-3 py-4 text-center text-gray-500">
+                            No history found
+                          </td>
+                        </tr>
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+                <AlertDialogFooter>
+                  <AlertDialogCancel onClick={() => setOpenHistoryDialogId(null)}>Close</AlertDialogCancel>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          );
+        })()}
       </Dialog>
     </div>
   );

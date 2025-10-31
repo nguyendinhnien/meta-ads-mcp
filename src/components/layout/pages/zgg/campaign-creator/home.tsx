@@ -22,6 +22,7 @@ import {
     AlertDialogHeader,
     AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { useJobMonitor } from "@/components/layout/pages/zgg/queue/toast-job-process";
 
 export const GGCampaignCreatorSection = () => {
     return (
@@ -60,7 +61,7 @@ function MainComponent() {
 
     const { createGGCampaign } = useApiGGCampaign();
     const { getListGGYoutubeVideoAssets } = useApiGGAsset();
-
+    const { startMonitoring } = useJobMonitor();
     // Load cloned data from localStorage on mount
     useEffect(() => {
         if (keys.creator && Object.keys(keys.creator).length > 0) {
@@ -232,9 +233,23 @@ function MainComponent() {
             console.log("Active combinations:", activeCombinations);
             console.log("Google Campaigns:", googleCampaigns);
 
+            // Start monitoring the job
+            if (response?.job_id) {
+                console.log('[Campaign Creator] Starting job monitoring for job_id:', response.job_id);
+                startMonitoring(response.job_id, workspaceCode, adAccountId, {
+                    onComplete: (job) => {
+                        toast.success("Campaign created successfully!");
+                    },
+                    onFailed: (job) => {
+                        toast.error("Failed to create campaigns. Please check the queue for details.");
+                    }
+                });
+            } else {
+            }
             setTimeout(() => {
                 router.push(
-                    `/gg/queue/?workspaceCode=${workspaceCode}&action=create&adAccountId=${adAccountId}`,
+                    // `/gg/queue/?workspaceCode=${workspaceCode}&action=create&adAccountId=${adAccountId}`,
+                    `/gg/campaigns/?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`,
                 );
             }, 500);
         } catch (error) {

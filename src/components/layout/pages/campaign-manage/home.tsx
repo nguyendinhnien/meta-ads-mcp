@@ -134,7 +134,7 @@ function BoardComponent() {
         workspaceCode,
         adAccountId,
         campaignId,
-        getAsset: true,
+        getAsset: false,
       });
       if (fbAdsResponse?.result !== "success") {
         setGatherError(true);

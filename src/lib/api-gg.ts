@@ -411,9 +411,21 @@ export async function getListGGCampaignsApi({
   }
 }
 
-export async function updateGGConstantsApi() {
-  const url = generateBaseApiUrl() + `/v1/gg/constants`;
-  
+export async function viewGGQueueApi({
+  workspaceCode,
+  adAccountId,
+  jobId,
+}: {
+  workspaceCode: string;
+  adAccountId?: string;
+  jobId: string;
+}) {
+  const url = generateBaseApiUrl() + `/v1/gg/queue/${jobId}`;
+  const fields = {
+    workspace_code: workspaceCode,
+    ad_account_id: adAccountId,
+  };
+  const query = qs.stringify(fields);
   try {
     const response = await axiosInstance.get(url, {
       headers: {
@@ -421,10 +433,37 @@ export async function updateGGConstantsApi() {
       },
     });
     const data = response.data;
-
     return data;
   } catch (error) {
-    console.error("updateGGConstantsApi Error:", error);
+    console.error("viewGGQueueApi Error:", error);
+    throw error;
+  }
+}
+
+export async function retryGGQueueApi({
+  workspaceCode,
+  adAccountId,
+  jobId,
+}: {
+  workspaceCode: string;
+  adAccountId?: string;
+  jobId: string;
+}) {
+  const url = generateBaseApiUrl() + `/v1/gg/queue/${jobId}/retry`;
+  const fields = {
+    workspace_code: workspaceCode,
+    ad_account_id: adAccountId,
+  };
+  try {
+    const response = await axiosInstance.post(url, fields, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+    const data = response.data;
+    return data;
+  } catch (error) {
+    console.error("retryGGQueueApi Error:", error);
     throw error;
   }
 }
@@ -539,6 +578,37 @@ export async function validateGGCampaignNameApi({
     return data;
   } catch (error) {
     console.error("validateGGCampaignNameApi Error:", error);
+    throw error;
+  }
+}
+
+export async function getListGGCampaignBudgetBiddingHistoryApi({
+  workspaceCode,
+  adAccountId,
+  campaignId,
+  limit,
+}: {
+  workspaceCode: string;
+  adAccountId: string;
+  campaignId: string;
+  limit?: number;
+}) {
+  const url = generateBaseApiUrl() + `/v1/gg/campaigns/budget-bidding-history`;
+  const fields = {
+    workspace_code: workspaceCode,
+    ad_account_id: adAccountId,
+    campaign_id: campaignId,
+    limit,
+  };
+  const query = qs.stringify(fields);
+  try {
+    const response = await axiosInstance.get(`${url}?${query}`, {
+      headers: { "Content-Type": "application/json" },
+    });
+    const data = response.data;
+    return data;
+  } catch (error) {
+    console.error("getListGGCampaignBudgetBiddingHistoryApi Error:", error);
     throw error;
   }
 }

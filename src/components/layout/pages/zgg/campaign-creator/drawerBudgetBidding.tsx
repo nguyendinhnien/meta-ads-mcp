@@ -29,7 +29,7 @@ export const DrawerBudgetBidding: React.FC<DrawerBudgetBiddingProps> = ({
     onOpenChange,
     onSubmit
 }) => {
-    const adAccount = useSearchParams().get("adAccount");
+    const adAccount = useSearchParams().get("adAccountId");
     const { keys, setKeys } = useKeys();
     const googleAdAccounts = keys?.googleAdAccounts || [];
     const googleAdAccount = googleAdAccounts.find((account: any) => account.id === adAccount);
