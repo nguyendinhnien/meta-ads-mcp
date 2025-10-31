@@ -41,6 +41,7 @@ import { useKeys } from "@/providers/keys-provider";
 import { useSearchParams } from "next/navigation";
 import { useRouter } from "next/navigation"; // For Client
 import { toast } from "sonner";
+import { useJobMonitor } from "@/components/layout/pages/zgg/queue/toast-job-process";
 
 export const ActionBar = ({
   totalRecords,
@@ -91,6 +92,7 @@ export const ActionBar = ({
   const [showConfirmTurn, setShowConfirmTurn] = useState<string>("");
   const { isLoading: isLoadingQueue } = useApiQueue();
   const { updateGGCampaign, isLoading: isLoadingGGCampaign } = useApiGGCampaign();
+  const { startMonitoring } = useJobMonitor();
 
   const handleUpdateBulkEdit = async (action: string, payloadData: any) => {
     const type = currentTab;
@@ -128,17 +130,31 @@ export const ActionBar = ({
         });
 
         if (responseData) {
-          toast.success(
-            `Successfully updated status for ${selectedAdGroupIds.length} ad groups`
-          );
+          console.log('[Action Bar - Ad Groups] Response data:', responseData);
           setShowConfirmTurn("");
           setOpenBulkSection("");
-          // refreshCampaignList();
-          setTimeout(() => {
-            router.push(
-              `/gg/queue/?workspaceCode=${workspaceCode}&action=update&adAccountId=${adAccountId}`,
+
+          // Start monitoring the job
+          if (responseData?.job_id) {
+            console.log('[Action Bar - Ad Groups] Starting job monitoring for job_id:', responseData.job_id);
+            startMonitoring(responseData.job_id, workspaceCode, adAccountId, {
+              onComplete: (job) => {
+                toast.success(
+                  `Successfully updated status for ${selectedAdGroupIds.length} ad groups`
+                );
+                refreshCampaignList();
+              },
+              onFailed: (job) => {
+                toast.error("Failed to update ad groups. Please check the queue for details.");
+              }
+            });
+          } else {
+            console.log('[Action Bar - Ad Groups] No job_id in response, showing success immediately');
+            toast.success(
+              `Successfully updated status for ${selectedAdGroupIds.length} ad groups`
             );
-          }, 1000);
+            refreshCampaignList();
+          }
         }
       } catch (error) {
         console.error("Error updating ad groups:", error);
@@ -177,17 +193,31 @@ export const ActionBar = ({
         });
 
         if (responseData) {
-          toast.success(
-            `Successfully updated status for ${selectedCampaigns.length} campaigns`
-          );
+          console.log('[Action Bar - Campaigns] Response data:', responseData);
           setShowConfirmTurn("");
           setOpenBulkSection("");
-          // refreshCampaignList();
-          setTimeout(() => {
-            router.push(
-              `/gg/queue/?workspaceCode=${workspaceCode}&action=update&adAccountId=${adAccountId}`,
+
+          // Start monitoring the job
+          if (responseData?.job_id) {
+            console.log('[Action Bar - Campaigns] Starting job monitoring for job_id:', responseData.job_id);
+            startMonitoring(responseData.job_id, workspaceCode, adAccountId, {
+              onComplete: (job) => {
+                toast.success(
+                  `Successfully updated ${action === "change_status" ? "status" : "budget"} for ${selectedCampaigns.length} campaigns`
+                );
+                refreshCampaignList();
+              },
+              onFailed: (job) => {
+                toast.error("Failed to update campaigns. Please check the queue for details.");
+              }
+            });
+          } else {
+            console.log('[Action Bar - Campaigns] No job_id in response, showing success immediately');
+            toast.success(
+              `Successfully updated ${action === "change_status" ? "status" : "budget"} for ${selectedCampaigns.length} campaigns`
             );
-          }, 1000);
+            refreshCampaignList();
+          }
         }
       } catch (error) {
         console.error("Error updating campaigns:", error);
@@ -214,7 +244,8 @@ export const ActionBar = ({
     { id: "clicks", label: "Clicks" },
   ];
 
-  const [selectedColumns, setSelectedColumns] = useState(defaultColumns);
+  const currentSelectedColumns = (params.get("visible") ?? "").split(",").filter((col) => col !== "");
+  const [selectedColumns, setSelectedColumns] = useState(currentSelectedColumns.length > 0 ? currentSelectedColumns : defaultColumns);
 
   const [openPopupCampaign, setOpenPopupCampaign] = useState(false);
 
@@ -227,6 +258,7 @@ export const ActionBar = ({
     const newSelectedColumns = selectedColumns.includes(columnId)
       ? selectedColumns.filter((id) => id !== columnId)
       : [...selectedColumns, columnId];
+    console.log("newSelectedColumns", newSelectedColumns);
     setSelectedColumns(newSelectedColumns);
 
     // Update the URL with the new selected columns
