@@ -187,7 +187,7 @@ export const CreativeTrackingSection = () => {
     const metricsMap = useMemo(() => {
         const m = new Map<string, Record<string, number | null>>();
         for (const cell of matrixCells) {
-            const key = `${cell.campaign_id}|||${cell.adset_id}::${cell.creative_id}`;
+            const key = `${cell.campaign_id}|||${cell.adset_id}::${cell.ad_name.toLocaleLowerCase()}`;
             m.set(key, cell.metrics || {});
         }
         return m;
@@ -198,9 +198,9 @@ export const CreativeTrackingSection = () => {
         startDate: string,
         endDate: string,
         payload: FilterApplyPayload,
-        creativeIds: string[]
+        adNames: string[]
     ) => {
-        if (!creativeIds.length) {
+        if (!adNames.length) {
             setMatrixCells([]);
             return;
         }
@@ -210,11 +210,10 @@ export const CreativeTrackingSection = () => {
             endDate,
             app: payload.gameId || undefined,
             platform: payload.platform === "all" ? undefined : payload.platform,
-            deliveryStatus: undefined,
             campaignNameContains: payload.campaignNamesContains,
             adsetNameContains: payload.adsetNamesContains,
             adNameContains: payload.adNamesContains,
-            creativeIds,
+            adNames,
         });
 
         setMatrixCells(res?.cells ?? []);
@@ -253,7 +252,7 @@ export const CreativeTrackingSection = () => {
         // Fetch preview URLs for each creative that has an ad_id
         const updatedHeaders = await Promise.all(
             creativeRes.items.map(async (header) => {
-                if (!header.ad_id) {
+                if (!header.ad_ids[0]) {
                     return {
                         ...header,
                         type: "video" as const
@@ -264,7 +263,7 @@ export const CreativeTrackingSection = () => {
                     const adsResponse = await getFbListAdsApi({
                         workspaceCode,
                         adAccountId,
-                        adId: header.ad_id
+                        adId: header.ad_ids[0]
                     });
 
                     // Check if we got a valid response
@@ -284,13 +283,13 @@ export const CreativeTrackingSection = () => {
                             return {
                                 ...header,
                                 preview_url: creative.image_url,
-                                meta_data: adsResponse.assets[0].meta_data,
+                                meta_data: adsResponse.assets?.[0]?.meta_data ?? "",
                                 type: "image" as const
                             };
                         }
                     }
                 } catch (error) {
-                    console.error(`Failed to fetch preview for ad ${header.ad_id}:`, error);
+                    console.error(`Failed to fetch preview for ad ${header.ad_ids[0]}:`, error);
                 }
 
                 return header;
@@ -310,18 +309,25 @@ export const CreativeTrackingSection = () => {
 
         const items = creativeRes.items ?? [];
         // NEW: fetch totals for these creatives
-        const creativeIds = Array.from(
-            new Set(items.map((i) => String(i.creative_id)).filter(Boolean))
+        const adNames: string[] = Array.from(
+            new Set(
+                items.flatMap(it => it.creative_name ?? [])
+            )
         );
 
-        if (creativeIds.length) {
+        if (adNames.length) {
             try {
                 const totals = await getCreativeMetricsApi({
                     startDate,
                     endDate,
-                    creativeIds,
+                    adNames,
+                    app: payload.gameId || undefined,
+                    platform: payload.platform === "all" ? undefined : payload.platform,
+                    campaignNameContains: payload.campaignNamesContains,
+                    adsetNameContains: payload.adsetNamesContains,
+                    adNameContains: payload.adNamesContains,
                 });
-                setCreativeTotals(totals); // { [creative_id]: { spend, ctr, ... } }
+                setCreativeTotals(totals); // { [ad_name]: { spend, ctr, ... } }
             } catch (err) {
                 console.error("Failed to load creative totals", err);
                 setCreativeTotals({});
@@ -330,9 +336,7 @@ export const CreativeTrackingSection = () => {
             setCreativeTotals({});
         }
 
-        // Fetch matrix for the current page of creatives
-        const ids = items.map((i) => i.creative_id);
-        await fetchMatrix(startDate, endDate, payload, ids);
+        await fetchMatrix(startDate, endDate, payload, adNames);
     };
 
     const [adsetTotals, setAdsetTotals] = useState<Record<string, CreativeMetricValues>>({});
@@ -564,7 +568,7 @@ export const CreativeTrackingSection = () => {
 
             if (action === "variant" && selectedVariant) {
                 const meta =
-                    colHeaders.find((c) => c.creative_id === selectedVariant)?.meta_data ?? selectedVariant;
+                    colHeaders.find((c) => c.creative_name === selectedVariant)?.meta_data ?? selectedVariant;
 
                 const variantUrl = `https://dev-ua-booster-media-tool.zingplay.com/banner-creator/${encodeURIComponent(
                     meta
@@ -762,7 +766,7 @@ export const CreativeTrackingSection = () => {
                                         {/* Column headers */}
                                         {colHeaders.map((c) => (
                                             <div
-                                                key={`hdr-${c.ad_id}`}
+                                                key={`hdr-${c.creative_name}`}
                                                 className="sticky top-0 z-20 bg-[#F6F3E9] border-b border-[#2A2B36] rounded-b-none p-3 min-w-[133px]"
                                             >
                                                 <div className="flex items-start justify-between gap-2">
@@ -770,7 +774,7 @@ export const CreativeTrackingSection = () => {
                                                         <div className="text-sm font-semibold text-gray-600 leading-tight">
                                                             {c.creative_name}
                                                         </div>
-                                                        <div className="text-[10px] text-gray-500">Ad ID: {c.ad_id}</div>
+                                                        <div className="text-[10px] text-gray-500">Ad ID: {c.ad_ids[0]}</div>
                                                         {c.type?.toLowerCase() === "image" ? (
                                                             <div className="text-[10px] text-gray-500">Meta_data: {c.meta_data}</div>
                                                         ) : null}
@@ -781,15 +785,15 @@ export const CreativeTrackingSection = () => {
                                                         hasNonEmptyMeta(c.meta_data) ? (
                                                         <button
                                                             type="button"
-                                                            aria-pressed={selectedVariant === c.ad_id}
+                                                            aria-pressed={selectedVariant === c.creative_name}
                                                             onClick={() =>
                                                                 setSelectedVariant((prev) =>
-                                                                    prev === c.ad_id ? null : c.ad_id
+                                                                    prev === c.creative_name ? null : c.creative_name
                                                                 )
                                                             }
                                                             className={cn(
                                                                 "h-5 w-5 rounded-full border",
-                                                                selectedVariant === c.ad_id
+                                                                selectedVariant === c.creative_name
                                                                     ? "bg-[#4A4AFF] border-[#4A4AFF]"
                                                                     : "bg-white border-[#3A3B46] hover:bg-gray-100"
                                                             )}
@@ -798,8 +802,8 @@ export const CreativeTrackingSection = () => {
                                                     ) : action === "adset" || action === "ad" ? (
                                                         <Checkbox
                                                             className="border-[#3A3B46]"
-                                                            checked={selectedCreatives.includes(c.ad_id)}
-                                                            onCheckedChange={(checked) => toggleCreative(c.ad_id, checked)}
+                                                            checked={selectedCreatives.includes(c.creative_name)}
+                                                            onCheckedChange={(checked) => toggleCreative(c.creative_name, checked)}
                                                         />
                                                     ) : null}
                                                 </div>
@@ -843,10 +847,10 @@ export const CreativeTrackingSection = () => {
                                         </div>
                                         {colHeaders.map((c) => (
                                             <div
-                                                key={`total-row-${c.ad_id}`}
+                                                key={`total-row-${c.creative_name}`}
                                                 className="bg-[#FAF9F1] text-black border border-gray-200 rounded px-3 py-2 text-sm min-w-[168px]"
                                             >
-                                                {renderAllSelected(selectedMetrics, creativeTotals[c.creative_id] as unknown as Record<string, number | null>)}
+                                                {renderAllSelected(selectedMetrics, creativeTotals[c.creative_name.toLocaleLowerCase()] as unknown as Record<string, number | null>)}
                                             </div>
                                         ))}
 
@@ -914,10 +918,10 @@ export const CreativeTrackingSection = () => {
                                                     {/* Cells per creative */}
                                                     {
                                                         colHeaders.map((c) => {
-                                                            const metrics = metricsMap.get(`${rk}::${c.ad_id}`);
+                                                            const metrics = metricsMap.get(`${rk}::${c.creative_name.toLocaleLowerCase()}`);
                                                             return (
                                                                 <div
-                                                                    key={`cell-${rk}-${c.ad_id}`}
+                                                                    key={`cell-${rk}-${c.creative_name.toLocaleLowerCase()}`}
                                                                     className="bg-white border border-gray-200 rounded px-3 py-2 text-sm min-w-[168px]"
                                                                 >
                                                                     {renderAllSelected(selectedMetrics, metrics)}
