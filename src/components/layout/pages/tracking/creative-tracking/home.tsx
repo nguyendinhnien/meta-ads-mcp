@@ -57,6 +57,7 @@ import {
 import { useRouter } from "next/navigation";
 
 type Metric = { id: string; name: string };
+type CreativeIdMap = Record<string, string[]>;
 
 const AVAILABLE_METRICS: Metric[] = [
     { id: "cpi", name: "CPI" },
@@ -133,20 +134,41 @@ export const CreativeTrackingSection = () => {
 
     // Add new state for storing ad IDs
     const [adIds, setAdIds] = useState<string[]>([]);
+    const [creativeIdMap, setCreativeIdMap] = useState<CreativeIdMap>({});
 
     // Modify the toggleCreative function to fetch ad IDs when creatives are selected
-    const toggleCreative = async (id: string, checked: boolean | "indeterminate") => {
-        const newSelectedCreatives = checked
-            ? [...selectedCreatives, id]
-            : selectedCreatives.filter((x) => x !== id);
+    const toggleCreative = (
+        name: string,
+        ids: string[],
+        checked: boolean | "indeterminate"
+    ) => {
+        const add = checked === true || checked === "indeterminate";
 
-        setSelectedCreatives(newSelectedCreatives);
+        // --- next selected names ---
+        const nextSelected = new Set(selectedCreatives);
+        if (add) nextSelected.add(name);
+        else nextSelected.delete(name);
 
-        if ((action === "ad" || action === "adset") && newSelectedCreatives.length > 0) {
-            setAdIds(newSelectedCreatives);
+        // --- next name->ids map ---
+        const nextMap: Record<string, string[]> = { ...creativeIdMap };
+        if (add) {
+            nextMap[name] = Array.isArray(ids) ? ids.slice() : [];
         } else {
-            setAdIds([]); // Clear ad IDs if no creatives selected or not in ad mode
+            // optionally keep the map entry; remove it to keep things tidy
+            delete nextMap[name];
         }
+
+        // --- recompute union of adIds from currently selected names ---
+        const nextAdIds = Array.from(
+            new Set(
+                Array.from(nextSelected).flatMap(n => nextMap[n] ?? [])
+            )
+        );
+
+        // --- commit ---
+        setSelectedCreatives(Array.from(nextSelected));
+        setCreativeIdMap(nextMap);
+        setAdIds(nextAdIds);
     };
 
     const toggleCampaignRow = async (rk: string, checked: boolean | "indeterminate") => {
@@ -803,7 +825,7 @@ export const CreativeTrackingSection = () => {
                                                         <Checkbox
                                                             className="border-[#3A3B46]"
                                                             checked={selectedCreatives.includes(c.creative_name)}
-                                                            onCheckedChange={(checked) => toggleCreative(c.creative_name, checked)}
+                                                            onCheckedChange={(checked) => toggleCreative(c.creative_name, c.ad_ids, checked)}
                                                         />
                                                     ) : null}
                                                 </div>
