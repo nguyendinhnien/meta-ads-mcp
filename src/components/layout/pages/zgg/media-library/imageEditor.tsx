@@ -355,7 +355,7 @@ export const ImageEditor: React.FC<ImageEditorProps> = ({
                 const minHeightScaled = minOutputHeight * imageScale;
 
                 const aspectRatio = selectedRatio;
-                let newCropArea = { ...prev };
+                const newCropArea = { ...prev };
 
                 // Calculate new dimensions based on handle, maintaining aspect ratio
                 switch (resizeHandle) {
