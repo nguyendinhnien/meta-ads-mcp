@@ -483,10 +483,19 @@ export const ListAdAssets = ({
                       onMouseDown={(e) => handleResizeStart(e, 'adGroup')}
                     />
                   </TableHead>
-                  <TableHead style={{ width: `${columnWidths.eligibility}px`, position: 'relative' }}>
-                    Eligibility
+                  <TableHead className="py-1" style={{ width: `${columnWidths.eligibility}px`, position: 'relative' }}>
+                    <Button
+                      variant="ghost"
+                      onClick={() => handleSort("eligibility")}
+                      className="h-auto p-0 hover:bg-transparent pr-2"
+                    >
+                      Eligibility
+                      {sortBy === "eligibility" && (
+                        <span className="ml-0">{sortOrder === "asc" ? "▲" : "▼"}</span>
+                      )}
+                    </Button>
                     <div
-                      className="absolute right-0 top-0 bottom-0 w-1 cursor-col-resize hover:bg-blue-500 transition-colors"
+                      className="absolute right-0 top-0 bottom-0 w-1 cursor-col-resize hover:bg-blue-500 transition-colors z-10"
                       onMouseDown={(e) => handleResizeStart(e, 'eligibility')}
                     />
                   </TableHead>
@@ -638,10 +647,19 @@ export const ListAdAssets = ({
                       />
                     </TableHead>
                   )}
-                  <TableHead style={{ width: `${columnWidths.lastUpdated}px`, position: 'relative' }}>
-                    Last updated
+                  <TableHead className="py-1" style={{ width: `${columnWidths.lastUpdated}px`, position: 'relative' }}>
+                    <Button
+                      variant="ghost"
+                      onClick={() => handleSort("lastUpdated")}
+                      className="h-auto p-0 hover:bg-transparent pr-2"
+                    >
+                      Last updated
+                      {sortBy === "lastUpdated" && (
+                        <span className="ml-0">{sortOrder === "asc" ? "▲" : "▼"}</span>
+                      )}
+                    </Button>
                     <div
-                      className="absolute right-0 top-0 bottom-0 w-1 cursor-col-resize hover:bg-blue-500 transition-colors"
+                      className="absolute right-0 top-0 bottom-0 w-1 cursor-col-resize hover:bg-blue-500 transition-colors z-10"
                       onMouseDown={(e) => handleResizeStart(e, 'lastUpdated')}
                     />
                   </TableHead>
@@ -763,6 +781,26 @@ export const ListAdAssets = ({
                         return aAdGroup.localeCompare(bAdGroup);
                       } else {
                         return bAdGroup.localeCompare(aAdGroup);
+                      }
+                    }
+
+                    if (sortBy === "eligibility") {
+                      const aValue = (a.adAsset.primaryStatus ?? "").toLowerCase();
+                      const bValue = (b.adAsset.primaryStatus ?? "").toLowerCase();
+                      if (sortOrder === "asc") {
+                        return aValue.localeCompare(bValue);
+                      } else {
+                        return bValue.localeCompare(aValue);
+                      }
+                    }
+
+                    if (sortBy === "lastUpdated") {
+                      const aValue = a.adAsset.lastUpdated ?? "";
+                      const bValue = b.adAsset.lastUpdated ?? "";
+                      if (sortOrder === "asc") {
+                        return aValue.localeCompare(bValue);
+                      } else {
+                        return bValue.localeCompare(aValue);
                       }
                     }
 

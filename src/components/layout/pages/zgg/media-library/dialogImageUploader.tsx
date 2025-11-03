@@ -259,35 +259,70 @@ export const DialogImageUploader: React.FC<DialogImageUploaderProps> = ({
         setShowImageEditor(true);
     };
 
-    const handleCropComplete = async (croppedFile: File) => {
+    const handleCropComplete = async (croppedFiles: File[]) => {
+        if (croppedFiles.length === 0) return;
+
         if (selectedFileIndex >= 0) {
-            // Update the file
-            setFiles(prev => prev.map((file, index) =>
-                index === selectedFileIndex ? croppedFile : file
-            ));
+            // Remove the original file that was being edited
+            setFiles(prev => prev.filter((_, index) => index !== selectedFileIndex));
+            setUploadProgress(prev => prev.filter((_, index) => index !== selectedFileIndex));
 
-            // Re-validate the cropped file with detailed logging
-            console.log('Re-validating cropped file:', croppedFile.name);
-            const validation = await validateImage(croppedFile);
+            // Add all cropped files
+            const newFiles: File[] = [];
+            const newProgress: UploadProgress[] = [];
 
-            // Update progress with new validation
-            setUploadProgress(prev => prev.map((progress, index) =>
-                index === selectedFileIndex ? {
-                    ...progress,
+            for (const croppedFile of croppedFiles) {
+                // Re-validate each cropped file
+                console.log('Re-validating cropped file:', croppedFile.name);
+                const validation = await validateImage(croppedFile);
+
+                newFiles.push(croppedFile);
+                newProgress.push({
                     file: croppedFile,
+                    status: 'pending',
+                    progress: 0,
                     isValidRatio: validation.isValidRatio,
                     aspectRatio: validation.aspectRatio,
                     error: validation.error,
-                } : progress
-            ));
+                });
+            }
+
+            // Add new files to the list
+            setFiles(prev => [...prev, ...newFiles]);
+            setUploadProgress(prev => [...prev, ...newProgress]);
 
             // Show success message
-            if (validation.isValidRatio) {
-                toast.success("Image cropped successfully! Aspect ratio is now valid.");
+            const validCount = newProgress.filter(p => p.isValidRatio).length;
+            if (validCount === croppedFiles.length) {
+                toast.success(`Successfully cropped ${croppedFiles.length} image(s)! All aspect ratios are valid.`);
             } else {
-                toast.warning("Image cropped but aspect ratio is still invalid. Please try again.");
+                toast.warning(`Cropped ${croppedFiles.length} image(s), but ${croppedFiles.length - validCount} still have invalid aspect ratios.`);
             }
+        } else {
+            // If no file was selected for editing, just add all cropped files
+            const newFiles: File[] = [];
+            const newProgress: UploadProgress[] = [];
+
+            for (const croppedFile of croppedFiles) {
+                const validation = await validateImage(croppedFile);
+
+                newFiles.push(croppedFile);
+                newProgress.push({
+                    file: croppedFile,
+                    status: 'pending',
+                    progress: 0,
+                    isValidRatio: validation.isValidRatio,
+                    aspectRatio: validation.aspectRatio,
+                    error: validation.error,
+                });
+            }
+
+            setFiles(prev => [...prev, ...newFiles]);
+            setUploadProgress(prev => [...prev, ...newProgress]);
+
+            toast.success(`Successfully cropped ${croppedFiles.length} image(s)!`);
         }
+
         setShowImageEditor(false);
         setSelectedFileForEdit(null);
         setSelectedFileIndex(-1);

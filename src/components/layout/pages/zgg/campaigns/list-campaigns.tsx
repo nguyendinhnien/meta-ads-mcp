@@ -367,6 +367,24 @@ export const ListCampaigns = ({
   const sortedCampaigns = [...campaigns].sort((a, b) => {
     if (!sortBy) return 0;
 
+    if (sortBy === "eligibility") {
+      const aValue = (a.primaryStatus ?? "").toLowerCase();
+      const bValue = (b.primaryStatus ?? "").toLowerCase();
+      if (sortOrder === "asc") {
+        return aValue.localeCompare(bValue);
+      } else {
+        return bValue.localeCompare(aValue);
+      }
+    } else if (sortBy === "lastUpdated") {
+      const aValue = a.lastUpdated ?? "";
+      const bValue = b.lastUpdated ?? "";
+      if (sortOrder === "asc") {
+        return aValue.localeCompare(bValue);
+      } else {
+        return bValue.localeCompare(aValue);
+      }
+    }
+
     let aValue = 0;
     let bValue = 0;
 
@@ -439,10 +457,19 @@ export const ListCampaigns = ({
                       onMouseDown={(e) => handleResizeStart(e, 'actions')}
                     />
                   </TableHead>
-                  <TableHead style={{ width: `${columnWidths.eligibility}px`, position: 'relative' }}>
-                    Eligibility
+                  <TableHead className="py-1" style={{ width: `${columnWidths.eligibility}px`, position: 'relative' }}>
+                    <Button
+                      variant="ghost"
+                      onClick={() => handleSort("eligibility")}
+                      className="h-auto p-0 hover:bg-transparent pr-2"
+                    >
+                      Eligibility
+                      {sortBy === "eligibility" && (
+                        <span className="ml-0">{sortOrder === "asc" ? "▲" : "▼"}</span>
+                      )}
+                    </Button>
                     <div
-                      className="absolute right-0 top-0 bottom-0 w-1 cursor-col-resize hover:bg-blue-500 transition-colors"
+                      className="absolute right-0 top-0 bottom-0 w-1 cursor-col-resize hover:bg-blue-500 transition-colors z-10"
                       onMouseDown={(e) => handleResizeStart(e, 'eligibility')}
                     />
                   </TableHead>
@@ -594,10 +621,19 @@ export const ListCampaigns = ({
                       />
                     </TableHead>
                   )}
-                  <TableHead style={{ width: `${columnWidths.lastUpdated}px`, position: 'relative' }}>
-                    Last updated
+                  <TableHead className="py-1" style={{ width: `${columnWidths.lastUpdated}px`, position: 'relative' }}>
+                    <Button
+                      variant="ghost"
+                      onClick={() => handleSort("lastUpdated")}
+                      className="h-auto p-0 hover:bg-transparent pr-2"
+                    >
+                      Last updated
+                      {sortBy === "lastUpdated" && (
+                        <span className="ml-0">{sortOrder === "asc" ? "▲" : "▼"}</span>
+                      )}
+                    </Button>
                     <div
-                      className="absolute right-0 top-0 bottom-0 w-1 cursor-col-resize hover:bg-blue-500 transition-colors"
+                      className="absolute right-0 top-0 bottom-0 w-1 cursor-col-resize hover:bg-blue-500 transition-colors z-10"
                       onMouseDown={(e) => handleResizeStart(e, 'lastUpdated')}
                     />
                   </TableHead>
