@@ -68,8 +68,8 @@ const AVAILABLE_METRICS: Metric[] = [
     { id: "installs", name: "Install" },
     { id: "impressions", name: "Impressions" },
     { id: "clicks", name: "Clicks" },
-    { id: "cpc", name: "CPC" },
-];
+    { id: "cpc", name: "CPC" }
+] as const;
 
 const useContainerWidth = () => {
     const [containerWidth, setContainerWidth] = useState(0);
@@ -662,23 +662,25 @@ export const CreativeTrackingSection = () => {
                                                 <CommandEmpty>No metric found.</CommandEmpty>
 
                                                 <CommandGroup>
-                                                    {(Array.isArray(AVAILABLE_METRICS) ? AVAILABLE_METRICS : []).map((metric) => (
+                                                    {AVAILABLE_METRICS?.map((metric) => (
                                                         <CommandItem
                                                             key={metric.id}
-                                                            value={metric.id} // 👈 ensure value is a string
+                                                            value={metric.id}
                                                             onSelect={(val) => {
                                                                 setSelectedMetrics((prev) => {
-                                                                    const curr = Array.isArray(prev) ? prev : [];
-                                                                    return curr.includes(val)
-                                                                        ? curr.filter((v) => v !== val)
-                                                                        : [...curr, val];
+                                                                    // Ensure prev is an array
+                                                                    const currentMetrics = Array.isArray(prev) ? prev : [];
+                                                                    // Check if metric already exists
+                                                                    return currentMetrics.includes(val)
+                                                                        ? currentMetrics.filter((v) => v !== val)
+                                                                        : [...currentMetrics, val];
                                                                 });
                                                             }}
                                                         >
                                                             <CheckIcon
                                                                 className={cn(
                                                                     "mr-2 h-4 w-4",
-                                                                    (Array.isArray(selectedMetrics) ? selectedMetrics : []).includes(metric.id)
+                                                                    selectedMetrics?.includes(metric.id)
                                                                         ? "opacity-100"
                                                                         : "opacity-0"
                                                                 )}
