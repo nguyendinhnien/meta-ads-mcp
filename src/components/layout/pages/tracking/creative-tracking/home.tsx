@@ -677,14 +677,14 @@ export const CreativeTrackingSection = () => {
                                                                 });
                                                             }}
                                                         >
-                                                            <CheckIcon
+                                                            {/* <CheckIcon
                                                                 className={cn(
                                                                     "mr-2 h-4 w-4",
                                                                     selectedMetrics?.includes(metric.id)
                                                                         ? "opacity-100"
                                                                         : "opacity-0"
                                                                 )}
-                                                            />
+                                                            /> */}
                                                             {metric.name}
                                                         </CommandItem>
                                                     ))}
