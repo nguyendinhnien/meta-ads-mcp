@@ -641,26 +641,28 @@ export const CreativeTrackingSection = () => {
                                                 className="w-[600px] justify-between bg-white border-gray-200"
                                             >
                                                 <div className="flex flex-wrap gap-1">
-                                                    {selectedMetrics.length === 0 && "Select metrics..."}
-                                                    {selectedMetrics.map((metric) => (
+                                                    {(Array.isArray(selectedMetrics) ? selectedMetrics : []).length === 0 && "Select metrics..."}
+                                                    {(Array.isArray(selectedMetrics) ? selectedMetrics : []).map((metric) => (
                                                         <Badge
                                                             key={metric}
                                                             variant="secondary"
                                                             className="bg-blue-100 text-blue-800"
                                                         >
-                                                            {AVAILABLE_METRICS.find((m) => m.id === metric)?.name}
+                                                            {(Array.isArray(AVAILABLE_METRICS) ? AVAILABLE_METRICS : []).find((m) => m?.id === metric)?.name ?? metric}
                                                         </Badge>
                                                     ))}
                                                 </div>
                                                 <ChevronsUpDownIcon className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                                             </Button>
                                         </PopoverTrigger>
+
                                         <PopoverContent className="w-[600px] p-0">
                                             <Command>
                                                 <CommandInput placeholder="Search metrics..." />
                                                 <CommandEmpty>No metric found.</CommandEmpty>
+
                                                 <CommandGroup>
-                                                    {AVAILABLE_METRICS.map((metric) => (
+                                                    {(Array.isArray(AVAILABLE_METRICS) ? AVAILABLE_METRICS : []).map((metric) => (
                                                         <CommandItem
                                                             key={metric.id}
                                                             onSelect={() => {
@@ -674,7 +676,9 @@ export const CreativeTrackingSection = () => {
                                                             <CheckIcon
                                                                 className={cn(
                                                                     "mr-2 h-4 w-4",
-                                                                    selectedMetrics.includes(metric.id) ? "opacity-100" : "opacity-0"
+                                                                    (Array.isArray(selectedMetrics) ? selectedMetrics : []).includes(metric.id)
+                                                                        ? "opacity-100"
+                                                                        : "opacity-0"
                                                                 )}
                                                             />
                                                             {metric.name}
@@ -685,6 +689,7 @@ export const CreativeTrackingSection = () => {
                                         </PopoverContent>
                                     </Popover>
                                 </div>
+
 
                                 <div className="flex flex-wrap gap-2 sm:justify-end">
                                     <Button
