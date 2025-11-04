@@ -662,7 +662,7 @@ export const CreativeTrackingSection = () => {
                                                 <CommandEmpty>No metric found.</CommandEmpty>
 
                                                 <CommandGroup>
-                                                    {(Array.isArray(AVAILABLE_METRICS) ? AVAILABLE_METRICS : []).map((metric) => (
+                                                    {/* {(Array.isArray(AVAILABLE_METRICS) ? AVAILABLE_METRICS : []).map((metric) => (
                                                         <CommandItem
                                                             key={metric.id}
                                                             onSelect={() => {
@@ -684,7 +684,7 @@ export const CreativeTrackingSection = () => {
                                                             />
                                                             {metric.name}
                                                         </CommandItem>
-                                                    ))}
+                                                    ))} */}
                                                 </CommandGroup>
                                             </Command>
                                         </PopoverContent>
