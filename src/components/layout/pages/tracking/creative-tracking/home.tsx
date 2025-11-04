@@ -113,7 +113,7 @@ export const CreativeTrackingSection = () => {
 
     // metrics picker state
     const DEFAULT_METRICS = ["cpi", "installs", "cpm", "ctr", "cti", "spend"] as const;
-    const [selectedMetrics, setSelectedMetrics] = useState<string[]>([...DEFAULT_METRICS]);
+    const [selectedMetrics, setSelectedMetrics] = useState<string[]>([]);
     const [open, setOpen] = useState(false);
 
     type Action = "none" | "variant" | "adset" | "ad";
