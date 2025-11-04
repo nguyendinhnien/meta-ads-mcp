@@ -662,15 +662,16 @@ export const CreativeTrackingSection = () => {
                                                 <CommandEmpty>No metric found.</CommandEmpty>
 
                                                 <CommandGroup>
-                                                    {/* {(Array.isArray(AVAILABLE_METRICS) ? AVAILABLE_METRICS : []).map((metric) => (
+                                                    {(Array.isArray(AVAILABLE_METRICS) ? AVAILABLE_METRICS : []).map((metric) => (
                                                         <CommandItem
                                                             key={metric.id}
-                                                            onSelect={() => {
+                                                            value={metric.id} // 👈 ensure value is a string
+                                                            onSelect={(val) => {
                                                                 setSelectedMetrics((prev) => {
                                                                     const curr = Array.isArray(prev) ? prev : [];
-                                                                    return curr.includes(metric.id)
-                                                                        ? curr.filter((v) => v !== metric.id)
-                                                                        : [...curr, metric.id];
+                                                                    return curr.includes(val)
+                                                                        ? curr.filter((v) => v !== val)
+                                                                        : [...curr, val];
                                                                 });
                                                             }}
                                                         >
@@ -684,7 +685,7 @@ export const CreativeTrackingSection = () => {
                                                             />
                                                             {metric.name}
                                                         </CommandItem>
-                                                    ))} */}
+                                                    ))}
                                                 </CommandGroup>
                                             </Command>
                                         </PopoverContent>
