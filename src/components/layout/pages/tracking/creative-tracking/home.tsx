@@ -668,10 +668,9 @@ export const CreativeTrackingSection = () => {
                                                             onSelect={() => {
                                                                 setSelectedMetrics((prev) => {
                                                                     const curr = Array.isArray(prev) ? prev : [];
-                                                                    curr.includes(metric.id)
+                                                                    return curr.includes(metric.id)
                                                                         ? curr.filter((v) => v !== metric.id)
                                                                         : [...curr, metric.id];
-                                                                    return curr;
                                                                 });
                                                             }}
                                                         >
