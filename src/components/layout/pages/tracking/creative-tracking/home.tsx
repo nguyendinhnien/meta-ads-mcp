@@ -166,7 +166,6 @@ export const CreativeTrackingSection = () => {
             )
         );
 
-        // --- commit ---
         setSelectedCreatives(Array.from(nextSelected));
         setCreativeIdMap(nextMap);
         setAdIds(nextAdIds);
@@ -178,10 +177,6 @@ export const CreativeTrackingSection = () => {
             : selectedCampaignRows.filter((x) => x !== rk);
 
         setSelectedCampaignRows(newSelectedCampaignRows);
-
-        if (action === "adset" && selectedCreatives.length > 0) {
-            setAdIds(selectedCreatives);
-        }
     };
 
     const toggleAdsetRow = async (rk: string, checked: boolean | "indeterminate") => {
@@ -190,11 +185,6 @@ export const CreativeTrackingSection = () => {
             : selectedAdsetRows.filter((x) => x !== rk);
 
         setSelectedAdsetRows(newSelectedAdsetRows);
-
-        // Fetch ad IDs if we're in ad creation mode and have selected creatives
-        if (action === "ad" && selectedCreatives.length > 0) {
-            setAdIds(selectedCreatives);
-        }
     };
 
     const selectionCount =
