@@ -135,6 +135,7 @@ export const CreativeTrackingSection = () => {
     // Add new state for storing ad IDs
     const [adIds, setAdIds] = useState<string[]>([]);
     const [creativeIdMap, setCreativeIdMap] = useState<CreativeIdMap>({});
+    const [metricQuery, setMetricQuery] = useState("");
 
     // Modify the toggleCreative function to fetch ad IDs when creatives are selected
     const toggleCreative = (
@@ -641,14 +642,14 @@ export const CreativeTrackingSection = () => {
                                                 className="w-[600px] justify-between bg-white border-gray-200"
                                             >
                                                 <div className="flex flex-wrap gap-1">
-                                                    {(Array.isArray(selectedMetrics) ? selectedMetrics : []).length === 0 && "Select metrics..."}
-                                                    {(Array.isArray(selectedMetrics) ? selectedMetrics : []).map((metric) => (
+                                                    {selectedMetrics.length === 0 && "Select metrics..."}
+                                                    {selectedMetrics.map((metric) => (
                                                         <Badge
                                                             key={metric}
                                                             variant="secondary"
                                                             className="bg-blue-100 text-blue-800"
                                                         >
-                                                            {(Array.isArray(AVAILABLE_METRICS) ? AVAILABLE_METRICS : []).find((m) => m?.id === metric)?.name ?? metric}
+                                                            {AVAILABLE_METRICS.find((m) => m.id === metric)?.name ?? metric}
                                                         </Badge>
                                                     ))}
                                                 </div>
@@ -656,40 +657,73 @@ export const CreativeTrackingSection = () => {
                                             </Button>
                                         </PopoverTrigger>
 
-                                        <PopoverContent className="w-[600px] p-0">
-                                            <Command>
-                                                <CommandInput placeholder="Search metrics..." />
-                                                <CommandEmpty>No metric found.</CommandEmpty>
+                                        <PopoverContent className="w-[600px] p-4">
+                                            <div className="space-y-2">
+                                                <div className="flex items-center px-2 pb-2 border-b">
+                                                    <input
+                                                        type="text"
+                                                        placeholder="Search metrics..."
+                                                        className="flex h-9 w-full rounded-md border border-input bg-white px-3 py-1 text-sm shadow-sm transition-colors placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                                                        value={metricQuery}
+                                                        onChange={(e) => setMetricQuery(e.target.value)}
+                                                    />
+                                                </div>
 
-                                                <CommandGroup>
-                                                    {AVAILABLE_METRICS?.map((metric) => (
-                                                        <CommandItem
-                                                            key={metric.id}
-                                                            value={metric.id}
-                                                            onSelect={(val) => {
-                                                                setSelectedMetrics((prev) => {
-                                                                    // Ensure prev is an array
-                                                                    const currentMetrics = Array.isArray(prev) ? prev : [];
-                                                                    // Check if metric already exists
-                                                                    return currentMetrics.includes(val)
-                                                                        ? currentMetrics.filter((v) => v !== val)
-                                                                        : [...currentMetrics, val];
-                                                                });
-                                                            }}
-                                                        >
-                                                            {/* <CheckIcon
-                                                                className={cn(
-                                                                    "mr-2 h-4 w-4",
-                                                                    selectedMetrics?.includes(metric.id)
-                                                                        ? "opacity-100"
-                                                                        : "opacity-0"
-                                                                )}
-                                                            /> */}
-                                                            {metric.name}
-                                                        </CommandItem>
-                                                    ))}
-                                                </CommandGroup>
-                                            </Command>
+                                                {/* Filter metrics by name or id (case-insensitive) */}
+                                                {(() => {
+                                                    const q = metricQuery.trim().toLowerCase();
+                                                    const filtered =
+                                                        q.length === 0
+                                                            ? AVAILABLE_METRICS
+                                                            : AVAILABLE_METRICS.filter(
+                                                                (m) =>
+                                                                    m.name.toLowerCase().includes(q) ||
+                                                                    m.id.toLowerCase().includes(q)
+                                                            );
+
+                                                    return (
+                                                        <div className="space-y-1">
+                                                            {filtered.map((metric) => (
+                                                                <div
+                                                                    key={metric.id}
+                                                                    className={cn(
+                                                                        "flex items-center gap-2 rounded-md px-2 py-1.5 text-sm cursor-pointer hover:bg-gray-100",
+                                                                        selectedMetrics.includes(metric.id) && "bg-blue-50"
+                                                                    )}
+                                                                    onClick={() => {
+                                                                        setSelectedMetrics((prev) => {
+                                                                            const current = Array.isArray(prev) ? [...prev] : [];
+                                                                            const i = current.indexOf(metric.id);
+                                                                            if (i === -1) return [...current, metric.id];
+                                                                            current.splice(i, 1);
+                                                                            return current;
+                                                                        });
+                                                                    }}
+                                                                >
+                                                                    <div
+                                                                        className={cn(
+                                                                            "h-4 w-4 border rounded flex items-center justify-center",
+                                                                            selectedMetrics.includes(metric.id) && "bg-blue-500 border-blue-500"
+                                                                        )}
+                                                                    >
+                                                                        {selectedMetrics.includes(metric.id) && (
+                                                                            <CheckIcon className="h-3 w-3 text-white" />
+                                                                        )}
+                                                                    </div>
+                                                                    <span>{metric.name}</span>
+                                                                </div>
+                                                            ))}
+
+                                                            {/* Optional: empty state */}
+                                                            {filtered.length === 0 && (
+                                                                <div className="px-2 py-1.5 text-sm text-muted-foreground">
+                                                                    No metric found.
+                                                                </div>
+                                                            )}
+                                                        </div>
+                                                    );
+                                                })()}
+                                            </div>
                                         </PopoverContent>
                                     </Popover>
                                 </div>
