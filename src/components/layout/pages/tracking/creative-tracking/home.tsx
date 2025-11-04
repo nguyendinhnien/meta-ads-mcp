@@ -113,7 +113,7 @@ export const CreativeTrackingSection = () => {
 
     // metrics picker state
     const DEFAULT_METRICS = ["cpi", "installs", "cpm", "ctr", "cti", "spend"] as const;
-    const [selectedMetrics, setSelectedMetrics] = useState<string[]>([]);
+    const [selectedMetrics, setSelectedMetrics] = useState<string[]>([...DEFAULT_METRICS]);
     const [open, setOpen] = useState(false);
 
     type Action = "none" | "variant" | "adset" | "ad";
@@ -664,11 +664,13 @@ export const CreativeTrackingSection = () => {
                                                         <CommandItem
                                                             key={metric.id}
                                                             onSelect={() => {
-                                                                setSelectedMetrics((prev) =>
-                                                                    prev.includes(metric.id)
-                                                                        ? prev.filter((v) => v !== metric.id)
-                                                                        : [...prev, metric.id]
-                                                                );
+                                                                setSelectedMetrics((prev) => {
+                                                                    const curr = Array.isArray(prev) ? prev : [];
+                                                                    curr.includes(metric.id)
+                                                                        ? curr.filter((v) => v !== metric.id)
+                                                                        : [...curr, metric.id];
+                                                                    return curr;
+                                                                });
                                                             }}
                                                         >
                                                             <CheckIcon
