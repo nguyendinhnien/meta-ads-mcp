@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { MultiSelect } from "@/components/ui/multi-select";
 import { DialogTagManage } from "./dialogTagManage";
 import { FiUpload, FiGrid, FiList, FiPlay, FiClock, FiChevronLeft, FiChevronRight, FiChevronsLeft, FiChevronsRight, FiCheck, FiUser, FiUsers, FiMoreVertical, FiMoreHorizontal, FiRefreshCw, FiPlus, FiShare, FiTrash2 } from "react-icons/fi";
 import { useApiGGAsset } from "@/lib/hooks/use-api-gg-asset";
@@ -16,7 +17,7 @@ import { useKeys } from "@/providers/keys-provider";
 import { DialogVideoUploader } from "./dialogVideoUploader";
 import { toast } from "sonner";
 import { GameSelector } from "@/components/custom/game-selector";
-import { YoutubeVideoAccountData, YoutubeVideoLibraryData } from "@/lib/types-gg";
+import { GoogleMediaTagData, YoutubeVideoAccountData, YoutubeVideoLibraryData } from "@/lib/types-gg";
 import { Gamepad2Icon } from "lucide-react";
 
 interface YouTubeVideoAsset {
@@ -84,8 +85,11 @@ export const VideoLibrary = ({
     // Tag management state
     const [tagManagementOpen, setTagManagementOpen] = useState(false);
     const [selectedVideoForTags, setSelectedVideoForTags] = useState<YoutubeVideoLibraryData | null>(null);
+    const [availableTags, setAvailableTags] = useState<GoogleMediaTagData[]>([]);
+    const [selectedTags, setSelectedTags] = useState<string[]>([]);
+    const [isLoadingTags, setIsLoadingTags] = useState(false);
 
-    const { getListGGYoutubeVideos, updateGGVideo, syncGGVideo } = useApiGGAsset();
+    const { getListGGYoutubeVideos, updateGGVideo, syncGGVideo, getListGGMediaTags } = useApiGGAsset();
     const { keys } = useKeys();
 
     // Filter games based on user permissions and workspace management
@@ -256,6 +260,9 @@ export const VideoLibrary = ({
                         : video
                 )
             );
+
+            // Reload tags to get updated list
+            loadTags();
         } catch (error) {
             throw error;
         }
@@ -278,7 +285,33 @@ export const VideoLibrary = ({
         loadVideosFromLibrary(1, undefined, selectedGameId, newAuthorFilter);
     };
 
-    const loadVideosFromLibrary = async (page: number = 1, customSearch?: string, gameId?: string, customAuthorFilter?: string) => {
+    const handleTagFilterChange = (newTags: string[]) => {
+        setSelectedTags(newTags);
+        setCurrentPage(1);
+    };
+
+    const loadTags = async () => {
+        if (!workspaceCode.trim() || !adAccountId.trim()) {
+            return;
+        }
+
+        setIsLoadingTags(true);
+        try {
+            const tags = await getListGGMediaTags({
+                workspaceCode,
+                adAccountId,
+                type: 'video'
+            });
+            setAvailableTags(tags);
+        } catch (error) {
+            console.error("Error loading tags:", error);
+            setAvailableTags([]);
+        } finally {
+            setIsLoadingTags(false);
+        }
+    };
+
+    const loadVideosFromLibrary = async (page: number = 1, customSearch?: string, gameId?: string, customAuthorFilter?: string, customTags?: string[]) => {
         if (!workspaceCode.trim() || !adAccountId.trim()) {
             toast.error("Missing workspace code or ad account ID");
             return;
@@ -286,12 +319,15 @@ export const VideoLibrary = ({
 
         setIsLoadingVideos(true);
         try {
+            const selectedTagNames = customTags !== undefined ? customTags : selectedTags;
+
             const result = await getListGGYoutubeVideos({
                 workspaceCode,
                 adAccountId,
                 page,
                 search: customSearch !== undefined ? customSearch : (searchTerm || undefined),
                 limit: pageLimit,
+                tags: selectedTagNames.length > 0 ? selectedTagNames : undefined,
                 gameId: gameId !== undefined ? gameId : selectedGameId,
                 author: customAuthorFilter || authorFilter
             });
@@ -368,7 +404,8 @@ export const VideoLibrary = ({
         console.log("Videos uploaded successfully:", data);
         toast.success("Videos uploaded successfully!");
         setUploadDialogOpen(false);
-        // Refresh the video library
+        // Refresh tags and video library
+        loadTags();
         loadVideosFromLibrary(1);
     };
 
@@ -379,6 +416,14 @@ export const VideoLibrary = ({
 
     const closeVideoPlayer = () => {
         setSelectedVideoToPlay(null);
+    };
+
+    // Handler to add tag to filter when clicked
+    const handleTagClick = (tag: string) => {
+        if (!selectedTags.includes(tag)) {
+            setSelectedTags([...selectedTags, tag]);
+            setCurrentPage(1);
+        }
     };
 
     // Component to display tags with tooltip
@@ -395,7 +440,9 @@ export const VideoLibrary = ({
                 {visibleTags.map((tag, index) => (
                     <span
                         key={index}
-                        className="inline-flex items-center px-2 py-1 rounded-full text-xs bg-blue-100 text-blue-800"
+                        onClick={() => handleTagClick(tag)}
+                        className="inline-flex items-center px-2 py-1 rounded-full text-xs bg-blue-100 text-blue-800 cursor-pointer hover:bg-blue-200 transition-colors"
+                        title="Click to filter by this tag"
                     >
                         {tag}
                     </span>
@@ -419,7 +466,9 @@ export const VideoLibrary = ({
                                         {tags.map((tag, index) => (
                                             <span
                                                 key={index}
-                                                className="inline-flex items-center px-2 py-1 rounded-full text-xs bg-blue-100 text-blue-800"
+                                                onClick={() => handleTagClick(tag)}
+                                                className="inline-flex items-center px-2 py-1 rounded-full text-xs bg-blue-100 text-blue-800 cursor-pointer hover:bg-blue-200 transition-colors"
+                                                title="Click to filter by this tag"
                                             >
                                                 {tag}
                                             </span>
@@ -434,12 +483,19 @@ export const VideoLibrary = ({
         );
     };
 
+    // Load tags when component mounts or when adAccountId/workspaceCode changes
+    useEffect(() => {
+        if (workspaceCode && adAccountId) {
+            loadTags();
+        }
+    }, [workspaceCode, adAccountId]);
+
     // Load videos when component mounts or when adAccountId/workspaceCode changes
     useEffect(() => {
         if (workspaceCode && adAccountId) {
             loadVideosFromLibrary(1);
         }
-    }, [workspaceCode, adAccountId]);
+    }, [workspaceCode, adAccountId, selectedGameId, authorFilter, selectedTags]);
 
     // Debounced search effect
     useEffect(() => {
@@ -685,6 +741,18 @@ export const VideoLibrary = ({
                             onChange={(e) => setSearchQuery(e.target.value)}
                             onKeyPress={handleKeyPress}
                             className="w-50"
+                        />
+                        <MultiSelect
+                            options={availableTags.map(tag => ({
+                                label: tag.tag,
+                                value: tag.tag
+                            }))}
+                            values={selectedTags.map(String)}
+                            onChange={handleTagFilterChange}
+                            placeholder={isLoadingTags ? "Loading tags..." : "Select tags"}
+                            className="w-65"
+                            showAsTags={true}
+                            maxDisplayItems={2}
                         />
                         <Select value={authorFilter} onValueChange={handleAuthorFilterChange}>
                             <SelectTrigger className="w-30">
