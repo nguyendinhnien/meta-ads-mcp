@@ -203,27 +203,6 @@ export const FormFilter = () => {
     const to_date = params.get("to") ? new Date(params.get("to")!) : new Date();
 
 
-    function formatCurrency(
-        amount: number,
-        showDecimal: boolean = true,
-        locale: string = "en-US",
-        currency: string = "USD",
-    ): string {
-        if (isNaN(amount)) return "";
-
-        // If amount is an integer or has only .00, show no decimals
-        const isWhole = Number.isInteger(amount) || (amount * 100) % 100 === 0;
-        const minFrac = showDecimal && !isWhole ? 2 : 0;
-        const maxFrac = showDecimal && !isWhole ? 2 : 0;
-
-        return new Intl.NumberFormat(locale, {
-            style: "currency",
-            currency,
-            minimumFractionDigits: minFrac,
-            maximumFractionDigits: maxFrac,
-        }).format(amount);
-    }
-
     // region useState
     const [date, setDate] = useState<DateRange | undefined>({
         from: filters.date.from, // 90 days ago
