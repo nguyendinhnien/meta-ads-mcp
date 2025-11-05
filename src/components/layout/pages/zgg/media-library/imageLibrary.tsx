@@ -17,7 +17,7 @@ import { GoogleMediaTagData, ImageLibraryData } from "@/lib/types-gg";
 import { GameSelector } from "@/components/custom/game-selector";
 import { Input } from "@/components/ui/input";
 import { DialogTagManage } from "./dialogTagManage";
-import { Gamepad2Icon } from "lucide-react";
+import { Gamepad2Icon, CheckIcon, TagIcon } from "lucide-react";
 
 interface ImageLibraryProps {
     workspaceCode?: string;
@@ -498,6 +498,21 @@ export const ImageLibrary = ({
         }
     }, [workspaceCode, adAccountId, selectedGameId, authorFilter, selectedTags]);
 
+    // Sort tags: selected tags first, then unselected tags
+    const sortedTagOptions = useMemo(() => {
+        const allOptions = availableTags.map(tag => ({
+            label: tag.tag,
+            value: tag.tag
+        }));
+        return allOptions.sort((a, b) => {
+            const aSelected = selectedTags.includes(a.value);
+            const bSelected = selectedTags.includes(b.value);
+            if (aSelected && !bSelected) return -1;
+            if (!aSelected && bSelected) return 1;
+            return 0; // Keep original order for same selection status
+        });
+    }, [availableTags, selectedTags]);
+
     return (
         <div className="space-y-6">
             <div className="flex flex-wrap items-center justify-between gap-4">
@@ -516,16 +531,27 @@ export const ImageLibrary = ({
                         className=" w-50"
                     />
                     <MultiSelect
-                        options={availableTags.map(tag => ({
-                            label: tag.tag,
-                            value: tag.tag
-                        }))}
+                        options={sortedTagOptions}
                         values={selectedTags.map(String)}
                         onChange={handleTagFilterChange}
                         placeholder={isLoadingTags ? "Loading tags..." : "Select tags"}
                         className="w-65"
                         showAsTags={true}
                         maxDisplayItems={2}
+                        optionRender={({ option, checked }) => {
+                            const tagData = availableTags.find(t => t.tag === option.value);
+                            return (
+                                <>
+                                    <TagIcon className="h-3 w-3 mr-1" /><span className="flex-1">{option.label}</span>
+                                    {tagData && (
+                                        <span className="text-xs text-muted-foreground mr-2">
+                                            {tagData.totalImages} images
+                                        </span>
+                                    )}
+                                    {/* {checked && <CheckIcon className="w-4 h-4 text-primary shrink-0" />} */}
+                                </>
+                            );
+                        }}
                     />
                     <Select value={aspectRatio} onValueChange={handleAspectRatioChange}>
                         <SelectTrigger className="w-45">
