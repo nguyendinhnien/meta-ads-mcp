@@ -153,7 +153,7 @@ export const CreativeTrackingSection = () => {
         // --- next name->ids map ---
         const nextMap: Record<string, string[]> = { ...creativeIdMap };
         if (add) {
-            nextMap[name] = Array.isArray(ids) ? ids.slice() : [];
+            nextMap[name] = Array.isArray(ids) ? [ids[0]] : [];
         } else {
             // optionally keep the map entry; remove it to keep things tidy
             delete nextMap[name];
