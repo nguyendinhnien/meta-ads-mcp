@@ -35,24 +35,18 @@ export const MetricsGrid: React.FC<MetricsGridProps> = ({ id, days }) => {
   const {
     isLoading,
     getCampaign,
-    // getFbListAds,
-    getFbCampaignCreator,
+    getFbListAds,
   } = useApiCampaign();
 
   useEffect(() => {
     const fetchCampaignAndGatherData = async () => {
 
-      await getFbCampaignCreator({
+      // Get ads
+      await getFbListAds({
         workspaceCode,
         adAccountId,
         campaignId: id,
       });
-      // Get ads
-      /* await getFbListAds({
-        workspaceCode,
-        adAccountId,
-        campaignId: id,
-      }); */
 
       const campaignData = await getCampaign({
         campaignCode: id,
