@@ -40,7 +40,7 @@ export const AdSetsTable: React.FC<AdSetsTableProps> = ({ id, days }) => {
         adAccountId,
         getDaysInsight: days,
         search_campaign: id,
-        status: 'ACTIVE',
+        // status: 'ACTIVE',
       });
       const adsets = (responseData?.adsets ?? []) as AdsetConfig[];
       setAdsets(adsets);

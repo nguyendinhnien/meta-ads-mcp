@@ -42,7 +42,7 @@ export const AdsTable: React.FC<AdsTableProps> = ({ id, days }) => {
         adAccountId,
         getDaysInsight: days,
         search_campaign: id,
-        status: 'ACTIVE',
+        // status: 'ACTIVE',
       });
       const ads = (responseData?.ads ?? []) as AdConfig[];
       setAds(ads);
