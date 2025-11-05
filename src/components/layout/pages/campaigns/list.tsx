@@ -643,7 +643,7 @@ export const ListCampaigns = () => {
                       {FeaturesConst.aiAnalysisCampaign &&
                         <Button asChild variant={"ghost"} className="size-5" size="icon" onClick={() => handleAiSelect(campaign.campaignPlatformId, campaign.campaignName)}>
                           {/* <BotIcon size={20} animateOnHover className={cn("cursor-pointer min-w-6 transition-transform duration-200 hover:scale-130", (campaign?.insights?.installs > 0 ? "" : "hidden"))} /> */}
-                          <SparklesIcon animateOnHover className={cn("cursor-pointer min-w-6 transition-transform duration-200 hover:scale-120 text-purple-500", (campaign?.insights?.installs > 0 ? "" : "hidden"))} />
+                          <SparklesIcon animateOnHover className={cn("cursor-pointer min-w-6 transition-transform duration-200 hover:scale-120 text-purple-500")} />
                         </Button>
                       }
                       {/* {campaign?.campaignNameObj?.country && getUnicodeFlagIcon(campaign.campaignNameObj.country.toUpperCase())} */}
