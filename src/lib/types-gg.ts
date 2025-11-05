@@ -197,3 +197,13 @@ export type GoogleCampaignBudgetBiddingHistoryData = {
   toBidding: number;
   createdAt: string;
 }
+
+export type GoogleMediaTagData = {
+  id: string;
+  tag: string;
+  slug: string;
+  totalVideos: number;
+  totalImages: number;
+  createdAt: string;
+  updatedAt: string;
+}

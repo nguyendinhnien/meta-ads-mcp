@@ -39,6 +39,7 @@ import {
   GoogleAdAssetViewData,
   GoogleMetricsData,
   GoogleCampaignBudgetBiddingHistoryData,
+  GoogleMediaTagData,
 } from "./types-gg";
 
 export function cn(...inputs: ClassValue[]) {
@@ -530,6 +531,19 @@ export const formatGGCampaignBudgetBiddingHistory = (data: any) => {
     createdAt: data.created_at,
   };
   return obj as GoogleCampaignBudgetBiddingHistoryData;
+};
+
+export const formatGGMediaTag = (data: any) => {
+  const obj = {
+    id: data.id,
+    tag: data.tag,
+    slug: data.slug,
+    totalVideos: data.total_videos,
+    totalImages: data.total_images,
+    createdAt: data.created_at,
+    updatedAt: data.updated_at,
+  };
+  return obj as GoogleMediaTagData;
 };
 
 export const formatTag = (data: any) => {
