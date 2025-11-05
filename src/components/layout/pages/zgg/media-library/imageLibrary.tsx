@@ -6,13 +6,14 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { MultiSelect } from "@/components/ui/multi-select";
 import { FiUpload, FiGrid, FiList, FiChevronLeft, FiChevronRight, FiChevronsLeft, FiChevronsRight, FiCheck, FiUser, FiUsers, FiMoreVertical, FiMoreHorizontal, FiPlus, FiRefreshCw, FiShare, FiTrash2 } from "react-icons/fi";
 import { useSearchParams } from "next/navigation";
 import { useApiGGAsset } from "@/lib/hooks/use-api-gg-asset";
 import { useKeys } from "@/providers/keys-provider";
 import { toast } from "sonner";
 import { DialogImageUploader } from "./dialogImageUploader";
-import { ImageLibraryData } from "@/lib/types-gg";
+import { GoogleMediaTagData, ImageLibraryData } from "@/lib/types-gg";
 import { GameSelector } from "@/components/custom/game-selector";
 import { Input } from "@/components/ui/input";
 import { DialogTagManage } from "./dialogTagManage";
@@ -59,8 +60,11 @@ export const ImageLibrary = ({
     const [authorFilter, setAuthorFilter] = useState("all");
     const [tagManagementOpen, setTagManagementOpen] = useState(false);
     const [selectedImageForTags, setSelectedImageForTags] = useState<ImageLibraryData | null>(null);
+    const [availableTags, setAvailableTags] = useState<GoogleMediaTagData[]>([]);
+    const [selectedTags, setSelectedTags] = useState<string[]>([]);
+    const [isLoadingTags, setIsLoadingTags] = useState(false);
 
-    const { getListGGImages, updateGGImage, uploadGGImage } = useApiGGAsset();
+    const { getListGGImages, updateGGImage, uploadGGImage, getListGGMediaTags } = useApiGGAsset();
     const { keys } = useKeys();
 
     // Filter games based on user permissions and workspace management
@@ -252,8 +256,19 @@ export const ImageLibrary = ({
                         : img
                 )
             );
+
+            // Reload tags to get updated list
+            loadTags();
         } catch (error) {
             throw error;
+        }
+    };
+
+    // Handler to add tag to filter when clicked
+    const handleTagClick = (tag: string) => {
+        if (!selectedTags.includes(tag)) {
+            setSelectedTags([...selectedTags, tag]);
+            setCurrentPage(1);
         }
     };
 
@@ -271,7 +286,9 @@ export const ImageLibrary = ({
                 {visibleTags.map((tag, index) => (
                     <span
                         key={index}
-                        className="inline-flex items-center px-2 py-1 rounded-full text-xs bg-blue-100 text-blue-800"
+                        onClick={() => handleTagClick(tag)}
+                        className="inline-flex items-center px-2 py-1 rounded-full text-xs bg-blue-100 text-blue-800 cursor-pointer hover:bg-blue-200 transition-colors"
+                        title="Click to filter by this tag"
                     >
                         {tag}
                     </span>
@@ -295,7 +312,9 @@ export const ImageLibrary = ({
                                         {tags.map((tag, index) => (
                                             <span
                                                 key={index}
-                                                className="inline-flex items-center px-2 py-1 rounded-full text-xs bg-blue-100 text-blue-800"
+                                                onClick={() => handleTagClick(tag)}
+                                                className="inline-flex items-center px-2 py-1 rounded-full text-xs bg-blue-100 text-blue-800 cursor-pointer hover:bg-blue-200 transition-colors"
+                                                title="Click to filter by this tag"
                                             >
                                                 {tag}
                                             </span>
@@ -328,7 +347,35 @@ export const ImageLibrary = ({
         loadImagesFromLibrary(1, undefined, undefined, selectedGameId, newAuthorFilter);
     };
 
-    const loadImagesFromLibrary = async (page: number = 1, customAspectRatio?: string, customSearch?: string, gameId?: string, customAuthorFilter?: string) => {
+    const handleTagFilterChange = (newTags: string[]) => {
+        console.log("New tags:", newTags);
+        setSelectedTags(newTags);
+        setCurrentPage(1);
+        // loadImagesFromLibrary(1, undefined, undefined, selectedGameId, authorFilter, newTags);
+    };
+
+    const loadTags = async () => {
+        if (!workspaceCode.trim() || !adAccountId.trim()) {
+            return;
+        }
+
+        setIsLoadingTags(true);
+        try {
+            const tags = await getListGGMediaTags({
+                workspaceCode,
+                adAccountId,
+                type: 'image'
+            });
+            setAvailableTags(tags);
+        } catch (error) {
+            console.error("Error loading tags:", error);
+            setAvailableTags([]);
+        } finally {
+            setIsLoadingTags(false);
+        }
+    };
+
+    const loadImagesFromLibrary = async (page: number = 1, customAspectRatio?: string, customSearch?: string, gameId?: string, customAuthorFilter?: string, customTags?: string[]) => {
         if (!workspaceCode.trim() || !adAccountId.trim()) {
             toast.error("Missing workspace code or ad account ID");
             return;
@@ -339,6 +386,11 @@ export const ImageLibrary = ({
             // Use the provided gameId parameter, fallback to selectedGameId state
             const currentGameId = gameId !== undefined ? gameId : selectedGameId;
 
+            // Get tag names from selected tag IDs
+            const selectedTagNames = customTags !== undefined ? customTags : selectedTags;
+            console.log("selectedTags:", selectedTags);
+            console.log("customTags:", customTags);
+            console.log("selectedTagNames:", selectedTagNames);
             const result = await getListGGImages({
                 workspaceCode,
                 adAccountId,
@@ -346,6 +398,7 @@ export const ImageLibrary = ({
                 limit: pageLimit,
                 aspectRatio: customAspectRatio || aspectRatio,
                 search: customSearch !== undefined ? customSearch : (searchTerm || undefined),
+                tags: customTags !== undefined ? customTags : selectedTagNames,
                 gameId: currentGameId,
                 author: customAuthorFilter || authorFilter
             });
@@ -426,16 +479,24 @@ export const ImageLibrary = ({
         console.log("Upload data:", data);
         toast.success("Images uploaded successfully!");
         setUploadDialogOpen(false);
-        // Refresh the image library
+        // Refresh tags and image library
+        loadTags();
         loadImagesFromLibrary(1, undefined, undefined, selectedGameId, authorFilter);
     };
+
+    // Load tags when component mounts or when adAccountId/workspaceCode changes
+    useEffect(() => {
+        if (workspaceCode && adAccountId) {
+            loadTags();
+        }
+    }, [workspaceCode, adAccountId]);
 
     // Load images when component mounts or when adAccountId/workspaceCode changes
     useEffect(() => {
         if (workspaceCode && adAccountId) {
             loadImagesFromLibrary(1, undefined, undefined, selectedGameId, authorFilter);
         }
-    }, [workspaceCode, adAccountId, selectedGameId, authorFilter]);
+    }, [workspaceCode, adAccountId, selectedGameId, authorFilter, selectedTags]);
 
     return (
         <div className="space-y-6">
@@ -453,6 +514,18 @@ export const ImageLibrary = ({
                         onChange={(e) => setSearchQuery(e.target.value)}
                         onKeyPress={handleSearchKeyPress}
                         className=" w-50"
+                    />
+                    <MultiSelect
+                        options={availableTags.map(tag => ({
+                            label: tag.tag,
+                            value: tag.tag
+                        }))}
+                        values={selectedTags.map(String)}
+                        onChange={handleTagFilterChange}
+                        placeholder={isLoadingTags ? "Loading tags..." : "Select tags"}
+                        className="w-65"
+                        showAsTags={true}
+                        maxDisplayItems={2}
                     />
                     <Select value={aspectRatio} onValueChange={handleAspectRatioChange}>
                         <SelectTrigger className="w-45">
