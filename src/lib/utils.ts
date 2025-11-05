@@ -1,6 +1,5 @@
 import {
   CampaignConfig,
-  GGCampaignConfig,
   UserConfig,
   AdAccountConfig,
   NameCampaignConfig,
@@ -37,7 +36,10 @@ import {
   YoutubeVideoAccountData,
   YoutubeVideoLibraryData,
   GoogleAdAssetData,
+  GoogleAdAssetViewData,
   GoogleMetricsData,
+  GoogleCampaignBudgetBiddingHistoryData,
+  GoogleMediaTagData,
 } from "./types-gg";
 
 export function cn(...inputs: ClassValue[]) {
@@ -308,7 +310,7 @@ export const formatAdObj = (data: any) => {
   return obj;
 };
 
-export const formatGoogleMetrics = (data: any) => {
+export const formatGGMetrics = (data: any) => {
   const obj = {
     clicks: Number(data?.clicks ?? 0),
     installs: Number(data?.installs ?? 0),
@@ -334,7 +336,7 @@ export const formatGGAdGroup = (data: any) => {
     ad: formatGGAd(data.ad),
     startTime: data.start_date,
     endTime: data.end_date,
-    metrics: formatGoogleMetrics(data.metrics),
+    metrics: formatGGMetrics(data.metrics),
     lastUpdated: data.last_updated,
     primaryStatus: data.primary_status,
     primaryStatusReasons: data.primary_status_reasons,
@@ -352,17 +354,12 @@ export const formatGGAd = (data: any) => {
     descriptions: data.descriptions,
     images: data.images,
     youtubeVideos: data.youtube_videos,
-    // metrics: {
-    //   clicks: data.metrics?.clicks ?? 0,
-    //   conversionRate: data.metrics?.conversion_rate ?? 0,
-    //   conversions: data.metrics?.conversions ?? 0,
-    //   cost: data.metrics?.cost ?? 0,
-    //   impressions: data.metrics?.impressions ?? 0,
-    //   ctr: data.metrics?.ctr ?? 0,
-    //   costPerConversion: data.metrics?.cost_per_conversion ?? 0,
-    //   interactionTypes: data.metrics?.interaction_types ?? "",
-    // },
-    assets: data.asset_views.map(formatGGAdAsset),
+    assets: data.asset_views.map(formatGGAdAssetView),
+    metrics: formatGGMetrics(data.metrics),
+    imageViews: data.asset_views.filter((asset: any) => asset.type === "IMAGE").map(formatGGAdAssetView),
+    youtubeVideosViews: data.asset_views.filter((asset: any) => asset.type === "YOUTUBE_VIDEO").map(formatGGAdAssetView),
+    headlinesViews: data.asset_views.filter((asset: any) => asset.type === "HEADLINE").map(formatGGAdAssetView),
+    descriptionsViews: data.asset_views.filter((asset: any) => asset.type === "DESCRIPTION").map(formatGGAdAssetView),
     lastUpdated: data.last_updated,
     primaryStatus: data.primary_status,
     primaryStatusReasons: data.primary_status_reasons,
@@ -370,15 +367,33 @@ export const formatGGAd = (data: any) => {
   return obj as GoogleAdData;
 };
 
-export const formatGGAdAsset = (data: any) => {
+export const formatGGAdAssetView = (data: any) => {
   const obj = {
     id: data.id,
+    type: data.field_type == "MARKETING_IMAGE" ? "IMAGE" : data.field_type,
+    asset: formatGGAdAsset(data.asset),
     performanceLabel: data.performance_label,
     pinnedField: data.pinned_field,
     approvalStatus: data.approval_status,
     reviewStatus: data.review_status,
-    metrics: formatGoogleMetrics(data.metrics),
+    isEnabled: data.is_enable,
+    metrics: formatGGMetrics(data.metrics),
     lastUpdated: data.last_updated,
+  };
+  return obj as GoogleAdAssetViewData;
+};
+
+export const formatGGAdAsset = (data: any) => {
+  if (data == null) {
+    return null;
+  }
+  const obj = {
+    resourceName: data.resource_name,
+    type: data.type,
+    text: data.text_asset,
+    youtubeVideoId: data.youtube_video_id,
+    youtubeVideoTitle: data.youtube_video_title,
+    imageUrl: data.image_url,
   };
   return obj as GoogleAdAssetData;
 };
@@ -410,7 +425,7 @@ export const formatGGCampaign = (data: any) => {
     adGroups: data.ad_groups.map(formatGGAdGroup),
     startTime: data.start_date,
     endTime: data.end_date,
-    metrics: formatGoogleMetrics(data.metrics),
+    metrics: formatGGMetrics(data.metrics),
     lastUpdated: data.last_updated,
     primaryStatus: data.primary_status,
     primaryStatusReasons: data.primary_status_reasons,
@@ -489,6 +504,7 @@ export const formatGGQueue = (data: any) => {
     id: data.id,
     queue: data.queue,
     jobClass: data.job_class,
+    author: data.author,
     payload: data.payload,
     payloadVerify: data.payload_verify,
     status: data.status,
@@ -499,8 +515,35 @@ export const formatGGQueue = (data: any) => {
     logs: data.logs,
     createdAt: data.created_at,
     updatedAt: data.updated_at,
+    retryId: data.retry_id,
   };
   return obj as GoogleQueueData;
+};
+
+export const formatGGCampaignBudgetBiddingHistory = (data: any) => {
+  const obj = {
+    id: data.id,
+    campaignId: data.campaign_id,
+    fromBudget: Number(data.from_budget) / 1000000,
+    toBudget: Number(data.to_budget) / 1000000,
+    fromBidding: Number(data.from_bidding) / 1000000,
+    toBidding: Number(data.to_bidding) / 1000000,
+    createdAt: data.created_at,
+  };
+  return obj as GoogleCampaignBudgetBiddingHistoryData;
+};
+
+export const formatGGMediaTag = (data: any) => {
+  const obj = {
+    id: data.id,
+    tag: data.tag,
+    slug: data.slug,
+    totalVideos: data.total_videos,
+    totalImages: data.total_images,
+    createdAt: data.created_at,
+    updatedAt: data.updated_at,
+  };
+  return obj as GoogleMediaTagData;
 };
 
 export const formatTag = (data: any) => {
@@ -865,6 +908,64 @@ export const formatDateTime = (dateTime: string, onlyDate?: boolean) => {
 
   // return formatted date time
   return dateTxt;
+};
+
+// Format time as relative time ago (e.g., "1 minute ago", "2 hours ago", "3 days ago")
+export const formatTimeAgo = (dateTime: string): string => {
+  // if dateTime is not a string, return empty string
+  if (typeof dateTime !== "string") return "";
+
+  // if dateTime is empty, return empty string
+  if (dateTime.trim() === "") return "N/A";
+
+  // create new Date object from dateTime string
+  const date = new Date(dateTime);
+  const now = new Date();
+  const diffInSeconds = Math.floor((now.getTime() - date.getTime()) / 1000);
+
+  // If the date is in the future, return "just now"
+  if (diffInSeconds < 0) {
+    return "just now";
+  }
+
+  // Less than 60 seconds
+  if (diffInSeconds < 60) {
+    return "just now";
+  }
+
+  // Less than 1 hour
+  const diffInMinutes = Math.floor(diffInSeconds / 60);
+  if (diffInMinutes < 60) {
+    return `${diffInMinutes} ${diffInMinutes === 1 ? "minute" : "minutes"} ago`;
+  }
+
+  // Less than 1 day
+  const diffInHours = Math.floor(diffInMinutes / 60);
+  if (diffInHours < 24) {
+    return `${diffInHours} ${diffInHours === 1 ? "hour" : "hours"} ago`;
+  }
+
+  // Less than 1 week
+  const diffInDays = Math.floor(diffInHours / 24);
+  if (diffInDays < 7) {
+    return `${diffInDays} ${diffInDays === 1 ? "day" : "days"} ago`;
+  }
+
+  // Less than 1 month (approximately 30 days)
+  const diffInWeeks = Math.floor(diffInDays / 7);
+  if (diffInWeeks < 4) {
+    return `${diffInWeeks} ${diffInWeeks === 1 ? "week" : "weeks"} ago`;
+  }
+
+  // Less than 1 year (approximately 365 days)
+  const diffInMonths = Math.floor(diffInDays / 30);
+  if (diffInMonths < 12) {
+    return `${diffInMonths} ${diffInMonths === 1 ? "month" : "months"} ago`;
+  }
+
+  // More than 1 year
+  const diffInYears = Math.floor(diffInDays / 365);
+  return `${diffInYears} ${diffInYears === 1 ? "year" : "years"} ago`;
 };
 
 export const parseCampaignFacebook = (

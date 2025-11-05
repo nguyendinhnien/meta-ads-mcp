@@ -230,7 +230,7 @@ export const Header = ({ tags, isBrowser, selectAdset, handleClose }: {
           ) : (
             <AccountSelector
               adAccounts={adAccounts}
-                adAccountsFull={adAccountsFull}
+              adAccountsFull={adAccountsFull}
               handleChangeAdAccount={handleChangeAdAccount}
               defaultAdAccountId={adAccountId ?? defaultAdAccountId}
             />
@@ -352,10 +352,10 @@ export const Header = ({ tags, isBrowser, selectAdset, handleClose }: {
           </div>
           {FeaturesConst.libraryShared &&
             <Tabs value={view} onValueChange={handleChangeView}>
-            <TabsList>
-              <TabsTrigger value="shared">Shared</TabsTrigger>
-              <TabsTrigger value="personal">Personal</TabsTrigger>
-            </TabsList>
+              <TabsList>
+                <TabsTrigger value="shared">Shared</TabsTrigger>
+                <TabsTrigger value="personal">Personal</TabsTrigger>
+              </TabsList>
             </Tabs>
           }
         </div>

@@ -10,9 +10,10 @@ import {
   updateGGImageApi,
   updateGGVideoApi,
   syncGGVideoApi,
+  getListGGMediaTagsApi,
 } from "@/lib/api-gg";
 import { toast } from "sonner";
-import { formatGGImageLibrary, formatGGYoutubeVideoLibrary } from "@/lib/utils";
+import { formatGGImageLibrary, formatGGYoutubeVideoLibrary, formatGGMediaTag } from "@/lib/utils";
 
 export const useApiGGAsset = () => {
   const [isLoading, setIsLoading] = useState(false);
@@ -66,6 +67,7 @@ export const useApiGGAsset = () => {
     adAccountId,
     page,
     search,
+    tags,
     limit,
     aspectRatio,
     inIds = [],
@@ -76,6 +78,7 @@ export const useApiGGAsset = () => {
     adAccountId?: string;
     page?: number;
     search?: string;
+    tags?: string[];
     limit?: number;
     aspectRatio?: string;
     inIds?: string[];
@@ -89,6 +92,7 @@ export const useApiGGAsset = () => {
         adAccountId,
         page,
         search,
+        tags,
         limit,
         aspectRatio,
         inIds,
@@ -165,6 +169,7 @@ export const useApiGGAsset = () => {
     inIds,
     gameId,
     author,
+    tags,
   }: {
     workspaceCode: string;
     adAccountId?: string;
@@ -174,6 +179,7 @@ export const useApiGGAsset = () => {
     inIds?: string[];
     gameId?: string;
     author?: string;
+    tags?: string[];
   }) => {
     setIsLoading(true);
     try {
@@ -186,6 +192,7 @@ export const useApiGGAsset = () => {
         inIds,
         gameId,
         author,
+        tags,
       });
       return {
         currentPage: Number(response.meta?.current_page),
@@ -243,10 +250,11 @@ export const useApiGGAsset = () => {
     try {
       const response = await uploadGGImageApi(workspaceCode, adAccountId, game, tags, file);
       if (response.result !== "success") {
-        toast.error(response.error?.description || "Failed to upload image");
+        toast.error(response.error || "Failed to upload image");
         return {
           result: "error",
-          message: response.error?.description || "Failed to upload image",
+          message: response.error || "Failed to upload image",
+          data: response.data ?? null,
         };
       }
       return {
@@ -271,10 +279,10 @@ export const useApiGGAsset = () => {
     try {
       const response = await uploadGGVideoApi(workspaceCode, adAccountId, game, tags, file);
       if (response.result !== "success") {
-        toast.error(response.error?.description || "Failed to upload video");
+        toast.error(response.error || "Failed to upload video");
         return {
           result: "error",
-          message: response.error?.description || "Failed to upload video",
+          message: response.error || "Failed to upload video",
         };
       }
       return {
@@ -369,6 +377,21 @@ export const useApiGGAsset = () => {
     }
   };
 
+  const getListGGMediaTags = async ({ workspaceCode, adAccountId, type, search }: { workspaceCode: string, adAccountId: string, type: 'image' | 'video', search?: string }) => {
+    setIsLoading(true);
+    try {
+      const response = await getListGGMediaTagsApi({ workspaceCode, adAccountId, type, search });
+      return response.data.map(formatGGMediaTag);
+    } catch (error) {
+      setIsError(true);
+      console.error("Error getting media tags:", error);
+      toast.error("Failed to get media tags");
+      return [];
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   return {
     isLoading,
     isError,
@@ -382,5 +405,6 @@ export const useApiGGAsset = () => {
     updateGGImage,
     updateGGVideo,
     syncGGVideo,
+    getListGGMediaTags,
   };
 }; 

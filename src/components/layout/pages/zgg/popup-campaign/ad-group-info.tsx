@@ -36,7 +36,7 @@ export const AdGroupInfo = ({
 }: {
     currentAdGroupIndex: number;
     currentAdGroup: GoogleAdGroupData | undefined;
-    setAdGroupInfo: (index: number, adGroupInfo: GoogleAdGroupData) => void;
+    setAdGroupInfo: (index: number, adGroupInfo: GoogleAdGroupData | any) => void;
     isShow: boolean;
     libraryImages?: any[];
     libraryVideos?: any[];
@@ -597,10 +597,10 @@ export const AdGroupInfo = ({
                                         id="name"
                                         value={adGroupName}
                                         onChange={handleChangeName}
-                                        maxLength={255}
+                                        maxLength={254}
                                     />
                                     <div className="absolute inset-y-0 right-0 flex items-end pr-3 pointer-events-none text-xs text-muted-foreground">
-                                        {adGroupName.length}/{255}
+                                        {adGroupName.length}/{254}
                                     </div>
                                 </div>
                                 <div className="grid grid-cols-4 items-center gap-4">

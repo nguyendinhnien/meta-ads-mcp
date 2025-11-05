@@ -18,11 +18,12 @@ import { Step, StepConfig } from "../../campaign-creator/step";
 import { StepTargetCampaigns } from "./stepTargetCampaigns";
 import { StepAdCreative } from "./stepAdCreative";
 import { StepReviewConfirm } from "./stepReviewConfirm";
-import { GoogleCampaignData, GoogleAdGroupData, GoogleStatus } from "@/lib/types-gg";
+import { GoogleCampaignData, GoogleAdGroupData, GoogleStatus, GoogleQueueData } from "@/lib/types-gg";
 import { useApiGGCampaign } from "@/lib/hooks/use-api-gg-campaign";
 import { useApiGGAsset } from "@/lib/hooks/use-api-gg-asset";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
+import { useJobMonitor } from "@/components/layout/pages/zgg/queue/toast-job-process";
 
 interface CreativeData {
   id: string;
@@ -43,12 +44,14 @@ interface CloneAdGroupPopupProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   originalAdGroup: GoogleAdGroupData;
+  originalCampaign: GoogleCampaignData | undefined;
 }
 
 export const CloneAdGroupPopup: React.FC<CloneAdGroupPopupProps> = ({
   open,
   onOpenChange,
-  originalAdGroup
+  originalAdGroup,
+  originalCampaign,
 }) => {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -78,7 +81,7 @@ export const CloneAdGroupPopup: React.FC<CloneAdGroupPopupProps> = ({
 
   const { updateGGCampaign } = useApiGGCampaign();
   const { getListGGYoutubeVideoAssets } = useApiGGAsset();
-
+  const { startMonitoring } = useJobMonitor();
   // Reset state when popup opens/closes
   useEffect(() => {
     if (open) {
@@ -190,14 +193,27 @@ export const CloneAdGroupPopup: React.FC<CloneAdGroupPopupProps> = ({
 
       // Call API to update campaigns
       if (Object.keys(campaignUpdates).length > 0) {
-        await updateGGCampaign(workspaceCode, campaignUpdates);
-        toast.success(`Successfully cloned ad group "${creativeData.adGroupName}" to ${selectedCampaigns.length} campaign(s)`);
+        const responseData = await updateGGCampaign(workspaceCode, campaignUpdates);
 
-        setTimeout(() => {
-          router.push(
-            `/gg/queue/?workspaceCode=${workspaceCode}&action=update&adAccountId=${adAccountId}`,
-          );
-        }, 500);
+        // Start monitoring the job
+        if (responseData?.job_id) {
+          console.log('[Clone Ad Group] Starting job monitoring for job_id:', responseData.job_id);
+          startMonitoring(responseData.job_id, workspaceCode, adAccountId, {
+            onComplete: (job: GoogleQueueData) => {
+              toast.success(`Successfully cloned ad group "${creativeData.adGroupName}" to ${selectedCampaigns.length} campaign(s)`);
+            },
+            onFailed: (job: GoogleQueueData) => {
+              toast.error("Failed to clone ad group. Please check the queue for details.");
+            }
+          });
+        } else {
+          toast.success(`Successfully cloned ad group "${creativeData.adGroupName}" to ${selectedCampaigns.length} campaign(s)`);
+        }
+        // setTimeout(() => {
+        //   router.push(
+        //     `/gg/queue/?workspaceCode=${workspaceCode}&action=update&adAccountId=${adAccountId}`,
+        //   );
+        // }, 500);
         onOpenChange(false);
       } else {
         throw new Error("No valid campaigns found to update");
@@ -296,14 +312,17 @@ export const CloneAdGroupPopup: React.FC<CloneAdGroupPopupProps> = ({
     if (selectedCampaigns.length === 0) {
       errors.push("At least one campaign must be selected");
     }
+    // Update state for UI display
     setValidationErrors(errors);
-    return errors.length === 0;
+    return { isValid: errors.length === 0, errors };
   };
 
   const validateAdCreative = async () => {
     const errors: string[] = [];
     if (!creativeData.adGroupName.trim()) {
       errors.push("Ad group name is required");
+    } else if ((creativeData.adGroupName?.trim()?.length ?? 0) > 254) {
+      errors.push("Ad group name must be less than 254 characters");
     }
 
     // Check if ad group name matches any existing ad group names in selected campaigns
@@ -337,8 +356,9 @@ export const CloneAdGroupPopup: React.FC<CloneAdGroupPopupProps> = ({
       }
     }
 
+    // Update state for UI display
     setValidationErrors(errors);
-    return errors.length === 0;
+    return { isValid: errors.length === 0, errors };
   };
 
   const steps: StepConfig[] = [
@@ -352,10 +372,10 @@ export const CloneAdGroupPopup: React.FC<CloneAdGroupPopupProps> = ({
           onCampaignToggle={handleCampaignToggle}
           onSelectAll={handleSelectAll}
           onCampaignsUpdate={handleCampaignsUpdate}
+          originalCampaign={originalCampaign}
         />
       ),
-      validation: validateTargetCampaigns,
-      validationErrors: validationErrors
+      validation: validateTargetCampaigns
     },
     {
       id: "ad-creative",
@@ -367,8 +387,7 @@ export const CloneAdGroupPopup: React.FC<CloneAdGroupPopupProps> = ({
           onCreativeUpdate={handleCreativeUpdate}
         />
       ),
-      validation: validateAdCreative,
-      validationErrors: validationErrors
+      validation: validateAdCreative
     },
     {
       id: "review-confirm",

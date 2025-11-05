@@ -127,9 +127,41 @@ export const useApiAuthentication = () => {
           })); */
 
           // Get Data
-          setTimeout(async () => {
+          // setTimeout(async () => {
+          //   setKeys((prevKeys) => ({
+          //     ...prevKeys,
+          //     userInfo: formatUser(u) || undefined,
+          //     apps: res.apps.map(formatApp) || undefined,
+          //     pages: res.pages.map(formatPage) || undefined,
+          //     countries: res.countries.map(formatCountry) || undefined,
+          //     games: res.games.map(formatGame) || undefined,
+          //     limits: res.limits.map(formatLimit) || undefined,
+          //     advantageCreatives: res.advantage_creatives.map(formatAdvantageCreative) || undefined,
+          //     adAccounts: res.adAccounts.map(formatAdAccount) || undefined,
+          //   }));
+          // }, 2000);
+
+          const resGoogle = await getGeneralDataGoogleApi();
+          const languages = ((resGoogle.google_languages || []).map((lang: any) => ({
+            label: lang.LanguageName,
+            value: lang.LanguageID.toString(),
+            languageCode: lang.LanguageCode,
+          })) || []);
+          languages.sort((a: any, b: any) => a.label.localeCompare(b.label));
+          const locations = ((resGoogle.google_locations || []).map((geo: any) => ({
+            label: geo.Name,
+            value: geo.GeoID.toString(),
+            countryCode: geo.CountryCode,
+          })) || []);
+          locations.sort((a: any, b: any) => a.label.localeCompare(b.label));
+          
+          // Set Google data after a short delay to avoid conflicts
+          setTimeout(() => {
             setKeys((prevKeys) => ({
               ...prevKeys,
+              googleLanguages: languages,
+              googleLocations: locations,
+              googleAdAccounts: resGoogle.google_ad_accounts || [],
               userInfo: formatUser(u) || undefined,
               apps: res.apps.map(formatApp) || undefined,
               pages: res.pages.map(formatPage) || undefined,
@@ -139,14 +171,7 @@ export const useApiAuthentication = () => {
               advantageCreatives: res.advantage_creatives.map(formatAdvantageCreative) || undefined,
               adAccounts: res.adAccounts.map(formatAdAccount) || undefined,
             }));
-          }, 2000);
-
-          const resGoogle = await getGeneralDataGoogleApi();
-          console.log("resGoogle", resGoogle);
-          setKeys((prevKeys) => ({
-            ...prevKeys,
-            googleAdAccounts: resGoogle.google_ad_accounts || [],
-          }));
+          }, 1000);
 
           return formatUser(u);
         } else {

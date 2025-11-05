@@ -75,6 +75,7 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
     const fetchList = async () => {
       const responseData = await getListActivities({
         workspaceCode,
+        adAccountId: group.adAccountId,
         page: 1,
         idQueueGroup: group.idQueueGroup,
         limit: 9999,

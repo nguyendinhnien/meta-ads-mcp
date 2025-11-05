@@ -37,7 +37,14 @@ import { SkeletonOverviewLoading } from "@/components/layout/pages/zgg/common/Sk
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger, } from "@/components/ui/tooltip"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { EditIcon, ChevronDownIcon } from "lucide-react";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
+import { EditIcon, ChevronDownIcon, CircleIcon } from "lucide-react";
 import { useRouter } from "next/navigation"; // For Client
 import { GoogleAdData, GoogleCampaignData, GoogleAdGroupData } from "@/lib/types-gg";
 import { TagConfig } from "@/lib/types";
@@ -81,6 +88,89 @@ export const ListAdAssets = ({
   const [imageAssetsMap, setImageAssetsMap] = useState<Map<string, any>>(new Map());
   const [videoAssetsMap, setVideoAssetsMap] = useState<Map<string, any>>(new Map());
   const [selectedVideoToPlay, setSelectedVideoToPlay] = useState<string | null>(null);
+  const [sortBy, setSortBy] = useState<string>("");
+  const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc");
+  const [statusFilter, setStatusFilter] = useState<string>("all");
+
+  // Column widths state
+  const [columnWidths, setColumnWidths] = useState<{ [key: string]: number }>({
+    assets: 300,
+    campaign: 100,
+    adGroup: 100,
+    actions: 40,
+    eligibility: 100,
+    type: 80,
+    bidding: 100,
+    installs: 70,
+    spend: 70,
+    cpi: 70,
+    ctr: 70,
+    cpm: 70,
+    impressions: 70,
+    clicks: 70,
+    lastUpdated: 100,
+  });
+
+  // Resize state
+  const [isResizing, setIsResizing] = useState<string | null>(null);
+  const [startX, setStartX] = useState(0);
+  const [startWidth, setStartWidth] = useState(0);
+
+  // Handle resize start
+  const handleResizeStart = (e: React.MouseEvent, columnKey: string) => {
+    e.preventDefault();
+    setIsResizing(columnKey);
+    setStartX(e.clientX);
+    setStartWidth(columnWidths[columnKey]);
+  };
+
+  // Handle resize move
+  useEffect(() => {
+    const handleMouseMove = (e: MouseEvent) => {
+      if (!isResizing) return;
+
+      const diff = e.clientX - startX;
+      const newWidth = Math.max(70, startWidth + diff); // Minimum width 70px
+
+      setColumnWidths(prev => ({
+        ...prev,
+        [isResizing]: newWidth,
+      }));
+    };
+
+    const handleMouseUp = () => {
+      setIsResizing(null);
+    };
+
+    if (isResizing) {
+      document.addEventListener('mousemove', handleMouseMove);
+      document.addEventListener('mouseup', handleMouseUp);
+    }
+
+    return () => {
+      document.removeEventListener('mousemove', handleMouseMove);
+      document.removeEventListener('mouseup', handleMouseUp);
+    };
+  }, [isResizing, startX, startWidth]);
+
+  const handleSort = (column: string) => {
+    let newSortOrder: "asc" | "desc" = "desc";
+
+    // Nếu đang sort cùng column, toggle order
+    if (sortBy === column) {
+      newSortOrder = sortOrder === "asc" ? "desc" : "asc";
+    } else {
+      // Nếu sort column mới, mặc định là desc
+      newSortOrder = "desc";
+    }
+
+    setSortBy(column);
+    setSortOrder(newSortOrder);
+  };
+
+  const handleStatusChange = (value: string) => {
+    setStatusFilter(value);
+  };
 
   const workspaceCode = params.get("workspaceCode") ?? "";
   const adAccountId = params.get("adAccountId") ?? "";
@@ -106,6 +196,7 @@ export const ListAdAssets = ({
     if (!selectedImages.length) return;
 
     // Find images that don't exist in imageAssetsMap
+    console.log(selectedImages);
     const missingImages = selectedImages.filter(resourceName =>
       resourceName.trim().length > 0 && !imageAssetsMap.has(resourceName)
     );
@@ -151,9 +242,9 @@ export const ListAdAssets = ({
     if (!selectedVideos.length) return;
 
     // Find videos that don't exist in videoAssetsMap
-    const missingVideos = selectedVideos.filter(resourceName =>
-      resourceName.trim().length > 0 && !videoAssetsMap.has(resourceName)
-    );
+    const missingVideos = selectedVideos.filter((video: any) =>
+      video.resourceName.trim().length > 0 && !videoAssetsMap.has(video.resourceName)
+    ).map((video: any) => video.resourceName);
 
     if (missingVideos.length === 0) return;
 
@@ -192,27 +283,27 @@ export const ListAdAssets = ({
   };
 
   // Fetch image and video assets when component mounts or adAssets change
-  useEffect(() => {
-    const allImageResourceNames = adAssets.flatMap(adAsset =>
-      adAsset.images?.map((img: any) =>
-        typeof img === 'string' ? img : img.resource_name
-      ).filter(Boolean) || []
-    );
+  // useEffect(() => {
+  //   const allImageResourceNames = adAssets.flatMap(adAsset =>
+  //     adAsset.assets?.filter((asset: any) => asset.type === "IMAGE").map((asset: any) =>
+  //       asset.asset?.resource_name || asset.asset
+  //     ).filter(Boolean) || []
+  //   );
 
-    const allVideoResourceNames = adAssets.flatMap(adAsset =>
-      adAsset.youtubeVideos?.map((video: any) =>
-        typeof video === 'string' ? video : video.resource_name
-      ).filter(Boolean) || []
-    );
+  //   const allVideoResourceNames = adAssets.flatMap(adAsset =>
+  //     adAsset.assets?.filter((asset: any) => asset.type === "YOUTUBE_VIDEO").map((asset: any) =>
+  //       asset.asset?.resource_name || asset.asset
+  //     ).filter(Boolean) || []
+  //   );
 
-    if (allImageResourceNames.length > 0) {
-      fetchMissingImages(allImageResourceNames);
-    }
+  //   if (allImageResourceNames.length > 0) {
+  //     fetchMissingImages(allImageResourceNames);
+  //   }
 
-    if (allVideoResourceNames.length > 0) {
-      fetchMissingVideos(allVideoResourceNames);
-    }
-  }, [adAssets, workspaceCode, adAccountId, getListGGImageAssets, getListGGYoutubeVideoAssets]);
+  //   if (allVideoResourceNames.length > 0) {
+  //     fetchMissingVideos(allVideoResourceNames);
+  //   }
+  // }, [adAssets, workspaceCode, adAccountId, getListGGImageAssets, getListGGYoutubeVideoAssets]);
   const gameId = params.get("gameId") ?? "";
   const country = (params.get("country") ?? "").toUpperCase();
   const page = parseInt(params.get("page") ?? "1");
@@ -291,32 +382,287 @@ export const ListAdAssets = ({
     window.history.pushState({}, "", url.toString());
   };
 
+  // Calculate total table width based on visible columns
+  const totalTableWidth =
+    columnWidths.assets +
+    columnWidths.campaign +
+    columnWidths.adGroup +
+    columnWidths.actions +
+    columnWidths.eligibility +
+    columnWidths.type +
+    columnWidths.bidding +
+    columnWidths.installs +
+    columnWidths.spend +
+    columnWidths.cpi +
+    columnWidths.ctr +
+    columnWidths.cpm +
+    (selectedColumns.includes("impressions") ? columnWidths.impressions : 0) +
+    (selectedColumns.includes("clicks") ? columnWidths.clicks : 0) +
+    columnWidths.lastUpdated;
+
   return (
-    <>
+    <TooltipProvider>
+      <style jsx global>{`
+        ${isResizing ? 'body { user-select: none; cursor: col-resize !important; }' : ''}
+      `}</style>
       <div className="bg-muted/30 mx-4 mb-4 flex min-h-[100vh] flex-1 flex-row gap-4 rounded-xl md:min-h-min">
         <div className="light:bg-white relative w-full rounded-xl p-3 shadow-md">
           <ScrollArea className="w-full rounded-md border pb-2">
-            <Table className="table-fixedx">
+            <Table className="table-fixedx" style={{ tableLayout: 'fixed', width: `${totalTableWidth}px`, minWidth: '100%' }}>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Ad Group</TableHead>
-                  <TableHead>
-                    {/* <div>{totalRecords > 1 ? `Ad Assets (${totalRecords})` : "Ad Asset"}</div> */}
-                    Assets
+                  <TableHead style={{ width: `${columnWidths.assets}px`, position: 'relative' }}>
+                    <div className="flex items-center justify-between gap-2 pr-2">
+                      <span>Assets</span>
+                      <Select value={statusFilter} onValueChange={handleStatusChange}>
+                        <SelectTrigger className="h-6 w-[100px] text-xs">
+                          <SelectValue placeholder="Status" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="all">
+                            <div className="flex items-center gap-2">
+                              <CircleIcon className="text-gray-500 w-2 h-2 fill-current" style={{ width: '0.5rem', height: '0.5rem' }} />
+                              <span>All</span>
+                            </div>
+                          </SelectItem>
+                          <SelectItem value="enabled">
+                            <div className="flex items-center gap-2">
+                              <CircleIcon className="text-green-500 w-2 h-2 fill-current" style={{ width: '0.5rem', height: '0.5rem' }} />
+                              <span>Enabled</span>
+                            </div>
+                          </SelectItem>
+                          <SelectItem value="disabled">
+                            <div className="flex items-center gap-2">
+                              <CircleIcon className="text-gray-500 w-2 h-2 fill-current" style={{ width: '0.5rem', height: '0.5rem' }} />
+                              <span>Disabled</span>
+                            </div>
+                          </SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div
+                      className="absolute right-0 top-0 bottom-0 w-1 cursor-col-resize hover:bg-blue-500 transition-colors"
+                      onMouseDown={(e) => handleResizeStart(e, 'assets')}
+                    />
                   </TableHead>
-                  <TableHead></TableHead>
-                  <TableHead>Eligibility</TableHead>
-                  <TableHead>Type</TableHead>
-                  <TableHead className="py-1">Bidding</TableHead>
-                  <TableHead>Installs</TableHead>
-                  <TableHead>Spend</TableHead>
-                  <TableHead>CPI</TableHead>
-                  <TableHead>CTR</TableHead>
-                  <TableHead>CPM</TableHead>
-                  {selectedColumns.includes("impressions") && <TableHead>Impressions</TableHead>}
-                  {selectedColumns.includes("reach") && <TableHead>Reach</TableHead>}
-                  {selectedColumns.includes("clicks") && <TableHead>Clicks</TableHead>}
-                  <TableHead>Last updated</TableHead>
+                  <TableHead style={{ width: `${columnWidths.actions}px`, position: 'relative' }}>
+                    <div
+                      className="absolute right-0 top-0 bottom-0 w-1 cursor-col-resize hover:bg-blue-500 transition-colors"
+                      onMouseDown={(e) => handleResizeStart(e, 'actions')}
+                    />
+                  </TableHead>
+                  <TableHead style={{ width: `${columnWidths.campaign}px`, position: 'relative' }}>
+                    <Button
+                      variant="ghost"
+                      onClick={() => handleSort("campaign")}
+                      className="h-auto p-0 hover:bg-transparent pr-2"
+                    >
+                      Campaign
+                      {sortBy === "campaign" && (
+                        <span className="ml-0">{sortOrder === "asc" ? "▲" : "▼"}</span>
+                      )}
+                    </Button>
+                    <div
+                      className="absolute right-0 top-0 bottom-0 w-1 cursor-col-resize hover:bg-blue-500 transition-colors z-10"
+                      onMouseDown={(e) => handleResizeStart(e, 'campaign')}
+                    />
+                  </TableHead>
+                  <TableHead style={{ width: `${columnWidths.adGroup}px`, position: 'relative' }}>
+                    <Button
+                      variant="ghost"
+                      onClick={() => handleSort("adGroup")}
+                      className="h-auto p-0 hover:bg-transparent pr-2"
+                    >
+                      Ad Group
+                      {sortBy === "adGroup" && (
+                        <span className="ml-0">{sortOrder === "asc" ? "▲" : "▼"}</span>
+                      )}
+                    </Button>
+                    <div
+                      className="absolute right-0 top-0 bottom-0 w-1 cursor-col-resize hover:bg-blue-500 transition-colors z-10"
+                      onMouseDown={(e) => handleResizeStart(e, 'adGroup')}
+                    />
+                  </TableHead>
+                  <TableHead className="py-1" style={{ width: `${columnWidths.eligibility}px`, position: 'relative' }}>
+                    <Button
+                      variant="ghost"
+                      onClick={() => handleSort("eligibility")}
+                      className="h-auto p-0 hover:bg-transparent pr-2"
+                    >
+                      Eligibility
+                      {sortBy === "eligibility" && (
+                        <span className="ml-0">{sortOrder === "asc" ? "▲" : "▼"}</span>
+                      )}
+                    </Button>
+                    <div
+                      className="absolute right-0 top-0 bottom-0 w-1 cursor-col-resize hover:bg-blue-500 transition-colors z-10"
+                      onMouseDown={(e) => handleResizeStart(e, 'eligibility')}
+                    />
+                  </TableHead>
+                  <TableHead style={{ width: `${columnWidths.type}px`, position: 'relative' }}>
+                    <Button
+                      variant="ghost"
+                      onClick={() => handleSort("type")}
+                      className="h-auto p-0 hover:bg-transparent pr-2"
+                    >
+                      Type
+                      {sortBy === "type" && (
+                        <span className="ml-0">{sortOrder === "asc" ? "▲" : "▼"}</span>
+                      )}
+                    </Button>
+                    <div
+                      className="absolute right-0 top-0 bottom-0 w-1 cursor-col-resize hover:bg-blue-500 transition-colors z-10"
+                      onMouseDown={(e) => handleResizeStart(e, 'type')}
+                    />
+                  </TableHead>
+                  <TableHead className="py-1" style={{ width: `${columnWidths.bidding}px`, position: 'relative' }}>
+                    <Button
+                      variant="ghost"
+                      onClick={() => handleSort("bidding")}
+                      className="h-auto p-0 hover:bg-transparent pr-2"
+                    >
+                      Bidding
+                      {sortBy === "bidding" && (
+                        <span className="ml-0">{sortOrder === "asc" ? "▲" : "▼"}</span>
+                      )}
+                    </Button>
+                    <div
+                      className="absolute right-0 top-0 bottom-0 w-1 cursor-col-resize hover:bg-blue-500 transition-colors z-10"
+                      onMouseDown={(e) => handleResizeStart(e, 'bidding')}
+                    />
+                  </TableHead>
+                  <TableHead style={{ width: `${columnWidths.installs}px`, position: 'relative' }}>
+                    <Button
+                      variant="ghost"
+                      onClick={() => handleSort("installs")}
+                      className="h-auto p-0 hover:bg-transparent pr-2"
+                    >
+                      Installs
+                      {sortBy === "installs" && (
+                        <span className="ml-0">{sortOrder === "asc" ? "▲" : "▼"}</span>
+                      )}
+                    </Button>
+                    <div
+                      className="absolute right-0 top-0 bottom-0 w-1 cursor-col-resize hover:bg-blue-500 transition-colors z-10"
+                      onMouseDown={(e) => handleResizeStart(e, 'installs')}
+                    />
+                  </TableHead>
+                  <TableHead style={{ width: `${columnWidths.spend}px`, position: 'relative' }}>
+                    <Button
+                      variant="ghost"
+                      onClick={() => handleSort("spend")}
+                      className="h-auto p-0 hover:bg-transparent pr-2"
+                    >
+                      Spend
+                      {sortBy === "spend" && (
+                        <span className="ml-0">{sortOrder === "asc" ? "▲" : "▼"}</span>
+                      )}
+                    </Button>
+                    <div
+                      className="absolute right-0 top-0 bottom-0 w-1 cursor-col-resize hover:bg-blue-500 transition-colors z-10"
+                      onMouseDown={(e) => handleResizeStart(e, 'spend')}
+                    />
+                  </TableHead>
+                  <TableHead style={{ width: `${columnWidths.cpi}px`, position: 'relative' }}>
+                    <Button
+                      variant="ghost"
+                      onClick={() => handleSort("cpi")}
+                      className="h-auto p-0 hover:bg-transparent pr-2"
+                    >
+                      CPI
+                      {sortBy === "cpi" && (
+                        <span className="ml-0">{sortOrder === "asc" ? "▲" : "▼"}</span>
+                      )}
+                    </Button>
+                    <div
+                      className="absolute right-0 top-0 bottom-0 w-1 cursor-col-resize hover:bg-blue-500 transition-colors z-10"
+                      onMouseDown={(e) => handleResizeStart(e, 'cpi')}
+                    />
+                  </TableHead>
+                  <TableHead style={{ width: `${columnWidths.ctr}px`, position: 'relative' }}>
+                    <Button
+                      variant="ghost"
+                      onClick={() => handleSort("ctr")}
+                      className="h-auto p-0 hover:bg-transparent pr-2"
+                    >
+                      CTR
+                      {sortBy === "ctr" && (
+                        <span className="ml-0">{sortOrder === "asc" ? "▲" : "▼"}</span>
+                      )}
+                    </Button>
+                    <div
+                      className="absolute right-0 top-0 bottom-0 w-1 cursor-col-resize hover:bg-blue-500 transition-colors z-10"
+                      onMouseDown={(e) => handleResizeStart(e, 'ctr')}
+                    />
+                  </TableHead>
+                  <TableHead style={{ width: `${columnWidths.cpm}px`, position: 'relative' }}>
+                    <Button
+                      variant="ghost"
+                      onClick={() => handleSort("cpm")}
+                      className="h-auto p-0 hover:bg-transparent pr-2"
+                    >
+                      CPM
+                      {sortBy === "cpm" && (
+                        <span className="ml-0">{sortOrder === "asc" ? "▲" : "▼"}</span>
+                      )}
+                    </Button>
+                    <div
+                      className="absolute right-0 top-0 bottom-0 w-1 cursor-col-resize hover:bg-blue-500 transition-colors z-10"
+                      onMouseDown={(e) => handleResizeStart(e, 'cpm')}
+                    />
+                  </TableHead>
+                  {selectedColumns.includes("impressions") && (
+                    <TableHead style={{ width: `${columnWidths.impressions}px`, position: 'relative' }}>
+                      <Button
+                        variant="ghost"
+                        onClick={() => handleSort("impressions")}
+                        className="h-auto p-0 hover:bg-transparent pr-2"
+                      >
+                        Impr
+                        {sortBy === "impressions" && (
+                          <span className="ml-0">{sortOrder === "asc" ? "▲" : "▼"}</span>
+                        )}
+                      </Button>
+                      <div
+                        className="absolute right-0 top-0 bottom-0 w-1 cursor-col-resize hover:bg-blue-500 transition-colors z-10"
+                        onMouseDown={(e) => handleResizeStart(e, 'impressions')}
+                      />
+                    </TableHead>
+                  )}
+                  {selectedColumns.includes("clicks") && (
+                    <TableHead style={{ width: `${columnWidths.clicks}px`, position: 'relative' }}>
+                      <Button
+                        variant="ghost"
+                        onClick={() => handleSort("clicks")}
+                        className="h-auto p-0 hover:bg-transparent pr-2"
+                      >
+                        Clicks
+                        {sortBy === "clicks" && (
+                          <span className="ml-0">{sortOrder === "asc" ? "▲" : "▼"}</span>
+                        )}
+                      </Button>
+                      <div
+                        className="absolute right-0 top-0 bottom-0 w-1 cursor-col-resize hover:bg-blue-500 transition-colors z-10"
+                        onMouseDown={(e) => handleResizeStart(e, 'clicks')}
+                      />
+                    </TableHead>
+                  )}
+                  <TableHead className="py-1" style={{ width: `${columnWidths.lastUpdated}px`, position: 'relative' }}>
+                    <Button
+                      variant="ghost"
+                      onClick={() => handleSort("lastUpdated")}
+                      className="h-auto p-0 hover:bg-transparent pr-2"
+                    >
+                      Last updated
+                      {sortBy === "lastUpdated" && (
+                        <span className="ml-0">{sortOrder === "asc" ? "▲" : "▼"}</span>
+                      )}
+                    </Button>
+                    <div
+                      className="absolute right-0 top-0 bottom-0 w-1 cursor-col-resize hover:bg-blue-500 transition-colors z-10"
+                      onMouseDown={(e) => handleResizeStart(e, 'lastUpdated')}
+                    />
+                  </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -344,299 +690,331 @@ export const ListAdAssets = ({
                 )}
 
                 {(() => {
-                  // Group all content items by campaign and ad group for rowSpan calculation
-                  const campaignAdGroupGroups: { [key: string]: { campaign: GoogleCampaignData | undefined, adGroup: GoogleAdGroupData | undefined, contentItems: any[] } } = {};
+                  // Flatten all assets with their parent info
+                  const allContentItems: any[] = [];
 
                   adAssets.forEach((adAsset, index) => {
-                    const allContentItems = [
-                      ...(adAsset.headlines || []).map((item: any, itemIndex: number) => ({
-                        content: item,
-                        type: 'Headline',
-                        key: `headline-${index}-${itemIndex}`,
-                        adAsset: adAsset
-                      })),
-                      ...(adAsset.descriptions || []).map((item: any, itemIndex: number) => ({
-                        content: item,
-                        type: 'Description',
-                        key: `description-${index}-${itemIndex}`,
-                        adAsset: adAsset
-                      })),
-                      ...(adAsset.images || []).map((item: any, itemIndex: number) => ({
-                        content: item,
-                        type: 'Image',
-                        key: `image-${index}-${itemIndex}`,
-                        adAsset: adAsset
-                      })),
-                      ...(adAsset.youtubeVideos || []).map((item: any, itemIndex: number) => ({
-                        content: item,
-                        type: 'Video',
-                        key: `video-${index}-${itemIndex}`,
-                        adAsset: adAsset
-                      }))
-                    ];
-
                     const parentAdGroup = findParentAdGroup(adAsset.id);
                     const parentCampaign = parentAdGroup ? findParentCampaign(parentAdGroup.id) : undefined;
-                    const campaignId = parentCampaign?.id || 'unknown';
-                    const adGroupId = parentAdGroup?.id || 'unknown';
 
-                    // Create unique key for campaign + ad group combination
-                    const groupKey = `${campaignId}-${adGroupId}`;
-
-                    if (!campaignAdGroupGroups[groupKey]) {
-                      campaignAdGroupGroups[groupKey] = {
+                    [
+                      ...(adAsset.assets || []).filter((asset: any) => asset.type === "HEADLINE").map((asset: any, itemIndex: number) => ({
+                        content: asset.asset?.text || asset.asset,
+                        type: 'Headline',
+                        key: `headline-${index}-${itemIndex}`,
+                        adAsset: adAsset,
+                        metrics: asset.metrics,
                         campaign: parentCampaign,
                         adGroup: parentAdGroup,
-                        contentItems: []
-                      };
-                    }
-                    campaignAdGroupGroups[groupKey].contentItems.push(...allContentItems);
+                        isEnabled: asset.isEnabled,
+                      })),
+                      ...(adAsset.assets || []).filter((asset: any) => asset.type === "DESCRIPTION").map((asset: any, itemIndex: number) => ({
+                        content: asset.asset?.text || asset.asset,
+                        type: 'Description',
+                        key: `description-${index}-${itemIndex}`,
+                        adAsset: adAsset,
+                        metrics: asset.metrics,
+                        campaign: parentCampaign,
+                        adGroup: parentAdGroup,
+                        isEnabled: asset.isEnabled,
+                      })),
+                      ...(adAsset.assets || []).filter((asset: any) => asset.type === "IMAGE").map((asset: any, itemIndex: number) => ({
+                        content: asset.asset,
+                        type: 'Image',
+                        key: `image-${index}-${itemIndex}`,
+                        adAsset: adAsset,
+                        metrics: asset.metrics,
+                        campaign: parentCampaign,
+                        adGroup: parentAdGroup,
+                        isEnabled: asset.isEnabled,
+                      })),
+                      ...(adAsset.assets || []).filter((asset: any) => asset.type === "YOUTUBE_VIDEO").map((asset: any, itemIndex: number) => ({
+                        content: asset.asset,
+                        type: 'Video',
+                        key: `video-${index}-${itemIndex}`,
+                        adAsset: adAsset,
+                        metrics: asset.metrics,
+                        campaign: parentCampaign,
+                        adGroup: parentAdGroup,
+                        isEnabled: asset.isEnabled,
+                      }))
+                    ].forEach(item => allContentItems.push(item));
                   });
 
-                  // Group by campaign to create campaign header rows
-                  const campaignGroups: { [campaignId: string]: { campaign: GoogleCampaignData | undefined, adGroups: any[] } } = {};
-                  Object.values(campaignAdGroupGroups).forEach(group => {
-                    const campaignId = group.campaign?.id || 'unknown';
-                    if (!campaignGroups[campaignId]) {
-                      campaignGroups[campaignId] = {
-                        campaign: group.campaign,
-                        adGroups: []
-                      };
-                    }
-                    campaignGroups[campaignId].adGroups.push(group);
+                  // Filter content items by status
+                  const filteredContentItems = allContentItems.filter((item) => {
+                    if (statusFilter === "all") return true;
+                    if (statusFilter === "enabled") return item.isEnabled === 1;
+                    if (statusFilter === "disabled") return item.isEnabled !== 1;
+                    return true;
                   });
 
-                  // Create rows: campaign headers + content items
-                  const allRows: any[] = [];
+                  // Sort content items
+                  const sortedItems = [...filteredContentItems].sort((a, b) => {
+                    if (!sortBy) return 0;
 
-                  Object.values(campaignGroups).forEach(campaignGroup => {
-                    const campaignId = campaignGroup.campaign?.id || 'unknown';
-                    const totalItemsInCampaign = campaignGroup.adGroups.reduce((sum, adGroup) => sum + adGroup.contentItems.length, 0);
-
-                    // Add campaign header row
-                    allRows.push({
-                      type: 'campaign-header',
-                      campaign: campaignGroup.campaign,
-                      campaignId,
-                      totalItems: totalItemsInCampaign,
-                      key: `campaign-${campaignId}`
-                    });
-
-                    // Add content items for each ad group
-                    campaignGroup.adGroups.forEach(adGroup => {
-                      adGroup.contentItems.forEach((item: any) => {
-                        allRows.push({
-                          ...item,
-                          campaign: adGroup.campaign,
-                          adGroup: adGroup.adGroup,
-                          campaignId: adGroup.campaign?.id || 'unknown',
-                          adGroupId: adGroup.adGroup?.id || 'unknown',
-                          groupKey: `${adGroup.campaign?.id || 'unknown'}-${adGroup.adGroup?.id || 'unknown'}`,
-                          rowType: 'content'
-                        });
-                      });
-                    });
-                  });
-
-                  // Dynamic columns calculation
-                  const totalColumns = 12 + (selectedColumns.includes("impressions") ? 1 : 0) + (selectedColumns.includes("clicks") ? 1 : 0) + (selectedColumns.includes("reach") ? 1 : 0);
-
-                  return allRows.map((row, rowIndex) => {
-                    if (row.type === 'campaign-header') {
-                      return (
-                        <TableRow key={row.key} className="bg-muted/50">
-                          <TableCell colSpan={totalColumns} className="text-center font-semibold py-4">
-                            {row.campaign?.name || 'N/A'}
-                          </TableCell>
-                        </TableRow>
-                      );
+                    // Handle string sorting
+                    if (sortBy === "type") {
+                      const aType = a.type || '';
+                      const bType = b.type || '';
+                      if (sortOrder === "asc") {
+                        return aType.localeCompare(bType);
+                      } else {
+                        return bType.localeCompare(aType);
+                      }
                     }
 
-                    // Content row logic
-                    const isFirstItemInGroup = rowIndex === 0 ||
-                      allRows[rowIndex - 1].type === 'campaign-header' ||
-                      (allRows[rowIndex - 1].rowType === 'content' && allRows[rowIndex - 1].groupKey !== row.groupKey);
+                    if (sortBy === "campaign") {
+                      const aCampaign = a.campaign?.name || '';
+                      const bCampaign = b.campaign?.name || '';
+                      if (sortOrder === "asc") {
+                        return aCampaign.localeCompare(bCampaign);
+                      } else {
+                        return bCampaign.localeCompare(aCampaign);
+                      }
+                    }
 
-                    const groupItemCount = allRows.filter(item =>
-                      item.rowType === 'content' && item.groupKey === row.groupKey
-                    ).length;
+                    if (sortBy === "adGroup") {
+                      const aAdGroup = a.adGroup?.adGroupName || '';
+                      const bAdGroup = b.adGroup?.adGroupName || '';
+                      if (sortOrder === "asc") {
+                        return aAdGroup.localeCompare(bAdGroup);
+                      } else {
+                        return bAdGroup.localeCompare(aAdGroup);
+                      }
+                    }
 
+                    if (sortBy === "eligibility") {
+                      const aValue = (a.adAsset.primaryStatus ?? "").toLowerCase();
+                      const bValue = (b.adAsset.primaryStatus ?? "").toLowerCase();
+                      if (sortOrder === "asc") {
+                        return aValue.localeCompare(bValue);
+                      } else {
+                        return bValue.localeCompare(aValue);
+                      }
+                    }
+
+                    if (sortBy === "lastUpdated") {
+                      const aValue = a.adAsset.lastUpdated ?? "";
+                      const bValue = b.adAsset.lastUpdated ?? "";
+                      if (sortOrder === "asc") {
+                        return aValue.localeCompare(bValue);
+                      } else {
+                        return bValue.localeCompare(aValue);
+                      }
+                    }
+
+                    // Handle numeric sorting
+                    let aValue = 0;
+                    let bValue = 0;
+
+                    if (sortBy === "bidding") {
+                      aValue = Number(a.campaign?.targetCpaMicros ?? 0) / 1000000;
+                      bValue = Number(b.campaign?.targetCpaMicros ?? 0) / 1000000;
+                    } else if (sortBy === "installs") {
+                      aValue = Number(a.metrics?.installs ?? 0);
+                      bValue = Number(b.metrics?.installs ?? 0);
+                    } else if (sortBy === "spend") {
+                      aValue = Number(a.metrics?.spend ?? 0);
+                      bValue = Number(b.metrics?.spend ?? 0);
+                    } else if (sortBy === "cpi") {
+                      aValue = Number(a.metrics?.cpi ?? 0);
+                      bValue = Number(b.metrics?.cpi ?? 0);
+                    } else if (sortBy === "ctr") {
+                      aValue = Number(a.metrics?.ctr ?? 0);
+                      bValue = Number(b.metrics?.ctr ?? 0);
+                    } else if (sortBy === "cpm") {
+                      aValue = Number(a.metrics?.cpm ?? 0);
+                      bValue = Number(b.metrics?.cpm ?? 0);
+                    } else if (sortBy === "impressions") {
+                      aValue = Number(a.metrics?.impressions ?? 0);
+                      bValue = Number(b.metrics?.impressions ?? 0);
+                    } else if (sortBy === "clicks") {
+                      aValue = Number(a.metrics?.clicks ?? 0);
+                      bValue = Number(b.metrics?.clicks ?? 0);
+                    }
+
+                    if (sortOrder === "asc") {
+                      return aValue - bValue;
+                    } else {
+                      return bValue - aValue;
+                    }
+                  });
+                  console.log("sortedItems", sortedItems);
+
+                  return sortedItems.map((row) => {
                     return (
                       <TableRow key={row.key}>
-                        {(
-                          <>
-                            {isFirstItemInGroup ? (
-                              <TableCell rowSpan={groupItemCount} className="align-top">
-                                <div className="text-left">
-                                  <div className="text-sm bold text-muted-foreground">
-                                    {row.adGroup?.adGroupName || 'N/A'}
-                                  </div>
-                                </div>
-                              </TableCell>
-                            ) : null}
-                            <TableCell>
-                              <div className="flex items-center space-x-2">
-                                {row.type === 'Image' ? (
-                                  (() => {
-                                    // Handle both old and new format (based on stepAdCreative.tsx)
-                                    const resourceName = typeof row.content === 'string' ? row.content : row.content?.resource_name;
-                                    const imageAsset = imageAssetsMap.get(resourceName);
-                                    const imageUrl = typeof row.content === 'string' ? null : row.content?.url;
+                        <TableCell>
+                          <div className="flex items-center space-x-2">
+                            <CircleIcon
+                              className={"text-" + (row.isEnabled == 1 ? "green" : "gray") + "-500 w-2 h-2 fill-current mr-2"}
+                              style={{ width: '0.5rem', height: '0.5rem' }}
+                            />
+                            {row.type === 'Image' ? (
+                              (() => {
+                                // Handle new format with GoogleAdAssetData
+                                const imageAsset = row.content;
+                                const imageUrl = imageAsset?.imageUrl;
 
-                                    // If URL is not valid, try to fetch from library
-                                    const finalImageUrl = isValidUrl(imageUrl) ? imageUrl : (imageAsset?.url || null);
+                                // If URL is not valid, try to fetch from library
+                                const finalImageUrl = isValidUrl(imageUrl) ? imageUrl : null;
 
-                                    return finalImageUrl ? (
-                                      <div className="flex items-center space-x-2">
-                                        <TooltipProvider>
-                                          <Tooltip>
-                                            <TooltipTrigger asChild>
-                                              <div className="w-16 h-16 bg-gray-100 rounded border flex items-center justify-center cursor-help overflow-hidden">
-                                                <img
-                                                  src={finalImageUrl}
-                                                  alt={imageAsset?.name || 'Image'}
-                                                  className="w-full h-full object-cover"
-                                                  onError={(e) => {
-                                                    e.currentTarget.style.display = 'none';
-                                                    e.currentTarget.nextElementSibling?.classList.remove('hidden');
-                                                  }}
-                                                />
-                                                <div className="w-full h-full flex items-center justify-center text-center text-xs text-gray-500 hidden">
-                                                  <div>
-                                                    <div className="w-4 h-4 mx-auto mb-1">🖼️</div>
-                                                    <span className="text-[8px] leading-none">
-                                                      {imageAsset?.name || resourceName || 'No name'}
-                                                    </span>
-                                                  </div>
-                                                </div>
-                                              </div>
-                                            </TooltipTrigger>
-                                            <TooltipContent side="top" className="max-w-xs bg-white">
-                                              <div className="text-center">
-                                                <img
-                                                  src={finalImageUrl}
-                                                  alt={`Preview ${imageAsset?.name || 'Image'}`}
-                                                  className="max-w-[500px] max-h-[500px] object-cover rounded border"
-                                                />
-                                              </div>
-                                            </TooltipContent>
-                                          </Tooltip>
-                                        </TooltipProvider>
-                                        <span className="text-sm text-muted-foreground">
-                                          {imageAsset?.name || resourceName}
-                                        </span>
-                                      </div>
-                                    ) : (
-                                      <span className="text-sm text-muted-foreground">
-                                        {imageAsset?.name || resourceName || 'No image URL'}
-                                      </span>
-                                    );
-                                  })()
-                                ) : row.type === 'Video' ? (
-                                  (() => {
-                                    // Handle both old and new format (based on drawerCreative.tsx)
-                                    const resourceName = typeof row.content === 'string' ? row.content : row.content?.resource_name;
-                                    const videoAsset = videoAssetsMap.get(resourceName);
-                                    const youtubeVideoId = videoAsset?.youtube_video_id || (typeof row.content === 'object' ? row.content?.youtube_video_id : null);
-
-                                    return youtubeVideoId ? (
-                                      <div className="flex items-center space-x-2">
-                                        <div
-                                          className="relative w-16 h-16 rounded border overflow-hidden cursor-pointer group"
-                                          onClick={() => openYouTubeVideo(youtubeVideoId)}
-                                        >
+                                return finalImageUrl ? (
+                                  <div className="flex items-center space-x-2">
+                                    <Tooltip>
+                                      <TooltipTrigger asChild>
+                                        <div className="w-16 h-16 bg-gray-100 rounded border flex items-center justify-center cursor-help overflow-hidden">
                                           <img
-                                            src={`https://img.youtube.com/vi/${youtubeVideoId}/mqdefault.jpg`}
-                                            alt={videoAsset?.youtube_video_title || 'Video'}
+                                            src={finalImageUrl}
+                                            alt={imageAsset?.youtubeVideoTitle || 'Image'}
                                             className="w-full h-full object-cover"
                                             onError={(e) => {
-                                              // Fallback to text if thumbnail fails to load
-                                              const target = e.target as HTMLImageElement;
-                                              target.style.display = 'none';
-                                              const fallback = target.nextElementSibling as HTMLElement;
-                                              if (fallback) fallback.style.display = 'flex';
+                                              e.currentTarget.style.display = 'none';
+                                              e.currentTarget.nextElementSibling?.classList.remove('hidden');
                                             }}
                                           />
                                           <div className="w-full h-full flex items-center justify-center text-center text-xs text-gray-500 hidden">
                                             <div>
-                                              <div className="w-4 h-4 mx-auto mb-1">📹</div>
-                                              <span>Video</span>
-                                            </div>
-                                          </div>
-                                          {/* Play button overlay */}
-                                          <div className="absolute inset-0 flex items-center justify-center bg-black bg-opacity-20 opacity-0 group-hover:opacity-100 transition-opacity">
-                                            <div className="w-6 h-6 bg-red-600 rounded-full flex items-center justify-center">
-                                              <div className="w-0 h-0 border-l-[6px] border-l-white border-y-[4px] border-y-transparent ml-0.5"></div>
+                                              <div className="w-4 h-4 mx-auto mb-1">🖼️</div>
+                                              <span className="text-[8px] leading-none">
+                                                {imageAsset?.youtubeVideoTitle || 'No name'}
+                                              </span>
                                             </div>
                                           </div>
                                         </div>
-                                        <span className="text-sm text-muted-foreground">
-                                          {(videoAsset?.youtube_video_title || resourceName).substr(0, 80)}
-                                        </span>
-                                      </div>
-                                    ) : (
-                                      <span className="text-sm text-muted-foreground">
-                                        {videoAsset?.youtube_video_title || resourceName || 'No video ID'}
-                                      </span>
-                                    );
-                                  })()
-                                ) : (
-                                  typeof row.content === 'string'
-                                    ? row.content
-                                    : row.content?.text || row.content?.url || JSON.stringify(row.content)
-                                )}
-                              </div>
-                            </TableCell>
-                            <TableCell>
-                              <DropdownMenu>
-                                <DropdownMenuTrigger asChild>
-                                  <Button variant={"ghost"}>
-                                    <ChevronDownIcon />
-                                  </Button>
-                                </DropdownMenuTrigger>
-                                <DropdownMenuContent className="w-56">
-                                  <DropdownMenuGroup>
-                                    <DropdownMenuItem onClick={() => handleEdit(row.adAsset)}>
-                                      <EditIcon />
-                                      <span>Edit</span>
-                                    </DropdownMenuItem>
-                                  </DropdownMenuGroup>
-                                </DropdownMenuContent>
-                              </DropdownMenu>
-                            </TableCell>
-                            <TableCell>
-                              <Tooltip>
-                                <TooltipTrigger asChild>
-                                  <div className="text-xs text-muted-foreground cursor-help">
-                                    {formatGoogleStatus(row.adAsset.primaryStatus)}
+                                      </TooltipTrigger>
+                                      <TooltipContent side="top" className="max-w-xs bg-white">
+                                        <div className="text-center">
+                                          <img
+                                            src={finalImageUrl}
+                                            alt={`Preview ${imageAsset?.youtubeVideoTitle || 'Image'}`}
+                                            className="max-w-[500px] max-h-[500px] object-cover rounded border"
+                                          />
+                                        </div>
+                                      </TooltipContent>
+                                    </Tooltip>
+                                    <span className="text-sm text-muted-foreground">
+                                      {imageAsset?.youtubeVideoTitle || 'Image'}
+                                    </span>
                                   </div>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                  <p>{formatGoogleStatus(row.adAsset.primaryStatusReasons)}</p>
-                                </TooltipContent>
-                              </Tooltip>
-                            </TableCell>
-                            <TableCell>
-                              <span className={`inline-flex items-center rounded-full px-2 py-1 text-xs font-medium ${getTypeBadgeColor(row.type)}`}>
-                                {row.type}
-                              </span>
-                            </TableCell>
-                            <TableCell>{(() => {
-                              return row.campaign && Number(row.campaign.targetCpaMicros) > 0 ?
-                                <Budget budget={formatCurrencyUSD(Number(row.campaign.targetCpaMicros) / 1000000, true, "en-US", currencyCode)} /> :
-                                null;
-                            })()}</TableCell>
-                            <TableCell>{formatNumberWithThousandSeparator(row.adAsset.metrics?.installs ?? 0)}</TableCell>
-                            <TableCell>{(Number(row.adAsset.metrics?.spend ?? 0) > 0) && formatCurrencyUSD(Number(row.adAsset.metrics?.spend ?? 0))}</TableCell>
-                            <TableCell>{(Number(row.adAsset.metrics?.cpi ?? 0) > 0) && formatCurrencyUSD(Number(row.adAsset.metrics?.cpi ?? 0), true, "en-US", currencyCode)}</TableCell>
-                            <TableCell>{(Number(row.adAsset.metrics?.ctr ?? 0) > 0) && (Number(row.adAsset.metrics?.ctr ?? 0)).toFixed(2)}</TableCell>
-                            <TableCell>{(Number(row.adAsset.metrics?.cpm ?? 0) > 0) && formatCurrencyUSD(Number(row.adAsset.metrics?.cpm ?? 0), true, "en-US", currencyCode)}</TableCell>
-                            {selectedColumns.includes("impressions") && <TableCell>{formatNumberWithThousandSeparator(row.adAsset.metrics?.impressions ?? 0)}</TableCell>}
-                            {selectedColumns.includes("reach") && <TableCell></TableCell>}
-                            {selectedColumns.includes("clicks") && <TableCell>{formatNumberWithThousandSeparator(row.adAsset.metrics?.clicks ?? 0)}</TableCell>}
-                            <TableCell>{row.adAsset.lastUpdated}</TableCell>
-                          </>
-                        )}
+                                ) : (
+                                  <span className="text-sm text-muted-foreground">
+                                    {imageAsset?.youtubeVideoTitle || 'No image URL'}
+                                  </span>
+                                );
+                              })()
+                            ) : row.type === 'Video' ? (
+                              (() => {
+                                // Handle new format with GoogleAdAssetData
+                                const videoAsset = row.content;
+                                const youtubeVideoId = videoAsset?.youtubeVideoId;
+
+                                return youtubeVideoId ? (
+                                  <div className="flex items-center space-x-2">
+                                    <div
+                                      className="relative w-16 h-16 rounded border overflow-hidden cursor-pointer group"
+                                      onClick={() => openYouTubeVideo(youtubeVideoId)}
+                                    >
+                                      <img
+                                        src={`https://img.youtube.com/vi/${youtubeVideoId}/mqdefault.jpg`}
+                                        alt={videoAsset?.youtubeVideoTitle || 'Video'}
+                                        className="w-full h-full object-cover"
+                                        onError={(e) => {
+                                          // Fallback to text if thumbnail fails to load
+                                          const target = e.target as HTMLImageElement;
+                                          target.style.display = 'none';
+                                          const fallback = target.nextElementSibling as HTMLElement;
+                                          if (fallback) fallback.style.display = 'flex';
+                                        }}
+                                      />
+                                      <div className="w-full h-full flex items-center justify-center text-center text-xs text-gray-500 hidden">
+                                        <div>
+                                          <div className="w-4 h-4 mx-auto mb-1">📹</div>
+                                          <span>Video</span>
+                                        </div>
+                                      </div>
+                                      {/* Play button overlay */}
+                                      <div className="absolute inset-0 flex items-center justify-center bg-black bg-opacity-20 opacity-0 group-hover:opacity-100 transition-opacity">
+                                        <div className="w-6 h-6 bg-red-600 rounded-full flex items-center justify-center">
+                                          <div className="w-0 h-0 border-l-[6px] border-l-white border-y-[4px] border-y-transparent ml-0.5"></div>
+                                        </div>
+                                      </div>
+                                    </div>
+                                    <span className="text-sm text-muted-foreground">
+                                      {(videoAsset?.youtubeVideoTitle || 'Video').substr(0, 80)}
+                                    </span>
+                                  </div>
+                                ) : (
+                                  <span className="text-sm text-muted-foreground">
+                                    {videoAsset?.youtubeVideoTitle || 'No video ID'}
+                                  </span>
+                                );
+                              })()
+                            ) : (
+                              typeof row.content === 'string'
+                                ? row.content
+                                : row.content?.text || row.content?.url || JSON.stringify(row.content)
+                            )}
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button variant={"ghost"}>
+                                <ChevronDownIcon />
+                              </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent className="w-56">
+                              <DropdownMenuGroup>
+                                <DropdownMenuItem onClick={() => handleEdit(row.adAsset)}>
+                                  <EditIcon />
+                                  <span>Edit</span>
+                                </DropdownMenuItem>
+                              </DropdownMenuGroup>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        </TableCell>
+                        <TableCell>
+                          <div className="text-sm truncate overflow-hidden whitespace-nowrap" title={row.campaign?.name || 'N/A'}>
+                            {row.campaign?.name || 'N/A'}
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <div className="text-sm truncate overflow-hidden whitespace-nowrap" title={row.adGroup?.adGroupName || 'N/A'}>
+                            {row.adGroup?.adGroupName || 'N/A'}
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <div className="text-xs text-muted-foreground cursor-help">
+                                {formatGoogleStatus(row.adAsset.primaryStatus)}
+                              </div>
+                            </TooltipTrigger>
+                            <TooltipContent>
+                              <p>{formatGoogleStatus(row.adAsset.primaryStatusReasons)}</p>
+                            </TooltipContent>
+                          </Tooltip>
+                        </TableCell>
+                        <TableCell>
+                          <span className={`inline-flex items-center rounded-full px-2 py-1 text-xs font-medium ${getTypeBadgeColor(row.type)}`}>
+                            {row.type}
+                          </span>
+                        </TableCell>
+                        <TableCell>{(() => {
+                          return row.campaign && Number(row.campaign.targetCpaMicros) > 0 ?
+                            <Budget budget={formatCurrencyUSD(Number(row.campaign.targetCpaMicros) / 1000000, true, "en-US", currencyCode)} /> :
+                            null;
+                        })()}</TableCell>
+                        <TableCell>{formatNumberWithThousandSeparator(row.metrics?.installs ?? 0)}</TableCell>
+                        <TableCell>{(Number(row.metrics?.spend ?? 0) > 0) && formatCurrencyUSD(Number(row.metrics?.spend ?? 0))}</TableCell>
+                        <TableCell>{(Number(row.metrics?.cpi ?? 0) > 0) && formatCurrencyUSD(Number(row.metrics?.cpi ?? 0), true, "en-US", currencyCode)}</TableCell>
+                        <TableCell>{(Number(row.metrics?.ctr ?? 0) > 0) && (Number(row.metrics?.ctr ?? 0)).toFixed(2)}</TableCell>
+                        <TableCell>{(Number(row.metrics?.cpm ?? 0) > 0) && formatCurrencyUSD(Number(row.metrics?.cpm ?? 0), true, "en-US", currencyCode)}</TableCell>
+                        {selectedColumns.includes("impressions") && <TableCell>{formatNumberWithThousandSeparator(row.metrics?.impressions ?? 0)}</TableCell>}
+                        {selectedColumns.includes("clicks") && <TableCell>{formatNumberWithThousandSeparator(row.metrics?.clicks ?? 0)}</TableCell>}
+                        <TableCell>{row.adAsset.lastUpdated?.split(" ")[0] ?? ""}</TableCell>
                       </TableRow>
                     );
                   });
@@ -671,6 +1049,6 @@ export const ListAdAssets = ({
           </DialogContent>
         </Dialog>
       )}
-    </>
+    </TooltipProvider>
   );
 };

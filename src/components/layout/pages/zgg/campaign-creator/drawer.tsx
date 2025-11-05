@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import React, { useMemo, useState } from "react";
 import {
     Dialog,
     DialogContent,
@@ -10,36 +10,12 @@ import { MultiSelect, MultiSelectOption } from "@/components/ui/multi-select";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { getCountryOptions, getLanguageOptions } from "@/lib/gg-constants";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useKeys } from "@/providers/keys-provider";
 
 // Fallback options in case localStorage data is not available
-const FALLBACK_COUNTRY_OPTIONS: MultiSelectOption[] = [
-    { label: "United States", value: "US" },
-    { label: "Canada", value: "CA" },
-    { label: "United Kingdom", value: "GB" },
-    { label: "Germany", value: "DE" },
-    { label: "France", value: "FR" },
-    { label: "Spain", value: "ES" },
-    { label: "Italy", value: "IT" },
-    { label: "Netherlands", value: "NL" },
-    { label: "Belgium", value: "BE" },
-    { label: "Sweden", value: "SE" },
-    { label: "Norway", value: "NO" },
-    { label: "Denmark", value: "DK" },
-    { label: "Finland", value: "FI" },
-    { label: "Australia", value: "AU" },
-    { label: "Japan", value: "JP" },
-    { label: "South Korea", value: "KR" },
-    { label: "India", value: "IN" },
-];
-
-const FALLBACK_LANGUAGE_OPTIONS: MultiSelectOption[] = [
-    { label: "English", value: "1000" },
-    { label: "Vietnamese", value: "1014" },
-    { label: "Spanish", value: "1003" },
-];
+const FALLBACK_COUNTRY_OPTIONS: MultiSelectOption[] = [];
+const FALLBACK_LANGUAGE_OPTIONS: MultiSelectOption[] = [];
 
 export interface CountryLanguageDrawerProps {
     open: boolean;
@@ -99,12 +75,23 @@ export const CountryLanguageDrawer: React.FC<CountryLanguageDrawerProps> = ({
     const userInfo = keys.userInfo;
     const userManageGames = userInfo?.permission?.admin ? workspace?.manageGames : userInfo?.manageGames ?? [];
 
+    // const languages = keys?.googleLanguages || [];
+    // const countries = keys?.googleLocations || [];
+
+    const [languages, setLanguages] = useState<Array<{ label: string, value: string, languageCode: string }>>([]);
+    const [countries, setCountries] = useState<Array<{ label: string, value: string, countryCode: string }>>([]);
+    React.useEffect(() => {
+        setLanguages(keys?.googleLanguages ?? []);
+    }, [keys?.googleLanguages]);
+
+    React.useEffect(() => {
+        setCountries(keys?.googleLocations ?? []);
+    }, [keys?.googleLocations]);
+
     // Load options from centralized constants
     React.useEffect(() => {
         const loadOptions = () => {
             try {
-                const countries = getCountryOptions();
-                const languages = getLanguageOptions();
                 if (countries.length > 0) {
                     const filteredCountries = countries.filter(
                         (country: any) =>
@@ -134,7 +121,7 @@ export const CountryLanguageDrawer: React.FC<CountryLanguageDrawerProps> = ({
         };
 
         loadOptions();
-    }, []);
+    }, [countries, languages]);
 
     // Local state for selections
     const [localCountryPositives, setLocalCountryPositives] = React.useState<{ label: string, value: string }[]>(countryPositives);

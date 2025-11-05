@@ -2,12 +2,11 @@ import { useEffect, useState } from "react";
 
 import { DialogTitle } from "@/components/ui/dialog";
 import { Separator } from "@/components/ui/separator";
-import { GGCampaignConfig } from "@/lib/types";
 import { CheckIcon } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { CircleIcon } from "lucide-react";
-import { CampaignGeneralData, GoogleStatus, GoogleCampaignData } from "@/lib/types-gg";
+import { GoogleStatus, GoogleCampaignData } from "@/lib/types-gg";
 import {
     Select,
     SelectContent,
@@ -17,7 +16,7 @@ import {
 } from "@/components/ui/select";
 import { MultiSelect, MultiSelectOption } from "@/components/ui/multi-select";
 import { useKeys } from "@/providers/keys-provider";
-import { getCountryOptions, getLanguageOptions } from "@/lib/gg-constants";
+import { useSearchParams } from "next/navigation";
 
 export const GeneralInfo = ({
     // Values
@@ -43,48 +42,43 @@ export const GeneralInfo = ({
     // Other props
     currentCampaign,
 }: {
-        // Values
-        fullCampaignName: string;
-        packageName: string;
-        dailyBudget: number;
-        targetCPA: number;
-        status: GoogleStatus;
-        locationPositives: string[];
-        locationNegatives: string[];
-        languagePositives: string[];
-        languageNegatives: string[];
-        // Callbacks
-        setFullCampaignName: (value: string) => void;
-        setPackageName: (value: string) => void;
-        setDailyBudget: (value: number) => void;
-        setTargetCPA: (value: number) => void;
-        setStatus: (value: GoogleStatus) => void;
-        setLocationPositives: (value: string[]) => void;
-        setLocationNegatives: (value: string[]) => void;
-        setLanguagePositives: (value: string[]) => void;
-        setLanguageNegatives: (value: string[]) => void;
-        // Other props
-        currentCampaign: GoogleCampaignData | undefined;
+    // Values
+    fullCampaignName: string;
+    packageName: string;
+    dailyBudget: number;
+    targetCPA: number;
+    status: GoogleStatus;
+    locationPositives: string[];
+    locationNegatives: string[];
+    languagePositives: string[];
+    languageNegatives: string[];
+    // Callbacks
+    setFullCampaignName: (value: string) => void;
+    setPackageName: (value: string) => void;
+    setDailyBudget: (value: number) => void;
+    setTargetCPA: (value: number) => void;
+    setStatus: (value: GoogleStatus) => void;
+    setLocationPositives: (value: string[]) => void;
+    setLocationNegatives: (value: string[]) => void;
+    setLanguagePositives: (value: string[]) => void;
+    setLanguageNegatives: (value: string[]) => void;
+    // Other props
+    currentCampaign: GoogleCampaignData | undefined;
 }) => {
-    const LOCATIONS = [
-        { label: "Hanoi", value: "9073458" },
-        { label: "Ho Chi Minh", value: "1012821" },
-    ];
-    const LANGUAGES = [
-        { label: "English", value: "1000" },
-        { label: "Vietnamese", value: "1014" },
-        { label: "Spanish", value: "1003" },
-    ]
+    const adAccount = useSearchParams().get("adAccountId");
+    const { keys, setKeys } = useKeys();
+    const googleAdAccounts = keys?.googleAdAccounts || [];
+    const googleAdAccount = googleAdAccounts.find((account: any) => account.id === adAccount);
+    const currencyCode = googleAdAccount?.currency_code || "USD";
 
-    const { keys } = useKeys();
     const countries = keys.countries;
     // console.log(countries);
     const handleChangeTargetCPA = (e: any) => {
-        setTargetCPA(e.target.value > 0 ? e.target.value : 0);
+        setTargetCPA(e.target.value); // > 0 ? e.target.value : 0);
     };
 
     const handleChangeDailyBudget = (e: any) => {
-        setDailyBudget(e.target.value > 0 ? e.target.value : 0);
+        setDailyBudget(e.target.value); // > 0 ? e.target.value : 0);
     };
 
     const handleChangePackageName = (e: any) => {
@@ -116,15 +110,10 @@ export const GeneralInfo = ({
     useEffect(() => {
         const loadOptions = () => {
             try {
-                const countries = getCountryOptions();
-                const languages = getLanguageOptions();
-                if (countries.length > 0) {
-                    setCountryOptions(countries);
-                }
-
-                if (languages.length > 0) {
-                    setLanguageOptions(languages);
-                }
+                const countries = keys?.googleLocations || [];
+                const languages = keys?.googleLanguages || [];
+                setCountryOptions(countries);
+                setLanguageOptions(languages);
             } catch (error) {
                 console.error('Failed to load options from constants:', error);
             }
@@ -134,7 +123,7 @@ export const GeneralInfo = ({
     }, []);
 
     return (
-        <div>
+        <div className="mx-6">
             <DialogTitle>General</DialogTitle>
             <div className="grid gap-4 py-4">
                 <div className="grid grid-cols-4 items-center gap-4">
@@ -171,25 +160,35 @@ export const GeneralInfo = ({
                     <Label htmlFor="daily_budget" className="text-left">
                         Daily budget
                     </Label>
-                    <Input
-                        id="daily_budget"
-                        type="number"
-                        value={dailyBudget}
-                        className="col-span-3"
-                        onChange={handleChangeDailyBudget}
-                    />
+                    <div className="col-span-3 relative">
+                        <Input
+                            id="daily_budget"
+                            type="number"
+                            value={dailyBudget}
+                            className="pr-12"
+                            onChange={handleChangeDailyBudget}
+                        />
+                        <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-sm text-muted-foreground">
+                            {currencyCode}
+                        </div>
+                    </div>
                 </div>
                 <div className="grid grid-cols-4 items-center gap-4">
                     <Label htmlFor="target_cpa" className="text-left">
                         Target CPA
                     </Label>
-                    <Input
-                        id="target_cpa"
-                        type="number"
-                        value={targetCPA}
-                        className="col-span-3"
-                        onChange={handleChangeTargetCPA}
-                    />
+                    <div className="col-span-3 relative">
+                        <Input
+                            id="target_cpa"
+                            type="number"
+                            value={targetCPA}
+                            className="pr-12"
+                            onChange={handleChangeTargetCPA}
+                        />
+                        <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-sm text-muted-foreground">
+                            {currencyCode}
+                        </div>
+                    </div>
                 </div>
                 <div className="grid grid-cols-4 items-center gap-4">
                     <Label htmlFor="status" className="text-left">

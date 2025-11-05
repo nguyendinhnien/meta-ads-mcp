@@ -36,6 +36,8 @@ type Keys = {
   creator_adset?: any;
   creator_ad?: any;
   googleAdAccounts?: any[];
+  googleLanguages?: any[];
+  googleLocations?: any[];
 };
 
 const [KeysProvider, useKeys] = providerFactory(() => {
@@ -56,6 +58,8 @@ const [KeysProvider, useKeys] = providerFactory(() => {
     creator_adset: {},
     creator_ad: {},
     googleAdAccounts: [],
+    googleLanguages: [],
+    googleLocations: [],
   });
 
   return {

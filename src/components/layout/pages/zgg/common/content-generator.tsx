@@ -6,7 +6,6 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { useApiGGAsset } from "@/lib/hooks/use-api-gg-asset";
-import { getLanguageOptions } from "@/lib/gg-constants";
 import {
     Select,
     SelectContent,
@@ -15,6 +14,7 @@ import {
     SelectValue,
 } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
+import { useKeys } from "@/providers/keys-provider";
 
 interface ContentGeneratorProps {
     workspaceCode: string;
@@ -32,6 +32,7 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
     formData,
     onApplyContent
 }) => {
+    const { keys } = useKeys();
     // Content generation states
     const [contentType, setContentType] = useState("all");
     const [contentPrompt, setContentPrompt] = useState("");
@@ -40,7 +41,7 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
     const [isGenerating, setIsGenerating] = useState(false);
     const [filteredLanguageOptions, setFilteredLanguageOptions] = useState<any>([]);
     // Get language options
-    const languageOptions = getLanguageOptions();
+    const languageOptions = keys?.googleLanguages || [];
     useEffect(() => {
         setFilteredLanguageOptions(languageOptions);
     }, []);
@@ -90,6 +91,14 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
             toast.error("Failed to generate content");
         } finally {
             setIsGenerating(false);
+        }
+    };
+
+    const getLengthColor = (length: number, maxLength: number) => {
+        if (length > maxLength) {
+            return 'text-red-600'; // Over limit
+        } else {
+            return 'text-green-600'; // OK
         }
     };
 
@@ -210,15 +219,19 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
                                     return (
                                         <div key={index} className="flex items-center justify-between p-2 bg-white rounded border">
                                             <span className="text-sm text-gray-800 flex-1">{headline}</span>
-                                            <Button
-                                                size="sm"
-                                                variant={isDuplicate ? "ghost" : "outline"}
-                                                onClick={() => applyGeneratedContent(headline, 'headlines')}
-                                                disabled={isDuplicate}
-                                                className="ml-2"
-                                            >
-                                                {isDuplicate ? "Applied" : "Apply"}
-                                            </Button>
+                                            <div className="flex items-center gap-2 ml-2">
+                                                <span className={`text-xs ${getLengthColor(headline.length, 30)}`}>
+                                                    {headline.length} / 30
+                                                </span>
+                                                <Button
+                                                    size="sm"
+                                                    variant={isDuplicate ? "ghost" : "outline"}
+                                                    onClick={() => applyGeneratedContent(headline, 'headlines')}
+                                                    disabled={isDuplicate}
+                                                >
+                                                    {isDuplicate ? "Applied" : "Apply"}
+                                                </Button>
+                                            </div>
                                         </div>
                                     );
                                 })}
@@ -235,15 +248,19 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
                                     return (
                                         <div key={index} className="flex items-center justify-between p-2 bg-white rounded border">
                                             <span className="text-sm text-gray-800 flex-1">{description}</span>
-                                            <Button
-                                                size="sm"
-                                                variant={isDuplicate ? "ghost" : "outline"}
-                                                onClick={() => applyGeneratedContent(description, 'descriptions')}
-                                                disabled={isDuplicate}
-                                                className="ml-2"
-                                            >
-                                                {isDuplicate ? "Applied" : "Apply"}
-                                            </Button>
+                                            <div className="flex items-center gap-2 ml-2">
+                                                <span className={`text-xs ${getLengthColor(description.length, 90)}`}>
+                                                    {description.length} / 90
+                                                </span>
+                                                <Button
+                                                    size="sm"
+                                                    variant={isDuplicate ? "ghost" : "outline"}
+                                                    onClick={() => applyGeneratedContent(description, 'descriptions')}
+                                                    disabled={isDuplicate}
+                                                >
+                                                    {isDuplicate ? "Applied" : "Apply"}
+                                                </Button>
+                                            </div>
                                         </div>
                                     );
                                 })}
