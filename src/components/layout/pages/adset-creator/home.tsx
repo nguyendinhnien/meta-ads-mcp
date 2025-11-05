@@ -341,6 +341,7 @@ function MainComponent() {
             workspaceCode,
             adAccountId,
             adId,
+            getAsset: true
           });
           if (fbAdsResponse?.result === "success") {
             const assetsData = fbAdsResponse?.assets ?? [];

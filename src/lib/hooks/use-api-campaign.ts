@@ -485,11 +485,13 @@ export const useApiCampaign = () => {
     adAccountId,
     campaignId,
     adId,
+    getAsset,
   }: {
     workspaceCode: string;
     adAccountId: string;
     campaignId?: string;
     adId?: string;
+    getAsset?: boolean;
   }) => {
     if (!campaignId && !adId) {
       toast.error("Please provide campaignId or adId");
@@ -498,7 +500,13 @@ export const useApiCampaign = () => {
     setIsLoading(true);
 
     try {
-      const response = await getFbListAdsApi({ workspaceCode, adAccountId, campaignId, adId });
+      const response = await getFbListAdsApi({
+        workspaceCode,
+        adAccountId,
+        campaignId,
+        adId,
+        getAsset,
+      });
       if (response.result != "success") {
         toast.error(response.error.description);
         return {};
