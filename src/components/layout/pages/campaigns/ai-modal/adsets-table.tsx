@@ -94,7 +94,7 @@ export const AdSetsTable: React.FC<AdSetsTableProps> = ({ id, days }) => {
                       <span className="text-left">{truncateName(adset.name, 40)}</span>
                     </td>
                     <td className="px-4 pt-2 pb-2 whitespace-nowrap text-sm text-gray-600 text-right">{formatCurrency(adset.insights?.spend)}</td>
-                    <td className="px-4 pt-2 pb-2 whitespace-nowrap text-sm text-gray-600 text-right">{formatNumberWithThousandSeparator(adset.insights)}</td>
+                    <td className="px-4 pt-2 pb-2 whitespace-nowrap text-sm text-gray-600 text-right">{formatNumberWithThousandSeparator(adset.insights?.installs)}</td>
                     <td className="px-4 pt-2 pb-2 whitespace-nowrap text-sm text-gray-600 text-right">{formatCurrency(adset.insights?.cpi)}</td>
                     <td className="px-4 pt-2 pb-2 whitespace-nowrap text-sm text-gray-600 text-right">{formatNumberWithThousandSeparator(adset.insights?.reach)}</td>
                     <td className="px-4 pt-2 pb-2 whitespace-nowrap text-sm text-gray-600 text-right">{formatNumberWithThousandSeparator(adset.insights?.impressions)}</td>
