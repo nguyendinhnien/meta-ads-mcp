@@ -217,6 +217,10 @@ function MainComponent() {
     if (!adAccountId) return;
 
     const fetchCampaignAndGatherData = async () => {
+      if (adIds.length > 0 || campaignIds.length > 0) {
+        await handleClearDrafts();
+      }
+
       // Get saved audiences
       const fbSavedAudiencesResponse = await getFbSavedAudiencesRef.current({
         workspaceCode,
@@ -230,9 +234,6 @@ function MainComponent() {
     }
     fetchCampaignAndGatherData();
 
-    if (adIds.length > 0 || campaignIds.length > 0) {
-      handleClearDrafts();
-    }
 
     if (campaignIds.length > 0) {
 
@@ -967,7 +968,7 @@ function MainComponent() {
     }));
   }
 
-  const handleClearDrafts = () => {
+  const handleClearDrafts = async () => {
     setDataConfig(null)
     setRestructureMode('');
     setKeys((prev) => ({
