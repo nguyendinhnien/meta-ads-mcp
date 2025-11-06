@@ -5,7 +5,7 @@ export default function DevToolsWelcome() {
   useEffect(() => {
     let devtoolsOpen = false;
     let hasShownMessage = false;
-    let checkInterval;
+    let checkInterval: any = null;
 
     // Method 1: Using window size detection
     const detectDevTools = () => {
