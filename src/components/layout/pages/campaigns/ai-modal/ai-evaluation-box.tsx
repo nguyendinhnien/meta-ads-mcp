@@ -13,6 +13,8 @@ interface AIEvaluationBoxProps {
   days: number;
   isExpanded: boolean;
   setIsExpanded: (value: boolean) => void;
+  isLoading: boolean;
+  evaluation: string;
 }
 
 const loadingMessages = [
@@ -23,28 +25,10 @@ const loadingMessages = [
   'Finalizing recommendations...',
 ];
 
-export const AIEvaluationBox: React.FC<AIEvaluationBoxProps> = ({ id, days, isExpanded, setIsExpanded }) => {
-  const [evaluation, setEvaluation] = useState<string>('');
+export const AIEvaluationBox: React.FC<AIEvaluationBoxProps> = ({ id, days, isExpanded, setIsExpanded, isLoading, evaluation }) => {
   const [loadingMessageIndex, setLoadingMessageIndex] = useState(0);
   const [elapsedTime, setElapsedTime] = useState(0);
 
-  const {
-    isLoading,
-    getCampaignAiAnalysis,
-  } = useApiCampaign();
-
-  useEffect(() => {
-    const fetchAnalysis = async () => {
-      const campaignData = await getCampaignAiAnalysis({
-        id, fields: { days }
-      });
-      const evaluation = campaignData?.evaluation ?? null;
-      if (evaluation) {
-        setEvaluation(evaluation);
-      }
-    };
-    fetchAnalysis();
-  }, [id, days]);
 
   useEffect(() => {
     let messageInterval: number;
