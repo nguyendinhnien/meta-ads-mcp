@@ -47,7 +47,7 @@ const AppSidebar: React.FC<AppSidebarProps> = ({ userInfo, ...props }) => {
     <Sidebar variant="inset" {...props}>
       <SidebarHeader>
         <TeamSwitcher />
-        {/* <AccountSelector /> */}
+        <AccountSelector />
 
       </SidebarHeader>
       <SidebarContent>
