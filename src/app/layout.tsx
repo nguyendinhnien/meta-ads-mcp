@@ -5,6 +5,8 @@ import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { Toaster } from "sonner";
 
+import DevToolsWelcome from '@/components/layout/sections/DevToolsWelcome';
+
 import "@fancyapps/ui/dist/fancybox/fancybox.css";
 import "./zps_globals.css";
 import "./globals.css";
@@ -81,8 +83,9 @@ export default async function RootLayout({
   return (
     <html lang="en">
       <body className={cn(`${geistSans.variable} ${geistMono.variable} antialiased`)}>
+        <DevToolsWelcome />
         <ServiceWorker />
-        <GoogleAnalytics />
+        {process.env.NEXT_PUBLIC_ENVIRONMENT === "production" && <GoogleAnalytics />}
         <Toaster visibleToasts={3} richColors />
         <KeysProvider>{children}</KeysProvider>
       </body>
