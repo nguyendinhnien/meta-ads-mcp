@@ -2399,6 +2399,43 @@ export async function getCreativeMetricsApi(params: GetCreativeMetricsParams) {
   return res.data;
 }
 
+type CpiAverageResponse = { cpi: number };
+
+export async function getCreativeCpiAverageApi(params: ListAdsetsParams) {
+  const {
+    startDate,
+    endDate,
+    app,
+    platform,
+    campaignNameContains,
+    adsetNameContains,
+    adNameContains,
+  } = params;
+
+  const url =
+    generateBaseApiTrackingUrl() + `/tracking/creative-tracking/cpi-average`;
+
+  const query = qs.stringify(
+    {
+      start_date: startDate,
+      end_date: endDate,
+      app,
+      platform,
+      campaign_name_contains: campaignNameContains,
+      adset_name_contains: adsetNameContains,
+      ad_name_contains: adNameContains,
+    },
+    {
+      arrayFormat: "repeat",
+      skipNulls: true,
+      filter: (_prefix, value) => (value === "" ? undefined : value),
+    },
+  );
+
+  const res = await axiosInstance.get<CpiAverageResponse>(`${url}?${query}`);
+  return res.data.cpi;
+}
+
 export async function getDetailCampaign({ campaignId }: { campaignId?: string }) {
   const url = generateBaseOptimizerUrl() + `/campaigns/${campaignId}`;
 

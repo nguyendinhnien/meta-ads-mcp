@@ -38,7 +38,7 @@ import {
     getAdsetHeadersApi,
     getCreativeHeadersApi,
     getCreativeMatrixApi,
-    getAdIdsFromCreativesApi,
+    getCreativeCpiAverageApi,
     getCreativeMetricsApi,
     getAdsetMetricsApi,
     type AdsetListItem,
@@ -231,10 +231,52 @@ export const CreativeTrackingSection = () => {
 
         setMatrixCells(res?.cells ?? []);
     };
-
+    const [averageCpi, setAverageCpi] = useState<number | null>(null);
     const [creativeTotals, setCreativeTotals] = useState<
         Record<string, CreativeMetricValues>
     >({});
+    function getColorByCPI(cpi: number, averageCpi?: number | null) {
+        // Fallback if we can't compare
+        if (!averageCpi || averageCpi <= 0 || !Number.isFinite(cpi)) return "text-gray-700";
+
+        const ratio = cpi / averageCpi;
+
+        // > +50% worse than average → red
+        if (ratio >= 1.5) return "text-red-600";
+        // > +20% worse than average → pink
+        if (ratio >= 1.2) return "text-pink-500";
+        // < -50% better than average → dark green
+        if (ratio <= 0.5) return "text-green-700";
+        // < -20% better than average → light green
+        if (ratio < 0.8) return "text-green-500";
+        // within ±20% → yellow
+        return "text-yellow-400";
+    }
+
+    async function fetchCPIAverage(
+        startDate: string,
+        endDate: string,
+        payload: FilterApplyPayload,
+        adNames: string[],
+    ) {
+        try {
+            // prefer a dedicated API for clarity
+            const cpi = await getCreativeCpiAverageApi({
+                startDate,
+                endDate,
+                // pass through same filters you use elsewhere
+                app: payload.gameId || undefined,
+                platform: payload.platform === "all" ? undefined : payload.platform,
+                campaignNameContains: payload.campaignNamesContains,
+                adsetNameContains: payload.adsetNamesContains,
+                adNameContains: payload.adNamesContains,
+            });
+            setAverageCpi(cpi ?? 0);
+        } catch (e) {
+            console.error("Failed to fetch CPI average", e);
+            setAverageCpi(null);
+        }
+    }
 
     // ---- helper to fetch creatives (respects lastApplied + page + pageSize) and matrix
     const fetchCreatives = async (page: number, payload: FilterApplyPayload, pageSize?: number) => {
@@ -327,6 +369,9 @@ export const CreativeTrackingSection = () => {
                 items.flatMap(it => it.creative_name ?? [])
             )
         );
+
+        // NEW: fetch CPI average before matrix
+        await fetchCPIAverage(startDate, endDate, payload, adNames);
 
         if (adNames.length) {
             try {
@@ -502,7 +547,10 @@ export const CreativeTrackingSection = () => {
                 <span className="font-bold text-gray-500">
                     {AVAILABLE_METRICS.find((m) => m.id === metric)?.name}
                 </span>
-                <span className={metric === "cpi" ? "text-[#2E9D63] font-bold" : "text-gray-700 font-bold"}>
+                <span
+                    className={`${metric === "cpi" ? getColorByCPI(Number(value), averageCpi) : "text-gray-700"
+                        } font-bold`}
+                >
                     {formatValue(value)}
                 </span>
             </div>
