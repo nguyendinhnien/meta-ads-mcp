@@ -2,6 +2,7 @@
 
 import LoadingIndicator from "@/components/custom/loading-indicator";
 import { ChevronRightIcon, Settings2Icon, BarChart3Icon } from "lucide-react";
+import { ChevronRightIcon, Settings2Icon, BotIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -44,6 +45,7 @@ const TABS = {
   SETTINGS: "settings",
   GOOGLE: "google",
   BUDGET_REPORT: "budget-report",
+  MACHINE: "machine",
 };
 const SUB_TABS = {
   CREATORS: "creators",
@@ -74,6 +76,7 @@ function getActiveTab(path: string) {
   if (path.includes("/fb/configuration") || path.includes("/fb/apps") || path.includes("/fb/pages")) return TABS.SETTINGS;
   if (path.startsWith("/tracking") || path.includes("/tracking/fb-tracking") || path.includes("/tracking/creative-tracking")) return TABS.TRACKING;
   if (path.startsWith("/budget-report") || path.includes("/budget-report")) return TABS.BUDGET_REPORT;
+  if (path.startsWith("/machine")) return TABS.MACHINE;
   return "";
 }
 
@@ -540,6 +543,40 @@ export const NavMain = ({ userInfo }: { userInfo?: UserConfig }) => {
           </SidebarMenuItem>
         </Collapsible>
 
+        </Collapsible>
+        <Collapsible
+          asChild
+          open={openTabs.includes(TABS.MACHINE)}
+          onOpenChange={() => handleOpenTab(TABS.MACHINE)}
+          className="group/collapsible"
+        >
+          <SidebarMenuItem>
+            <CollapsibleTrigger asChild>
+              <SidebarMenuButton tooltip="Machine">
+                <BotIcon />
+                <span>Machine</span>
+                <ChevronRightIcon className="ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" />
+              </SidebarMenuButton>
+            </CollapsibleTrigger>
+            <CollapsibleContent>
+              <SidebarMenuSub>
+                <SidebarMenuSubItem>
+                  <SidebarMenuSubButton
+                    asChild
+                    isActive={pathname.startsWith("/machine/creator")}
+                  >
+                    <Link
+                      href={`/machine/creator?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
+                      className="flex flex-nowrap gap-2"
+                    >
+                      <span>Creator</span>
+                    </Link>
+                  </SidebarMenuSubButton>
+                </SidebarMenuSubItem>
+              </SidebarMenuSub>
+            </CollapsibleContent>
+          </SidebarMenuItem>
+        </Collapsible>
         {/* <Collapsible asChild
           open={openTabs.includes(TABS.SETTINGS)}
           onOpenChange={open => handleOpenTab(TABS.SETTINGS)}
