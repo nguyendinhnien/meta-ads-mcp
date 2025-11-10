@@ -1468,6 +1468,10 @@ export async function uploadFileApi({
     const response = await axiosInstance.post(url, formData, {
       onUploadProgress,
       cancelToken,
+      // Ensure the request is allowed to run long for big uploads
+      timeout: 0, // 0 = no timeout
+      maxContentLength: Infinity,
+      maxBodyLength: Infinity,
     });
     return response;
   } catch (error) {
