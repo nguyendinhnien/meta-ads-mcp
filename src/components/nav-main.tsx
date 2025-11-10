@@ -1,7 +1,7 @@
 "use client";
 
 import LoadingIndicator from "@/components/custom/loading-indicator";
-import { ChevronRightIcon, Settings2Icon } from "lucide-react";
+import { ChevronRightIcon, Settings2Icon, BotIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -43,6 +43,7 @@ const TABS = {
   TRACKING: "tracking",
   SETTINGS: "settings",
   GOOGLE: "google",
+  MACHINE: "machine",
 };
 const SUB_TABS = {
   CREATORS: "creators",
@@ -72,6 +73,7 @@ function getActiveTab(path: string) {
   if (path.includes("/campaign-rules")) return TABS.RULES;
   if (path.includes("/fb/configuration") || path.includes("/fb/apps") || path.includes("/fb/pages")) return TABS.SETTINGS;
   if (path.startsWith("/tracking") || path.includes("/tracking/fb-tracking") || path.includes("/tracking/creative-tracking")) return TABS.TRACKING;
+  if (path.startsWith("/machine")) return TABS.MACHINE;
   return "";
 }
 
@@ -481,6 +483,39 @@ export const NavMain = ({ userInfo }: { userInfo?: UserConfig }) => {
                       className="flex flex-nowrap gap-2"
                     >
                       <span>Creative Tracking</span>
+                    </Link>
+                  </SidebarMenuSubButton>
+                </SidebarMenuSubItem>
+              </SidebarMenuSub>
+            </CollapsibleContent>
+          </SidebarMenuItem>
+        </Collapsible>
+        <Collapsible
+          asChild
+          open={openTabs.includes(TABS.MACHINE)}
+          onOpenChange={() => handleOpenTab(TABS.MACHINE)}
+          className="group/collapsible"
+        >
+          <SidebarMenuItem>
+            <CollapsibleTrigger asChild>
+              <SidebarMenuButton tooltip="Machine">
+                <BotIcon />
+                <span>Machine</span>
+                <ChevronRightIcon className="ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" />
+              </SidebarMenuButton>
+            </CollapsibleTrigger>
+            <CollapsibleContent>
+              <SidebarMenuSub>
+                <SidebarMenuSubItem>
+                  <SidebarMenuSubButton
+                    asChild
+                    isActive={pathname.startsWith("/machine/creator")}
+                  >
+                    <Link
+                      href={`/machine/creator?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
+                      className="flex flex-nowrap gap-2"
+                    >
+                      <span>Creator</span>
                     </Link>
                   </SidebarMenuSubButton>
                 </SidebarMenuSubItem>
