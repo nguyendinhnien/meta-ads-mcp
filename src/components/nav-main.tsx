@@ -1,8 +1,7 @@
 "use client";
 
 import LoadingIndicator from "@/components/custom/loading-indicator";
-import { ChevronRightIcon, Settings2Icon, BarChart3Icon } from "lucide-react";
-import { ChevronRightIcon, Settings2Icon, BotIcon } from "lucide-react";
+import { ChevronRightIcon, Settings2Icon, BotIcon, BarChart3Icon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -543,7 +542,6 @@ export const NavMain = ({ userInfo }: { userInfo?: UserConfig }) => {
           </SidebarMenuItem>
         </Collapsible>
 
-        </Collapsible>
         <Collapsible
           asChild
           open={openTabs.includes(TABS.MACHINE)}
