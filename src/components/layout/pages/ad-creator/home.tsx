@@ -57,10 +57,23 @@ export const AdCreatorSection = () => {
 };
 
 function MainComponent() {
-  // const searchParams = useSearchParams();
-  // const params = new URLSearchParams(searchParams.toString());
-  // const workspaceCode = params.get("workspaceCode") ?? "";
-  // const router = useRouter();
+
+  const searchParams = useSearchParams();
+
+  const [params, setParams] = useState(new URLSearchParams(searchParams));
+  // Sync state with URL on external changes (e.g., browser back button)
+  useEffect(() => {
+    setParams(new URLSearchParams(searchParams));
+  }, [searchParams]);
+
+  const workspaceCode = params.get("workspaceCode") ?? "";
+  const adAccountId = params.get("adAccountId") ?? "";
+  const idQueueGroup = parseInt(params.get("id") ?? "0");
+  const adIds = (params.get("ad_ids") ?? "").split(",").filter(id => id !== "") ?? [];
+  const adsets = (params.get("adsets") ?? "[]") ? JSON.parse(params.get("adsets") ?? "[]") : [];
+  const open = params.get("open") ?? "";
+
+
   const { keys, setKeys } = useKeys();
 
   const limits = keys?.limits ?? [];
@@ -95,7 +108,7 @@ function MainComponent() {
   // const [openEditCampaign, setOpenEditCampaign] = useState(false);
   const [campaignIndex, setCampaignIndex] = useState<number>(-1);
   const [adsetIndex, setAdsetIndex] = useState<number>(-1);
-  const [isAdsetModalOpen, setIsAdsetModalOpen] = useState(false);
+  const [isAdsetModalOpen, setIsAdsetModalOpen] = useState(open == "selectAdsets" ? true : false);
   const [loadingCampaignPercent, setLoadingCampaignPercent] = useState<number>(0);
 
 
@@ -155,19 +168,7 @@ function MainComponent() {
     getFbSavedAudiences,
   } = useApiCampaign();
 
-  const searchParams = useSearchParams();
 
-  const [params, setParams] = useState(new URLSearchParams(searchParams));
-  // Sync state with URL on external changes (e.g., browser back button)
-  useEffect(() => {
-    setParams(new URLSearchParams(searchParams));
-  }, [searchParams]);
-
-  const workspaceCode = params.get("workspaceCode") ?? "";
-  const adAccountId = params.get("adAccountId") ?? "";
-  const idQueueGroup = parseInt(params.get("id") ?? "0");
-  const adIds = (params.get("ad_ids") ?? "").split(",").filter(id => id !== "") ?? [];
-  const adsets = (params.get("adsets") ?? "[]") ? JSON.parse(params.get("adsets") ?? "[]") : [];
 
   const workspace = keys.workspace;
   const userInfo = keys.userInfo;
