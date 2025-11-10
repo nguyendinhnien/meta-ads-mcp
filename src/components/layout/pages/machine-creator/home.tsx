@@ -457,6 +457,7 @@ function MainComponent() {
   useEffect(() => {
     if (inited) return;
     setInited(true);
+  }, [inited]);
 
   }, [inited]);
 
@@ -1247,6 +1248,80 @@ function MainComponent() {
                     Auto-saved {lastAutoSave.toLocaleTimeString()}
                   </Badge>
                 )} */}
+
+                <div className="p-4 flex flex-col gap-4 items-center overflow-auto">
+                  <div
+                    className={cn(
+                      "h-[500px] w-[500px] border-2 border-dashed rounded-lg relative transition-all duration-200",
+                      isDragOver
+                        ? "border-blue-500 bg-blue-50"
+                        : "border-gray-300 bg-gray-50"
+                    )}
+                    onDrop={handleDrop}
+                    onDragOver={handleDragOver}
+                    onDragEnter={handleDragEnter}
+                    onDragLeave={handleDragLeave}
+                  >
+                    <Stage
+                      width={500}
+                      height={500}
+                      onClick={handleStageClick}
+                      onTap={handleStageClick}
+                    >
+                      <Layer>
+                        {canvasImages.map((image) => (
+                          <KonvaImageComponent
+                            key={image.id}
+                            image={image}
+                            onSelect={handleCanvasImageSelect}
+                            onChange={handleCanvasImageChange}
+                            onDelete={handleCanvasImageDelete}
+                          />
+                        ))}
+                      </Layer>
+                    </Stage>
+
+                    {canvasImages.length === 0 && (
+                      <div className="absolute inset-0 flex items-center justify-center text-gray-500">
+                        <div className="text-center">
+                          <ImageIcon className="w-12 h-12 mx-auto mb-2 opacity-50" />
+                          {isDragOver ? (
+                            <p className="text-sm text-blue-600 font-medium">Drop files here to add them to canvas</p>
+                          ) : (
+                            <>
+                              <p className="text-sm">Drag images from gallery</p>
+                              <p className="text-xs text-gray-400 mt-1">or drop image files from Finder</p>
+                            </>
+                          )}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Second Column - Instructions */}
+                  <div className="w-full border rounded-lg bg-white shadow-sm mt-3">
+                    <div className="p-4 border-b">
+                      <div className="flex items-center gap-2">
+                        <EditIcon className="w-4 h-4" />
+                        <h3 className="font-semibold">Instruction Prompt of this project</h3>
+                      </div>
+                    </div>
+
+                    <div className="p-4 flex flex-col ">
+                      <div className="flex-1 flex flex-col gap-4">
+                        <div className="flex-1">
+                          <Textarea
+                            id="instruction-prompt"
+                            value={instructionPrompt}
+                            onChange={(e) => setInstructionPrompt(e.target.value)}
+                            placeholder="Enter your detailed instructions here..."
+                            className="h-full min-h-[150px]"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
 
               </div>
               <p className="text-sm text-muted-foreground mt-1">
