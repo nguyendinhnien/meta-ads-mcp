@@ -38,7 +38,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { cn, formatCurrency, formatNameCampaign, joinNameCampaign } from "@/lib/utils";
+import { cn, formatCurrency, formatNameCampaign, joinNameCampaign, truncateName } from "@/lib/utils";
 import { AppConfig, CountryConfig, GameConfig, PageConfig } from "@/lib/types";
 import { CheckIcon, ChevronsUpDownIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -416,9 +416,13 @@ export const ButtonUpdateCampaign = ({
       }
     }
 
+    if (action == "edit" && !campaign.storeAppInfo) {
+      allow = false;
+      message = "App is required";
+    }
+
     return { allow, message };
   }
-
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -536,7 +540,7 @@ export const ButtonUpdateCampaign = ({
             <Popover open={openGameSelect} onOpenChange={setOpenGameSelect}>
               <PopoverTrigger asChild>
                 <Button
-                  disabled={action == "edit" && campaign.storeAppInfo}
+                  disabled={action == "edit"}
                   variant="outline"
                   role="combobox"
                   className="col-span-3 w-full justify-between"
@@ -591,7 +595,7 @@ export const ButtonUpdateCampaign = ({
             <Popover open={openAppSelect} onOpenChange={setOpenAppSelect}>
               <PopoverTrigger asChild>
                 <Button
-                  disabled={action == "edit" && campaign.storeAppInfo}
+                  disabled={action == "edit"}
                   variant="outline"
                   role="combobox"
                   className="col-span-3 w-full justify-between"
@@ -653,7 +657,17 @@ export const ButtonUpdateCampaign = ({
                 </Command>
               </PopoverContent>
             </Popover>
+
           </div>
+          {!campaign.storeAppInfo && campaign.promoted_object && (
+            <div className="grid grid-cols-4 items-center gap-4">
+              <div className="text-sm text-red-500 col-span-3 col-start-2">
+                App not found for Application ID: {campaign.promoted_object.application_id}
+                <br />
+                {truncateName(campaign.promoted_object.object_store_url, 65)}
+              </div>
+            </div>
+          )}
           <div className="grid grid-cols-4 items-center gap-4">
             <Label
               htmlFor="page"
@@ -749,7 +763,7 @@ export const ButtonUpdateCampaign = ({
                           }
                           onChange={(e) => handleChangeCampaignBudget(e)}
                           disabled={campaignStrategy === "off"}
-                          // min={viewCampaign.adsets.length}
+                        // min={viewCampaign.adsets.length}
                         />
 
                       </div>
