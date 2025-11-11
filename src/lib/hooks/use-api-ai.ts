@@ -14,62 +14,47 @@ import {
   formatAdObj,
   formatAsset,
 } from "@/lib/utils";
-import { doAIMachineGenerateApi, doAIMachineGenerateIdeaTreeApi } from "@/lib/api";
 import { useKeys } from "@/providers/keys-provider";
+import { doAIMachineGenerateApi } from "@/lib/api";
 import { toast } from "sonner";
 
 export const useApiAI = () => {
   const [isLoading, setIsLoading] = useState(false);
-  const [isLoadingIdeaTree, setIsLoadingIdeaTree] = useState(false);
   const [isError, setIsError] = useState(false);
 
   const doAIMachineGenerate = async ({
-    action,
     workspaceCode,
     adAccountId,
     instruction,
     customPrompt,
     images,
-    imagesIdentity,
-    options,
-    ratio,
   }: {
-    action: string;
     workspaceCode: string;
     adAccountId: string;
     instruction: string;
-    customPrompt?: string;
-    images?: string[];
-    imagesIdentity?: string[];
-    options?: any;
-    ratio?: string;
+    customPrompt: string;
+    images: string[];
   }) => {
     setIsLoading(true);
     try {
       // toast.info("Please wait while syncing campaigns and adsets...");
 
       const response = await doAIMachineGenerateApi({
-        action,
         workspaceCode,
         adAccountId,
         instruction,
         customPrompt,
         images,
-        imagesIdentity,
-        options,
-        ratio,
       });
       if (response.result != "success") {
-        if (response.error?.description) {
+        if (response.error.description) {
           toast.error(response.error.description);
-        } else if (response.error) {
-          toast.error(response.error);
         } else if (response.message) {
           toast.error(response.message);
         }
         return { error: "Error" };
       } else {
-        // toast.success("AI machine generated successfully");
+        toast.success("AI machine generated successfully");
       }
 
       return {
@@ -87,76 +72,10 @@ export const useApiAI = () => {
       setIsLoading(false);
     }
   };
-  const doAIMachineGenerateIdeaTree = async ({
-    workspaceCode,
-    adAccountId,
-    treeDepth,
-    interest,
-    location,
-    introduction,
-    customPrompt,
-    images,
-    options,
-  }: {
-    workspaceCode: string;
-    adAccountId: string;
-    treeDepth: number;
-    introduction: string;
-    interest: string;
-    location: string;
-    customPrompt: string;
-    images: string[];
-    options: any;
-  }) => {
-    setIsLoadingIdeaTree(true);
-    try {
-      // toast.info("Please wait while syncing campaigns and adsets...");
-
-      const response = await doAIMachineGenerateIdeaTreeApi({
-        workspaceCode,
-        adAccountId,
-        treeDepth,
-        introduction,
-        interest,
-        location,
-        customPrompt,
-        images,
-        options,
-      });
-      if (response.result != "success") {
-        if (response.error?.description) {
-          toast.error(response.error.description);
-        } else if (response.error) {
-          toast.error(response.error);
-        } else if (response.message) {
-          toast.error(response.message);
-        }
-        return { error: "Error" };
-      } else {
-        toast.success("Generate idea tree successfully");
-      }
-
-      return {
-        result: response.result,
-        idea_tree: response.idea_tree,
-      };
-    } catch (error) {
-      setIsError(true);
-      console.error("Error fetch:", error);
-      return {
-        error: "Error",
-      };
-      // toast.error("Failed to fetch");
-    } finally {
-      setIsLoadingIdeaTree(false);
-    }
-  };
 
   return {
     isLoading,
-    isLoadingIdeaTree,
     isError,
     doAIMachineGenerate,
-    doAIMachineGenerateIdeaTree,
   };
 };
