@@ -92,6 +92,7 @@ export interface GalleryImage {
 // Canvas save/load data types
 interface CanvasSaveData {
   canvasImages: CanvasImage[];
+  galleryImages: GalleryImage[];
   instructionPrompt: string;
   userTextInput: string;
   version: string;
@@ -532,132 +533,7 @@ function MainComponent() {
   const [imageCount, setImageCount] = useState<number>(3);
 
   // Gallery state
-  const [galleryImages, setGalleryImages] = useState<GalleryImage[]>([
-    {
-      id: '44',
-      url: 'https://zps-quang.s3.ap-southeast-1.amazonaws.com/localhost/tmp/202546/thumb/image_1762846279_9058463_6988.jpg?X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIAU63N7AUCT2C5YMED%2F20251111%2Fap-southeast-1%2Fs3%2Faws4_request&X-Amz-Date=20251111T073121Z&X-Amz-SignedHeaders=host&X-Amz-Expires=43200&X-Amz-Signature=20c0db3c1b6f2cd65348274baf59e3ddd895cf1ddb2002259bf40a1080b76ed8',
-    },
-    /* {
-      id: '1',
-      url: 'https://picsum.photos/200/200?random=1',
-      name: 'Sample Image 1',
-      selected: false
-    },
-    {
-      id: '2',
-      url: 'https://picsum.photos/200/200?random=2',
-      name: 'Sample Image 2',
-      selected: false
-    },
-    {
-      id: '3',
-      url: 'https://picsum.photos/200/200?random=3',
-      name: 'Sample Image 3',
-      selected: false
-    },
-    {
-      id: '4',
-      url: 'https://picsum.photos/200/200?random=4',
-      name: 'Sample Image 4',
-      selected: false
-    },
-    {
-      id: '5',
-      url: 'https://picsum.photos/200/200?random=5',
-      name: 'Sample Image 5',
-      selected: false
-    },
-    {
-      id: '6',
-      url: 'https://picsum.photos/200/200?random=6',
-      name: 'Sample Image 6',
-      selected: false
-    },
-    {
-      id: '7',
-      url: 'https://picsum.photos/200/200?random=7',
-      name: 'Sample Image 7',
-      selected: false
-    },
-    {
-      id: '8',
-      url: 'https://picsum.photos/200/200?random=8',
-      name: 'Sample Image 8',
-      selected: false
-    },
-    {
-      id: '9',
-      url: 'https://picsum.photos/200/200?random=9',
-      name: 'Sample Image 9',
-      selected: false
-    },
-    {
-      id: '10',
-      url: 'https://picsum.photos/200/200?random=10',
-      name: 'Sample Image 10',
-      selected: false
-    },
-    {
-      id: '11',
-      url: 'https://picsum.photos/200/200?random=11',
-      name: 'Sample Image 11',
-      selected: false
-    },
-    {
-      id: '12',
-      url: 'https://picsum.photos/200/200?random=12',
-      name: 'Sample Image 12',
-      selected: false
-    },
-    {
-      id: '13',
-      url: 'https://picsum.photos/200/200?random=13',
-      name: 'Sample Image 13',
-      selected: false
-    },
-    {
-      id: '14',
-      url: 'https://picsum.photos/200/200?random=14',
-      name: 'Sample Image 14',
-      selected: false
-    },
-    {
-      id: '15',
-      url: 'https://picsum.photos/200/200?random=15',
-      name: 'Sample Image 15',
-      selected: false
-    },
-    {
-      id: '16',
-      url: 'https://picsum.photos/200/200?random=16',
-      name: 'Sample Image 16',
-      selected: false
-    },
-    {
-      id: '17',
-      url: 'https://picsum.photos/200/200?random=17',
-      name: 'Sample Image 17',
-      selected: false
-    },
-    {
-      id: '18',
-      url: 'https://picsum.photos/200/200?random=18',
-      name: 'Sample Image 18',
-      selected: false
-    },
-    {
-      id: '19',
-      url: 'https://picsum.photos/200/200?random=19',
-      name: 'Sample Image 19',
-      selected: false
-    },
-    {
-      id: '20',
-      url: 'https://picsum.photos/200/200?random=20',
-      name: 'Sample Image 20',
-      selected: false
-    } */
-  ]);
+  const [galleryImages, setGalleryImages] = useState<GalleryImage[]>([]);
 
   // Float prompt state
   const [isFloatPromptVisible, setIsFloatPromptVisible] = useState(false);
@@ -681,7 +557,7 @@ function MainComponent() {
   // Track changes for unsaved work indicator
   useEffect(() => {
     setHasUnsavedChanges(true);
-  }, [canvasImages, instructionPrompt, userTextInput]);
+  }, [canvasImages, galleryImages, instructionPrompt, userTextInput]);
 
   const { keys, setKeys } = useKeys();
   const [inited, setInited] = useState(false);
@@ -1054,26 +930,33 @@ function MainComponent() {
         ? canvasImagesWithBase64.map(img => img.base64).filter((base64): base64 is string => base64 !== null)
         : [];
 
-
-      for (let i = 0; i < imageCount; i++) {
-        // Start generate
-        const responseData = await doAIMachineGenerate({
-          workspaceCode, adAccountId,
+      // Create array of promises for parallel API calls
+      const generatePromises = Array.from({ length: imageCount }, () =>
+        doAIMachineGenerate({
+          workspaceCode,
+          adAccountId,
           images,
-          instruction: instructionPrompt, customPrompt: generatePrompt
-        });
+          instruction: instructionPrompt,
+          customPrompt: userTextInput
+        })
+      );
 
+      // Execute all API calls in parallel
+      const responses = await Promise.all(generatePromises);
+
+      // Process all responses
+      const allGeneratedFiles: any[] = [];
+      responses.forEach((responseData, batchIndex) => {
         if (responseData?.error) {
+          console.warn(`Generation batch ${batchIndex + 1} failed:`, responseData.error);
           return;
         }
-        const files = responseData?.files ?? [];
 
-        // add files to galleryImages
+        const files = responseData?.files ?? [];
         const chartRandom = Math.random();
         const generatedFiles = files.map((f: any, indx: number) => {
-          // generate random id
           return {
-            id: chartRandom + '_' + indx,
+            id: `${chartRandom}_${batchIndex}_${indx}`,
             url: f.thumb_path_full,
             file_path: f.file_path,
             file_path_full: f.file_path_full,
@@ -1081,13 +964,17 @@ function MainComponent() {
             thumb_path_full: f.thumb_path_full,
             selected: false
           }
-        })
+        });
 
+        allGeneratedFiles.push(...generatedFiles);
+      });
+
+      // Add all generated files to gallery at once
+      if (allGeneratedFiles.length > 0) {
         setGalleryImages((prev) => [
-          ...generatedFiles,
+          ...allGeneratedFiles,
           ...prev,
         ]);
-
       }
 
 
@@ -1173,6 +1060,7 @@ function MainComponent() {
 
       const saveData: CanvasSaveData = {
         canvasImages: validImages,
+        galleryImages,
         instructionPrompt,
         userTextInput,
         version: '1.0',
@@ -1224,6 +1112,9 @@ function MainComponent() {
             throw new Error('Invalid save file format');
           }
 
+          // Process gallery images if they exist
+          const loadedGalleryImages = saveData.galleryImages || [];
+
           // Wait for any ongoing save operations to complete before cleanup
           await waitForSaveCompletion();
 
@@ -1258,6 +1149,7 @@ function MainComponent() {
 
           // Load the canvas state
           setCanvasImages(processedImages);
+          setGalleryImages(loadedGalleryImages);
           setInstructionPrompt(saveData.instructionPrompt || '');
           setUserTextInput(saveData.userTextInput || '');
           setSelectedImageId(null);
@@ -1284,24 +1176,25 @@ function MainComponent() {
   }, [canvasImages]);
 
   const handleClearCanvas = useCallback(() => {
-    if (canvasImages.length === 0 && !instructionPrompt && !userTextInput) {
+    if (canvasImages.length === 0 && galleryImages.length === 0 && !instructionPrompt && !userTextInput) {
       toast.info('Canvas is already empty');
       return;
     }
 
-    if (window.confirm('Are you sure you want to clear the canvas? This action cannot be undone.')) {
+    if (window.confirm('Are you sure you want to clear the canvas and gallery? This action cannot be undone.')) {
       // Clean up blob URLs safely
       canvasImages.forEach(img => {
         removeBlobUrlRef(img.url);
       });
 
       setCanvasImages([]);
+      setGalleryImages([]);
       setInstructionPrompt('');
       setUserTextInput('');
       setSelectedImageId(null);
-      toast.success('Canvas cleared successfully!');
+      toast.success('Canvas and gallery cleared successfully!');
     }
-  }, [canvasImages, instructionPrompt, userTextInput]);
+  }, [canvasImages, galleryImages, instructionPrompt, userTextInput]);
 
   const handleExportCanvas = useCallback(() => {
     if (!stageRef.current) {
@@ -1403,6 +1296,7 @@ function MainComponent() {
 
         const autoSaveData: CanvasSaveData = {
           canvasImages: canvasImagesForAutoSave,
+          galleryImages,
           instructionPrompt,
           userTextInput,
           version: '1.0',
@@ -1417,7 +1311,7 @@ function MainComponent() {
     }, 30000); // Auto-save every 30 seconds
 
     return () => clearInterval(autoSaveInterval);
-  }, [hasUnsavedChanges, canvasImages, instructionPrompt, userTextInput]);
+  }, [hasUnsavedChanges, canvasImages, galleryImages, instructionPrompt, userTextInput]);
 
 
   // Load auto-save on component mount
@@ -1432,7 +1326,7 @@ function MainComponent() {
 
         // Only load auto-save if it's less than 24 hours old
         const hoursDiff = (new Date().getTime() - autoSaveDate.getTime()) / (1000 * 60 * 60);
-        if (hoursDiff < 24 && (saveData.canvasImages?.length > 0 || saveData.instructionPrompt || saveData.userTextInput)) {
+        if (hoursDiff < 24 && (saveData.canvasImages?.length > 0 || saveData.galleryImages?.length > 0 || saveData.instructionPrompt || saveData.userTextInput)) {
           // window.confirm(`Found auto-saved work from ${autoSaveDate.toLocaleString()}. Would you like to restore it?`)
           if (1 == 1) {
             // Process auto-saved images - use base64 if available, otherwise fallback to URL
@@ -1442,11 +1336,15 @@ function MainComponent() {
               selected: false // Reset selection state
             }));
 
+            // Load gallery images from auto-save
+            const autoSaveGalleryImages = saveData.galleryImages || [];
+
             setCanvasImages(processedAutoSaveImages);
+            setGalleryImages(autoSaveGalleryImages);
             setInstructionPrompt(saveData.instructionPrompt || '');
             setUserTextInput(saveData.userTextInput || '');
             setLastAutoSave(autoSaveDate);
-            toast.success('Auto-saved work restored!');
+            // toast.success('Auto-saved work restored!');
           }
         }
       }
@@ -1471,7 +1369,7 @@ function MainComponent() {
                 <ImageIcon className="w-4 h-4" />
                 <h3 className="font-semibold">Canvas Editor</h3>
                 {hasUnsavedChanges && (
-                  <Badge variant="destructive" className="text-xs">
+                  <Badge variant="outline" className="text-xs">
                     Unsaved
                   </Badge>
                 )}
