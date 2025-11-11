@@ -47,8 +47,8 @@ export const useApiAI = () => {
         images,
       });
       if (response.result != "success") {
-        if (response.error.description) {
-          toast.error(response.error.description);
+        if (response.error) {
+          toast.error(response.error);
         } else if (response.message) {
           toast.error(response.message);
         }
