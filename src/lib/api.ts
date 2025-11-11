@@ -2673,3 +2673,40 @@ export async function getCheckAppPageApi({
     throw error;
   }
 }
+
+export async function doAIMachineGenerateApi({
+  workspaceCode,
+  adAccountId,
+  images,
+  instruction,
+  customPrompt,
+}: {
+  workspaceCode: string;
+  adAccountId: string;
+  images: string[];
+  instruction: string;
+  customPrompt: string;
+}) {
+  const url = generateBaseApiUrl() + "/v1/ai/machine/generate";
+  const fields = {
+    ad_id: adAccountId,
+    workspace_code: workspaceCode,
+    images,
+    instruction,
+    custom_prompt: customPrompt,
+  };
+
+  try {
+    const response = await axiosInstance.post(url, fields, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("doSyncCampaignApi Error:", error);
+    throw error;
+  }
+}
