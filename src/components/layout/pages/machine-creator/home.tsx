@@ -6,7 +6,7 @@ import useImage from 'use-image';
 import { useSearchParams } from "next/navigation";
 import { Header } from "./header";
 import { AppleIcon, GoogleIcon } from "@/components/custom/icons";
-import { EyeIcon, PlusIcon, XIcon, Loader2Icon, CheckCircle2Icon, SlashIcon, EditIcon, LightbulbIcon, SettingsIcon, DatabaseIcon, Trash2Icon, ImageIcon, SparklesIcon, SaveIcon, DownloadIcon, UploadIcon } from "lucide-react"
+import { EyeIcon, PlusIcon, XIcon, Loader2Icon, CheckCircle2Icon, SlashIcon, EditIcon, LightbulbIcon, SettingsIcon, DatabaseIcon, Trash2Icon, ImageIcon, SparklesIcon, SaveIcon, DownloadIcon, UploadIcon, SendIcon } from "lucide-react"
 import { Switch } from "@/components/ui/switch"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -22,12 +22,31 @@ import { CreateQueue } from "@/components/layout/pages/campaign-manage/create-qu
 import { useApiQueue } from "@/lib/hooks/use-api-queue";
 import HoverZoomImage from "@/components/custom/hover-zoom-image";
 import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { TemplateModal } from "./template-modal";
+
+import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 import { toast } from "sonner";
 import {
@@ -58,7 +77,7 @@ interface CanvasImage {
   base64?: string; // Optional base64 representation for saving
 }
 
-interface GalleryImage {
+export interface GalleryImage {
   id: string;
   url: string;
   name?: string;
@@ -279,11 +298,12 @@ const useImageWithCORS = (url: string) => {
 };
 
 // Konva Image Component
-const KonvaImageComponent = ({ image, onSelect, onChange, onDelete }: {
+const KonvaImageComponent = ({ image, onSelect, onChange, onDelete, showConfirmDialog }: {
   image: CanvasImage;
   onSelect: (id: string) => void;
   onChange: (id: string, attrs: Partial<CanvasImage>) => void;
   onDelete: (id: string) => void;
+  showConfirmDialog: (title: string, description: string, onConfirm: () => void) => void;
 }) => {
   const [img, imageStatus] = useImageWithCORS(image.url);
   const imgRef = useRef<any>(null);
@@ -323,9 +343,11 @@ const KonvaImageComponent = ({ image, onSelect, onChange, onDelete }: {
   };
 
   const handleDoubleClick = () => {
-    if (window.confirm('Delete this image?')) {
-      onDelete(image.id);
-    }
+    showConfirmDialog(
+      'Delete Image',
+      'Are you sure you want to delete this image? This action cannot be undone.',
+      () => onDelete(image.id)
+    );
   };
 
   return (
@@ -411,6 +433,7 @@ function MainComponent() {
   const [canvasImages, setCanvasImages] = useState<CanvasImage[]>([]);
   const [selectedImageId, setSelectedImageId] = useState<string | null>(null);
   const [isDragOver, setIsDragOver] = useState(false);
+  const [openTemplateModal, setOpenTemplateModal] = useState(false);
   const stageRef = useRef<any>(null);
   const blobUrlsRef = useRef<Map<string, number>>(new Map()); // Track blob URLs with reference count
   const savingRef = useRef<boolean>(false); // Track if save operation is in progress
@@ -468,11 +491,47 @@ function MainComponent() {
   // User text input state
   const [userTextInput, setUserTextInput] = useState<string>('');
 
+  // Gallery mode state
+  const [isSelectionMode, setIsSelectionMode] = useState(false);
+  const [modalImage, setModalImage] = useState<GalleryImage | null>(null);
+
   // Save state tracking
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [lastSaveTime, setLastSaveTime] = useState<Date | null>(null);
   const [lastAutoSave, setLastAutoSave] = useState<Date | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+
+  // Alert dialog state
+  const [alertDialog, setAlertDialog] = useState<{
+    isOpen: boolean;
+    title: string;
+    description: string;
+    onConfirm: () => void;
+  }>({
+    isOpen: false,
+    title: '',
+    description: '',
+    onConfirm: () => { },
+  });
+
+  // Helper function to show confirmation dialog
+  const showConfirmDialog = (title: string, description: string, onConfirm: () => void) => {
+    setAlertDialog({
+      isOpen: true,
+      title,
+      description,
+      onConfirm,
+    });
+  };
+
+  const closeAlertDialog = () => {
+    setAlertDialog({
+      isOpen: false,
+      title: '',
+      description: '',
+      onConfirm: () => { },
+    });
+  };
 
   // Sync state with URL on external changes
   useEffect(() => {
@@ -643,7 +702,17 @@ function MainComponent() {
   };
 
   // Gallery handlers
-  const handleGalleryImageSelect = (id: string) => {
+  const handleGalleryImageSelect = (id: string, isSelectionMode: boolean) => {
+    if (!isSelectionMode) {
+      // Open modal when not in selection mode
+      const image = galleryImages.find(img => img.id === id);
+      if (image) {
+        setModalImage(image);
+      }
+      return;
+    }
+
+    // Selection logic when in selection mode
     setGalleryImages(prev =>
       prev.map(img =>
         img.id === id ? { ...img, selected: !img.selected } : img
@@ -654,6 +723,44 @@ function MainComponent() {
   const handleGalleryImageDragStart = (e: React.DragEvent, imageUrl: string) => {
     e.dataTransfer.setData('text/plain', imageUrl);
   };
+
+  const handleClearSelection = () => {
+    setGalleryImages(prev =>
+      prev.map(img => ({ ...img, selected: false }))
+    );
+    setIsSelectionMode(false);
+  };
+
+  const handleDeleteSelectedImages = () => {
+    const selectedCount = selectedImages.length;
+
+    if (selectedCount === 0) {
+      toast.error('No images selected for deletion');
+      return;
+    }
+
+    showConfirmDialog(
+      'Delete Selected Images',
+      `Are you sure you want to delete ${selectedCount} selected image${selectedCount > 1 ? 's' : ''}? This action cannot be undone.`,
+      () => {
+        // Remove selected images from gallery
+        setGalleryImages(prev => prev.filter(img => !img.selected));
+        toast.success(`${selectedCount} image${selectedCount > 1 ? 's' : ''} deleted successfully`);
+      }
+    );
+  };
+
+  const handleTemplateSelectedImages = () => {
+    const selectedCount = selectedImages.length;
+
+    if (selectedCount === 0) {
+      toast.error('No images selected for deletion');
+      return;
+    }
+    setOpenTemplateModal(true);
+
+  };
+
 
   // Get selected images
   const selectedImages = galleryImages.filter(img => img.selected);
@@ -949,20 +1056,24 @@ function MainComponent() {
       return;
     }
 
-    if (window.confirm('Are you sure you want to clear the canvas and gallery? This action cannot be undone.')) {
-      // Clean up blob URLs safely
-      canvasImages.forEach(img => {
-        removeBlobUrlRef(img.url);
-      });
+    showConfirmDialog(
+      'Clear Canvas and Gallery',
+      'Are you sure you want to clear the canvas and gallery? This action cannot be undone.',
+      () => {
+        // Clean up blob URLs safely
+        canvasImages.forEach(img => {
+          removeBlobUrlRef(img.url);
+        });
 
-      setCanvasImages([]);
-      setGalleryImages([]);
-      setInstructionPrompt('');
-      setUserTextInput('');
-      setSelectedImageId(null);
-      toast.success('Canvas and gallery cleared successfully!');
-    }
-  }, [canvasImages, galleryImages, instructionPrompt, userTextInput]);
+        setCanvasImages([]);
+        setGalleryImages([]);
+        setInstructionPrompt('');
+        setUserTextInput('');
+        setSelectedImageId(null);
+        toast.success('Canvas and gallery cleared successfully!');
+      }
+    );
+  }, [canvasImages, galleryImages, instructionPrompt, userTextInput, showConfirmDialog]);
 
   const handleExportCanvas = useCallback(() => {
     if (!stageRef.current) {
@@ -1197,7 +1308,7 @@ function MainComponent() {
                   <UploadIcon className="w-3 h-3 mr-1" />
                   Load
                 </Button>
-                <Button
+                {/* <Button
                   variant="outline"
                   size="sm"
                   onClick={handleExportCanvas}
@@ -1207,7 +1318,7 @@ function MainComponent() {
                 >
                   <DownloadIcon className="w-3 h-3 mr-1" />
                   Export
-                </Button>
+                </Button> */}
                 <Button
                   variant="outline"
                   size="sm"
@@ -1249,6 +1360,7 @@ function MainComponent() {
                         onSelect={handleCanvasImageSelect}
                         onChange={handleCanvasImageChange}
                         onDelete={handleCanvasImageDelete}
+                        showConfirmDialog={showConfirmDialog}
                       />
                     ))}
                   </Layer>
@@ -1301,31 +1413,82 @@ function MainComponent() {
           </div>
 
 
-          {/* Third Column - Gallery */}
+          {/* Second Column - Gallery */}
           <div className="border rounded-lg col-span-3 bg-white shadow-sm flex flex-col items-between">
             <div className="p-4 border-b">
               <div className="flex items-center gap-2">
                 <DatabaseIcon className="w-4 h-4" />
                 <h3 className="font-semibold">Image Variations</h3>
-                <Badge variant="secondary" className="ml-auto">
-                  {selectedImages.length} selected
-                </Badge>
+                <div className="flex items-center gap-2 ml-auto">
+                  {isSelectionMode && selectedImages.length > 0 && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={handleClearSelection}
+                      className="text-gray-600 hover:text-gray-700 hover:bg-gray-50 border-gray-200"
+                      title="Clear all selections"
+                    >
+                      <SlashIcon className="w-3 h-3 mr-1" />
+                      Clear Select
+                    </Button>
+                  )}
+                  {isSelectionMode && selectedImages.length > 0 && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={handleDeleteSelectedImages}
+                      className="text-red-600 hover:text-red-700 hover:bg-red-50 border-red-200"
+                      title={`Delete ${selectedImages.length} selected image${selectedImages.length > 1 ? 's' : ''}`}
+                    >
+                      <Trash2Icon className="w-3 h-3 mr-1" />
+                      Delete ({selectedImages.length})
+                    </Button>
+                  )}
+                  {isSelectionMode && selectedImages.length > 0 && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={handleTemplateSelectedImages}
+                      className="text-blue-600 hover:text-blue-700 hover:bg-blue-50 border-blue-200"
+                      title={`Apply Template to ${selectedImages.length} selected image${selectedImages.length > 1 ? 's' : ''}`}
+                    >
+                      <SendIcon className="w-3 h-3 mr-1" />
+                      Apply ({selectedImages.length})
+                    </Button>
+                  )}
+                  <Switch
+                    checked={isSelectionMode}
+                    onCheckedChange={setIsSelectionMode}
+                    className="scale-75"
+                  />
+                  <span className="text-sm text-muted-foreground">
+                    {isSelectionMode ? 'Selection Mode' : 'Preview Mode'}
+                  </span>
+                  <Badge variant="secondary">
+                    {selectedImages.length} selected
+                  </Badge>
+                </div>
               </div>
               <p className="text-sm text-muted-foreground mt-1">
-                Select images to next step generation
+                {isSelectionMode
+                  ? "Click images to select/deselect them for generation"
+                  : "Click images to view in full size • Toggle selection mode to select multiple images"
+                }
               </p>
             </div>
 
             <div className="p-4 hX-[calc(100%-573px)] h-[500px] grow overflow-auto ">
-              <div className="flex flex-wrap gap-3 justify-between w-full">
+              <div className="flex flex-wrap gap-3 justify-start w-full">
                 {galleryImages.map((image) => (
                   <div
                     key={image.id}
                     className={cn(
                       "relative group cursor-pointer border-2 rounded-lg overflow-hidden transition-all",
-                      image.selected ? "border-blue-500 ring-2 ring-blue-200" : "border-gray-200 hover:border-gray-300"
+                      isSelectionMode && image.selected
+                        ? "border-blue-500 ring-2 ring-blue-200"
+                        : "border-gray-200 hover:border-gray-300"
                     )}
-                    onClick={() => handleGalleryImageSelect(image.id)}
+                    onClick={() => handleGalleryImageSelect(image.id, isSelectionMode)}
                   >
                     <div
                       // draggable
@@ -1346,7 +1509,13 @@ function MainComponent() {
                         }}
                       />
 
-                      {image.selected && (
+                      {!isSelectionMode && (
+                        <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-all duration-200 flex items-center justify-center">
+                          <EyeIcon className="w-6 h-6 text-white opacity-0 group-hover:opacity-100 transition-opacity duration-200" />
+                        </div>
+                      )}
+
+                      {isSelectionMode && image.selected && (
                         <div className="absolute inset-0 bg-blue-500/20 flex items-center justify-center">
                           <CheckCircle2Icon className="w-6 h-6 text-blue-600" />
                         </div>
@@ -1388,7 +1557,7 @@ function MainComponent() {
             <Button
               onClick={handleGenerate}
               size="lg"
-              disabled={selectedImages.length === 0 && canvasImages.length === 0 || isLoading}
+              disabled={(!isSelectionMode && canvasImages.length === 0) || (isSelectionMode && selectedImages.length === 0 && canvasImages.length === 0) || isLoading}
               className="shrink-0"
             >
               {isLoading ? <Loader2Icon className="w-3 h-3 mr-2 animate-spin" /> : <SparklesIcon className="w-4 h-4 mr-2" />}
@@ -1397,6 +1566,31 @@ function MainComponent() {
           </div>
         </div>
       </div>
+
+      {/* Image Modal */}
+      {modalImage && (
+        <Dialog open={!!modalImage} onOpenChange={() => setModalImage(null)}>
+          <DialogContent className="max-w-[90vw] max-h-[90vh] p-0 overflow-hidden">
+            <DialogHeader className="absolute top-4 left-4 z-10">
+              <DialogTitle className="sr-only">
+                {modalImage.name || "Image preview"}
+              </DialogTitle>
+            </DialogHeader>
+            <div className="relative w-full h-full min-h-[50vh] flex items-center justify-center">
+              <img
+                src={modalImage.url}
+                alt={modalImage.name || "Image preview"}
+                className="max-w-full max-h-full object-contain"
+              />
+              {modalImage.name && (
+                <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent p-4">
+                  <p className="text-white text-sm font-medium">{modalImage.name}</p>
+                </div>
+              )}
+            </div>
+          </DialogContent>
+        </Dialog>
+      )}
 
       {/* Floating Generate Prompt */}
       {isFloatPromptVisible && (
@@ -1444,6 +1638,33 @@ function MainComponent() {
           </Card>
         </div>
       )}
+
+      {/* Alert Dialog */}
+      <AlertDialog open={alertDialog.isOpen} onOpenChange={closeAlertDialog}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{alertDialog.title}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {alertDialog.description}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={closeAlertDialog}>
+              Cancel
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                alertDialog.onConfirm();
+                closeAlertDialog();
+              }}
+              className="bg-red-600 hover:bg-red-700 focus:ring-red-600"
+            >
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+      <TemplateModal open={openTemplateModal} setOpen={setOpenTemplateModal} selectedImages={selectedImages} />
     </>
   );
 }
