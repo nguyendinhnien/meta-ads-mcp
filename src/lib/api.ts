@@ -2674,34 +2674,25 @@ export async function getCheckAppPageApi({
 }
 
 export async function doAIMachineGenerateApi({
-  action,
   workspaceCode,
   adAccountId,
   images,
   instruction,
   customPrompt,
-  options,
-  ratio,
 }: {
-  action: string;
   workspaceCode: string;
   adAccountId: string;
   images: string[];
   instruction: string;
   customPrompt: string;
-  ratio: string;
-  options: any;
 }) {
   const url = generateBaseApiUrl() + "/v1/ai/machine/generate";
   const fields = {
-    action,
     ad_id: adAccountId,
     workspace_code: workspaceCode,
     images,
     instruction,
     custom_prompt: customPrompt,
-    options,
-    ratio,
   };
 
   try {
