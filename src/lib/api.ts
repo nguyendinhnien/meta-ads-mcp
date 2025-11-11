@@ -2680,16 +2680,12 @@ export async function doAIMachineGenerateApi({
   images,
   instruction,
   customPrompt,
-  options,
-  ratio,
 }: {
   workspaceCode: string;
   adAccountId: string;
   images: string[];
   instruction: string;
   customPrompt: string;
-  ratio: string;
-  options: any;
 }) {
   const url = generateBaseApiUrl() + "/v1/ai/machine/generate";
   const fields = {
@@ -2698,8 +2694,6 @@ export async function doAIMachineGenerateApi({
     images,
     instruction,
     custom_prompt: customPrompt,
-    options,
-    ratio,
   };
 
   try {

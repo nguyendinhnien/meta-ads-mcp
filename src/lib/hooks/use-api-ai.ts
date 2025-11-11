@@ -28,16 +28,12 @@ export const useApiAI = () => {
     instruction,
     customPrompt,
     images,
-    options,
-    ratio,
   }: {
     workspaceCode: string;
     adAccountId: string;
     instruction: string;
     customPrompt: string;
     images: string[];
-    options: any;
-    ratio: string;
   }) => {
     setIsLoading(true);
     try {
@@ -49,12 +45,10 @@ export const useApiAI = () => {
         instruction,
         customPrompt,
         images,
-        options,
-        ratio,
       });
       if (response.result != "success") {
-        if (response.error) {
-          toast.error(response.error);
+        if (response.error.description) {
+          toast.error(response.error.description);
         } else if (response.message) {
           toast.error(response.message);
         }
