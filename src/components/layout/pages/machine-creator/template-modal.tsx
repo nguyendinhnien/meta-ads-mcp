@@ -41,21 +41,6 @@ export const TemplateModal = ({
   // Gallery state
   const [templateImages, setTemplateImages] = useState<GalleryImage[]>([
     {
-      id: `6`,
-      url: "http://localhost:3000/assets/images/temp/template-6.png",
-      selected: false
-    },
-    {
-      id: `5`,
-      url: "http://localhost:3000/assets/images/temp/template-5.png",
-      selected: false
-    },
-    {
-      id: `4`,
-      url: "http://localhost:3000/assets/images/temp/template-4.png",
-      selected: false
-    },
-    {
       id: `1`,
       url: "http://localhost:3000/assets/images/temp/template-1.png",
       selected: false
