@@ -90,6 +90,7 @@ interface CanvasSaveData {
   galleryImages: GalleryImage[];
   instructionPrompt: string;
   userTextInput: string;
+  selectedTags: string[];
   version: string;
   savedAt: string;
 }
@@ -501,6 +502,41 @@ function MainComponent() {
   const [lastAutoSave, setLastAutoSave] = useState<Date | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
+  // Tag-related state
+  const [selectedTags, setSelectedTags] = useState<string[]>([]);
+  const [availableTags] = useState<string[]>([
+    "realistic",
+    "cartoon",
+    "abstract",
+    "minimalist",
+    "vintage",
+    "modern",
+    "colorful",
+    "monochrome",
+    "bright",
+    "dark",
+    "professional",
+    "casual",
+    "elegant",
+    "bold",
+    "subtle",
+    "artistic",
+    "commercial",
+    "editorial",
+    "portrait",
+    "landscape",
+    "macro",
+    "wide-angle",
+    "close-up",
+    "high-contrast",
+    "soft-lighting",
+    "dramatic",
+    "natural",
+    "studio",
+    "outdoor",
+    "indoor"
+  ]);
+
   // Alert dialog state
   const [alertDialog, setAlertDialog] = useState<{
     isOpen: boolean;
@@ -533,6 +569,38 @@ function MainComponent() {
     });
   };
 
+  // Tag handling functions
+  const handleTagToggle = (tag: string) => {
+    setSelectedTags(prev => {
+      if (prev.includes(tag)) {
+        return prev.filter(t => t !== tag);
+      } else {
+        return [...prev, tag];
+      }
+    });
+    setHasUnsavedChanges(true);
+  };
+
+  const handleClearAllTags = () => {
+    setSelectedTags([]);
+    setHasUnsavedChanges(true);
+  };
+
+  const insertTagsIntoPrompt = () => {
+    if (selectedTags.length === 0) return;
+
+    const tagsString = selectedTags.join(', ');
+    setInstructionPrompt(prev => {
+      const currentPrompt = prev.trim();
+      if (currentPrompt === '') {
+        return tagsString;
+      } else {
+        return currentPrompt + ', ' + tagsString;
+      }
+    });
+    setHasUnsavedChanges(true);
+  };
+
   // Sync state with URL on external changes
   useEffect(() => {
     setParams(new URLSearchParams(searchParams));
@@ -541,7 +609,7 @@ function MainComponent() {
   // Track changes for unsaved work indicator
   useEffect(() => {
     setHasUnsavedChanges(true);
-  }, [canvasImages, galleryImages, instructionPrompt, userTextInput]);
+  }, [canvasImages, galleryImages, instructionPrompt, userTextInput, selectedTags]);
 
   const { keys, setKeys } = useKeys();
   const [inited, setInited] = useState(false);
@@ -938,6 +1006,7 @@ function MainComponent() {
         galleryImages,
         instructionPrompt,
         userTextInput,
+        selectedTags,
         version: '1.0',
         savedAt: new Date().toISOString()
       };
@@ -1027,6 +1096,7 @@ function MainComponent() {
           setGalleryImages(loadedGalleryImages);
           setInstructionPrompt(saveData.instructionPrompt || '');
           setUserTextInput(saveData.userTextInput || '');
+          setSelectedTags(saveData.selectedTags || []);
           setSelectedImageId(null);
           setHasUnsavedChanges(false);
           setLastSaveTime(new Date(saveData.savedAt));
@@ -1178,6 +1248,7 @@ function MainComponent() {
           galleryImages,
           instructionPrompt,
           userTextInput,
+          selectedTags,
           version: '1.0',
           savedAt: new Date().toISOString()
         };
@@ -1222,6 +1293,7 @@ function MainComponent() {
             setGalleryImages(autoSaveGalleryImages);
             setInstructionPrompt(saveData.instructionPrompt || '');
             setUserTextInput(saveData.userTextInput || '');
+            setSelectedTags(saveData.selectedTags || []);
             setLastAutoSave(autoSaveDate);
             // toast.success('Auto-saved work restored!');
           }
@@ -1335,7 +1407,7 @@ function MainComponent() {
             <div className="p-4 flex flex-col gap-4 items-center overflow-auto">
               <div
                 className={cn(
-                  "h-[500px] w-[500px] border-2 border-dashed rounded-lg relative transition-all duration-200",
+                  "h-[300px] w-[500px] border-2 border-dashed rounded-lg relative transition-all duration-200",
                   isDragOver
                     ? "border-blue-500 bg-blue-50"
                     : "border-gray-300 bg-gray-50"
@@ -1348,7 +1420,7 @@ function MainComponent() {
                 <Stage
                   ref={stageRef}
                   width={500}
-                  height={500}
+                  height={300}
                   onClick={handleStageClick}
                   onTap={handleStageClick}
                 >
@@ -1404,6 +1476,65 @@ function MainComponent() {
                         placeholder="Enter your detailed instructions here..."
                         className="h-[120px]"
                       />
+                    </div>
+
+                    {/* Tags Section */}
+                    <div className="mt-4 space-y-3">
+                      <div className="flex items-center justify-between">
+                        <small className="text-gray-600 font-medium">Styles</small>
+                        <div className="flex gap-2">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={insertTagsIntoPrompt}
+                            disabled={selectedTags.length === 0}
+                            className="h-7 px-2 text-xs"
+                          >
+                            <PlusIcon className="w-3 h-3 mr-1" />
+                            Add to Prompt
+                          </Button>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={handleClearAllTags}
+                            disabled={selectedTags.length === 0}
+                            className="h-7 px-2 text-xs text-red-600 hover:text-red-700"
+                          >
+                            <XIcon className="w-3 h-3 mr-1" />
+                            Clear
+                          </Button>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap gap-1.5 max-h-32 overflow-y-auto">
+                        {availableTags.map((tag) => {
+                          const isSelected = selectedTags.includes(tag);
+                          return (
+                            <Badge
+                              key={tag}
+                              variant={isSelected ? "default" : "outline"}
+                              className={cn(
+                                "cursor-pointer text-xs px-2 py-1 transition-colors",
+                                isSelected
+                                  ? "bg-blue-500 text-white hover:bg-blue-600"
+                                  : "hover:bg-gray-100"
+                              )}
+                              onClick={() => handleTagToggle(tag)}
+                            >
+                              {tag}
+                              {isSelected && (
+                                <XIcon className="w-3 h-3 ml-1" />
+                              )}
+                            </Badge>
+                          );
+                        })}
+                      </div>
+
+                      {selectedTags.length > 0 && (
+                        <div className="text-xs text-gray-500">
+                          {selectedTags.length} tag{selectedTags.length !== 1 ? 's' : ''} selected
+                        </div>
+                      )}
                     </div>
                   </div>
                 </div>
