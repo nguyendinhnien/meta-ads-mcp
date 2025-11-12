@@ -1778,17 +1778,7 @@ function MainComponent() {
                       />
                     </div>
 
-                    {/* Reference Extract Canvas Layout Option */}
-                    <div className="mt-4 flex items-center space-x-2">
-                      <Switch
-                        id="reference-extract-canvas-layout"
-                        checked={options.referenceExtractCanvasLayout}
-                        onCheckedChange={(checked) => updateOptions('referenceExtractCanvasLayout', checked)}
-                      />
-                      <Label htmlFor="reference-extract-canvas-layout" className="text-sm font-medium">
-                        Reference extract canvas layout
-                      </Label>
-                    </div>
+
 
                     {/* Tags Section */}
                     <div className="mt-4 space-y-3">
@@ -1799,8 +1789,19 @@ function MainComponent() {
                             <TabsTrigger value="combo">Combo Styles</TabsTrigger>
                           </TabsList>
                         </Tabs>
-                        <div className="flex gap-2">
-                          {/* <Button
+                        {/* Reference Extract Canvas Layout Option */}
+                        <div className="flex items-center space-x-2">
+                          <Switch
+                            id="reference-extract-canvas-layout"
+                            checked={options.referenceExtractCanvasLayout}
+                            onCheckedChange={(checked) => updateOptions('referenceExtractCanvasLayout', checked)}
+                          />
+                          <Label htmlFor="reference-extract-canvas-layout" className="text-sm font-medium">
+                            Reference extract canvas
+                          </Label>
+                        </div>
+                        {/* <div className="flex gap-2">
+                          <Button
                             variant="outline"
                             size="sm"
                             onClick={insertTagsIntoPrompt}
@@ -1809,11 +1810,11 @@ function MainComponent() {
                           >
                             <PlusIcon className="w-3 h-3 mr-1" />
                             Add to Prompt
-                          </Button> */}
-                        </div>
+                          </Button>
+                        </div> */}
                       </div>
 
-                      <div className="flex flex-wrap gap-1.5 max-h-32 overflow-y-auto">
+                      <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto">
                         <Button
                           variant="outline"
                           size="sm"
@@ -1925,13 +1926,13 @@ function MainComponent() {
               </p>
             </div>
 
-            <div className="p-4 hX-[calc(100%-573px)] h-[500px] grow overflow-auto ">
-              <div className="flex flex-wrap gap-3 justify-start w-full">
+            <div className="p-4 h-[400px] grow overflow-auto ">
+              <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-6 gap-3 w-full">
                 {galleryImages.map((image) => (
                   <div
                     key={image.id}
                     className={cn(
-                      "relative group cursor-pointer border-2 rounded-lg overflow-hidden transition-all",
+                      "relative group cursor-pointer border-2 rounded-lg overflow-hidden transition-all aspect-square",
                       isSelectionMode && image.selected
                         ? "border-blue-500 ring-2 ring-blue-200"
                         : "border-gray-200 hover:border-gray-300"
@@ -1941,7 +1942,7 @@ function MainComponent() {
                     <div
                       // draggable
                       // onDragStart={(e) => handleGalleryImageDragStart(e, image.url)}
-                      className="relative w-[150px] h-[150px]"
+                      className="relative w-full h-full"
                     >
                       {image.isLoading ? (
                         <div className="absolute inset-0 flex items-center justify-center bg-gray-100">
