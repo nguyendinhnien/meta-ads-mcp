@@ -638,7 +638,7 @@ export const ImageEditor: React.FC<ImageEditorProps> = ({
         setIsCropping(true);
 
         // Save current crop area before cropping and get all saved crop areas
-        let allCropAreas: Record<number, CropArea> = { ...cropAreasByRatio };
+        const allCropAreas: Record<number, CropArea> = { ...cropAreasByRatio };
         if (imageLoaded && cropArea.width > 0 && cropArea.height > 0) {
             allCropAreas[selectedRatio] = cropArea;
             setCropAreasByRatio(prev => ({
