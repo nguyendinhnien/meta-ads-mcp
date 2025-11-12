@@ -1875,7 +1875,7 @@ export async function getTrackingSummaryApi({
   deliveryStatus?: string;
   campaignNamesContains?: string[];
 }) {
-  const url = generateBaseApiTrackingUrl() + `/tracking/summary`;
+  const url = generateBaseApiTrackingUrl() + `/tracking/fb-tracking/summary`;
 
   const fields = {
     start_date: startDate,
@@ -1936,7 +1936,7 @@ export async function getTrackingCampaignsApi({
   sortOrder?: "asc" | "desc";
   entityTypes?: string[];
 }) {
-  const url = generateBaseApiTrackingUrl() + `/tracking/campaigns`;
+  const url = generateBaseApiTrackingUrl() + `/tracking/fb-tracking/campaigns`;
 
   const fields = {
     start_date: startDate,
@@ -1998,7 +1998,7 @@ export async function getTrackingChartApi({
   entityTypes?: string[];
   campaignNamesContains?: string[];
 }) {
-  const url = generateBaseApiTrackingUrl() + `/tracking/chart`;
+  const url = generateBaseApiTrackingUrl() + `/tracking/fb-tracking/chart`;
 
   console.log("getTrackingChartApi", { entityTypes });
 
@@ -2041,7 +2041,7 @@ export async function getLogActivitiesApi({
   startDate: string;
   endDate: string;
 }) {
-  const url = generateBaseApiTrackingUrl() + `/tracking/log_activities`;
+  const url = generateBaseApiTrackingUrl() + `/tracking/fb-tracking/log_activities`;
 
   console.log("getLogActivitiesApi");
 
