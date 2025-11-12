@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
-import { CheckIcon } from "lucide-react";
+import { CheckIcon, Loader2Icon } from "lucide-react";
 import { toast } from "sonner";
 
 interface ImageEditorProps {
@@ -44,6 +44,7 @@ export const ImageEditor: React.FC<ImageEditorProps> = ({
     const [selectedRatio, setSelectedRatio] = useState<number>(1.91);
     const [selectedRatios, setSelectedRatios] = useState<number[]>([1.91]);
     const [cropArea, setCropArea] = useState<CropArea>({ x: 0, y: 0, width: 0, height: 0 });
+    const [cropAreasByRatio, setCropAreasByRatio] = useState<Record<number, CropArea>>({});
     const [isDragging, setIsDragging] = useState(false);
     const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
     const [dragType, setDragType] = useState<'move' | 'resize' | null>(null);
@@ -52,6 +53,7 @@ export const ImageEditor: React.FC<ImageEditorProps> = ({
     const [imageScale, setImageScale] = useState(1);
     const [imageOffset, setImageOffset] = useState({ x: 0, y: 0 });
     const [compressionQuality, setCompressionQuality] = useState(0.85);
+    const [isCropping, setIsCropping] = useState(false);
 
     // Load image when component mounts or imageFile changes
     useEffect(() => {
@@ -60,14 +62,17 @@ export const ImageEditor: React.FC<ImageEditorProps> = ({
             img.onload = () => {
                 imageRef.current = img;
                 setImageLoaded(true);
-                calculateInitialCropArea(img);
             };
             img.src = URL.createObjectURL(imageFile);
+        } else {
+            // Reset when dialog closes or imageFile changes
+            setImageLoaded(false);
+            setCropAreasByRatio({});
         }
     }, [imageFile, open]);
 
     // Calculate initial crop area based on selected ratio
-    const calculateInitialCropArea = useCallback((img: HTMLImageElement) => {
+    const calculateInitialCropArea = useCallback((img: HTMLImageElement, forceNew = false) => {
         if (!canvasRef.current) return;
 
         const canvasWidth = 600; // Use fixed canvas width
@@ -90,6 +95,17 @@ export const ImageEditor: React.FC<ImageEditorProps> = ({
         const imageOffsetX = (canvasWidth - displayWidth) / 2;
         const imageOffsetY = (canvasHeight - displayHeight) / 2;
 
+        // Always update image scale and offset (they don't depend on ratio)
+        setImageScale(scale);
+        setImageOffset({ x: imageOffsetX, y: imageOffsetY });
+
+        // Check if we already have a saved crop area for this ratio
+        if (!forceNew && cropAreasByRatio[selectedRatio]) {
+            const savedCropArea = cropAreasByRatio[selectedRatio];
+            setCropArea(savedCropArea);
+            return;
+        }
+
         // Calculate crop area based on selected ratio
         const cropAspectRatio = selectedRatio;
         let cropWidth, cropHeight;
@@ -105,16 +121,21 @@ export const ImageEditor: React.FC<ImageEditorProps> = ({
         const cropX = imageOffsetX + (displayWidth - cropWidth) / 2;
         const cropY = imageOffsetY + (displayHeight - cropHeight) / 2;
 
-        // Update all states at once to avoid multiple re-renders
-        setImageScale(scale);
-        setImageOffset({ x: imageOffsetX, y: imageOffsetY });
-        setCropArea({
+        const newCropArea = {
             x: cropX,
             y: cropY,
             width: cropWidth,
             height: cropHeight
-        });
-    }, [selectedRatio]);
+        };
+
+        setCropArea(newCropArea);
+
+        // Save the new crop area for this ratio
+        setCropAreasByRatio(prev => ({
+            ...prev,
+            [selectedRatio]: newCropArea
+        }));
+    }, [selectedRatio, cropAreasByRatio]);
 
     // Redraw canvas
     const redrawCanvas = useCallback(() => {
@@ -218,7 +239,21 @@ export const ImageEditor: React.FC<ImageEditorProps> = ({
     // Handle ratio change for adjustment
     const handleRatioChange = (ratio: string) => {
         const newRatio = parseFloat(ratio);
+        const oldRatio = selectedRatio;
+
+        // Save current crop area before switching using functional update
+        setCropArea(currentCropArea => {
+            if (imageLoaded && currentCropArea.width > 0 && currentCropArea.height > 0) {
+                setCropAreasByRatio(prev => ({
+                    ...prev,
+                    [oldRatio]: currentCropArea
+                }));
+            }
+            return currentCropArea; // Return unchanged
+        });
+
         setSelectedRatio(newRatio);
+
         // Auto-select this ratio if not already selected
         if (!selectedRatios.includes(newRatio)) {
             setSelectedRatios([...selectedRatios, newRatio]);
@@ -234,12 +269,33 @@ export const ImageEditor: React.FC<ImageEditorProps> = ({
         }
     };
 
-    // Recalculate crop area when ratio changes
+    // Helper function to update crop area and save it for current ratio
+    const updateCropArea = useCallback((newCropArea: CropArea | ((prev: CropArea) => CropArea)) => {
+        setCropArea(prev => {
+            const updated = typeof newCropArea === 'function' ? newCropArea(prev) : newCropArea;
+            // Save to cropAreasByRatio
+            setCropAreasByRatio(cropAreas => ({
+                ...cropAreas,
+                [selectedRatio]: updated
+            }));
+            return updated;
+        });
+    }, [selectedRatio]);
+
+    // Restore or calculate crop area when ratio changes
     useEffect(() => {
-        if (imageRef.current && imageLoaded) {
-            calculateInitialCropArea(imageRef.current);
+        if (!imageLoaded || !imageRef.current) return;
+
+        // Check if we have a saved crop area for this ratio
+        const savedCropArea = cropAreasByRatio[selectedRatio];
+        if (savedCropArea) {
+            // Restore saved crop area
+            setCropArea(savedCropArea);
+        } else {
+            // Calculate a new one
+            calculateInitialCropArea(imageRef.current, true);
         }
-    }, [selectedRatio, imageLoaded, calculateInitialCropArea]);
+    }, [selectedRatio, imageLoaded, cropAreasByRatio, calculateInitialCropArea]); // React to ratio changes and saved areas
 
     // Check if click is on resize handle
     const getResizeHandle = (x: number, y: number): string | null => {
@@ -331,7 +387,7 @@ export const ImageEditor: React.FC<ImageEditorProps> = ({
             const maxX = imageOffset.x + (imageRef.current.width * imageScale) - cropArea.width;
             const maxY = imageOffset.y + (imageRef.current.height * imageScale) - cropArea.height;
 
-            setCropArea(prev => ({
+            updateCropArea(prev => ({
                 ...prev,
                 x: Math.max(minX, Math.min(maxX, newX)),
                 y: Math.max(minY, Math.min(maxY, newY))
@@ -340,7 +396,7 @@ export const ImageEditor: React.FC<ImageEditorProps> = ({
             const deltaX = x - dragStart.x;
             const deltaY = y - dragStart.y;
 
-            setCropArea(prev => {
+            updateCropArea(prev => {
                 // Get image bounds
                 const imageWidth = (imageRef.current?.width || 0) * imageScale;
                 const imageHeight = (imageRef.current?.height || 0) * imageScale;
@@ -579,6 +635,18 @@ export const ImageEditor: React.FC<ImageEditorProps> = ({
             return;
         }
 
+        setIsCropping(true);
+
+        // Save current crop area before cropping and get all saved crop areas
+        let allCropAreas: Record<number, CropArea> = { ...cropAreasByRatio };
+        if (imageLoaded && cropArea.width > 0 && cropArea.height > 0) {
+            allCropAreas[selectedRatio] = cropArea;
+            setCropAreasByRatio(prev => ({
+                ...prev,
+                [selectedRatio]: cropArea
+            }));
+        }
+
         const img = imageRef.current;
         const originalSize = imageFile?.size || 0;
 
@@ -603,51 +671,54 @@ export const ImageEditor: React.FC<ImageEditorProps> = ({
             y: (rect.height - displayHeight) / 2
         };
 
-        // Current crop area in canvas coordinates
-        const currentCropArea = cropArea;
-
-        // Calculate crop dimensions in original image coordinates
-        const cropXOriginal = (currentCropArea.x - currentImageOffset.x) / scale;
-        const cropYOriginal = (currentCropArea.y - currentImageOffset.y) / scale;
-        const cropWidthOriginal = currentCropArea.width / scale;
-        const cropHeightOriginal = currentCropArea.height / scale;
-
-        // Center point of current crop area
-        const centerX = cropXOriginal + cropWidthOriginal / 2;
-        const centerY = cropYOriginal + cropHeightOriginal / 2;
-
         try {
             const cropPromises = selectedRatios.map(async (ratio) => {
+                // Get saved crop area for this ratio, or calculate a new one if not saved
+                let savedCropArea: CropArea;
+
+                if (allCropAreas[ratio]) {
+                    // Use saved crop area
+                    savedCropArea = allCropAreas[ratio];
+                } else {
+                    // Calculate new crop area for this ratio (centered, default position)
+                    const cropAspectRatio = ratio;
+                    let cropWidth, cropHeight;
+
+                    if (displayWidth / displayHeight > cropAspectRatio) {
+                        cropHeight = displayHeight;
+                        cropWidth = cropHeight * cropAspectRatio;
+                    } else {
+                        cropWidth = displayWidth;
+                        cropHeight = cropWidth / cropAspectRatio;
+                    }
+
+                    const cropX = currentImageOffset.x + (displayWidth - cropWidth) / 2;
+                    const cropY = currentImageOffset.y + (displayHeight - cropHeight) / 2;
+
+                    savedCropArea = {
+                        x: cropX,
+                        y: cropY,
+                        width: cropWidth,
+                        height: cropHeight
+                    };
+                }
+
+                // Calculate crop dimensions in original image coordinates using saved crop area
+                const cropXOriginal = (savedCropArea.x - currentImageOffset.x) / scale;
+                const cropYOriginal = (savedCropArea.y - currentImageOffset.y) / scale;
+                const cropWidthOriginal = savedCropArea.width / scale;
+                const cropHeightOriginal = savedCropArea.height / scale;
 
                 // Create a new canvas for the cropped image
                 const cropCanvas = document.createElement('canvas');
                 const cropCtx = cropCanvas.getContext('2d');
                 if (!cropCtx) throw new Error("Failed to get canvas context");
 
-                // Calculate new crop area for this ratio, maintaining center point
-                const targetAspectRatio = ratio;
-                let newCropWidth, newCropHeight;
-
-                // Use the smaller dimension to fit the ratio
-                if (cropWidthOriginal / cropHeightOriginal > targetAspectRatio) {
-                    // Current is wider, use height as base
-                    newCropHeight = cropHeightOriginal;
-                    newCropWidth = newCropHeight * targetAspectRatio;
-                } else {
-                    // Current is taller, use width as base
-                    newCropWidth = cropWidthOriginal;
-                    newCropHeight = newCropWidth / targetAspectRatio;
-                }
-
-                // Center the new crop area on the original center
-                const newCropX = centerX - newCropWidth / 2;
-                const newCropY = centerY - newCropHeight / 2;
-
-                // Ensure crop area is within image bounds
-                const finalCropX = Math.max(0, Math.min(newCropX, img.width - newCropWidth));
-                const finalCropY = Math.max(0, Math.min(newCropY, img.height - newCropHeight));
-                const finalCropWidth = Math.min(newCropWidth, img.width - finalCropX);
-                const finalCropHeight = Math.min(newCropHeight, img.height - finalCropY);
+                // Use the saved crop area directly (it already has the correct aspect ratio)
+                const finalCropX = Math.max(0, Math.min(cropXOriginal, img.width - cropWidthOriginal));
+                const finalCropY = Math.max(0, Math.min(cropYOriginal, img.height - cropHeightOriginal));
+                const finalCropWidth = Math.min(cropWidthOriginal, img.width - finalCropX);
+                const finalCropHeight = Math.min(cropHeightOriginal, img.height - finalCropY);
 
                 const adjustedWidth = Math.round(finalCropWidth);
                 const adjustedHeight = Math.round(finalCropHeight);
@@ -679,13 +750,16 @@ export const ImageEditor: React.FC<ImageEditorProps> = ({
                 let outputType: string;
                 let quality: number | undefined;
 
-                if (isOriginalJpeg) {
+                if (isLargeFile) {
+                    // Large files: always use JPEG with compression quality
                     outputType = 'image/jpeg';
-                    quality = 0.9;
-                } else if (isLargeFile) {
+                    quality = compressionQuality;
+                } else if (isOriginalJpeg) {
+                    // Original JPEG: use compression quality (user may have adjusted it)
                     outputType = 'image/jpeg';
                     quality = compressionQuality;
                 } else {
+                    // Small non-JPEG files: keep as PNG
                     outputType = 'image/png';
                     quality = undefined;
                 }
@@ -722,12 +796,15 @@ export const ImageEditor: React.FC<ImageEditorProps> = ({
         } catch (error) {
             const errorMessage = error instanceof Error ? error.message : "An error occurred while cropping the image";
             toast.error(errorMessage);
+        } finally {
+            setIsCropping(false);
         }
     };
 
     const handleClose = () => {
         setImageLoaded(false);
         setCropArea({ x: 0, y: 0, width: 0, height: 0 });
+        setCropAreasByRatio({});
         onOpenChange(false);
     };
 
@@ -834,12 +911,21 @@ export const ImageEditor: React.FC<ImageEditorProps> = ({
                 </div>
 
                 <DialogFooter>
-                    <Button variant="outline" onClick={handleClose}>
+                    <Button variant="outline" onClick={handleClose} disabled={isCropping}>
                         Cancel
                     </Button>
-                    <Button onClick={handleCrop} disabled={!imageLoaded}>
-                        <CheckIcon className="h-4 w-4 mr-2" />
-                        Crop Image
+                    <Button onClick={handleCrop} disabled={!imageLoaded || isCropping}>
+                        {isCropping ? (
+                            <>
+                                <Loader2Icon className="h-4 w-4 mr-2 animate-spin" />
+                                Cropping...
+                            </>
+                        ) : (
+                            <>
+                                <CheckIcon className="h-4 w-4 mr-2" />
+                                Crop Image
+                            </>
+                        )}
                     </Button>
                 </DialogFooter>
             </DialogContent>
