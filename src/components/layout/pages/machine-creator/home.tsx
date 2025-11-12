@@ -82,6 +82,12 @@ export interface GalleryImage {
   url: string;
   name?: string;
   selected?: boolean;
+  isLoading?: boolean;
+}
+
+// Options interface for canvas configuration
+interface CanvasOptions {
+  referenceExtractCanvasLayout: boolean;
 }
 
 // Canvas save/load data types
@@ -91,6 +97,7 @@ interface CanvasSaveData {
   instructionPrompt: string;
   userTextInput: string;
   selectedTags: string[];
+  options: CanvasOptions;
   version: string;
   savedAt: string;
 }
@@ -505,21 +512,15 @@ function MainComponent() {
   // Tag-related state
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [availableTags] = useState<string[]>([
-    "realistic",
+    "photorealistic",
     "cartoon",
     "abstract",
     "minimalist",
     "vintage",
     "modern",
     "colorful",
-    "monochrome",
     "bright",
-    "dark",
-    "professional",
     "casual",
-    "elegant",
-    "bold",
-    "subtle",
     "artistic",
     "commercial",
     "editorial",
@@ -530,12 +531,34 @@ function MainComponent() {
     "close-up",
     "high-contrast",
     "soft-lighting",
-    "dramatic",
     "natural",
     "studio",
     "outdoor",
-    "indoor"
-  ]);
+    "indoor",
+    "vibrant gradient",
+    "isometric",
+    "flat design",
+    "neon glow",
+    "watercolor",
+    "retro vintage",
+    "cyberpunk",
+    "collage mixed media",
+    "line art illustration",
+  ]
+  );
+
+  // Options state object
+  const [options, setOptions] = useState<CanvasOptions>({
+    referenceExtractCanvasLayout: false
+  });
+
+  // Helper function to update options
+  const updateOptions = useCallback(<K extends keyof CanvasOptions>(
+    key: K,
+    value: CanvasOptions[K]
+  ) => {
+    setOptions(prev => ({ ...prev, [key]: value }));
+  }, []);
 
   // Alert dialog state
   const [alertDialog, setAlertDialog] = useState<{
@@ -609,7 +632,7 @@ function MainComponent() {
   // Track changes for unsaved work indicator
   useEffect(() => {
     setHasUnsavedChanges(true);
-  }, [canvasImages, galleryImages, instructionPrompt, userTextInput, selectedTags]);
+  }, [canvasImages, galleryImages, instructionPrompt, userTextInput, selectedTags, options]);
 
   const { keys, setKeys } = useKeys();
   const [inited, setInited] = useState(false);
@@ -861,11 +884,23 @@ function MainComponent() {
         })
       );
 
+
+
+      let instructionPromptWithStyle = instructionPrompt.trim();
+      if (selectedTags.length > 0) {
+        const tagsString = selectedTags.join(', ');
+        instructionPromptWithStyle += '. With styles: ' + tagsString;
+      }
+
+      if (options.referenceExtractCanvasLayout) {
+        instructionPromptWithStyle += '. Phân tích bố cục các hình đính kèm, tạo hình mới có các thành phần tương tự';
+      }
+
       console.log('Generate with prompt:', generatePrompt);
       console.log('User text input:', userTextInput);
       console.log('Selected images:', selectedImages);
       console.log('Canvas images:', canvasImagesWithBase64);
-      console.log('Instruction:', instructionPrompt);
+      console.log('Instruction:', instructionPromptWithStyle);
 
       // toast.success('Generation started!');
 
@@ -873,13 +908,32 @@ function MainComponent() {
         ? canvasImagesWithBase64.map(img => img.base64).filter((base64): base64 is string => base64 !== null)
         : [];
 
+      const chartRandom = Math.random();
+
+      // Remove all images have isLoading = true before adding new placeholders
+      setGalleryImages((prev) => prev.filter(item => !item.isLoading));
+
+      for (let i = 0; i < imageCount; i++) {
+        const placeholderId = `${chartRandom}_${i}`;
+        const placeholderFile = {
+          id: placeholderId,
+          url: '',
+          isLoading: true,
+        };
+        setGalleryImages((prev) => {
+          // Remove any existing item with the same id before adding
+          const filtered = prev.filter(item => item.id !== placeholderId);
+          return [placeholderFile, ...filtered];
+        });
+      }
+
       // Create array of promises for parallel API calls
       const generatePromises = Array.from({ length: imageCount }, () =>
         doAIMachineGenerate({
           workspaceCode,
           adAccountId,
           images,
-          instruction: instructionPrompt,
+          instruction: instructionPromptWithStyle,
           customPrompt: userTextInput
         })
       );
@@ -896,10 +950,9 @@ function MainComponent() {
         }
 
         const files = responseData?.files ?? [];
-        const chartRandom = Math.random();
-        const generatedFiles = files.map((f: any, indx: number) => {
+        const generatedFiles = files.map((f: any) => {
           return {
-            id: `${chartRandom}_${batchIndex}_${indx}`,
+            id: `${chartRandom}_${batchIndex}`,
             url: f.thumb_path_full,
             file_path: f.file_path,
             file_path_full: f.file_path_full,
@@ -912,12 +965,24 @@ function MainComponent() {
         allGeneratedFiles.push(...generatedFiles);
       });
 
-      // Add all generated files to gallery at once
+      // Add all generated files to gallery, replacing any with duplicate IDs
       if (allGeneratedFiles.length > 0) {
-        setGalleryImages((prev) => [
-          ...allGeneratedFiles,
-          ...prev,
-        ]);
+        setGalleryImages((prev) => {
+          // Create a map of existing items by id
+          const existingMap = new Map(prev.map(item => [item.id, item]));
+
+          // Add/replace items with new generated files
+          allGeneratedFiles.forEach(file => {
+            existingMap.set(file.id, file);
+          });
+
+          // Convert back to array, maintaining order (new items first)
+          const newIds = new Set(allGeneratedFiles.map(f => f.id));
+          const newItems = allGeneratedFiles;
+          const existingItems = prev.filter(item => !newIds.has(item.id));
+
+          return [...newItems, ...existingItems];
+        });
       }
 
 
@@ -1007,6 +1072,7 @@ function MainComponent() {
         instructionPrompt,
         userTextInput,
         selectedTags,
+        options,
         version: '1.0',
         savedAt: new Date().toISOString()
       };
@@ -1034,7 +1100,7 @@ function MainComponent() {
       setIsSaving(false);
       savingRef.current = false;
     }
-  }, [canvasImages, instructionPrompt, userTextInput, isSaving]);
+  }, [canvasImages, instructionPrompt, userTextInput, options, galleryImages, selectedTags, isSaving]);
 
   const handleLoadCanvas = useCallback(() => {
     const input = document.createElement('input');
@@ -1097,6 +1163,7 @@ function MainComponent() {
           setInstructionPrompt(saveData.instructionPrompt || '');
           setUserTextInput(saveData.userTextInput || '');
           setSelectedTags(saveData.selectedTags || []);
+          setOptions(saveData.options || { referenceExtractCanvasLayout: false });
           setSelectedImageId(null);
           setHasUnsavedChanges(false);
           setLastSaveTime(new Date(saveData.savedAt));
@@ -1139,6 +1206,7 @@ function MainComponent() {
         setGalleryImages([]);
         setInstructionPrompt('');
         setUserTextInput('');
+        setOptions({ referenceExtractCanvasLayout: false });
         setSelectedImageId(null);
         toast.success('Canvas and gallery cleared successfully!');
       }
@@ -1249,6 +1317,7 @@ function MainComponent() {
           instructionPrompt,
           userTextInput,
           selectedTags,
+          options,
           version: '1.0',
           savedAt: new Date().toISOString()
         };
@@ -1261,7 +1330,7 @@ function MainComponent() {
     }, 30000); // Auto-save every 30 seconds
 
     return () => clearInterval(autoSaveInterval);
-  }, [hasUnsavedChanges, canvasImages, galleryImages, instructionPrompt, userTextInput]);
+  }, [hasUnsavedChanges, canvasImages, galleryImages, instructionPrompt, userTextInput, selectedTags, options]);
 
 
   // Load auto-save on component mount
@@ -1294,6 +1363,7 @@ function MainComponent() {
             setInstructionPrompt(saveData.instructionPrompt || '');
             setUserTextInput(saveData.userTextInput || '');
             setSelectedTags(saveData.selectedTags || []);
+            setOptions(saveData.options || { referenceExtractCanvasLayout: false });
             setLastAutoSave(autoSaveDate);
             // toast.success('Auto-saved work restored!');
           }
@@ -1478,12 +1548,24 @@ function MainComponent() {
                       />
                     </div>
 
+                    {/* Reference Extract Canvas Layout Option */}
+                    <div className="mt-4 flex items-center space-x-2">
+                      <Switch
+                        id="reference-extract-canvas-layout"
+                        checked={options.referenceExtractCanvasLayout}
+                        onCheckedChange={(checked) => updateOptions('referenceExtractCanvasLayout', checked)}
+                      />
+                      <Label htmlFor="reference-extract-canvas-layout" className="text-sm font-medium">
+                        Reference extract canvas layout
+                      </Label>
+                    </div>
+
                     {/* Tags Section */}
                     <div className="mt-4 space-y-3">
                       <div className="flex items-center justify-between">
                         <small className="text-gray-600 font-medium">Styles</small>
                         <div className="flex gap-2">
-                          <Button
+                          {/* <Button
                             variant="outline"
                             size="sm"
                             onClick={insertTagsIntoPrompt}
@@ -1492,21 +1574,21 @@ function MainComponent() {
                           >
                             <PlusIcon className="w-3 h-3 mr-1" />
                             Add to Prompt
-                          </Button>
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={handleClearAllTags}
-                            disabled={selectedTags.length === 0}
-                            className="h-7 px-2 text-xs text-red-600 hover:text-red-700"
-                          >
-                            <XIcon className="w-3 h-3 mr-1" />
-                            Clear
-                          </Button>
+                          </Button> */}
                         </div>
                       </div>
 
                       <div className="flex flex-wrap gap-1.5 max-h-32 overflow-y-auto">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={handleClearAllTags}
+                          disabled={selectedTags.length === 0}
+                          className="h-7 px-2 text-xs text-red-600 hover:text-red-700"
+                        >
+                          <XIcon className="w-3 h-3 mr-1" />
+                          Clear
+                        </Button>
                         {availableTags.map((tag) => {
                           const isSelected = selectedTags.includes(tag);
                           return (
@@ -1522,9 +1604,9 @@ function MainComponent() {
                               onClick={() => handleTagToggle(tag)}
                             >
                               {tag}
-                              {isSelected && (
+                              {/* {isSelected && (
                                 <XIcon className="w-3 h-3 ml-1" />
-                              )}
+                              )} */}
                             </Badge>
                           );
                         })}
@@ -1626,19 +1708,24 @@ function MainComponent() {
                       // onDragStart={(e) => handleGalleryImageDragStart(e, image.url)}
                       className="relative w-[150px] h-[150px]"
                     >
-                      <img
-                        src={image.url}
-                        alt={image.name}
-                        className="w-full h-full object-cover"
-                        // draggable={false}
-                        // crossOrigin="anonymous"
-                        onError={(e) => {
-                          console.warn(`Failed to load gallery image: ${image.url}`);
-                          // Fallback styling for failed images
-                          e.currentTarget.style.backgroundColor = '#f3f4f6';
-                          e.currentTarget.style.border = '2px dashed #d1d5db';
-                        }}
-                      />
+                      {image.isLoading ? (
+                        <div className="absolute inset-0 flex items-center justify-center bg-gray-100">
+                          <Loader2Icon className="w-6 h-6 text-gray-400 animate-spin" />
+                        </div>
+                      ) :
+                        (<img
+                          src={image.url}
+                          alt={image.name}
+                          className="w-full h-full object-cover"
+                          // draggable={false}
+                          // crossOrigin="anonymous"
+                          onError={(e) => {
+                            console.warn(`Failed to load gallery image: ${image.url}`);
+                            // Fallback styling for failed images
+                            e.currentTarget.style.backgroundColor = '#f3f4f6';
+                            e.currentTarget.style.border = '2px dashed #d1d5db';
+                          }}
+                        />)}
 
                       {!isSelectionMode && (
                         <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-all duration-200 flex items-center justify-center">
