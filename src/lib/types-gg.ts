@@ -163,6 +163,7 @@ export type ImageLibraryData = {
   shared: boolean;
   status: string;
   accounts: ImageAccountData[];
+  replication: ImageLibraryData | null;
 }
 
 export type YoutubeVideoAccountData = {
@@ -186,6 +187,7 @@ export type YoutubeVideoLibraryData = {
   createdAt: string;
   updatedAt: string;
   accounts: YoutubeVideoAccountData[];
+  replication: YoutubeVideoLibraryData | null;
 }
 
 export type GoogleCampaignBudgetBiddingHistoryData = {

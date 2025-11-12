@@ -48,10 +48,24 @@ export const AdsetCreatorSection = () => {
 };
 
 function MainComponent() {
-  // const searchParams = useSearchParams();
-  // const params = new URLSearchParams(searchParams.toString());
-  // const workspaceCode = params.get("workspaceCode") ?? "";
-  // const router = useRouter();
+
+
+  const searchParams = useSearchParams();
+
+  const [params, setParams] = useState(new URLSearchParams(searchParams));
+  // Sync state with URL on external changes (e.g., browser back button)
+  useEffect(() => {
+    setParams(new URLSearchParams(searchParams));
+  }, [searchParams]);
+
+  const workspaceCode = params.get("workspaceCode") ?? "";
+  const adAccountId = params.get("adAccountId") ?? "";
+  const idQueueGroup = parseInt(params.get("id") ?? "0");
+  const adIds = (params.get("ad_ids") ?? "").split(",").filter(id => id !== "") ?? [];
+  // const adsetIds = (params.get("adset_ids") ?? "").split(",").filter(id => id !== "") ?? [];
+  const campaignIds = (params.get("campaign_ids") ?? "").split(",").filter(id => id !== "") ?? [];
+  const open = params.get("open") ?? "";
+
   const { keys, setKeys } = useKeys();
 
   const limits = keys?.limits ?? [];
@@ -84,7 +98,7 @@ function MainComponent() {
 
   // const [openEditCampaign, setOpenEditCampaign] = useState(false);
   const [adsetIndex, setAdsetIndex] = useState<number>(-1);
-  const [isCampaignModalOpen, setIsCampaignModalOpen] = useState(false);
+  const [isCampaignModalOpen, setIsCampaignModalOpen] = useState(open == "selectCampaigns" ? true : false);
   const [loadingCampaignPercent, setLoadingCampaignPercent] = useState<number>(0);
 
 
@@ -144,20 +158,7 @@ function MainComponent() {
     getFbSavedAudiences,
   } = useApiCampaign();
 
-  const searchParams = useSearchParams();
 
-  const [params, setParams] = useState(new URLSearchParams(searchParams));
-  // Sync state with URL on external changes (e.g., browser back button)
-  useEffect(() => {
-    setParams(new URLSearchParams(searchParams));
-  }, [searchParams]);
-
-  const workspaceCode = params.get("workspaceCode") ?? "";
-  const adAccountId = params.get("adAccountId") ?? "";
-  const idQueueGroup = parseInt(params.get("id") ?? "0");
-  const adIds = (params.get("ad_ids") ?? "").split(",").filter(id => id !== "") ?? [];
-  // const adsetIds = (params.get("adset_ids") ?? "").split(",").filter(id => id !== "") ?? [];
-  const campaignIds = (params.get("campaign_ids") ?? "").split(",").filter(id => id !== "") ?? [];
 
   const workspace = keys.workspace;
   const userInfo = keys.userInfo;
@@ -217,6 +218,10 @@ function MainComponent() {
     if (!adAccountId) return;
 
     const fetchCampaignAndGatherData = async () => {
+      if (adIds.length > 0 || campaignIds.length > 0) {
+        await handleClearDrafts();
+      }
+
       // Get saved audiences
       const fbSavedAudiencesResponse = await getFbSavedAudiencesRef.current({
         workspaceCode,
@@ -230,9 +235,6 @@ function MainComponent() {
     }
     fetchCampaignAndGatherData();
 
-    if (adIds.length > 0 || campaignIds.length > 0) {
-      handleClearDrafts();
-    }
 
     if (campaignIds.length > 0) {
 
@@ -967,7 +969,7 @@ function MainComponent() {
     }));
   }
 
-  const handleClearDrafts = () => {
+  const handleClearDrafts = async () => {
     setDataConfig(null)
     setRestructureMode('');
     setKeys((prev) => ({
