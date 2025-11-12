@@ -122,6 +122,7 @@ interface CanvasSaveData {
   userTextInput: string;
   selectedTags: string[];
   options: CanvasOptions;
+  typeStyles: 'random' | 'combo';
   version: string;
   savedAt: string;
 }
@@ -710,7 +711,7 @@ function MainComponent() {
   // Track changes for unsaved work indicator
   useEffect(() => {
     setHasUnsavedChanges(true);
-  }, [canvasImages, galleryImages, instructionPrompt, userTextInput, selectedTags, options]);
+  }, [canvasImages, galleryImages, instructionPrompt, userTextInput, selectedTags, options, typeStyles]);
 
   const { keys, setKeys } = useKeys();
   const [inited, setInited] = useState(false);
@@ -1126,8 +1127,25 @@ function MainComponent() {
       const generatePromises = Array.from({ length: imageCount }, () => {
         let instructionPromptWithStyle = instructionPromptWithOptions;
         if (selectedTags.length > 0) {
-          const randomIndex = Math.floor(Math.random() * selectedTags.length);
-          const tagsString = selectedTags[randomIndex];
+          let tagsString = '';
+          if (typeStyles === 'random') {
+            // Random: pick one random tag and track used tags to avoid duplicates
+            const availableTagsForRandom = [...selectedTags];
+            const usedTags = new Set<string>();
+
+            // For each generation call, pick a different random tag if possible
+            let attempts = 0;
+            do {
+              const randomIndex = Math.floor(Math.random() * availableTagsForRandom.length);
+              tagsString = availableTagsForRandom[randomIndex];
+              attempts++;
+            } while (usedTags.has(tagsString) && attempts < selectedTags.length);
+
+            usedTags.add(tagsString);
+          } else if (typeStyles === 'combo') {
+            // Combo: use all selected tags
+            tagsString = selectedTags.join(', ');
+          }
           instructionPromptWithStyle += '. With style: ' + tagsString;
         }
         return doAIMachineGenerate({
@@ -1272,6 +1290,7 @@ function MainComponent() {
         userTextInput,
         selectedTags,
         options,
+        typeStyles,
         version: '1.0',
         savedAt: new Date().toISOString()
       };
@@ -1363,6 +1382,7 @@ function MainComponent() {
           setUserTextInput(saveData.userTextInput || '');
           setSelectedTags(saveData.selectedTags || []);
           setOptions(saveData.options || { referenceExtractCanvasLayout: false });
+          setTypeStyles(saveData.typeStyles || 'random'); // Load typeStyles with default fallback
           setSelectedImageId(null);
           setHasUnsavedChanges(false);
           setLastSaveTime(new Date(saveData.savedAt));
@@ -1526,6 +1546,7 @@ function MainComponent() {
           userTextInput,
           selectedTags,
           options,
+          typeStyles,
           version: '1.0',
           savedAt: new Date().toISOString()
         };
@@ -1538,7 +1559,7 @@ function MainComponent() {
     }, 30000); // Auto-save every 30 seconds
 
     return () => clearInterval(autoSaveInterval);
-  }, [hasUnsavedChanges, canvasImages, galleryImages, instructionPrompt, userTextInput, selectedTags, options]);
+  }, [hasUnsavedChanges, canvasImages, galleryImages, instructionPrompt, userTextInput, selectedTags, options, typeStyles]);
 
 
   // Load auto-save on component mount
@@ -1572,6 +1593,7 @@ function MainComponent() {
             setUserTextInput(saveData.userTextInput || '');
             setSelectedTags(saveData.selectedTags || []);
             setOptions(saveData.options || { referenceExtractCanvasLayout: false });
+            setTypeStyles(saveData.typeStyles || 'random'); // Load typeStyles with default fallback
             setLastAutoSave(autoSaveDate);
             // toast.success('Auto-saved work restored!');
           }
@@ -1771,7 +1793,12 @@ function MainComponent() {
                     {/* Tags Section */}
                     <div className="mt-4 space-y-3">
                       <div className="flex items-center justify-between">
-                        <small className="text-gray-600 font-medium">Random Styles</small>
+                        <Tabs value={typeStyles} onValueChange={(value) => setTypeStyles(value as 'random' | 'combo')} className="shrink-0">
+                          <TabsList className="grid w-full grid-cols-2">
+                            <TabsTrigger value="random">Random Styles</TabsTrigger>
+                            <TabsTrigger value="combo">Combo Styles</TabsTrigger>
+                          </TabsList>
+                        </Tabs>
                         <div className="flex gap-2">
                           {/* <Button
                             variant="outline"
@@ -1820,11 +1847,11 @@ function MainComponent() {
                         })}
                       </div>
 
-                      {selectedTags.length > 0 && (
+                      {/* {selectedTags.length > 0 && (
                         <div className="text-xs text-gray-500">
                           {selectedTags.length} tag{selectedTags.length !== 1 ? 's' : ''} selected
                         </div>
-                      )}
+                      )} */}
                     </div>
                   </div>
                 </div>
@@ -1955,7 +1982,7 @@ function MainComponent() {
           </div>
         </div>
 
-        {/* User Text Input and Generate Button */}
+        {/* User Text Input and Generate Tab System */}
         <div className="p-4 border-t bg-gray-50">
           <div className="flex gap-3 items-center">
             <div className="flex-1">
@@ -1980,11 +2007,10 @@ function MainComponent() {
                 </SelectContent>
               </Select>
             </div>
+
             <Button
               onClick={handleGenerate}
-              size="lg"
               disabled={(!isSelectionMode && canvasImages.length === 0) || (isSelectionMode && selectedImages.length === 0 && canvasImages.length === 0) || isLoading}
-              className="shrink-0"
             >
               {isLoading ? <Loader2Icon className="w-3 h-3 mr-2 animate-spin" /> : <SparklesIcon className="w-4 h-4 mr-2" />}
               Generate
