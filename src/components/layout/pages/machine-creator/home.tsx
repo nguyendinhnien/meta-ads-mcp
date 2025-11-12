@@ -1084,21 +1084,18 @@ function MainComponent() {
 
 
 
-      let instructionPromptWithStyle = instructionPrompt.trim();
-      if (selectedTags.length > 0) {
-        const tagsString = selectedTags.join(', ');
-        instructionPromptWithStyle += '. With styles: ' + tagsString;
-      }
+      let instructionPromptWithOptions = instructionPrompt.trim();
+
 
       if (options.referenceExtractCanvasLayout) {
-        instructionPromptWithStyle += '. Phân tích bố cục các hình đính kèm, tạo hình mới có các thành phần tương tự';
+        instructionPromptWithOptions += '. Phân tích bố cục các hình đính kèm, tạo hình mới có các thành phần tương tự';
       }
 
       console.log('Generate with prompt:', generatePrompt);
       console.log('User text input:', userTextInput);
       console.log('Selected images:', selectedImages);
       console.log('Canvas images:', canvasImagesWithBase64);
-      console.log('Instruction:', instructionPromptWithStyle);
+      console.log('Instruction:', instructionPromptWithOptions);
 
       // toast.success('Generation started!');
 
@@ -1126,30 +1123,37 @@ function MainComponent() {
       }
 
       // Create array of promises for parallel API calls
-      const generatePromises = Array.from({ length: imageCount }, () =>
-        doAIMachineGenerate({
+      const generatePromises = Array.from({ length: imageCount }, () => {
+        let instructionPromptWithStyle = instructionPromptWithOptions;
+        if (selectedTags.length > 0) {
+          const randomIndex = Math.floor(Math.random() * selectedTags.length);
+          const tagsString = selectedTags[randomIndex];
+          instructionPromptWithStyle += '. With style: ' + tagsString;
+        }
+        return doAIMachineGenerate({
           workspaceCode,
           adAccountId,
           images,
           instruction: instructionPromptWithStyle,
           customPrompt: userTextInput
         })
+      }
       );
 
-      // Execute all API calls in parallel
-      const responses = await Promise.all(generatePromises);
+      // Execute all API calls and process responses individually as they complete
+      generatePromises.forEach(async (promise, batchIndex) => {
+        try {
+          const responseData = await promise;
 
-      // Process all responses
-      const allGeneratedFiles: any[] = [];
-      responses.forEach((responseData, batchIndex) => {
-        if (responseData?.error) {
-          console.warn(`Generation batch ${batchIndex + 1} failed:`, responseData.error);
-          return;
-        }
+          if (responseData?.error) {
+            console.warn(`Generation batch ${batchIndex + 1} failed:`, responseData.error);
+            // Remove the loading placeholder for failed request
+            setGalleryImages((prev) => prev.filter(item => item.id !== `${chartRandom}_${batchIndex}`));
+            return;
+          }
 
-        const files = responseData?.files ?? [];
-        const generatedFiles = files.map((f: any) => {
-          return {
+          const files = responseData?.files ?? [];
+          const generatedFiles = files.map((f: any) => ({
             id: `${chartRandom}_${batchIndex}`,
             url: f.thumb_path_full,
             file_path: f.file_path,
@@ -1157,31 +1161,28 @@ function MainComponent() {
             thumb_path: f.thumb_path,
             thumb_path_full: f.thumb_path_full,
             selected: false
+          }));
+
+          // Update gallery with new images for this specific response
+          if (generatedFiles.length > 0) {
+            setGalleryImages((prev) => {
+              // Replace the loading placeholder with actual generated files
+              return prev.map(item => {
+                const matchingFile = generatedFiles.find((file: any) => file.id === item.id);
+                return matchingFile || item;
+              });
+            });
+          } else {
+            // Remove loading placeholder if no files were generated
+            setGalleryImages((prev) => prev.filter(item => item.id !== `${chartRandom}_${batchIndex}`));
           }
-        });
 
-        allGeneratedFiles.push(...generatedFiles);
+        } catch (error) {
+          console.error(`Error processing generation batch ${batchIndex + 1}:`, error);
+          // Remove the loading placeholder for failed request
+          setGalleryImages((prev) => prev.filter(item => item.id !== `${chartRandom}_${batchIndex}`));
+        }
       });
-
-      // Add all generated files to gallery, replacing any with duplicate IDs
-      if (allGeneratedFiles.length > 0) {
-        setGalleryImages((prev) => {
-          // Create a map of existing items by id
-          const existingMap = new Map(prev.map(item => [item.id, item]));
-
-          // Add/replace items with new generated files
-          allGeneratedFiles.forEach(file => {
-            existingMap.set(file.id, file);
-          });
-
-          // Convert back to array, maintaining order (new items first)
-          const newIds = new Set(allGeneratedFiles.map(f => f.id));
-          const newItems = allGeneratedFiles;
-          const existingItems = prev.filter(item => !newIds.has(item.id));
-
-          return [...newItems, ...existingItems];
-        });
-      }
 
 
       // setIsFloatPromptVisible(false);
@@ -1410,6 +1411,15 @@ function MainComponent() {
       }
     );
   }, [canvasImages, galleryImages, instructionPrompt, userTextInput, showConfirmDialog]);
+
+
+
+  const handleSelectionMode = (enable: boolean) => {
+    setGalleryImages(prev =>
+      prev.map(img => ({ ...img, selected: false }))
+    );
+    setIsSelectionMode(enable);
+  }
 
   const handleExportCanvas = useCallback(() => {
     if (!stageRef.current) {
@@ -1761,7 +1771,7 @@ function MainComponent() {
                     {/* Tags Section */}
                     <div className="mt-4 space-y-3">
                       <div className="flex items-center justify-between">
-                        <small className="text-gray-600 font-medium">Styles</small>
+                        <small className="text-gray-600 font-medium">Random Styles</small>
                         <div className="flex gap-2">
                           {/* <Button
                             variant="outline"
@@ -1840,7 +1850,7 @@ function MainComponent() {
                       title="Clear all selections"
                     >
                       <SlashIcon className="w-3 h-3 mr-1" />
-                      Clear Select
+                      Clear
                     </Button>
                   )}
                   {isSelectionMode && selectedImages.length > 0 && (
@@ -1869,7 +1879,7 @@ function MainComponent() {
                   )}
                   <Switch
                     checked={isSelectionMode}
-                    onCheckedChange={setIsSelectionMode}
+                    onCheckedChange={handleSelectionMode}
                     className="scale-75"
                   />
                   <span className="text-sm text-muted-foreground">
@@ -1925,7 +1935,7 @@ function MainComponent() {
                           }}
                         />)}
 
-                      {!isSelectionMode && (
+                      {!isSelectionMode && !image.isLoading && (
                         <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-all duration-200 flex items-center justify-center">
                           <EyeIcon className="w-6 h-6 text-white opacity-0 group-hover:opacity-100 transition-opacity duration-200" />
                         </div>
