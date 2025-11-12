@@ -435,7 +435,10 @@ export const formatGGCampaign = (data: any) => {
   return obj as GoogleCampaignData;
 };
 
-export const formatGGYoutubeVideoLibrary = (data: any) => {
+export const formatGGYoutubeVideoLibrary = (data: any): YoutubeVideoLibraryData | null => {
+  if (!data.id) {
+    return null;
+  }
   const obj = {
     id: data.id,
     author: data.author,
@@ -449,6 +452,7 @@ export const formatGGYoutubeVideoLibrary = (data: any) => {
     createdAt: data.created_at,
     updatedAt: data.updated_at,
     accounts: data.accounts.map(formatGGYoutubeVideoAccount),
+    replication: data.replication ? formatGGYoutubeVideoLibrary(data.replication) : null,
   };
   return obj as YoutubeVideoLibraryData;
 };
@@ -464,7 +468,10 @@ export const formatGGYoutubeVideoAccount = (data: any) => {
   return obj as YoutubeVideoAccountData;
 };
 
-export const formatGGImageLibrary = (data: any) => {
+export const formatGGImageLibrary = (data: any): ImageLibraryData | null => {
+  if (!data.id) {
+    return null;
+  }
   const obj = {
     id: data.id,
     author: data.author,
@@ -482,6 +489,7 @@ export const formatGGImageLibrary = (data: any) => {
     shared: data.shared,
     status: data.status,
     accounts: data.accounts.map(formatGGImageAccount),
+    replication: data.replication ? formatGGImageLibrary(data.replication) : null,
   };
   return obj as ImageLibraryData;
 };

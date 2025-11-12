@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -52,6 +52,11 @@ export const CampaignInformation: React.FC<{ onDataChange: (data: any) => void; 
     // State for game options from cache
     const [gameOptions, setGameOptions] = useState<Array<{ label: string, value: string }>>([]);
     const [filteredGameOptions, setFilteredGameOptions] = useState<Array<{ label: string, value: string }>>([]);
+    const [filteredApps, setFilteredApps] = useState<Array<{ label: string, id_app: string, value: string, platform: string, icon_app: string }>>([]);
+    const gameSearchInputRef = useRef<HTMLInputElement>(null);
+    const appSearchInputRef = useRef<HTMLInputElement>(null);
+    const [gameSearchValue, setGameSearchValue] = useState("");
+    const [appSearchValue, setAppSearchValue] = useState("");
 
     const productOptions = [
         { label: "ZingPlay Sea", value: "S|097" },
@@ -87,6 +92,11 @@ export const CampaignInformation: React.FC<{ onDataChange: (data: any) => void; 
         // setFilteredGameOptions(games); // Initialize filtered games with all games
         setFilteredGameOptions(filteredGames);
     }, [filteredGames]);
+
+    // Load app options from cache
+    React.useEffect(() => {
+        setFilteredApps(apps);
+    }, [apps]);
 
     // Update fullCampaignName when initialData changes or when component mounts
     React.useEffect(() => {
@@ -301,25 +311,67 @@ export const CampaignInformation: React.FC<{ onDataChange: (data: any) => void; 
                     <Label htmlFor="game" className={isFieldError("Game") ? "text-red-500" : ""}>
                         Game {isFieldError("Game") && <span className="text-red-500">*</span>}
                     </Label>
-                    <Select value={formData.game} onValueChange={(value) => handleChange("game", value)}>
+                    <Select
+                        value={formData.game}
+                        onValueChange={(value) => handleChange("game", value)}
+                        onOpenChange={(open) => {
+                            if (open) {
+                                // Reset search and filter when opening
+                                setGameSearchValue("");
+                                setFilteredGameOptions(filteredGames);
+                                // Clear input value
+                                if (gameSearchInputRef.current) {
+                                    gameSearchInputRef.current.value = "";
+                                }
+                            }
+                        }}
+                    >
                         <SelectTrigger className={isFieldError("Game") ? "border-red-500 focus-visible:ring-red-500" : ""}>
                             <SelectValue placeholder="Select game" />
                         </SelectTrigger>
-                        <SelectContent>
+                        <SelectContent
+                            onKeyDown={(e) => {
+                                // If input is focused, prevent Radix Select keyboard navigation
+                                if (gameSearchInputRef.current === document.activeElement) {
+                                    e.stopPropagation();
+                                    // Allow Escape to close
+                                    if (e.key === 'Escape') {
+                                        return;
+                                    }
+                                    // Prevent all other keys from triggering Select navigation
+                                    e.preventDefault();
+                                }
+                            }}
+                        >
                             <div className="p-2 border-b">
                                 <Input
+                                    ref={gameSearchInputRef}
                                     placeholder="Search games..."
                                     className="h-8 text-sm"
+                                    value={gameSearchValue}
                                     onChange={(e) => {
-                                        const searchTerm = e.target.value.toLowerCase();
+                                        const value = e.target.value;
+                                        setGameSearchValue(value);
+                                        const searchTerm = value.toLowerCase();
                                         if (searchTerm === '') {
                                             setFilteredGameOptions(filteredGames);
                                         } else {
                                             const filtereds = filteredGames.filter(game =>
-                                                game.label.toLowerCase().startsWith(searchTerm)
+                                                game.label.toLowerCase().includes(searchTerm)
                                             );
                                             setFilteredGameOptions(filtereds);
                                         }
+                                    }}
+                                    onKeyDown={(e) => {
+                                        // Stop propagation to prevent Radix Select from handling the key
+                                        e.stopPropagation();
+                                        // Prevent Enter from selecting first item
+                                        if (e.key === 'Enter') {
+                                            e.preventDefault();
+                                        }
+                                    }}
+                                    onFocus={(e) => {
+                                        e.stopPropagation();
                                     }}
                                 />
                             </div>
@@ -361,14 +413,74 @@ export const CampaignInformation: React.FC<{ onDataChange: (data: any) => void; 
                         </span>
                         <span>{' - '}</span> App {isFieldError("App") && <span className="text-red-500">*</span>}
                     </Label>
-                    <Select value={formData.app} onValueChange={(value) => handleChange("app", value)}>
+                    <Select
+                        value={formData.app}
+                        onValueChange={(value) => handleChange("app", value)}
+                        onOpenChange={(open) => {
+                            if (open) {
+                                // Reset search and filter when opening
+                                setAppSearchValue("");
+                                setFilteredApps(apps);
+                                // Clear input value
+                                if (appSearchInputRef.current) {
+                                    appSearchInputRef.current.value = "";
+                                }
+                            }
+                        }}
+                    >
                         <SelectTrigger className={isFieldError("App") ? "border-red-500 focus-visible:ring-red-500" : ""}>
                             <SelectValue placeholder="Select app" />
                         </SelectTrigger>
-                        <SelectContent>
-                            {apps.length > 0 ? (
+                        <SelectContent
+                            onKeyDown={(e) => {
+                                // If input is focused, prevent Radix Select keyboard navigation
+                                if (appSearchInputRef.current === document.activeElement) {
+                                    e.stopPropagation();
+                                    // Allow Escape to close
+                                    if (e.key === 'Escape') {
+                                        return;
+                                    }
+                                    // Prevent all other keys from triggering Select navigation
+                                    e.preventDefault();
+                                }
+                            }}
+                        >
+                            <div className="p-2 border-b">
+                                <Input
+                                    ref={appSearchInputRef}
+                                    placeholder="Search apps..."
+                                    className="h-8 text-sm"
+                                    value={appSearchValue}
+                                    onChange={(e) => {
+                                        const value = e.target.value;
+                                        setAppSearchValue(value);
+                                        const searchTerm = value.toLowerCase();
+                                        if (searchTerm === '') {
+                                            setFilteredApps(apps);
+                                        } else {
+                                            const filtereds = apps.filter(app =>
+                                                app.label.toLowerCase().includes(searchTerm) ||
+                                                app.platform.toLowerCase().includes(searchTerm)
+                                            );
+                                            setFilteredApps(filtereds);
+                                        }
+                                    }}
+                                    onKeyDown={(e) => {
+                                        // Stop propagation to prevent Radix Select from handling the key
+                                        e.stopPropagation();
+                                        // Prevent Enter from selecting first item
+                                        if (e.key === 'Enter') {
+                                            e.preventDefault();
+                                        }
+                                    }}
+                                    onFocus={(e) => {
+                                        e.stopPropagation();
+                                    }}
+                                />
+                            </div>
+                            {filteredApps.length > 0 ? (
                                 // console.log(appOptions),
-                                apps.map((app) => (
+                                filteredApps.map((app) => (
                                     <SelectItem key={app.value} value={app.value}>
                                         <div className="flex items-center gap-2">
                                             {/* {app.icon_app && (

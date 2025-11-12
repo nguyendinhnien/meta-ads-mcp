@@ -293,6 +293,46 @@ export async function updateGGVideoApi(assetId: string, tags: string[], shared?:
   }
 }
 
+export async function cloneGGImageApi(workspaceCode: string, adAccountId: string, imageId: string) {
+  const url = generateBaseApiUrl() + `/v1/gg/library/images/${imageId}/clone`;
+  const fields = {
+    workspace_code: workspaceCode,
+    ad_account_id: adAccountId,
+  };
+  try {
+    const response = await axiosInstance.post(url, fields, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+    const data = response.data;
+    return data;
+  } catch (error) {
+    console.error("cloneGGImageApi Error:", error);
+    throw error;
+  }
+}
+
+export async function cloneGGVideoApi(workspaceCode: string, adAccountId: string, videoId: string) {
+  const url = generateBaseApiUrl() + `/v1/gg/library/youtube-videos/${videoId}/clone`;
+  const fields = {
+    workspace_code: workspaceCode,
+    ad_account_id: adAccountId,
+  };
+  try {
+    const response = await axiosInstance.post(url, fields, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+    const data = response.data;
+    return data;
+  } catch (error) {
+    console.error("cloneGGVideoApi Error:", error);
+    throw error;
+  }
+}
+
 export async function syncGGVideoApi({ workspaceCode, adAccountId, videoId }: { workspaceCode: string; adAccountId: string; videoId: string }) {
   const url = generateBaseApiUrl() + `/v1/gg/library/youtube-videos/${videoId}/sync`;
   const fields = {
