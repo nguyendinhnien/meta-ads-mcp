@@ -28,12 +28,14 @@ export const useApiAI = () => {
     instruction,
     customPrompt,
     images,
+    options,
   }: {
     workspaceCode: string;
     adAccountId: string;
     instruction: string;
     customPrompt: string;
     images: string[];
+    options: any;
   }) => {
     setIsLoading(true);
     try {
