@@ -104,6 +104,8 @@ interface UploadedElement {
 export interface GalleryImage {
   id: string;
   url: string;
+  file_path_full?: string;
+  thumb_path_full?: string;
   name?: string;
   selected?: boolean;
   isLoading?: boolean;
@@ -1522,7 +1524,7 @@ function MainComponent() {
         // External URLs are kept as-is for performance
         const canvasImagesForAutoSave = await Promise.all(
           canvasImages.map(async (img) => {
-            let imageToSave = { ...img, selected: false };
+            const imageToSave = { ...img, selected: false };
 
             // Only convert blob URLs to base64 for auto-save
             if (img.url.startsWith('blob:')) {
@@ -1614,7 +1616,7 @@ function MainComponent() {
         {/* Main 3-column layout */}
         <div className="flex-1 grid grid-cols-5 gap-4 p-4 min-h-0">
           {/* First Column - Canvas */}
-          <div className="border rounded-lg bg-white shadow-sm col-span-2">
+          <div className="border rounded-lg bg-white dark:bg-white/10 shadow-sm col-span-2">
             <div className="p-4 border-b">
               <div className="flex items-center gap-2">
                 <ImageIcon className="w-4 h-4" />
@@ -1695,7 +1697,7 @@ function MainComponent() {
                   variant="outline"
                   size="sm"
                   onClick={handleClearCanvas}
-                  className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                  className="text-red-600 hover:text-red-700 hover:bg-red-50 dark:text-primary"
                   title="Clear Canvas"
                 >
                   <Trash2Icon className="w-3 h-3 mr-1" />
@@ -1709,8 +1711,8 @@ function MainComponent() {
                 className={cn(
                   "h-[300px] w-[500px] border-2 border-dashed rounded-lg relative transition-all duration-200",
                   isDragOver
-                    ? "border-blue-500 bg-blue-50"
-                    : "border-gray-300 bg-gray-50"
+                    ? "border-blue-500 dark:border-blue-500/10 bg-blue-50 dark:bg-white/10"
+                    : "border-gray-300 dark:border-gray-300/10 bg-gray-50 dark:bg-white/10"
                 )}
                 onDrop={handleDrop}
                 onDragOver={handleDragOver}
@@ -1756,7 +1758,7 @@ function MainComponent() {
               </div>
 
               {/* Second Column - Instructions */}
-              <div className="w-full border rounded-lg bg-white shadow-sm mt-3">
+              <div className="w-full border rounded-lg bg-white dark:bg-white/10 shadow-sm mt-3">
                 {/* <div className="p-4 border-b">
                       <div className="flex items-center gap-2">
                         <EditIcon className="w-4 h-4" />
@@ -1820,7 +1822,7 @@ function MainComponent() {
                           size="sm"
                           onClick={handleClearAllTags}
                           disabled={selectedTags.length === 0}
-                          className="h-7 px-2 text-xs text-red-600 hover:text-red-700"
+                          className="h-7 px-2 text-xs text-red-600 hover:text-red-700 dark:text-primary"
                         >
                           <XIcon className="w-3 h-3 mr-1" />
                           Clear
@@ -1834,7 +1836,7 @@ function MainComponent() {
                               className={cn(
                                 "cursor-pointer text-xs px-2 py-1 transition-colors",
                                 isSelected
-                                  ? "bg-blue-500 text-white hover:bg-blue-600"
+                                  ? "bg-blue-500 text-white hover:bg-blue-600 dark:bg-blue-500/20"
                                   : "hover:bg-gray-100"
                               )}
                               onClick={() => handleTagToggle(tag)}
@@ -1863,7 +1865,7 @@ function MainComponent() {
 
 
           {/* Second Column - Gallery */}
-          <div className="border rounded-lg col-span-3 bg-white shadow-sm flex flex-col items-between">
+          <div className="border rounded-lg col-span-3 bg-white dark:bg-white/10 shadow-sm flex flex-col items-between">
             <div className="p-4 border-b">
               <div className="flex items-center gap-2">
                 <DatabaseIcon className="w-4 h-4" />
@@ -1874,7 +1876,7 @@ function MainComponent() {
                       variant="outline"
                       size="sm"
                       onClick={handleClearSelection}
-                      className="text-gray-600 hover:text-gray-700 hover:bg-gray-50 border-gray-200"
+                      className=" hover:bg-gray-50 border-gray-200 text-red-600 hover:text-red-700 dark:text-primary"
                       title="Clear all selections"
                     >
                       <SlashIcon className="w-3 h-3 mr-1" />
@@ -1886,7 +1888,7 @@ function MainComponent() {
                       variant="outline"
                       size="sm"
                       onClick={handleDeleteSelectedImages}
-                      className="text-red-600 hover:text-red-700 hover:bg-red-50 border-red-200"
+                      className="text-red-600 hover:text-red-700 hover:bg-red-50 border-red-200 dark:text-primary"
                       title={`Delete ${selectedImages.length} selected image${selectedImages.length > 1 ? 's' : ''}`}
                     >
                       <Trash2Icon className="w-3 h-3 mr-1" />
@@ -1898,7 +1900,7 @@ function MainComponent() {
                       variant="outline"
                       size="sm"
                       onClick={handleTemplateSelectedImages}
-                      className="text-blue-600 hover:text-blue-700 hover:bg-blue-50 border-blue-200"
+                      className="text-blue-600 hover:text-blue-700 hover:bg-blue-50 border-blue-200 dark:text-primary"
                       title={`Apply Template to ${selectedImages.length} selected image${selectedImages.length > 1 ? 's' : ''}`}
                     >
                       <SendIcon className="w-3 h-3 mr-1" />
@@ -1935,7 +1937,7 @@ function MainComponent() {
                       "relative group cursor-pointer border-2 rounded-lg overflow-hidden transition-all aspect-square",
                       isSelectionMode && image.selected
                         ? "border-blue-500 ring-2 ring-blue-200"
-                        : "border-gray-200 hover:border-gray-300"
+                        : "border-gray-200 hover:border-gray-300 dark:border-gray-200/30"
                     )}
                     onClick={() => handleGalleryImageSelect(image.id, isSelectionMode)}
                   >
@@ -1984,7 +1986,7 @@ function MainComponent() {
         </div>
 
         {/* User Text Input and Generate Tab System */}
-        <div className="p-4 border-t bg-gray-50">
+        <div className="p-4 border-t bg-white dark:bg-white/10">
           <div className="flex gap-3 items-center">
             <div className="flex-1">
               <Textarea
@@ -2029,9 +2031,9 @@ function MainComponent() {
                 {modalImage.name || "Image preview"}
               </DialogTitle>
             </DialogHeader>
-            <div className="relative w-full h-full min-h-[50vh] flex items-center justify-center">
+            <div className="relative w-full h-full min-h-[60vh] flex items-center justify-center p-5">
               <img
-                src={modalImage.url}
+                src={modalImage.thumb_path_full ?? modalImage.url}
                 alt={modalImage.name || "Image preview"}
                 className="max-w-full max-h-full object-contain"
               />
