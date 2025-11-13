@@ -44,6 +44,7 @@ import { CampaignDetailModal } from "./CampaignDetailModal";
 import { MultiSelect, MultiSelectOption } from "@/components/ui/multi-select";
 
 import { TagInput } from "@/components/ui/tag-input"
+import { MultipleStringInput } from "@/components/custom/campaign-rules/filter-selector";
 
 // MetricCard component - moved to top to fix declaration order
 interface MetricCardProps {
@@ -738,14 +739,11 @@ export const FormFilter = () => {
                             />
                         </div>
                         <div className="flex flex-col min-w-[120px] md:max-w-[300px]">
-                            <label className="text-sm font-medium text-gray-700 dark:text-gray-200">
-                                Search Campaigns
-                            </label>
-                            <TagInput
-                                value={campaignNamesContains}
-                                onChange={setcampaignNamesContains}
-                                placeholder="Campaign name contains..."
-                                className="w-full"
+                            <MultipleStringInput
+                                filterLabel={'Search Campaigns'}
+                                placeholder={'Campaign name contains...'}
+                                value={campaignNamesContains as string[]}
+                                onChange={(value) => setcampaignNamesContains(value as string[])}
                             />
                         </div>
                         <div className="flex flex-col min-w-[180px] md:max-w-[320px]">
