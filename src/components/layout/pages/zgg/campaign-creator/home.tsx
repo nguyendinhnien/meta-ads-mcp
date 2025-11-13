@@ -199,11 +199,11 @@ function MainComponent() {
                 campaignBudget: {
                     id: `-${index + 1}`,
                     name: combo.fullCampaignName,
-                    amountMicros: `${(parseFloat(budgetConfig.budget) * 1000000).toString()}`,
+                    amountMicros: `${(Math.round(budgetConfig.budget * 1000000)).toString()}`,
                 },
                 appId: campaignInfo?.app || "",
                 appStore: /^\d+$/.test(campaignInfo?.app) ? GoogleCampaignPlatform.APPLE : GoogleCampaignPlatform.GOOGLE,
-                targetCpaMicros: `${(parseFloat(budgetConfig.bidding) * 1000000).toString()}`,
+                targetCpaMicros: `${(Math.round(budgetConfig.bidding * 1000000)).toString()}`,
                 criteria: {
                     locations: combo.criteria.countryPositives?.map((item: { label: string, value: string }) => item.value) || [],
                     locationExcepts: combo.criteria.countryNegatives?.map((item: { label: string, value: string }) => item.value) || [],

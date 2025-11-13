@@ -197,6 +197,7 @@ export const BulkEdit = ({
       if (newDailyBudget > (limitBudgetCampaignInput * 1000000)) {
         newDailyBudget = limitBudgetCampaignInput * 1000000;
       }
+      newDailyBudget = Math.round(newDailyBudget);
 
       return {
         ...campaign,
@@ -226,7 +227,7 @@ export const BulkEdit = ({
       if (newTargetCpa > (limitBudgetCampaignInput * 1000000)) {
         newTargetCpa = limitBudgetCampaignInput * 1000000;
       }
-
+      newTargetCpa = Math.round(newTargetCpa);
       return {
         ...campaign,
         targetCpa: newTargetCpa < 0 ? 0 : newTargetCpa,
@@ -310,13 +311,13 @@ export const BulkEdit = ({
       setAllowSaveBidding(true);
     }
 
-    const targetCpa = val * 1000000;
-
+    let targetCpa = val * 1000000;
+    targetCpa = Math.round(targetCpa);
     // find campaign by id
     const found = updateBiddingCampaigns.find((campaign) => campaign.id === id);
     if (!found) {
       // if not found, add to updateBiddingCampaigns
-      setUpdateBiddingCampaigns((prev) => [...prev, { id: id, targetCpa: targetCpa, oldTargetCpa: oldVal * 1000000 }]);
+      setUpdateBiddingCampaigns((prev) => [...prev, { id: id, targetCpa: targetCpa, oldTargetCpa: Math.round(oldVal * 1000000) }]);
       return;
     }
 

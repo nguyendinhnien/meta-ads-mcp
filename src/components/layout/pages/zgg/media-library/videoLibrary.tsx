@@ -668,7 +668,7 @@ export const VideoLibrary = ({
                             </span>
                         </div>
                     </div>
-                    <TagsDisplay tags={video.tags} />
+                    {isCurrentUserAuthor(video) && <TagsDisplay tags={video.tags} />}
                     {/* Selection indicator */}
                     {isSelectionMode && isSelected && (
                         <div className="absolute bottom-1 right-1 bg-blue-500 text-white rounded-full w-5 h-5 flex items-center justify-center">
@@ -779,7 +779,7 @@ export const VideoLibrary = ({
                     <div className="flex items-center text-xs text-gray-500 mt-1">
                         <Gamepad2Icon className="h-3 w-3 mr-1 ml-2" /> <span className="truncate">{video.gameId.split(",").map((gameId: string) => filteredGames.find((game: any) => game.appNameID === gameId)?.appName).join(" • ")}</span>
                     </div>
-                    <TagsDisplay tags={video.tags} maxVisibleTags={5} />
+                    {isCurrentUserAuthor(video) && <TagsDisplay tags={video.tags} maxVisibleTags={5} />}
                     {/* Selection indicator */}
                     {isSelectionMode && isSelected && (
                         <div className="absolute bottom-1 right-1 bg-blue-500 text-white rounded-full w-5 h-5 flex items-center justify-center">
@@ -814,7 +814,7 @@ export const VideoLibrary = ({
                             values={selectedTags.map(String)}
                             onChange={handleTagFilterChange}
                             placeholder={isLoadingTags ? "Loading tags..." : "Select tags"}
-                            className="w-65"
+                            className="w-75"
                             showAsTags={true}
                             maxDisplayItems={2}
                             optionRender={({ option, checked }) => {
@@ -824,7 +824,7 @@ export const VideoLibrary = ({
                                         <TagIcon className="h-3 w-3 mr-1" /><span className="flex-1">{option.label}</span>
                                         {tagData && (
                                             <span className="text-xs text-muted-foreground mr-2">
-                                                {tagData.totalVideos} videos
+                                                {tagData.totalVideos >= 100 ? '99+' : tagData.totalVideos} videos
                                             </span>
                                         )}
                                         {/* {checked && <CheckIcon className="w-4 h-4 text-primary shrink-0" />} */}
