@@ -2142,6 +2142,7 @@ export type CreativeHeaderItem = {
   campaign_count: number;
   preview_url?: string | null;
   meta_data?: string | null;
+  project_id?: string | null;
   type?: "video" | "image" | null;
 };
 
