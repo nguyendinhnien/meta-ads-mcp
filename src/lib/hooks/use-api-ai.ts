@@ -29,6 +29,7 @@ export const useApiAI = () => {
     customPrompt,
     images,
     options,
+    ratio,
   }: {
     workspaceCode: string;
     adAccountId: string;
@@ -36,6 +37,7 @@ export const useApiAI = () => {
     customPrompt: string;
     images: string[];
     options: any;
+    ratio: string;
   }) => {
     setIsLoading(true);
     try {
@@ -48,6 +50,7 @@ export const useApiAI = () => {
         customPrompt,
         images,
         options,
+        ratio,
       });
       if (response.result != "success") {
         if (response.error) {
