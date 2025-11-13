@@ -579,7 +579,7 @@ export const ImageLibrary = ({
                         values={selectedTags.map(String)}
                         onChange={handleTagFilterChange}
                         placeholder={isLoadingTags ? "Loading tags..." : "Select tags"}
-                        className="w-65"
+                        className="w-75"
                         showAsTags={true}
                         maxDisplayItems={2}
                         optionRender={({ option, checked }) => {
@@ -589,7 +589,7 @@ export const ImageLibrary = ({
                                     <TagIcon className="h-3 w-3 mr-1" /><span className="flex-1">{option.label}</span>
                                     {tagData && (
                                         <span className="text-xs text-muted-foreground mr-2">
-                                            {tagData.totalImages} images
+                                            {tagData.totalImages >= 100 ? '99+' : tagData.totalImages} images
                                         </span>
                                     )}
                                     {/* {checked && <CheckIcon className="w-4 h-4 text-primary shrink-0" />} */}
@@ -765,7 +765,7 @@ export const ImageLibrary = ({
                                                     </span>
                                                 </div>
                                             </div>
-                                            <TagsDisplay tags={image.tags} />
+                                            {isCurrentUserAuthor(image) && <TagsDisplay tags={image.tags} />}
                                         </CardContent>
                                     </Card>
                                 );
@@ -853,7 +853,7 @@ export const ImageLibrary = ({
                                                         <span className="ml-2">|</span>
                                                         <Gamepad2Icon className="h-3 w-3 mr-1 ml-2" /> <span className="truncate">{image.gameId.split(",").map((gameId: string) => filteredGames.find((game: any) => game.appNameID === gameId)?.appName).join(" • ")}</span>
                                                     </div>
-                                                    <TagsDisplay tags={image.tags} maxVisibleTags={5} />
+                                                    {isCurrentUserAuthor(image) && <TagsDisplay tags={image.tags} maxVisibleTags={5} />}
                                                 </div>
                                                 <div className="flex items-center space-x-2">
                                                 </div>
