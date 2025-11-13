@@ -647,7 +647,7 @@ export const CreativeTrackingSection = () => {
                 const meta =
                     colHeaders.find((c) => c.creative_name === selectedVariant)?.project_id ?? selectedVariant;
 
-                const variantUrl = `https://dev-ua-booster-media-tool.zingplay.com/banner-creator/${encodeURIComponent(
+                const variantUrl = `https://qc-ua-booster-media-tool.zingplay.com/banner-creator/${encodeURIComponent(
                     meta
                 )}`;
                 window.open(variantUrl, "_blank", "noopener,noreferrer");
