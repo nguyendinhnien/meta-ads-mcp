@@ -1224,8 +1224,8 @@ function MainComponent() {
     }
 
     showConfirmDialog(
-      'Clear Canvas and Gallery',
-      'Are you sure you want to clear the canvas and gallery? This action cannot be undone.',
+      'Clear Canvas & Prompts',
+      'Are you sure you want to clear the canvas and the prompts? This action cannot be undone.',
       () => {
         // Clean up blob URLs safely
         canvasImages.forEach(img => {
@@ -1233,12 +1233,12 @@ function MainComponent() {
         });
 
         setCanvasImages([]);
-        setGalleryImages([]);
+        // setGalleryImages([]);
         setInstructionPrompt('');
         setUserTextInput('');
         setOptions({ referenceExtractCanvasLayout: false });
         setSelectedImageId(null);
-        toast.success('Canvas and gallery cleared successfully!');
+        toast.success('Canvas and prompts cleared successfully!');
       }
     );
   }, [canvasImages, galleryImages, instructionPrompt, userTextInput, showConfirmDialog]);
@@ -1822,7 +1822,7 @@ function MainComponent() {
 
             <Button
               onClick={handleGenerate}
-              disabled={(!isSelectionMode && canvasImages.length === 0) || (isSelectionMode && selectedImages.length === 0 && canvasImages.length === 0) || isLoading}
+              disabled={isLoading || instructionPrompt.trim().length === 0}
             >
               {isLoading ? <Loader2Icon className="w-3 h-3 mr-2 animate-spin" /> : <SparklesIcon className="w-4 h-4 mr-2" />}
               Generate
