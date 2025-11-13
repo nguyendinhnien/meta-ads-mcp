@@ -642,12 +642,20 @@ export const CreativeTrackingSection = () => {
                 window.open(target, "_blank", "noopener,noreferrer");
                 return;
             }
-
             if (action === "variant" && selectedVariant) {
+                const rawBase = process.env.NEXT_PUBLIC_URL_CREATIVE ?? "";
+                const base = (() => {
+                    try {
+                        return new URL(rawBase).origin;
+                    } catch {
+                        const m = rawBase.match(/^https?:\/\/[^/]+/);
+                        return m ? m[0] : rawBase;
+                    }
+                })();
                 const meta =
                     colHeaders.find((c) => c.creative_name === selectedVariant)?.project_id ?? selectedVariant;
 
-                const variantUrl = `https://dev-ua-booster-media-tool.zingplay.com/banner-creator/${encodeURIComponent(
+                const variantUrl = base + `/banner-creator/${encodeURIComponent(
                     meta
                 )}`;
                 window.open(variantUrl, "_blank", "noopener,noreferrer");
