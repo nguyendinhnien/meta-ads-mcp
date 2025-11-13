@@ -107,6 +107,7 @@ interface CanvasSaveData {
   instructionPrompt: string;
   userTextInput: string;
   selectedTags: string[];
+  aspectRatios: string[];
   options: CanvasOptions;
   typeStyles: 'random' | 'combo';
   version: string;
@@ -511,6 +512,9 @@ function MainComponent() {
 
   // User text input state
   const [userTextInput, setUserTextInput] = useState<string>('');
+
+  // Aspect ratio state (single select)
+  const [aspectRatios, setAspectRatios] = useState<string[]>(['1:1']);
 
   // Gallery mode state
   const [isSelectionMode, setIsSelectionMode] = useState(false);
@@ -1075,22 +1079,23 @@ function MainComponent() {
       }
 
       // Create array of promises for parallel API calls
+      // Initialize shared state for random tag selection to prevent duplicates
+      const usedTags = new Set<string>();
+      const availableTagsForRandom = [...selectedTags];
+
       const generatePromises = Array.from({ length: imageCount }, () => {
         let instructionPromptWithStyle = instructionPromptWithOptions;
         if (selectedTags.length > 0) {
           let tagsString = '';
           if (typeStyles === 'random') {
             // Random: pick one random tag and track used tags to avoid duplicates
-            const availableTagsForRandom = [...selectedTags];
-            const usedTags = new Set<string>();
-
-            // For each generation call, pick a different random tag if possible
             let attempts = 0;
             do {
               const randomIndex = Math.floor(Math.random() * availableTagsForRandom.length);
               tagsString = availableTagsForRandom[randomIndex];
               attempts++;
-            } while (usedTags.has(tagsString) && attempts < selectedTags.length);
+              // Break if we've tried all available tags or found an unused one
+            } while (usedTags.has(tagsString) && attempts < selectedTags.length && usedTags.size < selectedTags.length);
 
             usedTags.add(tagsString);
           } else if (typeStyles === 'combo') {
@@ -1105,10 +1110,10 @@ function MainComponent() {
           images,
           instruction: instructionPromptWithStyle,
           customPrompt: userTextInput,
-          options
+          options,
+          ratio: aspectRatios[0] || '1:1',
         })
-      }
-      );
+      });
 
       // Execute all API calls and process responses individually as they complete
       generatePromises.forEach(async (promise, batchIndex) => {
@@ -1241,6 +1246,7 @@ function MainComponent() {
         instructionPrompt,
         userTextInput,
         selectedTags,
+        aspectRatios,
         options,
         typeStyles,
         version: '1.0',
@@ -1333,6 +1339,7 @@ function MainComponent() {
           setInstructionPrompt(saveData.instructionPrompt || '');
           setUserTextInput(saveData.userTextInput || '');
           setSelectedTags(saveData.selectedTags || []);
+          setAspectRatios(saveData.aspectRatios || ['1:1']);
           setOptions(saveData.options || { referenceExtractCanvasLayout: false });
           setTypeStyles(saveData.typeStyles || 'random'); // Load typeStyles with default fallback
           setSelectedImageId(null);
@@ -1497,6 +1504,7 @@ function MainComponent() {
           instructionPrompt,
           userTextInput,
           selectedTags,
+          aspectRatios,
           options,
           typeStyles,
           version: '1.0',
@@ -1544,6 +1552,7 @@ function MainComponent() {
             setInstructionPrompt(saveData.instructionPrompt || '');
             setUserTextInput(saveData.userTextInput || '');
             setSelectedTags(saveData.selectedTags || []);
+            setAspectRatios(saveData.aspectRatios || ['1:1']);
             setOptions(saveData.options || { referenceExtractCanvasLayout: false });
             setTypeStyles(saveData.typeStyles || 'random'); // Load typeStyles with default fallback
             setLastAutoSave(autoSaveDate);
@@ -1960,6 +1969,41 @@ function MainComponent() {
               />
             </div>
             <div className="flex items-center gap-2">
+              {/* Aspect Ratio Badge Selectors */}
+              <div className="flex gap-1">
+                <Badge
+                  variant={aspectRatios.includes('1:1') ? "default" : "outline"}
+                  className={cn(
+                    "cursor-pointer text-xs px-3 py-1 transition-colors",
+                    aspectRatios.includes('1:1')
+                      ? "bg-blue-500 text-white hover:bg-blue-600"
+                      : "hover:bg-gray-100 border-gray-300"
+                  )}
+                  onClick={() => {
+                    // Set to only 1:1, removing 9:16 if present
+                    setAspectRatios(['1:1']);
+                  }}
+                >
+                  1:1
+                </Badge>
+                <Badge
+                  variant={aspectRatios.includes('9:16') ? "default" : "outline"}
+                  className={cn(
+                    "cursor-pointer text-xs px-3 py-1 transition-colors",
+                    aspectRatios.includes('9:16')
+                      ? "bg-blue-500 text-white hover:bg-blue-600"
+                      : "hover:bg-gray-100 border-gray-300"
+                  )}
+                  onClick={() => {
+                    // Set to only 9:16, removing 1:1 if present
+                    setAspectRatios(['9:16']);
+                  }}
+                >
+                  9:16
+                </Badge>
+              </div>
+
+              {/* Image Count Selector */}
               <Select value={imageCount.toString()} onValueChange={(value) => setImageCount(Number(value))}>
                 <SelectTrigger className="w-[80px]" id="image-count">
                   <SelectValue />
