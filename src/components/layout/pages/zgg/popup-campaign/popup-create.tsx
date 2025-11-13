@@ -291,11 +291,11 @@ export const PopupCampaign = ({
         campaignBudget: {
           id: currentCampaign.campaignBudget.id,
           name: generalInfo.fullCampaignName,
-          amountMicros: "" + generalInfo.dailyBudget * 1000000,
+          amountMicros: "" + Math.round(generalInfo.dailyBudget * 1000000),
         },
         appId: currentCampaign.appId,
         appStore: currentCampaign.appStore,
-        targetCpaMicros: "" + generalInfo.targetCPA * 1000000,
+        targetCpaMicros: "" + Math.round(generalInfo.targetCPA * 1000000),
         criteria: {
           locations: generalInfo.locations.positives,
           locationExcepts: generalInfo.locations.negatives,
