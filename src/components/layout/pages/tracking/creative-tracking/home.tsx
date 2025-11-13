@@ -38,7 +38,7 @@ import {
     getAdsetHeadersApi,
     getCreativeHeadersApi,
     getCreativeMatrixApi,
-    getAdIdsFromCreativesApi,
+    getCreativeCpiAverageApi,
     getCreativeMetricsApi,
     getAdsetMetricsApi,
     type AdsetListItem,
@@ -231,10 +231,52 @@ export const CreativeTrackingSection = () => {
 
         setMatrixCells(res?.cells ?? []);
     };
-
+    const [averageCpi, setAverageCpi] = useState<number | null>(null);
     const [creativeTotals, setCreativeTotals] = useState<
         Record<string, CreativeMetricValues>
     >({});
+    function getColorByCPI(cpi: number, averageCpi?: number | null) {
+        // Fallback if we can't compare
+        if (!averageCpi || averageCpi <= 0 || !Number.isFinite(cpi)) return "text-gray-700";
+
+        const ratio = cpi / averageCpi;
+
+        // > +50% worse than average → red
+        if (ratio >= 1.5) return "text-red-600";
+        // > +20% worse than average → pink
+        if (ratio >= 1.2) return "text-pink-500";
+        // < -50% better than average → dark green
+        if (ratio <= 0.5) return "text-green-700";
+        // < -20% better than average → light green
+        if (ratio < 0.8) return "text-green-500";
+        // within ±20% → yellow
+        return "text-yellow-400";
+    }
+
+    async function fetchCPIAverage(
+        startDate: string,
+        endDate: string,
+        payload: FilterApplyPayload,
+        adNames: string[],
+    ) {
+        try {
+            // prefer a dedicated API for clarity
+            const cpi = await getCreativeCpiAverageApi({
+                startDate,
+                endDate,
+                // pass through same filters you use elsewhere
+                app: payload.gameId || undefined,
+                platform: payload.platform === "all" ? undefined : payload.platform,
+                campaignNameContains: payload.campaignNamesContains,
+                adsetNameContains: payload.adsetNamesContains,
+                adNameContains: payload.adNamesContains,
+            });
+            setAverageCpi(cpi ?? 0);
+        } catch (e) {
+            console.error("Failed to fetch CPI average", e);
+            setAverageCpi(null);
+        }
+    }
 
     // ---- helper to fetch creatives (respects lastApplied + page + pageSize) and matrix
     const fetchCreatives = async (page: number, payload: FilterApplyPayload, pageSize?: number) => {
@@ -327,6 +369,9 @@ export const CreativeTrackingSection = () => {
                 items.flatMap(it => it.creative_name ?? [])
             )
         );
+
+        // NEW: fetch CPI average before matrix
+        await fetchCPIAverage(startDate, endDate, payload, adNames);
 
         if (adNames.length) {
             try {
@@ -502,7 +547,10 @@ export const CreativeTrackingSection = () => {
                 <span className="font-bold text-gray-500">
                     {AVAILABLE_METRICS.find((m) => m.id === metric)?.name}
                 </span>
-                <span className={metric === "cpi" ? "text-[#2E9D63] font-bold" : "text-gray-700 font-bold"}>
+                <span
+                    className={`${metric === "cpi" ? getColorByCPI(Number(value), averageCpi) : "text-gray-700"
+                        } font-bold`}
+                >
                     {formatValue(value)}
                 </span>
             </div>
@@ -519,6 +567,21 @@ export const CreativeTrackingSection = () => {
             </div>
         );
     };
+
+    const getAdAccountIdsFromUrl = (href: string = window.location.href): string[] => {
+        const url = new URL(href);
+        const params = url.searchParams.getAll("adAccountId"); // handles repeated keys
+        // split on commas, trim, drop empties, and dedupe while preserving order
+        const ids = Array.from(
+            new Set(
+                params
+                    .flatMap(v => v.split(","))
+                    .map(v => v.trim())
+                    .filter(Boolean)
+            )
+        );
+        return ids;
+    }
 
     const router = useRouter();
 
@@ -549,6 +612,7 @@ export const CreativeTrackingSection = () => {
                 if (adAccountId) {
                     qp.push(`adAccountId=${encodeURIComponent(adAccountId)}`);
                 }
+                qp.push(action === "adset" ? "open=selectCampaigns" : "open=selectAdsets")
 
                 // Handle different formats based on action type
                 if (action === "ad") {
@@ -805,20 +869,16 @@ export const CreativeTrackingSection = () => {
                                                 )`,
                                                 }}
                                             />
-                                            {/* Bottom-left text */}
                                             <div className="absolute bottom-5 left-5 text-xl font-semibold">
                                                 Campaign / Adset
                                             </div>
-                                            {/* Top-right text */}
                                             <div className="absolute top-10 right-5 text-xl font-semibold">
                                                 Creative
                                             </div>
                                         </div>
 
-                                        {/* NEW: "Total" column header */}
                                         <div className="sticky top-0 z-20 bg-[#FAF9F1] text-white border-b border-[#2A2B36] rounded-b-none p-3 min-w-[133px]"></div>
 
-                                        {/* Column headers */}
                                         {colHeaders.map((c) => (
                                             <div
                                                 key={`hdr-${c.creative_name}`}
@@ -826,12 +886,36 @@ export const CreativeTrackingSection = () => {
                                             >
                                                 <div className="flex items-start justify-between gap-2">
                                                     <div>
-                                                        <div className="text-sm font-semibold text-gray-600 leading-tight">
+                                                        <div
+                                                            title={`${c.creative_name}`}
+                                                            className="
+                                                                text-sm
+                                                                font-semibold
+                                                                text-gray-600
+                                                                leading-tight
+                                                                max-w-[180px]
+                                                                break-words
+                                                                line-clamp-1
+                                                                overflow-hidden
+                                                            "
+                                                        >
                                                             {c.creative_name}
                                                         </div>
                                                         <div className="text-[10px] text-gray-500">Ad ID: {c.ad_ids[0]}</div>
                                                         {c.type?.toLowerCase() === "image" ? (
-                                                            <div className="text-[10px] text-gray-500">Meta_data: {c.meta_data}</div>
+                                                            <div
+                                                                className="
+                                                                    text-[10px]
+                                                                    text-gray-500
+                                                                    max-w-[180px]
+                                                                    break-words
+                                                                    overflow-hidden
+                                                                    line-clamp-1
+                                                                "
+                                                                title={c.meta_data ?? ""}
+                                                            >
+                                                                Meta_data: {c.meta_data}
+                                                            </div>
                                                         ) : null}
                                                     </div>
 
@@ -863,7 +947,6 @@ export const CreativeTrackingSection = () => {
                                                     ) : null}
                                                 </div>
 
-                                                {/* Preview Image or Placeholder - fixed dimensions */}
                                                 <div className="mt-3 w-[154px] h-[108px] rounded-lg overflow-hidden relative">
                                                     {c.preview_url ? (
                                                         <>
@@ -923,9 +1006,18 @@ export const CreativeTrackingSection = () => {
                                                         <div className="flex items-start gap-2 text-gray-700 overflow-hidden">
                                                             <div className="flex-grow overflow-hidden">
                                                                 <label htmlFor={cmpId} className="flex items-start gap-4">
-                                                                    <span className="font-medium w-[56px] flex-shrink-0">Campaign:</span>
+                                                                    <span className="font-medium w-[56px] flex-shrink-0">
+                                                                        Campaign:
+                                                                    </span>
+
                                                                     <span
-                                                                        className="pr-0 break-words line-clamp-3"
+                                                                        className="
+                                                                            flex-1
+                                                                            max-w-[260px]
+                                                                            break-words
+                                                                            line-clamp-3
+                                                                            overflow-hidden
+                                                                        "
                                                                         title={campaign_name}
                                                                     >
                                                                         {campaign_name}
@@ -946,10 +1038,24 @@ export const CreativeTrackingSection = () => {
 
                                                         {/* Adset row */}
                                                         <div className="flex items-start gap-2 text-gray-700">
-                                                            <div className="flex-grow">
+                                                            <div className="flex-grow overflow-hidden">
                                                                 <label htmlFor={adsId} className="flex items-baseline gap-2">
-                                                                    <span className="font-medium w-[56px] flex-shrink-0">Adset:</span>
-                                                                    <span className="break-words pr-8">{adset_name}</span>
+                                                                    <span className="font-medium w-[56px] flex-shrink-0">
+                                                                        Adset:
+                                                                    </span>
+
+                                                                    <span
+                                                                        className="
+                                                                            flex-1
+                                                                            max-w-[260px]
+                                                                            break-words
+                                                                            line-clamp-3
+                                                                            overflow-hidden
+                                                                            pr-8
+                                                                        "
+                                                                    >
+                                                                        {adset_name}
+                                                                    </span>
                                                                 </label>
                                                             </div>
                                                             {action === "ad" && (
