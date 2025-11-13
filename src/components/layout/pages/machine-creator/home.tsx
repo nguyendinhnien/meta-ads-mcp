@@ -2,6 +2,8 @@
 import { useEffect, useState, Suspense, useRef, useCallback } from "react";
 import { Stage, Layer, Image as KonvaImage, Transformer, Rect } from 'react-konva';
 import useImage from 'use-image';
+import { Fancybox } from "@fancyapps/ui";
+import "@fancyapps/ui/dist/fancybox/fancybox.css";
 
 import { useSearchParams } from "next/navigation";
 import { Header } from "./header";
@@ -582,7 +584,6 @@ function MainComponent() {
 
   // Gallery mode state
   const [isSelectionMode, setIsSelectionMode] = useState(false);
-  const [modalImage, setModalImage] = useState<GalleryImage | null>(null);
 
   // Save state tracking
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
@@ -729,7 +730,7 @@ function MainComponent() {
     }
   }, [inited]);
 
-  // Cleanup object URLs on unmount only
+  // Initialize and manage Fancybox
   useEffect(() => {
     if (!inited) return;
 
@@ -772,6 +773,9 @@ function MainComponent() {
   }, [galleryImages, isSelectionMode, inited]);  // Cleanup object URLs on unmount only
   useEffect(() => {
     return () => {
+      // Cleanup Fancybox
+      Fancybox.destroy();
+
       // Cleanup all tracked blob URLs
       blobUrlsRef.current.forEach((count, url) => {
         URL.revokeObjectURL(url);
@@ -991,11 +995,7 @@ function MainComponent() {
   // Gallery handlers
   const handleGalleryImageSelect = (id: string, isSelectionMode: boolean) => {
     if (!isSelectionMode) {
-      // Open modal when not in selection mode
-      const image = galleryImages.find(img => img.id === id);
-      if (image) {
-        setModalImage(image);
-      }
+      // Fancybox will handle image preview automatically via data-fancybox attribute
       return;
     }
 
@@ -1007,13 +1007,6 @@ function MainComponent() {
     );
   }; const handleGalleryImageDragStart = (e: React.DragEvent, imageUrl: string) => {
     e.dataTransfer.setData('text/plain', imageUrl);
-  };
-
-  const handleClearSelection = () => {
-    setGalleryImages(prev =>
-      prev.map(img => ({ ...img, selected: false }))
-    );
-    setIsSelectionMode(false);
   };
 
   const handleClearSelection = () => {
@@ -1091,7 +1084,7 @@ function MainComponent() {
 
 
       if (options.referenceExtractCanvasLayout) {
-        instructionPromptWithOptions += '. Phân tích bố cục các hình đính kèm, tạo hình mới có các thành phần tương tự';
+        // instructionPromptWithOptions += '. Phân tích bố cục các hình đính kèm, tạo hình mới có các thành phần và style tương tự';
       }
 
       console.log('Generate with prompt:', generatePrompt);
@@ -1155,7 +1148,8 @@ function MainComponent() {
           adAccountId,
           images,
           instruction: instructionPromptWithStyle,
-          customPrompt: userTextInput
+          customPrompt: userTextInput,
+          options
         })
       }
       );
@@ -1278,15 +1272,15 @@ function MainComponent() {
         toast.warning(`${failedCount} image(s) could not be saved due to conversion errors. Check console for details.`);
       }
 
-      if (validImages.length === 0) {
+      /* if (validImages.length === 0) {
         toast.error('No images could be saved. Please try again or check if images are corrupted.');
         return;
-      }
+      } */
 
       toast.info('Generating save file...', { duration: 1000 });
 
       const saveData: CanvasSaveData = {
-        canvasImages: validImages,
+        canvasImages: validImages ?? [],
         galleryImages,
         instructionPrompt,
         userTextInput,
@@ -1939,7 +1933,14 @@ function MainComponent() {
                         ? "border-blue-500 ring-2 ring-blue-200"
                         : "border-gray-200 hover:border-gray-300 dark:border-gray-200/30"
                     )}
-                    onClick={() => handleGalleryImageSelect(image.id, isSelectionMode)}
+                    onClick={(e) => {
+                      if (!isSelectionMode) {
+                        // Prevent the click from interfering with Fancybox
+                        e.stopPropagation();
+                        return;
+                      }
+                      handleGalleryImageSelect(image.id, isSelectionMode);
+                    }}
                   >
                     <div
                       // draggable
@@ -1955,6 +1956,11 @@ function MainComponent() {
                           src={image.url}
                           alt={image.name}
                           className="w-full h-full object-cover"
+                          {...(!isSelectionMode && {
+                            'data-fancybox': 'gallery',
+                            'data-src': image.url || image.url,
+                            'data-caption': image.name || 'Image preview'
+                          })}
                           // draggable={false}
                           // crossOrigin="anonymous"
                           onError={(e) => {
@@ -1966,7 +1972,7 @@ function MainComponent() {
                         />)}
 
                       {!isSelectionMode && !image.isLoading && (
-                        <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-all duration-200 flex items-center justify-center">
+                        <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-all duration-200 flex items-center justify-center pointer-events-none">
                           <EyeIcon className="w-6 h-6 text-white opacity-0 group-hover:opacity-100 transition-opacity duration-200" />
                         </div>
                       )}
@@ -2021,31 +2027,6 @@ function MainComponent() {
           </div>
         </div>
       </div>
-
-      {/* Image Modal */}
-      {modalImage && (
-        <Dialog open={!!modalImage} onOpenChange={() => setModalImage(null)}>
-          <DialogContent className="max-w-[90vw] max-h-[90vh] p-0 overflow-hidden">
-            <DialogHeader className="absolute top-4 left-4 z-10">
-              <DialogTitle className="sr-only">
-                {modalImage.name || "Image preview"}
-              </DialogTitle>
-            </DialogHeader>
-            <div className="relative w-full h-full min-h-[60vh] flex items-center justify-center p-5">
-              <img
-                src={modalImage.thumb_path_full ?? modalImage.url}
-                alt={modalImage.name || "Image preview"}
-                className="max-w-full max-h-full object-contain"
-              />
-              {modalImage.name && (
-                <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent p-4">
-                  <p className="text-white text-sm font-medium">{modalImage.name}</p>
-                </div>
-              )}
-            </div>
-          </DialogContent>
-        </Dialog>
-      )}
 
       {/* Floating Generate Prompt */}
       {isFloatPromptVisible && (
