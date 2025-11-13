@@ -16,8 +16,7 @@ const nextConfig: NextConfig = {
     turbo: {
     },
   }, */
-  productionBrowserSourceMaps:
-    process.env.NEXT_PUBLIC_ENVIRONMENT == "qc" || process.env.NEXT_PUBLIC_ENVIRONMENT == "dev",
+  // productionBrowserSourceMaps: process.env.NEXT_PUBLIC_ENVIRONMENT == "qc" || process.env.NEXT_PUBLIC_ENVIRONMENT == "dev",
   devIndicators: false,
   trailingSlash: true,
   reactStrictMode: true,
