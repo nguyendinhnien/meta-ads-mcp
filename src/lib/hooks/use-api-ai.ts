@@ -47,6 +47,7 @@ export const useApiAI = () => {
         instruction,
         customPrompt,
         images,
+        options,
       });
       if (response.result != "success") {
         if (response.error) {

@@ -150,7 +150,8 @@ const getCORSHelperMessage = () => {
 // Utility function to validate if a blob URL is still accessible
 const validateBlobUrl = async (url: string): Promise<boolean> => {
   try {
-    const response = await fetch(url, { method: 'HEAD' });
+    // For blob URLs, we can't use HEAD method - use GET with a small range or just try to fetch
+    const response = await fetch(url);
     return response.ok;
   } catch (error) {
     return false;
@@ -882,45 +883,155 @@ function MainComponent() {
       return;
     }
 
-    fileArray.forEach(async (file, index) => {
-      try {
-        if (!file.type.startsWith('image/')) {
-          toast.error(`${file.name} is not a valid image file`);
-          return;
+  // Helper function to resize image to JPG format with max 1024x1024 dimensions
+  const resizeImageToJPG = useCallback((file: File): Promise<string> => {
+    return new Promise((resolve, reject) => {
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+      const img = new Image();
+
+      img.onload = () => {
+        try {
+          // Calculate new dimensions while maintaining aspect ratio
+          const maxSize = 1024;
+          let { width, height } = img;
+
+          if (width > height) {
+            if (width > maxSize) {
+              height = (height * maxSize) / width;
+              width = maxSize;
+            }
+          } else {
+            if (height > maxSize) {
+              width = (width * maxSize) / height;
+              height = maxSize;
+            }
+          }
+
+          // Set canvas dimensions
+          canvas.width = width;
+          canvas.height = height;
+
+          // Draw and resize the image
+          ctx?.drawImage(img, 0, 0, width, height);
+
+          // Convert to JPG format with 0.9 quality
+          canvas.toBlob((blob) => {
+            if (blob) {
+              const resizedImageUrl = URL.createObjectURL(blob);
+              resolve(resizedImageUrl);
+            } else {
+              reject(new Error('Failed to create blob from canvas'));
+            }
+          }, 'image/jpeg', 0.9);
+        } catch (error) {
+          reject(error);
         }
+      };
 
-        const maxSize = 10 * 1024 * 1024; // 10MB
-        if (file.size > maxSize) {
-          toast.error(`${file.name} is too large. Please use files under 10MB.`);
-          return;
+      img.onerror = () => {
+        reject(new Error('Failed to load image'));
+      };
+
+      // Create object URL for the original file to load it
+      const originalUrl = URL.createObjectURL(file);
+      img.src = originalUrl;
+
+      // Clean up the original URL after the image loads
+      img.onload = () => {
+        URL.revokeObjectURL(originalUrl);
+        // Re-run the original onload logic
+        try {
+          const maxSize = 1024;
+          let { width, height } = img;
+
+          if (width > height) {
+            if (width > maxSize) {
+              height = (height * maxSize) / width;
+              width = maxSize;
+            }
+          } else {
+            if (height > maxSize) {
+              width = (width * maxSize) / height;
+              height = maxSize;
+            }
+          }
+
+          canvas.width = width;
+          canvas.height = height;
+          ctx?.drawImage(img, 0, 0, width, height);
+
+          canvas.toBlob((blob) => {
+            if (blob) {
+              const resizedImageUrl = URL.createObjectURL(blob);
+              resolve(resizedImageUrl);
+            } else {
+              reject(new Error('Failed to create blob from canvas'));
+            }
+          }, 'image/png', 0.9);
+        } catch (error) {
+          reject(error);
         }
+      };
+    });
+  }, []);
 
-        toast.info(`Processing ${file.name}...`, { duration: 2000 });
+  const handleDrop = useCallback((e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragOver(false);
 
-        // Validate the created blob URL
-        if (!imageUrl || !imageUrl.startsWith('blob:')) {
-          toast.error(`Failed to create blob URL for ${file.name}`);
-          return;
+    // Handle files dropped from Finder/Explorer
+    const files = e.dataTransfer.files;
+    if (files && files.length > 0) {
+      Array.from(files).forEach(async (file, index) => {
+        try {
+          // Check if the file is an image
+          if (!file.type.startsWith('image/')) {
+            toast.error(`${file.name} is not a valid image file`);
+            return;
+          }
+
+          // Check file size (optional - limit to 10MB for original file)
+          const maxSize = 10 * 1024 * 1024; // 10MB
+          if (file.size > maxSize) {
+            toast.error(`${file.name} is too large. Please use files under 10MB.`);
+            return;
+          }
+
+          // Show processing toast
+          toast.info(`Processing ${file.name}...`, { duration: 2000 });
+
+          // Resize image to JPG format with max 1024x1024 dimensions
+          const resizedImageUrl = await resizeImageToJPG(file);
+
+          // Validate the created blob URL
+          if (!resizedImageUrl || !resizedImageUrl.startsWith('blob:')) {
+            toast.error(`Failed to process ${file.name}`);
+            return;
+          }
+
+          // Track the blob URL for cleanup
+          addBlobUrlRef(resizedImageUrl);
+
+          const newImage: CanvasImage = {
+            id: `canvas-${Date.now()}-${index}`,
+            url: resizedImageUrl,
+            x: Math.random() * 200 + (index * 20), // Offset multiple files
+            y: Math.random() * 200 + (index * 20),
+            width: 150,
+            height: 150,
+            selected: false
+          };
+
+          setCanvasImages(prev => [...prev, newImage]);
+          // toast.success(`${file.name} processed and added to canvas (JPG, max 1024x1024)`);
+
+          // Debug info
+          console.log(`Processed image: ${file.name}, Original: ${file.type}, Size: ${file.size} bytes, Resized URL: ${resizedImageUrl}`);
+        } catch (error) {
+          console.error(`Error processing ${file.name}:`, error);
+          toast.error(`Failed to process ${file.name}: ${error instanceof Error ? error.message : 'Unknown error'}`);
         }
-
-        // Track the blob URL for cleanup
-        addBlobUrlRef(imageUrl);
-
-        const newImage: CanvasImage = {
-          id: `canvas-${Date.now()}-${index}`,
-          url: imageUrl,
-          x: Math.random() * 200 + (index * 20), // Offset multiple files
-          y: Math.random() * 200 + (index * 20),
-          width: 150,
-          height: 150,
-          selected: false
-        };
-
-        setCanvasImages(prev => [...prev, newImage]);
-        toast.success(`${file.name} added to canvas`);
-
-        // Debug info
-        console.log(`Added image: ${file.name}, URL: ${imageUrl}, Type: ${file.type}, Size: ${file.size} bytes`);
       });
       return;
     }
