@@ -338,7 +338,7 @@ export const CreativeTrackingSection = () => {
                             return {
                                 ...header,
                                 preview_url: creative.image_url,
-                                meta_data: adsResponse.assets?.[0]?.meta_data ?? "",
+                                project_id: adsResponse.assets?.[0]?.meta_data?.project_id ?? "",
                                 type: "image" as const
                             };
                         }
@@ -645,7 +645,7 @@ export const CreativeTrackingSection = () => {
 
             if (action === "variant" && selectedVariant) {
                 const meta =
-                    colHeaders.find((c) => c.creative_name === selectedVariant)?.meta_data ?? selectedVariant;
+                    colHeaders.find((c) => c.creative_name === selectedVariant)?.project_id ?? selectedVariant;
 
                 const variantUrl = `https://dev-ua-booster-media-tool.zingplay.com/banner-creator/${encodeURIComponent(
                     meta
@@ -912,16 +912,16 @@ export const CreativeTrackingSection = () => {
                                                                     overflow-hidden
                                                                     line-clamp-1
                                                                 "
-                                                                title={c.meta_data ?? ""}
+                                                                title={c.project_id ?? ""}
                                                             >
-                                                                Meta_data: {c.meta_data}
+                                                                Project id: {c.project_id}
                                                             </div>
                                                         ) : null}
                                                     </div>
 
                                                     {action === "variant" &&
                                                         c.type?.toLowerCase() === "image" &&
-                                                        hasNonEmptyMeta(c.meta_data) ? (
+                                                        hasNonEmptyMeta(c.project_id) ? (
                                                         <button
                                                             type="button"
                                                             aria-pressed={selectedVariant === c.creative_name}
