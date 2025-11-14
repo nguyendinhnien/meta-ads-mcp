@@ -85,12 +85,53 @@ export const GeneralInfo = ({
         setCountries(keys?.googleLocations ?? []);
     }, [keys?.googleLocations]);
 
+    const formatNumberWithTwoDecimals = (value: string | number): number => {
+        if (value === '' || value === null || value === undefined) {
+            return 0;
+        }
+
+        const stringValue = String(value);
+        // Remove any non-numeric characters except decimal point
+        let cleanedValue = stringValue.replace(/[^\d.]/g, '');
+
+        // Handle multiple decimal points - keep only the first one
+        const decimalIndex = cleanedValue.indexOf('.');
+        if (decimalIndex !== -1) {
+            const beforeDecimal = cleanedValue.substring(0, decimalIndex);
+            const afterDecimal = cleanedValue.substring(decimalIndex + 1).replace(/\./g, '');
+            // Limit to 2 decimal places
+            if (afterDecimal.length > 2) {
+                cleanedValue = beforeDecimal + '.' + afterDecimal.substring(0, 2);
+            } else {
+                cleanedValue = beforeDecimal + '.' + afterDecimal;
+            }
+        }
+
+        // Handle empty string or just decimal point
+        if (cleanedValue === '' || cleanedValue === '.') {
+            return 0;
+        }
+
+        // Parse to number
+        const numValue = parseFloat(cleanedValue);
+
+        // Check if valid number
+        if (isNaN(numValue) || !isFinite(numValue)) {
+            return 0;
+        }
+
+        // Round to 2 decimal places to ensure precision
+        return Math.round(numValue * 100) / 100;
+    };
+
     const handleChangeTargetCPA = (e: any) => {
-        setTargetCPA(e.target.value); // > 0 ? e.target.value : 0);
+        const formattedValue = formatNumberWithTwoDecimals(e.target.value);
+        setTargetCPA(formattedValue);
     };
 
     const handleChangeDailyBudget = (e: any) => {
-        setDailyBudget(e.target.value); // > 0 ? e.target.value : 0);
+        const formattedValue = formatNumberWithTwoDecimals(e.target.value);
+        setDailyBudget(formattedValue);
     };
 
     const handleChangePackageName = (e: any) => {
@@ -241,6 +282,8 @@ export const GeneralInfo = ({
                             value={dailyBudget}
                             className="pr-12"
                             onChange={handleChangeDailyBudget}
+                            step="0.01"
+                            min="0"
                         />
                         <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-sm text-muted-foreground">
                             {currencyCode}
@@ -258,6 +301,8 @@ export const GeneralInfo = ({
                             value={targetCPA}
                             className="pr-12"
                             onChange={handleChangeTargetCPA}
+                            step="0.01"
+                            min="0"
                         />
                         <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-sm text-muted-foreground">
                             {currencyCode}
