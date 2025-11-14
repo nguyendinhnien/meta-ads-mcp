@@ -219,9 +219,9 @@ export const StepTargetCampaigns: React.FC<StepTargetCampaignsProps> = ({
   );
 
   return (
-    <div className="space-y-6">
+    <div className="flex flex-col h-full min-h-0 space-y-6">
       {/* Filters and Pagination */}
-      <div className="flex flex-wrap gap-2 items-center justify-between">
+      <div className="flex flex-wrap gap-2 items-center justify-between flex-shrink-0">
         <div className="flex flex-wrap gap-2 items-center">
           <div className="mb-2 flex justify-between gap-2 px-4">
             <Input
@@ -332,11 +332,11 @@ export const StepTargetCampaigns: React.FC<StepTargetCampaignsProps> = ({
       </div>
 
       {/* Two Column Layout */}
-      <div className="flex gap-4">
+      <div className="flex gap-4 flex-1 min-h-0">
         {/* Left Column - Available Campaigns */}
-        <div className="flex-1">
-          <h3 className="text-sm font-medium mb-2">Available Campaigns ({availableCampaigns.length})</h3>
-          <div className="bg-muted/30 rounded-xl p-3 shadow-md h-[250px] overflow-y-auto">
+        <div className="flex-1 flex flex-col min-h-0">
+          <h3 className="text-sm font-medium mb-2 flex-shrink-0">Available Campaigns ({availableCampaigns.length})</h3>
+          <div className="bg-muted/30 rounded-xl p-3 shadow-md flex-1 min-h-0 overflow-y-auto">
             <Table className="table-fixed">
               <TableHeader>
                 <TableRow>
@@ -395,9 +395,9 @@ export const StepTargetCampaigns: React.FC<StepTargetCampaignsProps> = ({
         </div>
 
         {/* Right Column - Selected Campaigns */}
-        <div className="flex-1">
-          <h3 className="text-sm font-medium mb-2">Selected Campaigns ({selectedCampaigns.length})</h3>
-          <div className="bg-muted/30 rounded-xl p-3 shadow-md h-[250px] overflow-y-auto">
+        <div className="flex-1 flex flex-col min-h-0">
+          <h3 className="text-sm font-medium mb-2 flex-shrink-0">Selected Campaigns ({selectedCampaigns.length})</h3>
+          <div className="bg-muted/30 rounded-xl p-3 shadow-md flex-1 min-h-0 overflow-y-auto">
             <Table className="table-fixed">
               <TableHeader>
                 <TableRow>
