@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 
 import { DialogTitle } from "@/components/ui/dialog";
 import { Separator } from "@/components/ui/separator";
@@ -71,8 +71,20 @@ export const GeneralInfo = ({
     const googleAdAccount = googleAdAccounts.find((account: any) => account.id === adAccount);
     const currencyCode = googleAdAccount?.currency_code || "USD";
 
-    const countries = keys.countries;
-    // console.log(countries);
+    const workspace = keys.workspace;
+    const workspaceCountries = workspace?.manageCountries;
+
+    const [languages, setLanguages] = useState<Array<{ label: string, value: string, languageCode: string }>>([]);
+    const [countries, setCountries] = useState<Array<{ label: string, value: string, countryCode: string }>>([]);
+
+    useEffect(() => {
+        setLanguages(keys?.googleLanguages ?? []);
+    }, [keys?.googleLanguages]);
+
+    useEffect(() => {
+        setCountries(keys?.googleLocations ?? []);
+    }, [keys?.googleLocations]);
+
     const handleChangeTargetCPA = (e: any) => {
         setTargetCPA(e.target.value); // > 0 ? e.target.value : 0);
     };
@@ -110,17 +122,79 @@ export const GeneralInfo = ({
     useEffect(() => {
         const loadOptions = () => {
             try {
-                const countries = keys?.googleLocations || [];
-                const languages = keys?.googleLanguages || [];
-                setCountryOptions(countries);
-                setLanguageOptions(languages);
+                if (countries.length > 0) {
+                    const filteredCountries = countries.filter(
+                        (country: any) =>
+                            workspaceCountries?.includes(country.countryCode)
+                    );
+                    const filteredCountriesOptions = filteredCountries.map(country => ({
+                        label: country.countryCode + " - " + country.label,
+                        value: country.value,
+                        countryCode: country.countryCode,
+                    }));
+                    filteredCountriesOptions.sort((a, b) => a.label.localeCompare(b.label));
+                    setCountryOptions(filteredCountriesOptions);
+                }
+
+                if (languages.length > 0) {
+                    const languagesOptions = languages.map(language => ({
+                        label: language.languageCode + " - " + language.label,
+                        value: language.value,
+                        languageCode: language.languageCode,
+                    }));
+                    languagesOptions.sort((a, b) => a.label.localeCompare(b.label));
+                    setLanguageOptions(languagesOptions);
+                }
             } catch (error) {
                 console.error('Failed to load options from constants:', error);
             }
         };
 
         loadOptions();
-    }, []);
+    }, [countries, languages, workspaceCountries]);
+
+    // Memoized sorted options for better performance - selected items first
+    const sortedCountryOptionsForPositives = useMemo(() => {
+        return [...countryOptions].sort((a, b) => {
+            const aSelected = locationPositives.includes(a.value);
+            const bSelected = locationPositives.includes(b.value);
+
+            // Selected items first
+            if (aSelected && !bSelected) return -1;
+            if (!aSelected && bSelected) return 1;
+
+            // Then sort alphabetically
+            return a.label.localeCompare(b.label);
+        });
+    }, [countryOptions, locationPositives]);
+
+    const sortedCountryOptionsForNegatives = useMemo(() => {
+        return [...countryOptions].sort((a, b) => {
+            const aSelected = locationNegatives.includes(a.value);
+            const bSelected = locationNegatives.includes(b.value);
+
+            // Selected items first
+            if (aSelected && !bSelected) return -1;
+            if (!aSelected && bSelected) return 1;
+
+            // Then sort alphabetically
+            return a.label.localeCompare(b.label);
+        });
+    }, [countryOptions, locationNegatives]);
+
+    const sortedLanguageOptions = useMemo(() => {
+        return [...languageOptions].sort((a, b) => {
+            const aSelected = languagePositives.includes(a.value);
+            const bSelected = languagePositives.includes(b.value);
+
+            // Selected items first
+            if (aSelected && !bSelected) return -1;
+            if (!aSelected && bSelected) return 1;
+
+            // Then sort alphabetically
+            return a.label.localeCompare(b.label);
+        });
+    }, [languageOptions, languagePositives]);
 
     return (
         <div className="mx-6">
@@ -232,7 +306,7 @@ export const GeneralInfo = ({
                         Locations
                     </Label>
                     <MultiSelect
-                        options={countryOptions}
+                        options={sortedCountryOptionsForPositives}
                         values={locationPositives}
                         onChange={handleChangeLocationPositives}
                         placeholder="Select locations"
@@ -258,7 +332,7 @@ export const GeneralInfo = ({
                         Exclude locations
                     </Label>
                     <MultiSelect
-                        options={countryOptions}
+                        options={sortedCountryOptionsForNegatives}
                         values={locationNegatives}
                         onChange={handleChangeLocationNegatives}
                         placeholder="Select locations"
@@ -284,7 +358,7 @@ export const GeneralInfo = ({
                         Languages
                     </Label>
                     <MultiSelect
-                        options={languageOptions}
+                        options={sortedLanguageOptions}
                         values={languagePositives}
                         onChange={handleChangeLanguagePositives}
                         placeholder="Select languages"
