@@ -191,9 +191,10 @@ export const BulkEdit = ({
         newDailyBudget = adjustmentUnit === "%" ? dailyBudget * (1 - adjustmentValue / 100) : dailyBudget - (adjustmentValue * 1000000);
       } else if (adjustmentType === "set") {
         // Set budget to adjustmentValue
-
         newDailyBudget = (adjustmentValue * 1000000);
       }
+      newDailyBudget = newDailyBudget < 0 ? 0 : newDailyBudget;
+      newDailyBudget = 1000000 * parseFloat((newDailyBudget / 1000000).toFixed(2));
       if (newDailyBudget > (limitBudgetCampaignInput * 1000000)) {
         newDailyBudget = limitBudgetCampaignInput * 1000000;
       }
@@ -201,7 +202,7 @@ export const BulkEdit = ({
 
       return {
         ...campaign,
-        dailyBudget: newDailyBudget < 0 ? 0 : newDailyBudget,
+        dailyBudget: newDailyBudget,
         oldDailyBudget: dailyBudget,
       };
     });
@@ -224,13 +225,15 @@ export const BulkEdit = ({
         // Set target CPA to adjustmentValue
         newTargetCpa = (adjustmentValue * 1000000);
       }
+      newTargetCpa = newTargetCpa < 0 ? 0 : newTargetCpa;
+      newTargetCpa = 1000000 * parseFloat((newTargetCpa / 1000000).toFixed(2));
       if (newTargetCpa > (limitBudgetCampaignInput * 1000000)) {
         newTargetCpa = limitBudgetCampaignInput * 1000000;
       }
       newTargetCpa = Math.round(newTargetCpa);
       return {
         ...campaign,
-        targetCpa: newTargetCpa < 0 ? 0 : newTargetCpa,
+        targetCpa: newTargetCpa,
         oldTargetCpa: targetCpa,
       };
     });
@@ -531,6 +534,7 @@ export const BulkEdit = ({
                                 inputMode="decimal"
                                 pattern="[0-9]*"
                                 min={0}
+                                step="0.01"
                                 value={adjustmentValue}
                                 onChange={(e) => {
                                   // Only allow numbers and decimals
@@ -589,6 +593,7 @@ export const BulkEdit = ({
                                 inputMode="decimal"
                                 pattern="[0-9]*"
                                 min={0}
+                                step="0.01"
                                 value={biddingAdjustmentValue}
                                 onChange={(e) => {
                                   // Only allow numbers and decimals
