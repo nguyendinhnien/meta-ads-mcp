@@ -418,14 +418,16 @@ export const CloneAdGroupPopup: React.FC<CloneAdGroupPopupProps> = ({
           </div>
 
           {/* Content */}
-          <div className="flex-1 overflow-y-auto p-6">
-            <Step
-              steps={steps}
-              onComplete={handleComplete}
-              showProgress={true}
-              showStepNumbers={true}
-              allowBackNavigation={true}
-            />
+          <div className="flex-1 overflow-hidden min-h-0 p-6">
+            <div className="h-full overflow-y-auto">
+              <Step
+                steps={steps}
+                onComplete={handleComplete}
+                showProgress={true}
+                showStepNumbers={true}
+                allowBackNavigation={true}
+              />
+            </div>
           </div>
         </div>
       </DialogContent>

@@ -581,7 +581,7 @@ export const AdGroupInfo = ({
     };
 
     return (
-        <div className="flex h-[600px] min-h-[600px]">
+        <div className="flex h-full min-h-0">
             {/* Main Form Content - Left Side with separate scroll */}
             <div className="w-1/3 flex flex-col h-full border-r">
                 {isShow && (
