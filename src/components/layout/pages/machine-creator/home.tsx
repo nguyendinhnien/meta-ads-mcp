@@ -599,6 +599,7 @@ function MainComponent() {
   // Tag-related state
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [availableTags] = useState<string[]>([
+    "photography",
     "photorealistic",
     "cartoon",
     "abstract",
@@ -927,7 +928,7 @@ function MainComponent() {
             } else {
               reject(new Error('Failed to create blob from canvas'));
             }
-          }, 'image/jpeg', 0.9);
+          }, 'image/jpeg', 0.7);
         } catch (error) {
           reject(error);
         }
@@ -1234,25 +1235,21 @@ function MainComponent() {
       }
 
       // Create array of promises for parallel API calls
-      // Initialize shared state for random tag selection to prevent duplicates
-      const usedTags = new Set<string>();
-      const availableTagsForRandom = [...selectedTags];
+      // Initialize shared state for tag selection based on availability
+      const shuffledTags = [...selectedTags].sort(() => Math.random() - 0.5); // Shuffle tags for randomness
 
-      const generatePromises = Array.from({ length: imageCount }, () => {
+      const generatePromises = Array.from({ length: imageCount }, (_, index) => {
         let instructionPromptWithStyle = instructionPromptWithOptions;
         if (selectedTags.length > 0) {
           let tagsString = '';
           if (typeStyles === 'random') {
-            // Random: pick one random tag and track used tags to avoid duplicates
-            let attempts = 0;
-            do {
-              const randomIndex = Math.floor(Math.random() * availableTagsForRandom.length);
-              tagsString = availableTagsForRandom[randomIndex];
-              attempts++;
-              // Break if we've tried all available tags or found an unused one
-            } while (usedTags.has(tagsString) && attempts < selectedTags.length && usedTags.size < selectedTags.length);
-
-            usedTags.add(tagsString);
+            if (selectedTags.length < imageCount) {
+              // If totalTags < imageCount, then random any tags
+              tagsString = shuffledTags[Math.floor(Math.random() * shuffledTags.length)];
+            } else {
+              // Each doAIMachineGenerate uses unique tag (cycle through shuffled tags)
+              tagsString = shuffledTags[index % shuffledTags.length];
+            }
           } else if (typeStyles === 'combo') {
             // Combo: use all selected tags
             tagsString = selectedTags.join(', ');
@@ -1734,7 +1731,7 @@ function MainComponent() {
             <div className="p-4 border-b">
               <div className="flex items-center gap-2">
                 <ImageIcon className="w-4 h-4" />
-                <h3 className="font-semibold">Canvas Editor</h3>
+                <h3 className="font-semibold">Editor</h3>
                 {hasUnsavedChanges && (
                   <Badge variant="outline" className="text-xs">
                     Unsaved
