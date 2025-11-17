@@ -146,7 +146,6 @@ export const PopupCampaign = ({
     setNewGroupId(value);
   };
   const cbSetAdGroupIndex = (value: string) => {
-    console.log(value);
     setAdGroupIndex(value);
   };
   const cbSetAdGroups = (value: GoogleAdGroupData[]) => {
@@ -291,11 +290,11 @@ export const PopupCampaign = ({
         campaignBudget: {
           id: currentCampaign.campaignBudget.id,
           name: generalInfo.fullCampaignName,
-          amountMicros: "" + generalInfo.dailyBudget * 1000000,
+          amountMicros: "" + Math.round(generalInfo.dailyBudget * 1000000),
         },
         appId: currentCampaign.appId,
         appStore: currentCampaign.appStore,
-        targetCpaMicros: "" + generalInfo.targetCPA * 1000000,
+        targetCpaMicros: "" + Math.round(generalInfo.targetCPA * 1000000),
         criteria: {
           locations: generalInfo.locations.positives,
           locationExcepts: generalInfo.locations.negatives,
@@ -522,8 +521,8 @@ export const PopupCampaign = ({
                   <TabsTrigger value="ad-groups">Ad Groups & Assets</TabsTrigger>
                 </TabsList>
               </div>
-              <div className="flex-1 overflow-y-auto">
-                <TabsContent value="general" className="relative h-full">
+              <div className="flex-1 overflow-hidden min-h-0">
+                <TabsContent value="general" className="relative h-full overflow-y-auto">
                   <GeneralInfo
                     // Values
                     fullCampaignName={fullCampaignName}
@@ -549,7 +548,7 @@ export const PopupCampaign = ({
                     currentCampaign={currentCampaign}
                   />
                 </TabsContent>
-                <TabsContent value="ad-groups" className="relative h-full">
+                <TabsContent value="ad-groups" className="relative h-full overflow-hidden">
                   <ListAdGroupsInfo
                     // Values
                     adGroups={adGroups}

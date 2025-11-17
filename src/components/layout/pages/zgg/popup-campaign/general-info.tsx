@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 
 import { DialogTitle } from "@/components/ui/dialog";
 import { Separator } from "@/components/ui/separator";
@@ -71,14 +71,67 @@ export const GeneralInfo = ({
     const googleAdAccount = googleAdAccounts.find((account: any) => account.id === adAccount);
     const currencyCode = googleAdAccount?.currency_code || "USD";
 
-    const countries = keys.countries;
-    // console.log(countries);
+    const workspace = keys.workspace;
+    const workspaceCountries = workspace?.manageCountries;
+
+    const [languages, setLanguages] = useState<Array<{ label: string, value: string, languageCode: string }>>([]);
+    const [countries, setCountries] = useState<Array<{ label: string, value: string, countryCode: string }>>([]);
+
+    useEffect(() => {
+        setLanguages(keys?.googleLanguages ?? []);
+    }, [keys?.googleLanguages]);
+
+    useEffect(() => {
+        setCountries(keys?.googleLocations ?? []);
+    }, [keys?.googleLocations]);
+
+    const formatNumberWithTwoDecimals = (value: string | number): number => {
+        if (value === '' || value === null || value === undefined) {
+            return 0;
+        }
+
+        const stringValue = String(value);
+        // Remove any non-numeric characters except decimal point
+        let cleanedValue = stringValue.replace(/[^\d.]/g, '');
+
+        // Handle multiple decimal points - keep only the first one
+        const decimalIndex = cleanedValue.indexOf('.');
+        if (decimalIndex !== -1) {
+            const beforeDecimal = cleanedValue.substring(0, decimalIndex);
+            const afterDecimal = cleanedValue.substring(decimalIndex + 1).replace(/\./g, '');
+            // Limit to 2 decimal places
+            if (afterDecimal.length > 2) {
+                cleanedValue = beforeDecimal + '.' + afterDecimal.substring(0, 2);
+            } else {
+                cleanedValue = beforeDecimal + '.' + afterDecimal;
+            }
+        }
+
+        // Handle empty string or just decimal point
+        if (cleanedValue === '' || cleanedValue === '.') {
+            return 0;
+        }
+
+        // Parse to number
+        const numValue = parseFloat(cleanedValue);
+
+        // Check if valid number
+        if (isNaN(numValue) || !isFinite(numValue)) {
+            return 0;
+        }
+
+        // Round to 2 decimal places to ensure precision
+        return Math.round(numValue * 100) / 100;
+    };
+
     const handleChangeTargetCPA = (e: any) => {
-        setTargetCPA(e.target.value); // > 0 ? e.target.value : 0);
+        const formattedValue = formatNumberWithTwoDecimals(e.target.value);
+        setTargetCPA(formattedValue);
     };
 
     const handleChangeDailyBudget = (e: any) => {
-        setDailyBudget(e.target.value); // > 0 ? e.target.value : 0);
+        const formattedValue = formatNumberWithTwoDecimals(e.target.value);
+        setDailyBudget(formattedValue);
     };
 
     const handleChangePackageName = (e: any) => {
@@ -110,17 +163,79 @@ export const GeneralInfo = ({
     useEffect(() => {
         const loadOptions = () => {
             try {
-                const countries = keys?.googleLocations || [];
-                const languages = keys?.googleLanguages || [];
-                setCountryOptions(countries);
-                setLanguageOptions(languages);
+                if (countries.length > 0) {
+                    const filteredCountries = countries.filter(
+                        (country: any) =>
+                            workspaceCountries?.includes(country.countryCode)
+                    );
+                    const filteredCountriesOptions = filteredCountries.map(country => ({
+                        label: country.countryCode + " - " + country.label,
+                        value: country.value,
+                        countryCode: country.countryCode,
+                    }));
+                    filteredCountriesOptions.sort((a, b) => a.label.localeCompare(b.label));
+                    setCountryOptions(filteredCountriesOptions);
+                }
+
+                if (languages.length > 0) {
+                    const languagesOptions = languages.map(language => ({
+                        label: language.languageCode + " - " + language.label,
+                        value: language.value,
+                        languageCode: language.languageCode,
+                    }));
+                    languagesOptions.sort((a, b) => a.label.localeCompare(b.label));
+                    setLanguageOptions(languagesOptions);
+                }
             } catch (error) {
                 console.error('Failed to load options from constants:', error);
             }
         };
 
         loadOptions();
-    }, []);
+    }, [countries, languages, workspaceCountries]);
+
+    // Memoized sorted options for better performance - selected items first
+    const sortedCountryOptionsForPositives = useMemo(() => {
+        return [...countryOptions].sort((a, b) => {
+            const aSelected = locationPositives.includes(a.value);
+            const bSelected = locationPositives.includes(b.value);
+
+            // Selected items first
+            if (aSelected && !bSelected) return -1;
+            if (!aSelected && bSelected) return 1;
+
+            // Then sort alphabetically
+            return a.label.localeCompare(b.label);
+        });
+    }, [countryOptions, locationPositives]);
+
+    const sortedCountryOptionsForNegatives = useMemo(() => {
+        return [...countryOptions].sort((a, b) => {
+            const aSelected = locationNegatives.includes(a.value);
+            const bSelected = locationNegatives.includes(b.value);
+
+            // Selected items first
+            if (aSelected && !bSelected) return -1;
+            if (!aSelected && bSelected) return 1;
+
+            // Then sort alphabetically
+            return a.label.localeCompare(b.label);
+        });
+    }, [countryOptions, locationNegatives]);
+
+    const sortedLanguageOptions = useMemo(() => {
+        return [...languageOptions].sort((a, b) => {
+            const aSelected = languagePositives.includes(a.value);
+            const bSelected = languagePositives.includes(b.value);
+
+            // Selected items first
+            if (aSelected && !bSelected) return -1;
+            if (!aSelected && bSelected) return 1;
+
+            // Then sort alphabetically
+            return a.label.localeCompare(b.label);
+        });
+    }, [languageOptions, languagePositives]);
 
     return (
         <div className="mx-6">
@@ -167,6 +282,8 @@ export const GeneralInfo = ({
                             value={dailyBudget}
                             className="pr-12"
                             onChange={handleChangeDailyBudget}
+                            step="0.01"
+                            min="0"
                         />
                         <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-sm text-muted-foreground">
                             {currencyCode}
@@ -184,6 +301,8 @@ export const GeneralInfo = ({
                             value={targetCPA}
                             className="pr-12"
                             onChange={handleChangeTargetCPA}
+                            step="0.01"
+                            min="0"
                         />
                         <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-sm text-muted-foreground">
                             {currencyCode}
@@ -232,7 +351,7 @@ export const GeneralInfo = ({
                         Locations
                     </Label>
                     <MultiSelect
-                        options={countryOptions}
+                        options={sortedCountryOptionsForPositives}
                         values={locationPositives}
                         onChange={handleChangeLocationPositives}
                         placeholder="Select locations"
@@ -258,7 +377,7 @@ export const GeneralInfo = ({
                         Exclude locations
                     </Label>
                     <MultiSelect
-                        options={countryOptions}
+                        options={sortedCountryOptionsForNegatives}
                         values={locationNegatives}
                         onChange={handleChangeLocationNegatives}
                         placeholder="Select locations"
@@ -284,7 +403,7 @@ export const GeneralInfo = ({
                         Languages
                     </Label>
                     <MultiSelect
-                        options={languageOptions}
+                        options={sortedLanguageOptions}
                         values={languagePositives}
                         onChange={handleChangeLanguagePositives}
                         placeholder="Select languages"

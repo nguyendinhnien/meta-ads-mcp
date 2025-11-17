@@ -1879,7 +1879,7 @@ export async function getTrackingSummaryApi({
   deliveryStatus?: string;
   campaignNamesContains?: string[];
 }) {
-  const url = generateBaseApiTrackingUrl() + `/tracking/summary`;
+  const url = generateBaseApiTrackingUrl() + `/tracking/fb-tracking/summary`;
 
   const fields = {
     start_date: startDate,
@@ -1940,7 +1940,7 @@ export async function getTrackingCampaignsApi({
   sortOrder?: "asc" | "desc";
   entityTypes?: string[];
 }) {
-  const url = generateBaseApiTrackingUrl() + `/tracking/campaigns`;
+  const url = generateBaseApiTrackingUrl() + `/tracking/fb-tracking/campaigns`;
 
   const fields = {
     start_date: startDate,
@@ -2002,7 +2002,7 @@ export async function getTrackingChartApi({
   entityTypes?: string[];
   campaignNamesContains?: string[];
 }) {
-  const url = generateBaseApiTrackingUrl() + `/tracking/chart`;
+  const url = generateBaseApiTrackingUrl() + `/tracking/fb-tracking/chart`;
 
   console.log("getTrackingChartApi", { entityTypes });
 
@@ -2045,7 +2045,7 @@ export async function getLogActivitiesApi({
   startDate: string;
   endDate: string;
 }) {
-  const url = generateBaseApiTrackingUrl() + `/tracking/log_activities`;
+  const url = generateBaseApiTrackingUrl() + `/tracking/fb-tracking/log_activities`;
 
   console.log("getLogActivitiesApi");
 
@@ -2142,6 +2142,7 @@ export type CreativeHeaderItem = {
   campaign_count: number;
   preview_url?: string | null;
   meta_data?: string | null;
+  project_id?: string | null;
   type?: "video" | "image" | null;
 };
 
@@ -2401,6 +2402,43 @@ export async function getCreativeMetricsApi(params: GetCreativeMetricsParams) {
   });
 
   return res.data;
+}
+
+type CpiAverageResponse = { cpi: number };
+
+export async function getCreativeCpiAverageApi(params: ListAdsetsParams) {
+  const {
+    startDate,
+    endDate,
+    app,
+    platform,
+    campaignNameContains,
+    adsetNameContains,
+    adNameContains,
+  } = params;
+
+  const url =
+    generateBaseApiTrackingUrl() + `/tracking/creative-tracking/cpi-average`;
+
+  const query = qs.stringify(
+    {
+      start_date: startDate,
+      end_date: endDate,
+      app,
+      platform,
+      campaign_name_contains: campaignNameContains,
+      adset_name_contains: adsetNameContains,
+      ad_name_contains: adNameContains,
+    },
+    {
+      arrayFormat: "repeat",
+      skipNulls: true,
+      filter: (_prefix, value) => (value === "" ? undefined : value),
+    },
+  );
+
+  const res = await axiosInstance.get<CpiAverageResponse>(`${url}?${query}`);
+  return res.data.cpi;
 }
 
 export async function getDetailCampaign({ campaignId }: { campaignId?: string }) {

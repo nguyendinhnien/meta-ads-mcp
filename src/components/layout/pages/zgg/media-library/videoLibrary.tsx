@@ -10,7 +10,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { MultiSelect } from "@/components/ui/multi-select";
 import { DialogTagManage } from "./dialogTagManage";
-import { FiUpload, FiGrid, FiList, FiPlay, FiClock, FiChevronLeft, FiChevronRight, FiChevronsLeft, FiChevronsRight, FiCheck, FiUser, FiUsers, FiMoreVertical, FiMoreHorizontal, FiRefreshCw, FiPlus, FiShare, FiTrash2 } from "react-icons/fi";
+import { FiUpload, FiGrid, FiList, FiPlay, FiClock, FiChevronLeft, FiChevronRight, FiChevronsLeft, FiChevronsRight, FiCheck, FiUser, FiUsers, FiMoreVertical, FiMoreHorizontal, FiRefreshCw, FiPlus, FiShare, FiTrash2, FiDownload } from "react-icons/fi";
 import { useApiGGAsset } from "@/lib/hooks/use-api-gg-asset";
 import { useSearchParams } from "next/navigation";
 import { useKeys } from "@/providers/keys-provider";
@@ -89,7 +89,7 @@ export const VideoLibrary = ({
     const [selectedTags, setSelectedTags] = useState<string[]>([]);
     const [isLoadingTags, setIsLoadingTags] = useState(false);
 
-    const { getListGGYoutubeVideos, updateGGVideo, syncGGVideo, getListGGMediaTags } = useApiGGAsset();
+    const { getListGGYoutubeVideos, updateGGVideo, syncGGVideo, getListGGMediaTags, cloneGGVideo } = useApiGGAsset();
     const { keys } = useKeys();
 
     // Filter games based on user permissions and workspace management
@@ -207,6 +207,41 @@ export const VideoLibrary = ({
         } catch (error) {
             console.error("Error sharing/unsharing video:", error);
             toast.error(`Failed to ${video.shared ? 'unshare' : 'share'} video`);
+        }
+    };
+
+    const handleSaveToLibrary = async (video: YoutubeVideoLibraryData) => {
+        try {
+            if (!workspaceCode.trim() || !adAccountId.trim()) {
+                toast.error("Missing workspace code or ad account ID");
+                return;
+            }
+
+            // Show loading toast
+            const loadingToast = toast.loading("Saving video to library...");
+
+            try {
+                // Clone the video to user's personal library
+                const result = await cloneGGVideo(workspaceCode, adAccountId, video.id);
+
+                if (result.result === "success") {
+                    toast.success("Video saved to library successfully!");
+
+                    // Refresh the video library
+                    loadVideosFromLibrary(currentPage, undefined, selectedGameId, authorFilter);
+                } else {
+                    throw new Error(result.message || "Save failed");
+                }
+            } catch (error) {
+                console.error("Error saving video to library:", error);
+                toast.error(error instanceof Error ? error.message : "Failed to save video to library");
+            } finally {
+                // Dismiss loading toast
+                toast.dismiss(loadingToast);
+            }
+        } catch (error) {
+            console.error("Error in handleSaveToLibrary:", error);
+            toast.error("Failed to save video to library");
         }
     };
 
@@ -497,18 +532,23 @@ export const VideoLibrary = ({
         }
     }, [workspaceCode, adAccountId, selectedGameId, authorFilter, selectedTags]);
 
-    // Sort tags: selected tags first, then unselected tags
+    // Sort tags: selected tags first, then unselected tags. Within each group, sort by totalVideos descending
     const sortedTagOptions = useMemo(() => {
         const allOptions = availableTags.map(tag => ({
             label: tag.tag,
-            value: tag.tag
+            value: tag.tag,
+            totalVideos: tag.totalVideos || 0
         }));
         return allOptions.sort((a, b) => {
             const aSelected = selectedTags.includes(a.value);
             const bSelected = selectedTags.includes(b.value);
+
+            // First, sort by selection status: selected tags first
             if (aSelected && !bSelected) return -1;
             if (!aSelected && bSelected) return 1;
-            return 0; // Keep original order for same selection status
+
+            // Within the same selection status, sort by totalVideos descending
+            return b.totalVideos - a.totalVideos;
         });
     }, [availableTags, selectedTags]);
 
@@ -600,6 +640,12 @@ export const VideoLibrary = ({
                                         <FiShare className="h-4 w-4 mr-2" />
                                         {video.shared ? "Unshare" : "Share"}
                                     </DropdownMenuItem>
+                                    {!isCurrentUserAuthor(video) && video.replication === null && (
+                                        <DropdownMenuItem onClick={() => handleSaveToLibrary(video)}>
+                                            <FiDownload className="h-4 w-4 mr-2" />
+                                            Save to library
+                                        </DropdownMenuItem>
+                                    )}
                                     <DropdownMenuSeparator />
                                     <DropdownMenuItem onClick={() => handleDelete(video)} className="text-red-600 hover:text-red-700 hover:bg-red-50" disabled={!isCurrentUserAuthor(video)}>
                                         <FiTrash2 className="h-4 w-4 text-red-600" />
@@ -622,7 +668,7 @@ export const VideoLibrary = ({
                             </span>
                         </div>
                     </div>
-                    <TagsDisplay tags={video.tags} />
+                    {isCurrentUserAuthor(video) && <TagsDisplay tags={video.tags} />}
                     {/* Selection indicator */}
                     {isSelectionMode && isSelected && (
                         <div className="absolute bottom-1 right-1 bg-blue-500 text-white rounded-full w-5 h-5 flex items-center justify-center">
@@ -714,6 +760,12 @@ export const VideoLibrary = ({
                                             <FiShare className="h-4 w-4 mr-2" />
                                             {video.shared ? "Unshare" : "Share"}
                                         </DropdownMenuItem>
+                                        {!isCurrentUserAuthor(video) && video.replication === null && (
+                                            <DropdownMenuItem onClick={() => handleSaveToLibrary(video)}>
+                                                <FiDownload className="h-4 w-4 mr-2" />
+                                                Save to library
+                                            </DropdownMenuItem>
+                                        )}
                                         <DropdownMenuSeparator />
                                         <DropdownMenuItem onClick={() => handleDelete(video)} className="text-red-600 hover:text-red-700 hover:bg-red-50" disabled={!isCurrentUserAuthor(video)}>
                                             <FiTrash2 className="h-4 w-4 text-red-600" />
@@ -727,7 +779,7 @@ export const VideoLibrary = ({
                     <div className="flex items-center text-xs text-gray-500 mt-1">
                         <Gamepad2Icon className="h-3 w-3 mr-1 ml-2" /> <span className="truncate">{video.gameId.split(",").map((gameId: string) => filteredGames.find((game: any) => game.appNameID === gameId)?.appName).join(" • ")}</span>
                     </div>
-                    <TagsDisplay tags={video.tags} maxVisibleTags={5} />
+                    {isCurrentUserAuthor(video) && <TagsDisplay tags={video.tags} maxVisibleTags={5} />}
                     {/* Selection indicator */}
                     {isSelectionMode && isSelected && (
                         <div className="absolute bottom-1 right-1 bg-blue-500 text-white rounded-full w-5 h-5 flex items-center justify-center">
@@ -762,7 +814,7 @@ export const VideoLibrary = ({
                             values={selectedTags.map(String)}
                             onChange={handleTagFilterChange}
                             placeholder={isLoadingTags ? "Loading tags..." : "Select tags"}
-                            className="w-65"
+                            className="w-75"
                             showAsTags={true}
                             maxDisplayItems={2}
                             optionRender={({ option, checked }) => {
@@ -772,7 +824,7 @@ export const VideoLibrary = ({
                                         <TagIcon className="h-3 w-3 mr-1" /><span className="flex-1">{option.label}</span>
                                         {tagData && (
                                             <span className="text-xs text-muted-foreground mr-2">
-                                                {tagData.totalVideos} videos
+                                                {tagData.totalVideos >= 100 ? '99+' : tagData.totalVideos} videos
                                             </span>
                                         )}
                                         {/* {checked && <CheckIcon className="w-4 h-4 text-primary shrink-0" />} */}
@@ -938,6 +990,7 @@ export const VideoLibrary = ({
                 id={selectedVideoForTags?.id || ""}
                 currentTags={selectedVideoForTags?.tags || []}
                 fileName={selectedVideoForTags?.fileName}
+                availableTags={availableTags}
                 onSaveTags={handleSaveTags}
             />
         </>
