@@ -64,6 +64,7 @@ function MainComponent() {
   const adIds = (params.get("ad_ids") ?? "").split(",").filter(id => id !== "") ?? [];
   // const adsetIds = (params.get("adset_ids") ?? "").split(",").filter(id => id !== "") ?? [];
   const campaignIds = (params.get("campaign_ids") ?? "").split(",").filter(id => id !== "") ?? [];
+  const gamesFilter = (params.get("games") ?? "").split(",").filter(id => id !== "") ?? [];
   const open = params.get("open") ?? "";
 
   const { keys, setKeys } = useKeys();
@@ -2328,6 +2329,7 @@ function MainComponent() {
       )}
 
       <SelectCampaignModal
+        gamesFilter={gamesFilter}
         isOpen={isCampaignModalOpen}
         onClose={() => {
           setIsCampaignModalOpen(false);
