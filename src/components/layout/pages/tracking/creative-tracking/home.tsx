@@ -612,13 +612,14 @@ export const CreativeTrackingSection = () => {
                 if (adAccountId) {
                     qp.push(`adAccountId=${encodeURIComponent(adAccountId)}`);
                 }
-                qp.push(action === "adset" ? "open=selectCampaigns" : "open=selectAdsets")
 
                 // Handle different formats based on action type
                 if (action === "ad") {
                     // For ad creation, include the formatted adsets
                     if (formattedAdsets.length) {
                         qp.push(`adsets=${encodeURIComponent(JSON.stringify(formattedAdsets))}`);
+                    } else {
+                        qp.push("open=selectAdsets")
                     }
                 } else {
                     // For adset creation, use the original format
@@ -631,6 +632,8 @@ export const CreativeTrackingSection = () => {
                     );
                     if (campaignIds.length) {
                         qp.push(`campaign_ids=${campaignIds.join(",")}`);
+                    } else {
+                        qp.push("open=selectCampaigns")
                     }
                 }
                 // Use the fetched adIds instead of selectedCreatives
@@ -1061,6 +1064,7 @@ export const CreativeTrackingSection = () => {
                                                                             overflow-hidden
                                                                             pr-8
                                                                         "
+                                                                        title={adset_name}
                                                                     >
                                                                         {adset_name}
                                                                     </span>
