@@ -594,6 +594,7 @@ export const DialogImageUploader: React.FC<DialogImageUploaderProps> = ({
                                                 id="tag-input"
                                                 value={tagInput}
                                                 maxLength={MAX_TAG_LENGTH}
+                                                autoComplete="off"
                                                 onChange={(e) => {
                                                     const value = e.target.value;
                                                     if (value.length <= MAX_TAG_LENGTH) {

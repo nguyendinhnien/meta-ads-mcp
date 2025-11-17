@@ -34,6 +34,7 @@ interface SelectAdsetModalProps {
     onClose: () => void;
     onSelect: (objIds: { campaignId: string, adsetId: string }[]) => void;
     initialSelectedObjAdsetIds?: { campaignId: string, adsetId: string }[];
+    gamesFilter?: string[];
 }
 
 export default function SelectAdsetModal({
@@ -41,6 +42,7 @@ export default function SelectAdsetModal({
     onClose,
     onSelect,
     initialSelectedObjAdsetIds,
+    gamesFilter,
 }: SelectAdsetModalProps) {
     const {
         getTargets,
@@ -102,6 +104,7 @@ export default function SelectAdsetModal({
 
 
     const initialFilters: Partial<TargetFilters> = {
+        game: gamesFilter,
         status: [""],
         platform: ["AND"],
         hasCbo: false,

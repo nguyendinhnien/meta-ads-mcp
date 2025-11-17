@@ -460,6 +460,7 @@ export const DialogVideoUploader: React.FC<DialogVideoUploaderProps> = ({
                                                 id="tag-input"
                                                 value={tagInput}
                                                 maxLength={MAX_TAG_LENGTH}
+                                                autoComplete="off"
                                                 onChange={(e) => {
                                                     const value = e.target.value;
                                                     if (value.length <= MAX_TAG_LENGTH) {
