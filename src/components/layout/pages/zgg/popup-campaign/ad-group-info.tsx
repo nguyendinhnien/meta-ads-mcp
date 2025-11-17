@@ -390,8 +390,13 @@ export const AdGroupInfo = ({
         }
     }, [youtubeVideos, workspaceCode, adAccountId, fetchMissingVideos]);
 
+    // Reset isInit when currentAdGroupIndex changes
     useEffect(() => {
-        if (isInit) {
+        setIsInit(true);
+    }, [currentAdGroupIndex]);
+
+    useEffect(() => {
+        if (isInit && currentAdGroup && isShow) {
             setId(currentAdGroup?.id ?? "0");
             setStatus(currentAdGroup?.status ?? "PAUSED");
             setAdGroupName(currentAdGroup?.adGroupName ?? "");
@@ -424,7 +429,7 @@ export const AdGroupInfo = ({
 
             setIsInit(false);
         }
-    }, [currentAdGroup, isInit, checkForDuplicates])
+    }, [currentAdGroup, currentAdGroupIndex, isInit, isShow, checkForDuplicates])
 
     const renderImagesSection = () => {
         const selectedImages = images.filter(item => item.trim().length > 0);
