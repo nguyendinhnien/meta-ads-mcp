@@ -72,6 +72,7 @@ function MainComponent() {
   const adIds = (params.get("ad_ids") ?? "").split(",").filter(id => id !== "") ?? [];
   const adsets = (params.get("adsets") ?? "[]") ? JSON.parse(params.get("adsets") ?? "[]") : [];
   const open = params.get("open") ?? "";
+  const gamesFilter = (params.get("games") ?? "").split(",").filter(id => id !== "") ?? [];
 
 
   const { keys, setKeys } = useKeys();
@@ -2266,6 +2267,7 @@ function MainComponent() {
         onSelect={handleUpdateSelectedCampaigns}
       /> */}
       <SelectAdsetModal
+        gamesFilter={gamesFilter}
         isOpen={isAdsetModalOpen}
         onClose={() => {
           setIsAdsetModalOpen(false);
