@@ -146,7 +146,6 @@ export const PopupCampaign = ({
     setNewGroupId(value);
   };
   const cbSetAdGroupIndex = (value: string) => {
-    console.log(value);
     setAdGroupIndex(value);
   };
   const cbSetAdGroups = (value: GoogleAdGroupData[]) => {
