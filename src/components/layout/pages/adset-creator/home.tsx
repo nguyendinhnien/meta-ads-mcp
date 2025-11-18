@@ -220,6 +220,7 @@ function MainComponent() {
 
     const fetchCampaignAndGatherData = async () => {
       if (adIds.length > 0 || campaignIds.length > 0) {
+        console.log("Clear drafts because adIds or campaignIds exist");
         await handleClearDrafts();
       }
 
@@ -240,17 +241,6 @@ function MainComponent() {
     if (campaignIds.length > 0) {
 
       const fetchSelectedCampaign = async () => {
-        /* const existCampaigns = dataConfig?.campaigns ?? [];
-        // check exist campaign
-        for (let i = 0; i < campaignIds.length; i++) {
-          const campaignId = campaignIds[i] ?? '';
-          const existCamp = existCampaigns.find(camp => camp.id === campaignId);
-          if (existCamp) {
-            // remove index from campaignIds
-            campaignIds.splice(i, 1);
-            continue;
-          }
-        } */
         await handleUpdateSelectedCampaigns(campaignIds);
 
         // remove parameter adIds in url
@@ -339,6 +329,7 @@ function MainComponent() {
     if (adIds.length > 0) {
       // Clear Ad Groups
       newData.adGroupConfig = {};
+      newData.adsetConfig = {};
       const newAssets: AssetConfig[] = [];
 
       await Promise.all(
@@ -977,6 +968,8 @@ function MainComponent() {
       ...prev,
       creator_adset: null,
     }));
+
+    console.log("handleClearDrafts", dataConfig);
   }
 
 
@@ -1326,6 +1319,9 @@ function MainComponent() {
     if (data?.adsetConfig?.savedAudiences?.length > 0) {
       data?.adsetConfig?.savedAudiences.forEach((audience: any, indx: number) => {
         const savedAudience = fbSavedAudiences.find((a: any) => a.id === audience.id);
+        if (!savedAudience) {
+          return;
+        }
         const adset: any = {
           name: savedAudience.name,
           savedAudienceId: savedAudience.id,
@@ -1447,6 +1443,9 @@ function MainComponent() {
     if (data?.adsetConfig?.savedAudiences?.length > 0) {
       data?.adsetConfig?.savedAudiences.forEach((audience: any) => {
         const savedAudience = fbSavedAudiences.find((a: any) => a.id === audience.id);
+        if (!savedAudience) {
+          return;
+        }
         const adset: any = {
           name: savedAudience.name, // here
           savedAudienceId: savedAudience.id,
@@ -1534,6 +1533,9 @@ function MainComponent() {
       if (data?.adsetConfig?.savedAudiences?.length > 0) {
         data?.adsetConfig?.savedAudiences.forEach((audience: any) => {
           const savedAudience = fbSavedAudiences.find((a: any) => a.id === audience.id);
+          if (!savedAudience) {
+            return;
+          }
           const adset: any = {
             name: savedAudience.name,
             savedAudienceId: savedAudience.id,
@@ -1642,6 +1644,8 @@ function MainComponent() {
 
   if (!inited) return;
   if (!workspace) return;
+
+  console.log(dataConfig);
 
   return (
     <>
