@@ -32,6 +32,8 @@ export const ListAdGroupsInfo = ({
     adAccountId,
     onImageDataUpdate,
     onVideoDataUpdate,
+    currentEditInputId,
+    onEditInputIdComplete,
 }: {
     // Values
     adGroups: GoogleAdGroupData[];
@@ -51,6 +53,8 @@ export const ListAdGroupsInfo = ({
     adAccountId: string;
     onImageDataUpdate: (images: any[]) => void;
     onVideoDataUpdate: (videos: any[]) => void;
+    currentEditInputId?: string | undefined;
+    onEditInputIdComplete?: () => void;
 }) => {
     const SHOW_ALL = "-100";
 
@@ -104,6 +108,8 @@ export const ListAdGroupsInfo = ({
                             adAccountId={adAccountId}
                             onImageDataUpdate={onImageDataUpdate}
                             onVideoDataUpdate={onVideoDataUpdate}
+                            currentEditInputId={currentEditInputId}
+                            onEditInputIdComplete={onEditInputIdComplete}
                         />
                     </div>
                 )}

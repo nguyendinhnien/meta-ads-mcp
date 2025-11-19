@@ -601,6 +601,37 @@ export async function generateContentApi({
   }
 }
 
+export async function translateContentApi({
+  workspaceCode,
+  adAccountId,
+  content,
+  language,
+}: {
+  workspaceCode: string;
+  adAccountId?: string;
+  content: string;
+  language: string;
+}) {
+  const url = generateBaseApiUrl() + `/v1/gg/assets/text-translation`;
+  const fields = {
+    workspace_code: workspaceCode,
+    ad_account_id: adAccountId,
+    content,
+    language,
+  };
+  const query = qs.stringify(fields);
+  try {
+    const response = await axiosInstance.get(`${url}?${query}`, {
+      headers: { "Content-Type": "application/json" },
+    });
+    const data = response.data;
+    return data;
+  } catch (error) {
+    console.error("translateContentApi Error:", error);
+    throw error;
+  }
+}
+
 export async function validateGGCampaignNameApi({
   workspaceCode,
   adAccountId,
