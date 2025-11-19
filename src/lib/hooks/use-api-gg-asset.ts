@@ -7,6 +7,7 @@ import {
   getListGGYoutubeVideosApi,
   getListGGYoutubeVideoAssetsApi,
   generateContentApi,
+  translateContentApi,
   updateGGImageApi,
   updateGGVideoApi,
   syncGGVideoApi,
@@ -209,6 +210,31 @@ export const useApiGGAsset = () => {
       console.error("Error fetching GG YouTube videos:", error);
       toast.error("Cannot load YouTube video list");
       return {};
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const translateContent = async ({
+    workspaceCode,
+    adAccountId,
+    content,
+    language,
+  }: {
+    workspaceCode: string;
+    adAccountId?: string;
+    content: string;
+    language: string;
+  }) => {
+    setIsLoading(true);
+    try {
+      const response = await translateContentApi({ workspaceCode, adAccountId, content, language });
+      return response;
+    } catch (error) {
+      setIsError(true);
+      console.error("Error translating content:", error);
+      toast.error("Cannot translate content");
+      return null;
     } finally {
       setIsLoading(false);
     }
@@ -452,6 +478,7 @@ export const useApiGGAsset = () => {
     getListGGYoutubeVideoAssets,
     getListGGYoutubeVideos,
     generateContent,
+    translateContent,
     uploadGGImage, 
     uploadGGVideo,
     updateGGImage,

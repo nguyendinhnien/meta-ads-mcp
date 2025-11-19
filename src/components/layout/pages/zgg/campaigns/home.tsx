@@ -14,7 +14,7 @@ import { ListAdAssets } from "@/components/layout/pages/zgg/campaigns/list-ad-as
 import { PopupCampaign } from "@/components/layout/pages/zgg/popup-campaign/popup-create";
 import { useApiGGCampaign } from "@/lib/hooks/use-api-gg-campaign";
 import { useApiTag } from "@/lib/hooks/use-api-tag";
-import { GoogleCampaignData, GoogleAdGroupData, GoogleAdData } from "@/lib/types-gg";
+import { GoogleCampaignData, GoogleAdGroupData, GoogleAdData, GoogleAdAssetData } from "@/lib/types-gg";
 import { TagConfig } from "@/lib/types";
 
 import {
@@ -97,6 +97,7 @@ function MainComponent() {
   // PopupCampaign states
   const [currentEditCampaign, setCurrentEditCampaign] = useState<GoogleCampaignData | undefined>(undefined);
   const [currentEditAdGroup, setCurrentEditAdGroup] = useState<GoogleAdGroupData | undefined>(undefined);
+  const [currentInputId, setCurrentInputId] = useState<string | undefined>(undefined);
   const [openPopupCampaign, setOpenPopupCampaign] = useState<boolean>(false);
 
   useEffect(() => {
@@ -288,6 +289,7 @@ function MainComponent() {
   const handleEditCampaign = (campaign: GoogleCampaignData) => {
     setCurrentEditCampaign(campaign);
     setCurrentEditAdGroup(undefined); // Clear ad group selection when editing campaign
+    setCurrentInputId(undefined);
     setOpenPopupCampaign(true);
   }
 
@@ -300,18 +302,21 @@ function MainComponent() {
     if (parentCampaign) {
       setCurrentEditCampaign(parentCampaign);
       setCurrentEditAdGroup(adGroup);
+      setCurrentInputId(undefined);
       setOpenPopupCampaign(true);
     }
   }
 
   // Handle edit ad asset from list-ad-assets
-  const handleEditAdAsset = (adAsset: GoogleAdData) => {
+  const handleEditAdAsset = (adAsset: GoogleAdData, inputId: string) => {
     // Find the campaign that contains this ad asset
     const parentCampaign = campaigns.find(campaign =>
       campaign.adGroups?.some(adGroup => adGroup.ad?.id === adAsset.id)
     );
     if (parentCampaign) {
       const parentAdGroup = parentCampaign.adGroups?.find(adGroup => adGroup.ad?.id === adAsset.id);
+      console.log("adAsset", inputId);
+      setCurrentInputId(inputId);
       setCurrentEditAdGroup(parentAdGroup);
       setCurrentEditCampaign(parentCampaign);
       setOpenPopupCampaign(true);
@@ -391,11 +396,14 @@ function MainComponent() {
             if (!isOpen) {
               setCurrentEditCampaign(undefined);
               setCurrentEditAdGroup(undefined);
+              setCurrentInputId(undefined);
             }
           }}
           refreshCampaignList={fetchCampaigns}
           currentCampaign={currentEditCampaign}
           currentEditAdGroup={currentEditAdGroup}
+          currentEditInputId={currentInputId}
+          onEditInputIdComplete={() => setCurrentInputId(undefined)}
         />
       )}
 
