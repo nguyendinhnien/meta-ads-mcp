@@ -937,7 +937,7 @@ export const Clone = ({
           {action != "edit" && (
             <div className="flex items-center gap-4">
               <Select value={tempChangeAccountId} onValueChange={handleSelectAccount}>
-                <SelectTrigger className="w-[300px]">
+                <SelectTrigger className="w-[300px] hidden">
                   <SelectValue placeholder="" />
                 </SelectTrigger>
                 <SelectContent>

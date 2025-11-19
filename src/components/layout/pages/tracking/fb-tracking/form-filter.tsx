@@ -44,6 +44,7 @@ import { CampaignDetailModal } from "./CampaignDetailModal";
 import { MultiSelect, MultiSelectOption } from "@/components/ui/multi-select";
 
 import { TagInput } from "@/components/ui/tag-input"
+import { MultipleStringInput } from "@/components/custom/campaign-rules/filter-selector";
 
 // MetricCard component - moved to top to fix declaration order
 interface MetricCardProps {
@@ -66,7 +67,9 @@ const MetricCard = ({ title, value, change, format }: MetricCardProps) => {
                     maximumFractionDigits: 2
                 }).format(val);
             case 'percentage':
-                return Number.isFinite(Number(val)) ? `${(val * 100).toFixed(2)}%` : "-";
+                return Number.isFinite(Number(val))
+                    ? `${(Number(val) * 100).toFixed(2)}%`
+                    : "–"
             case 'number':
                 return new Intl.NumberFormat('en-US').format(val);
             case 'decimal':
@@ -201,27 +204,6 @@ export const FormFilter = () => {
     const to_date = params.get("to") ? new Date(params.get("to")!) : new Date();
 
 
-    function formatCurrency(
-        amount: number,
-        showDecimal: boolean = true,
-        locale: string = "en-US",
-        currency: string = "USD",
-    ): string {
-        if (isNaN(amount)) return "";
-
-        // If amount is an integer or has only .00, show no decimals
-        const isWhole = Number.isInteger(amount) || (amount * 100) % 100 === 0;
-        const minFrac = showDecimal && !isWhole ? 2 : 0;
-        const maxFrac = showDecimal && !isWhole ? 2 : 0;
-
-        return new Intl.NumberFormat(locale, {
-            style: "currency",
-            currency,
-            minimumFractionDigits: minFrac,
-            maximumFractionDigits: maxFrac,
-        }).format(amount);
-    }
-
     // region useState
     const [date, setDate] = useState<DateRange | undefined>({
         from: filters.date.from, // 90 days ago
@@ -346,6 +328,27 @@ export const FormFilter = () => {
         }
         fetchData();
     }, []); // Empty dependency array means this runs once on mount
+
+    function formatCurrency(
+        amount: number,
+        showDecimal: boolean = true,
+        locale: string = "en-US",
+        currency: string = "USD",
+    ): string {
+        if (isNaN(amount)) return "";
+
+        // If amount is an integer or has only .00, show no decimals
+        const isWhole = Number.isInteger(amount) || (amount * 100) % 100 === 0;
+        const minFrac = showDecimal && !isWhole ? 2 : 0;
+        const maxFrac = showDecimal && !isWhole ? 2 : 0;
+
+        return new Intl.NumberFormat(locale, {
+            style: "currency",
+            currency,
+            minimumFractionDigits: minFrac,
+            maximumFractionDigits: maxFrac,
+        }).format(amount);
+    }
 
     const fetchMetricsData = async () => {
         try {
@@ -736,14 +739,11 @@ export const FormFilter = () => {
                             />
                         </div>
                         <div className="flex flex-col min-w-[120px] md:max-w-[300px]">
-                            <label className="text-sm font-medium text-gray-700 dark:text-gray-200">
-                                Search Campaigns
-                            </label>
-                            <TagInput
-                                value={campaignNamesContains}
-                                onChange={setcampaignNamesContains}
-                                placeholder="Campaign name contains..."
-                                className="w-full"
+                            <MultipleStringInput
+                                filterLabel={'Search Campaigns'}
+                                placeholder={'Campaign name contains...'}
+                                value={campaignNamesContains as string[]}
+                                onChange={(value) => setcampaignNamesContains(value as string[])}
                             />
                         </div>
                         <div className="flex flex-col min-w-[180px] md:max-w-[320px]">
@@ -759,7 +759,7 @@ export const FormFilter = () => {
                                 className="w-full"
                             />
                         </div>
-                        <div className="flex flex-col min-w-[120px] justify-end">
+                        <div className="flex flex-col min-w-[120px] items-center justify-end">
                             <Button onClick={handleFilter} className="mt-auto h-10 font-bold">Apply</Button>
                         </div>
                     </div>
@@ -1049,7 +1049,9 @@ export const FormFilter = () => {
                                                             {formatNumberWithThousandSeparator(campaign.metrics.installs)}
                                                         </TableCell>
                                                         <TableCell className="text-right">
-                                                            {Number.isFinite(campaign?.metrics?.ctr) ? (campaign.metrics.ctr * 100).toFixed(2) + '%' : "-"}
+                                                            {Number.isFinite(Number(campaign?.metrics?.ctr))
+                                                                ? `${(Number(campaign.metrics.ctr) * 100).toFixed(2)}%`
+                                                                : "–"}
                                                         </TableCell>
                                                         <TableCell className="text-right">
                                                             {formatCurrency(campaign.metrics.cpm)}
@@ -1061,7 +1063,9 @@ export const FormFilter = () => {
                                                             {formatCurrency(campaign.metrics.cpi)}
                                                         </TableCell>
                                                         <TableCell className="text-right">
-                                                            {Number.isFinite(campaign?.metrics?.cti) ? (campaign.metrics.cti * 100).toFixed(2) + '%' : "-"}
+                                                            {Number.isFinite(Number(campaign?.metrics?.cti))
+                                                                ? `${(Number(campaign.metrics.cti) * 100).toFixed(2)}%`
+                                                                : "–"}
                                                         </TableCell>
                                                     </TableRow>
                                                 ))

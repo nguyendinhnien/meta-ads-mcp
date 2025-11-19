@@ -898,11 +898,13 @@ export async function getFbListAdsetsApi({
 export async function getFbListAdsApi({
   workspaceCode,
   adAccountId,
+  getAsset,
   campaignId,
   adId,
 }: {
   workspaceCode: string;
   adAccountId: string;
+  getAsset?: boolean;
   campaignId?: string;
   adId?: string;
 }) {
@@ -910,6 +912,7 @@ export async function getFbListAdsApi({
   const fields = {
     campaignId,
     adId,
+    get_asset: getAsset ? 1 : 0,
   };
   const query = qs.stringify(fields);
 
@@ -1465,6 +1468,10 @@ export async function uploadFileApi({
     const response = await axiosInstance.post(url, formData, {
       onUploadProgress,
       cancelToken,
+      // Ensure the request is allowed to run long for big uploads
+      timeout: 0, // 0 = no timeout
+      maxContentLength: Infinity,
+      maxBodyLength: Infinity,
     });
     return response;
   } catch (error) {
@@ -1872,7 +1879,7 @@ export async function getTrackingSummaryApi({
   deliveryStatus?: string;
   campaignNamesContains?: string[];
 }) {
-  const url = generateBaseApiTrackingUrl() + `/tracking/summary`;
+  const url = generateBaseApiTrackingUrl() + `/tracking/fb-tracking/summary`;
 
   const fields = {
     start_date: startDate,
@@ -1933,7 +1940,7 @@ export async function getTrackingCampaignsApi({
   sortOrder?: "asc" | "desc";
   entityTypes?: string[];
 }) {
-  const url = generateBaseApiTrackingUrl() + `/tracking/campaigns`;
+  const url = generateBaseApiTrackingUrl() + `/tracking/fb-tracking/campaigns`;
 
   const fields = {
     start_date: startDate,
@@ -1995,7 +2002,7 @@ export async function getTrackingChartApi({
   entityTypes?: string[];
   campaignNamesContains?: string[];
 }) {
-  const url = generateBaseApiTrackingUrl() + `/tracking/chart`;
+  const url = generateBaseApiTrackingUrl() + `/tracking/fb-tracking/chart`;
 
   console.log("getTrackingChartApi", { entityTypes });
 
@@ -2038,7 +2045,7 @@ export async function getLogActivitiesApi({
   startDate: string;
   endDate: string;
 }) {
-  const url = generateBaseApiTrackingUrl() + `/tracking/log_activities`;
+  const url = generateBaseApiTrackingUrl() + `/tracking/fb-tracking/log_activities`;
 
   console.log("getLogActivitiesApi");
 
@@ -2063,6 +2070,375 @@ export async function getLogActivitiesApi({
     console.error("getTrackingChartApi Error:", error);
     throw error;
   }
+}
+
+export type AdsetListItem = {
+  campaign_id: string;
+  campaign_name: string;
+  adset_id: string;
+  adset_name: string;
+};
+
+export type AdsetListResponse = {
+  items: AdsetListItem[];
+  total_items: number;
+};
+
+type ListAdsetsParams = {
+  startDate: string; // YYYY-MM-DD
+  endDate: string; // YYYY-MM-DD
+  app?: string | null;
+  platform?: string | null;
+  campaignNameContains?: string[]; // backend accepts list or string
+  adsetNameContains?: string[];
+  adNameContains?: string[];
+};
+
+// Fetch row headers (Campaign / Adset pairs)
+export async function getAdsetHeadersApi(params: ListAdsetsParams) {
+  const {
+    startDate,
+    endDate,
+    app,
+    platform,
+    campaignNameContains,
+    adsetNameContains,
+    adNameContains,
+  } = params;
+
+  const url = generateBaseApiTrackingUrl() + `/tracking/creative-tracking/list-adsets`;
+
+  const queryObj = {
+    start_date: startDate,
+    end_date: endDate,
+    app: app || undefined,
+    platform: platform || undefined,
+    // match backend param names
+    campaign_name_contains: campaignNameContains?.join(","),
+    adset_name_contains: adsetNameContains?.join(","),
+    ad_name_contains: adNameContains?.join(","),
+  };
+
+  const query = qs.stringify(queryObj);
+
+  try {
+    const res = await axiosInstance.get<AdsetListResponse>(`${url}?${query}`, {
+      headers: { "Content-Type": "application/json" },
+    });
+    return res.data; // { items, total_items }
+  } catch (error) {
+    console.error("getAdsetHeadersApi error:", error);
+    throw error;
+  }
+}
+
+export type CreativeHeaderItem = {
+  creative_ids: string[];
+  creative_name: string;
+  ad_ids: string[];
+  total_spend: number;
+  ad_count: number;
+  adset_count: number;
+  campaign_count: number;
+  preview_url?: string | null;
+  meta_data?: string | null;
+  project_id?: string | null;
+  type?: "video" | "image" | null;
+};
+
+export type CreativeHeaderResponse = {
+  items: CreativeHeaderItem[];
+  total_items: number;
+  page: number;
+  page_size: number;
+};
+
+type ListCreativesParams = {
+  startDate: string; // YYYY-MM-DD
+  endDate: string; // YYYY-MM-DD
+  page?: number; // default 1
+  pageSize?: number; // default 20
+  app?: string | null;
+  platform?: string | null;
+  campaignNameContains?: string[]; // optional
+  adsetNameContains?: string[]; // optional
+  adNameContains?: string[]; // optional
+};
+
+export async function getCreativeHeadersApi(params: ListCreativesParams) {
+  const {
+    startDate,
+    endDate,
+    page = 1,
+    pageSize = 20,
+    app,
+    platform,
+    campaignNameContains,
+    adsetNameContains,
+    adNameContains,
+  } = params;
+
+  const url = generateBaseApiTrackingUrl() + `/tracking/creative-tracking/list-creatives`;
+
+  const query = qs.stringify({
+    start_date: startDate,
+    end_date: endDate,
+    page,
+    page_size: pageSize,
+    app: app || undefined,
+    platform: platform || undefined,
+    campaign_name_contains: campaignNameContains?.join(","),
+    adset_name_contains: adsetNameContains?.join(","),
+    ad_name_contains: adNameContains?.join(","),
+  });
+
+  const res = await axiosInstance.get<CreativeHeaderResponse>(`${url}?${query}`, {
+    headers: { "Content-Type": "application/json" },
+  });
+
+  return res.data;
+}
+
+// --- Matrix types ---
+export type CreativeMatrixCell = {
+  campaign_id: string;
+  adset_id: string;
+  ad_name: string;
+  metrics: Record<string, number | null>;
+};
+
+export type AdNameHeaderItem = {
+  ad_name: string[];
+};
+
+export type CreativeMatrixResponse = {
+  rows: AdsetListItem[];
+  adNames: AdNameHeaderItem[];
+  cells: CreativeMatrixCell[];
+};
+
+type GetCreativeMatrixParams = {
+  startDate: string; // YYYY-MM-DD
+  endDate: string; // YYYY-MM-DD
+  app?: string | null;
+  platform?: string | null;
+  campaignNameContains?: string[];
+  adsetNameContains?: string[];
+  adNameContains?: string[];
+  adNames: string[];
+};
+
+function cleanStrArray(arr?: string[] | null): string[] | undefined {
+  if (!arr) return undefined;
+  const trimmed = arr.map((s) => (s ?? "").trim()).filter(Boolean);
+  return trimmed.length ? trimmed : undefined;
+}
+
+export async function getCreativeMatrixApi({
+  startDate,
+  endDate,
+  app,
+  platform,
+  campaignNameContains,
+  adsetNameContains,
+  adNameContains,
+  adNames,
+}: GetCreativeMatrixParams): Promise<CreativeMatrixResponse> {
+  const url = generateBaseApiTrackingUrl() + `/tracking/creative-tracking/matrix`;
+
+  // Only include non-empty filters
+  const queryObj: Record<string, any> = {
+    start_date: startDate,
+    end_date: endDate,
+    app: app || undefined,
+    platform: platform || undefined,
+    campaign_name_contains: campaignNameContains?.join(","),
+    adset_name_contains: adsetNameContains?.join(","),
+    ad_name_contains: adNameContains?.join(","),
+    ad_names: adNames?.join(","),
+  };
+
+  const query = qs.stringify(queryObj);
+
+  try {
+    const res = await axiosInstance.get<CreativeMatrixResponse>(`${url}?${query}`);
+    return res.data;
+  } catch (error) {
+    console.error("getCreativeMatrixApi error:", error);
+    throw error;
+  }
+}
+
+export type AdIdsResponse = {
+  ad_ids: string[];
+};
+
+// Add this new API function
+export async function getAdIdsFromCreativesApi({
+  creativeIds,
+  campaignIds,
+  adsetIds,
+}: {
+  creativeIds: string[];
+  campaignIds?: string[];
+  adsetIds?: string[];
+}): Promise<AdIdsResponse> {
+  const url = generateBaseApiTrackingUrl() + `/tracking/creative-tracking/ad-ids`;
+
+  const queryObj = {
+    creative_ids: creativeIds,
+    campaign_ids: campaignIds,
+    adset_ids: adsetIds,
+  };
+
+  const query = qs.stringify(queryObj, {
+    arrayFormat: "repeat", // This will format arrays as repeated params
+    skipNulls: true, // Skip null/undefined values
+  });
+
+  try {
+    const response = await axiosInstance.get<AdIdsResponse>(`${url}?${query}`, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+
+    return response.data;
+  } catch (error) {
+    if (axios.isAxiosError(error)) {
+      console.error("getAdIdsFromCreativesApi Error:", error.response?.data || error.message);
+      throw new Error(error.response?.data?.detail || "Failed to get ad IDs");
+    }
+    throw error;
+  }
+}
+
+export interface CreativeMetricValues {
+  cpi: number | null;
+  cpm: number | null;
+  ctr: number | null;
+  cti: number | null;
+  spend: number | null;
+  installs: number | null;
+  impressions: number | null;
+  clicks: number | null;
+  cpc: number | null;
+}
+
+export type GetAdsetMetricsParams = {
+  startDate: string; // YYYY-MM-DD
+  endDate: string; // YYYY-MM-DD
+  adsetIds: string[]; // at least 1
+};
+
+export async function getAdsetMetricsApi(params: GetAdsetMetricsParams) {
+  const { startDate, endDate, adsetIds } = params;
+  if (!adsetIds?.length) {
+    throw new Error("adsetIds must contain at least one id");
+  }
+
+  const url = generateBaseApiTrackingUrl() + `/tracking/creative-tracking/adset-metrics`;
+
+  const query = qs.stringify(
+    {
+      start_date: startDate,
+      end_date: endDate,
+      adset_ids: adsetIds,
+    },
+    { arrayFormat: "repeat" }, // -> ?adset_ids=1&adset_ids=2
+  );
+
+  const res = await axiosInstance.get<Record<string, CreativeMetricValues>>(`${url}?${query}`, {
+    headers: { "Content-Type": "application/json" },
+  });
+
+  return res.data;
+}
+
+export type GetCreativeMetricsParams = {
+  startDate: string; // YYYY-MM-DD
+  endDate: string; // YYYY-MM-DD
+  adNames: string[]; // at least 1
+  app?: string | null;
+  platform?: string | null;
+  campaignNameContains?: string[];
+  adsetNameContains?: string[];
+  adNameContains?: string[];
+};
+
+export async function getCreativeMetricsApi(params: GetCreativeMetricsParams) {
+  const {
+    startDate,
+    endDate,
+    adNames,
+    app,
+    platform,
+    campaignNameContains,
+    adsetNameContains,
+    adNameContains,
+  } = params;
+  if (!adNames?.length) {
+    throw new Error("adNames must contain at least one name");
+  }
+
+  const url = generateBaseApiTrackingUrl() + `/tracking/creative-tracking/creative-metrics`;
+
+  const query = qs.stringify(
+    {
+      start_date: startDate,
+      end_date: endDate,
+      ad_names: adNames,
+      app: app,
+      platform: platform,
+      campaign_name_contains: campaignNameContains,
+      adset_name_contains: adsetNameContains,
+      ad_name_contains: adNameContains,
+    },
+    { arrayFormat: "repeat" }, // -> ?ad_names=1&ad_names=2
+  );
+
+  const res = await axiosInstance.get<Record<string, CreativeMetricValues>>(`${url}?${query}`, {
+    headers: { "Content-Type": "application/json" },
+  });
+
+  return res.data;
+}
+
+type CpiAverageResponse = { cpi: number };
+
+export async function getCreativeCpiAverageApi(params: ListAdsetsParams) {
+  const {
+    startDate,
+    endDate,
+    app,
+    platform,
+    campaignNameContains,
+    adsetNameContains,
+    adNameContains,
+  } = params;
+
+  const url =
+    generateBaseApiTrackingUrl() + `/tracking/creative-tracking/cpi-average`;
+
+  const query = qs.stringify(
+    {
+      start_date: startDate,
+      end_date: endDate,
+      app,
+      platform,
+      campaign_name_contains: campaignNameContains,
+      adset_name_contains: adsetNameContains,
+      ad_name_contains: adNameContains,
+    },
+    {
+      arrayFormat: "repeat",
+      skipNulls: true,
+      filter: (_prefix, value) => (value === "" ? undefined : value),
+    },
+  );
+
+  const res = await axiosInstance.get<CpiAverageResponse>(`${url}?${query}`);
+  return res.data.cpi;
 }
 
 export async function getDetailCampaign({ campaignId }: { campaignId?: string }) {

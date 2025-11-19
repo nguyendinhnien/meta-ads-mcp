@@ -20,17 +20,29 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Separator } from "@/components/ui/separator";
 
-import { isArrayEqual } from "@/lib/utils";
+import { cn, formatCurrencyUSD, formatTimeAgo, isArrayEqual } from "@/lib/utils";
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 
 import { GeneralInfo } from "./general-info";
 import { ListAdGroupsInfo } from "./list-ad-groups-info";
 
 import { useApiGGCampaign } from "@/lib/hooks/use-api-gg-campaign";
-import { CampaignGeneralData, GoogleAdGroupData, GoogleStatus, GoogleCampaignData } from "@/lib/types-gg";
+import { CampaignGeneralData, GoogleAdGroupData, GoogleQueueData, GoogleStatus, GoogleCampaignData, GoogleCampaignBudgetBiddingHistoryData } from "@/lib/types-gg";
 import { useRouter, useSearchParams } from "next/navigation";
+import { toast } from "sonner";
+import { useJobMonitor } from "@/components/layout/pages/zgg/queue/toast-job-process";
+import { InfoIcon } from "lucide-react";
+import { useKeys } from "@/providers/keys-provider";
 
 export const PopupCampaign = ({
   open,
@@ -50,12 +62,19 @@ export const PopupCampaign = ({
   const params = useSearchParams();
   const workspaceCode = params.get("workspaceCode") ?? "";
   const adAccountId = params.get("adAccountId") ?? "";
+
+  const { keys, setKeys } = useKeys();
+  const googleAdAccounts = keys?.googleAdAccounts || [];
+  const googleAdAccount = googleAdAccounts.find((account: any) => account.id === adAccountId);
+  const currencyCode = googleAdAccount?.currency_code || "USD";
+
   const {
     isLoading: isLoadingCampaign,
     isError: isErrorCampaign,
     updateGGCampaign,
+    getListGGCampaignBudgetBiddingHistory,
   } = useApiGGCampaign();
-
+  const { startMonitoring } = useJobMonitor();
   const [generalInfo, setGeneralInfo] = useState<CampaignGeneralData>({
     fullCampaignName: "",
     packageName: "",
@@ -127,7 +146,6 @@ export const PopupCampaign = ({
     setNewGroupId(value);
   };
   const cbSetAdGroupIndex = (value: string) => {
-    console.log(value);
     setAdGroupIndex(value);
   };
   const cbSetAdGroups = (value: GoogleAdGroupData[]) => {
@@ -183,6 +201,8 @@ export const PopupCampaign = ({
 
   // State for confirmation dialog
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
+  const [campaignBudgetBiddingHistory, setCampaignBudgetBiddingHistory] = useState<GoogleCampaignBudgetBiddingHistoryData[]>([]);
+  const [openHistoryDialog, setOpenHistoryDialog] = useState(false);
 
 
   const handleChangeTab = (e: any) => {
@@ -190,8 +210,53 @@ export const PopupCampaign = ({
   };
 
 
-  const handleUpdate = () => {
+  const handleUpdate = async () => {
+    // Fetch history if there are budget or bidding changes
+    if (currentCampaign && (generalInfo.dailyBudget !== Number(currentCampaign.campaignBudget.amountMicros) / 1000000 ||
+      generalInfo.targetCPA !== Number(currentCampaign.targetCpaMicros) / 1000000)) {
+      try {
+        const response = await getListGGCampaignBudgetBiddingHistory({
+          workspaceCode,
+          adAccountId,
+          campaignId: currentCampaign.id,
+          limit: 3,
+        });
+        setCampaignBudgetBiddingHistory(response[currentCampaign.id] || []);
+      } catch (error) {
+        console.error("Error fetching campaign history:", error);
+        setCampaignBudgetBiddingHistory([]);
+      }
+    } else {
+      setCampaignBudgetBiddingHistory([]);
+    }
     setShowConfirmDialog(true);
+  };
+
+  // Generate update description for confirmation dialog
+  const generateUpdateDescription = () => {
+    if (!currentCampaign) return null;
+
+    const hasBudgetChange = generalInfo.dailyBudget !== Number(currentCampaign.campaignBudget.amountMicros) / 1000000;
+    const hasBiddingChange = generalInfo.targetCPA !== Number(currentCampaign.targetCpaMicros) / 1000000;
+
+    if (!hasBudgetChange && !hasBiddingChange) return null;
+
+    const history = campaignBudgetBiddingHistory || [];
+    let lastUpdated: string | null = null;
+    if (history.length > 0) {
+      const latestHistory = [...history].sort((a, b) => {
+        return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+      })[0];
+      lastUpdated = formatTimeAgo(latestHistory.createdAt);
+    }
+
+    return {
+      fromBudget: hasBudgetChange ? `${(Number(currentCampaign.campaignBudget.amountMicros) / 1000000).toFixed(2)}` : null,
+      toBudget: hasBudgetChange ? generalInfo.dailyBudget : null,
+      fromBidding: hasBiddingChange ? `${(Number(currentCampaign.targetCpaMicros) / 1000000).toFixed(2)}` : null,
+      toBidding: hasBiddingChange ? generalInfo.targetCPA : null,
+      lastUpdated,
+    };
   };
 
   const handleConfirmUpdate = async () => {
@@ -225,11 +290,11 @@ export const PopupCampaign = ({
         campaignBudget: {
           id: currentCampaign.campaignBudget.id,
           name: generalInfo.fullCampaignName,
-          amountMicros: "" + generalInfo.dailyBudget * 1000000,
+          amountMicros: "" + Math.round(generalInfo.dailyBudget * 1000000),
         },
         appId: currentCampaign.appId,
         appStore: currentCampaign.appStore,
-        targetCpaMicros: "" + generalInfo.targetCPA * 1000000,
+        targetCpaMicros: "" + Math.round(generalInfo.targetCPA * 1000000),
         criteria: {
           locations: generalInfo.locations.positives,
           locationExcepts: generalInfo.locations.negatives,
@@ -248,11 +313,26 @@ export const PopupCampaign = ({
     console.log(responseData);
     setOpen(false);
     // refreshCampaignList();
-    setTimeout(() => {
-      router.push(
-        `/gg/queue/?workspaceCode=${workspaceCode}&action=update&adAccountId=${adAccountId}`,
-      );
-    }, 500);
+    // Start monitoring the job
+    if (responseData?.job_id) {
+      console.log('[Popup Campaign] Starting job monitoring for job_id:', responseData.job_id);
+      startMonitoring(responseData.job_id, workspaceCode, adAccountId, {
+        onComplete: (job: GoogleQueueData) => {
+          toast.success("Campaign updated successfully!");
+          refreshCampaignList();
+        },
+        onFailed: (job: GoogleQueueData) => {
+          toast.error("Failed to update campaigns. Please check the queue for details.");
+        }
+      });
+    } else {
+      toast.error("Failed to update campaigns. Please try again.");
+    }
+    // setTimeout(() => {
+    //   router.push(
+    //     `/gg/queue/?workspaceCode=${workspaceCode}&action=update&adAccountId=${adAccountId}`,
+    //   );
+    // }, 500);
   };
 
   useEffect(() => {
@@ -441,8 +521,8 @@ export const PopupCampaign = ({
                   <TabsTrigger value="ad-groups">Ad Groups & Assets</TabsTrigger>
                 </TabsList>
               </div>
-              <div className="flex-1 overflow-y-auto">
-                <TabsContent value="general" className="relative h-full">
+              <div className="flex-1 overflow-hidden min-h-0">
+                <TabsContent value="general" className="relative h-full overflow-y-auto">
                   <GeneralInfo
                     // Values
                     fullCampaignName={fullCampaignName}
@@ -468,7 +548,7 @@ export const PopupCampaign = ({
                     currentCampaign={currentCampaign}
                   />
                 </TabsContent>
-                <TabsContent value="ad-groups" className="relative h-full">
+                <TabsContent value="ad-groups" className="relative h-full overflow-hidden">
                   <ListAdGroupsInfo
                     // Values
                     adGroups={adGroups}
@@ -515,11 +595,158 @@ export const PopupCampaign = ({
               Are you sure you want to update the campaign {generalInfo.fullCampaignName}?
             </AlertDialogDescription>
           </AlertDialogHeader>
+          {(() => {
+            const updateDesc = generateUpdateDescription();
+            return updateDesc ? (
+              <div className="space-y-2">
+                <div className="mt-3">
+                  <div className="font-medium mb-2">Changes to be applied:</div>
+                  <div className="bg-gray-50 p-3 rounded-md">
+                    <table className="w-full text-sm">
+                      <thead>
+                        <tr className="border-b border-gray-300">
+                          <th className="text-left py-2 px-3 font-medium">From Budget</th>
+                          <th className="text-left py-2 px-3 font-medium">To Budget</th>
+                          <th className="text-left py-2 px-3 font-medium">From Bidding</th>
+                          <th className="text-left py-2 px-3 font-medium">To Bidding</th>
+                          <th className="text-left py-2 px-3 font-medium">Last updated</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr className="border-b border-gray-200">
+                          <td className="py-2 px-3 text-gray-600">
+                            {updateDesc.fromBudget ? (
+                              <span className="bg-blue-100 text-blue-800 px-2 py-1 rounded text-xs font-medium">
+                                {updateDesc.fromBudget ? formatCurrencyUSD(Number(updateDesc.fromBudget), true, "en-US", currencyCode) : "-"}
+                              </span>
+                            ) : (
+                              <span className="text-gray-400">-</span>
+                            )}
+                          </td>
+                          <td className="py-2 px-3 text-gray-600">
+                            {updateDesc.toBudget ? (
+                              <span className="bg-blue-100 text-blue-800 px-2 py-1 rounded text-xs font-medium">
+                                {updateDesc.toBudget ? formatCurrencyUSD(Number(updateDesc.toBudget), true, "en-US", currencyCode) : "-"}
+                              </span>
+                            ) : (
+                              <span className="text-gray-400">-</span>
+                            )}
+                          </td>
+                          <td className="py-2 px-3 text-gray-600">
+                            {updateDesc.fromBidding ? (
+                              <span className="bg-green-100 text-green-800 px-2 py-1 rounded text-xs font-medium">
+                                {updateDesc.fromBidding ? formatCurrencyUSD(Number(updateDesc.fromBidding), true, "en-US", currencyCode) : "-"}
+                              </span>
+                            ) : (
+                              <span className="text-gray-400">-</span>
+                            )}
+                          </td>
+                          <td className="py-2 px-3 text-gray-600">
+                            {updateDesc.toBidding ? (
+                              <span className="bg-green-100 text-green-800 px-2 py-1 rounded text-xs font-medium">
+                                {updateDesc.toBidding ? formatCurrencyUSD(Number(updateDesc.toBidding), true, "en-US", currencyCode) : "-"}
+                              </span>
+                            ) : (
+                              <span className="text-gray-400">-</span>
+                            )}
+                          </td>
+                          <td className="py-2 px-3 text-gray-600 text-xs">
+                            <div className="flex items-center gap-1">
+                              <span>{updateDesc.lastUpdated || "-"}</span>
+                              {campaignBudgetBiddingHistory && campaignBudgetBiddingHistory.length > 0 && (
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    setOpenHistoryDialog(true);
+                                  }}
+                                  className="inline-flex items-center justify-center rounded-full hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+                                >
+                                  <InfoIcon className="h-4 w-4 text-gray-400 hover:text-gray-600" />
+                                </button>
+                              )}
+                            </div>
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            ) : null;
+          })()}
           <AlertDialogFooter>
             <AlertDialogCancel disabled={isLoadingCampaign}>Cancel</AlertDialogCancel>
             <AlertDialogAction onClick={handleConfirmUpdate} disabled={isLoadingCampaign}>
               {isLoadingCampaign ? "Updating..." : "Update Campaign"}
             </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* History Dialog */}
+      <AlertDialog open={openHistoryDialog} onOpenChange={setOpenHistoryDialog}>
+        <AlertDialogContent className="max-w-[90vw] w-[1200px] max-h-[80vh]">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Budget & Bidding History</AlertDialogTitle>
+            <AlertDialogDescription>
+              {currentCampaign?.name}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <div className="max-h-[60vh] overflow-y-auto">
+            <table className="w-full text-xs border-collapse">
+              <thead>
+                <tr className="bg-gray-50 border-b border-gray-200 sticky top-0">
+                  <th className="px-3 py-2 text-left font-medium text-gray-700">From Budget</th>
+                  <th className="px-3 py-2 text-left font-medium text-gray-700">To Budget</th>
+                  <th className="px-3 py-2 text-left font-medium text-gray-700">From Bidding</th>
+                  <th className="px-3 py-2 text-left font-medium text-gray-700">To Bidding</th>
+                  <th className="px-3 py-2 text-left font-medium text-gray-700">Created At</th>
+                </tr>
+              </thead>
+              <tbody>
+                {campaignBudgetBiddingHistory.length > 0 ? (
+                  [...campaignBudgetBiddingHistory].sort((a, b) => {
+                    return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+                  }).map((item, idx) => {
+                    const fromBudget = Number(item.fromBudget);
+                    const toBudget = Number(item.toBudget);
+                    const fromBidding = Number(item.fromBidding);
+                    const toBidding = Number(item.toBidding);
+
+                    return (
+                      <tr key={item.id} className={cn("border-b border-gray-100", idx % 2 === 0 && "bg-gray-50")}>
+                        <td className="px-3 py-2 text-gray-700">
+                          {fromBudget === toBudget ? "-" : formatCurrencyUSD(fromBudget, true, "en-US", currencyCode)}
+                        </td>
+                        <td className="px-3 py-2 text-gray-700">
+                          {fromBudget === toBudget ? "-" : formatCurrencyUSD(toBudget, true, "en-US", currencyCode)}
+                        </td>
+                        <td className="px-3 py-2 text-gray-700">
+                          {fromBidding === toBidding ? "-" : formatCurrencyUSD(fromBidding, true, "en-US", currencyCode)}
+                        </td>
+                        <td className="px-3 py-2 text-gray-700">
+                          {fromBidding === toBidding ? "-" : formatCurrencyUSD(toBidding, true, "en-US", currencyCode)}
+                        </td>
+                        <td className="px-3 py-2 text-gray-600 w-[140px]">
+                          {item.createdAt}
+                        </td>
+                      </tr>
+                    );
+                  })
+                ) : (
+                  <tr>
+                    <td colSpan={5} className="px-3 py-4 text-center text-gray-500">
+                      No history found
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={() => setOpenHistoryDialog(false)}>Close</AlertDialogCancel>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
