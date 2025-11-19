@@ -6,17 +6,18 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { FiUpload, FiGrid, FiList, FiChevronLeft, FiChevronRight, FiChevronsLeft, FiChevronsRight, FiCheck, FiUser, FiUsers, FiMoreVertical, FiMoreHorizontal, FiPlus, FiRefreshCw, FiShare, FiTrash2 } from "react-icons/fi";
+import { MultiSelect } from "@/components/ui/multi-select";
+import { FiUpload, FiGrid, FiList, FiChevronLeft, FiChevronRight, FiChevronsLeft, FiChevronsRight, FiCheck, FiUser, FiUsers, FiMoreVertical, FiMoreHorizontal, FiPlus, FiRefreshCw, FiShare, FiTrash2, FiDownload } from "react-icons/fi";
 import { useSearchParams } from "next/navigation";
 import { useApiGGAsset } from "@/lib/hooks/use-api-gg-asset";
 import { useKeys } from "@/providers/keys-provider";
 import { toast } from "sonner";
 import { DialogImageUploader } from "./dialogImageUploader";
-import { ImageLibraryData } from "@/lib/types-gg";
+import { GoogleMediaTagData, ImageLibraryData } from "@/lib/types-gg";
 import { GameSelector } from "@/components/custom/game-selector";
 import { Input } from "@/components/ui/input";
 import { DialogTagManage } from "./dialogTagManage";
-import { Gamepad2Icon } from "lucide-react";
+import { Gamepad2Icon, CheckIcon, TagIcon } from "lucide-react";
 
 interface ImageLibraryProps {
     workspaceCode?: string;
@@ -59,8 +60,11 @@ export const ImageLibrary = ({
     const [authorFilter, setAuthorFilter] = useState("all");
     const [tagManagementOpen, setTagManagementOpen] = useState(false);
     const [selectedImageForTags, setSelectedImageForTags] = useState<ImageLibraryData | null>(null);
+    const [availableTags, setAvailableTags] = useState<GoogleMediaTagData[]>([]);
+    const [selectedTags, setSelectedTags] = useState<string[]>([]);
+    const [isLoadingTags, setIsLoadingTags] = useState(false);
 
-    const { getListGGImages, updateGGImage, uploadGGImage } = useApiGGAsset();
+    const { getListGGImages, updateGGImage, uploadGGImage, getListGGMediaTags, cloneGGImage } = useApiGGAsset();
     const { keys } = useKeys();
 
     // Filter games based on user permissions and workspace management
@@ -92,6 +96,10 @@ export const ImageLibrary = ({
     // Helper function to check if author is current user
     const isCurrentUserAuthor = (image: ImageLibraryData) => {
         return keys.userInfo?.username === image.author;
+    };
+
+    const isImageSavedToLibrary = (image: ImageLibraryData) => {
+        return image.replication !== null && image.replication.status === 'active';
     };
 
     // Helper function to check if image is selected
@@ -234,6 +242,41 @@ export const ImageLibrary = ({
         }
     };
 
+    const handleSaveToLibrary = async (image: ImageLibraryData) => {
+        try {
+            if (!workspaceCode.trim() || !adAccountId.trim()) {
+                toast.error("Missing workspace code or ad account ID");
+                return;
+            }
+
+            // Show loading toast
+            const loadingToast = toast.loading("Saving image to library...");
+
+            try {
+                // Clone the image to user's personal library
+                const result = await cloneGGImage(workspaceCode, adAccountId, image.id);
+
+                if (result.result === "success") {
+                    toast.success("Image saved to library successfully!");
+
+                    // Refresh the image library
+                    loadImagesFromLibrary(currentPage, undefined, undefined, selectedGameId, authorFilter);
+                } else {
+                    throw new Error(result.message || "Save failed");
+                }
+            } catch (error) {
+                console.error("Error saving image to library:", error);
+                toast.error(error instanceof Error ? error.message : "Failed to save image to library");
+            } finally {
+                // Dismiss loading toast
+                toast.dismiss(loadingToast);
+            }
+        } catch (error) {
+            console.error("Error in handleSaveToLibrary:", error);
+            toast.error("Failed to save image to library");
+        }
+    };
+
     const handleOpenCreateTagModal = (image: ImageLibraryData) => {
         setSelectedImageForTags(image);
         setTagManagementOpen(true);
@@ -252,8 +295,19 @@ export const ImageLibrary = ({
                         : img
                 )
             );
+
+            // Reload tags to get updated list
+            loadTags();
         } catch (error) {
             throw error;
+        }
+    };
+
+    // Handler to add tag to filter when clicked
+    const handleTagClick = (tag: string) => {
+        if (!selectedTags.includes(tag)) {
+            setSelectedTags([...selectedTags, tag]);
+            setCurrentPage(1);
         }
     };
 
@@ -271,7 +325,9 @@ export const ImageLibrary = ({
                 {visibleTags.map((tag, index) => (
                     <span
                         key={index}
-                        className="inline-flex items-center px-2 py-1 rounded-full text-xs bg-blue-100 text-blue-800"
+                        onClick={() => handleTagClick(tag)}
+                        className="inline-flex items-center px-2 py-1 rounded-full text-xs bg-blue-100 text-blue-800 cursor-pointer hover:bg-blue-200 transition-colors"
+                        title="Click to filter by this tag"
                     >
                         {tag}
                     </span>
@@ -295,7 +351,9 @@ export const ImageLibrary = ({
                                         {tags.map((tag, index) => (
                                             <span
                                                 key={index}
-                                                className="inline-flex items-center px-2 py-1 rounded-full text-xs bg-blue-100 text-blue-800"
+                                                onClick={() => handleTagClick(tag)}
+                                                className="inline-flex items-center px-2 py-1 rounded-full text-xs bg-blue-100 text-blue-800 cursor-pointer hover:bg-blue-200 transition-colors"
+                                                title="Click to filter by this tag"
                                             >
                                                 {tag}
                                             </span>
@@ -328,7 +386,35 @@ export const ImageLibrary = ({
         loadImagesFromLibrary(1, undefined, undefined, selectedGameId, newAuthorFilter);
     };
 
-    const loadImagesFromLibrary = async (page: number = 1, customAspectRatio?: string, customSearch?: string, gameId?: string, customAuthorFilter?: string) => {
+    const handleTagFilterChange = (newTags: string[]) => {
+        // console.log("New tags:", newTags);
+        setSelectedTags(newTags);
+        setCurrentPage(1);
+        // loadImagesFromLibrary(1, undefined, undefined, selectedGameId, authorFilter, newTags);
+    };
+
+    const loadTags = async () => {
+        if (!workspaceCode.trim() || !adAccountId.trim()) {
+            return;
+        }
+
+        setIsLoadingTags(true);
+        try {
+            const tags = await getListGGMediaTags({
+                workspaceCode,
+                adAccountId,
+                type: 'image'
+            });
+            setAvailableTags(tags);
+        } catch (error) {
+            console.error("Error loading tags:", error);
+            setAvailableTags([]);
+        } finally {
+            setIsLoadingTags(false);
+        }
+    };
+
+    const loadImagesFromLibrary = async (page: number = 1, customAspectRatio?: string, customSearch?: string, gameId?: string, customAuthorFilter?: string, customTags?: string[]) => {
         if (!workspaceCode.trim() || !adAccountId.trim()) {
             toast.error("Missing workspace code or ad account ID");
             return;
@@ -339,6 +425,11 @@ export const ImageLibrary = ({
             // Use the provided gameId parameter, fallback to selectedGameId state
             const currentGameId = gameId !== undefined ? gameId : selectedGameId;
 
+            // Get tag names from selected tag IDs
+            const selectedTagNames = customTags !== undefined ? customTags : selectedTags;
+            // console.log("selectedTags:", selectedTags);
+            // console.log("customTags:", customTags);
+            // console.log("selectedTagNames:", selectedTagNames);
             const result = await getListGGImages({
                 workspaceCode,
                 adAccountId,
@@ -346,6 +437,7 @@ export const ImageLibrary = ({
                 limit: pageLimit,
                 aspectRatio: customAspectRatio || aspectRatio,
                 search: customSearch !== undefined ? customSearch : (searchTerm || undefined),
+                tags: customTags !== undefined ? customTags : selectedTagNames,
                 gameId: currentGameId,
                 author: customAuthorFilter || authorFilter
             });
@@ -426,16 +518,44 @@ export const ImageLibrary = ({
         console.log("Upload data:", data);
         toast.success("Images uploaded successfully!");
         setUploadDialogOpen(false);
-        // Refresh the image library
+        // Refresh tags and image library
+        loadTags();
         loadImagesFromLibrary(1, undefined, undefined, selectedGameId, authorFilter);
     };
+
+    // Load tags when component mounts or when adAccountId/workspaceCode changes
+    useEffect(() => {
+        if (workspaceCode && adAccountId) {
+            loadTags();
+        }
+    }, [workspaceCode, adAccountId]);
 
     // Load images when component mounts or when adAccountId/workspaceCode changes
     useEffect(() => {
         if (workspaceCode && adAccountId) {
             loadImagesFromLibrary(1, undefined, undefined, selectedGameId, authorFilter);
         }
-    }, [workspaceCode, adAccountId, selectedGameId, authorFilter]);
+    }, [workspaceCode, adAccountId, selectedGameId, authorFilter, selectedTags]);
+
+    // Sort tags: selected tags first, then unselected tags. Within each group, sort by totalImages descending
+    const sortedTagOptions = useMemo(() => {
+        const allOptions = availableTags.map(tag => ({
+            label: tag.tag,
+            value: tag.tag,
+            totalImages: tag.totalImages || 0
+        }));
+        return allOptions.sort((a, b) => {
+            const aSelected = selectedTags.includes(a.value);
+            const bSelected = selectedTags.includes(b.value);
+
+            // First, sort by selection status: selected tags first
+            if (aSelected && !bSelected) return -1;
+            if (!aSelected && bSelected) return 1;
+
+            // Within the same selection status, sort by totalImages descending
+            return b.totalImages - a.totalImages;
+        });
+    }, [availableTags, selectedTags]);
 
     return (
         <div className="space-y-6">
@@ -453,6 +573,29 @@ export const ImageLibrary = ({
                         onChange={(e) => setSearchQuery(e.target.value)}
                         onKeyPress={handleSearchKeyPress}
                         className=" w-50"
+                    />
+                    <MultiSelect
+                        options={sortedTagOptions}
+                        values={selectedTags.map(String)}
+                        onChange={handleTagFilterChange}
+                        placeholder={isLoadingTags ? "Loading tags..." : "Select tags"}
+                        className="w-75"
+                        showAsTags={true}
+                        maxDisplayItems={2}
+                        optionRender={({ option, checked }) => {
+                            const tagData = availableTags.find(t => t.tag === option.value);
+                            return (
+                                <>
+                                    <TagIcon className="h-3 w-3 mr-1" /><span className="flex-1">{option.label}</span>
+                                    {tagData && (
+                                        <span className="text-xs text-muted-foreground mr-2">
+                                            {tagData.totalImages >= 100 ? '99+' : tagData.totalImages} images
+                                        </span>
+                                    )}
+                                    {/* {checked && <CheckIcon className="w-4 h-4 text-primary shrink-0" />} */}
+                                </>
+                            );
+                        }}
                     />
                     <Select value={aspectRatio} onValueChange={handleAspectRatioChange}>
                         <SelectTrigger className="w-45">
@@ -588,6 +731,12 @@ export const ImageLibrary = ({
                                                                 <FiShare className="h-4 w-4" />
                                                                 {image.shared ? "Unshare" : "Share"}
                                                             </DropdownMenuItem>
+                                                            {!isCurrentUserAuthor(image) && !isImageSavedToLibrary(image) && (
+                                                                <DropdownMenuItem onClick={() => handleSaveToLibrary(image)}>
+                                                                    <FiDownload className="h-4 w-4 mr-2" />
+                                                                    Save to library
+                                                                </DropdownMenuItem>
+                                                            )}
                                                             <DropdownMenuSeparator />
                                                             <DropdownMenuItem onClick={() => handleDelete(image)} className="text-red-600 hover:text-red-700 hover:bg-red-50" disabled={!isCurrentUserAuthor(image)}>
                                                                 <FiTrash2 className="h-4 w-4 text-red-600" />
@@ -616,7 +765,7 @@ export const ImageLibrary = ({
                                                     </span>
                                                 </div>
                                             </div>
-                                            <TagsDisplay tags={image.tags} />
+                                            {isCurrentUserAuthor(image) && <TagsDisplay tags={image.tags} />}
                                         </CardContent>
                                     </Card>
                                 );
@@ -676,6 +825,12 @@ export const ImageLibrary = ({
                                                                         <FiShare className="h-4 w-4" />
                                                                         {image.shared ? "Unshare" : "Share"}
                                                                     </DropdownMenuItem>
+                                                                    {!isCurrentUserAuthor(image) && !isImageSavedToLibrary(image) && (
+                                                                        <DropdownMenuItem onClick={() => handleSaveToLibrary(image)}>
+                                                                            <FiDownload className="h-4 w-4 mr-2" />
+                                                                            Save to library
+                                                                        </DropdownMenuItem>
+                                                                    )}
                                                                     <DropdownMenuSeparator />
                                                                     <DropdownMenuItem onClick={() => handleDelete(image)} className="text-red-600 hover:text-red-700 hover:bg-red-50" disabled={!isCurrentUserAuthor(image)}>
                                                                         <FiTrash2 className="h-4 w-4 text-red-600" />
@@ -698,7 +853,7 @@ export const ImageLibrary = ({
                                                         <span className="ml-2">|</span>
                                                         <Gamepad2Icon className="h-3 w-3 mr-1 ml-2" /> <span className="truncate">{image.gameId.split(",").map((gameId: string) => filteredGames.find((game: any) => game.appNameID === gameId)?.appName).join(" • ")}</span>
                                                     </div>
-                                                    <TagsDisplay tags={image.tags} maxVisibleTags={5} />
+                                                    {isCurrentUserAuthor(image) && <TagsDisplay tags={image.tags} maxVisibleTags={5} />}
                                                 </div>
                                                 <div className="flex items-center space-x-2">
                                                 </div>
@@ -777,6 +932,7 @@ export const ImageLibrary = ({
                 id={selectedImageForTags?.id || ""}
                 currentTags={selectedImageForTags?.tags || []}
                 fileName={selectedImageForTags?.fileName}
+                availableTags={availableTags}
                 onSaveTags={handleSaveTags}
             />
         </div>

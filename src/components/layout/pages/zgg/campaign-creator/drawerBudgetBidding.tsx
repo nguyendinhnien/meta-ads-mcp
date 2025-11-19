@@ -29,7 +29,7 @@ export const DrawerBudgetBidding: React.FC<DrawerBudgetBiddingProps> = ({
     onOpenChange,
     onSubmit
 }) => {
-    const adAccount = useSearchParams().get("adAccount");
+    const adAccount = useSearchParams().get("adAccountId");
     const { keys, setKeys } = useKeys();
     const googleAdAccounts = keys?.googleAdAccounts || [];
     const googleAdAccount = googleAdAccounts.find((account: any) => account.id === adAccount);
@@ -45,12 +45,61 @@ export const DrawerBudgetBidding: React.FC<DrawerBudgetBiddingProps> = ({
     });
     const [errors, setErrors] = useState<string[]>([]);
 
+    const formatNumberWithTwoDecimals = (value: string | number): string => {
+        if (value === '' || value === null || value === undefined) {
+            return '';
+        }
+
+        const stringValue = String(value);
+        // Remove any non-numeric characters except decimal point
+        let cleanedValue = stringValue.replace(/[^\d.]/g, '');
+
+        // Handle multiple decimal points - keep only the first one
+        const decimalIndex = cleanedValue.indexOf('.');
+        if (decimalIndex !== -1) {
+            const beforeDecimal = cleanedValue.substring(0, decimalIndex);
+            const afterDecimal = cleanedValue.substring(decimalIndex + 1).replace(/\./g, '');
+            // Limit to 2 decimal places
+            if (afterDecimal.length > 2) {
+                cleanedValue = beforeDecimal + '.' + afterDecimal.substring(0, 2);
+            } else {
+                cleanedValue = beforeDecimal + '.' + afterDecimal;
+            }
+        }
+
+        // Handle empty string or just decimal point
+        if (cleanedValue === '' || cleanedValue === '.') {
+            return '';
+        }
+
+        // Parse to number to validate
+        const numValue = parseFloat(cleanedValue);
+
+        // Check if valid number
+        if (isNaN(numValue) || !isFinite(numValue)) {
+            return '';
+        }
+
+        // Return formatted string (keep as string for formData)
+        return cleanedValue;
+    };
+
     const handleChange = (field: string, value: string) => {
         setFormData(prev => ({ ...prev, [field]: value }));
         // Clear error when user starts typing
         if (errors.includes(field)) {
             setErrors(prev => prev.filter(e => e !== field));
         }
+    };
+
+    const handleChangeBudget = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const formattedValue = formatNumberWithTwoDecimals(e.target.value);
+        handleChange("budget", formattedValue);
+    };
+
+    const handleChangeBidding = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const formattedValue = formatNumberWithTwoDecimals(e.target.value);
+        handleChange("bidding", formattedValue);
     };
 
     const validateForm = () => {
@@ -159,8 +208,10 @@ export const DrawerBudgetBidding: React.FC<DrawerBudgetBiddingProps> = ({
                                 type="number"
                                 placeholder="Enter budget amount"
                                 value={formData.budget}
-                                onChange={(e) => handleChange("budget", e.target.value)}
+                                onChange={handleChangeBudget}
                                 className={`pr-12 ${errors.includes("budget") ? "border-red-500 focus-visible:ring-red-500" : ""}`}
+                                step="0.01"
+                                min="0"
                             />
                             <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-sm text-muted-foreground">
                                 {currencyCode}
@@ -183,8 +234,10 @@ export const DrawerBudgetBidding: React.FC<DrawerBudgetBiddingProps> = ({
                                 type="number"
                                 placeholder="Enter bidding amount"
                                 value={formData.bidding}
-                                onChange={(e) => handleChange("bidding", e.target.value)}
+                                onChange={handleChangeBidding}
                                 className={`pr-12 ${errors.includes("bidding") ? "border-red-500 focus-visible:ring-red-500" : ""}`}
+                                step="0.01"
+                                min="0"
                             />
                             <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-sm text-muted-foreground">
                                 {currencyCode}

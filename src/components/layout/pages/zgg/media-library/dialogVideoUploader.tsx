@@ -1,12 +1,14 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Progress } from "@/components/ui/progress";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
+import { Popover, PopoverContent, PopoverAnchor } from "@/components/ui/popover";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { XIcon, CheckIcon, RefreshCwIcon, PlayIcon, PlusIcon } from "lucide-react";
 import { toast } from "sonner";
 import { useSearchParams } from "next/navigation";
@@ -14,6 +16,7 @@ import { useApiAsset } from "@/lib/hooks/use-api-asset";
 import { useKeys } from "@/providers/keys-provider";
 import { GameConfig } from "@/lib/types";
 import { useApiGGAsset } from "@/lib/hooks/use-api-gg-asset";
+import { GoogleMediaTagData } from "@/lib/types-gg";
 
 interface DialogVideoUploaderProps {
     open: boolean;
@@ -30,6 +33,8 @@ interface UploadProgress {
 
 // Validation constants for videos
 const MAX_FILE_SIZE = 100 * 1024 * 1024; // 100MB
+const MAX_TAG_LENGTH = 20;
+const MAX_TAGS = 8;
 const VALID_VIDEO_TYPES = ['video/mp4', 'video/avi', 'video/mov', 'video/wmv', 'video/flv', 'video/webm'];
 const MIN_DURATION = 10; // 10 seconds
 const MAX_DURATION = 60; // 60 seconds
@@ -49,8 +54,13 @@ export const DialogVideoUploader: React.FC<DialogVideoUploaderProps> = ({
     const [selectedGame, setSelectedGame] = useState<string>("");
     const [tags, setTags] = useState<string[]>([]);
     const [tagInput, setTagInput] = useState<string>("");
+    const [availableTags, setAvailableTags] = useState<GoogleMediaTagData[]>([]);
+    const [isLoadingTags, setIsLoadingTags] = useState(false);
+    const [tagInputOpen, setTagInputOpen] = useState(false);
+    const [tagInputWidth, setTagInputWidth] = useState<number | undefined>(undefined);
+    const tagInputRef = useRef<HTMLDivElement>(null);
 
-    const { uploadGGVideo } = useApiGGAsset();
+    const { uploadGGVideo, getListGGMediaTags } = useApiGGAsset();
     const { keys } = useKeys();
 
     // Filter games available in workspace
@@ -63,13 +73,102 @@ export const DialogVideoUploader: React.FC<DialogVideoUploaderProps> = ({
         );
     }, [keys.games, keys.workspace?.manageGames]);
 
+    // Load tags when dialog opens
+    useEffect(() => {
+        if (!open || !workspaceCode.trim() || !adAccountId.trim()) {
+            return;
+        }
+
+        let isMounted = true;
+
+        const loadTags = async () => {
+            setIsLoadingTags(true);
+            try {
+                const tags = await getListGGMediaTags({
+                    workspaceCode,
+                    adAccountId,
+                    type: 'video'
+                });
+                if (isMounted) {
+                    setAvailableTags(tags);
+                }
+            } catch (error) {
+                console.error("Error loading tags:", error);
+                if (isMounted) {
+                    setAvailableTags([]);
+                }
+            } finally {
+                if (isMounted) {
+                    setIsLoadingTags(false);
+                }
+            }
+        };
+
+        loadTags();
+
+        return () => {
+            isMounted = false;
+        };
+    }, [open, workspaceCode, adAccountId]);
+
+    // Filter and sort tags based on input
+    const filteredTags = useMemo(() => {
+        let filtered = availableTags;
+
+        // Filter by input if there's a search query
+        if (tagInput.trim()) {
+            const inputLower = tagInput.toLowerCase();
+            filtered = availableTags.filter(tag =>
+                tag.tag.toLowerCase().includes(inputLower)
+            );
+        }
+
+        // Sort: selected tags first, then unselected. Within each group, sort by totalVideos descending
+        return filtered.sort((a, b) => {
+            const aSelected = tags.includes(a.tag);
+            const bSelected = tags.includes(b.tag);
+
+            // First, sort by selection status: selected tags first
+            if (aSelected && !bSelected) return -1;
+            if (!aSelected && bSelected) return 1;
+
+            // Within the same selection status, sort by totalVideos descending
+            return (b.totalVideos || 0) - (a.totalVideos || 0);
+        });
+    }, [tagInput, availableTags, tags]);
+
+    // Update input width when popover opens or input container changes
+    useEffect(() => {
+        if (tagInputOpen && tagInputRef.current) {
+            const updateWidth = () => {
+                if (tagInputRef.current) {
+                    setTagInputWidth(tagInputRef.current.offsetWidth);
+                }
+            };
+            // Update immediately
+            updateWidth();
+            // Also update after a short delay to ensure DOM is ready
+            const timeoutId = setTimeout(updateWidth, 0);
+            window.addEventListener('resize', updateWidth);
+            return () => {
+                clearTimeout(timeoutId);
+                window.removeEventListener('resize', updateWidth);
+            };
+        }
+    }, [tagInputOpen]);
+
     // Tag management functions
     const addTag = () => {
         const trimmedTag = tagInput.trim();
         if (!trimmedTag) return;
 
-        if (tags.length >= 20) {
-            toast.error("Maximum 20 tags allowed");
+        if (trimmedTag.length > MAX_TAG_LENGTH) {
+            toast.error(`Tag must be ${MAX_TAG_LENGTH} characters or less`);
+            return;
+        }
+
+        if (tags.length >= MAX_TAGS) {
+            toast.error(`Maximum ${MAX_TAGS} tags allowed`);
             return;
         }
 
@@ -89,7 +188,33 @@ export const DialogVideoUploader: React.FC<DialogVideoUploaderProps> = ({
     const handleTagInputKeyPress = (e: React.KeyboardEvent) => {
         if (e.key === 'Enter') {
             e.preventDefault();
+            // If there's a filtered tag that matches exactly, select it
+            if (filteredTags.length > 0 && filteredTags[0].tag.toLowerCase() === tagInput.trim().toLowerCase()) {
+                const exactMatch = filteredTags[0].tag;
+                if (!tags.includes(exactMatch)) {
+                    if (tags.length >= MAX_TAGS) {
+                        toast.error(`Maximum ${MAX_TAGS} tags allowed`);
+                        return;
+                    }
+                    setTags(prev => [...prev, exactMatch]);
+                    setTagInput("");
+                    setTagInputOpen(false);
+                    return;
+                }
+            }
             addTag();
+        }
+    };
+
+    const handleTagSelect = (selectedTag: string) => {
+        if (!tags.includes(selectedTag)) {
+            if (tags.length >= MAX_TAGS) {
+                toast.error(`Maximum ${MAX_TAGS} tags allowed`);
+                return;
+            }
+            setTags(prev => [...prev, selectedTag]);
+            setTagInput("");
+            setTagInputOpen(false);
         }
     };
 
@@ -294,6 +419,7 @@ export const DialogVideoUploader: React.FC<DialogVideoUploaderProps> = ({
         setSelectedGame("");
         setTags([]);
         setTagInput("");
+        setTagInputOpen(false);
         onOpenChange(false);
     };
 
@@ -324,24 +450,103 @@ export const DialogVideoUploader: React.FC<DialogVideoUploaderProps> = ({
 
                     {/* Tags Input */}
                     <div>
-                        <Label htmlFor="tag-input">Tags ({tags.length}/20)</Label>
-                        <div className="flex gap-2">
-                            <Input
-                                id="tag-input"
-                                value={tagInput}
-                                onChange={(e) => setTagInput(e.target.value)}
-                                onKeyPress={handleTagInputKeyPress}
-                                placeholder="Enter tag and press Enter"
-                                disabled={tags.length >= 20}
-                            />
-                            <Button
-                                type="button"
-                                onClick={addTag}
-                                disabled={!tagInput.trim() || tags.length >= 20}
-                                size="sm"
-                            >
-                                <PlusIcon className="h-4 w-4" />
-                            </Button>
+                        <Label htmlFor="tag-input">Tags ({tags.length}/{MAX_TAGS})</Label>
+                        <div className="space-y-1">
+                            <div className="flex gap-2">
+                                <Popover open={tagInputOpen} onOpenChange={setTagInputOpen} modal={false}>
+                                    <PopoverAnchor asChild>
+                                        <div className="flex-1" ref={tagInputRef}>
+                                            <Input
+                                                id="tag-input"
+                                                value={tagInput}
+                                                maxLength={MAX_TAG_LENGTH}
+                                                autoComplete="off"
+                                                onChange={(e) => {
+                                                    const value = e.target.value;
+                                                    if (value.length <= MAX_TAG_LENGTH) {
+                                                        setTagInput(value);
+                                                        setTagInputOpen(true);
+                                                    }
+                                                }}
+                                                onKeyPress={handleTagInputKeyPress}
+                                                onFocus={() => setTagInputOpen(true)}
+                                                placeholder="Enter tag and press Enter"
+                                                disabled={tags.length >= MAX_TAGS}
+                                            />
+                                        </div>
+                                    </PopoverAnchor>
+                                    <PopoverContent
+                                        className="p-0"
+                                        style={{
+                                            width: tagInputWidth ? `${tagInputWidth}px` : undefined
+                                        }}
+                                        align="start"
+                                        onOpenAutoFocus={(e) => e.preventDefault()}
+                                        onInteractOutside={(e) => {
+                                            // Prevent closing when clicking on the input
+                                            const target = e.target as HTMLElement;
+                                            if (target.closest('#tag-input')) {
+                                                e.preventDefault();
+                                            }
+                                        }}
+                                    >
+                                        <Command>
+                                            <CommandList>
+                                                {isLoadingTags ? (
+                                                    <div className="py-6 text-center text-sm text-muted-foreground">
+                                                        Loading tags...
+                                                    </div>
+                                                ) : filteredTags.length === 0 ? (
+                                                    <CommandEmpty>
+                                                        {tagInput.trim() ? "No tags found" : "Start typing to search tags"}
+                                                    </CommandEmpty>
+                                                ) : (
+                                                    <CommandGroup>
+                                                        {filteredTags.slice(0, 10).map((tag) => {
+                                                            const isSelected = tags.includes(tag.tag);
+                                                            return (
+                                                                <CommandItem
+                                                                    key={tag.id}
+                                                                    onSelect={() => {
+                                                                        if (isSelected) {
+                                                                            removeTag(tag.tag);
+                                                                        } else {
+                                                                            handleTagSelect(tag.tag);
+                                                                        }
+                                                                    }}
+                                                                    className="cursor-pointer"
+                                                                >
+                                                                    <span className={isSelected ? "font-medium" : ""}>{tag.tag}</span>
+                                                                    {isSelected && (
+                                                                        <CheckIcon className="ml-2 h-4 w-4 text-primary" />
+                                                                    )}
+                                                                    {tag.totalVideos > 0 && (
+                                                                        <span className="ml-auto text-xs text-muted-foreground">
+                                                                            {tag.totalVideos} videos
+                                                                        </span>
+                                                                    )}
+                                                                </CommandItem>
+                                                            );
+                                                        })}
+                                                    </CommandGroup>
+                                                )}
+                                            </CommandList>
+                                        </Command>
+                                    </PopoverContent>
+                                </Popover>
+                                <Button
+                                    type="button"
+                                    onClick={addTag}
+                                    disabled={!tagInput.trim() || tags.length >= MAX_TAGS || tagInput.trim().length > MAX_TAG_LENGTH}
+                                    size="sm"
+                                >
+                                    <PlusIcon className="h-4 w-4" />
+                                </Button>
+                            </div>
+                            <div className="flex justify-between text-xs text-muted-foreground px-1">
+                                <span>{tagInput.length}/{MAX_TAG_LENGTH} characters</span>
+                                <span>{tags.length}/{MAX_TAGS} tags</span>
+                            </div>
                         </div>
 
                         {/* Display Tags */}

@@ -49,6 +49,7 @@ export async function getListGGImagesApi({
   adAccountId,
   page,
   search,
+  tags,
   limit,
   aspectRatio,
   inIds,
@@ -59,6 +60,7 @@ export async function getListGGImagesApi({
   adAccountId?: string;
   page?: number;
   search?: string;
+  tags?: string[];
   limit?: number;
   aspectRatio?: string;
   inIds?: string[];
@@ -67,11 +69,13 @@ export async function getListGGImagesApi({
 }) {
   const url = generateBaseApiUrl() + `/v1/gg/library/images`;
 
+  console.log("tags:", tags);
   const fields = {
     workspace_code: workspaceCode,
     ad_account_id: adAccountId,
     page,
     search,
+    tags: tags?.join(",") ?? "",
     limit,
     aspect_ratio: aspectRatio,
     in: inIds?.join(",") ?? "",
@@ -148,6 +152,7 @@ export async function getListGGYoutubeVideosApi({
   inIds,
   gameId,
   author,
+  tags,
 }: {
   workspaceCode: string;
   adAccountId?: string;
@@ -157,6 +162,7 @@ export async function getListGGYoutubeVideosApi({
   inIds?: string[];
   gameId?: string;
   author?: string;
+  tags?: string[];
 }) {
   const url = generateBaseApiUrl() + `/v1/gg/library/youtube-videos`;
   
@@ -169,6 +175,7 @@ export async function getListGGYoutubeVideosApi({
     in: inIds?.join(",") ?? "",
     game_id: gameId,
     author,
+    tags: tags?.join(",") ?? "",
   };
 
   const query = qs.stringify(fields);
@@ -282,6 +289,46 @@ export async function updateGGVideoApi(assetId: string, tags: string[], shared?:
     return data;
   } catch (error) {
     console.error("updateGGVideoApi Error:", error);
+    throw error;
+  }
+}
+
+export async function cloneGGImageApi(workspaceCode: string, adAccountId: string, imageId: string) {
+  const url = generateBaseApiUrl() + `/v1/gg/library/images/${imageId}/clone`;
+  const fields = {
+    workspace_code: workspaceCode,
+    ad_account_id: adAccountId,
+  };
+  try {
+    const response = await axiosInstance.post(url, fields, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+    const data = response.data;
+    return data;
+  } catch (error) {
+    console.error("cloneGGImageApi Error:", error);
+    throw error;
+  }
+}
+
+export async function cloneGGVideoApi(workspaceCode: string, adAccountId: string, videoId: string) {
+  const url = generateBaseApiUrl() + `/v1/gg/library/youtube-videos/${videoId}/clone`;
+  const fields = {
+    workspace_code: workspaceCode,
+    ad_account_id: adAccountId,
+  };
+  try {
+    const response = await axiosInstance.post(url, fields, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+    const data = response.data;
+    return data;
+  } catch (error) {
+    console.error("cloneGGVideoApi Error:", error);
     throw error;
   }
 }
@@ -411,9 +458,21 @@ export async function getListGGCampaignsApi({
   }
 }
 
-export async function updateGGConstantsApi() {
-  const url = generateBaseApiUrl() + `/v1/gg/constants`;
-  
+export async function viewGGQueueApi({
+  workspaceCode,
+  adAccountId,
+  jobId,
+}: {
+  workspaceCode: string;
+  adAccountId?: string;
+  jobId: string;
+}) {
+  const url = generateBaseApiUrl() + `/v1/gg/queue/${jobId}`;
+  const fields = {
+    workspace_code: workspaceCode,
+    ad_account_id: adAccountId,
+  };
+  const query = qs.stringify(fields);
   try {
     const response = await axiosInstance.get(url, {
       headers: {
@@ -421,10 +480,37 @@ export async function updateGGConstantsApi() {
       },
     });
     const data = response.data;
-
     return data;
   } catch (error) {
-    console.error("updateGGConstantsApi Error:", error);
+    console.error("viewGGQueueApi Error:", error);
+    throw error;
+  }
+}
+
+export async function retryGGQueueApi({
+  workspaceCode,
+  adAccountId,
+  jobId,
+}: {
+  workspaceCode: string;
+  adAccountId?: string;
+  jobId: string;
+}) {
+  const url = generateBaseApiUrl() + `/v1/gg/queue/${jobId}/retry`;
+  const fields = {
+    workspace_code: workspaceCode,
+    ad_account_id: adAccountId,
+  };
+  try {
+    const response = await axiosInstance.post(url, fields, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+    const data = response.data;
+    return data;
+  } catch (error) {
+    console.error("retryGGQueueApi Error:", error);
     throw error;
   }
 }
@@ -539,6 +625,58 @@ export async function validateGGCampaignNameApi({
     return data;
   } catch (error) {
     console.error("validateGGCampaignNameApi Error:", error);
+    throw error;
+  }
+}
+
+export async function getListGGCampaignBudgetBiddingHistoryApi({
+  workspaceCode,
+  adAccountId,
+  campaignId,
+  limit,
+}: {
+  workspaceCode: string;
+  adAccountId: string;
+  campaignId: string;
+  limit?: number;
+}) {
+  const url = generateBaseApiUrl() + `/v1/gg/campaigns/budget-bidding-history`;
+  const fields = {
+    workspace_code: workspaceCode,
+    ad_account_id: adAccountId,
+    campaign_id: campaignId,
+    limit,
+  };
+  const query = qs.stringify(fields);
+  try {
+    const response = await axiosInstance.get(`${url}?${query}`, {
+      headers: { "Content-Type": "application/json" },
+    });
+    const data = response.data;
+    return data;
+  } catch (error) {
+    console.error("getListGGCampaignBudgetBiddingHistoryApi Error:", error);
+    throw error;
+  }
+}
+
+export async function getListGGMediaTagsApi({ workspaceCode, adAccountId, type, search }: { workspaceCode: string, adAccountId: string, type: 'image' | 'video', search?: string }) {
+  const url = generateBaseApiUrl() + `/v1/gg/library/tags`;
+  const fields = {
+    workspace_code: workspaceCode,
+    ad_account_id: adAccountId,
+    type,
+    search,
+  };
+  const query = qs.stringify(fields);
+  try {
+    const response = await axiosInstance.get(`${url}?${query}`, {
+      headers: { "Content-Type": "application/json" },
+    });
+    const data = response.data;
+    return data;
+  } catch (error) {
+    console.error("getListGGMediaTagsApi Error:", error);
     throw error;
   }
 }
