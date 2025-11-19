@@ -1597,7 +1597,7 @@ function MainComponent() {
                 </Badge>
               </div>
               <p className="text-sm text-muted-foreground mt-1">
-                Drag images from gallery or drop files from Finder
+                Drop files from Finder
               </p>
               {/* <p className="text-xs text-muted-foreground mt-1">
                     Your work is auto-saved every 30 seconds • Use Cmd/Ctrl+S to save manually
@@ -1704,8 +1704,8 @@ function MainComponent() {
                         <p className="text-sm text-blue-600 font-medium">Drop files here to add them to canvas</p>
                       ) : (
                         <>
-                          <p className="text-sm">Drag images from gallery</p>
-                          <p className="text-xs text-gray-400 mt-1">or drop image files from Finder</p>
+                          <p className="text-sm">Drag images from Finder</p>
+                          {/* <p className="text-xs text-gray-400 mt-1">or drop image files from Finder</p> */}
                         </>
                       )}
                     </div>
@@ -1923,7 +1923,7 @@ function MainComponent() {
                             'data-src': image.url || image.url,
                             'data-caption': image.name || 'Image preview'
                           })}
-                          // draggable={false}
+                          draggable={false}
                           // crossOrigin="anonymous"
                           onError={(e) => {
                             console.warn(`Failed to load gallery image: ${image.url}`);
