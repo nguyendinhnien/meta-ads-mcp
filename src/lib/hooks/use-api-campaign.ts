@@ -36,6 +36,7 @@ import { toast } from "sonner";
 
 export const useApiCampaign = () => {
   const [isLoading, setIsLoading] = useState(false);
+  const [isLoading2, setIsLoading2] = useState(false);
   const [isError, setIsError] = useState(false);
   const { keys, setKeys } = useKeys();
 
@@ -370,7 +371,7 @@ export const useApiCampaign = () => {
     }
   };
   const getCampaignAiAnalysis = async ({ id, fields }: { id: string; fields?: any }) => {
-    setIsLoading(true);
+    setIsLoading2(true);
     try {
       const response = await getCampaignEvaluationApi({ id, fields });
       if (response.result != "success") {
@@ -390,7 +391,7 @@ export const useApiCampaign = () => {
       return {};
       // toast.error("Failed to fetch");
     } finally {
-      setIsLoading(false);
+      setIsLoading2(false);
     }
   };
   const getFbCampaign = async ({
@@ -726,6 +727,7 @@ export const useApiCampaign = () => {
 
   return {
     isLoading,
+    isLoading2,
     isError,
     getListCampaigns,
     getListAdsets,
