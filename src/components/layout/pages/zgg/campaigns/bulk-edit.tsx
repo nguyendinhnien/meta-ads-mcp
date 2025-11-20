@@ -21,11 +21,11 @@ import { InfoIcon, Loader2Icon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useState, useEffect, useRef } from "react";
-import { cn, formatCurrencyUSD, formatNameCampaign, formatNumber, formatTimeAgo, joinNameCampaign } from "@/lib/utils";
+import { cn, formatCurrencyUSD, formatNameCampaign, formatNumber, formatTimeAgo, joinNameCampaign, formatNumberToBillableUnit } from "@/lib/utils";
 import { useApiCampaign } from "@/lib/hooks/use-api-campaign";
 import { useApiGGCampaign } from "@/lib/hooks/use-api-gg-campaign";
 import { NameCampaignConfig } from "@/lib/types";
-import { GoogleCampaignBudgetBiddingHistoryData, GoogleCampaignData } from "@/lib/types-gg";
+import { GoogleCampaignBudgetBiddingHistoryData, GoogleCampaignData, GoogleCurrencyConstant } from "@/lib/types-gg";
 import {
   Table,
   TableBody,
@@ -120,6 +120,9 @@ export const BulkEdit = ({
   const googleAdAccounts = keys?.googleAdAccounts || [];
   const googleAdAccount = googleAdAccounts.find((account: any) => account.id === adAccount);
   const currencyCode = googleAdAccount?.currency_code || "USD";
+  const googleCurrencies = keys?.googleCurrencies || [];
+  const currencyConstant = googleCurrencies.find((currency: GoogleCurrencyConstant) => currency.currencyCode === currencyCode);
+  const billableUnitMicros = currencyConstant?.billableUnitMicros || 1000000; // if not found, use 1000000 as default
 
   const handleUpdateEditName = () => {
     const payload = {
@@ -194,11 +197,7 @@ export const BulkEdit = ({
         newDailyBudget = (adjustmentValue * 1000000);
       }
       newDailyBudget = newDailyBudget < 0 ? 0 : newDailyBudget;
-      newDailyBudget = 1000000 * parseFloat((newDailyBudget / 1000000).toFixed(2));
-      if (newDailyBudget > (limitBudgetCampaignInput * 1000000)) {
-        newDailyBudget = limitBudgetCampaignInput * 1000000;
-      }
-      newDailyBudget = Math.round(newDailyBudget);
+      newDailyBudget = Number(formatNumberToBillableUnit(newDailyBudget / 1000000, billableUnitMicros)) * 1000000;
 
       return {
         ...campaign,
@@ -226,11 +225,7 @@ export const BulkEdit = ({
         newTargetCpa = (adjustmentValue * 1000000);
       }
       newTargetCpa = newTargetCpa < 0 ? 0 : newTargetCpa;
-      newTargetCpa = 1000000 * parseFloat((newTargetCpa / 1000000).toFixed(2));
-      if (newTargetCpa > (limitBudgetCampaignInput * 1000000)) {
-        newTargetCpa = limitBudgetCampaignInput * 1000000;
-      }
-      newTargetCpa = Math.round(newTargetCpa);
+      newTargetCpa = Number(formatNumberToBillableUnit(newTargetCpa / 1000000, billableUnitMicros)) * 1000000;
       return {
         ...campaign,
         targetCpa: newTargetCpa,
@@ -534,7 +529,7 @@ export const BulkEdit = ({
                                 inputMode="decimal"
                                 pattern="[0-9]*"
                                 min={0}
-                                step="0.01"
+                                // step="0.01"
                                 value={adjustmentValue}
                                 onChange={(e) => {
                                   // Only allow numbers and decimals

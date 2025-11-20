@@ -8,6 +8,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { useKeys } from "@/providers/keys-provider";
 import { useSearchParams } from "next/navigation";
+import { GoogleCurrencyConstant } from "@/lib/types-gg";
+import { formatNumberToBillableUnit } from "@/lib/utils";
 
 interface BudgetBiddingData {
     id: string;
@@ -34,6 +36,10 @@ export const DrawerBudgetBidding: React.FC<DrawerBudgetBiddingProps> = ({
     const googleAdAccounts = keys?.googleAdAccounts || [];
     const googleAdAccount = googleAdAccounts.find((account: any) => account.id === adAccount);
     const currencyCode = googleAdAccount?.currency_code || "USD";
+    const googleCurrencies = keys?.googleCurrencies || [];
+    const currencyConstant = googleCurrencies.find((currency: GoogleCurrencyConstant) => currency.currencyCode === currencyCode);
+    const billableUnitMicros = currencyConstant?.billableUnitMicros || 1000000; // if not found, use 1000000 as default
+    // console.log(currencyConstant);
 
     const [formData, setFormData] = useState({
         budget: "",
@@ -45,45 +51,6 @@ export const DrawerBudgetBidding: React.FC<DrawerBudgetBiddingProps> = ({
     });
     const [errors, setErrors] = useState<string[]>([]);
 
-    const formatNumberWithTwoDecimals = (value: string | number): string => {
-        if (value === '' || value === null || value === undefined) {
-            return '';
-        }
-
-        const stringValue = String(value);
-        // Remove any non-numeric characters except decimal point
-        let cleanedValue = stringValue.replace(/[^\d.]/g, '');
-
-        // Handle multiple decimal points - keep only the first one
-        const decimalIndex = cleanedValue.indexOf('.');
-        if (decimalIndex !== -1) {
-            const beforeDecimal = cleanedValue.substring(0, decimalIndex);
-            const afterDecimal = cleanedValue.substring(decimalIndex + 1).replace(/\./g, '');
-            // Limit to 2 decimal places
-            if (afterDecimal.length > 2) {
-                cleanedValue = beforeDecimal + '.' + afterDecimal.substring(0, 2);
-            } else {
-                cleanedValue = beforeDecimal + '.' + afterDecimal;
-            }
-        }
-
-        // Handle empty string or just decimal point
-        if (cleanedValue === '' || cleanedValue === '.') {
-            return '';
-        }
-
-        // Parse to number to validate
-        const numValue = parseFloat(cleanedValue);
-
-        // Check if valid number
-        if (isNaN(numValue) || !isFinite(numValue)) {
-            return '';
-        }
-
-        // Return formatted string (keep as string for formData)
-        return cleanedValue;
-    };
-
     const handleChange = (field: string, value: string) => {
         setFormData(prev => ({ ...prev, [field]: value }));
         // Clear error when user starts typing
@@ -93,12 +60,12 @@ export const DrawerBudgetBidding: React.FC<DrawerBudgetBiddingProps> = ({
     };
 
     const handleChangeBudget = (e: React.ChangeEvent<HTMLInputElement>) => {
-        const formattedValue = formatNumberWithTwoDecimals(e.target.value);
+        const formattedValue = formatNumberToBillableUnit(e.target.value, billableUnitMicros);
         handleChange("budget", formattedValue);
     };
 
     const handleChangeBidding = (e: React.ChangeEvent<HTMLInputElement>) => {
-        const formattedValue = formatNumberWithTwoDecimals(e.target.value);
+        const formattedValue = formatNumberToBillableUnit(e.target.value, billableUnitMicros);
         handleChange("bidding", formattedValue);
     };
 
@@ -210,7 +177,6 @@ export const DrawerBudgetBidding: React.FC<DrawerBudgetBiddingProps> = ({
                                 value={formData.budget}
                                 onChange={handleChangeBudget}
                                 className={`pr-12 ${errors.includes("budget") ? "border-red-500 focus-visible:ring-red-500" : ""}`}
-                                step="0.01"
                                 min="0"
                             />
                             <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-sm text-muted-foreground">
@@ -236,7 +202,6 @@ export const DrawerBudgetBidding: React.FC<DrawerBudgetBiddingProps> = ({
                                 value={formData.bidding}
                                 onChange={handleChangeBidding}
                                 className={`pr-12 ${errors.includes("bidding") ? "border-red-500 focus-visible:ring-red-500" : ""}`}
-                                step="0.01"
                                 min="0"
                             />
                             <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-sm text-muted-foreground">

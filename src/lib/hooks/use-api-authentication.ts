@@ -11,6 +11,7 @@ import {
   formatAdAccount,
   getCurrentDomain,
   formatAdvantageCreative,
+  formatGGCurrencyConstant,
 } from "@/lib/utils";
 import { useKeys } from "@/providers/keys-provider";
 import { useCookies } from "react-cookie";
@@ -162,6 +163,7 @@ export const useApiAuthentication = () => {
               googleLanguages: languages,
               googleLocations: locations,
               googleAdAccounts: resGoogle.google_ad_accounts || [],
+              googleCurrencies: (resGoogle.google_currencies || []).map(formatGGCurrencyConstant),
               userInfo: formatUser(u) || undefined,
               apps: res.apps.map(formatApp) || undefined,
               pages: res.pages.map(formatPage) || undefined,
