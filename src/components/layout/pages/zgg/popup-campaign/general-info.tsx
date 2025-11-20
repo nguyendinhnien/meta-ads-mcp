@@ -6,7 +6,7 @@ import { CheckIcon } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { CircleIcon } from "lucide-react";
-import { GoogleStatus, GoogleCampaignData } from "@/lib/types-gg";
+import { GoogleStatus, GoogleCampaignData, GoogleCurrencyConstant } from "@/lib/types-gg";
 import {
     Select,
     SelectContent,
@@ -17,6 +17,7 @@ import {
 import { MultiSelect, MultiSelectOption } from "@/components/ui/multi-select";
 import { useKeys } from "@/providers/keys-provider";
 import { useSearchParams } from "next/navigation";
+import { formatNumberToBillableUnit } from "@/lib/utils";
 
 export const GeneralInfo = ({
     // Values
@@ -70,6 +71,9 @@ export const GeneralInfo = ({
     const googleAdAccounts = keys?.googleAdAccounts || [];
     const googleAdAccount = googleAdAccounts.find((account: any) => account.id === adAccount);
     const currencyCode = googleAdAccount?.currency_code || "USD";
+    const googleCurrencies = keys?.googleCurrencies || [];
+    const currencyConstant = googleCurrencies.find((currency: GoogleCurrencyConstant) => currency.currencyCode === currencyCode);
+    const billableUnitMicros = currencyConstant?.billableUnitMicros || 1000000; // if not found, use 1000000 as default
 
     const workspace = keys.workspace;
     const workspaceCountries = workspace?.manageCountries;
@@ -85,53 +89,14 @@ export const GeneralInfo = ({
         setCountries(keys?.googleLocations ?? []);
     }, [keys?.googleLocations]);
 
-    const formatNumberWithTwoDecimals = (value: string | number): number => {
-        if (value === '' || value === null || value === undefined) {
-            return 0;
-        }
-
-        const stringValue = String(value);
-        // Remove any non-numeric characters except decimal point
-        let cleanedValue = stringValue.replace(/[^\d.]/g, '');
-
-        // Handle multiple decimal points - keep only the first one
-        const decimalIndex = cleanedValue.indexOf('.');
-        if (decimalIndex !== -1) {
-            const beforeDecimal = cleanedValue.substring(0, decimalIndex);
-            const afterDecimal = cleanedValue.substring(decimalIndex + 1).replace(/\./g, '');
-            // Limit to 2 decimal places
-            if (afterDecimal.length > 2) {
-                cleanedValue = beforeDecimal + '.' + afterDecimal.substring(0, 2);
-            } else {
-                cleanedValue = beforeDecimal + '.' + afterDecimal;
-            }
-        }
-
-        // Handle empty string or just decimal point
-        if (cleanedValue === '' || cleanedValue === '.') {
-            return 0;
-        }
-
-        // Parse to number
-        const numValue = parseFloat(cleanedValue);
-
-        // Check if valid number
-        if (isNaN(numValue) || !isFinite(numValue)) {
-            return 0;
-        }
-
-        // Round to 2 decimal places to ensure precision
-        return Math.round(numValue * 100) / 100;
-    };
-
     const handleChangeTargetCPA = (e: any) => {
-        const formattedValue = formatNumberWithTwoDecimals(e.target.value);
-        setTargetCPA(formattedValue);
+        const formattedValue = formatNumberToBillableUnit(e.target.value, billableUnitMicros);
+        setTargetCPA(Number(formattedValue));
     };
 
     const handleChangeDailyBudget = (e: any) => {
-        const formattedValue = formatNumberWithTwoDecimals(e.target.value);
-        setDailyBudget(formattedValue);
+        const formattedValue = formatNumberToBillableUnit(e.target.value, billableUnitMicros);
+        setDailyBudget(Number(formattedValue));
     };
 
     const handleChangePackageName = (e: any) => {
@@ -282,7 +247,7 @@ export const GeneralInfo = ({
                             value={dailyBudget}
                             className="pr-12"
                             onChange={handleChangeDailyBudget}
-                            step="0.01"
+                            // step="0.01"
                             min="0"
                         />
                         <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-sm text-muted-foreground">
@@ -301,7 +266,7 @@ export const GeneralInfo = ({
                             value={targetCPA}
                             className="pr-12"
                             onChange={handleChangeTargetCPA}
-                            step="0.01"
+                            // step="0.01"
                             min="0"
                         />
                         <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-sm text-muted-foreground">
