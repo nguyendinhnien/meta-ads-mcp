@@ -40,6 +40,7 @@ import {
   GoogleMetricsData,
   GoogleCampaignBudgetBiddingHistoryData,
   GoogleMediaTagData,
+  GoogleCurrencyConstant,
 } from "./types-gg";
 
 export function cn(...inputs: ClassValue[]) {
@@ -552,6 +553,16 @@ export const formatGGMediaTag = (data: any) => {
     updatedAt: data.updated_at,
   };
   return obj as GoogleMediaTagData;
+};
+
+export const formatGGCurrencyConstant = (data: any) => {
+  const obj = {
+    currencyCode: data.CurrencyCode,
+    currencyName: data.CurrencyName,
+    symbol: data.Symbol,
+    billableUnitMicros: data.BillableUnitMicros,
+  };
+  return obj as GoogleCurrencyConstant;
 };
 
 export const formatTag = (data: any) => {
@@ -1600,4 +1611,23 @@ export function formatGoogleStatus(status: string | null): string {
   status = status.charAt(0).toUpperCase() + status.slice(1);
   status = status.replaceAll("_", " ").replaceAll(',', ', ');
   return status;
+}
+
+export function formatNumberToBillableUnit(value: string | number, billableUnitMicros: number): string {
+  if (value === '' || value === null || value === undefined) {
+    return '';
+  }
+  const numValue = typeof value === 'string' ? parseFloat(value) : value;
+  if (isNaN(numValue) || billableUnitMicros <= 0) {
+    return '';
+  }
+  const valueInMicros = Math.round(numValue * 1000000);
+  const roundedMicros = Math.floor(valueInMicros / billableUnitMicros) * billableUnitMicros;
+  const roundedValue = roundedMicros / 1000000;
+  console.log(roundedValue, value, valueInMicros);
+  if (Number(roundedValue) === Number(value)) {
+    return value.toString();
+  }
+  const formattedValue = roundedValue.toString();
+  return formattedValue;
 }

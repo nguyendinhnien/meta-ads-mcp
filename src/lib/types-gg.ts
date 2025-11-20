@@ -209,3 +209,11 @@ export type GoogleMediaTagData = {
   createdAt: string;
   updatedAt: string;
 }
+
+
+export type GoogleCurrencyConstant = {
+  currencyCode: string;
+  currencyName: string;
+  symbol: string;
+  billableUnitMicros: number;
+};
