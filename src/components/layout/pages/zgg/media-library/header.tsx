@@ -153,11 +153,11 @@ export const Header = () => {
             </Breadcrumb>
           </div>
           <div className="flex items-center gap-2">
-            <GGAccountSelector
+            {/* <GGAccountSelector
               adAccounts={adAccounts ?? []}
               handleChangeAdAccount={handleChangeAdAccount}
               defaultAdAccountId={adAccountId ?? defaultAdAccountId}
-            />
+            /> */}
           </div>
         </div>
       </div>
