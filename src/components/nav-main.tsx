@@ -87,13 +87,21 @@ export const NavMain = ({ userInfo }: { userInfo?: UserConfig }) => {
   const pathname = usePathname();
   const [openTabs, setOpenTabs] = useState<string[]>([TABS.TRACKING]);
   const [openSubTabs, setOpenSubTabs] = useState<string[]>([TABS.TRACKING]);
-
+  const [accountType, setAccountType] = useState<string>(TABS.FACEBOOK);
   useEffect(() => {
     const tab = getActiveTab(pathname);
     if (tab && !openTabs.includes(tab)) {
       setOpenTabs(prev => [...prev, tab]);
     }
   }, [pathname]);
+
+  useEffect(() => {
+    if (adAccountId.length === 10) {
+      setAccountType(TABS.GOOGLE);
+    } else {
+      setAccountType(TABS.FACEBOOK);
+    }
+  }, [adAccountId]);
 
   const handleOpenTab = (tab: string) => {
     setOpenTabs(prev =>
@@ -113,7 +121,7 @@ export const NavMain = ({ userInfo }: { userInfo?: UserConfig }) => {
     <SidebarGroup>
       <SidebarGroupLabel>Platform</SidebarGroupLabel>
       <SidebarMenu>
-        <Collapsible asChild
+        {accountType === TABS.FACEBOOK && <Collapsible asChild
           open={openTabs.includes(TABS.FACEBOOK)}
           onOpenChange={open => handleOpenTab(TABS.FACEBOOK)}
           className="group/collapsible">
@@ -264,68 +272,9 @@ export const NavMain = ({ userInfo }: { userInfo?: UserConfig }) => {
               </SidebarMenuSub>
             </CollapsibleContent>
           </SidebarMenuItem>
-        </Collapsible>
+        </Collapsible>}
 
-        <Collapsible asChild
-          open={openTabs.includes(TABS.GOOGLE)}
-          onOpenChange={open => handleOpenTab(TABS.GOOGLE)}
-          className="group/collapsible">
-          <SidebarMenuItem>
-            <CollapsibleTrigger asChild>
-              <SidebarMenuButton tooltip="Google Ad">
-                <GoogleAdsIcon />
-                <span>Google Ad</span>
-                <ChevronRightIcon className="ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" />
-              </SidebarMenuButton>
-            </CollapsibleTrigger>
-            <CollapsibleContent>
-              <SidebarMenuSub>
-                <SidebarMenuSubItem>
-                  <SidebarMenuSubButton asChild isActive={pathname.startsWith("/gg/campaigns")}>
-                    <Link
-                      href={`/gg/campaigns/?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
-                      className="flex flex-nowrap gap-2"
-                    >
-                      <span>Campaigns</span> <LoadingIndicator />
-                    </Link>
-                  </SidebarMenuSubButton>
-                </SidebarMenuSubItem>
-                <SidebarMenuSubItem>
-                  <SidebarMenuSubButton asChild isActive={pathname.startsWith("/gg/campaign-creator")}>
-                    <Link
-                      href={`/gg/campaign-creator/?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
-                      className="flex flex-nowrap gap-2"
-                    >
-                      <span>Campaign Creator</span> <LoadingIndicator />
-                    </Link>
-                  </SidebarMenuSubButton>
-                </SidebarMenuSubItem>
-                <SidebarMenuSubItem>
-                  <SidebarMenuSubButton asChild isActive={pathname.startsWith("/gg/media-library")}>
-                    <Link
-                      href={`/gg/media-library/?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
-                      className="flex flex-nowrap gap-2"
-                    >
-                      <span>Media Library</span> <LoadingIndicator />
-                    </Link>
-                  </SidebarMenuSubButton>
-                </SidebarMenuSubItem>
-                <SidebarMenuSubItem>
-                  <SidebarMenuSubButton asChild isActive={pathname.startsWith("/gg/queue")}>
-                    <Link
-                      href={`/gg/queue/?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
-                      className="flex flex-nowrap gap-2"
-                    >
-                      <span>Queue</span> <LoadingIndicator />
-                    </Link>
-                  </SidebarMenuSubButton>
-                </SidebarMenuSubItem>
-              </SidebarMenuSub>
-            </CollapsibleContent>
-          </SidebarMenuItem>
-        </Collapsible>
-
-        <Collapsible asChild
+        {accountType === TABS.FACEBOOK && <Collapsible asChild
           open={openTabs.includes(TABS.RULES)}
           onOpenChange={open => handleOpenTab(TABS.RULES)}
           className="group/collapsible">
@@ -441,8 +390,8 @@ export const NavMain = ({ userInfo }: { userInfo?: UserConfig }) => {
 
             </CollapsibleContent>
           </SidebarMenuItem>
-        </Collapsible>
-        <Collapsible
+        </Collapsible>}
+        {accountType === TABS.FACEBOOK && <Collapsible
           asChild
           open={openTabs.includes(TABS.TRACKING)}
           onOpenChange={() => handleOpenTab(TABS.TRACKING)}
@@ -487,7 +436,66 @@ export const NavMain = ({ userInfo }: { userInfo?: UserConfig }) => {
               </SidebarMenuSub>
             </CollapsibleContent>
           </SidebarMenuItem>
-        </Collapsible>
+        </Collapsible>}
+
+        {accountType === TABS.GOOGLE && <Collapsible asChild
+          open={openTabs.includes(TABS.GOOGLE)}
+          onOpenChange={open => handleOpenTab(TABS.GOOGLE)}
+          className="group/collapsible">
+          <SidebarMenuItem>
+            <CollapsibleTrigger asChild>
+              <SidebarMenuButton tooltip="Google Ad">
+                <GoogleAdsIcon />
+                <span>Google Ad</span>
+                <ChevronRightIcon className="ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" />
+              </SidebarMenuButton>
+            </CollapsibleTrigger>
+            <CollapsibleContent>
+              <SidebarMenuSub>
+                <SidebarMenuSubItem>
+                  <SidebarMenuSubButton asChild isActive={pathname.startsWith("/gg/campaigns")}>
+                    <Link
+                      href={`/gg/campaigns/?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
+                      className="flex flex-nowrap gap-2"
+                    >
+                      <span>Campaigns</span> <LoadingIndicator />
+                    </Link>
+                  </SidebarMenuSubButton>
+                </SidebarMenuSubItem>
+                <SidebarMenuSubItem>
+                  <SidebarMenuSubButton asChild isActive={pathname.startsWith("/gg/campaign-creator")}>
+                    <Link
+                      href={`/gg/campaign-creator/?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
+                      className="flex flex-nowrap gap-2"
+                    >
+                      <span>Campaign Creator</span> <LoadingIndicator />
+                    </Link>
+                  </SidebarMenuSubButton>
+                </SidebarMenuSubItem>
+                <SidebarMenuSubItem>
+                  <SidebarMenuSubButton asChild isActive={pathname.startsWith("/gg/media-library")}>
+                    <Link
+                      href={`/gg/media-library/?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
+                      className="flex flex-nowrap gap-2"
+                    >
+                      <span>Media Library</span> <LoadingIndicator />
+                    </Link>
+                  </SidebarMenuSubButton>
+                </SidebarMenuSubItem>
+                <SidebarMenuSubItem>
+                  <SidebarMenuSubButton asChild isActive={pathname.startsWith("/gg/queue")}>
+                    <Link
+                      href={`/gg/queue/?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
+                      className="flex flex-nowrap gap-2"
+                    >
+                      <span>Queue</span> <LoadingIndicator />
+                    </Link>
+                  </SidebarMenuSubButton>
+                </SidebarMenuSubItem>
+              </SidebarMenuSub>
+            </CollapsibleContent>
+          </SidebarMenuItem>
+        </Collapsible>}
         {/* <Collapsible asChild
           open={openTabs.includes(TABS.SETTINGS)}
           onOpenChange={open => handleOpenTab(TABS.SETTINGS)}
