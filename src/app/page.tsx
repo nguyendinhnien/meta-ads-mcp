@@ -55,6 +55,9 @@ function MainComponent() {
 
 
   const [inited, setInited] = useState(false);
+  const [primaryGoogleAdAccount, setPrimaryGoogleAdAccount] = useState<string>("");
+  const [primaryFacebookAdAccount, setPrimaryFacebookAdAccount] = useState<string>("");
+
   useEffect(() => {
     if (inited) return;
     setInited(true);
@@ -103,6 +106,9 @@ function MainComponent() {
         const url = new URL(window.location.href);
         url.searchParams.set("workspaceCode", workspace.workspaceCode);
         window.history.pushState({}, "", url.toString());
+
+        setPrimaryGoogleAdAccount(workspace.manageAdAccounts.find((adAccount) => adAccount.type === "google")?.id ?? "");
+        setPrimaryFacebookAdAccount(workspace.manageAdAccounts.find((adAccount) => adAccount.type === "facebook")?.id ?? "");
       } else {
         // toast.error("No workspace found, please contact Admin to assign you a workspace");
         // const url = `/login`;
@@ -150,14 +156,13 @@ function MainComponent() {
 
         <div className="w-full flex flex-row justify-center items-center gap-4">
 
-          {workspaceCode ? <Button asChild className={cn("bg-foreground text-background flex h-10 items-center justify-center gap-2 rounded-full border border-solid border-transparent px-4 text-sm transition-colors hover:bg-[#383838] sm:h-12 sm:px-5 sm:text-base dark:hover:bg-[#ccc]")}>
+          {(workspaceCode && primaryFacebookAdAccount != "") ? <Button asChild className={cn("bg-foreground text-background flex h-10 items-center justify-center gap-2 rounded-full border border-solid border-transparent px-4 text-sm transition-colors hover:bg-[#383838] sm:h-12 sm:px-5 sm:text-base dark:hover:bg-[#ccc]")}>
             <Link
-              href={`/fb/campaigns/?workspaceCode=${workspaceCode}`}
+              href={`/fb/campaigns/?workspaceCode=${workspaceCode}&adAccountId=${primaryFacebookAdAccount}`}
             >
               Facebook Ads
             </Link>
           </Button> :
-
             <TooltipProvider>
               <Tooltip>
                 <TooltipTrigger asChild>
@@ -171,14 +176,13 @@ function MainComponent() {
               </Tooltip>
             </TooltipProvider>}
 
-          {workspaceCode ? <Button asChild className={cn("bg-foreground text-background flex h-10 items-center justify-center gap-2 rounded-full border border-solid border-transparent px-4 text-sm transition-colors hover:bg-[#383838] sm:h-12 sm:px-5 sm:text-base dark:hover:bg-[#ccc]")}>
+          {(workspaceCode && primaryGoogleAdAccount != "") ? <Button asChild className={cn("bg-foreground text-background flex h-10 items-center justify-center gap-2 rounded-full border border-solid border-transparent px-4 text-sm transition-colors hover:bg-[#383838] sm:h-12 sm:px-5 sm:text-base dark:hover:bg-[#ccc]")}>
             <Link
-              href={`/gg/campaigns/?workspaceCode=${workspaceCode}`}
+              href={`/gg/campaigns/?workspaceCode=${workspaceCode}&adAccountId=${primaryGoogleAdAccount}`}
             >
               Google Ads
             </Link>
           </Button> :
-
             <TooltipProvider>
               <Tooltip>
                 <TooltipTrigger asChild>
