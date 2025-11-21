@@ -2674,6 +2674,7 @@ export async function getCheckAppPageApi({
 }
 
 export async function doAIMachineGenerateApi({
+  action,
   workspaceCode,
   adAccountId,
   images,
@@ -2682,6 +2683,7 @@ export async function doAIMachineGenerateApi({
   options,
   ratio,
 }: {
+  action: string;
   workspaceCode: string;
   adAccountId: string;
   images: string[];
@@ -2692,6 +2694,7 @@ export async function doAIMachineGenerateApi({
 }) {
   const url = generateBaseApiUrl() + "/v1/ai/machine/generate";
   const fields = {
+    action,
     ad_id: adAccountId,
     workspace_code: workspaceCode,
     images,
