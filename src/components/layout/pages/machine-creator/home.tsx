@@ -824,6 +824,7 @@ function MainComponent() {
           instructionPromptWithStyle += '. With style: ' + tagsString;
         }
         return doAIMachineGenerate({
+          action: 'generate',
           workspaceCode,
           adAccountId,
           images,
