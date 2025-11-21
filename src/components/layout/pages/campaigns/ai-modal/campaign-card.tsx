@@ -31,6 +31,7 @@ export const CampaignCard: React.FC<CampaignCardProps> = ({ campaign, days }) =>
 
   const {
     isLoading,
+    isLoading2,
     getListAds,
     getFbCampaignCreator,
     getCampaignAiAnalysis,
@@ -80,12 +81,12 @@ export const CampaignCard: React.FC<CampaignCardProps> = ({ campaign, days }) =>
             <div className="space-y-6">
               <MetricsGrid id={campaign.id} days={days} />
             </div>
-            <AIEvaluationBox id={campaign.id} days={days} isExpanded={isExpanded} setIsExpanded={setIsExpanded} isLoading={isLoading} evaluation={evaluation} />
+            <AIEvaluationBox id={campaign.id} days={days} isExpanded={isExpanded} setIsExpanded={setIsExpanded} isLoading={isLoading2} evaluation={evaluation} />
           </div> : <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="space-y-6">
               <MetricsGrid id={campaign.id} days={days} />
             </div>
-            <AIEvaluationBox id={campaign.id} days={days} isExpanded={isExpanded} setIsExpanded={setIsExpanded} isLoading={isLoading} evaluation={evaluation} />
+            <AIEvaluationBox id={campaign.id} days={days} isExpanded={isExpanded} setIsExpanded={setIsExpanded} isLoading={isLoading2} evaluation={evaluation} />
           </div>
           }
 
