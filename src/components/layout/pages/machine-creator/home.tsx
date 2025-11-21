@@ -254,6 +254,7 @@ function MainComponent() {
 
   // Upload state
   const [uploadedElements, setUploadedElements] = useState<UploadedElement[]>([]);
+  const [isDragging, setIsDragging] = useState(false);
   const [openTemplateModal, setOpenTemplateModal] = useState(false);
   const blobUrlsRef = useRef<Map<string, number>>(new Map()); // Track blob URLs with reference count
   const savingRef = useRef<boolean>(false); // Track if save operation is in progress
@@ -606,18 +607,17 @@ function MainComponent() {
     });
   }, []);
 
-  // Upload handlers
-  const handleFileUpload = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files;
-    if (!files || files.length === 0) return;
+  // Process files helper
+  const processFiles = useCallback(async (files: FileList | File[]) => {
+    const fileArray = Array.from(files);
+    if (fileArray.length === 0) return;
 
-    if (uploadedElements.length + files.length > 4) {
+    if (uploadedElements.length + fileArray.length > 4) {
       toast.error('Maximum 4 images allowed');
-      e.target.value = '';
       return;
     }
 
-    Array.from(files).forEach(async (file, index) => {
+    fileArray.forEach(async (file, index) => {
       try {
         if (!file.type.startsWith('image/')) {
           toast.error(`${file.name} is not a valid image file`);
@@ -654,10 +654,41 @@ function MainComponent() {
         toast.error(`Failed to process ${file.name}`);
       }
     });
+  }, [uploadedElements, resizeImageToJPG, addBlobUrlRef]);
 
+  // Drag and drop handlers
+  const handleDragOver = useCallback((e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(true);
+  }, []);
+
+  const handleDragLeave = useCallback((e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+  }, []);
+
+  const handleDrop = useCallback(async (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+
+    const files = e.dataTransfer.files;
+    if (files && files.length > 0) {
+      await processFiles(files);
+    }
+  }, [processFiles]);
+
+  // Upload handlers
+  const handleFileUpload = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (files) {
+      await processFiles(files);
+    }
     // Reset input
     e.target.value = '';
-  }, [resizeImageToJPG, addBlobUrlRef, uploadedElements]);
+  }, [processFiles]);
 
   const handleRemoveElement = (id: string) => {
     const element = uploadedElements.find(el => el.id === id);
@@ -1261,16 +1292,26 @@ function MainComponent() {
             </div>
 
             <div className="p-4 flex flex-col gap-4 overflow-auto flex-1">
-              <div className="grid grid-cols-5 gap-4 w-full">
+              <div className={cn("grid grid-cols-5 gap-4 w-full")}
+                onDragOver={uploadedElements.length < 4 ? handleDragOver : undefined}
+                onDragLeave={uploadedElements.length < 4 ? handleDragLeave : undefined}
+                onDrop={uploadedElements.length < 4 ? handleDrop : undefined}
+              >
                 {/* Upload Button */}
                 {uploadedElements.length < 4 && (
-                  <div className="aspect-square">
+                  <div className={cn(isDragging ? "col-span-5" : "col-span-1 aspect-square")}>
                     <label
                       htmlFor="element-upload"
-                      className="flex flex-col items-center justify-center w-full h-full border-2 border-dashed border-primary/50 rounded-lg cursor-pointer hover:bg-primary/5 hover:border-primary transition-colors bg-muted/30"
+                      className={cn(
+                        "flex flex-col items-center justify-center w-full h-full border-2 border-dashed rounded-lg cursor-pointer transition-all duration-200 ease-in-out",
+                        "border-primary/50 hover:bg-primary/5 hover:border-primary bg-muted/30"
+                      )}
                     >
                       <div className="flex flex-col items-center justify-center pt-5 pb-6">
-                        <PlusIcon className="w-8 h-8 text-primary" />
+                        {!isDragging && <PlusIcon className="w-8 h-8 text-primary" />}
+                        <span className="text-xs text-muted-foreground">
+                          {isDragging ? "Drop images here" : ""}
+                        </span>
                       </div>
                       <input
                         id="element-upload"
@@ -1285,7 +1326,7 @@ function MainComponent() {
                 )}
 
                 {/* Uploaded Elements */}
-                {uploadedElements.map((element) => (
+                {!isDragging && uploadedElements.map((element) => (
                   <div key={element.id} className="group relative aspect-square bg-background rounded-lg border overflow-hidden shadow-sm hover:shadow-md transition-all">
                     <img
                       src={element.url}
