@@ -1,7 +1,5 @@
 "use client";
 import { useEffect, useState, Suspense, useRef, useCallback } from "react";
-import { Stage, Layer, Image as KonvaImage, Transformer, Rect } from 'react-konva';
-import useImage from 'use-image';
 import { Fancybox } from "@fancyapps/ui";
 import "@fancyapps/ui/dist/fancybox/fancybox.css";
 
@@ -74,15 +72,12 @@ import { useApiAI } from "@/lib/hooks/use-api-ai";
 import { createHash } from 'crypto';
 
 // Types for our components
-interface CanvasImage {
+interface UploadedElement {
   id: string;
   url: string;
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-  selected: boolean;
-  base64?: string; // Optional base64 representation for saving
+  name: string;
+  file?: File;
+  base64?: string;
 }
 
 export interface GalleryImage {
@@ -95,40 +90,10 @@ export interface GalleryImage {
   isLoading?: boolean;
 }
 
-// Options interface for canvas configuration
-interface CanvasOptions {
+// Options interface for project configuration
+interface ProjectOptions {
   referenceExtractCanvasLayout: boolean;
 }
-
-// Canvas save/load data types
-interface CanvasSaveData {
-  canvasImages: CanvasImage[];
-  galleryImages: GalleryImage[];
-  instructionPrompt: string;
-  userTextInput: string;
-  selectedTags: string[];
-  aspectRatios: string[];
-  options: CanvasOptions;
-  typeStyles: 'random' | 'combo';
-  version: string;
-  savedAt: string;
-}
-
-// Development helper to provide CORS information
-const getCORSHelperMessage = () => {
-  const isLocalhost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
-  if (isLocalhost) {
-    return `
-💡 CORS Tips for localhost development:
-• External images are loaded with crossOrigin="anonymous" for canvas compatibility
-• If images fail to load, check browser console for CORS errors
-• Some image sources may not allow cross-origin requests
-• Use CORS-enabled image URLs (like picsum.photos) for testing
-• Dropped files from Finder always work (converted to blob URLs)
-    `.trim();
-  }
-  return '';
-};
 
 // Utility function to validate if a blob URL is still accessible
 const validateBlobUrl = async (url: string): Promise<boolean> => {
@@ -271,169 +236,6 @@ const imageUrlToBase64 = (url: string): Promise<string> => {
   });
 };
 
-// Custom hook to load images with CORS support for localhost development
-const useImageWithCORS = (url: string) => {
-  const [image, setImage] = useState<HTMLImageElement | null>(null);
-  const [status, setStatus] = useState<'loading' | 'loaded' | 'failed'>('loading');
-
-  useEffect(() => {
-    if (!url) {
-      setImage(null);
-      setStatus('failed');
-      return;
-    }
-
-    setStatus('loading');
-    const img = new Image();
-
-    // Set crossOrigin for external URLs to support CORS
-    if (!url.startsWith('blob:') && !url.startsWith('data:')) {
-      img.crossOrigin = 'anonymous';
-    }
-
-    img.onload = () => {
-      setImage(img);
-      setStatus('loaded');
-    };
-
-    img.onerror = (error) => {
-      console.warn(`Failed to load image: ${url}`, error);
-      // Provide helpful error context for localhost development
-      if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
-        console.log('💡 CORS Tip: If this is an external image, it may not support cross-origin requests. Try using a CORS-enabled image service like picsum.photos');
-      }
-      setImage(null);
-      setStatus('failed');
-    };
-
-    img.src = url;
-
-    return () => {
-      // Cleanup
-      img.onload = null;
-      img.onerror = null;
-    };
-  }, [url]);
-
-  return [image, status] as const;
-};
-
-// Konva Image Component
-const KonvaImageComponent = ({ image, onSelect, onChange, onDelete, showConfirmDialog }: {
-  image: CanvasImage;
-  onSelect: (id: string) => void;
-  onChange: (id: string, attrs: Partial<CanvasImage>) => void;
-  onDelete: (id: string) => void;
-  showConfirmDialog: (title: string, description: string, onConfirm: () => void) => void;
-}) => {
-  const [img, imageStatus] = useImageWithCORS(image.url);
-  const imgRef = useRef<any>(null);
-  const trRef = useRef<any>(null);
-
-  useEffect(() => {
-    if (image.selected && imgRef.current && trRef.current) {
-      trRef.current.nodes([imgRef.current]);
-      trRef.current.getLayer().batchDraw();
-    }
-  }, [image.selected]);
-
-  const handleTransformEnd = () => {
-    const node = imgRef.current;
-    if (!node) return;
-
-    const scaleX = node.scaleX();
-    const scaleY = node.scaleY();
-
-    onChange(image.id, {
-      x: node.x(),
-      y: node.y(),
-      width: Math.max(5, node.width() * scaleX),
-      height: Math.max(5, node.height() * scaleY),
-    });
-
-    // Reset scale
-    node.scaleX(1);
-    node.scaleY(1);
-  };
-
-  const handleDragEnd = (e: any) => {
-    onChange(image.id, {
-      x: e.target.x(),
-      y: e.target.y(),
-    });
-  };
-
-  const handleDoubleClick = () => {
-    showConfirmDialog(
-      'Delete Image',
-      'Are you sure you want to delete this image? This action cannot be undone.',
-      () => onDelete(image.id)
-    );
-  };
-
-  return (
-    <>
-      {img && imageStatus === 'loaded' && (
-        <KonvaImage
-          ref={imgRef}
-          image={img}
-          x={image.x}
-          y={image.y}
-          width={image.width}
-          height={image.height}
-          draggable
-          onClick={() => onSelect(image.id)}
-          onTap={() => onSelect(image.id)}
-          onDragEnd={handleDragEnd}
-          onTransformEnd={handleTransformEnd}
-          onDblClick={handleDoubleClick}
-          onDblTap={handleDoubleClick}
-        />
-      )}
-      {imageStatus === 'loading' && (
-        <Rect
-          x={image.x}
-          y={image.y}
-          width={image.width}
-          height={image.height}
-          fill="lightgray"
-          opacity={0.5}
-          stroke="darkgray"
-          strokeWidth={2}
-          onClick={() => onSelect(image.id)}
-          onTap={() => onSelect(image.id)}
-        />
-      )}
-      {imageStatus === 'failed' && (
-        <Rect
-          x={image.x}
-          y={image.y}
-          width={image.width}
-          height={image.height}
-          fill="red"
-          opacity={0.3}
-          stroke="red"
-          strokeWidth={2}
-          onClick={() => onSelect(image.id)}
-          onTap={() => onSelect(image.id)}
-        />
-      )}
-      {image.selected && img && imageStatus === 'loaded' && (
-        <Transformer
-          ref={trRef}
-          flipEnabled={false}
-          boundBoxFunc={(oldBox, newBox) => {
-            if (Math.abs(newBox.width) < 5 || Math.abs(newBox.height) < 5) {
-              return oldBox;
-            }
-            return newBox;
-          }}
-        />
-      )}
-    </>
-  );
-};
-
 export const MachineCreatorSection = () => {
   return (
     <Suspense>
@@ -450,12 +252,9 @@ function MainComponent() {
 
   const { isLoading, doAIMachineGenerate } = useApiAI();
 
-  // Canvas state
-  const [canvasImages, setCanvasImages] = useState<CanvasImage[]>([]);
-  const [selectedImageId, setSelectedImageId] = useState<string | null>(null);
-  const [isDragOver, setIsDragOver] = useState(false);
+  // Upload state
+  const [uploadedElements, setUploadedElements] = useState<UploadedElement[]>([]);
   const [openTemplateModal, setOpenTemplateModal] = useState(false);
-  const stageRef = useRef<any>(null);
   const blobUrlsRef = useRef<Map<string, number>>(new Map()); // Track blob URLs with reference count
   const savingRef = useRef<boolean>(false); // Track if save operation is in progress
 
@@ -565,14 +364,14 @@ function MainComponent() {
   );
 
   // Options state object
-  const [options, setOptions] = useState<CanvasOptions>({
+  const [options, setOptions] = useState<ProjectOptions>({
     referenceExtractCanvasLayout: false
   });
 
   // Helper function to update options
-  const updateOptions = useCallback(<K extends keyof CanvasOptions>(
+  const updateOptions = useCallback(<K extends keyof ProjectOptions>(
     key: K,
-    value: CanvasOptions[K]
+    value: ProjectOptions[K]
   ) => {
     setOptions(prev => ({ ...prev, [key]: value }));
   }, []);
@@ -649,7 +448,7 @@ function MainComponent() {
   // Track changes for unsaved work indicator
   useEffect(() => {
     setHasUnsavedChanges(true);
-  }, [canvasImages, galleryImages, instructionPrompt, userTextInput, selectedTags, options, typeStyles]);
+  }, [uploadedElements, galleryImages, instructionPrompt, userTextInput, selectedTags, options, typeStyles]);
 
   const { keys, setKeys } = useKeys();
   const [inited, setInited] = useState(false);
@@ -658,11 +457,6 @@ function MainComponent() {
     if (inited) return;
     setInited(true);
 
-    // Development logging for CORS setup
-    const corsMessage = getCORSHelperMessage();
-    if (corsMessage) {
-      console.log(corsMessage);
-    }
   }, [inited]);
 
   // Initialize and manage Fancybox
@@ -718,47 +512,6 @@ function MainComponent() {
       blobUrlsRef.current.clear();
     };
   }, []); // Only run on unmount
-
-  // Canvas handlers
-  const handleCanvasImageSelect = (id: string) => {
-    setCanvasImages(prev =>
-      prev.map(img => ({
-        ...img,
-        selected: img.id === id
-      }))
-    );
-    setSelectedImageId(id);
-  };
-
-  const handleCanvasImageChange = (id: string, attrs: Partial<CanvasImage>) => {
-    setCanvasImages(prev =>
-      prev.map(img =>
-        img.id === id ? { ...img, ...attrs } : img
-      )
-    );
-  };
-
-  const handleCanvasImageDelete = (id: string) => {
-    // Clean up object URL if it's a blob URL
-    const imageToDelete = canvasImages.find(img => img.id === id);
-    if (imageToDelete) {
-      removeBlobUrlRef(imageToDelete.url);
-    }
-
-    setCanvasImages(prev => prev.filter(img => img.id !== id));
-    if (selectedImageId === id) {
-      setSelectedImageId(null);
-    }
-  };
-
-  const handleStageClick = (e: any) => {
-    if (e.target === e.target.getStage()) {
-      setCanvasImages(prev =>
-        prev.map(img => ({ ...img, selected: false }))
-      );
-      setSelectedImageId(null);
-    }
-  };
 
   // Helper function to resize image to JPG format with max 1024x1024 dimensions
   const resizeImageToJPG = useCallback((file: File): Promise<string> => {
@@ -853,103 +606,72 @@ function MainComponent() {
     });
   }, []);
 
-  const handleDrop = useCallback((e: React.DragEvent) => {
-    e.preventDefault();
-    setIsDragOver(false);
+  // Upload handlers
+  const handleFileUpload = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (!files || files.length === 0) return;
 
-    // Handle files dropped from Finder/Explorer
-    const files = e.dataTransfer.files;
-    if (files && files.length > 0) {
-      Array.from(files).forEach(async (file, index) => {
-        try {
-          // Check if the file is an image
-          if (!file.type.startsWith('image/')) {
-            toast.error(`${file.name} is not a valid image file`);
-            return;
-          }
-
-          // Check file size (optional - limit to 10MB for original file)
-          const maxSize = 10 * 1024 * 1024; // 10MB
-          if (file.size > maxSize) {
-            toast.error(`${file.name} is too large. Please use files under 10MB.`);
-            return;
-          }
-
-          // Show processing toast
-          toast.info(`Processing ${file.name}...`, { duration: 2000 });
-
-          // Resize image to JPG format with max 1024x1024 dimensions
-          const resizedImageUrl = await resizeImageToJPG(file);
-
-          // Validate the created blob URL
-          if (!resizedImageUrl || !resizedImageUrl.startsWith('blob:')) {
-            toast.error(`Failed to process ${file.name}`);
-            return;
-          }
-
-          // Track the blob URL for cleanup
-          addBlobUrlRef(resizedImageUrl);
-
-          const newImage: CanvasImage = {
-            id: `canvas-${Date.now()}-${index}`,
-            url: resizedImageUrl,
-            x: Math.random() * 200 + (index * 20), // Offset multiple files
-            y: Math.random() * 200 + (index * 20),
-            width: 150,
-            height: 150,
-            selected: false
-          };
-
-          setCanvasImages(prev => [...prev, newImage]);
-          // toast.success(`${file.name} processed and added to canvas (JPG, max 1024x1024)`);
-
-          // Debug info
-          console.log(`Processed image: ${file.name}, Original: ${file.type}, Size: ${file.size} bytes, Resized URL: ${resizedImageUrl}`);
-        } catch (error) {
-          console.error(`Error processing ${file.name}:`, error);
-          toast.error(`Failed to process ${file.name}: ${error instanceof Error ? error.message : 'Unknown error'}`);
-        }
-      });
+    if (uploadedElements.length + files.length > 4) {
+      toast.error('Maximum 4 images allowed');
+      e.target.value = '';
       return;
     }
 
-    // Handle images dragged from gallery (existing functionality)
-    const imageUrl = e.dataTransfer.getData('text/plain');
-    if (imageUrl) {
-      const newImage: CanvasImage = {
-        id: `canvas-${Date.now()}`,
-        url: imageUrl,
-        x: Math.random() * 200,
-        y: Math.random() * 200,
-        width: 150,
-        height: 150,
-        selected: false
-      };
+    Array.from(files).forEach(async (file, index) => {
+      try {
+        if (!file.type.startsWith('image/')) {
+          toast.error(`${file.name} is not a valid image file`);
+          return;
+        }
 
-      setCanvasImages(prev => [...prev, newImage]);
-      toast.success('Image added to canvas');
+        const maxSize = 10 * 1024 * 1024; // 10MB
+        if (file.size > maxSize) {
+          toast.error(`${file.name} is too large. Please use files under 10MB.`);
+          return;
+        }
+
+        toast.info(`Processing ${file.name}...`, { duration: 2000 });
+
+        const resizedImageUrl = await resizeImageToJPG(file);
+
+        if (!resizedImageUrl || !resizedImageUrl.startsWith('blob:')) {
+          toast.error(`Failed to process ${file.name}`);
+          return;
+        }
+
+        addBlobUrlRef(resizedImageUrl);
+
+        const newElement: UploadedElement = {
+          id: `upload-${Date.now()}-${index}`,
+          url: resizedImageUrl,
+          name: file.name,
+          file: file
+        };
+
+        setUploadedElements(prev => [...prev, newElement]);
+      } catch (error) {
+        console.error(`Error processing ${file.name}:`, error);
+        toast.error(`Failed to process ${file.name}`);
+      }
+    });
+
+    // Reset input
+    e.target.value = '';
+  }, [resizeImageToJPG, addBlobUrlRef, uploadedElements]);
+
+  const handleRemoveElement = (id: string) => {
+    const element = uploadedElements.find(el => el.id === id);
+    if (element) {
+      removeBlobUrlRef(element.url);
     }
-  }, []);
-
-  const handleDragOver = (e: React.DragEvent) => {
-    e.preventDefault();
-    setIsDragOver(true);
+    setUploadedElements(prev => prev.filter(el => el.id !== id));
   };
 
-  const handleDragEnter = (e: React.DragEvent) => {
-    e.preventDefault();
-    setIsDragOver(true);
-  };
-
-  const handleDragLeave = (e: React.DragEvent) => {
-    e.preventDefault();
-    // Only set drag over to false if we're leaving the canvas container
-    const rect = e.currentTarget.getBoundingClientRect();
-    const x = e.clientX;
-    const y = e.clientY;
-
-    if (x < rect.left || x >= rect.right || y < rect.top || y >= rect.bottom) {
-      setIsDragOver(false);
+  const handleSelectionMode = (checked: boolean) => {
+    setIsSelectionMode(checked);
+    if (!checked) {
+      // Clear selections when turning off selection mode
+      setGalleryImages(prev => prev.map(img => ({ ...img, selected: false })));
     }
   };
 
@@ -1020,19 +742,19 @@ function MainComponent() {
   // Generate handlers
   const handleGenerate = async () => {
     try {
-      // Convert canvas images to include base64 data
-      const canvasImagesWithBase64 = await Promise.all(
-        canvasImages.map(async (img) => {
+      // Convert uploaded elements to include base64 data
+      const uploadedElementsWithBase64 = await Promise.all(
+        uploadedElements.map(async (el) => {
           try {
-            const base64 = await imageUrlToBase64(img.url);
+            const base64 = await imageUrlToBase64(el.url);
             return {
-              ...img,
+              ...el,
               base64: base64
             };
           } catch (error) {
-            console.warn(`Failed to convert image ${img.id} to base64:`, error);
+            console.warn(`Failed to convert image ${el.id} to base64:`, error);
             return {
-              ...img,
+              ...el,
               base64: null
             };
           }
@@ -1051,13 +773,13 @@ function MainComponent() {
       console.log('Generate with prompt:', generatePrompt);
       console.log('User text input:', userTextInput);
       console.log('Selected images:', selectedImages);
-      console.log('Canvas images:', canvasImagesWithBase64);
+      console.log('Uploaded elements:', uploadedElementsWithBase64);
       console.log('Instruction:', instructionPromptWithOptions);
 
       // toast.success('Generation started!');
 
-      const images = canvasImagesWithBase64.length > 0
-        ? canvasImagesWithBase64.map(img => img.base64).filter((base64): base64 is string => base64 !== null)
+      const images = uploadedElementsWithBase64.length > 0
+        ? uploadedElementsWithBase64.map(img => img.base64).filter((base64): base64 is string => base64 !== null)
         : [];
 
       const chartRandom = Math.random();
@@ -1166,79 +888,48 @@ function MainComponent() {
   };
 
   // Save/Load handlers
-  const handleSaveCanvas = useCallback(async () => {
-    if (isSaving || savingRef.current) return; // Prevent multiple saves at once
+  const handleSaveProject = useCallback(async () => {
+    if (isSaving || savingRef.current) return;
 
     try {
       setIsSaving(true);
       savingRef.current = true;
       toast.info('Converting images to base64...', { duration: 2000 });
 
-      // Convert all images to base64
-      const canvasImagesWithBase64 = await Promise.all(
-        canvasImages.map(async (img, index) => {
+      const uploadedElementsWithBase64 = await Promise.all(
+        uploadedElements.map(async (el, index) => {
           try {
-            console.log(`Processing image ${index + 1}: URL=${img.url.substring(0, 50)}... Type=${img.url.startsWith('blob:') ? 'blob' : 'external'}`);
-
-            // For blob URLs, validate they're still accessible first
-            if (img.url.startsWith('blob:')) {
-              const isValid = await validateBlobUrl(img.url);
+            if (el.url.startsWith('blob:')) {
+              const isValid = await validateBlobUrl(el.url);
               if (!isValid) {
-                console.error(`Blob URL ${img.url} is no longer valid`);
-                toast.error(`Image ${index + 1} is no longer accessible - blob URL was revoked`);
+                toast.error(`Image ${index + 1} is no longer accessible`);
                 return null;
               }
-              console.log(`Blob URL ${img.url} is valid`);
             }
 
-            toast.info(`Processing image ${index + 1} of ${canvasImages.length}...`, { duration: 1000 });
-
-            const base64 = await imageUrlToBase64(img.url);
-            console.log(`Successfully converted image ${index + 1} to base64 (${base64.substring(0, 50)}...)`);
-
+            const base64 = await imageUrlToBase64(el.url);
             return {
-              ...img,
-              selected: false, // Don't save selection state
+              ...el,
               base64: base64,
-              // Only clear blob URLs if we successfully got base64, otherwise keep original
-              url: img.url.startsWith('blob:') ? '' : img.url
+              url: el.url.startsWith('blob:') ? '' : el.url
             };
           } catch (error) {
-            console.error(`Failed to convert image ${img.id} to base64:`, error);
-            console.log(`Image details: URL=${img.url}, starts with blob=${img.url.startsWith('blob:')}`);
-
-            // If conversion failed and it's a blob URL, we have a problem
-            if (img.url.startsWith('blob:')) {
-              const errorMessage = error instanceof Error ? error.message : 'image may be corrupted';
-              toast.error(`Failed to save image ${index + 1} - ${errorMessage}`);
-              // Return null to filter out later
+            console.error(`Failed to convert image ${el.id} to base64:`, error);
+            if (el.url.startsWith('blob:')) {
               return null;
             }
-            // Fallback to original image without base64 for external URLs
             return {
-              ...img,
-              selected: false,
-              url: img.url
+              ...el,
+              url: el.url
             };
           }
         })
-      );      // Filter out failed conversions
-      const validImages = canvasImagesWithBase64.filter(img => img !== null) as CanvasImage[];
+      );
 
-      if (validImages.length < canvasImages.length) {
-        const failedCount = canvasImages.length - validImages.length;
-        toast.warning(`${failedCount} image(s) could not be saved due to conversion errors. Check console for details.`);
-      }
+      const validElements = uploadedElementsWithBase64.filter(el => el !== null) as UploadedElement[];
 
-      /* if (validImages.length === 0) {
-        toast.error('No images could be saved. Please try again or check if images are corrupted.');
-        return;
-      } */
-
-      toast.info('Generating save file...', { duration: 1000 });
-
-      const saveData: CanvasSaveData = {
-        canvasImages: validImages ?? [],
+      const saveData: ProjectSaveData = {
+        uploadedElements: validElements,
         galleryImages,
         instructionPrompt,
         userTextInput,
@@ -1256,7 +947,7 @@ function MainComponent() {
 
       const link = document.createElement('a');
       link.href = url;
-      link.download = `canvas-project-${new Date().toISOString().split('T')[0]}.json`;
+      link.download = `project-${new Date().toISOString().split('T')[0]}.json`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
@@ -1264,18 +955,18 @@ function MainComponent() {
 
       setHasUnsavedChanges(false);
       setLastSaveTime(new Date());
-      localStorage.removeItem('canvas-autosave'); // Clear auto-save when manually saved
-      toast.success('Canvas project saved with embedded images!');
+      localStorage.removeItem('project-autosave');
+      toast.success('Project saved!');
     } catch (error) {
-      console.error('Error saving canvas:', error);
-      toast.error('Failed to save canvas project');
+      console.error('Error saving project:', error);
+      toast.error('Failed to save project');
     } finally {
       setIsSaving(false);
       savingRef.current = false;
     }
-  }, [canvasImages, instructionPrompt, userTextInput, options, galleryImages, selectedTags, isSaving]);
+  }, [uploadedElements, instructionPrompt, userTextInput, options, galleryImages, selectedTags, isSaving]);
 
-  const handleLoadCanvas = useCallback(() => {
+  const handleLoadProject = useCallback(() => {
     const input = document.createElement('input');
     input.type = 'file';
     input.accept = '.json';
@@ -1288,71 +979,50 @@ function MainComponent() {
       reader.onload = async (event) => {
         try {
           const content = event.target?.result as string;
-          const saveData: CanvasSaveData = JSON.parse(content);
+          const saveData: ProjectSaveData = JSON.parse(content);
 
-          // Validate the loaded data
-          if (!saveData.canvasImages || !Array.isArray(saveData.canvasImages)) {
+          if (!saveData.uploadedElements || !Array.isArray(saveData.uploadedElements)) {
             throw new Error('Invalid save file format');
           }
 
-          // Process gallery images if they exist
-          const loadedGalleryImages = saveData.galleryImages || [];
-
-          // Wait for any ongoing save operations to complete before cleanup
           await waitForSaveCompletion();
 
-          // Clean up existing blob URLs safely
-          canvasImages.forEach(img => {
-            removeBlobUrlRef(img.url);
+          uploadedElements.forEach(el => {
+            removeBlobUrlRef(el.url);
           });
 
-          // Process loaded images - use base64 if available, otherwise fallback to URL
-          const processedImages = saveData.canvasImages
-            .map(img => {
-              // Check if we have valid image data
-              const hasValidBase64 = img.base64 && img.base64.startsWith('data:image/');
-              const hasValidUrl = img.url && img.url.length > 0;
+          const processedElements = saveData.uploadedElements
+            .map(el => {
+              const hasValidBase64 = el.base64 && el.base64.startsWith('data:image/');
+              const hasValidUrl = el.url && el.url.length > 0;
 
               if (!hasValidBase64 && !hasValidUrl) {
-                console.warn(`Skipping image ${img.id} - no valid image data`);
                 return null;
               }
 
               return {
-                ...img,
-                url: img.base64 || img.url, // Prefer base64, fallback to original URL
-                selected: false // Reset selection state
+                ...el,
+                url: el.base64 || el.url
               };
             })
-            .filter(img => img !== null) as CanvasImage[];
+            .filter(el => el !== null) as UploadedElement[];
 
-          if (processedImages.length < saveData.canvasImages.length) {
-            toast.warning(`${saveData.canvasImages.length - processedImages.length} images could not be loaded (missing image data)`);
-          }
-
-          // Load the canvas state
-          setCanvasImages(processedImages);
-          setGalleryImages(loadedGalleryImages);
+          setUploadedElements(processedElements);
+          setGalleryImages(saveData.galleryImages || []);
           setInstructionPrompt(saveData.instructionPrompt || '');
           setUserTextInput(saveData.userTextInput || '');
           setSelectedTags(saveData.selectedTags || []);
           setAspectRatios(saveData.aspectRatios || ['1:1']);
           setOptions(saveData.options || { referenceExtractCanvasLayout: false });
-          setTypeStyles(saveData.typeStyles || 'random'); // Load typeStyles with default fallback
-          setSelectedImageId(null);
+          setTypeStyles(saveData.typeStyles || 'random');
           setHasUnsavedChanges(false);
           setLastSaveTime(new Date(saveData.savedAt));
-          localStorage.removeItem('canvas-autosave'); // Clear auto-save when loading
+          localStorage.removeItem('project-autosave');
 
-          const hasBase64Images = saveData.canvasImages.some(img => img.base64);
-          const message = hasBase64Images
-            ? `Canvas project loaded with embedded images! (Saved: ${new Date(saveData.savedAt).toLocaleDateString()})`
-            : `Canvas project loaded successfully! (Saved: ${new Date(saveData.savedAt).toLocaleDateString()})`;
-
-          toast.success(message);
+          toast.success('Project loaded successfully!');
         } catch (error) {
-          console.error('Error loading canvas:', error);
-          toast.error('Failed to load canvas project. Please check the file format.');
+          console.error('Error loading project:', error);
+          toast.error('Failed to load project');
         }
       };
 
@@ -1360,93 +1030,47 @@ function MainComponent() {
     };
 
     input.click();
-  }, [canvasImages]);
+  }, [uploadedElements]);
 
-  const handleClearCanvas = useCallback(() => {
-    if (canvasImages.length === 0 && galleryImages.length === 0 && !instructionPrompt && !userTextInput) {
-      toast.info('Canvas is already empty');
+  const handleClearProject = useCallback(() => {
+    if (uploadedElements.length === 0 && galleryImages.length === 0 && !instructionPrompt && !userTextInput) {
+      toast.info('Project is already empty');
       return;
     }
 
     showConfirmDialog(
-      'Clear Canvas & Prompts',
-      'Are you sure you want to clear the canvas and the prompts? This action cannot be undone.',
+      'Clear Project',
+      'Are you sure you want to clear the project? This action cannot be undone.',
       () => {
-        // Clean up blob URLs safely
-        canvasImages.forEach(img => {
-          removeBlobUrlRef(img.url);
+        uploadedElements.forEach(el => {
+          removeBlobUrlRef(el.url);
         });
 
-        setCanvasImages([]);
-        // setGalleryImages([]);
+        setUploadedElements([]);
         setInstructionPrompt('');
         setUserTextInput('');
         setOptions({ referenceExtractCanvasLayout: false });
-        setSelectedImageId(null);
-        toast.success('Canvas and prompts cleared successfully!');
+        toast.success('Project cleared successfully!');
       }
     );
-  }, [canvasImages, galleryImages, instructionPrompt, userTextInput, showConfirmDialog]);
-
-
-
-  const handleSelectionMode = (enable: boolean) => {
-    setGalleryImages(prev =>
-      prev.map(img => ({ ...img, selected: false }))
-    );
-    setIsSelectionMode(enable);
-  }
-
-  const handleExportCanvas = useCallback(() => {
-    if (!stageRef.current) {
-      toast.error('Canvas not ready for export');
-      return;
-    }
-
-    if (canvasImages.length === 0) {
-      toast.error('Canvas is empty. Add some images first.');
-      return;
-    }
-
-    try {
-      const uri = stageRef.current.toDataURL({
-        mimeType: 'image/png',
-        quality: 1,
-        pixelRatio: 2, // Higher quality export
-      });
-
-      const link = document.createElement('a');
-      link.href = uri;
-      link.download = `canvas-export-${new Date().toISOString().split('T')[0]}.png`;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-
-      toast.success('Canvas exported successfully!');
-    } catch (error) {
-      console.error('Error exporting canvas:', error);
-      toast.error('Failed to export canvas');
-    }
-  }, [canvasImages]);
+  }, [uploadedElements, galleryImages, instructionPrompt, userTextInput, showConfirmDialog]);
 
   // Keyboard shortcuts for save/load
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      // Check for Cmd/Ctrl + S (Save)
       if ((e.metaKey || e.ctrlKey) && e.key === 's') {
         e.preventDefault();
-        handleSaveCanvas();
+        handleSaveProject();
       }
-      // Check for Cmd/Ctrl + O (Open/Load)
       if ((e.metaKey || e.ctrlKey) && e.key === 'o') {
         e.preventDefault();
-        handleLoadCanvas();
+        handleLoadProject();
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [handleSaveCanvas, handleLoadCanvas]);
+  }, [handleSaveProject, handleLoadProject]);
 
   // Warn before leaving with unsaved changes
   useEffect(() => {
@@ -1476,27 +1100,27 @@ function MainComponent() {
       try {
         // For auto-save, only convert blob URLs to base64 to preserve local changes
         // External URLs are kept as-is for performance
-        const canvasImagesForAutoSave = await Promise.all(
-          canvasImages.map(async (img) => {
-            const imageToSave = { ...img, selected: false };
+        const uploadedElementsForAutoSave = await Promise.all(
+          uploadedElements.map(async (el) => {
+            const elementToSave = { ...el };
 
             // Only convert blob URLs to base64 for auto-save
-            if (img.url.startsWith('blob:')) {
+            if (el.url.startsWith('blob:')) {
               try {
-                const base64 = await imageUrlToBase64(img.url);
-                imageToSave.base64 = base64;
-                imageToSave.url = ''; // Clear blob URL
+                const base64 = await imageUrlToBase64(el.url);
+                elementToSave.base64 = base64;
+                elementToSave.url = ''; // Clear blob URL
               } catch (error) {
-                console.warn(`Auto-save: Failed to convert blob image ${img.id} to base64:`, error);
+                console.warn(`Auto-save: Failed to convert blob image ${el.id} to base64:`, error);
               }
             }
 
-            return imageToSave;
+            return elementToSave;
           })
         );
 
-        const autoSaveData: CanvasSaveData = {
-          canvasImages: canvasImagesForAutoSave,
+        const autoSaveData: ProjectSaveData = {
+          uploadedElements: uploadedElementsForAutoSave,
           galleryImages,
           instructionPrompt,
           userTextInput,
@@ -1508,7 +1132,7 @@ function MainComponent() {
           savedAt: new Date().toISOString()
         };
 
-        localStorage.setItem('canvas-autosave', JSON.stringify(autoSaveData));
+        localStorage.setItem('project-autosave', JSON.stringify(autoSaveData));
         setLastAutoSave(new Date());
       } catch (error) {
         console.error('Auto-save failed:', error);
@@ -1516,7 +1140,7 @@ function MainComponent() {
     }, 30000); // Auto-save every 30 seconds
 
     return () => clearInterval(autoSaveInterval);
-  }, [hasUnsavedChanges, canvasImages, galleryImages, instructionPrompt, userTextInput, selectedTags, options, typeStyles]);
+  }, [hasUnsavedChanges, uploadedElements, galleryImages, instructionPrompt, userTextInput, selectedTags, options, typeStyles]);
 
 
   // Load auto-save on component mount
@@ -1524,27 +1148,26 @@ function MainComponent() {
     if (inited) return;
 
     try {
-      const autoSaveData = localStorage.getItem('canvas-autosave');
+      const autoSaveData = localStorage.getItem('project-autosave');
       if (autoSaveData) {
-        const saveData: CanvasSaveData = JSON.parse(autoSaveData);
+        const saveData: ProjectSaveData = JSON.parse(autoSaveData);
         const autoSaveDate = new Date(saveData.savedAt);
 
         // Only load auto-save if it's less than 24 hours old
         const hoursDiff = (new Date().getTime() - autoSaveDate.getTime()) / (1000 * 60 * 60);
-        if (hoursDiff < 24 && (saveData.canvasImages?.length > 0 || saveData.galleryImages?.length > 0 || saveData.instructionPrompt || saveData.userTextInput)) {
+        if (hoursDiff < 24 && (saveData.uploadedElements?.length > 0 || saveData.galleryImages?.length > 0 || saveData.instructionPrompt || saveData.userTextInput)) {
           // window.confirm(`Found auto-saved work from ${autoSaveDate.toLocaleString()}. Would you like to restore it?`)
           if (1 == 1) {
             // Process auto-saved images - use base64 if available, otherwise fallback to URL
-            const processedAutoSaveImages = saveData.canvasImages.map(img => ({
-              ...img,
-              url: img.base64 || img.url, // Prefer base64, fallback to original URL
-              selected: false // Reset selection state
+            const processedAutoSaveElements = saveData.uploadedElements.map(el => ({
+              ...el,
+              url: el.base64 || el.url, // Prefer base64, fallback to original URL
             }));
 
             // Load gallery images from auto-save
             const autoSaveGalleryImages = saveData.galleryImages || [];
 
-            setCanvasImages(processedAutoSaveImages);
+            setUploadedElements(processedAutoSaveElements);
             setGalleryImages(autoSaveGalleryImages);
             setInstructionPrompt(saveData.instructionPrompt || '');
             setUserTextInput(saveData.userTextInput || '');
@@ -1571,12 +1194,12 @@ function MainComponent() {
 
         {/* Main 3-column layout */}
         <div className="flex-1 grid grid-cols-5 gap-4 p-4 min-h-0">
-          {/* First Column - Canvas */}
-          <div className="border rounded-lg bg-white dark:bg-white/10 shadow-sm col-span-2">
+          {/* First Column - Upload Elements */}
+          <div className="border rounded-lg bg-white dark:bg-white/10 shadow-sm col-span-2 flex flex-col">
             <div className="p-4 border-b">
               <div className="flex items-center gap-2">
                 <ImageIcon className="w-4 h-4" />
-                <h3 className="font-semibold">Editor</h3>
+                <h3 className="font-semibold">Creator</h3>
                 {hasUnsavedChanges && (
                   <Badge variant="outline" className="text-xs">
                     Unsaved
@@ -1587,37 +1210,24 @@ function MainComponent() {
                     Saved {lastSaveTime.toLocaleTimeString()}
                   </Badge>
                 )}
-                {lastAutoSave && hasUnsavedChanges && (
+                {/* {lastAutoSave && hasUnsavedChanges && (
                   <Badge variant="outline" className="text-xs">
                     Auto-saved {lastAutoSave.toLocaleTimeString()}
                   </Badge>
-                )}
-                <Badge variant="secondary" className="ml-auto">
-                  {canvasImages.length} images
-                </Badge>
+                )} */}
+
               </div>
               <p className="text-sm text-muted-foreground mt-1">
-                Drop files from Finder
+                Upload images to include them in your generation
               </p>
-              {/* <p className="text-xs text-muted-foreground mt-1">
-                    Your work is auto-saved every 30 seconds • Use Cmd/Ctrl+S to save manually
-                  </p> */}
-              {/* <p className="text-xs text-muted-foreground">
-                    Images are embedded as base64 for complete portability
-                  </p> */}
-              {/* {(window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') && (
-                    <p className="text-xs text-orange-600 mt-1">
-                      🔧 localhost: External images load with CORS enabled for canvas compatibility
-                    </p>
-                  )} */}
 
               {/* Save/Load Controls */}
               <div className="flex gap-2 mt-3">
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={handleSaveCanvas}
-                  className="flex-1"
+                  onClick={handleSaveProject}
+                  className="flex-1X"
                   title="Save Project (Cmd/Ctrl + S)"
                   disabled={isSaving}
                 >
@@ -1626,91 +1236,73 @@ function MainComponent() {
                   ) : (
                     <SaveIcon className="w-3 h-3 mr-1" />
                   )}
-                  {isSaving ? 'Saving...' : 'Save'}
                 </Button>
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={handleLoadCanvas}
-                  className="flex-1"
+                  onClick={handleLoadProject}
+                  className="flex-1X"
                   title="Load Project (Cmd/Ctrl + O)"
                 >
                   <UploadIcon className="w-3 h-3 mr-1" />
-                  Load
+
                 </Button>
-                {/* <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={handleExportCanvas}
-                  className="flex-1"
-                  title="Export Canvas as PNG"
-                  disabled={canvasImages.length === 0}
-                >
-                  <DownloadIcon className="w-3 h-3 mr-1" />
-                  Export
-                </Button> */}
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={handleClearCanvas}
+                  onClick={handleClearProject}
                   className="text-red-600 hover:text-red-700 hover:bg-red-50 dark:text-primary"
-                  title="Clear Canvas"
+                  title="Clear All"
                 >
                   <Trash2Icon className="w-3 h-3 mr-1" />
-                  Clear
                 </Button>
               </div>
             </div>
 
-            <div className="p-4 flex flex-col gap-4 items-center overflow-auto">
-              <div
-                className={cn(
-                  "h-[300px] w-[500px] border-2 border-dashed rounded-lg relative transition-all duration-200",
-                  isDragOver
-                    ? "border-blue-500 dark:border-blue-500/10 bg-blue-50 dark:bg-white/10"
-                    : "border-gray-300 dark:border-gray-300/10 bg-gray-50 dark:bg-white/10"
-                )}
-                onDrop={handleDrop}
-                onDragOver={handleDragOver}
-                onDragEnter={handleDragEnter}
-                onDragLeave={handleDragLeave}
-              >
-                <Stage
-                  ref={stageRef}
-                  width={500}
-                  height={300}
-                  onClick={handleStageClick}
-                  onTap={handleStageClick}
-                >
-                  <Layer>
-                    {canvasImages.map((image) => (
-                      <KonvaImageComponent
-                        key={image.id}
-                        image={image}
-                        onSelect={handleCanvasImageSelect}
-                        onChange={handleCanvasImageChange}
-                        onDelete={handleCanvasImageDelete}
-                        showConfirmDialog={showConfirmDialog}
+            <div className="p-4 flex flex-col gap-4 overflow-auto flex-1">
+              <div className="grid grid-cols-5 gap-4 w-full">
+                {/* Upload Button */}
+                {uploadedElements.length < 4 && (
+                  <div className="aspect-square">
+                    <label
+                      htmlFor="element-upload"
+                      className="flex flex-col items-center justify-center w-full h-full border-2 border-dashed border-primary/50 rounded-lg cursor-pointer hover:bg-primary/5 hover:border-primary transition-colors bg-muted/30"
+                    >
+                      <div className="flex flex-col items-center justify-center pt-5 pb-6">
+                        <PlusIcon className="w-8 h-8 text-primary" />
+                      </div>
+                      <input
+                        id="element-upload"
+                        type="file"
+                        className="hidden"
+                        accept="image/*"
+                        multiple
+                        onChange={handleFileUpload}
                       />
-                    ))}
-                  </Layer>
-                </Stage>
-
-                {canvasImages.length === 0 && (
-                  <div className="absolute inset-0 flex items-center justify-center text-gray-500">
-                    <div className="text-center">
-                      <ImageIcon className="w-12 h-12 mx-auto mb-2 opacity-50" />
-                      {isDragOver ? (
-                        <p className="text-sm text-blue-600 font-medium">Drop files here to add them to canvas</p>
-                      ) : (
-                        <>
-                          <p className="text-sm">Drag images from Finder</p>
-                          {/* <p className="text-xs text-gray-400 mt-1">or drop image files from Finder</p> */}
-                        </>
-                      )}
-                    </div>
+                    </label>
                   </div>
                 )}
+
+                {/* Uploaded Elements */}
+                {uploadedElements.map((element) => (
+                  <div key={element.id} className="group relative aspect-square bg-background rounded-lg border overflow-hidden shadow-sm hover:shadow-md transition-all">
+                    <img
+                      src={element.url}
+                      alt={element.name}
+                      className="w-full h-full object-cover"
+                    />
+                    <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                      <Button
+                        variant="destructive"
+                        size="icon"
+                        className="h-8 w-8 rounded-full"
+                        onClick={() => handleRemoveElement(element.id)}
+                      >
+                        <Trash2Icon className="w-4 h-4" />
+                      </Button>
+                    </div>
+                  </div>
+                ))}
               </div>
 
               {/* Second Column - Instructions */}
@@ -1743,8 +1335,8 @@ function MainComponent() {
                       <div className="flex items-center justify-between">
                         <Tabs value={typeStyles} onValueChange={(value) => setTypeStyles(value as 'random' | 'combo')} className="shrink-0">
                           <TabsList className="grid w-full grid-cols-2">
-                            <TabsTrigger value="random">Random Styles</TabsTrigger>
-                            <TabsTrigger value="combo">Combo Styles</TabsTrigger>
+                            <TabsTrigger value="random">Random</TabsTrigger>
+                            <TabsTrigger value="combo">Combo</TabsTrigger>
                           </TabsList>
                         </Tabs>
                         {/* Reference Extract Canvas Layout Option */}
@@ -1755,7 +1347,7 @@ function MainComponent() {
                             onCheckedChange={(checked) => updateOptions('referenceExtractCanvasLayout', checked)}
                           />
                           <Label htmlFor="reference-extract-canvas-layout" className="text-sm font-medium">
-                            Reference extract canvas
+                            Reference extract layout
                           </Label>
                         </div>
                         {/* <div className="flex gap-2">
@@ -2100,4 +1692,18 @@ function MainComponent() {
       <TemplateModal open={openTemplateModal} setOpen={setOpenTemplateModal} selectedImages={selectedImages} />
     </>
   );
+}
+
+// Project save/load data types
+interface ProjectSaveData {
+  uploadedElements: UploadedElement[];
+  galleryImages: GalleryImage[];
+  instructionPrompt: string;
+  userTextInput: string;
+  selectedTags: string[];
+  aspectRatios: string[];
+  options: ProjectOptions;
+  typeStyles: 'random' | 'combo';
+  version: string;
+  savedAt: string;
 }
