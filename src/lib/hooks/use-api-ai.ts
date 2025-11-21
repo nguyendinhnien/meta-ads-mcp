@@ -23,6 +23,7 @@ export const useApiAI = () => {
   const [isError, setIsError] = useState(false);
 
   const doAIMachineGenerate = async ({
+    action,
     workspaceCode,
     adAccountId,
     instruction,
@@ -31,6 +32,7 @@ export const useApiAI = () => {
     options,
     ratio,
   }: {
+    action: string;
     workspaceCode: string;
     adAccountId: string;
     instruction: string;
@@ -44,6 +46,7 @@ export const useApiAI = () => {
       // toast.info("Please wait while syncing campaigns and adsets...");
 
       const response = await doAIMachineGenerateApi({
+        action,
         workspaceCode,
         adAccountId,
         instruction,
