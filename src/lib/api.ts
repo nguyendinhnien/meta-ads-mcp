@@ -2686,11 +2686,11 @@ export async function doAIMachineGenerateApi({
   action: string;
   workspaceCode: string;
   adAccountId: string;
-  images: string[];
   instruction: string;
-  customPrompt: string;
-  ratio: string;
-  options: any;
+  images?: string[];
+  customPrompt?: string;
+  ratio?: string;
+  options?: any;
 }) {
   const url = generateBaseApiUrl() + "/v1/ai/machine/generate";
   const fields = {
@@ -2702,6 +2702,59 @@ export async function doAIMachineGenerateApi({
     custom_prompt: customPrompt,
     options,
     ratio,
+  };
+
+  try {
+    const response = await axiosInstance.post(url, fields, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("doSyncCampaignApi Error:", error);
+    throw error;
+  }
+}
+
+export async function doAIMachineGenerateIdeaTreeApi({
+  workspaceCode,
+  adAccountId,
+  treeDepth,
+  name,
+  introduction,
+  interest,
+  location,
+  customPrompt,
+  images,
+  options,
+}: {
+  workspaceCode: string;
+  adAccountId: string;
+
+  treeDepth: number;
+  name: string;
+  introduction: string;
+  interest: string;
+  location: string;
+  customPrompt: string;
+  images: string[];
+  options: any;
+}) {
+  const url = generateBaseApiUrl() + "/v1/ai/machine/generate-idea-tree";
+  const fields = {
+    ad_id: adAccountId,
+    workspace_code: workspaceCode,
+    tree_depth: treeDepth,
+    name,
+    introduction,
+    interest,
+    location,
+    custom_prompt: customPrompt,
+    options,
+    images,
   };
 
   try {
