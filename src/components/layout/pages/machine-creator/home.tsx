@@ -1006,8 +1006,7 @@ function MainComponent() {
       setCreativeTree(initializedNodes);
 
       // 3. Add the new tree to creativeTrees array (as an array of trees)
-      setCreativeTrees(prev => [...prev, initializedNodes]);
-
+      setCreativeTrees(prev => [initializedNodes, ...prev]);
 
     } catch (error) {
       console.error('Error processing generate:', error);
@@ -1019,6 +1018,7 @@ function MainComponent() {
   // STRICT SERIAL PROCESSING to avoid 429 Resource Exhausted
   useEffect(() => {
     const processQueue = async () => {
+      console.log('🚦 Checking creative tree queue...', isProcessingQueue);
       if (isProcessingQueue) return;
 
       // Find 1 waiting node
@@ -1180,9 +1180,21 @@ function MainComponent() {
   };
   const updateNodeStatus = (id: string, status: CreativeNode['status']) => {
     setCreativeTree(prev => updateTreeRecursive(prev, id, (n) => ({ ...n, status })));
+    // update the creativeTrees array as well
+    setCreativeTrees(prevTrees =>
+      prevTrees.map(tree =>
+        updateTreeRecursive(tree, id, (n) => ({ ...n, status }))
+      )
+    );
   };
   const updateNodeData = (id: string, data: Partial<CreativeNode>) => {
     setCreativeTree(prev => updateTreeRecursive(prev, id, (n) => ({ ...n, ...data })));
+    // update the creativeTrees array as well
+    setCreativeTrees(prevTrees =>
+      prevTrees.map(tree =>
+        updateTreeRecursive(tree, id, (n) => ({ ...n, ...data }))
+      )
+    );
   };
   // Helper to update a node deep in the tree
   const updateTreeRecursive = (nodes: CreativeNode[], id: string, updater: (n: CreativeNode) => CreativeNode): CreativeNode[] => {
@@ -1335,6 +1347,9 @@ function MainComponent() {
           setAspectRatios(saveData.aspectRatios || ['1:1']);
           setOptions(saveData.options || { referenceExtractCanvasLayout: false });
           setCreativeTrees(saveData.creativeTrees || []);
+          if (saveData.creativeTrees && saveData.creativeTrees.length > 0) {
+            setCreativeTree(saveData.creativeTrees[0] || [])
+          }
           // setTypeStyles(saveData.typeStyles || 'random');
           setHasUnsavedChanges(false);
           setLastSaveTime(new Date(saveData.savedAt));
@@ -1378,6 +1393,13 @@ function MainComponent() {
         });
         setUserTextInput('');
         setOptions({ referenceExtractCanvasLayout: false });
+
+        setPromptGallery([]);
+        setCreativeGallery([]);
+        setSelectedTags([]);
+        setHasUnsavedChanges(true);
+
+
         toast.success('Project cleared successfully!');
       }
     );
@@ -1513,6 +1535,7 @@ function MainComponent() {
             setAspectRatios(saveData.aspectRatios || ['1:1']);
             setOptions(saveData.options || { referenceExtractCanvasLayout: false });
             setCreativeTrees(saveData.creativeTrees || []);
+            setIsProcessingQueue(false);
             // setTypeStyles(saveData.typeStyles || 'random'); // Load typeStyles with default fallback
             setLastAutoSave(autoSaveDate);
             // toast.success('Auto-saved work restored!');
@@ -1891,14 +1914,35 @@ function MainComponent() {
             </div>
 
             <div className="p-4 h-[400px] grow overflow-auto ">
-              {creatorMode == 'creative' && <StrategyTree
-                roots={creativeTree}
-                onNodeUpdate={updateNodeData}
-              // overlayFrame={selectedFrame}
-              // frameLibrary={frameLibrary}
-              // onAddToLibrary={handleAddToLibrary}
-              // onSelectFrame={setSelectedFrame}
-              />}
+              {creatorMode == 'creative' && creativeTrees.length > 0 && (
+                <div className="space-y-8">
+                  {creativeTrees.map((tree, index) => (
+                    <div key={index} className="border rounded-lg p-4 bg-white/5">
+                      <div className="mb-4 flex items-center gap-2">
+                        <h4 className="font-semibold text-sm text-muted-foreground">
+                          Creative Tree #{index + 1}
+                        </h4>
+                        <Badge variant="secondary" className="text-xs">
+                          {tree.length} {tree.length === 1 ? 'strategy' : 'strategies'}
+                        </Badge>
+                      </div>
+                      <StrategyTree
+                        roots={tree}
+                        onNodeUpdate={updateNodeData}
+                      // overlayFrame={selectedFrame}
+                      // frameLibrary={frameLibrary}
+                      // onAddToLibrary={handleAddToLibrary}
+                      // onSelectFrame={setSelectedFrame}
+                      />
+                    </div>
+                  ))}
+                </div>
+              )}
+              {creatorMode == 'creative' && creativeTrees.length === 0 && (
+                <div className="flex items-center justify-center h-full text-muted-foreground">
+                  <p>No creative trees generated yet. Click "Generate Creative" to start.</p>
+                </div>
+              )}
               {creatorMode == 'prompt' && <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-6 gap-3 w-full">
                 {promptGallery.map((image) => (
                   <div
