@@ -1,0 +1,65 @@
+// Types for our components
+export interface UploadedElement {
+  id: string;
+  url: string;
+  name: string;
+  file?: File;
+  base64?: string;
+}
+
+export interface GalleryImage {
+  id: string;
+  url: string;
+  file_path_full?: string;
+  thumb_path_full?: string;
+  name?: string;
+  selected?: boolean;
+  isLoading?: boolean;
+  prompt?: string;
+}
+
+// Options interface for project configuration
+export interface ProjectOptions {
+  referenceExtractCanvasLayout: boolean;
+}
+
+export interface ProjectSaveData {
+  uploadedElements: UploadedElement[];
+  promptGallery: GalleryImage[];
+  promptInstruction: string;
+  creatorMode?: "prompt" | "creative";
+  gameInfo?: GameInfo;
+  userTextInput: string;
+  selectedTags: string[];
+  aspectRatios: string[];
+  options: ProjectOptions;
+  typeStyles: "random" | "combo";
+  version: string;
+  savedAt: string;
+}
+
+export interface CreativeNode {
+  id: string;
+  title: string; // The criteria name or strategy title
+  description?: string;
+  type: "node" | "leaf";
+  children?: CreativeNode[]; // Recursive children
+
+  // Leaf specific properties
+  visualPrompt?: string;
+  recommendedText?: string;
+  generatedImages?: string[];
+  status?: "waiting" | "pending" | "loading" | "success" | "failed" | "cooldown";
+  retryCount?: number; // Track number of retries for rate limiting
+}
+export interface GameInfo {
+  name: string;
+  introduction: string;
+  interest: string;
+  location: string;
+}
+
+export interface RefinementSuggestion {
+  prompt: string;
+  reason: string;
+}
