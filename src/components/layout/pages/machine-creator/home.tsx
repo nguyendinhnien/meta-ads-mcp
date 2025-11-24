@@ -249,6 +249,7 @@ function MainComponent() {
   });
   const [creativeTree, setCreativeTree] = useState<CreativeNode[]>([]);
   const [isProcessingQueue, setIsProcessingQueue] = useState(false);
+  const [creativeTrees, setCreativeTrees] = useState<CreativeNode[][]>([]);
 
   // Track mounted state to handle long async operations safely
   const isMountedRef = useRef(true);
@@ -1004,6 +1005,9 @@ function MainComponent() {
 
       setCreativeTree(initializedNodes);
 
+      // 3. Add the new tree to creativeTrees array (as an array of trees)
+      setCreativeTrees(prev => [...prev, initializedNodes]);
+
 
     } catch (error) {
       console.error('Error processing generate:', error);
@@ -1018,7 +1022,7 @@ function MainComponent() {
       if (isProcessingQueue) return;
 
       // Find 1 waiting node
-      const batch = findWaitingNodes(creativeTree, 1);
+      const batch = findWaitingNodes(creativeTree, 5);
 
       if (batch.length === 0) return; // Nothing to do
 
@@ -1245,6 +1249,7 @@ function MainComponent() {
         aspectRatios,
         options,
         typeStyles,
+        creativeTrees,
         version: '1.0',
         savedAt: new Date().toISOString()
       };
@@ -1329,6 +1334,7 @@ function MainComponent() {
           setSelectedTags(saveData.selectedTags || []);
           setAspectRatios(saveData.aspectRatios || ['1:1']);
           setOptions(saveData.options || { referenceExtractCanvasLayout: false });
+          setCreativeTrees(saveData.creativeTrees || []);
           // setTypeStyles(saveData.typeStyles || 'random');
           setHasUnsavedChanges(false);
           setLastSaveTime(new Date(saveData.savedAt));
@@ -1452,6 +1458,7 @@ function MainComponent() {
           aspectRatios,
           options,
           typeStyles,
+          creativeTrees,
           version: '1.0',
           savedAt: new Date().toISOString()
         };
@@ -1505,6 +1512,7 @@ function MainComponent() {
             setSelectedTags(saveData.selectedTags || []);
             setAspectRatios(saveData.aspectRatios || ['1:1']);
             setOptions(saveData.options || { referenceExtractCanvasLayout: false });
+            setCreativeTrees(saveData.creativeTrees || []);
             // setTypeStyles(saveData.typeStyles || 'random'); // Load typeStyles with default fallback
             setLastAutoSave(autoSaveDate);
             // toast.success('Auto-saved work restored!');
