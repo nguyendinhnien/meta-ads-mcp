@@ -565,6 +565,39 @@ export const NavMain = ({ userInfo }: { userInfo?: UserConfig }) => {
             </CollapsibleContent>
           </SidebarMenuItem>
         </Collapsible>
+        <Collapsible
+          asChild
+          open={openTabs.includes(TABS.MACHINE)}
+          onOpenChange={() => handleOpenTab(TABS.MACHINE)}
+          className="group/collapsible"
+        >
+          <SidebarMenuItem>
+            <CollapsibleTrigger asChild>
+              <SidebarMenuButton tooltip="Machine">
+                <BotIcon />
+                <span>Machine</span>
+                <ChevronRightIcon className="ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" />
+              </SidebarMenuButton>
+            </CollapsibleTrigger>
+            <CollapsibleContent>
+              <SidebarMenuSub>
+                <SidebarMenuSubItem>
+                  <SidebarMenuSubButton
+                    asChild
+                    isActive={pathname.startsWith("/machine/creator")}
+                  >
+                    <Link
+                      href={`/machine/creator?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
+                      className="flex flex-nowrap gap-2"
+                    >
+                      <span>Creator</span>
+                    </Link>
+                  </SidebarMenuSubButton>
+                </SidebarMenuSubItem>
+              </SidebarMenuSub>
+            </CollapsibleContent>
+          </SidebarMenuItem>
+        </Collapsible>
         {/* <Collapsible asChild
           open={openTabs.includes(TABS.SETTINGS)}
           onOpenChange={open => handleOpenTab(TABS.SETTINGS)}
