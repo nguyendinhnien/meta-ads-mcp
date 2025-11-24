@@ -5,9 +5,6 @@ export interface UploadedElement {
   name: string;
   file?: File;
   base64?: string;
-  isUploading?: boolean;
-  fileCode?: string;
-  path?: string;
 }
 
 export interface GalleryImage {
@@ -15,7 +12,6 @@ export interface GalleryImage {
   url: string;
   file_path_full?: string;
   thumb_path_full?: string;
-  fileCode?: string;
   name?: string;
   selected?: boolean;
   isLoading?: boolean;
@@ -29,18 +25,15 @@ export interface ProjectOptions {
 
 export interface ProjectSaveData {
   uploadedElements: UploadedElement[];
-  uploadedIdentityElements?: UploadedElement[];
   promptGallery: GalleryImage[];
   promptInstruction: string;
-  creatorMode?: string;
+  creatorMode?: "prompt" | "creative";
   gameInfo?: GameInfo;
-  sessionTitle: string;
   userTextInput: string;
   selectedTags: string[];
   aspectRatios: string[];
   options: ProjectOptions;
   typeStyles: "random" | "combo";
-  creativeTrees: CreativeNode[][];
   version: string;
   savedAt: string;
 }
@@ -55,14 +48,12 @@ export interface CreativeNode {
   // Leaf specific properties
   visualPrompt?: string;
   recommendedText?: string;
-  // generatedImages?: string[];
-  generatedImage?: string;
-  fileCode?: string;
+  generatedImages?: string[];
   status?: "waiting" | "pending" | "loading" | "success" | "failed" | "cooldown";
   retryCount?: number; // Track number of retries for rate limiting
-  selected: boolean;
 }
 export interface GameInfo {
+  name: string;
   introduction: string;
   interest: string;
   location: string;
