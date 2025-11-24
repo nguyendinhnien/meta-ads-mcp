@@ -131,7 +131,7 @@ const ResultCard: React.FC<{
 
           {/* LOADING STATE */}
           {node.status === 'loading' && (
-            <div className="aspect-square bg-slate-900/50 rounded-lg flex flex-col items-center justify-center text-brand-400 border border-slate-700 col-span-2">
+            <div className="aspect-square rounded-lg flex flex-col items-center justify-center text-brand-400 border border-slate-300 col-span-2">
               <Loader2Icon className="animate-spin mb-2" size={24} />
               <span className="text-xs font-medium">Generate...</span>
             </div>
@@ -139,7 +139,7 @@ const ResultCard: React.FC<{
 
           {/* COOLDOWN STATE */}
           {node.status === 'cooldown' && (
-            <div className="aspect-square bg-amber-900/20 rounded-lg flex flex-col items-center justify-center text-amber-400 border border-amber-700/50 col-span-2">
+            <div className="aspect-square rounded-lg flex flex-col items-center justify-center text-amber-400 border border-amber-700/50 col-span-2">
               <FanIcon className="animate-spin mb-2 duration-1000" size={24} />
               <span className="text-xs font-medium text-center">API Limit. Wait 60s...</span>
               {node.retryCount ? <span className="text-[10px] opacity-70">Retry {node.retryCount}/3</span> : null}
@@ -188,13 +188,13 @@ const ResultCard: React.FC<{
                 >
                   <Maximize2Icon size={16} />
                 </button>
-                <button
+                {/* <button
                   onClick={() => handleDownload(img, idx)}
                   className="bg-white text-slate-900 p-2 rounded-full hover:bg-brand-400 transition-colors shadow-lg scale-95 hover:scale-105"
                   title="Tải về"
                 >
                   <DownloadIcon size={16} />
-                </button>
+                </button> */}
               </div>
             </div>
           ))}
@@ -210,7 +210,7 @@ const ResultCard: React.FC<{
       </div>
 
       {/* Actions Footer */}
-      <div className="p-2 border-t border-slate-300">
+      <div className="p-2 border-t border-slate-300 hidden">
         <button
           onClick={handleRefine}
           disabled={refining || node.status !== 'success'}
