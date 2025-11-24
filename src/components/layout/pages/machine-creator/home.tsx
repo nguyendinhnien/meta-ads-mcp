@@ -73,6 +73,7 @@ import { AssetConfig, CampaignConfig, DataConfigCreatorAdset, QueueGroupConfig }
 import { useApiAI } from "@/lib/hooks/use-api-ai";
 import { createHash } from 'crypto';
 import { data } from "node_modules/cypress/types/jquery";
+import { set } from "node_modules/cypress/types/lodash";
 
 
 // Utility function to validate if a blob URL is still accessible
@@ -230,7 +231,7 @@ function MainComponent() {
   const workspaceCode = params.get("workspaceCode") ?? "";
   const adAccountId = params.get("adAccountId") ?? "";
 
-  const { isLoading, doAIMachineGenerate, doAIMachineGenerateIdeaTree } = useApiAI();
+  const { isLoading, isLoadingIdeaTree, doAIMachineGenerate, doAIMachineGenerateIdeaTree } = useApiAI();
 
   // Upload state
   const [uploadedElements, setUploadedElements] = useState<UploadedElement[]>([]);
@@ -502,6 +503,7 @@ function MainComponent() {
       console.log('⏸️ Skipping Fancybox binding - isSelectionMode:', isSelectionMode, 'promptGallery.length:', promptGallery.length);
     }
   }, [promptGallery, isSelectionMode, inited]);  // Cleanup object URLs on unmount only
+
   useEffect(() => {
     return () => {
       // Cleanup Fancybox
@@ -1027,107 +1029,105 @@ function MainComponent() {
       if (batch.length === 0) return; // Nothing to do
 
       setIsProcessingQueue(true);
-      const node = batch[0];
 
-      // 1. Mark as loading
-      if (isMountedRef.current) updateNodeStatus(node.id, 'loading');
-
-      try {
-        // 2. Process Single Node
-        if (!node.visualPrompt) {
-          throw new Error("Missing visual prompt");
-        }
-
-        // Convert uploaded elements to include base64 data
-        const uploadedElementsWithBase64 = await Promise.all(
-          uploadedElements.map(async (el) => {
-            try {
-              const base64 = await imageUrlToBase64(el.url);
-              return {
-                ...el,
-                base64: base64
-              };
-            } catch (error) {
-              console.warn(`Failed to convert image ${el.id} to base64:`, error);
-              return {
-                ...el,
-                base64: null
-              };
-            }
-          })
-        );
-
-        const imagesRef = uploadedElementsWithBase64.length > 0
-          ? uploadedElementsWithBase64.map(img => img.base64).filter((base64): base64 is string => base64 !== null)
-          : [];
-
-        // Generate
-        // const images = await generateBannerImage(node.visualPrompt, gameInfo.variationCount);
-        const images = await doAIMachineGenerate({
-          action: 'generate',
-          workspaceCode,
-          adAccountId,
-          images: imagesRef,
-          instruction: node.visualPrompt,
+      // Convert uploaded elements to include base64 data (once for all nodes)
+      const uploadedElementsWithBase64 = await Promise.all(
+        uploadedElements.map(async (el) => {
+          try {
+            const base64 = await imageUrlToBase64(el.url);
+            return {
+              ...el,
+              base64: base64
+            };
+          } catch (error) {
+            console.warn(`Failed to convert image ${el.id} to base64:`, error);
+            return {
+              ...el,
+              base64: null
+            };
+          }
         })
+      );
 
-        const imagesGenerated = images?.files?.map((f: any) => f.thumb_path_full) || [];
+      const imagesRef = uploadedElementsWithBase64.length > 0
+        ? uploadedElementsWithBase64.map(img => img.base64).filter((base64): base64 is string => base64 !== null)
+        : [];
 
-        if (isMountedRef.current) {
-          updateNodeData(node.id, {
-            generatedImages: imagesGenerated,
-            status: 'success'
-          });
-          // Healthy delay between successful requests to avoid rate limits
-          // Increased to 15s to be safe against RPM limits
-          await new Promise(r => setTimeout(r, 5000));
-        }
-      } catch (err: any) {
-        console.error(`Failed generation for node ${node.id}`, err);
-        const errorMsg = typeof err === 'string' ? err : JSON.stringify(err);
-        const isRateLimit =
-          err.status === 429 ||
-          err.status === 'RESOURCE_EXHAUSTED' ||
-          errorMsg.includes('429') ||
-          errorMsg.includes('RESOURCE_EXHAUSTED');
+      // Process all nodes in batch in parallel
+      await Promise.all(
+        batch.map(async (node) => {
+          // 1. Mark as loading
+          if (isMountedRef.current) updateNodeStatus(node.id, 'loading');
 
-        if (isMountedRef.current) {
-          if (isRateLimit) {
-            const currentRetries = node.retryCount || 0;
+          try {
+            // 2. Process Node
+            if (!node.visualPrompt) {
+              throw new Error("Missing visual prompt");
+            }
 
-            if (currentRetries >= 3) {
-              // Stop retrying after 3 attempts
-              console.error(`Node ${node.id} failed after ${currentRetries} retries due to Rate Limit.`);
-              // updateNodeData(node.id, { status: 'failed' });
-            } else {
-              // Backoff and retry
-              console.warn(`Rate limit hit (429). Backing off for 60s. Retry ${currentRetries + 1}/3`);
-              updateNodeStatus(node.id, 'cooldown');
+            // Generate
+            const images = await doAIMachineGenerate({
+              action: 'generate',
+              workspaceCode,
+              adAccountId,
+              images: imagesRef,
+              instruction: node.visualPrompt,
+            })
 
-              // Hard wait for 60s
-              // Important: We use isMountedRef to check before updating state after await
-              await new Promise(r => setTimeout(r, 60000));
+            const imagesGenerated = images?.files?.map((f: any) => f.thumb_path_full) || [];
 
-              // Increment retry count and queue again
-              if (isMountedRef.current) {
-                updateNodeData(node.id, {
-                  status: 'waiting',
-                  retryCount: currentRetries + 1
-                });
+            if (isMountedRef.current) {
+              updateNodeData(node.id, {
+                generatedImages: imagesGenerated,
+                status: 'success'
+              });
+            }
+          } catch (err: any) {
+            console.error(`Failed generation for node ${node.id}`, err);
+            const errorMsg = typeof err === 'string' ? err : JSON.stringify(err);
+            const isRateLimit =
+              err.status === 429 ||
+              err.status === 'RESOURCE_EXHAUSTED' ||
+              errorMsg.includes('429') ||
+              errorMsg.includes('RESOURCE_EXHAUSTED');
+
+            if (isMountedRef.current) {
+              if (isRateLimit) {
+                const currentRetries = node.retryCount || 0;
+
+                if (currentRetries >= 3) {
+                  // Stop retrying after 3 attempts
+                  console.error(`Node ${node.id} failed after ${currentRetries} retries due to Rate Limit.`);
+                  // updateNodeData(node.id, { status: 'failed' });
+                } else {
+                  // Backoff and retry
+                  console.warn(`Rate limit hit (429). Backing off for 60s. Retry ${currentRetries + 1}/3`);
+                  updateNodeStatus(node.id, 'cooldown');
+
+                  // Hard wait for 60s
+                  await new Promise(r => setTimeout(r, 60000));
+
+                  // Increment retry count and queue again
+                  if (isMountedRef.current) {
+                    updateNodeData(node.id, {
+                      status: 'waiting',
+                      retryCount: currentRetries + 1
+                    });
+                  }
+                }
+              } else {
+                // Hard failure (e.g. safety filter or prompt error)
+                updateNodeStatus(node.id, 'failed');
               }
             }
-          } else {
-            // Hard failure (e.g. safety filter or prompt error)
-            updateNodeStatus(node.id, 'failed');
-            // Short delay to prevent rapid firing on network errors
-            await new Promise(r => setTimeout(r, 2000));
           }
-        }
-      } finally {
-        // Use ref to check if we should update state
-        if (isMountedRef.current) {
-          setIsProcessingQueue(false);
-        }
+        })
+      );
+
+      // Delay between batches to avoid rate limits
+      if (isMountedRef.current) {
+        await new Promise(r => setTimeout(r, 5000));
+        setIsProcessingQueue(false);
       }
     };
 
@@ -1199,7 +1199,7 @@ function MainComponent() {
   // Helper to update a node deep in the tree
   const updateTreeRecursive = (nodes: CreativeNode[], id: string, updater: (n: CreativeNode) => CreativeNode): CreativeNode[] => {
     return nodes.map(node => {
-      if (node.id === id) {
+      if (node.id === id && node.status !== 'success') {
         return updater(node);
       }
       if (node.children) {
@@ -1369,10 +1369,10 @@ function MainComponent() {
   }, [uploadedElements]);
 
   const handleClearProject = useCallback(() => {
-    if (uploadedElements.length === 0 && promptGallery.length === 0 && !promptInstruction && !gameInfo.name && !gameInfo.introduction && !gameInfo.interest && !gameInfo.location && !userTextInput) {
+    /* if (uploadedElements.length === 0 && promptGallery.length === 0 && !promptInstruction && !gameInfo.name && !gameInfo.introduction && !gameInfo.interest && !gameInfo.location && !userTextInput) {
       toast.info('Project is already empty');
       return;
-    }
+    } */
 
     showConfirmDialog(
       'Clear Project',
@@ -1398,6 +1398,10 @@ function MainComponent() {
         setCreativeGallery([]);
         setSelectedTags([]);
         setHasUnsavedChanges(true);
+        setCreativeTree([]);
+        setCreativeTrees([]);
+
+        localStorage.removeItem('project-autosave');
 
 
         toast.success('Project cleared successfully!');
@@ -1835,6 +1839,9 @@ function MainComponent() {
                           />
                         </div>
                       </div>
+                      {/* <div className="flex-1 text-sm text-gray-600">
+                        Generate creative need 30s to 1min depending on the tree depth and variation count. Please be patient.
+                      </div> */}
                     </div>
 
                   </div>
@@ -2060,7 +2067,7 @@ function MainComponent() {
               </div>
 
               {/* Image Count Selector */}
-              <Select value={imageCount.toString()} onValueChange={(value) => setImageCount(Number(value))}>
+              {creatorMode == "prompt" && <Select value={imageCount.toString()} onValueChange={(value) => setImageCount(Number(value))}>
                 <SelectTrigger className="w-[80px]" id="image-count">
                   <SelectValue />
                 </SelectTrigger>
@@ -2070,14 +2077,14 @@ function MainComponent() {
                   <SelectItem value="5">5</SelectItem>
                   <SelectItem value="10">10</SelectItem>
                 </SelectContent>
-              </Select>
+              </Select>}
             </div>
 
             <Button
               onClick={creatorMode == "prompt" ? handleGeneratePrompt : handleGenerateCreative}
-              disabled={isLoading || promptInstruction.trim().length === 0}
+              disabled={isLoadingIdeaTree || (promptInstruction.trim().length === 0 && gameInfo.introduction.trim().length === 0)}
             >
-              {isLoading ? <Loader2Icon className="w-3 h-3  animate-spin" /> : <SparklesIcon className="w-4 h-4" />}
+              {isLoadingIdeaTree ? <Loader2Icon className="w-3 h-3  animate-spin" /> : <SparklesIcon className="w-4 h-4" />}
               {creatorMode == "prompt" ? 'Generate' : 'Generate Creative'}
             </Button>
           </div>

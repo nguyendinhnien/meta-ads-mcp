@@ -20,6 +20,7 @@ import { toast } from "sonner";
 
 export const useApiAI = () => {
   const [isLoading, setIsLoading] = useState(false);
+  const [isLoadingIdeaTree, setIsLoadingIdeaTree] = useState(false);
   const [isError, setIsError] = useState(false);
 
   const doAIMachineGenerate = async ({
@@ -63,7 +64,7 @@ export const useApiAI = () => {
         }
         return { error: "Error" };
       } else {
-        toast.success("AI machine generated successfully");
+        // toast.success("AI machine generated successfully");
       }
 
       return {
@@ -104,7 +105,7 @@ export const useApiAI = () => {
     images: string[];
     options: any;
   }) => {
-    setIsLoading(true);
+    setIsLoadingIdeaTree(true);
     try {
       // toast.info("Please wait while syncing campaigns and adsets...");
 
@@ -128,7 +129,7 @@ export const useApiAI = () => {
         }
         return { error: "Error" };
       } else {
-        toast.success("AI machine generated successfully");
+        toast.success("Generate idea tree successfully");
       }
 
       return {
@@ -143,12 +144,13 @@ export const useApiAI = () => {
       };
       // toast.error("Failed to fetch");
     } finally {
-      setIsLoading(false);
+      setIsLoadingIdeaTree(false);
     }
   };
 
   return {
     isLoading,
+    isLoadingIdeaTree,
     isError,
     doAIMachineGenerate,
     doAIMachineGenerateIdeaTree,
