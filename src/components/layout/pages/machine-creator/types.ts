@@ -34,6 +34,7 @@ export interface ProjectSaveData {
   aspectRatios: string[];
   options: ProjectOptions;
   typeStyles: "random" | "combo";
+  creativeTrees: CreativeNode[][];
   version: string;
   savedAt: string;
 }
