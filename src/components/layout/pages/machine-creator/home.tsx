@@ -17,6 +17,8 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { Label } from "@/components/ui/label"
+import StrategyTree from './StrategyTree';
+import { UploadedElement, GalleryImage, ProjectOptions, CreativeNode, GameInfo, ProjectSaveData } from "./types";
 import { AssetBrowser } from "../campaign-manage/asset-browser";
 import { CreateQueue } from "@/components/layout/pages/campaign-manage/create-queue";
 import { useApiQueue } from "@/lib/hooks/use-api-queue";
@@ -70,31 +72,8 @@ import { useKeys } from "@/providers/keys-provider";
 import { AssetConfig, CampaignConfig, DataConfigCreatorAdset, QueueGroupConfig } from "@/lib/types";
 import { useApiAI } from "@/lib/hooks/use-api-ai";
 import { createHash } from 'crypto';
+import { data } from "node_modules/cypress/types/jquery";
 
-// Types for our components
-interface UploadedElement {
-  id: string;
-  url: string;
-  name: string;
-  file?: File;
-  base64?: string;
-}
-
-export interface GalleryImage {
-  id: string;
-  url: string;
-  file_path_full?: string;
-  thumb_path_full?: string;
-  name?: string;
-  selected?: boolean;
-  isLoading?: boolean;
-  prompt?: string;
-}
-
-// Options interface for project configuration
-interface ProjectOptions {
-  referenceExtractCanvasLayout: boolean;
-}
 
 // Utility function to validate if a blob URL is still accessible
 const validateBlobUrl = async (url: string): Promise<boolean> => {
@@ -251,7 +230,7 @@ function MainComponent() {
   const workspaceCode = params.get("workspaceCode") ?? "";
   const adAccountId = params.get("adAccountId") ?? "";
 
-  const { isLoading, doAIMachineGenerate } = useApiAI();
+  const { isLoading, doAIMachineGenerate, doAIMachineGenerateIdeaTree } = useApiAI();
 
   // Upload state
   const [uploadedElements, setUploadedElements] = useState<UploadedElement[]>([]);
@@ -259,6 +238,25 @@ function MainComponent() {
   const [openTemplateModal, setOpenTemplateModal] = useState(false);
   const blobUrlsRef = useRef<Map<string, number>>(new Map()); // Track blob URLs with reference count
   const savingRef = useRef<boolean>(false); // Track if save operation is in progress
+
+  // Creative
+  // Lifted state to preserve inputs
+  const [gameInfo, setGameInfo] = useState<GameInfo>({
+    name: '',
+    introduction: '',
+    interest: '',
+    location: '',
+  });
+  const [creativeTree, setCreativeTree] = useState<CreativeNode[]>([]);
+  const [isProcessingQueue, setIsProcessingQueue] = useState(false);
+
+  // Track mounted state to handle long async operations safely
+  const isMountedRef = useRef(true);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => { isMountedRef.current = false; };
+  }, []);
 
   // Function to add blob URL reference
   const addBlobUrlRef = useCallback((url: string) => {
@@ -300,22 +298,17 @@ function MainComponent() {
   }, []);
 
   // Instruction state
-  const [instructionPrompt, setInstructionPrompt] = useState<string>('');
-  const [creatorMode, setCreatorMode] = useState<'prompting' | 'creative'>('prompting');
-  const [creativeIntroduction, setCreativeIntroduction] = useState<string>('');
-  const [creativeInterest, setCreativeInterest] = useState<string>('');
-  const [creativeLocation, setCreativeLocation] = useState<string>('');
+  const [promptInstruction, setPromptInstruction] = useState<string>('');
+  const [creatorMode, setCreatorMode] = useState<'prompt' | 'creative'>('prompt');
   const [imageCount, setImageCount] = useState<number>(3);
 
-  // Gallery state - Prompting mode
-  const [promptingGallery, setPromptingGallery] = useState<GalleryImage[]>([]);
-  // Gallery state - Prompting mode
-  const [creativePromptingGallery, setCreativePromptingGallery] = useState<GalleryImage[]>([]);
+  // Gallery state - Prompt mode
+  const [promptGallery, setPromptGallery] = useState<GalleryImage[]>([]);
+  // Gallery state - Creative mode
+  const [creativeGallery, setCreativeGallery] = useState<GalleryImage[]>([]);
 
-  // Float prompt state
-  const [isFloatPromptVisible, setIsFloatPromptVisible] = useState(false);
-  const [generatePrompt, setGeneratePrompt] = useState<string>('');
-  const [typeStyles, setTypeStyles] = useState<'random' | 'combo'>('combo');
+  // const [typeStyles, setTypeStyles] = useState<'random' | 'combo'>('combo');
+  const typeStyles = 'combo';
 
   // User text input state
   const [userTextInput, setUserTextInput] = useState<string>('');
@@ -437,7 +430,7 @@ function MainComponent() {
     if (selectedTags.length === 0) return;
 
     const tagsString = selectedTags.join(', ');
-    setInstructionPrompt(prev => {
+    setPromptInstruction(prev => {
       const currentPrompt = prev.trim();
       if (currentPrompt === '') {
         return tagsString;
@@ -456,7 +449,7 @@ function MainComponent() {
   // Track changes for unsaved work indicator
   useEffect(() => {
     setHasUnsavedChanges(true);
-  }, [uploadedElements, promptingGallery, instructionPrompt, creatorMode, creativeIntroduction, creativeInterest, creativeLocation, userTextInput, selectedTags, options, typeStyles]);
+  }, [uploadedElements, promptGallery, promptInstruction, creatorMode, gameInfo, userTextInput, selectedTags, options, typeStyles]);
 
   const { keys, setKeys } = useKeys();
   const [inited, setInited] = useState(false);
@@ -475,8 +468,8 @@ function MainComponent() {
     Fancybox.destroy();
 
     // Only bind Fancybox if not in selection mode and gallery has images
-    if (!isSelectionMode && promptingGallery.length > 0) {
-      console.log('🎯 Binding Fancybox for gallery with', promptingGallery.length, 'images');
+    if (!isSelectionMode && promptGallery.length > 0) {
+      console.log('🎯 Binding Fancybox for gallery with', promptGallery.length, 'images');
 
       setTimeout(() => {
         const fancyboxElements = document.querySelectorAll('[data-fancybox="gallery"]');
@@ -505,9 +498,9 @@ function MainComponent() {
         console.log('✅ Fancybox binding completed');
       }, 100); // Small delay to ensure DOM is updated
     } else {
-      console.log('⏸️ Skipping Fancybox binding - isSelectionMode:', isSelectionMode, 'promptingGallery.length:', promptingGallery.length);
+      console.log('⏸️ Skipping Fancybox binding - isSelectionMode:', isSelectionMode, 'promptGallery.length:', promptGallery.length);
     }
-  }, [promptingGallery, isSelectionMode, inited]);  // Cleanup object URLs on unmount only
+  }, [promptGallery, isSelectionMode, inited]);  // Cleanup object URLs on unmount only
   useEffect(() => {
     return () => {
       // Cleanup Fancybox
@@ -709,7 +702,7 @@ function MainComponent() {
     setIsSelectionMode(checked);
     if (!checked) {
       // Clear selections when turning off selection mode
-      setPromptingGallery(prev => prev.map(img => ({ ...img, selected: false })));
+      setPromptGallery(prev => prev.map(img => ({ ...img, selected: false })));
     }
   };
 
@@ -721,7 +714,7 @@ function MainComponent() {
     }
 
     // Selection logic when in selection mode
-    setPromptingGallery(prev =>
+    setPromptGallery(prev =>
       prev.map(img =>
         img.id === id ? { ...img, selected: !img.selected } : img
       )
@@ -731,7 +724,7 @@ function MainComponent() {
   };
 
   const handleClearSelection = () => {
-    setPromptingGallery(prev =>
+    setPromptGallery(prev =>
       prev.map(img => ({ ...img, selected: false }))
     );
     setIsSelectionMode(false);
@@ -750,7 +743,7 @@ function MainComponent() {
       `Are you sure you want to delete ${selectedCount} selected image${selectedCount > 1 ? 's' : ''}? This action cannot be undone.`,
       () => {
         // Remove selected images from gallery
-        setPromptingGallery(prev => prev.filter(img => !img.selected));
+        setPromptGallery(prev => prev.filter(img => !img.selected));
         toast.success(`${selectedCount} image${selectedCount > 1 ? 's' : ''} deleted successfully`);
       }
     );
@@ -769,10 +762,17 @@ function MainComponent() {
 
 
   // Get selected images
-  const selectedImages = promptingGallery.filter(img => img.selected);
+  const selectedImages = promptGallery.filter(img => img.selected);
 
   // Generate handlers
-  const handleGeneratePrompting = async () => {
+  const handleGeneratePrompt = async () => {
+
+    // validate
+    if (promptInstruction.trim().length === 0) {
+      toast.error('Please enter an instruction for generation');
+      return;
+    }
+
     try {
       // Convert uploaded elements to include base64 data
       const uploadedElementsWithBase64 = await Promise.all(
@@ -795,18 +795,17 @@ function MainComponent() {
 
 
 
-      let instructionPromptWithOptions = instructionPrompt.trim();
+      let promptInstructionWithOptions = promptInstruction.trim();
 
 
       if (options.referenceExtractCanvasLayout) {
-        // instructionPromptWithOptions += '. Phân tích bố cục các hình đính kèm, tạo hình mới có các thành phần và style tương tự';
+        // promptInstructionWithOptions += '. Phân tích bố cục các hình đính kèm, tạo hình mới có các thành phần và style tương tự';
       }
 
-      console.log('Generate with prompt:', generatePrompt);
       console.log('User text input:', userTextInput);
       console.log('Selected images:', selectedImages);
       console.log('Uploaded elements:', uploadedElementsWithBase64);
-      console.log('Instruction:', instructionPromptWithOptions);
+      console.log('Instruction:', promptInstructionWithOptions);
 
       // toast.success('Generation started!');
 
@@ -817,7 +816,7 @@ function MainComponent() {
       const chartRandom = Math.random();
 
       // Remove all images have isLoading = true before adding new placeholders
-      setPromptingGallery((prev) => prev.filter(item => !item.isLoading));
+      setPromptGallery((prev) => prev.filter(item => !item.isLoading));
 
       for (let i = 0; i < imageCount; i++) {
         const placeholderId = `${chartRandom}_${i}`;
@@ -826,7 +825,7 @@ function MainComponent() {
           url: '',
           isLoading: true,
         };
-        setPromptingGallery((prev) => {
+        setPromptGallery((prev) => {
           // Remove any existing item with the same id before adding
           const filtered = prev.filter(item => item.id !== placeholderId);
           return [placeholderFile, ...filtered];
@@ -838,10 +837,10 @@ function MainComponent() {
       const shuffledTags = [...selectedTags].sort(() => Math.random() - 0.5); // Shuffle tags for randomness
 
       const generatePromises = Array.from({ length: imageCount }, (_, index) => {
-        let instructionPromptWithStyle = instructionPromptWithOptions;
+        let promptInstructionWithStyle = promptInstructionWithOptions;
         if (selectedTags.length > 0) {
           let tagsString = '';
-          if (typeStyles === 'random') {
+          /* if (typeStyles === 'random') {
             if (selectedTags.length < imageCount) {
               // If totalTags < imageCount, then random any tags
               tagsString = shuffledTags[Math.floor(Math.random() * shuffledTags.length)];
@@ -849,18 +848,19 @@ function MainComponent() {
               // Each doAIMachineGenerate uses unique tag (cycle through shuffled tags)
               tagsString = shuffledTags[index % shuffledTags.length];
             }
-          } else if (typeStyles === 'combo') {
+          } else  */
+          if (typeStyles === 'combo') {
             // Combo: use all selected tags
             tagsString = selectedTags.join(', ');
           }
-          instructionPromptWithStyle += '. With style: ' + tagsString;
+          promptInstructionWithStyle += '. With style: ' + tagsString;
         }
         return doAIMachineGenerate({
           action: 'generate',
           workspaceCode,
           adAccountId,
           images,
-          instruction: instructionPromptWithStyle,
+          instruction: promptInstructionWithStyle,
           customPrompt: userTextInput,
           options,
           ratio: aspectRatios[0] || '1:1',
@@ -875,7 +875,7 @@ function MainComponent() {
           if (responseData?.error) {
             console.warn(`Generation batch ${batchIndex + 1} failed:`, responseData.error);
             // Remove the loading placeholder for failed request
-            setPromptingGallery((prev) => prev.filter(item => item.id !== `${chartRandom}_${batchIndex}`));
+            setPromptGallery((prev) => prev.filter(item => item.id !== `${chartRandom}_${batchIndex}`));
             return;
           }
 
@@ -892,7 +892,7 @@ function MainComponent() {
 
           // Update gallery with new images for this specific response
           if (generatedFiles.length > 0) {
-            setPromptingGallery((prev) => {
+            setPromptGallery((prev) => {
               // Replace the loading placeholder with actual generated files
               return prev.map(item => {
                 const matchingFile = generatedFiles.find((file: any) => file.id === item.id);
@@ -901,13 +901,13 @@ function MainComponent() {
             });
           } else {
             // Remove loading placeholder if no files were generated
-            setPromptingGallery((prev) => prev.filter(item => item.id !== `${chartRandom}_${batchIndex}`));
+            setPromptGallery((prev) => prev.filter(item => item.id !== `${chartRandom}_${batchIndex}`));
           }
 
         } catch (error) {
           console.error(`Error processing generation batch ${batchIndex + 1}:`, error);
           // Remove the loading placeholder for failed request
-          setPromptingGallery((prev) => prev.filter(item => item.id !== `${chartRandom}_${batchIndex}`));
+          setPromptGallery((prev) => prev.filter(item => item.id !== `${chartRandom}_${batchIndex}`));
         }
       });
 
@@ -921,6 +921,13 @@ function MainComponent() {
   };
   // Generate handlers
   const handleGenerateCreative = async () => {
+
+    // validate
+    if (gameInfo.introduction.trim().length === 0) {
+      toast.error('Please enter an introduction for generation');
+      return;
+    }
+
     try {
       // Convert uploaded elements to include base64 data
       const uploadedElementsWithBase64 = await Promise.all(
@@ -941,128 +948,249 @@ function MainComponent() {
         })
       );
 
-      let instructionPromptWithOptions = instructionPrompt.trim();
-
-      if (options.referenceExtractCanvasLayout) {
-        // instructionPromptWithOptions += '. Phân tích bố cục các hình đính kèm, tạo hình mới có các thành phần và style tương tự';
-      }
-
-      console.log('Generate with prompt:', generatePrompt);
-      console.log('User text input:', userTextInput);
-      console.log('Selected images:', selectedImages);
-      console.log('Uploaded elements:', uploadedElementsWithBase64);
-      console.log('Instruction:', instructionPromptWithOptions);
-
-      // toast.success('Generation started!');
-
       const images = uploadedElementsWithBase64.length > 0
         ? uploadedElementsWithBase64.map(img => img.base64).filter((base64): base64 is string => base64 !== null)
         : [];
 
-      const chartRandom = Math.random();
+      let creativeIntroductionWithOptions = gameInfo.introduction.trim();
+
+
+      console.log('User text input:', userTextInput);
+      console.log('Instruction:', creativeIntroductionWithOptions);
+
 
       // Remove all images have isLoading = true before adding new placeholders
-      setPromptingGallery((prev) => prev.filter(item => !item.isLoading));
+      setPromptGallery((prev) => prev.filter(item => !item.isLoading));
+      setCreativeGallery((prev) => prev.filter(item => !item.isLoading));
 
-      for (let i = 0; i < imageCount; i++) {
-        const placeholderId = `${chartRandom}_${i}`;
-        const placeholderFile = {
-          id: placeholderId,
-          url: '',
-          isLoading: true,
-        };
-        setPromptingGallery((prev) => {
-          // Remove any existing item with the same id before adding
-          const filtered = prev.filter(item => item.id !== placeholderId);
-          return [placeholderFile, ...filtered];
-        });
+      // Call API to create prompts based on creative inputs
+      const responseData = await doAIMachineGenerateIdeaTree({
+        workspaceCode,
+        adAccountId,
+        name: gameInfo.name.trim(),
+        treeDepth: 3,
+        interest: gameInfo.interest,
+        location: gameInfo.location.trim(),
+        introduction: creativeIntroductionWithOptions,
+        customPrompt: userTextInput.trim(),
+        images,
+        options,
+      });
+      if (responseData?.error) {
+        return;
       }
 
-      // Create array of promises for parallel API calls
-      // Initialize shared state for tag selection based on availability
-      const shuffledTags = [...selectedTags].sort(() => Math.random() - 0.5); // Shuffle tags for randomness
+      const tree = responseData.idea_tree as CreativeNode[];
 
-      const generatePromises = Array.from({ length: imageCount }, (_, index) => {
-        let instructionPromptWithStyle = instructionPromptWithOptions;
-        if (selectedTags.length > 0) {
-          let tagsString = '';
-          if (typeStyles === 'random') {
-            if (selectedTags.length < imageCount) {
-              // If totalTags < imageCount, then random any tags
-              tagsString = shuffledTags[Math.floor(Math.random() * shuffledTags.length)];
-            } else {
-              // Each doAIMachineGenerate uses unique tag (cycle through shuffled tags)
-              tagsString = shuffledTags[index % shuffledTags.length];
-            }
-          } else if (typeStyles === 'combo') {
-            // Combo: use all selected tags
-            tagsString = selectedTags.join(', ');
+      const logRecursive = (nodes: CreativeNode[]) => {
+        nodes.forEach(node => {
+          if (node.type === 'leaf' && node.visualPrompt) {
+            console.groupCollapsed(`%cLeaf: ${node.title}`, "color: #fbbf24");
+            console.log(`%cPrompt:`, "font-weight: bold;", node.visualPrompt);
+            console.log(`%cHeadline:`, "font-weight: bold;", node.recommendedText);
+            console.groupEnd();
           }
-          instructionPromptWithStyle += '. With style: ' + tagsString;
+          if (node.children) {
+            logRecursive(node.children);
+          }
+        });
+      };
+      logRecursive(tree);
+
+      // 1. Generate Strategy Tree (Root nodes)
+      const rootNodes = tree;
+      // 2. Set initial status to 'waiting' for all leaves
+      const initializedNodes = initializeTreeStatus(rootNodes);
+
+      setCreativeTree(initializedNodes);
+
+
+    } catch (error) {
+      console.error('Error processing generate:', error);
+      toast.error('Failed to process generate');
+    }
+  };
+
+  // Queue Processor: Watch for changes in tree or processing state
+  // STRICT SERIAL PROCESSING to avoid 429 Resource Exhausted
+  useEffect(() => {
+    const processQueue = async () => {
+      if (isProcessingQueue) return;
+
+      // Find 1 waiting node
+      const batch = findWaitingNodes(creativeTree, 1);
+
+      if (batch.length === 0) return; // Nothing to do
+
+      setIsProcessingQueue(true);
+      const node = batch[0];
+
+      // 1. Mark as loading
+      if (isMountedRef.current) updateNodeStatus(node.id, 'loading');
+
+      try {
+        // 2. Process Single Node
+        if (!node.visualPrompt) {
+          throw new Error("Missing visual prompt");
         }
-        return doAIMachineGenerate({
+
+        // Convert uploaded elements to include base64 data
+        const uploadedElementsWithBase64 = await Promise.all(
+          uploadedElements.map(async (el) => {
+            try {
+              const base64 = await imageUrlToBase64(el.url);
+              return {
+                ...el,
+                base64: base64
+              };
+            } catch (error) {
+              console.warn(`Failed to convert image ${el.id} to base64:`, error);
+              return {
+                ...el,
+                base64: null
+              };
+            }
+          })
+        );
+
+        const imagesRef = uploadedElementsWithBase64.length > 0
+          ? uploadedElementsWithBase64.map(img => img.base64).filter((base64): base64 is string => base64 !== null)
+          : [];
+
+        // Generate
+        // const images = await generateBannerImage(node.visualPrompt, gameInfo.variationCount);
+        const images = await doAIMachineGenerate({
           action: 'generate',
           workspaceCode,
           adAccountId,
-          images,
-          instruction: instructionPromptWithStyle,
-          customPrompt: userTextInput,
-          options,
-          ratio: aspectRatios[0] || '1:1',
+          images: imagesRef,
+          instruction: node.visualPrompt,
         })
-      });
 
-      // Execute all API calls and process responses individually as they complete
-      generatePromises.forEach(async (promise, batchIndex) => {
-        try {
-          const responseData = await promise;
+        const imagesGenerated = images?.files?.map((f: any) => f.thumb_path_full) || [];
 
-          if (responseData?.error) {
-            console.warn(`Generation batch ${batchIndex + 1} failed:`, responseData.error);
-            // Remove the loading placeholder for failed request
-            setPromptingGallery((prev) => prev.filter(item => item.id !== `${chartRandom}_${batchIndex}`));
-            return;
-          }
-
-          const files = responseData?.files ?? [];
-          const generatedFiles = files.map((f: any) => ({
-            id: `${chartRandom}_${batchIndex}`,
-            url: f.thumb_path_full,
-            file_path: f.file_path,
-            file_path_full: f.file_path_full,
-            thumb_path: f.thumb_path,
-            thumb_path_full: f.thumb_path_full,
-            selected: false
-          }));
-
-          // Update gallery with new images for this specific response
-          if (generatedFiles.length > 0) {
-            setPromptingGallery((prev) => {
-              // Replace the loading placeholder with actual generated files
-              return prev.map(item => {
-                const matchingFile = generatedFiles.find((file: any) => file.id === item.id);
-                return matchingFile || item;
-              });
-            });
-          } else {
-            // Remove loading placeholder if no files were generated
-            setPromptingGallery((prev) => prev.filter(item => item.id !== `${chartRandom}_${batchIndex}`));
-          }
-
-        } catch (error) {
-          console.error(`Error processing generation batch ${batchIndex + 1}:`, error);
-          // Remove the loading placeholder for failed request
-          setPromptingGallery((prev) => prev.filter(item => item.id !== `${chartRandom}_${batchIndex}`));
+        if (isMountedRef.current) {
+          updateNodeData(node.id, {
+            generatedImages: imagesGenerated,
+            status: 'success'
+          });
+          // Healthy delay between successful requests to avoid rate limits
+          // Increased to 15s to be safe against RPM limits
+          await new Promise(r => setTimeout(r, 5000));
         }
-      });
+      } catch (err: any) {
+        console.error(`Failed generation for node ${node.id}`, err);
+        const errorMsg = typeof err === 'string' ? err : JSON.stringify(err);
+        const isRateLimit =
+          err.status === 429 ||
+          err.status === 'RESOURCE_EXHAUSTED' ||
+          errorMsg.includes('429') ||
+          errorMsg.includes('RESOURCE_EXHAUSTED');
+
+        if (isMountedRef.current) {
+          if (isRateLimit) {
+            const currentRetries = node.retryCount || 0;
+
+            if (currentRetries >= 3) {
+              // Stop retrying after 3 attempts
+              console.error(`Node ${node.id} failed after ${currentRetries} retries due to Rate Limit.`);
+              // updateNodeData(node.id, { status: 'failed' });
+            } else {
+              // Backoff and retry
+              console.warn(`Rate limit hit (429). Backing off for 60s. Retry ${currentRetries + 1}/3`);
+              updateNodeStatus(node.id, 'cooldown');
+
+              // Hard wait for 60s
+              // Important: We use isMountedRef to check before updating state after await
+              await new Promise(r => setTimeout(r, 60000));
+
+              // Increment retry count and queue again
+              if (isMountedRef.current) {
+                updateNodeData(node.id, {
+                  status: 'waiting',
+                  retryCount: currentRetries + 1
+                });
+              }
+            }
+          } else {
+            // Hard failure (e.g. safety filter or prompt error)
+            updateNodeStatus(node.id, 'failed');
+            // Short delay to prevent rapid firing on network errors
+            await new Promise(r => setTimeout(r, 2000));
+          }
+        }
+      } finally {
+        // Use ref to check if we should update state
+        if (isMountedRef.current) {
+          setIsProcessingQueue(false);
+        }
+      }
+    };
+
+    processQueue();
+    // We do NOT put a cleanup function that toggles isMounted here,
+    // because we want the async closure to persist across re-renders if it's holding the queue lock.
+  }, [creativeTree, isProcessingQueue, gameInfo]);
 
 
-      // setIsFloatPromptVisible(false);
-      // setGeneratePrompt('');
-    } catch (error) {
-      console.error('Error processing canvas images:', error);
-      toast.error('Failed to process canvas images');
-    }
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
+    const value = e.target.type === 'number' || e.target.name === 'variationCount' || e.target.name === 'treeDepth'
+      ? parseInt(e.target.value)
+      : e.target.value;
+
+    setGameInfo({ ...gameInfo, [e.target.name]: value });
+  };
+
+  // Helper to find waiting nodes (Up to limit)
+  const findWaitingNodes = (nodes: CreativeNode[], limit: number): CreativeNode[] => {
+    const found: CreativeNode[] = [];
+
+    const traverse = (currentNodes: CreativeNode[]) => {
+      for (const node of currentNodes) {
+        if (found.length >= limit) return;
+
+        if (node.type === 'leaf' && node.status === 'waiting') {
+          found.push(node);
+        }
+
+        if (node.children) {
+          traverse(node.children);
+        }
+      }
+    };
+
+    traverse(nodes);
+    return found;
+  };
+  // Helper to initialize tree with 'waiting' status and retryCount
+  const initializeTreeStatus = (nodes: CreativeNode[]): CreativeNode[] => {
+    return nodes.map(node => {
+      if (node.type === 'leaf') {
+        return { ...node, status: 'waiting', retryCount: 0 };
+      }
+      if (node.children) {
+        return { ...node, children: initializeTreeStatus(node.children) };
+      }
+      return node;
+    });
+  };
+  const updateNodeStatus = (id: string, status: CreativeNode['status']) => {
+    setCreativeTree(prev => updateTreeRecursive(prev, id, (n) => ({ ...n, status })));
+  };
+  const updateNodeData = (id: string, data: Partial<CreativeNode>) => {
+    setCreativeTree(prev => updateTreeRecursive(prev, id, (n) => ({ ...n, ...data })));
+  };
+  // Helper to update a node deep in the tree
+  const updateTreeRecursive = (nodes: CreativeNode[], id: string, updater: (n: CreativeNode) => CreativeNode): CreativeNode[] => {
+    return nodes.map(node => {
+      if (node.id === id) {
+        return updater(node);
+      }
+      if (node.children) {
+        return { ...node, children: updateTreeRecursive(node.children, id, updater) };
+      }
+      return node;
+    });
   };
 
   // Save/Load handlers
@@ -1108,12 +1236,10 @@ function MainComponent() {
 
       const saveData: ProjectSaveData = {
         uploadedElements: validElements,
-        promptingGallery,
-        instructionPrompt,
+        promptGallery,
+        promptInstruction,
         creatorMode,
-        creativeIntroduction,
-        creativeInterest,
-        creativeLocation,
+        gameInfo,
         userTextInput,
         selectedTags,
         aspectRatios,
@@ -1146,7 +1272,7 @@ function MainComponent() {
       setIsSaving(false);
       savingRef.current = false;
     }
-  }, [uploadedElements, instructionPrompt, creatorMode, creativeIntroduction, creativeInterest, creativeLocation, userTextInput, options, promptingGallery, selectedTags, isSaving]);
+  }, [uploadedElements, promptInstruction, creatorMode, gameInfo, userTextInput, options, promptGallery, selectedTags, isSaving]);
 
   const handleLoadProject = useCallback(() => {
     const input = document.createElement('input');
@@ -1190,17 +1316,20 @@ function MainComponent() {
             .filter(el => el !== null) as UploadedElement[];
 
           setUploadedElements(processedElements);
-          setPromptingGallery(saveData.promptingGallery || (saveData as any).galleryImages || []);
-          setInstructionPrompt(saveData.instructionPrompt || '');
-          setCreatorMode(saveData.creatorMode || 'prompting');
-          setCreativeIntroduction(saveData.creativeIntroduction || '');
-          setCreativeInterest(saveData.creativeInterest || '');
-          setCreativeLocation(saveData.creativeLocation || '');
+          setPromptGallery(saveData.promptGallery || (saveData as any).galleryImages || []);
+          setPromptInstruction(saveData.promptInstruction || (saveData as any).instructionPrompt || '');
+          setCreatorMode(saveData.creatorMode || 'prompt');
+          setGameInfo(saveData.gameInfo || {
+            name: (saveData as any).creativeName || '',
+            introduction: (saveData as any).creativeIntroduction || '',
+            interest: (saveData as any).creativeInterest || '',
+            location: (saveData as any).creativeLocation || '',
+          });
           setUserTextInput(saveData.userTextInput || '');
           setSelectedTags(saveData.selectedTags || []);
           setAspectRatios(saveData.aspectRatios || ['1:1']);
           setOptions(saveData.options || { referenceExtractCanvasLayout: false });
-          setTypeStyles(saveData.typeStyles || 'random');
+          // setTypeStyles(saveData.typeStyles || 'random');
           setHasUnsavedChanges(false);
           setLastSaveTime(new Date(saveData.savedAt));
           localStorage.removeItem('project-autosave');
@@ -1219,7 +1348,7 @@ function MainComponent() {
   }, [uploadedElements]);
 
   const handleClearProject = useCallback(() => {
-    if (uploadedElements.length === 0 && promptingGallery.length === 0 && !instructionPrompt && !creativeIntroduction && !creativeInterest && !creativeLocation && !userTextInput) {
+    if (uploadedElements.length === 0 && promptGallery.length === 0 && !promptInstruction && !gameInfo.name && !gameInfo.introduction && !gameInfo.interest && !gameInfo.location && !userTextInput) {
       toast.info('Project is already empty');
       return;
     }
@@ -1233,17 +1362,20 @@ function MainComponent() {
         });
 
         setUploadedElements([]);
-        setInstructionPrompt('');
-        setCreatorMode('prompting');
-        setCreativeIntroduction('');
-        setCreativeInterest('');
-        setCreativeLocation('');
+        setPromptInstruction('');
+        setCreatorMode('prompt');
+        setGameInfo({
+          name: '',
+          introduction: '',
+          interest: '',
+          location: '',
+        });
         setUserTextInput('');
         setOptions({ referenceExtractCanvasLayout: false });
         toast.success('Project cleared successfully!');
       }
     );
-  }, [uploadedElements, promptingGallery, instructionPrompt, creativeIntroduction, creativeInterest, creativeLocation, userTextInput, showConfirmDialog]);
+  }, [uploadedElements, promptGallery, promptInstruction, gameInfo, userTextInput, showConfirmDialog]);
 
   // Keyboard shortcuts for save/load
   useEffect(() => {
@@ -1311,12 +1443,10 @@ function MainComponent() {
 
         const autoSaveData: ProjectSaveData = {
           uploadedElements: uploadedElementsForAutoSave,
-          promptingGallery,
-          instructionPrompt,
+          promptGallery,
+          promptInstruction,
           creatorMode,
-          creativeIntroduction,
-          creativeInterest,
-          creativeLocation,
+          gameInfo,
           userTextInput,
           selectedTags,
           aspectRatios,
@@ -1334,7 +1464,7 @@ function MainComponent() {
     }, 30000); // Auto-save every 30 seconds
 
     return () => clearInterval(autoSaveInterval);
-  }, [hasUnsavedChanges, uploadedElements, promptingGallery, instructionPrompt, creatorMode, creativeIntroduction, creativeInterest, creativeLocation, userTextInput, selectedTags, options, typeStyles]);
+  }, [hasUnsavedChanges, uploadedElements, promptGallery, promptInstruction, creatorMode, gameInfo, userTextInput, selectedTags, options, typeStyles]);
 
 
   // Load auto-save on component mount
@@ -1349,7 +1479,7 @@ function MainComponent() {
 
         // Only load auto-save if it's less than 24 hours old
         const hoursDiff = (new Date().getTime() - autoSaveDate.getTime()) / (1000 * 60 * 60);
-        if (hoursDiff < 24 && (saveData.uploadedElements?.length > 0 || saveData.promptingGallery?.length > 0 || (saveData as any).galleryImages?.length > 0 || saveData.instructionPrompt || saveData.creativeIntroduction || saveData.creativeInterest || saveData.creativeLocation || saveData.userTextInput)) {
+        if (hoursDiff < 24 && (saveData.uploadedElements?.length > 0 || saveData.promptGallery?.length > 0 || (saveData as any).galleryImages?.length > 0 || saveData.promptInstruction || (saveData as any).instructionPrompt || saveData.gameInfo?.name || saveData.gameInfo?.introduction || saveData.gameInfo?.interest || saveData.gameInfo?.location || saveData.userTextInput)) {
           // window.confirm(`Found auto-saved work from ${autoSaveDate.toLocaleString()}. Would you like to restore it?`)
           if (1 == 1) {
             // Process auto-saved images - use base64 if available, otherwise fallback to URL
@@ -1359,20 +1489,23 @@ function MainComponent() {
             }));
 
             // Load gallery images from auto-save
-            const autoSaveGallery = saveData.promptingGallery || (saveData as any).galleryImages || [];
+            const autoSaveGallery = saveData.promptGallery || (saveData as any).galleryImages || [];
 
             setUploadedElements(processedAutoSaveElements);
-            setPromptingGallery(autoSaveGallery);
-            setInstructionPrompt(saveData.instructionPrompt || '');
-            setCreatorMode(saveData.creatorMode || 'prompting');
-            setCreativeIntroduction(saveData.creativeIntroduction || '');
-            setCreativeInterest(saveData.creativeInterest || '');
-            setCreativeLocation(saveData.creativeLocation || '');
+            setPromptGallery(autoSaveGallery);
+            setPromptInstruction(saveData.promptInstruction || (saveData as any).instructionPrompt || '');
+            setCreatorMode(saveData.creatorMode || 'prompt');
+            setGameInfo(saveData.gameInfo || {
+              name: (saveData as any).creativeName || '',
+              introduction: (saveData as any).creativeIntroduction || '',
+              interest: (saveData as any).creativeInterest || '',
+              location: (saveData as any).creativeLocation || '',
+            });
             setUserTextInput(saveData.userTextInput || '');
             setSelectedTags(saveData.selectedTags || []);
             setAspectRatios(saveData.aspectRatios || ['1:1']);
             setOptions(saveData.options || { referenceExtractCanvasLayout: false });
-            setTypeStyles(saveData.typeStyles || 'random'); // Load typeStyles with default fallback
+            // setTypeStyles(saveData.typeStyles || 'random'); // Load typeStyles with default fallback
             setLastAutoSave(autoSaveDate);
             // toast.success('Auto-saved work restored!');
           }
@@ -1513,12 +1646,12 @@ function MainComponent() {
                 ))}
               </div>
 
-              <Tabs value={creatorMode} onValueChange={(v) => setCreatorMode(v as 'prompting' | 'creative')}>
+              <Tabs value={creatorMode} onValueChange={(v) => setCreatorMode(v as 'prompt' | 'creative')}>
                 <TabsList>
-                  <TabsTrigger value="prompting">Prompting</TabsTrigger>
+                  <TabsTrigger value="prompt">Prompt</TabsTrigger>
                   <TabsTrigger value="creative">Creative</TabsTrigger>
                 </TabsList>
-                <TabsContent value="prompting">
+                <TabsContent value="prompt">
                   <div className="w-full border rounded-lg bg-white dark:bg-white/10 shadow-sm">
                     <div className="p-4 flex flex-col ">
                       <div className="flex-1 flex flex-col">
@@ -1527,8 +1660,8 @@ function MainComponent() {
 
                           <Textarea
                             id="instruction-prompt"
-                            value={instructionPrompt}
-                            onChange={(e) => setInstructionPrompt(e.target.value)}
+                            value={promptInstruction}
+                            onChange={(e) => setPromptInstruction(e.target.value)}
                             placeholder="Enter your detailed instructions here..."
                             className="h-[120px]"
                           />
@@ -1622,11 +1755,25 @@ function MainComponent() {
                     <div className="p-4 flex flex-col ">
                       <div className="flex-1 flex flex-col">
                         <div className="flex-1">
-                          <div>Introduction Product</div>
+                          <Label htmlFor="creative-name">Name</Label>
+                          <Input
+                            name="name"
+                            value={gameInfo.name}
+                            onChange={handleChange}
+                            id="creative-name"
+                            placeholder="Enter the creative name"
+                            className="mt-1"
+                          />
+                        </div>
+                      </div>
+                      <div className="flex-1 flex flex-col">
+                        <div className="flex-1">
+                          <Label htmlFor="creative-introduction">Introduction</Label>
                           <Textarea
-                            id="instruction-prompt"
-                            value={creativeIntroduction}
-                            onChange={(e) => setCreativeIntroduction(e.target.value)}
+                            id="creative-introduction"
+                            name="introduction"
+                            value={gameInfo.introduction}
+                            onChange={handleChange}
                             placeholder="Enter your detailed instructions here..."
                             className="h-[120px]"
                           />
@@ -1638,8 +1785,9 @@ function MainComponent() {
                           <Label htmlFor="creative-interest">Interest</Label>
                           <Input
                             id="creative-interest"
-                            value={creativeInterest}
-                            onChange={(e) => setCreativeInterest(e.target.value)}
+                            name="interest"
+                            value={gameInfo.interest}
+                            onChange={handleChange}
                             placeholder="Casino, Poker, Football..."
                             className="mt-1"
                           />
@@ -1648,8 +1796,9 @@ function MainComponent() {
                           <Label htmlFor="creative-location">Location</Label>
                           <Input
                             id="creative-location"
-                            value={creativeLocation}
-                            onChange={(e) => setCreativeLocation(e.target.value)}
+                            name="location"
+                            value={gameInfo.location}
+                            onChange={handleChange}
                             placeholder="Vietnam, Thailand, Global..."
                             className="mt-1"
                           />
@@ -1734,8 +1883,16 @@ function MainComponent() {
             </div>
 
             <div className="p-4 h-[400px] grow overflow-auto ">
-              <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-6 gap-3 w-full">
-                {promptingGallery.map((image) => (
+              {creatorMode == 'creative' && <StrategyTree
+                roots={creativeTree}
+                onNodeUpdate={updateNodeData}
+              // overlayFrame={selectedFrame}
+              // frameLibrary={frameLibrary}
+              // onAddToLibrary={handleAddToLibrary}
+              // onSelectFrame={setSelectedFrame}
+              />}
+              {creatorMode == 'prompt' && <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-6 gap-3 w-full">
+                {promptGallery.map((image) => (
                   <div
                     key={image.id}
                     className={cn(
@@ -1797,7 +1954,8 @@ function MainComponent() {
                     </div>
                   </div>
                 ))}
-              </div>
+              </div>}
+
             </div>
           </div>
         </div>
@@ -1864,11 +2022,11 @@ function MainComponent() {
             </div>
 
             <Button
-              onClick={creatorMode == "prompting" ? handleGeneratePrompting : handleGenerateCreative}
-              disabled={isLoading || instructionPrompt.trim().length === 0}
+              onClick={creatorMode == "prompt" ? handleGeneratePrompt : handleGenerateCreative}
+              disabled={isLoading || promptInstruction.trim().length === 0}
             >
               {isLoading ? <Loader2Icon className="w-3 h-3  animate-spin" /> : <SparklesIcon className="w-4 h-4" />}
-              {creatorMode == "prompting" ? 'Generate' : 'Generate Creative'}
+              {creatorMode == "prompt" ? 'Generate' : 'Generate Creative'}
             </Button>
           </div>
         </div>
@@ -1904,20 +2062,3 @@ function MainComponent() {
   );
 }
 
-// Project save/load data types
-interface ProjectSaveData {
-  uploadedElements: UploadedElement[];
-  promptingGallery: GalleryImage[];
-  instructionPrompt: string;
-  creatorMode?: 'prompting' | 'creative';
-  creativeIntroduction: string;
-  creativeInterest?: string;
-  creativeLocation?: string;
-  userTextInput: string;
-  selectedTags: string[];
-  aspectRatios: string[];
-  options: ProjectOptions;
-  typeStyles: 'random' | 'combo';
-  version: string;
-  savedAt: string;
-}
