@@ -1,11 +1,12 @@
 
 import React, { useState, useRef, useEffect, memo, useMemo, useCallback } from 'react';
-import { CreativeNode, RefinementSuggestion } from './types';
+import { CreativeNode, RefinementSuggestion, GalleryImage } from './types';
 // import { suggestRefinements } from '../services/geminiService';
 import { DownloadIcon, RefreshCwIcon, ChevronRightIcon, FrameIcon, PlusIcon, XIcon, HourglassIcon, Loader2Icon, AlertCircleIcon, SparklesIcon, FanIcon, Maximize2Icon } from 'lucide-react';
 import image from 'next/image';
 import { Fancybox } from "@fancyapps/ui";
 import "@fancyapps/ui/dist/fancybox/fancybox.css";
+import { cn } from '@/lib/utils';
 
 
 interface StrategyTreeProps {
@@ -15,6 +16,7 @@ interface StrategyTreeProps {
   frameLibrary?: string[];
   onAddToLibrary?: (frame: string) => void;
   onSelectFrame?: (frame: string | undefined) => void;
+  isSelectionMode: boolean;
 }
 
 const ImagePreviewModal = memo<{ imageUrl: string; overlayFrame?: string; onClose: () => void }>(({ imageUrl, overlayFrame, onClose }) => {
@@ -58,13 +60,29 @@ const ResultCard = memo<{
   overlayFrame?: string;
   onUpdate: (data: Partial<CreativeNode>) => void;
   onPreview: (img: string) => void;
-}>(({ node, overlayFrame, onUpdate, onPreview }) => {
+  isSelectionMode: boolean;
+}>(({ node, overlayFrame, onUpdate, onPreview, isSelectionMode }) => {
   const [refining, setRefining] = useState(false);
   const [suggestions, setSuggestions] = useState<RefinementSuggestion[]>([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
 
-  console.log('Rendered ResultCard');
-
+  /* export interface GalleryImage {
+  id: string;
+  url: string;
+  file_path_full?: string;
+  thumb_path_full?: string;
+  name?: string;
+  selected?: boolean;
+  isLoading?: boolean;
+  prompt?: string;
+} */
+  const galleryImage = useMemo<GalleryImage>(() => ({
+    id: node.id,
+    url: node.generatedImage || '',
+    thumb_path_full: node.generatedImage || '',
+    name: node.title,
+    selected: node.selected || false,
+  }), [node]);
 
   const handleRefine = useCallback(async () => {
     if (!node.visualPrompt) return;
@@ -156,7 +174,7 @@ const ResultCard = memo<{
   }, [node]);  // Cleanup object URLs on unmount only
 
   return (
-    <div className="rounded-xlX borderX border-slate-300 overflow-hidden flex flex-col h-full shadow-smX hover:shadow-md transition-shadow">
+    <div className="rounded-xlX borderX border-slate-300 overflow-hidden flex flex-col h-full shadow-smX hover:shadow-mdX transition-shadow">
       {/* <div className="p-3 border-b border-slate-300">
         <h4 className="font-bold text-brand-200 mb-1 text-sm truncate">{node.title}</h4>
         <p className="text-xs line-clamp-1">{node.description}</p>
@@ -204,13 +222,32 @@ const ResultCard = memo<{
           )}
 
           {/* SUCCESS STATE */}
-          {node.status === 'success' && node.generatedImages?.map((img, idx) => (
-            <div key={idx} className="relative group col-span-1">
-              <div className="aspect-square rounded-lg overflow-hidden relative bg-slate-950 shadow-sm border border-slate-700/30">
+          {node.status === 'success' && node.generatedImage && (
+            <div className="relative group col-span-1">
+              {/* {node.id} */}
+              {/* {node.selected ? 'Selected' : 'Not Selected'} */}
+              <div className={cn("cursor-pointer aspect-square rounded-lg overflow-hidden relative bg-slate-950 shadow-sm border border-slate-700/30",
+                isSelectionMode && node.selected
+                  ? "border-blue-500 ring-3 ring-blue-300"
+                  : "border-gray-200 ring-3 ring-white hover:border-gray-300 dark:border-gray-200/30"
+              )}
+                onClick={(e) => {
+                  if (!isSelectionMode) {
+                    // Prevent the click from interfering with Fancybox
+                    e.stopPropagation();
+                    return;
+                  }
+                  onUpdate({ selected: !node.selected })
+                }}
+              >
                 {/* Generated Image */}
-                <img src={img} alt="Generated" className="w-full h-full object-cover" {...({
-                  'data-fancybox': 'gallery',
-                })} />
+                <img src={node.generatedImage} alt="Generated" className="w-full h-full object-cover"
+                  {...(!isSelectionMode && {
+                    'data-fancybox': 'gallery',
+                    'data-src': node.generatedImage,
+                    'data-caption': 'Image preview'
+                  })}
+                />
 
                 {/* Overlay Preview (Absolute Top-Left, No Scale) */}
                 {overlayFrame && (
@@ -225,7 +262,7 @@ const ResultCard = memo<{
               </div>
 
               {/* Hover Actions Overlay */}
-              <div className="pointer-events-none absolute inset-0 bg-slate-900/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
+              {!isSelectionMode && <div className="pointer-events-none absolute inset-0 bg-slate-900/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
                 <button
                   // onClick={() => onPreview(img)}
                   className="bg-white text-slate-900 p-2 rounded-full hover:bg-brand-400 transition-colors shadow-lg scale-95 hover:scale-105"
@@ -239,9 +276,9 @@ const ResultCard = memo<{
                 >
                   <DownloadIcon size={16} />
                 </button> */}
-              </div>
+              </div>}
             </div>
-          ))}
+          )}
         </div>
 
         {/* Text Content */}
@@ -295,7 +332,8 @@ const TreeNodeRenderer = memo<{
   onUpdate: (data: Partial<CreativeNode>) => void;
   overlayFrame?: string;
   onPreview: (img: string) => void;
-}>(({ node, level, onUpdate, overlayFrame, onPreview }) => {
+  isSelectionMode: boolean;
+}>(({ node, level, onUpdate, overlayFrame, onPreview, isSelectionMode }) => {
   const isLeaf = useMemo(() => node.type === 'leaf', [node.type]);
 
   // Memoize the onUpdate callback to prevent re-renders
@@ -324,7 +362,7 @@ const TreeNodeRenderer = memo<{
         ${isLeaf ? 'w-full' : 'pl-4 space-y-6'}
       `}>
         {isLeaf ? (
-          <ResultCard node={node} overlayFrame={overlayFrame} onUpdate={handleUpdate} onPreview={onPreview} />
+          <ResultCard node={node} overlayFrame={overlayFrame} onUpdate={handleUpdate} onPreview={onPreview} isSelectionMode={isSelectionMode} />
         ) : (
           <div className="grid grid-cols-1 gap-4">
             {/* If next level is leaf, use Grid Layout */}
@@ -342,6 +380,7 @@ const TreeNodeRenderer = memo<{
                       onUpdate={childUpdateHandler}
                       overlayFrame={overlayFrame}
                       onPreview={onPreview}
+                      isSelectionMode={isSelectionMode}
                     />
                   );
                 })}
@@ -355,6 +394,7 @@ const TreeNodeRenderer = memo<{
                   onUpdate={onUpdate}
                   overlayFrame={overlayFrame}
                   onPreview={onPreview}
+                  isSelectionMode={isSelectionMode}
                 />
               ))
             )}
@@ -374,7 +414,8 @@ const MemoizedChildNode = memo<{
   onUpdate: (data: Partial<CreativeNode>) => void;
   overlayFrame?: string;
   onPreview: (img: string) => void;
-}>(({ child, level, onUpdate, overlayFrame, onPreview }) => {
+  isSelectionMode: boolean;
+}>(({ child, level, onUpdate, overlayFrame, onPreview, isSelectionMode }) => {
   const handleChildUpdate = useCallback((d: Partial<CreativeNode>) => {
     onUpdate({ ...d, id: child.id });
   }, [onUpdate, child.id]);
@@ -386,6 +427,7 @@ const MemoizedChildNode = memo<{
       onUpdate={handleChildUpdate}
       overlayFrame={overlayFrame}
       onPreview={onPreview}
+      isSelectionMode={isSelectionMode}
     />
   );
 });
@@ -398,7 +440,8 @@ const StrategyTree = memo<StrategyTreeProps>(({
   overlayFrame,
   frameLibrary,
   onAddToLibrary,
-  onSelectFrame
+  onSelectFrame,
+  isSelectionMode
 }) => {
   const [previewImage, setPreviewImage] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -437,6 +480,7 @@ const StrategyTree = memo<StrategyTreeProps>(({
               onUpdate={(data) => handleNodeUpdate(data.id || '', data)}
               overlayFrame={overlayFrame}
               onPreview={handlePreview}
+              isSelectionMode={isSelectionMode}
             />
           </div>
         ))}

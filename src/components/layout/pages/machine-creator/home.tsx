@@ -5,6 +5,9 @@ import "@fancyapps/ui/dist/fancybox/fancybox.css";
 
 import { useSearchParams } from "next/navigation";
 import { Header } from "./header";
+import { PromptForm } from './prompt-form';
+import { CreativeForm } from './creative-form';
+import { GenerateBar } from './generate-bar';
 import { AppleIcon, GoogleIcon } from "@/components/custom/icons";
 import { EyeIcon, PlusIcon, XIcon, Loader2Icon, CheckCircle2Icon, SlashIcon, EditIcon, LightbulbIcon, SettingsIcon, DatabaseIcon, Trash2Icon, ImageIcon, SparklesIcon, SaveIcon, DownloadIcon, UploadIcon, SendIcon } from "lucide-react"
 import { Switch } from "@/components/ui/switch"
@@ -704,9 +707,30 @@ function MainComponent() {
   const handleSelectionMode = (checked: boolean) => {
     setIsSelectionMode(checked);
     if (!checked) {
-      // Clear selections when turning off selection mode
-      setPromptGallery(prev => prev.map(img => ({ ...img, selected: false })));
+      clearAllSelections();
     }
+  };
+
+  const clearAllSelections = () => {
+    // Clear selections when turning off selection mode
+    setPromptGallery(prev => prev.map(img => ({ ...img, selected: false })));
+
+    // Helper to clear selection on all nodes recursively
+    const clearSelectionRecursive = (nodes: CreativeNode[]): CreativeNode[] => {
+      return nodes.map(node => ({
+        ...node,
+        selected: false,
+        children: node.children ? clearSelectionRecursive(node.children) : undefined
+      }));
+    };
+
+    setCreativeTree(prev => clearSelectionRecursive(prev));
+    // update the creativeTrees array as well
+    setCreativeTrees(prevTrees =>
+      prevTrees.map(tree => clearSelectionRecursive(tree))
+    );
+
+    setIsSelectionMode(false);
   };
 
   // Gallery handlers
@@ -722,7 +746,9 @@ function MainComponent() {
         img.id === id ? { ...img, selected: !img.selected } : img
       )
     );
-  }; const handleGalleryImageDragStart = (e: React.DragEvent, imageUrl: string) => {
+  };
+
+  const handleGalleryImageDragStart = (e: React.DragEvent, imageUrl: string) => {
     e.dataTransfer.setData('text/plain', imageUrl);
   };
 
@@ -752,20 +778,45 @@ function MainComponent() {
     );
   };
 
-  const handleTemplateSelectedImages = () => {
-    const selectedCount = selectedImages.length;
 
-    if (selectedCount === 0) {
-      toast.error('No images selected for deletion');
+
+
+  // Get selected images
+  const selectedImages = promptGallery.filter(img => img.selected);
+  const selectedImagesCreative: GalleryImage[] = creativeTrees.flatMap(tree => {
+    const findSelectedNodes = (nodes: CreativeNode[]): GalleryImage[] => {
+      const selected: GalleryImage[] = [];
+      nodes.forEach(node => {
+        if (node.selected && node.generatedImage) {
+          selected.push({
+            id: node.id,
+            url: node.generatedImage,
+            name: node.title || 'Generated Image',
+            selected: true
+          });
+        }
+        if (node.children) {
+          selected.push(...findSelectedNodes(node.children));
+        }
+      });
+      return selected;
+    };
+    return findSelectedNodes(tree);
+  });
+
+  const totalSelectedImages = selectedImages.length + selectedImagesCreative.length;
+  const allSelectedImages = [...selectedImages, ...selectedImagesCreative];
+
+  const handleTemplateSelectedImages = () => {
+
+    if (totalSelectedImages === 0) {
+      toast.error('No images selected');
       return;
     }
     setOpenTemplateModal(true);
 
   };
 
-
-  // Get selected images
-  const selectedImages = promptGallery.filter(img => img.selected);
 
   // Generate handlers
   const handleGeneratePrompt = async () => {
@@ -1074,12 +1125,14 @@ function MainComponent() {
               instruction: node.visualPrompt,
             })
 
-            const imagesGenerated = images?.files?.map((f: any) => f.thumb_path_full) || [];
+            // const imagesGenerated = images?.files?.map((f: any) => f.thumb_path_full) || [];
+            const imageGenerated = images?.files?.map((f: any) => f.thumb_path_full)[0] || '';
 
             if (isMountedRef.current) {
               updateNodeData(node.id, {
-                generatedImages: imagesGenerated,
-                status: 'success'
+                generatedImage: imageGenerated,
+                status: 'success',
+                selected: false,
               });
             }
           } catch (err: any) {
@@ -1170,7 +1223,7 @@ function MainComponent() {
   const initializeTreeStatus = (nodes: CreativeNode[]): CreativeNode[] => {
     return nodes.map(node => {
       if (node.type === 'leaf') {
-        return { ...node, status: 'waiting', retryCount: 0 };
+        return { ...node, status: 'waiting', retryCount: 0, selected: false };
       }
       if (node.children) {
         return { ...node, children: initializeTreeStatus(node.children) };
@@ -1188,6 +1241,7 @@ function MainComponent() {
     );
   };
   const updateNodeData = useCallback((id: string, data: Partial<CreativeNode>) => {
+
     setCreativeTree(prev => updateTreeRecursive(prev, id, (n) => ({ ...n, ...data })));
     // update the creativeTrees array as well
     setCreativeTrees(prevTrees =>
@@ -1199,7 +1253,8 @@ function MainComponent() {
   // Helper to update a node deep in the tree
   const updateTreeRecursive = (nodes: CreativeNode[], id: string, updater: (n: CreativeNode) => CreativeNode): CreativeNode[] => {
     return nodes.map(node => {
-      if (node.id === id && node.status !== 'success') {
+      //  && node.status !== 'success'
+      if (node.id === id) {
         return updater(node);
       }
       if (node.children) {
@@ -1409,6 +1464,11 @@ function MainComponent() {
     );
   }, [uploadedElements, promptGallery, promptInstruction, gameInfo, userTextInput, showConfirmDialog]);
 
+
+  const handleChangeCreatorMode = (v: string) => {
+    setCreatorMode(v as 'prompt' | 'creative');
+    clearAllSelections();
+  };
   // Keyboard shortcuts for save/load
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -1683,171 +1743,26 @@ function MainComponent() {
                 ))}
               </div>
 
-              <Tabs value={creatorMode} onValueChange={(v) => setCreatorMode(v as 'prompt' | 'creative')}>
+              <Tabs value={creatorMode} onValueChange={handleChangeCreatorMode} className="w-full mt-4">
                 <TabsList>
                   <TabsTrigger value="prompt">Prompt</TabsTrigger>
                   <TabsTrigger value="creative">Creative</TabsTrigger>
                 </TabsList>
                 <TabsContent value="prompt">
-                  <div className="w-full border rounded-lg bg-white dark:bg-white/10 shadow-sm">
-                    <div className="p-4 flex flex-col ">
-                      <div className="flex-1 flex flex-col">
-                        <div className="flex-1">
-                          <div>Instruction Prompt</div>
-
-                          <Textarea
-                            id="instruction-prompt"
-                            value={promptInstruction}
-                            onChange={(e) => setPromptInstruction(e.target.value)}
-                            placeholder="Enter your detailed instructions here..."
-                            className="h-[120px]"
-                          />
-                        </div>
-
-
-
-                        {/* Tags Section */}
-                        <div className="mt-4 space-y-3">
-                          <div className="flex items-center justify-between">
-                            {/* <Select value={typeStyles} onValueChange={(value) => setTypeStyles(value as 'random' | 'combo')}>
-                              <SelectTrigger className="w-[120px]">
-                                <SelectValue />
-                              </SelectTrigger>
-                              <SelectContent>
-                                <SelectItem value="combo">Combo</SelectItem>
-                                <SelectItem value="random">Random</SelectItem>
-                              </SelectContent>
-                            </Select> */}
-                            {/* Reference Extract Canvas Layout Option */}
-                            {/*  <div className="flex items-center space-x-2">
-                          <Switch
-                            id="reference-extract-canvas-layout"
-                            checked={options.referenceExtractCanvasLayout}
-                            onCheckedChange={(checked) => updateOptions('referenceExtractCanvasLayout', checked)}
-                          />
-                          <Label htmlFor="reference-extract-canvas-layout" className="text-sm font-medium">
-                            Reference extract layout
-                          </Label>
-                        </div> */}
-                            {/* <div className="flex gap-2">
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={insertTagsIntoPrompt}
-                            disabled={selectedTags.length === 0}
-                            className="h-7 px-2 text-xs"
-                          >
-                            <PlusIcon className="w-3 h-3 mr-1" />
-                            Add to Prompt
-                          </Button>
-                        </div> */}
-                          </div>
-
-                          <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto">
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={handleClearAllTags}
-                              disabled={selectedTags.length === 0}
-                              className="h-7 px-2 text-xs text-red-600 hover:text-red-700 dark:text-primary"
-                            >
-                              <XIcon className="w-3 h-3 mr-1" />
-                              Clear
-                            </Button>
-                            {availableTags.map((tag) => {
-                              const isSelected = selectedTags.includes(tag);
-                              return (
-                                <Badge
-                                  key={tag}
-                                  variant={isSelected ? "default" : "outline"}
-                                  className={cn(
-                                    "cursor-pointer text-xs px-2 py-1 transition-colors",
-                                    isSelected
-                                      ? "bg-blue-500 text-white hover:bg-blue-600 dark:bg-blue-500/20"
-                                      : "hover:bg-gray-100"
-                                  )}
-                                  onClick={() => handleTagToggle(tag)}
-                                >
-                                  {tag}
-                                  {/* {isSelected && (
-                                <XIcon className="w-3 h-3 ml-1" />
-                              )} */}
-                                </Badge>
-                              );
-                            })}
-                          </div>
-
-                          {/* {selectedTags.length > 0 && (
-                        <div className="text-xs text-gray-500">
-                          {selectedTags.length} tag{selectedTags.length !== 1 ? 's' : ''} selected
-                        </div>
-                      )} */}
-                        </div>
-                      </div>
-                    </div>
-                  </div>
+                  <PromptForm
+                    promptInstruction={promptInstruction}
+                    setPromptInstruction={setPromptInstruction}
+                    selectedTags={selectedTags}
+                    availableTags={availableTags}
+                    handleTagToggle={handleTagToggle}
+                    handleClearAllTags={handleClearAllTags}
+                  />
                 </TabsContent>
                 <TabsContent value="creative">
-                  <div className="w-full border rounded-lg bg-white dark:bg-white/10 shadow-sm">
-                    <div className="p-4 flex flex-col ">
-                      <div className="flex-1 flex flex-col">
-                        <div className="flex-1">
-                          <Label htmlFor="creative-name">Name</Label>
-                          <Input
-                            name="name"
-                            value={gameInfo.name}
-                            onChange={handleChange}
-                            id="creative-name"
-                            placeholder="Enter the creative name"
-                            className="mt-1"
-                          />
-                        </div>
-                      </div>
-                      <div className="flex-1 flex flex-col">
-                        <div className="flex-1">
-                          <Label htmlFor="creative-introduction">Introduction</Label>
-                          <Textarea
-                            id="creative-introduction"
-                            name="introduction"
-                            value={gameInfo.introduction}
-                            onChange={handleChange}
-                            placeholder="Enter your detailed instructions here..."
-                            className="h-[120px]"
-                          />
-                        </div>
-                      </div>
-                      {/* add 2 columns here */}
-                      <div className="grid grid-cols-2 gap-4 mt-2">
-                        <div>
-                          <Label htmlFor="creative-interest">Interest</Label>
-                          <Input
-                            id="creative-interest"
-                            name="interest"
-                            value={gameInfo.interest}
-                            onChange={handleChange}
-                            placeholder="Casino, Poker, Football..."
-                            className="mt-1"
-                          />
-                        </div>
-                        <div>
-                          <Label htmlFor="creative-location">Location</Label>
-                          <Input
-                            id="creative-location"
-                            name="location"
-                            value={gameInfo.location}
-                            onChange={handleChange}
-                            placeholder="Vietnam, Thailand, Global..."
-                            className="mt-1"
-                          />
-                        </div>
-                      </div>
-                      {/* <div className="flex-1 text-sm text-gray-600">
-                        Generate creative need 30s to 1min depending on the tree depth and variation count. Please be patient.
-                      </div> */}
-                    </div>
-
-                  </div>
-
+                  <CreativeForm
+                    gameInfo={gameInfo}
+                    handleChange={handleChange}
+                  />
                 </TabsContent>
               </Tabs>
 
@@ -1864,7 +1779,7 @@ function MainComponent() {
               <div className="flex items-center gap-2">
                 <DatabaseIcon className="w-4 h-4" />
                 <h3 className="font-semibold">Gallery</h3>
-                <div className="flex items-center gap-2 ml-auto">
+                <div className="flex items-center gap-2 ml-auto h-6">
                   {/* {isSelectionMode && selectedImages.length > 0 && (
                     <Button
                       variant="outline"
@@ -1883,24 +1798,25 @@ function MainComponent() {
                       size="sm"
                       onClick={handleDeleteSelectedImages}
                       className="text-red-600 hover:text-red-700 hover:bg-red-50 border-red-200 dark:text-primary"
-                      title={`Delete ${selectedImages.length} selected image${selectedImages.length > 1 ? 's' : ''}`}
+                      title={`Delete ${totalSelectedImages} selected image${totalSelectedImages > 1 ? 's' : ''}`}
                     >
                       <Trash2Icon className="w-3 h-3 mr-1" />
-                      {selectedImages.length > 0 ? `${selectedImages.length} image(s)` : ''}
+                      {totalSelectedImages > 0 ? `${totalSelectedImages} image(s)` : ''}
                     </Button>
                   )}
-                  {isSelectionMode && selectedImages.length > 0 && (
+                  {isSelectionMode && totalSelectedImages > 0 && (
                     <Button
                       variant="outline"
                       size="sm"
                       onClick={handleTemplateSelectedImages}
                       className="text-blue-600 hover:text-blue-700 hover:bg-blue-50 border-blue-200 dark:text-primary"
-                      title={`Apply Template to ${selectedImages.length} selected image${selectedImages.length > 1 ? 's' : ''}`}
+                      title={`Apply Template to ${totalSelectedImages} selected image${totalSelectedImages > 1 ? 's' : ''}`}
                     >
                       <SendIcon className="w-3 h-3 mr-1" />
-                      Apply ({selectedImages.length})
+                      Apply ({totalSelectedImages})
                     </Button>
                   )}
+
                   <Switch
                     checked={isSelectionMode}
                     onCheckedChange={handleSelectionMode}
@@ -1910,7 +1826,7 @@ function MainComponent() {
                     {isSelectionMode ? 'Selection' : 'Preview'}
                   </span>
                   <Badge variant="secondary">
-                    {selectedImages.length} selected
+                    {totalSelectedImages} selected
                   </Badge>
                 </div>
               </div>
@@ -1938,6 +1854,7 @@ function MainComponent() {
                       <StrategyTree
                         roots={tree}
                         onNodeUpdate={updateNodeData}
+                        isSelectionMode={isSelectionMode}
                       // overlayFrame={selectedFrame}
                       // frameLibrary={frameLibrary}
                       // onAddToLibrary={handleAddToLibrary}
@@ -2022,75 +1939,19 @@ function MainComponent() {
         </div>
 
         {/* User Text Input and Generate Tab System */}
-        <div className="p-4 border-t bg-white dark:bg-white/10">
-          <div className="flex gap-3 items-center">
-            <div className="flex-1">
-              <Textarea
-                id="user-text-input"
-                value={userTextInput}
-                onChange={(e) => setUserTextInput(e.target.value)}
-                placeholder="Enter text for generation..."
-                className="min-h-[40px]"
-              />
-            </div>
-            <div className="flex items-center gap-2">
-              {/* Aspect Ratio Badge Selectors */}
-              <div className="flex gap-1">
-                <Badge
-                  variant={aspectRatios.includes('1:1') ? "default" : "outline"}
-                  className={cn(
-                    "cursor-pointer text-xs px-3 py-1 transition-colors",
-                    aspectRatios.includes('1:1')
-                      ? "bg-blue-500 text-white hover:bg-blue-600"
-                      : "hover:bg-gray-100 border-gray-300"
-                  )}
-                  onClick={() => {
-                    // Set to only 1:1, removing 9:16 if present
-                    setAspectRatios(['1:1']);
-                  }}
-                >
-                  1:1
-                </Badge>
-                <Badge
-                  variant={aspectRatios.includes('9:16') ? "default" : "outline"}
-                  className={cn(
-                    "cursor-pointer text-xs px-3 py-1 transition-colors",
-                    aspectRatios.includes('9:16')
-                      ? "bg-blue-500 text-white hover:bg-blue-600"
-                      : "hover:bg-gray-100 border-gray-300"
-                  )}
-                  onClick={() => {
-                    // Set to only 9:16, removing 1:1 if present
-                    setAspectRatios(['9:16']);
-                  }}
-                >
-                  9:16
-                </Badge>
-              </div>
-
-              {/* Image Count Selector */}
-              {creatorMode == "prompt" && <Select value={imageCount.toString()} onValueChange={(value) => setImageCount(Number(value))}>
-                <SelectTrigger className="w-[80px]" id="image-count">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="1">1</SelectItem>
-                  <SelectItem value="3">3</SelectItem>
-                  <SelectItem value="5">5</SelectItem>
-                  <SelectItem value="10">10</SelectItem>
-                </SelectContent>
-              </Select>}
-            </div>
-
-            <Button
-              onClick={creatorMode == "prompt" ? handleGeneratePrompt : handleGenerateCreative}
-              disabled={isLoadingIdeaTree || (promptInstruction.trim().length === 0 && gameInfo.introduction.trim().length === 0)}
-            >
-              {isLoadingIdeaTree ? <Loader2Icon className="w-3 h-3  animate-spin" /> : <SparklesIcon className="w-4 h-4" />}
-              {creatorMode == "prompt" ? 'Generate' : 'Generate Creative'}
-            </Button>
-          </div>
-        </div>
+        <GenerateBar
+          userTextInput={userTextInput}
+          setUserTextInput={setUserTextInput}
+          aspectRatios={aspectRatios}
+          setAspectRatios={setAspectRatios}
+          imageCount={imageCount}
+          setImageCount={setImageCount}
+          creatorMode={creatorMode}
+          isLoading={isLoadingIdeaTree}
+          isDisabled={promptInstruction.trim().length === 0 && gameInfo.introduction.trim().length === 0}
+          onGeneratePrompt={handleGeneratePrompt}
+          onGenerateCreative={handleGenerateCreative}
+        />
       </div>
 
       {/* Alert Dialog */}
@@ -2118,7 +1979,7 @@ function MainComponent() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-      <TemplateModal open={openTemplateModal} setOpen={setOpenTemplateModal} selectedImages={selectedImages} />
+      <TemplateModal open={openTemplateModal} setOpen={setOpenTemplateModal} selectedImages={allSelectedImages} />
     </>
   );
 }
