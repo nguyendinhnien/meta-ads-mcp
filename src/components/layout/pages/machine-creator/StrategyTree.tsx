@@ -1,5 +1,5 @@
 
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, memo, useMemo, useCallback } from 'react';
 import { CreativeNode, RefinementSuggestion } from './types';
 // import { suggestRefinements } from '../services/geminiService';
 import { DownloadIcon, RefreshCwIcon, ChevronRightIcon, FrameIcon, PlusIcon, XIcon, HourglassIcon, Loader2Icon, AlertCircleIcon, SparklesIcon, FanIcon, Maximize2Icon } from 'lucide-react';
@@ -17,7 +17,7 @@ interface StrategyTreeProps {
   onSelectFrame?: (frame: string | undefined) => void;
 }
 
-const ImagePreviewModal: React.FC<{ imageUrl: string; overlayFrame?: string; onClose: () => void }> = ({ imageUrl, overlayFrame, onClose }) => {
+const ImagePreviewModal = memo<{ imageUrl: string; overlayFrame?: string; onClose: () => void }>(({ imageUrl, overlayFrame, onClose }) => {
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
@@ -49,28 +49,33 @@ const ImagePreviewModal: React.FC<{ imageUrl: string; overlayFrame?: string; onC
       </div>
     </div>
   );
-};
+});
 
-const ResultCard: React.FC<{
+ImagePreviewModal.displayName = 'ImagePreviewModal';
+
+const ResultCard = memo<{
   node: CreativeNode;
   overlayFrame?: string;
   onUpdate: (data: Partial<CreativeNode>) => void;
   onPreview: (img: string) => void;
-}> = ({ node, overlayFrame, onUpdate, onPreview }) => {
+}>(({ node, overlayFrame, onUpdate, onPreview }) => {
   const [refining, setRefining] = useState(false);
   const [suggestions, setSuggestions] = useState<RefinementSuggestion[]>([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
 
-  const handleRefine = async () => {
+  console.log('Rendered ResultCard');
+
+
+  const handleRefine = useCallback(async () => {
     if (!node.visualPrompt) return;
     setRefining(true);
     setShowSuggestions(true);
     // const ideas = await suggestRefinements(node.visualPrompt);
     // setSuggestions(ideas);
     setRefining(false);
-  };
+  }, [node.visualPrompt]);
 
-  const handleDownload = async (imageUrl: string, index: number) => {
+  const handleDownload = useCallback(async (imageUrl: string, index: number) => {
     try {
       // Create canvas for composite
       const canvas = document.createElement('canvas');
@@ -114,7 +119,7 @@ const ResultCard: React.FC<{
       link.href = imageUrl;
       link.click();
     }
-  };
+  }, [overlayFrame, node.id]);
 
   // Initialize and manage Fancybox
   useEffect(() => {
@@ -279,24 +284,31 @@ const ResultCard: React.FC<{
       )}
     </div>
   );
-};
+});
+
+ResultCard.displayName = 'ResultCard';
 
 // Recursive Tree Renderer
-const TreeNodeRenderer: React.FC<{
+const TreeNodeRenderer = memo<{
   node: CreativeNode;
   level: number;
   onUpdate: (data: Partial<CreativeNode>) => void;
   overlayFrame?: string;
   onPreview: (img: string) => void;
-}> = ({ node, level, onUpdate, overlayFrame, onPreview }) => {
-  const isLeaf = node.type === 'leaf';
+}>(({ node, level, onUpdate, overlayFrame, onPreview }) => {
+  const isLeaf = useMemo(() => node.type === 'leaf', [node.type]);
+
+  // Memoize the onUpdate callback to prevent re-renders
+  const handleUpdate = useCallback((data: Partial<CreativeNode>) => {
+    onUpdate(data);
+  }, [onUpdate]);
 
   return (
     <div className="flex flex-col">
       {/* Node Header (Branch) */}
       {!isLeaf && (
         <div className={`
-          mb-4 relative pl-4 border-l-2 border-slate-700
+          mb-1 relative pl-4 border-l-2 border-slate-700
           ${level === 0 ? 'border-brand-500' : ''}
         `}>
           <h3 className={`font-bold  mb-1 flex items-center gap-2 ${level === 0 ? 'text-lg' : 'text-sm'}`}>
@@ -312,23 +324,27 @@ const TreeNodeRenderer: React.FC<{
         ${isLeaf ? 'w-full' : 'pl-4 space-y-6'}
       `}>
         {isLeaf ? (
-          <ResultCard node={node} overlayFrame={overlayFrame} onUpdate={onUpdate} onPreview={onPreview} />
+          <ResultCard node={node} overlayFrame={overlayFrame} onUpdate={handleUpdate} onPreview={onPreview} />
         ) : (
           <div className="grid grid-cols-1 gap-4">
             {/* If next level is leaf, use Grid Layout */}
             {node.children?.[0]?.type === 'leaf' ? (
               /* MODIFIED GRID: Reduced columns to make items 1.5x larger */
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                {node.children.map((child) => (
-                  <TreeNodeRenderer
-                    key={child.id}
-                    node={child}
-                    level={level + 1}
-                    onUpdate={(d) => onUpdate({ ...d, id: child.id })}
-                    overlayFrame={overlayFrame}
-                    onPreview={onPreview}
-                  />
-                ))}
+                {node.children.map((child) => {
+                  // Create stable reference for child update handler
+                  const childUpdateHandler = (d: Partial<CreativeNode>) => onUpdate({ ...d, id: child.id });
+                  return (
+                    <TreeNodeRenderer
+                      key={child.id}
+                      node={child}
+                      level={level + 1}
+                      onUpdate={childUpdateHandler}
+                      overlayFrame={overlayFrame}
+                      onPreview={onPreview}
+                    />
+                  );
+                })}
               </div>
             ) : (
               node.children?.map((child) => (
@@ -347,9 +363,36 @@ const TreeNodeRenderer: React.FC<{
       </div>
     </div>
   );
-};
+});
 
-const StrategyTree: React.FC<StrategyTreeProps> = ({
+TreeNodeRenderer.displayName = 'TreeNodeRenderer';
+
+// Wrapper component to memoize child node updates
+const MemoizedChildNode = memo<{
+  child: CreativeNode;
+  level: number;
+  onUpdate: (data: Partial<CreativeNode>) => void;
+  overlayFrame?: string;
+  onPreview: (img: string) => void;
+}>(({ child, level, onUpdate, overlayFrame, onPreview }) => {
+  const handleChildUpdate = useCallback((d: Partial<CreativeNode>) => {
+    onUpdate({ ...d, id: child.id });
+  }, [onUpdate, child.id]);
+
+  return (
+    <TreeNodeRenderer
+      node={child}
+      level={level}
+      onUpdate={handleChildUpdate}
+      overlayFrame={overlayFrame}
+      onPreview={onPreview}
+    />
+  );
+});
+
+MemoizedChildNode.displayName = 'MemoizedChildNode';
+
+const StrategyTree = memo<StrategyTreeProps>(({
   roots,
   onNodeUpdate,
   overlayFrame,
@@ -360,7 +403,7 @@ const StrategyTree: React.FC<StrategyTreeProps> = ({
   const [previewImage, setPreviewImage] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
     if (files && files.length > 0) {
       const file = files[0];
@@ -372,20 +415,28 @@ const StrategyTree: React.FC<StrategyTreeProps> = ({
       };
       reader.readAsDataURL(file);
     }
-  };
+  }, [onAddToLibrary]);
+
+  const handlePreviewClose = useCallback(() => setPreviewImage(null), []);
+
+  const handlePreview = useCallback((img: string) => setPreviewImage(img), []);
+
+  const handleNodeUpdate = useCallback((id: string, data: Partial<CreativeNode>) => {
+    onNodeUpdate(id, data);
+  }, [onNodeUpdate]);
 
   return (
     <div className="w-full">
       {/* Tree Visualization */}
-      <div className="space-y-8">
+      <div className="space-y-4">
         {roots.map(root => (
           <div key={root.id} className="">
             <TreeNodeRenderer
               node={root}
               level={0}
-              onUpdate={(data) => onNodeUpdate(data.id || '', data)}
+              onUpdate={(data) => handleNodeUpdate(data.id || '', data)}
               overlayFrame={overlayFrame}
-              onPreview={setPreviewImage}
+              onPreview={handlePreview}
             />
           </div>
         ))}
@@ -396,11 +447,13 @@ const StrategyTree: React.FC<StrategyTreeProps> = ({
         <ImagePreviewModal
           imageUrl={previewImage}
           overlayFrame={overlayFrame}
-          onClose={() => setPreviewImage(null)}
+          onClose={handlePreviewClose}
         />
       )}
     </div>
   );
-};
+});
+
+StrategyTree.displayName = 'StrategyTree';
 
 export default StrategyTree;
