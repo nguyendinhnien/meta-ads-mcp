@@ -76,7 +76,6 @@ function getActiveTab(path: string) {
   if (path.startsWith("/budget-report") || path.includes("/budget-report")) return TABS.BUDGET_REPORT;
   if (path.startsWith("/machine")) return TABS.MACHINE;
   if (path.startsWith("/tracking") || path.includes("/tracking/fb-tracking") || path.includes("/tracking/creative-tracking")) return TABS.TRACKING;
-  if (path.startsWith("/machine")) return TABS.MACHINE;
   return "";
 }
 
