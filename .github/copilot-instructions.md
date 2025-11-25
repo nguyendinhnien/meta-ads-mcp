@@ -2,6 +2,17 @@
 
 This file provides guidelines for GitHub Copilot to ensure consistent, clean, and performant code generation for React and Next.js applications.
 
+## Tech Stack
+
+- Typescript
+- Nextjs 14 with app router
+- TailwindCSS
+- SCSS
+- shadcn/ui
+- react-icons
+- lucide-react
+- other helpful libraries
+
 ## General Principles
 
 - **Clean Code:** Prioritize **readability, maintainability, and reusability**.
