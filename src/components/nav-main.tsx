@@ -73,9 +73,9 @@ function getActiveTab(path: string) {
   ) return TABS.GOOGLE;
   if (path.includes("/campaign-rules")) return TABS.RULES;
   if (path.includes("/fb/configuration") || path.includes("/fb/apps") || path.includes("/fb/pages")) return TABS.SETTINGS;
-  if (path.startsWith("/tracking") || path.includes("/tracking/fb-tracking") || path.includes("/tracking/creative-tracking")) return TABS.TRACKING;
   if (path.startsWith("/budget-report") || path.includes("/budget-report")) return TABS.BUDGET_REPORT;
   if (path.startsWith("/machine")) return TABS.MACHINE;
+  if (path.startsWith("/tracking") || path.includes("/tracking/fb-tracking") || path.includes("/tracking/creative-tracking")) return TABS.TRACKING;
   return "";
 }
 

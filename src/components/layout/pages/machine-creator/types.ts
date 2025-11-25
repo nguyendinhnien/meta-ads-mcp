@@ -49,9 +49,11 @@ export interface CreativeNode {
   // Leaf specific properties
   visualPrompt?: string;
   recommendedText?: string;
-  generatedImages?: string[];
+  // generatedImages?: string[];
+  generatedImage?: string;
   status?: "waiting" | "pending" | "loading" | "success" | "failed" | "cooldown";
   retryCount?: number; // Track number of retries for rate limiting
+  selected: boolean;
 }
 export interface GameInfo {
   name: string;
