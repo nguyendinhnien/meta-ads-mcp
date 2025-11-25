@@ -1023,8 +1023,8 @@ function MainComponent() {
       console.log('🚦 Checking creative tree queue...', isProcessingQueue);
       if (isProcessingQueue) return;
 
-      // Find 1 waiting node
-      const batch = findWaitingNodes(creativeTree, 5);
+      // Find 10 waiting node
+      const batch = findWaitingNodes(creativeTree, 10);
 
       if (batch.length === 0) return; // Nothing to do
 
@@ -1187,7 +1187,7 @@ function MainComponent() {
       )
     );
   };
-  const updateNodeData = (id: string, data: Partial<CreativeNode>) => {
+  const updateNodeData = useCallback((id: string, data: Partial<CreativeNode>) => {
     setCreativeTree(prev => updateTreeRecursive(prev, id, (n) => ({ ...n, ...data })));
     // update the creativeTrees array as well
     setCreativeTrees(prevTrees =>
@@ -1195,7 +1195,7 @@ function MainComponent() {
         updateTreeRecursive(tree, id, (n) => ({ ...n, ...data }))
       )
     );
-  };
+  }, []);
   // Helper to update a node deep in the tree
   const updateTreeRecursive = (nodes: CreativeNode[], id: string, updater: (n: CreativeNode) => CreativeNode): CreativeNode[] => {
     return nodes.map(node => {
@@ -1552,6 +1552,8 @@ function MainComponent() {
   }, [inited]);
 
   if (!inited) return null;
+
+  console.log('Rendered CreatorPage');
 
   return (
     <>
