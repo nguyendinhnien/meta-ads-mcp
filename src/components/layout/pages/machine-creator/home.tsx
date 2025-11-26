@@ -258,21 +258,6 @@ function MainComponent() {
     setHasUnsavedChanges(true);
   };
 
-  const insertTagsIntoPrompt = () => {
-    if (selectedTags.length === 0) return;
-
-    const tagsString = selectedTags.join(', ');
-    setPromptInstruction(prev => {
-      const currentPrompt = prev.trim();
-      if (currentPrompt === '') {
-        return tagsString;
-      } else {
-        return currentPrompt + ', ' + tagsString;
-      }
-    });
-    setHasUnsavedChanges(true);
-  };
-
   // Sync state with URL on external changes
   useEffect(() => {
     setParams(new URLSearchParams(searchParams));
@@ -283,7 +268,7 @@ function MainComponent() {
     setHasUnsavedChanges(true);
   }, [uploadedElements, promptGallery, promptInstruction, creatorMode, gameInfo, userTextInput, selectedTags, options, typeStyles]);
 
-  const { keys, setKeys } = useKeys();
+  // const { keys, setKeys } = useKeys();
   const [inited, setInited] = useState(false);
 
   useEffect(() => {
@@ -1138,6 +1123,7 @@ function MainComponent() {
         promptInstruction,
         creatorMode,
         gameInfo,
+        sessionTitle,
         userTextInput,
         selectedTags,
         aspectRatios,
@@ -1169,7 +1155,7 @@ function MainComponent() {
 
       const payload = {
         workspaceCode: workspaceCode,
-        appId: 0,
+        appId: 129, // TODO
         sessionTitle,
         sessionMode: creatorMode,
         creativeIntroduction: gameInfo.introduction,
@@ -1190,10 +1176,17 @@ function MainComponent() {
         if (response.error) {
           toast.error(response.error);
         } else {
-          toast.error("Failed to create app");
+          toast.error("Failed to create session");
         }
       } else {
-        toast.success("Created app successfully");
+        toast.success("Created session successfully");
+
+        // remove parameter adIds in url
+        if (response.session) {
+          const url = new URL(window.location.href);
+          url.searchParams.set("session_code", response.session.sessionCode);
+          window.history.replaceState({}, "", url);
+        }
       }
 
 
@@ -1257,6 +1250,7 @@ function MainComponent() {
             interest: (saveData as any).creativeInterest || '',
             location: (saveData as any).creativeLocation || '',
           });
+          setSessionTitle(saveData.sessionTitle || '');
           setUserTextInput(saveData.userTextInput || '');
           setSelectedTags(saveData.selectedTags || []);
           setAspectRatios(saveData.aspectRatios || ['1:1']);
@@ -1399,6 +1393,7 @@ function MainComponent() {
           promptInstruction,
           creatorMode,
           gameInfo,
+          sessionTitle,
           userTextInput,
           selectedTags,
           aspectRatios,
@@ -1454,6 +1449,7 @@ function MainComponent() {
               interest: (saveData as any).creativeInterest || '',
               location: (saveData as any).creativeLocation || '',
             });
+            setSessionTitle(saveData.sessionTitle || '');
             setUserTextInput(saveData.userTextInput || '');
             setSelectedTags(saveData.selectedTags || []);
             setAspectRatios(saveData.aspectRatios || ['1:1']);
