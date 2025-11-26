@@ -1,4 +1,4 @@
-import { formatSession, reFormatFileAsset } from "@/lib/utils";
+import { formatSession } from "@/lib/utils";
 import { useState } from "react";
 
 import {
@@ -7,7 +7,6 @@ import {
   updateSessionApi,
   deleteSessionApi,
   getSessionApi,
-  copySessionApi,
 } from "@/lib/api";
 
 export const useApiSession = () => {
@@ -28,9 +27,6 @@ export const useApiSession = () => {
       latest_task_prompt: session.latestTaskPrompt,
       prompt_tags: session.promptTags,
       ref_images: session.refImages,
-      ref_identity_images: session.refIdentityImages,
-      prompt_gallery: session.promptGallery,
-      creative_trees: session.creativeTrees,
     };
     try {
       const response = await createSessionApi({ payload: formatted });
@@ -44,7 +40,6 @@ export const useApiSession = () => {
       }
       return {
         result: response.result,
-        session: formatSession(response.data.session),
       };
     } catch (error) {
       setIsError(true);
@@ -72,9 +67,6 @@ export const useApiSession = () => {
       latest_task_prompt: session.latestTaskPrompt,
       prompt_tags: session.promptTags,
       ref_images: session.refImages,
-      ref_identity_images: session.refIdentityImages,
-      prompt_gallery: session.promptGallery.map((img: any) => reFormatFileAsset(img)),
-      creative_trees: session.creativeTrees,
     };
     try {
       const response = await updateSessionApi({ payload: formatted });
@@ -88,7 +80,6 @@ export const useApiSession = () => {
       }
       return {
         result: response.result,
-        session: formatSession(response.data.session),
       };
     } catch (error) {
       setIsError(true);
@@ -133,44 +124,14 @@ export const useApiSession = () => {
       setIsLoading(false);
     }
   };
-  const copySession = async ({ sessionCode }: { sessionCode: string }) => {
-    setIsLoading(true);
-    try {
-      const response = await copySessionApi({ session_code: sessionCode });
-      if (response.result != "success") {
-        if (response.error) {
-          return {
-            error: response.error.description,
-          };
-        }
-        throw new Error(response.errorMessage);
-      }
-      return {
-        result: response.result,
-        session: formatSession(response.data.session),
-      };
-    } catch (error) {
-      setIsError(true);
-      console.error("Error fetch:", error);
-      // toast.error("Failed to create session");
-      return {
-        result: "error",
-        message: error,
-      };
-    } finally {
-      setIsLoading(false);
-    }
-  };
 
   const getListSessions = async ({
-    workspaceCode,
     page,
     search,
     from,
     to,
     limit,
   }: {
-    workspaceCode: string;
     page?: number;
     search?: string;
     from?: string;
@@ -180,7 +141,6 @@ export const useApiSession = () => {
     setIsLoading(true);
     try {
       const response = await getListSessionsByIdApi({
-        workspaceCode,
         page,
         search,
         from,
@@ -199,26 +159,23 @@ export const useApiSession = () => {
     } catch (error) {
       setIsError(true);
       console.error("Error fetch:", error);
-      return {
-        error: "Failed to fetch sessions",
-      };
+      return {};
       // toast.error("Failed to fetch");
     } finally {
       setIsLoading(false);
     }
   };
-  const viewSession = async ({ sessionCode }: { sessionCode: string }) => {
+  const viewSession = async ({ session_code }: { session_code: string }) => {
     setIsLoading(true);
     try {
       const response = await getSessionApi({
-        session_code: sessionCode,
+        session_code,
       });
       if (response.result != "success") {
         throw new Error(response.errorMessage);
       }
       return {
-        result: response.result,
-        session: formatSession(response.data),
+        session: formatSession(response.data.records),
       };
     } catch (error) {
       setIsError(true);
@@ -238,6 +195,5 @@ export const useApiSession = () => {
     updateSession,
     deleteSession,
     viewSession,
-    copySession,
   };
 };
