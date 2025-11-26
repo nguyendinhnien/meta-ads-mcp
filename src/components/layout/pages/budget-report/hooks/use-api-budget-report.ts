@@ -1,11 +1,16 @@
-import { ReportResponse } from "@/components/layout/pages/budget-report/types-budget-report";
-import { generateBaseOptimizerUrl } from "@/lib/utils";
-import { PaginatedResponse } from "@/lib/types-rule";
+import {
+  BudgetMetadata,
+  CreateOrUpdateReportRequest,
+  ReportIdentifier,
+  ReportResponse,
+  RequestApproveChanges
+} from "@/components/layout/pages/budget-report/types-budget-report";
 import axiosInstance from "@/lib/axios-instance";
+import { generateBaseOptimizerUrl } from "@/lib/utils";
 import { useCallback } from "react";
 
 export interface BudgetReportFilter {
-  country_code?: string[];
+  country?: string[];
   game_group?: string[];
   portal?: string[];
   platform?: string[];
@@ -14,27 +19,99 @@ export interface BudgetReportFilter {
 }
 
 export interface BudgetReportParams {
-  page?: number;
-  page_size?: number;
+  report_month: string;
   filters?: BudgetReportFilter;
   group_by?: string[];
-  sort_by?: string;
-  sort_order?: "asc" | "desc";
 }
 
 export const useApiBudgetReport = () => {
+  /**
+   * Get budget reports for a specific month and version
+   * @param params.report_month - Required: Report month in YYYY-MM format (e.g., "2025-11")
+   * @param params.filters - Optional: Filter criteria (country_code, game_group, portal, platform)
+   * @param params.group_by - Optional: Fields to group by
+   */
   const getBudgetReports = useCallback(
-    async (params: BudgetReportParams): Promise<PaginatedResponse<ReportResponse>> => {
+    async (params: BudgetReportParams): Promise<ReportResponse[]> => {
       const queryParams: any = {
-        ...params,
+        report_month: params.report_month,
         filters: params.filters ? JSON.stringify(params.filters) : undefined,
+        group_by: params.group_by,
       };
+
       const response = await axiosInstance.get(`${generateBaseOptimizerUrl()}/budget_report`, {
         params: queryParams,
         paramsSerializer: {
-          indexes: null,
+          indexes: null, // Serialize arrays without indexes
         },
       });
+
+      // Backend returns { items: [...] } without pagination metadata
+      const items = response.data.items || [];
+      return items;
+    },
+    [],
+  );
+
+  /**
+   * Get all available metadata for filtering and creating reports
+   * Returns countries, game_groups, portals, and platforms
+   */
+  const getMetadata = useCallback(async (): Promise<BudgetMetadata> => {
+    const response = await axiosInstance.get(
+      `${generateBaseOptimizerUrl()}/budget_report/metadata`,
+    );
+    return response.data;
+  }, []);
+
+  /**
+   * Create or update a budget report (idempotent operation)
+   * If report exists with same metadata + month, it will be updated
+   * If not, a new report will be created
+   */
+  const createOrUpdateReport = useCallback(
+    async (data: CreateOrUpdateReportRequest): Promise<ReportResponse> => {
+      const response = await axiosInstance.put(`${generateBaseOptimizerUrl()}/budget_report`, data);
+      return response.data;
+    },
+    [],
+  );
+
+  /**
+   * Approve one or multiple PENDING budget reports
+   * This will create a new version for ALL reports in the affected months
+   * @param identifiers - Array of report approved
+   */
+  const approveReports = useCallback(
+    async (identifiers: ReportIdentifier[]): Promise<ReportResponse[]> => {
+      const payload: RequestApproveChanges = {
+        changes: identifiers || [],
+        is_approved: true,
+      };
+      const response = await axiosInstance.post(
+        `${generateBaseOptimizerUrl()}/budget_report/approve`,
+        payload,
+      );
+      return response.data;
+    },
+    [],
+  );
+
+  /**
+   * Decline one or multiple budget reports
+   * This will create a new version for ALL reports in the affected months
+   * @param identifiers - Array of report declined
+   */
+  const declineReports = useCallback(
+    async (identifiers: ReportIdentifier[]): Promise<ReportResponse[]> => {
+      const payload: RequestApproveChanges = {
+        changes: identifiers || [],
+        is_approved: false,
+      };
+      const response = await axiosInstance.post(
+        `${generateBaseOptimizerUrl()}/budget_report/approve`,
+        payload,
+      );
       return response.data;
     },
     [],
@@ -42,5 +119,9 @@ export const useApiBudgetReport = () => {
 
   return {
     getBudgetReports,
+    getMetadata,
+    createOrUpdateReport,
+    approveReports,
+    declineReports,
   };
 };

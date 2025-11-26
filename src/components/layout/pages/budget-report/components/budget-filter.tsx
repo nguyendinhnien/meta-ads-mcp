@@ -9,20 +9,21 @@ import { useEffect, useState } from "react";
 
 // Filter types
 export interface BudgetFilterState {
+    // Required
+    month: string;
     // Group by values
     groupBy: string[];
     // Filter values
-    countryCode: string[];
+    country: string[];
     gameGroup: string[];
     portal: string[];
     platform: string[];
-    month: string;
     version: string[];
 }
 
 export type BudgetFilterType =
     | 'groupBy'
-    | 'countryCode'
+    | 'country'
     | 'gameGroup'
     | 'portal'
     | 'platform'
@@ -32,7 +33,7 @@ export type BudgetFilterType =
 
 export interface BudgetFilterOptions {
     groupByOptions?: FilterOption[];
-    countryCodeOptions?: FilterOption[];
+    countryOptions?: FilterOption[];
     gameGroupOptions?: FilterOption[];
     portalOptions?: FilterOption[];
     platformOptions?: FilterOption[];
@@ -48,10 +49,10 @@ const FILTER_CONFIGS: Record<BudgetFilterType, FilterConfig> = {
         optionsKey: 'groupByOptions',
         type: 'multiselect'
     },
-    countryCode: {
+    country: {
         label: 'Country Code',
         placeholder: 'Select country codes',
-        optionsKey: 'countryCodeOptions',
+        optionsKey: 'countryOptions',
         type: 'multiselect'
     },
     gameGroup: {
@@ -113,15 +114,15 @@ export interface BudgetFilterGroupProps {
 
 // Default filter values
 export const createDefaultFilters = (overrides?: Partial<BudgetFilterState>): BudgetFilterState => {
-    const currentMonth = format(new Date(), 'MM/yyyy');
+    const currentMonth = format(new Date(), 'yyyy-MM');
 
     return {
+        month: currentMonth,
         groupBy: [],
-        countryCode: [],
+        country: [],
         gameGroup: [],
         portal: [],
         platform: [],
-        month: currentMonth,
         version: [],
         ...overrides
     };
@@ -201,13 +202,13 @@ export function BudgetFilterGroup({
 
             {/* Collapsible Filter Card */}
             {isVisible && (
-                <Card className="flex flex-col gap-6 rounded-xl border py-6 shadow-sm mb-6">
+                <Card className="flex flex-col gap-6 rounded-xl border py-6 shadow-sm mb-3">
                     <CardHeader className="@container/card-header grid auto-rows-min grid-rows-[auto_auto] items-start gap-1.5 p-0 px-6">
                         <CardTitle className="leading-none font-semibold">Filter</CardTitle>
                     </CardHeader>
-                    <CardContent className="px-6 space-y-4">
+                    <CardContent className="p-0 px-6 space-y-4">
                         {/* Filter Grid */}
-                        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-4">
+                        <div className="grid grid-cols-1 gap-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-4">
                             {enabledFilters.map(filterType => (
                                 <div key={filterType}>
                                     {renderFilterField(filterType)}
