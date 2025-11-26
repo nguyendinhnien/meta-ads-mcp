@@ -29,6 +29,7 @@ export interface ProjectSaveData {
   promptInstruction: string;
   creatorMode?: "prompt" | "creative";
   gameInfo?: GameInfo;
+  sessionTitle: string;
   userTextInput: string;
   selectedTags: string[];
   aspectRatios: string[];
