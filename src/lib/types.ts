@@ -184,6 +184,19 @@ export type PageConfig = {
   logoUrl: string;
   manageWorkspaces: string[];
 };
+export type SessionConfig = {
+  sessionCode: string;
+  appId: string;
+  sessionTitle: string;
+  sessionMode: string;
+  creativeIntroduction: string;
+  creativeInterest: string;
+  creativeLocation: string;
+  promptInstruction: string;
+  latestTaskPrompt: string;
+  promptTags: string[];
+  refImages: any[];
+};
 export type ActivityConfig = {
   platform: string;
   idActivity: number;

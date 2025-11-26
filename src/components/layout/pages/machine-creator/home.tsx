@@ -8,40 +8,17 @@ import { Header } from "./header";
 import { PromptForm } from './prompt-form';
 import { CreativeForm } from './creative-form';
 import { GenerateBar } from './generate-bar';
-import { AppleIcon, GoogleIcon } from "@/components/custom/icons";
-import { EyeIcon, PlusIcon, XIcon, Loader2Icon, CheckCircle2Icon, SlashIcon, EditIcon, LightbulbIcon, SettingsIcon, DatabaseIcon, Trash2Icon, ImageIcon, SparklesIcon, SaveIcon, DownloadIcon, UploadIcon, SendIcon } from "lucide-react"
+import { EyeIcon, PlusIcon, Loader2Icon, CheckCircle2Icon, DatabaseIcon, Trash2Icon, ImageIcon, SaveIcon, UploadIcon, SendIcon } from "lucide-react"
 import { Switch } from "@/components/ui/switch"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Checkbox } from "@/components/ui/checkbox"
 import { Badge } from "@/components/ui/badge"
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
-import { cn, formatCurrency, formatNameCampaign, joinNameCampaign, truncateName } from "@/lib/utils"
+import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Textarea } from "@/components/ui/textarea"
-import { Label } from "@/components/ui/label"
 import StrategyTree from './StrategyTree';
 import { UploadedElement, GalleryImage, ProjectOptions, CreativeNode, GameInfo, ProjectSaveData } from "./types";
-import { AssetBrowser } from "../campaign-manage/asset-browser";
-import { CreateQueue } from "@/components/layout/pages/campaign-manage/create-queue";
-import { useApiQueue } from "@/lib/hooks/use-api-queue";
-import HoverZoomImage from "@/components/custom/hover-zoom-image";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { TemplateModal } from "./template-modal";
+import { useApiSession } from "@/lib/hooks/use-api-session";
 
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+
 import {
   AlertDialog,
   AlertDialogAction,
@@ -55,16 +32,6 @@ import {
 
 import { toast } from "sonner";
 import {
-  Breadcrumb,
-  BreadcrumbItem,
-  BreadcrumbList,
-  BreadcrumbSeparator,
-} from "@/components/ui/breadcrumb"
-import {
-  ToggleGroup,
-  ToggleGroupItem,
-} from "@/components/ui/toggle-group"
-import {
   Tabs,
   TabsContent,
   TabsList,
@@ -72,153 +39,9 @@ import {
 } from "@/components/ui/tabs"
 
 import { useKeys } from "@/providers/keys-provider";
-import { AssetConfig, CampaignConfig, DataConfigCreatorAdset, QueueGroupConfig } from "@/lib/types";
 import { useApiAI } from "@/lib/hooks/use-api-ai";
-import { createHash } from 'crypto';
-import { data } from "node_modules/cypress/types/jquery";
-import { set } from "node_modules/cypress/types/lodash";
-
-
-// Utility function to validate if a blob URL is still accessible
-const validateBlobUrl = async (url: string): Promise<boolean> => {
-  try {
-    // For blob URLs, we can't use HEAD method - use GET with a small range or just try to fetch
-    const response = await fetch(url);
-    return response.ok;
-  } catch (error) {
-    return false;
-  }
-};
-
-// Utility function to convert image URL to base64
-const imageUrlToBase64 = (url: string): Promise<string> => {
-  return new Promise((resolve, reject) => {
-    if (!url || url.trim().length === 0) {
-      reject(new Error('Empty or invalid URL provided'));
-      return;
-    }
-
-    // For blob URLs, we can directly convert them
-    if (url.startsWith('blob:')) {
-      console.log(`Converting blob URL: ${url}`);
-      fetch(url)
-        .then(response => {
-          console.log(`Fetch response status: ${response.status}`);
-          if (!response.ok) {
-            throw new Error(`Failed to fetch blob: ${response.status} ${response.statusText}`);
-          }
-          return response.blob();
-        })
-        .then(blob => {
-          console.log(`Blob received: type=${blob.type}, size=${blob.size}`);
-          if (!blob.type.startsWith('image/')) {
-            throw new Error(`Invalid image type: ${blob.type}`);
-          }
-
-          const reader = new FileReader();
-          reader.onloadend = () => {
-            const result = reader.result as string;
-            console.log(`FileReader result: ${result ? result.substring(0, 50) + '...' : 'null'}`);
-            if (result && result.startsWith('data:image/')) {
-              resolve(result);
-            } else {
-              reject(new Error('Failed to convert blob to base64'));
-            }
-          };
-          reader.onerror = (error) => {
-            console.error('FileReader error:', error);
-            reject(new Error('FileReader error'));
-          };
-          reader.readAsDataURL(blob);
-        })
-        .catch(error => {
-          console.error('Blob conversion error:', error);
-          reject(error);
-        });
-    } else {
-      // For external URLs, create a canvas to convert to base64
-      const img = new Image();
-      img.crossOrigin = 'anonymous';
-
-      const timeout = setTimeout(() => {
-        reject(new Error('Image load timeout'));
-      }, 10000); // 10 second timeout
-
-      img.onload = () => {
-        clearTimeout(timeout);
-        try {
-          const canvas = document.createElement('canvas');
-          const ctx = canvas.getContext('2d');
-          if (!ctx) {
-            reject(new Error('Failed to get canvas context'));
-            return;
-          }
-
-          // Set canvas size to image size
-          canvas.width = img.naturalWidth || img.width;
-          canvas.height = img.naturalHeight || img.height;
-
-          // Draw image to canvas
-          ctx.drawImage(img, 0, 0);
-
-          // Convert to base64
-          const base64 = canvas.toDataURL('image/png', 0.9);
-          if (base64 && base64.startsWith('data:image/')) {
-            resolve(base64);
-          } else {
-            reject(new Error('Failed to convert canvas to base64'));
-          }
-        } catch (error) {
-          reject(new Error(`Canvas conversion error: ${error}`));
-        }
-      };
-
-      img.onerror = () => {
-        clearTimeout(timeout);
-        // Try again without CORS for localhost development if the first attempt fails
-        if (img.crossOrigin === 'anonymous') {
-          console.warn(`CORS failed for ${url}, retrying without CORS...`);
-          const imgFallback = new Image();
-          imgFallback.onload = () => {
-            try {
-              const canvas = document.createElement('canvas');
-              const ctx = canvas.getContext('2d');
-              if (!ctx) {
-                reject(new Error('Failed to get canvas context'));
-                return;
-              }
-
-              // Set canvas size to image size
-              canvas.width = imgFallback.naturalWidth || imgFallback.width;
-              canvas.height = imgFallback.naturalHeight || imgFallback.height;
-
-              // Draw image to canvas
-              ctx.drawImage(imgFallback, 0, 0);
-
-              // Convert to base64
-              const base64 = canvas.toDataURL('image/png', 0.9);
-              if (base64 && base64.startsWith('data:image/')) {
-                resolve(base64);
-              } else {
-                reject(new Error('Failed to convert canvas to base64 (fallback)'));
-              }
-            } catch (error) {
-              reject(new Error(`Canvas conversion error (fallback): ${error}`));
-            }
-          };
-          imgFallback.onerror = () => {
-            reject(new Error('Failed to load image - both CORS and non-CORS attempts failed'));
-          };
-          imgFallback.src = url;
-        } else {
-          reject(new Error('Failed to load image - check URL and CORS settings'));
-        }
-      };
-
-      img.src = url;
-    }
-  });
-};
+import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
 
 export const MachineCreatorSection = () => {
   return (
@@ -234,7 +57,9 @@ function MainComponent() {
   const workspaceCode = params.get("workspaceCode") ?? "";
   const adAccountId = params.get("adAccountId") ?? "";
 
-  const { isLoading, isLoadingIdeaTree, doAIMachineGenerate, doAIMachineGenerateIdeaTree } = useApiAI();
+  const { isLoadingIdeaTree, doAIMachineGenerate, doAIMachineGenerateIdeaTree } = useApiAI();
+
+  const { isLoading, isError, createSession, updateSession, deleteSession, viewSession } = useApiSession();
 
   // Upload state
   const [uploadedElements, setUploadedElements] = useState<UploadedElement[]>([]);
@@ -315,6 +140,8 @@ function MainComponent() {
   // const [typeStyles, setTypeStyles] = useState<'random' | 'combo'>('combo');
   const typeStyles = 'combo';
 
+  // User text input state
+  const [sessionTitle, setSessionTitle] = useState<string>('');
   // User text input state
   const [userTextInput, setUserTextInput] = useState<string>('');
 
@@ -1337,6 +1164,39 @@ function MainComponent() {
       setLastSaveTime(new Date());
       localStorage.removeItem('project-autosave');
       toast.success('Project saved!');
+
+      // Save to API
+
+      const payload = {
+        workspaceCode: workspaceCode,
+        appId: 0,
+        sessionTitle,
+        sessionMode: creatorMode,
+        creativeIntroduction: gameInfo.introduction,
+        creativeInterest: gameInfo.interest,
+        creativeLocation: gameInfo.location,
+        promptInstruction,
+        latestTaskPrompt: userTextInput,
+        promptTags: selectedTags,
+        // ref_images: session.refImages,
+      };
+
+      let response;
+      // Update workspace name
+      response = await createSession({
+        ...payload,
+      });
+      if (response.result !== "success") {
+        if (response.error) {
+          toast.error(response.error);
+        } else {
+          toast.error("Failed to create app");
+        }
+      } else {
+        toast.success("Created app successfully");
+      }
+
+
     } catch (error) {
       console.error('Error saving project:', error);
       toast.error('Failed to save project');
@@ -1688,6 +1548,22 @@ function MainComponent() {
             </div>
 
             <div className="p-4 flex flex-col gap-4 overflow-auto flex-1">
+
+              <div className="">
+                <Label htmlFor="session-title">Title <span className="text-destructive">*</span></Label>
+                <Input
+                  name="sessionTitle"
+                  value={sessionTitle}
+                  onChange={(e) => setSessionTitle(e.target.value)}
+                  id="session-title"
+                  placeholder="Title of your creation"
+                  required
+                />
+              </div>
+
+
+
+
               <div className={cn("grid grid-cols-5 gap-4 w-full")}
                 onDragOver={uploadedElements.length < 4 ? handleDragOver : undefined}
                 onDragLeave={uploadedElements.length < 4 ? handleDragLeave : undefined}
@@ -1984,3 +1860,146 @@ function MainComponent() {
   );
 }
 
+
+
+
+// Utility function to validate if a blob URL is still accessible
+const validateBlobUrl = async (url: string): Promise<boolean> => {
+  try {
+    // For blob URLs, we can't use HEAD method - use GET with a small range or just try to fetch
+    const response = await fetch(url);
+    return response.ok;
+  } catch (error) {
+    return false;
+  }
+};
+
+// Utility function to convert image URL to base64
+const imageUrlToBase64 = (url: string): Promise<string> => {
+  return new Promise((resolve, reject) => {
+    if (!url || url.trim().length === 0) {
+      reject(new Error('Empty or invalid URL provided'));
+      return;
+    }
+
+    // For blob URLs, we can directly convert them
+    if (url.startsWith('blob:')) {
+      console.log(`Converting blob URL: ${url}`);
+      fetch(url)
+        .then(response => {
+          console.log(`Fetch response status: ${response.status}`);
+          if (!response.ok) {
+            throw new Error(`Failed to fetch blob: ${response.status} ${response.statusText}`);
+          }
+          return response.blob();
+        })
+        .then(blob => {
+          console.log(`Blob received: type=${blob.type}, size=${blob.size}`);
+          if (!blob.type.startsWith('image/')) {
+            throw new Error(`Invalid image type: ${blob.type}`);
+          }
+
+          const reader = new FileReader();
+          reader.onloadend = () => {
+            const result = reader.result as string;
+            console.log(`FileReader result: ${result ? result.substring(0, 50) + '...' : 'null'}`);
+            if (result && result.startsWith('data:image/')) {
+              resolve(result);
+            } else {
+              reject(new Error('Failed to convert blob to base64'));
+            }
+          };
+          reader.onerror = (error) => {
+            console.error('FileReader error:', error);
+            reject(new Error('FileReader error'));
+          };
+          reader.readAsDataURL(blob);
+        })
+        .catch(error => {
+          console.error('Blob conversion error:', error);
+          reject(error);
+        });
+    } else {
+      // For external URLs, create a canvas to convert to base64
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+
+      const timeout = setTimeout(() => {
+        reject(new Error('Image load timeout'));
+      }, 10000); // 10 second timeout
+
+      img.onload = () => {
+        clearTimeout(timeout);
+        try {
+          const canvas = document.createElement('canvas');
+          const ctx = canvas.getContext('2d');
+          if (!ctx) {
+            reject(new Error('Failed to get canvas context'));
+            return;
+          }
+
+          // Set canvas size to image size
+          canvas.width = img.naturalWidth || img.width;
+          canvas.height = img.naturalHeight || img.height;
+
+          // Draw image to canvas
+          ctx.drawImage(img, 0, 0);
+
+          // Convert to base64
+          const base64 = canvas.toDataURL('image/png', 0.9);
+          if (base64 && base64.startsWith('data:image/')) {
+            resolve(base64);
+          } else {
+            reject(new Error('Failed to convert canvas to base64'));
+          }
+        } catch (error) {
+          reject(new Error(`Canvas conversion error: ${error}`));
+        }
+      };
+
+      img.onerror = () => {
+        clearTimeout(timeout);
+        // Try again without CORS for localhost development if the first attempt fails
+        if (img.crossOrigin === 'anonymous') {
+          console.warn(`CORS failed for ${url}, retrying without CORS...`);
+          const imgFallback = new Image();
+          imgFallback.onload = () => {
+            try {
+              const canvas = document.createElement('canvas');
+              const ctx = canvas.getContext('2d');
+              if (!ctx) {
+                reject(new Error('Failed to get canvas context'));
+                return;
+              }
+
+              // Set canvas size to image size
+              canvas.width = imgFallback.naturalWidth || imgFallback.width;
+              canvas.height = imgFallback.naturalHeight || imgFallback.height;
+
+              // Draw image to canvas
+              ctx.drawImage(imgFallback, 0, 0);
+
+              // Convert to base64
+              const base64 = canvas.toDataURL('image/png', 0.9);
+              if (base64 && base64.startsWith('data:image/')) {
+                resolve(base64);
+              } else {
+                reject(new Error('Failed to convert canvas to base64 (fallback)'));
+              }
+            } catch (error) {
+              reject(new Error(`Canvas conversion error (fallback): ${error}`));
+            }
+          };
+          imgFallback.onerror = () => {
+            reject(new Error('Failed to load image - both CORS and non-CORS attempts failed'));
+          };
+          imgFallback.src = url;
+        } else {
+          reject(new Error('Failed to load image - check URL and CORS settings'));
+        }
+      };
+
+      img.src = url;
+    }
+  });
+};
