@@ -12,6 +12,7 @@ import {
   PlacementConfig,
   WorkspaceConfig,
   PageConfig,
+  SessionConfig,
   ActivityConfig,
   TagConfig,
   QueueGroupConfig,
@@ -21,17 +22,13 @@ import {
   AdConfig,
   CreativeConfig,
 } from "@/lib/types";
-import axiosInstance from "@/lib/axios-instance";
-import { clsx, type ClassValue } from "clsx";
-import { twMerge } from "tailwind-merge";
-import confetti from "canvas-confetti";
 import {
-  GoogleAdData, 
-  GoogleAdGroupData, 
-  GoogleCampaignData, 
-  GoogleCampaignPlatform, 
-  GoogleQueueData, 
-  ImageAccountData, 
+  GoogleAdData,
+  GoogleAdGroupData,
+  GoogleCampaignData,
+  GoogleCampaignPlatform,
+  GoogleQueueData,
+  ImageAccountData,
   ImageLibraryData,
   YoutubeVideoAccountData,
   YoutubeVideoLibraryData,
@@ -42,6 +39,10 @@ import {
   GoogleMediaTagData,
   GoogleCurrencyConstant,
 } from "./types-gg";
+import axiosInstance from "@/lib/axios-instance";
+import { clsx, type ClassValue } from "clsx";
+import { twMerge } from "tailwind-merge";
+import confetti from "canvas-confetti";
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -137,6 +138,23 @@ export const formatPage = (data: any) => {
   };
 
   return obj as PageConfig;
+};
+export const formatSession = (data: any) => {
+  const obj = {
+    sessionCode: data.session_code,
+    appId: data.app_id,
+    sessionTitle: data.session_title,
+    sessionMode: data.session_mode,
+    creativeIntroduction: data.creative_introduction,
+    creativeInterest: data.creative_interest,
+    creativeLocation: data.creative_location,
+    promptInstruction: data.prompt_instruction,
+    latestTaskPrompt: data.latest_task_prompt,
+    promptTags: data.prompt_tags,
+    refImages: data.ref_images,
+  };
+
+  return obj as SessionConfig;
 };
 export const formatActivity = (data: any) => {
   const obj = {
@@ -357,10 +375,18 @@ export const formatGGAd = (data: any) => {
     youtubeVideos: data.youtube_videos,
     assets: data.asset_views.map(formatGGAdAssetView),
     metrics: formatGGMetrics(data.metrics),
-    imageViews: data.asset_views.filter((asset: any) => asset.type === "IMAGE").map(formatGGAdAssetView),
-    youtubeVideosViews: data.asset_views.filter((asset: any) => asset.type === "YOUTUBE_VIDEO").map(formatGGAdAssetView),
-    headlinesViews: data.asset_views.filter((asset: any) => asset.type === "HEADLINE").map(formatGGAdAssetView),
-    descriptionsViews: data.asset_views.filter((asset: any) => asset.type === "DESCRIPTION").map(formatGGAdAssetView),
+    imageViews: data.asset_views
+      .filter((asset: any) => asset.type === "IMAGE")
+      .map(formatGGAdAssetView),
+    youtubeVideosViews: data.asset_views
+      .filter((asset: any) => asset.type === "YOUTUBE_VIDEO")
+      .map(formatGGAdAssetView),
+    headlinesViews: data.asset_views
+      .filter((asset: any) => asset.type === "HEADLINE")
+      .map(formatGGAdAssetView),
+    descriptionsViews: data.asset_views
+      .filter((asset: any) => asset.type === "DESCRIPTION")
+      .map(formatGGAdAssetView),
     lastUpdated: data.last_updated,
     primaryStatus: data.primary_status,
     primaryStatusReasons: data.primary_status_reasons,
@@ -416,11 +442,14 @@ export const formatGGCampaign = (data: any) => {
     appStore: data.app_store as GoogleCampaignPlatform,
     targetCpaMicros: data.target_cpa_micros,
     criteria: {
-      locations: data.criteria.filter((criterion: any) => criterion.type == "LOCATION" && !criterion.negative)
+      locations: data.criteria
+        .filter((criterion: any) => criterion.type == "LOCATION" && !criterion.negative)
         .map((criterion: any) => criterion.criterion_id),
-      locationExcepts: data.criteria.filter((criterion: any) => criterion.type == "LOCATION" && criterion.negative)
+      locationExcepts: data.criteria
+        .filter((criterion: any) => criterion.type == "LOCATION" && criterion.negative)
         .map((criterion: any) => criterion.criterion_id),
-      languages: data.criteria.filter((criterion: any) => criterion.type == "LANGUAGE" && !criterion.negative)
+      languages: data.criteria
+        .filter((criterion: any) => criterion.type == "LANGUAGE" && !criterion.negative)
         .map((criterion: any) => criterion.criterion_id),
     },
     adGroups: data.ad_groups.map(formatGGAdGroup),
@@ -1586,9 +1615,8 @@ export function isArrayEqual(a: string[], b: string[]): boolean {
   return sortedA.every((val, index) => val === sortedB[index]);
 }
 
-
 export function toSnakeCase(str: string): string {
-  return str.replace(/[A-Z]/g, letter => `_${letter.toLowerCase()}`);
+  return str.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
 }
 
 export function convertKeysToSnakeCase<T>(input: T): any {
@@ -1599,7 +1627,7 @@ export function convertKeysToSnakeCase<T>(input: T): any {
       Object.entries(input).map(([key, value]) => [
         toSnakeCase(key),
         convertKeysToSnakeCase(value),
-      ])
+      ]),
     );
   }
   return input;
@@ -1609,17 +1637,20 @@ export function formatGoogleStatus(status: string | null): string {
   if (!status) return "";
   status = status.toLowerCase();
   status = status.charAt(0).toUpperCase() + status.slice(1);
-  status = status.replaceAll("_", " ").replaceAll(',', ', ');
+  status = status.replaceAll("_", " ").replaceAll(",", ", ");
   return status;
 }
 
-export function formatNumberToBillableUnit(value: string | number, billableUnitMicros: number): string {
-  if (value === '' || value === null || value === undefined) {
-    return '';
+export function formatNumberToBillableUnit(
+  value: string | number,
+  billableUnitMicros: number,
+): string {
+  if (value === "" || value === null || value === undefined) {
+    return "";
   }
-  const numValue = typeof value === 'string' ? parseFloat(value) : value;
+  const numValue = typeof value === "string" ? parseFloat(value) : value;
   if (isNaN(numValue) || billableUnitMicros <= 0) {
-    return '';
+    return "";
   }
   const valueInMicros = Math.round(numValue * 1000000);
   const roundedMicros = Math.floor(valueInMicros / billableUnitMicros) * billableUnitMicros;
