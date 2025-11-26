@@ -7,15 +7,11 @@ export type ReportResponse = {
   // Extract from portal
   country: string;
   game_group: string;
-  // Editable fields
+  // Rev fields
   gross_rev: number;
   net_rev: number;
-  fb_app_install: number;
-  fb_boost_post: number;
-  google: number;
-  apple: number;
-  avow: number;
-  apploving: number;
+  // Dynamic editable fields
+  mkt: Record<string, number>;
   // Calculated fields
   total_mkt: number;
   pct_diff_last_month?: number;
@@ -40,20 +36,16 @@ export type BudgetMetadata = {
     key: string;
     display_name: string;
   }>;
+  mkt_fields: Record<string, string>;
 };
 
 export type CreateOrUpdateReportRequest = {
   portal: string;
   platform: string;
-  report_month: string; // Format: YYYY-MM
+  report_month: string; // Format: yyyy-MM
   gross_rev: number;
   net_rev: number;
-  fb_app_install: number;
-  fb_boost_post: number;
-  google: number;
-  apple: number;
-  avow: number;
-  apploving: number;
+  mkt: Record<string, number>;
 };
 
 export type RequestApproveChanges = {

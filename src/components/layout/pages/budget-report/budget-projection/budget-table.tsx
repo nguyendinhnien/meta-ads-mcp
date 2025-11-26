@@ -2,6 +2,7 @@
 
 import type { BudgetMetadata, CreateOrUpdateReportRequest, ReportIdentifier, ReportResponse } from "@/components/layout/pages/budget-report/types-budget-report";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
@@ -16,12 +17,12 @@ import { cn } from "@/lib/utils";
 import { CheckIcon, EditIcon, InfoIcon, PlusIcon, XIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 import {
-  COLUMN_GROUPS,
   COLUMN_WIDTHS,
   calculateStickyLeft,
   formatCellValue,
   formatPageCurrency,
   getColumnClasses,
+  getColumnGroups,
   getReportIdentifier,
   getRowId,
 } from "./budget-table.extensions";
@@ -31,7 +32,8 @@ interface BudgetTableProps {
   metadata: BudgetMetadata;
   groupBy?: string[];
   selectedRows?: Set<string>;
-  onRowSelect?: (identifier: ReportIdentifier) => void;
+  onRowToggle?: (identifier: ReportResponse) => void;
+  onToggleAll?: () => void;
   onCreateReportChange?: (
     identifier: ReportIdentifier,
     data: Partial<ReportResponse>
@@ -46,7 +48,8 @@ export function BudgetTable({
   data,
   groupBy = [],
   selectedRows = new Set(),
-  onRowSelect,
+  onRowToggle: onRowSelect,
+  onToggleAll: onSelectAll,
   onCreateReportChange,
   onApproveChanges,
   onDecideChanges,
@@ -54,37 +57,61 @@ export function BudgetTable({
   currentMonth,
   onCreateReport,
 }: BudgetTableProps) {
+  // Calculate dynamic column groups once based on metadata
+  const dynamicColumnGroups = useMemo(
+    () => getColumnGroups(metadata),
+    [metadata]
+  );
+
   // Track inline editing state
   const [editingRowIds, setEditingRowIds] = useState<Set<string>>(new Set());
   const [editFormData, setEditFormData] = useState<Record<string, Partial<ReportResponse>>>({});
   const [savingRowIds, setSavingRowIds] = useState<Set<string>>(new Set());
 
   // Create report form state
-  const [createFormData, setCreateFormData] = useState({
+  const [createFormData, setCreateFormData] = useState<{
+    portal: string;
+    platform: string;
+    gross_rev: number;
+    net_rev: number;
+    mkt: Record<string, number>;
+  }>({
     portal: '',
     platform: '',
     gross_rev: 0,
     net_rev: 0,
-    fb_app_install: 0,
-    fb_boost_post: 0,
-    google: 0,
-    apple: 0,
-    avow: 0,
-    apploving: 0,
+    mkt: {},
   });
   const [isCreating, setIsCreating] = useState(false);
 
   // Calculate totals for editable columns
   const totals = useMemo(() => {
-    const editableFields = [
-      'gross_rev', 'net_rev', 'fb_app_install', 'fb_boost_post',
-      'google', 'apple', 'avow', 'apploving'
-    ] as const;
+    const totalValues: Record<string, number> = {
+      gross_rev: 0,
+      net_rev: 0,
+    };
 
-    return editableFields.reduce((acc, field) => {
-      acc[field] = data.reduce((sum, row) => sum + (row[field] || 0), 0);
-      return acc;
-    }, {} as Record<string, number>);
+    // Sum gross_rev and net_rev
+    data.forEach(row => {
+      totalValues.gross_rev += row.gross_rev || 0;
+      totalValues.net_rev += row.net_rev || 0;
+    });
+
+    // Sum all mkt fields dynamically
+    const mktTotals: Record<string, number> = {};
+    data.forEach(row => {
+      if (row.mkt) {
+        Object.entries(row.mkt).forEach(([key, value]) => {
+          mktTotals[key] = (mktTotals[key] || 0) + (value || 0);
+        });
+      }
+    });
+
+    // Merge mkt totals into main totals object
+    return {
+      ...totalValues,
+      mkt: mktTotals,
+    } as Record<string, number | Record<string, number>> & { mkt: Record<string, number> };
   }, [data]);
 
   const handleEditClick = (row: ReportResponse) => {
@@ -95,12 +122,7 @@ export function BudgetTable({
       [rowId]: {
         gross_rev: row.gross_rev,
         net_rev: row.net_rev,
-        fb_app_install: row.fb_app_install,
-        fb_boost_post: row.fb_boost_post,
-        google: row.google,
-        apple: row.apple,
-        avow: row.avow,
-        apploving: row.apploving,
+        mkt: { ...row.mkt }, // Store entire mkt object
       }
     }));
   };
@@ -159,23 +181,49 @@ export function BudgetTable({
   };
 
   const handleFieldChange = (rowId: string, field: string, value: string) => {
-    setEditFormData(prev => ({
-      ...prev,
-      [rowId]: {
-        ...prev[rowId],
-        [field]: value === "" ? 0 : value
-      }
-    }));
+    if (field.startsWith('mkt.')) {
+      const mktKey = field.split('.')[1];
+      setEditFormData(prev => ({
+        ...prev,
+        [rowId]: {
+          ...prev[rowId],
+          mkt: {
+            ...(prev[rowId]?.mkt || {}),
+            [mktKey]: value === "" ? 0 : Number(value)
+          }
+        }
+      }));
+    } else {
+      setEditFormData(prev => ({
+        ...prev,
+        [rowId]: {
+          ...prev[rowId],
+          [field]: value === "" ? 0 : Number(value)
+        }
+      }));
+    }
   };
 
   // Create report form handlers
   const handleCreateFieldChange = (field: string, value: string) => {
-    setCreateFormData(prev => ({
-      ...prev,
-      [field]: field === 'portal' || field === 'platform'
-        ? value
-        : (value === "" ? 0 : Math.max(0, Number(value)))
-    }));
+    // Check if it's a nested mkt field
+    if (field.startsWith('mkt.')) {
+      const mktKey = field.split('.')[1];
+      setCreateFormData(prev => ({
+        ...prev,
+        mkt: {
+          ...prev.mkt,
+          [mktKey]: value === "" ? 0 : Math.max(0, Number(value))
+        }
+      }));
+    } else {
+      setCreateFormData(prev => ({
+        ...prev,
+        [field]: field === 'portal' || field === 'platform'
+          ? value
+          : (value === "" ? 0 : Math.max(0, Number(value)))
+      }));
+    }
   };
 
   const handleCreateSubmit = async () => {
@@ -196,12 +244,7 @@ export function BudgetTable({
         report_month: currentMonth,
         gross_rev: Math.max(0, Number(createFormData.gross_rev)),
         net_rev: Math.max(0, Number(createFormData.net_rev)),
-        fb_app_install: Math.max(0, Number(createFormData.fb_app_install)),
-        fb_boost_post: Math.max(0, Number(createFormData.fb_boost_post)),
-        google: Math.max(0, Number(createFormData.google)),
-        apple: Math.max(0, Number(createFormData.apple)),
-        avow: Math.max(0, Number(createFormData.avow)),
-        apploving: Math.max(0, Number(createFormData.apploving)),
+        mkt: createFormData.mkt,
       };
 
       await onCreateReport(requestData);
@@ -212,12 +255,7 @@ export function BudgetTable({
         platform: '',
         gross_rev: 0,
         net_rev: 0,
-        fb_app_install: 0,
-        fb_boost_post: 0,
-        google: 0,
-        apple: 0,
-        avow: 0,
-        apploving: 0,
+        mkt: {},
       });
 
       alert("Report created successfully!");
@@ -229,17 +267,26 @@ export function BudgetTable({
     }
   };
 
-  // Calculate total column count for colSpan
-  const visibleGroupingColumns = COLUMN_GROUPS.grouping.columns.filter(col =>
+  // Calculate pending rows state for checkbox
+  const pendingRows = useMemo(() => data.filter(row => row.status === "pending"), [data]);
+  const selectedPendingRows = useMemo(() =>
+    pendingRows.filter(row => selectedRows.has(getRowId(row))),
+    [pendingRows, selectedRows]
+  );
+  const allPendingSelected = pendingRows.length > 0 && selectedPendingRows.length === pendingRows.length;
+  const somePendingSelected = selectedPendingRows.length > 0 && !allPendingSelected;
+
+  // Calculate total column count for colSpan (add 1 for checkbox column when no groupBy)
+  const visibleGroupingColumns = dynamicColumnGroups.grouping.columns.filter(col =>
     groupBy.length === 0 || groupBy.includes(col.groupKey!)
   ).length;
   const totalColumns = visibleGroupingColumns +
-    COLUMN_GROUPS.data.columns.length +
-    COLUMN_GROUPS.calculated.columns.length +
-    (groupBy.length > 0 ? 0 : COLUMN_GROUPS.action.columns.length);
+    dynamicColumnGroups.data.columns.length +
+    dynamicColumnGroups.calculated.columns.length +
+    (groupBy.length > 0 ? 0 : (dynamicColumnGroups.action.columns.length + 1)); // +1 for checkbox when no groupBy
 
   // Get visible grouping column keys for sticky positioning calculation
-  const visibleGroupingColumnKeys = COLUMN_GROUPS.grouping.columns
+  const visibleGroupingColumnKeys = dynamicColumnGroups.grouping.columns
     .filter(col => groupBy.length === 0 || groupBy.includes(col.groupKey!))
     .map(col => col.key);
 
@@ -247,7 +294,7 @@ export function BudgetTable({
     <Table className="overflow-auto max-h-200" wrapperClassName="max-h-200 rounded-lg border">
       <TableHeader className="sticky top-0 z-20 bg-background">
         <TableRow>
-          {Object.entries(COLUMN_GROUPS).map(([groupKey, group]) => {
+          {Object.entries(dynamicColumnGroups).map(([groupKey, group]) => {
             // Hide action columns when groupBy is active
             if (groupKey === "action" && groupBy.length > 0) return null;
 
@@ -257,21 +304,7 @@ export function BudgetTable({
 
             if (columns.length === 0) return null;
 
-            return columns.map((column, idx) => {
-
-              // if (column.format === "actions") {
-              //   return (
-              //     <TableHead key={column.key} className={column.width}>
-              //       {onSelectAll && (
-              //         <Checkbox
-              //           checked={data.length > 0 && selectedRows.size === data.length}
-              //           onCheckedChange={onSelectAll}
-              //           aria-label="Select all"
-              //         />
-              //       )}
-              //     </TableHead>
-              //   );
-              // }
+            return columns.map((column) => {
 
               // Determine sticky positioning
               let stickyClasses = "";
@@ -287,7 +320,7 @@ export function BudgetTable({
                 };
               } else if (groupKey === "action") {
                 // Sticky right for action column
-                stickyClasses = "sticky right-0 z-20 border bg-background";
+                stickyClasses = "sticky right-0 right-[40px] z-20 border bg-background";
                 widthStyle = {
                   minWidth: `${COLUMN_WIDTHS.action}px`,
                 };
@@ -304,6 +337,23 @@ export function BudgetTable({
               );
             });
           })}
+
+          {/* Checkbox column header - sticky right after action column */}
+          {groupBy.length === 0 && (
+            <TableHead
+              className="sticky right-0 z-20 border bg-background"
+              style={{ minWidth: `${COLUMN_WIDTHS.checkbox}px` }}
+            >
+              {onSelectAll && (
+                <Checkbox
+                  checked={somePendingSelected ? "indeterminate" : allPendingSelected}
+                  onCheckedChange={onSelectAll}
+                  disabled={pendingRows.length === 0}
+                  aria-label="Select all pending rows"
+                />
+              )}
+            </TableHead>
+          )}
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -317,19 +367,23 @@ export function BudgetTable({
           data.map((row) => {
             const rowId = getRowId(row);
             const isEditing = editingRowIds.has(rowId);
+            const isSelected = selectedRows.has(rowId);
+            const isPending = row.status === "pending";
+
             return (
               <TableRow
                 key={rowId}
                 className={cn(
-                  "hover:bg-muted/30 min-h-[52px]",
-                  isEditing && "border-2 border-blue-500 bg-blue-50/30 dark:bg-blue-950/20"
+                  "hover:bg-muted min-h-[52px]",
+                  isEditing && "border-2 border-blue-500 bg-blue-50 dark:bg-blue-950",
+                  isSelected && isPending && "bg-blue-50 dark:bg-blue-950"
                 )}
               >
                 {/* Block 1: Grouping columns */}
-                {COLUMN_GROUPS.grouping.columns
+                {dynamicColumnGroups.grouping.columns
                   .filter(col => groupBy.length === 0 || groupBy.includes(col.groupKey!))
                   .map((column) => {
-                    const cellClasses = getColumnClasses(COLUMN_GROUPS.grouping.color, false);
+                    const cellClasses = getColumnClasses(dynamicColumnGroups.grouping.color, false);
                     const leftOffset = calculateStickyLeft(column.key, visibleGroupingColumnKeys);
 
                     return (
@@ -347,15 +401,19 @@ export function BudgetTable({
                   })}
 
                 {/* Block 2: Data columns */}
-                {COLUMN_GROUPS.data.columns.map((column) => {
+                {dynamicColumnGroups.data.columns.map((column) => {
                   const cellClasses = cn(
-                    COLUMN_GROUPS.data.width,
-                    getColumnClasses(COLUMN_GROUPS.data.color, false),
+                    dynamicColumnGroups.data.width,
+                    getColumnClasses(dynamicColumnGroups.data.color, false),
                   );
-                  const fieldValue = editFormData[rowId]?.[column.key as keyof ReportResponse];
 
-                  if (isEditing) {
-                    console.log(column.key, fieldValue, typeof fieldValue);
+                  // Get field value - handle nested mkt fields
+                  let fieldValue: any;
+                  if (column.key.startsWith('mkt.')) {
+                    const mktKey = column.key.split('.')[1];
+                    fieldValue = editFormData[rowId]?.mkt?.[mktKey];
+                  } else {
+                    fieldValue = editFormData[rowId]?.[column.key as keyof ReportResponse];
                   }
 
                   return (
@@ -376,8 +434,8 @@ export function BudgetTable({
                 })}
 
                 {/* Block 3: Calculated columns */}
-                {COLUMN_GROUPS.calculated.columns.map((column) => {
-                  const cellClasses = getColumnClasses(COLUMN_GROUPS.calculated.color, false);
+                {dynamicColumnGroups.calculated.columns.map((column) => {
+                  const cellClasses = getColumnClasses(dynamicColumnGroups.calculated.color, false);
 
                   return (
                     <TableCell key={column.key} className={cn(cellClasses, isEditing && "text-gray-400")}>
@@ -386,97 +444,113 @@ export function BudgetTable({
                   );
                 })}
 
-                {/* Block 4: Action columns - Single cell with 3 icon buttons */}
+                {/* Block 4: Action columns - Single cell with icon buttons */}
                 {groupBy.length === 0 && (
-                  <TableCell
-                    className="whitespace-nowrap sticky right-0 z-10 border-l bg-background"
-                    style={{ minWidth: `${COLUMN_WIDTHS.action}px` }}
-                  >
-                    <div className="flex items-center gap-2">
-                      {isEditing ? (
-                        <>
-                          {/* Accept button (green) */}
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="h-8 w-8 p-0 hover:bg-green-100 dark:hover:bg-green-900/30"
-                            title="Accept changes"
-                            onClick={() => handleSaveEdit(row)}
-                            disabled={savingRowIds.has(rowId)}
-                          >
-                            <CheckIcon className="h-4 w-4 text-green-600 dark:text-green-400" />
-                          </Button>
+                  <>
+                    <TableCell
+                      className="whitespace-nowrap sticky right-[40px] z-10 border-l bg-background"
+                      style={{ minWidth: `${COLUMN_WIDTHS.action}px` }}
+                    >
+                      <div className="flex items-center gap-2">
+                        {isEditing ? (
+                          <>
+                            {/* Accept button (green) */}
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="h-8 w-8 p-0 hover:bg-green-100 dark:hover:bg-green-900"
+                              title="Accept changes"
+                              onClick={() => handleSaveEdit(row)}
+                              disabled={savingRowIds.has(rowId)}
+                            >
+                              <CheckIcon className="h-4 w-4 text-green-600 dark:text-green-400" />
+                            </Button>
 
-                          {/* Decline button (red) */}
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="h-8 w-8 p-0 hover:bg-red-100 dark:hover:bg-red-900/30"
-                            title="Cancel changes"
-                            onClick={() => handleCancelEdit(rowId)}
-                            disabled={savingRowIds.has(rowId)}
-                          >
-                            <XIcon className="h-4 w-4 text-red-600 dark:text-red-400" />
-                          </Button>
-                        </>
-                      ) : (
-                        <>
-                          {/* Approve button */}
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="h-8 w-8 p-0"
-                            title="Approve report"
-                            onClick={() => {
-                              if (onApproveChanges) {
-                                onApproveChanges([getReportIdentifier(row)]);
-                              }
-                            }}
-                            hidden={row.status !== "pending"}
-                          >
-                            <CheckIcon className="h-4 w-4 text-green-600 dark:text-green-400" />
-                          </Button>
+                            {/* Decline button (red) */}
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="h-8 w-8 p-0 hover:bg-red-100 dark:hover:bg-red-900"
+                              title="Cancel changes"
+                              onClick={() => handleCancelEdit(rowId)}
+                              disabled={savingRowIds.has(rowId)}
+                            >
+                              <XIcon className="h-4 w-4 text-red-600 dark:text-red-400" />
+                            </Button>
+                          </>
+                        ) : (
+                          <>
+                            {/* Approve button */}
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="h-8 w-8 p-0"
+                              title="Approve report"
+                              onClick={() => {
+                                if (onApproveChanges) {
+                                  onApproveChanges([getReportIdentifier(row)]);
+                                }
+                              }}
+                              hidden={row.status !== "pending"}
+                            >
+                              <CheckIcon className="h-4 w-4 text-green-600 dark:text-green-400" />
+                            </Button>
 
-                          {/* Decline button */}
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="h-8 w-8 p-0"
-                            title="Decline report"
-                            onClick={() => {
-                              if (onDecideChanges) {
-                                onDecideChanges([getReportIdentifier(row)]);
-                              }
-                            }}
-                            hidden={row.status !== "pending"}
-                          >
-                            <XIcon className="h-4 w-4 text-red-600 dark:text-red-400" />
-                          </Button>
+                            {/* Decline button */}
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="h-8 w-8 p-0"
+                              title="Decline report"
+                              onClick={() => {
+                                if (onDecideChanges) {
+                                  onDecideChanges([getReportIdentifier(row)]);
+                                }
+                              }}
+                              hidden={row.status !== "pending"}
+                            >
+                              <XIcon className="h-4 w-4 text-red-600 dark:text-red-400" />
+                            </Button>
 
-                          {/* Edit button */}
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="h-8 w-8 p-0"
-                            title="Edit report"
-                            onClick={() => handleEditClick(row)}
-                          >
-                            <EditIcon className="h-4 w-4 text-muted-foreground" />
-                          </Button>
+                            {/* Edit button */}
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="h-8 w-8 p-0"
+                              title="Edit report"
+                              onClick={() => handleEditClick(row)}
+                            >
+                              <EditIcon className="h-4 w-4 text-muted-foreground" />
+                            </Button>
 
-                          {/* Info button (hidden in edit mode) */}
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="h-8 w-8 p-0"
-                            title="Information"
-                          >
-                            <InfoIcon className="h-4 w-4 text-muted-foreground" />
-                          </Button>
-                        </>
+                            {/* Info button (hidden in edit mode) */}
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="h-8 w-8 p-0"
+                              title="Information"
+                            >
+                              <InfoIcon className="h-4 w-4 text-muted-foreground" />
+                            </Button>
+                          </>
+                        )}
+                      </div>
+                    </TableCell>
+
+                    {/* Checkbox column - sticky right */}
+                    <TableCell
+                      className="sticky right-0 z-10 border-l bg-background"
+                      style={{ minWidth: `${COLUMN_WIDTHS.checkbox}px` }}
+                    >
+                      {isPending && onRowSelect && (
+                        <Checkbox
+                          checked={isSelected}
+                          onCheckedChange={() => onRowSelect(row)}
+                          aria-label={`Select row ${rowId}`}
+                        />
                       )}
-                    </div>
-                  </TableCell>
+                    </TableCell>
+                  </>
                 )}
               </TableRow>
             );
@@ -488,7 +562,7 @@ export function BudgetTable({
           <TableRow>
             {/* Grouping column 1: Country (empty - extracted from portal) */}
             <TableCell
-              className="sticky z-10 border-r bg-blue-50 dark:bg-blue-950/30"
+              className="sticky z-10 border-r bg-blue-50 dark:bg-blue-950"
               style={{
                 left: '0px',
                 minWidth: `${COLUMN_WIDTHS.country}px`
@@ -497,7 +571,7 @@ export function BudgetTable({
 
             {/* Grouping column 2: Game Group (empty - extracted from portal) */}
             <TableCell
-              className="sticky z-10 border-r bg-blue-50 dark:bg-blue-950/30"
+              className="sticky z-10 border-r bg-blue-50 dark:bg-blue-950"
               style={{
                 left: `${COLUMN_WIDTHS.country}px`,
                 minWidth: `${COLUMN_WIDTHS.game_group}px`
@@ -506,7 +580,7 @@ export function BudgetTable({
 
             {/* Grouping column 3: Portal (dropdown) */}
             <TableCell
-              className="sticky z-10 border-r bg-blue-50 dark:bg-blue-950/30"
+              className="sticky z-10 border-r bg-blue-50 dark:bg-blue-950"
               style={{
                 left: `${COLUMN_WIDTHS.country + COLUMN_WIDTHS.game_group}px`,
                 minWidth: `${COLUMN_WIDTHS.portal}px`
@@ -529,7 +603,7 @@ export function BudgetTable({
 
             {/* Grouping column 4: Platform (dropdown) */}
             <TableCell
-              className="sticky z-10 border-r bg-blue-50 dark:bg-blue-950/30"
+              className="sticky z-10 border-r bg-blue-50 dark:bg-blue-950"
               style={{
                 left: `${COLUMN_WIDTHS.country + COLUMN_WIDTHS.game_group + COLUMN_WIDTHS.portal}px`,
                 minWidth: `${COLUMN_WIDTHS.platform}px`
@@ -550,32 +624,43 @@ export function BudgetTable({
               </Select>
             </TableCell>
 
-            {/* Data columns: Numeric inputs for all 8 editable fields */}
-            {COLUMN_GROUPS.data.columns.map((column) => (
-              <TableCell
-                key={column.key}
-                className={cn(
-                  COLUMN_GROUPS.data.width,
-                  getColumnClasses(COLUMN_GROUPS.data.color, false)
-                )}
-              >
-                <Input
-                  type="number"
-                  step="1"
-                  min="0"
-                  value={createFormData[column.key as keyof typeof createFormData] || 0}
-                  onChange={(e) => handleCreateFieldChange(column.key, e.target.value)}
-                  className="h-8 py-1 px-2"
-                  placeholder="0"
-                />
-              </TableCell>
-            ))}
+            {/* Data columns: Numeric inputs for all editable fields */}
+            {dynamicColumnGroups.data.columns.map((column) => {
+              // Get value - handle nested mkt fields
+              let inputValue: any;
+              if (column.key.startsWith('mkt.')) {
+                const mktKey = column.key.split('.')[1];
+                inputValue = createFormData.mkt[mktKey] || 0;
+              } else {
+                inputValue = createFormData[column.key as keyof typeof createFormData] || 0;
+              }
+
+              return (
+                <TableCell
+                  key={column.key}
+                  className={cn(
+                    dynamicColumnGroups.data.width,
+                    getColumnClasses(dynamicColumnGroups.data.color, false)
+                  )}
+                >
+                  <Input
+                    type="number"
+                    step="1"
+                    min="0"
+                    value={inputValue}
+                    onChange={(e) => handleCreateFieldChange(column.key, e.target.value)}
+                    className="h-8 py-1 px-2"
+                    placeholder="0"
+                  />
+                </TableCell>
+              );
+            })}
 
             {/* Calculated columns: show dash */}
-            {COLUMN_GROUPS.calculated.columns.map((column) => (
+            {dynamicColumnGroups.calculated.columns.map((column) => (
               <TableCell
                 key={column.key}
-                className={getColumnClasses(COLUMN_GROUPS.calculated.color, false)}
+                className={getColumnClasses(dynamicColumnGroups.calculated.color, false)}
               >
                 -
               </TableCell>
@@ -583,13 +668,13 @@ export function BudgetTable({
 
             {/* Action column: Plus button to create */}
             <TableCell
-              className="sticky right-0 z-10 border-l bg-blue-50 dark:bg-blue-950/30"
+              className="sticky right-[40px] z-10 border-l bg-blue-50 dark:bg-blue-950"
               style={{ minWidth: `${COLUMN_WIDTHS.action}px` }}
             >
               <Button
                 variant="ghost"
                 size="sm"
-                className="h-8 w-8 p-0 hover:bg-green-100 dark:hover:bg-green-900/30"
+                className="h-8 w-8 p-0 hover:bg-green-100 dark:hover:bg-green-900"
                 title="Create report"
                 onClick={handleCreateSubmit}
                 disabled={isCreating || !createFormData.portal || !createFormData.platform}
@@ -597,6 +682,12 @@ export function BudgetTable({
                 <PlusIcon className="h-4 w-4 text-green-600 dark:text-green-400" />
               </Button>
             </TableCell>
+
+            {/* Checkbox column - empty for create report row */}
+            <TableCell
+              className="sticky right-0 z-10 border-l bg-blue-50 dark:bg-blue-950"
+              style={{ minWidth: `${COLUMN_WIDTHS.checkbox}px` }}
+            />
           </TableRow>
         )}
 
@@ -604,7 +695,7 @@ export function BudgetTable({
         {data.length > 0 && (
           <TableRow className="bg-gray-100 dark:bg-gray-800 font-semibold border-t-2 border-gray-300">
             {/* Grouping columns: show "TOTAL" in first visible column */}
-            {COLUMN_GROUPS.grouping.columns
+            {dynamicColumnGroups.grouping.columns
               .filter(col => groupBy.length === 0 || groupBy.includes(col.groupKey!))
               .map((column, idx) => {
                 const leftOffset = calculateStickyLeft(column.key, visibleGroupingColumnKeys);
@@ -623,29 +714,48 @@ export function BudgetTable({
               })}
 
             {/* Data columns: show formatted totals */}
-            {COLUMN_GROUPS.data.columns.map((column) => (
-              <TableCell key={column.key} className={cn(
-                COLUMN_GROUPS.data.width,
-                getColumnClasses(COLUMN_GROUPS.data.color, false),
-                "font-bold"
-              )}>
-                {formatPageCurrency(totals[column.key] || 0)}
-              </TableCell>
-            ))}
+            {dynamicColumnGroups.data.columns.map((column) => {
+              // Get total value - handle nested mkt fields
+              let totalValue: number;
+              if (column.key.startsWith('mkt.')) {
+                const mktKey = column.key.split('.')[1];
+                totalValue = totals.mkt[mktKey] || 0;
+              } else {
+                totalValue = (totals[column.key] as number) || 0;
+              }
+
+              return (
+                <TableCell key={column.key} className={cn(
+                  dynamicColumnGroups.data.width,
+                  getColumnClasses(dynamicColumnGroups.data.color, false),
+                  "font-bold"
+                )}>
+                  {formatPageCurrency(totalValue)}
+                </TableCell>
+              );
+            })}
 
             {/* Calculated columns: show dash */}
-            {COLUMN_GROUPS.calculated.columns.map((column) => (
-              <TableCell key={column.key} className={getColumnClasses(COLUMN_GROUPS.calculated.color, false)}>
+            {dynamicColumnGroups.calculated.columns.map((column) => (
+              <TableCell key={column.key} className={getColumnClasses(dynamicColumnGroups.calculated.color, false)}>
                 -
               </TableCell>
             ))}
 
             {/* Action column: empty cell if visible */}
             {groupBy.length === 0 && (
-              <TableCell
-                className="sticky right-0 z-10 border-l bg-gray-100 dark:bg-gray-800"
-                style={{ minWidth: `${COLUMN_WIDTHS.action}px` }}
-              />
+              <>
+                <TableCell
+                  className="sticky right-[40px] z-10 border-l bg-gray-100 dark:bg-gray-800"
+                  style={{ minWidth: `${COLUMN_WIDTHS.action}px` }}
+                />
+
+                {/* Checkbox column - empty for totals row */}
+                <TableCell
+                  className="sticky right-0 z-10 border-l bg-gray-100 dark:bg-gray-800"
+                  style={{ minWidth: `${COLUMN_WIDTHS.checkbox}px` }}
+                />
+              </>
             )}
           </TableRow>
         )}

@@ -3,7 +3,7 @@ import {
   CreateOrUpdateReportRequest,
   ReportIdentifier,
   ReportResponse,
-  RequestApproveChanges
+  RequestApproveChanges,
 } from "@/components/layout/pages/budget-report/types-budget-report";
 import axiosInstance from "@/lib/axios-instance";
 import { generateBaseOptimizerUrl } from "@/lib/utils";
@@ -27,7 +27,7 @@ export interface BudgetReportParams {
 export const useApiBudgetReport = () => {
   /**
    * Get budget reports for a specific month and version
-   * @param params.report_month - Required: Report month in YYYY-MM format (e.g., "2025-11")
+   * @param params.report_month - Required: Report month in yyyy-MM format (e.g., "2025-11")
    * @param params.filters - Optional: Filter criteria (country_code, game_group, portal, platform)
    * @param params.group_by - Optional: Fields to group by
    */
@@ -117,11 +117,35 @@ export const useApiBudgetReport = () => {
     [],
   );
 
+  /**
+   * Add or remove a Marketing Field
+   * This will create a new version for ALL reports in the affected months
+   * @param fieldKey - The key of the Marketing Field to add or remove
+   * @param displayName - The display name of the Marketing Field to add or remove
+   * @param action - 'create' to add the field, 'delete' to remove the field
+   */
+  const updateMktField = useCallback(
+    async (fieldKey: string, displayName: string, action: "create" | "delete") => {
+      const payload = {
+        field_key: fieldKey,
+        display_name: displayName,
+        action: action,
+      };
+      const response = await axiosInstance.post(
+        `${generateBaseOptimizerUrl()}/budget_report/field-definitions`,
+        payload,
+      );
+      return response.data;
+    },
+    [],
+  );
+
   return {
     getBudgetReports,
     getMetadata,
     createOrUpdateReport,
     approveReports,
     declineReports,
+    updateMktField,
   };
 };

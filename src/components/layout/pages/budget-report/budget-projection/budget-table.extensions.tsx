@@ -1,4 +1,4 @@
-import type { ReportIdentifier, ReportResponse } from "@/components/layout/pages/budget-report/types-budget-report";
+import type { BudgetMetadata, ReportIdentifier, ReportResponse } from "@/components/layout/pages/budget-report/types-budget-report";
 import { cn, formatCurrency } from "@/lib/utils";
 
 // Column group configuration
@@ -13,6 +13,49 @@ export interface ColumnGroup {
     width?: string;
     groupKey?: string;
   }>;
+}
+
+// Static data columns (always present)
+export const STATIC_DATA_COLUMNS = [
+  { key: "gross_rev", label: "Gross Rev", format: "currency" as const },
+  { key: "net_rev", label: "Net Rev", format: "currency" as const },
+];
+
+// Format mkt field names to display labels
+// Example: "fb_app_install" → "Fb App Install"
+function formatMktFieldLabel(field: string): string {
+  return field
+    .split('_')
+    .map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+    .join(' ');
+}
+
+// Build dynamic mkt columns from metadata
+export function buildMktColumns(mktFields: Record<string, string>) {
+  return mktFields ? Object.entries(mktFields).map(([field, label]) => ({
+    key: `mkt.${field}`,
+    label,
+    format: "currency" as const,
+  })) : [];
+}
+
+// Build complete data columns (static + dynamic)
+export function buildDataColumns(metadata: BudgetMetadata) {
+  return [
+    ...STATIC_DATA_COLUMNS,
+    ...buildMktColumns(metadata.mkt_fields),
+  ];
+}
+
+// Get complete column groups with dynamic data columns
+export function getColumnGroups(metadata: BudgetMetadata): Record<string, ColumnGroup> {
+  return {
+    ...COLUMN_GROUPS,
+    data: {
+      ...COLUMN_GROUPS.data,
+      columns: buildDataColumns(metadata),
+    },
+  };
 }
 
 export const COLUMN_GROUPS: Record<string, ColumnGroup> = {
@@ -31,14 +74,9 @@ export const COLUMN_GROUPS: Record<string, ColumnGroup> = {
     color: "purple",
     width: "min-w-[120px]",
     columns: [
+      // Note: This is now a placeholder. Use getColumnGroups(metadata) for dynamic columns
       { key: "gross_rev", label: "Gross Rev", format: "currency" },
       { key: "net_rev", label: "Net Rev", format: "currency" },
-      { key: "fb_app_install", label: "FB - App Install", format: "currency" },
-      { key: "fb_boost_post", label: "FB - Boost Post", format: "currency" },
-      { key: "google", label: "Google", format: "currency" },
-      { key: "apple", label: "Apple", format: "currency" },
-      { key: "avow", label: "Avow", format: "currency" },
-      { key: "apploving", label: "Apploving", format: "currency" },
     ],
   },
   calculated: {
@@ -63,6 +101,7 @@ export const COLUMN_GROUPS: Record<string, ColumnGroup> = {
 
 // Fixed column widths for sticky positioning (in pixels)
 export const COLUMN_WIDTHS = {
+  checkbox: 40,
   country: 60,
   game_group: 60,
   portal: 60,
@@ -109,8 +148,9 @@ export const calculateStickyLeft = (columnKey: string, visibleColumns: string[])
 
   let offset = 0;
   for (let i = 0; i < index; i++) {
-    if (visibleColumns.includes(columnOrder[i])) {
-      offset += COLUMN_WIDTHS[columnOrder[i] as keyof typeof COLUMN_WIDTHS];
+    const col = columnOrder[i];
+    if (visibleColumns.includes(col)) {
+      offset += COLUMN_WIDTHS[col as keyof typeof COLUMN_WIDTHS];
     }
   }
   return offset;
@@ -142,7 +182,14 @@ export function formatPagePercentage(value: number | string): string {
 
 // Format cell value based on type
 export const formatCellValue = (row: ReportResponse, column: any) => {
-  const value = row[column.key as keyof ReportResponse];
+  // Handle nested mkt fields
+  let value: any;
+  if (column.key.startsWith('mkt.')) {
+    const mktKey = column.key.split('.')[1];
+    value = row.mkt?.[mktKey];
+  } else {
+    value = row[column.key as keyof ReportResponse];
+  }
 
   switch (column.format) {
     case "currency":

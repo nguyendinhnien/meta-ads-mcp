@@ -2,13 +2,13 @@
 
 import type { BudgetMetadata, CreateOrUpdateReportRequest, ReportIdentifier, ReportResponse } from "@/components/layout/pages/budget-report/types-budget-report";
 import { Button } from "@/components/ui/button";
-import { useKeys } from "@/providers/keys-provider";
 import { format, subYears } from "date-fns";
-import { CheckIcon, PlusIcon, SlidersHorizontalIcon } from "lucide-react";
+import { CheckIcon, PlusIcon, SlidersHorizontalIcon, TrashIcon, XIcon } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { BudgetFilterGroup, BudgetFilterOptions, BudgetFilterState, BudgetFilterType, createDefaultFilters } from "../components/budget-filter";
 import { useApiBudgetReport, type BudgetReportFilter } from "../hooks/use-api-budget-report";
 import { BudgetTable } from "./budget-table";
+import { getReportIdentifier, getRowId } from "./budget-table.extensions";
 
 function convertGroupBy(filters: BudgetFilterState): string[] {
   return filters.groupBy || [];
@@ -24,21 +24,9 @@ function convertFilters(filters: BudgetFilterState): BudgetReportFilter {
   return activeFilters;
 }
 
-// Check report have change
-export type ReportEditableKeys = keyof Pick<
-  ReportResponse,
-  | "gross_rev"
-  | "net_rev"
-  | "fb_app_install"
-  | "fb_boost_post"
-  | "google"
-  | "apple"
-  | "avow"
-  | "apploving"
->;
-
+// Field difference interface for comparing report changes
 interface FieldDiff {
-  field: ReportEditableKeys;
+  field: string;
   valueA: number;
   valueB: number;
   delta: number; // The difference
@@ -47,44 +35,45 @@ interface FieldDiff {
 const compareSelectedFields = (
   reportA: Partial<ReportResponse>,
   reportB: Partial<ReportResponse>,
-  fieldsToCompare: ReportEditableKeys[] = [
-    'gross_rev',
-    'net_rev',
-    'fb_app_install',
-    'fb_boost_post',
-    'google',
-    'apple',
-    'avow',
-    'apploving'
-  ]
+  metadata: BudgetMetadata
 ): FieldDiff[] => {
+  const diffs: FieldDiff[] = [];
 
-  return fieldsToCompare.map(key => {
-    const valA = reportA[key] ?? 0;
-    const valB = reportB[key] ?? 0;
-    const delta = valA - valB;
-    return {
+  // Compare gross_rev and net_rev
+  ['gross_rev', 'net_rev'].forEach(key => {
+    const valA = reportA[key as keyof ReportResponse] as number ?? 0;
+    const valB = reportB[key as keyof ReportResponse] as number ?? 0;
+    diffs.push({
       field: key,
       valueA: valA,
       valueB: valB,
-      delta: delta
-    };
+      delta: valA - valB
+    });
   });
+
+  // Compare mkt fields dynamically
+  Object.keys(metadata.mkt_fields).forEach((mktKey) => {
+    const valA = reportA.mkt?.[mktKey] ?? 0;
+    const valB = reportB.mkt?.[mktKey] ?? 0;
+    diffs.push({
+      field: `mkt.${mktKey}`,
+      valueA: valA,
+      valueB: valB,
+      delta: valA - valB
+    });
+  });
+
+  return diffs;
 };
 
 export function BudgetProjectionSection() {
-  const { keys } = useKeys();
-  const games = useMemo(() => keys.games || [], [keys.games]);
-  const workspace = useMemo(() => keys.workspace, [keys.workspace]);
-  const adAccounts = useMemo(() => keys.adAccounts || [], [keys.adAccounts]);
-  const currentAdAccount = useMemo(() => adAccounts[0], [adAccounts]);
-
   const {
     getBudgetReports,
     getMetadata,
     createOrUpdateReport,
     approveReports,
-    declineReports
+    declineReports,
+    updateMktField,
   } = useApiBudgetReport();
 
   const [data, setData] = useState<ReportResponse[]>([]);
@@ -92,13 +81,12 @@ export function BudgetProjectionSection() {
     countries: [],
     game_groups: [],
     portals: [],
-    platforms: []
+    platforms: [],
+    mkt_fields: {}
   });
   const [loading, setLoading] = useState(false);
 
   const [selectedRows, setSelectedRows] = useState<Set<string>>(new Set());
-  const [dialogOpen, setDialogOpen] = useState(false);
-  const [editingReport, setEditingReport] = useState<ReportResponse | null>(null);
 
   const [showFilters, setShowFilters] = useState(true);
 
@@ -132,20 +120,21 @@ export function BudgetProjectionSection() {
     fetchData();
   }, [fetchData]);
 
-  // Fetch metadata on mount
-  useEffect(() => {
-    const fetchMetadata = async () => {
-      try {
-        const meta = await getMetadata();
-        setMetadata(meta);
-      } catch (error) {
-        console.error("Failed to fetch metadata:", error);
-      }
-    };
-    fetchMetadata();
+  const fetchMetadata = useCallback(async () => {
+    try {
+      const meta = await getMetadata();
+      setMetadata(meta);
+    } catch (error) {
+      console.error("Failed to fetch metadata:", error);
+    }
   }, [getMetadata]);
 
-  // Generate month options for the last 2 years in YYYY-MM format
+  // Fetch metadata on mount
+  useEffect(() => {
+    fetchMetadata();
+  }, [fetchMetadata]);
+
+  // Generate month options for the last 2 years in yyyy-MM format
   const monthOptions = useMemo(() => {
     const options: Array<{ value: string; label: string }> = [];
     const currentDate = new Date();
@@ -212,60 +201,6 @@ export function BudgetProjectionSection() {
     setFilters(() => ({ ...newFilters }));
   }, []);
 
-
-  // Handler for approving selected reports
-  const handleApproveReports = useCallback(async () => {
-    if (selectedRows.size === 0) {
-      alert("Please select at least one report to approve");
-      return;
-    }
-
-    const pendingReports = data.filter(
-      item => item.status === "pending"
-    );
-
-    if (pendingReports.length === 0) {
-      alert("No pending reports selected");
-      return;
-    }
-
-    if (!confirm(`Are you sure you want to approve ${pendingReports.length} report(s)? This will create a new version for all reports in the affected months.`)) {
-      return;
-    }
-
-    try {
-      setLoading(true);
-      //await approveReports(pendingReports.map(r => r.id));
-
-      // Refresh data after approval
-      fetchData();
-      setSelectedRows(new Set());
-      alert("Reports approved successfully!");
-    } catch (error) {
-      console.error("Failed to approve reports:", error);
-      alert("Failed to approve reports. Please try again.");
-    } finally {
-      setLoading(false);
-    }
-  }, [selectedRows.size, data, fetchData]);
-
-  // Handle row selection toggle
-  const handleRowSelect = useCallback((identifier: ReportIdentifier) => {
-    setSelectedRows(prev => {
-      const newSet = new Set(prev);
-      return newSet;
-    });
-  }, []);
-
-  // Handle select all toggle
-  const handleSelectAll = useCallback(() => {
-    if (selectedRows.size === data.length) {
-      setSelectedRows(new Set());
-    } else {
-      //setSelectedRows(new Set(data.map(item => item.id)));
-    }
-  }, [selectedRows.size, data]);
-
   // Handle create new report from table
   const handleCreateReport = useCallback(async (
     data: CreateOrUpdateReportRequest
@@ -303,31 +238,22 @@ export function BudgetProjectionSection() {
       }
 
       // Check if any values have actually changed
-      const comparison = compareSelectedFields(originalReport, updatedData);
-      const hasChanges = Object.keys(updatedData).some(key => {
-        const typedKey = key as keyof typeof updatedData;
-        return updatedData[typedKey] !== undefined &&
-          updatedData[typedKey] !== originalReport[typedKey];
-      });
+      const comparison = compareSelectedFields(originalReport, updatedData, metadata);
+      const hasChanges = comparison.some(diff => diff.delta !== 0);
 
       if (!hasChanges) {
         alert("No changes detected. Please modify at least one value before updating.");
         return;
       }
 
-      // Construct request including version
+      // Construct request with mkt object
       const reportData: CreateOrUpdateReportRequest = {
         portal: identifier.portal,
         platform: identifier.platform,
         report_month: identifier.report_month,
-        gross_rev: (updatedData.gross_rev ?? originalReport.gross_rev),
-        net_rev: (updatedData.net_rev ?? originalReport.net_rev),
-        fb_app_install: (updatedData.fb_app_install ?? originalReport.fb_app_install),
-        fb_boost_post: (updatedData.fb_boost_post ?? originalReport.fb_boost_post),
-        google: (updatedData.google ?? originalReport.google),
-        apple: (updatedData.apple ?? originalReport.apple),
-        avow: (updatedData.avow ?? originalReport.avow),
-        apploving: (updatedData.apploving ?? originalReport.apploving),
+        gross_rev: updatedData.gross_rev ?? originalReport.gross_rev,
+        net_rev: updatedData.net_rev ?? originalReport.net_rev,
+        mkt: updatedData.mkt ?? originalReport.mkt,
       };
 
       // Call API to update report
@@ -380,7 +306,7 @@ export function BudgetProjectionSection() {
   }, [approveReports]);
 
   // Handle individual report decision (decline)
-  const handleDeclideChanges = useCallback(async (
+  const handleDeclineChanges = useCallback(async (
     identifiers: ReportIdentifier[]
   ) => {
     try {
@@ -408,6 +334,139 @@ export function BudgetProjectionSection() {
       setLoading(false);
     }
   }, [declineReports]);
+
+  // Calculate selected pending rows count
+  const selectedPendingCount = useMemo(() => {
+    return data.filter(row =>
+      row.status === "pending" && selectedRows.has(getRowId(row))
+    ).length;
+  }, [data, selectedRows]);
+
+  // Handler for approve/decline selected reports
+  const handleSelectedAction = useCallback(async (isApproved: boolean) => {
+    if (selectedRows.size === 0) {
+      alert("Please select at least one report to approve");
+      return;
+    }
+
+    const pendingReports = data.filter(
+      item => item.status === "pending"
+    );
+
+    if (pendingReports.length === 0) {
+      alert("No pending reports selected");
+      return;
+    }
+
+    try {
+      if (isApproved) {
+        await handleApproveChanges(pendingReports.map(r => getReportIdentifier(r)));
+      } else {
+        await handleDeclineChanges(pendingReports.map(r => getReportIdentifier(r)));
+      }
+
+      // Refresh data after approval
+      setSelectedRows(new Set());
+    } catch (error) {
+      console.error("Failed to approve reports:", error);
+      alert("Failed to approve reports. Please try again.");
+    }
+  }, [data, handleApproveChanges, handleDeclineChanges, selectedRows.size]);
+
+  // Handle row selection toggle
+  const handleRowSelect = useCallback((rowData: ReportResponse) => {
+    const rowId = getRowId(rowData);
+    setSelectedRows(prev => {
+      const newSet = new Set(prev);
+      if (newSet.has(rowId)) {
+        newSet.delete(rowId);
+      } else {
+        newSet.add(rowId);
+      }
+      return newSet;
+    });
+  }, []);
+
+  // Handle select all toggle (only pending rows)
+  const handleSelectAll = useCallback(() => {
+    const pendingRows = data.filter(row => row.status === "pending");
+    const pendingRowIds = pendingRows.map(row => getRowId(row));
+    const allPendingSelected = pendingRowIds.every(id => selectedRows.has(id));
+
+    if (allPendingSelected) {
+      // Deselect all pending rows
+      setSelectedRows(prev => {
+        const newSet = new Set(prev);
+        pendingRowIds.forEach(id => newSet.delete(id));
+        return newSet;
+      });
+    } else {
+      // Select all pending rows
+      setSelectedRows(prev => new Set([...prev, ...pendingRowIds]));
+    }
+  }, [data, selectedRows]);
+
+  // Handler for creating a new MKT field
+  const handleCreateMktField = useCallback(async () => {
+    const fieldKey = prompt("Enter the key for the new Marketing Field (e.g., 'paid_cost'):");
+    const fieldName = prompt("Enter the name for the new Marketing Field (e.g., 'Paid cost'):");
+    if (!fieldName || !fieldKey) return;
+
+    setLoading(true);
+    try {
+      console.log(`[API STUB] Creating MKT field: ${fieldName}`);
+      // Simulate API call success
+      // Replace with actual API call: await createMktField(fieldName);
+      await updateMktField(fieldKey, fieldName, "create");
+
+      // After successful creation, refresh metadata
+      await fetchMetadata();
+      alert(`Marketing Field '${fieldName}' created successfully!`);
+    } catch (error) {
+      console.error("Failed to create MKT field:", error);
+      alert("Failed to create Marketing Field. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  }, [fetchMetadata]);
+
+  // Placeholder handler for deleting an MKT field
+  const handleDeleteMktField = useCallback(async () => {
+    const currentFields = Object.keys(metadata.mkt_fields);
+    if (currentFields.length === 0) {
+      alert("No marketing fields to delete.");
+      return;
+    }
+
+    const fieldToDelete = prompt(`Enter the name of the Marketing Field to delete:\nAvailable fields: ${currentFields.join(', ')}`);
+    if (!fieldToDelete) return;
+
+    if (!currentFields.includes(fieldToDelete)) {
+      alert(`Field '${fieldToDelete}' not found.`);
+      return;
+    }
+
+    if (!confirm(`Are you sure you want to delete the Marketing Field: ${fieldToDelete}? This cannot be undone.`)) {
+      return;
+    }
+
+    setLoading(true);
+    try {
+      console.log(`[API STUB] Deleting MKT field: ${fieldToDelete}`);
+      // Simulate API call success
+      // Replace with actual API call: await deleteMktField(fieldToDelete);
+      await updateMktField(fieldToDelete, "", "delete");
+
+      // After successful deletion, refresh metadata
+      await fetchMetadata();
+      alert(`Marketing Field '${fieldToDelete}' deleted successfully!`);
+    } catch (error) {
+      console.error("Failed to delete MKT field:", error);
+      alert("Failed to delete Marketing Field. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  }, [updateMktField, fetchMetadata, metadata.mkt_fields]);
 
   return (
     <div className="py-6 px-6 max-h-dvh">
@@ -440,16 +499,39 @@ export function BudgetProjectionSection() {
       />
 
       {/* Action Buttons */}
-      <div className="ml-auto flex items-center gap-2">
+      <div className="flex justify-end items-center gap-2 mb-4">
         <Button
-          variant="default"
-          onClick={handleApproveReports}
-          disabled={selectedRows.size === 0 || loading}
+          onClick={handleCreateMktField}
+          disabled={loading}
+           className="bg-green-600 hover:bg-green-700 text-white disabled:bg-gray-400 disabled:text-gray-200"
+        >
+          <PlusIcon className="mr-2 h-4 w-4" />
+          Create Mkt Field
+        </Button>
+        <Button
+          onClick={handleDeleteMktField}
+          disabled={loading || Object.keys(metadata.mkt_fields).length === 0}
+          className="bg-red-600 hover:bg-red-700 text-white disabled:bg-gray-400 disabled:text-gray-200"
+        >
+          <TrashIcon className="mr-2 h-4 w-4" />
+          Delete Mkt Field
+        </Button>
+        <Button
+          onClick={() => handleSelectedAction(true)}
+          disabled={selectedPendingCount === 0 || loading}
+          className="bg-green-600 hover:bg-green-700 text-white disabled:bg-gray-400 disabled:text-gray-200"
         >
           <CheckIcon className="mr-2 h-4 w-4" />
-          Approve Selected ({selectedRows.size})
+          Approve Selected ({selectedPendingCount})
         </Button>
-        {/* Create Report button removed - now using inline table row */}
+        <Button
+          onClick={() => handleSelectedAction(false)}
+          disabled={selectedPendingCount === 0 || loading}
+          className="bg-red-600 hover:bg-red-700 text-white disabled:bg-gray-400 disabled:text-gray-200"
+        >
+          <XIcon className="mr-2 h-4 w-4" />
+          Decline Selected ({selectedPendingCount})
+        </Button>
       </div>
 
       {/* Budget Table */}
@@ -463,10 +545,11 @@ export function BudgetProjectionSection() {
           metadata={metadata}
           groupBy={filters.groupBy}
           selectedRows={selectedRows}
-          onRowSelect={handleRowSelect}
+          onRowToggle={handleRowSelect}
+          onToggleAll={handleSelectAll}
           onCreateReportChange={handleCreateReportChange}
           onApproveChanges={handleApproveChanges}
-          onDecideChanges={handleDeclideChanges}
+          onDecideChanges={handleDeclineChanges}
           currentMonth={filters.month}
           onCreateReport={handleCreateReport}
         />
