@@ -21,7 +21,7 @@ interface GenerateBarProps {
   setAspectRatios: (value: string[]) => void
   imageCount: number
   setImageCount: (value: number) => void
-  creatorMode: 'prompt' | 'creative'
+  creatorMode: string
   isLoading: boolean
   isDisabled: boolean
   onGeneratePrompt: () => void
