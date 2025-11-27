@@ -2723,7 +2723,6 @@ export async function doAIMachineGenerateIdeaTreeApi({
   workspaceCode,
   adAccountId,
   treeDepth,
-  name,
   introduction,
   interest,
   location,
@@ -2733,9 +2732,7 @@ export async function doAIMachineGenerateIdeaTreeApi({
 }: {
   workspaceCode: string;
   adAccountId: string;
-
   treeDepth: number;
-  name: string;
   introduction: string;
   interest: string;
   location: string;
@@ -2748,7 +2745,6 @@ export async function doAIMachineGenerateIdeaTreeApi({
     ad_id: adAccountId,
     workspace_code: workspaceCode,
     tree_depth: treeDepth,
-    name,
     introduction,
     interest,
     location,

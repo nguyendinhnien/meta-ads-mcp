@@ -85,7 +85,6 @@ export const useApiAI = () => {
   const doAIMachineGenerateIdeaTree = async ({
     workspaceCode,
     adAccountId,
-    name,
     treeDepth,
     interest,
     location,
@@ -96,7 +95,6 @@ export const useApiAI = () => {
   }: {
     workspaceCode: string;
     adAccountId: string;
-    name: string;
     treeDepth: number;
     introduction: string;
     interest: string;
@@ -113,7 +111,6 @@ export const useApiAI = () => {
         workspaceCode,
         adAccountId,
         treeDepth,
-        name,
         introduction,
         interest,
         location,

@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState, Suspense, useRef, useCallback } from "react";
+import { useEffect, useState, Suspense, useRef, useCallback, useMemo } from "react";
 import { Fancybox } from "@fancyapps/ui";
 import "@fancyapps/ui/dist/fancybox/fancybox.css";
 
@@ -43,6 +43,7 @@ import { useKeys } from "@/providers/keys-provider";
 import { useApiAI } from "@/lib/hooks/use-api-ai";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
+import { GameSelector } from "@/components/custom/game-selector";
 
 export const MachineCreatorSection = () => {
   return (
@@ -57,6 +58,7 @@ function MainComponent() {
   const [params, setParams] = useState(new URLSearchParams(searchParams));
   const workspaceCode = params.get("workspaceCode") ?? "";
   const adAccountId = params.get("adAccountId") ?? "";
+  const sessionCode = params.get("session_code") ?? "";
 
   const { isLoadingIdeaTree, doAIMachineGenerate, doAIMachineGenerateIdeaTree } = useApiAI();
 
@@ -73,7 +75,6 @@ function MainComponent() {
   // Creative
   // Lifted state to preserve inputs
   const [gameInfo, setGameInfo] = useState<GameInfo>({
-    name: '',
     introduction: '',
     interest: '',
     location: '',
@@ -131,7 +132,7 @@ function MainComponent() {
 
   // Instruction state
   const [promptInstruction, setPromptInstruction] = useState<string>('');
-  const [creatorMode, setCreatorMode] = useState<'prompt' | 'creative'>('prompt');
+  const [creatorMode, setCreatorMode] = useState<string>('prompt');
   const [imageCount, setImageCount] = useState<number>(3);
 
   // Gallery state - Prompt mode
@@ -270,7 +271,80 @@ function MainComponent() {
     setHasUnsavedChanges(true);
   }, [uploadedElements, promptGallery, promptInstruction, creatorMode, gameInfo, userTextInput, selectedTags, options, typeStyles]);
 
-  // const { keys, setKeys } = useKeys();
+
+
+  const { keys, setKeys } = useKeys();
+  const userInfo = keys.userInfo;
+  const games = keys.games;
+  const workspace = keys.workspace;
+  const userManageGames = userInfo?.permission?.admin ? workspace?.manageGames : userInfo?.manageGames ?? [];
+
+  const gameId = "";
+
+  const filteredGames = useMemo(() => {
+    if (
+      Array.isArray(games) &&
+      Array.isArray(workspace?.manageGames) &&
+      Array.isArray(userManageGames)
+    ) {
+      return games.filter(
+        (game: any) =>
+          workspace.manageGames.includes(game.appNameID) &&
+          userManageGames.includes(game.appNameID)
+      );
+    }
+    return [];
+  }, [games, workspace?.manageGames, userManageGames]);
+
+  const handleChangeGame = (gameId: string) => {
+    // change state address bar
+    const url = new URL(window.location.href);
+    url.searchParams.set("gameId", gameId);
+    window.history.pushState({}, "", url.toString());
+  };
+
+  useEffect(() => {
+    if (!sessionCode) return;
+
+    const fetchList = async () => {
+      const responseData = await viewSession({
+        sessionCode
+      });
+      if (!responseData.session) return;
+
+      const session = responseData.session;
+
+      console.log('Loaded session data:', session);
+
+      setUploadedElements(session.refImages || []);
+      setPromptInstruction(session.promptInstruction);
+      setCreatorMode(session.sessionMode);
+      setGameInfo({
+        introduction: session.creativeIntroduction,
+        interest: session.creativeInterest,
+        location: session.creativeLocation,
+      });
+      setSessionTitle(session.sessionTitle);
+      setUserTextInput(session.latestTaskPrompt);
+      setSelectedTags(session.promptTags);
+      // setAspectRatios(saveData.aspectRatios || ['1:1']);
+      setOptions(session.options);
+
+      setCreativeTrees(session.creativeTrees || []);
+      if (session.creativeTrees && session.creativeTrees.length > 0) {
+        setCreativeTree(session.creativeTrees[0] || [])
+      }
+      setPromptGallery(session.promptGallery);
+
+      setHasUnsavedChanges(false);
+
+      toast.success('Project loaded successfully!');
+    };
+    fetchList();
+
+  }, [sessionCode]);
+
+
   const [inited, setInited] = useState(false);
 
   useEffect(() => {
@@ -878,7 +952,6 @@ function MainComponent() {
       const responseData = await doAIMachineGenerateIdeaTree({
         workspaceCode,
         adAccountId,
-        name: gameInfo.name.trim(),
         treeDepth: 3,
         interest: gameInfo.interest,
         location: gameInfo.location.trim(),
@@ -1176,6 +1249,7 @@ function MainComponent() {
       // Save to API
 
       const payload = {
+        sessionCode,
         workspaceCode: workspaceCode,
         appId: 129, // TODO
         sessionTitle,
@@ -1187,13 +1261,21 @@ function MainComponent() {
         latestTaskPrompt: userTextInput,
         promptTags: selectedTags,
         refImages: validElements.filter(el => el.fileCode).map(el => el.fileCode),
+        promptGallery,
+        creativeTrees
       };
 
       let response;
-      // Update workspace name
-      response = await createSession({
-        ...payload,
-      });
+      // Update Session
+      if (sessionCode) {
+        response = await updateSession({
+          ...payload,
+        });
+      } else {
+        response = await createSession({
+          ...payload,
+        });
+      }
       if (response.result !== "success") {
         if (response.error) {
           toast.error(response.error);
@@ -1302,7 +1384,6 @@ function MainComponent() {
           setPromptInstruction(saveData.promptInstruction || (saveData as any).instructionPrompt || '');
           setCreatorMode(saveData.creatorMode || 'prompt');
           setGameInfo(saveData.gameInfo || {
-            name: (saveData as any).creativeName || '',
             introduction: (saveData as any).creativeIntroduction || '',
             interest: (saveData as any).creativeInterest || '',
             location: (saveData as any).creativeLocation || '',
@@ -1352,7 +1433,6 @@ function MainComponent() {
         setPromptInstruction('');
         setCreatorMode('prompt');
         setGameInfo({
-          name: '',
           introduction: '',
           interest: '',
           location: '',
@@ -1399,7 +1479,7 @@ function MainComponent() {
   }, [handleSaveProject, handleLoadProject]);
 
   // Warn before leaving with unsaved changes
-  useEffect(() => {
+  /* useEffect(() => {
     const handleBeforeUnload = (e: BeforeUnloadEvent) => {
       if (hasUnsavedChanges) {
         e.preventDefault();
@@ -1410,7 +1490,7 @@ function MainComponent() {
 
     window.addEventListener('beforeunload', handleBeforeUnload);
     return () => window.removeEventListener('beforeunload', handleBeforeUnload);
-  }, [hasUnsavedChanges]);
+  }, [hasUnsavedChanges]); */
 
   // Auto-save to localStorage every 30 seconds
   useEffect(() => {
@@ -1482,6 +1562,9 @@ function MainComponent() {
   useEffect(() => {
     if (inited) return;
 
+    // Temporary disable Auto-load
+    if (1 != 1) return;
+
     try {
       const autoSaveData = localStorage.getItem('project-autosave');
       if (autoSaveData) {
@@ -1507,7 +1590,6 @@ function MainComponent() {
             setPromptInstruction(saveData.promptInstruction || (saveData as any).instructionPrompt || '');
             setCreatorMode(saveData.creatorMode || 'prompt');
             setGameInfo(saveData.gameInfo || {
-              name: (saveData as any).creativeName || '',
               introduction: (saveData as any).creativeIntroduction || '',
               interest: (saveData as any).creativeInterest || '',
               location: (saveData as any).creativeLocation || '',
@@ -1610,14 +1692,17 @@ function MainComponent() {
 
               <div className="">
                 <Label htmlFor="session-title">Title <span className="text-destructive">*</span></Label>
-                <Input
-                  name="sessionTitle"
-                  value={sessionTitle}
-                  onChange={(e) => setSessionTitle(e.target.value)}
-                  id="session-title"
-                  placeholder="Title of your creation"
-                  required
-                />
+                <div>
+                  {/* <GameSelector games={filteredGames} handleChangeGame={handleChangeGame} defaultGameId={gameId} /> */}
+                  <Input
+                    name="sessionTitle"
+                    value={sessionTitle}
+                    onChange={(e) => setSessionTitle(e.target.value)}
+                    id="session-title"
+                    placeholder="Title of your creation"
+                    required
+                  />
+                </div>
               </div>
 
 
@@ -1630,30 +1715,34 @@ function MainComponent() {
               >
                 {/* Upload Button */}
                 {uploadedElements.length < 4 && (
-                  <div className={cn(isDragging ? "col-span-5" : "col-span-1 aspect-square")}>
-                    <label
-                      htmlFor="element-upload"
-                      className={cn(
-                        "flex flex-col items-center justify-center w-full h-full border-2 border-dashed rounded-lg cursor-pointer transition-all duration-200 ease-in-out",
-                        "border-primary/50 hover:bg-primary/5 hover:border-primary bg-muted/30"
-                      )}
-                    >
-                      <div className="flex flex-col items-center justify-center pt-5 pb-6">
-                        {!isDragging && <PlusIcon className="w-8 h-8 text-primary" />}
-                        <span className="text-xs text-muted-foreground">
-                          {isDragging ? "Drop images here" : ""}
-                        </span>
-                      </div>
-                      <input
-                        id="element-upload"
-                        type="file"
-                        className="hidden"
-                        accept="image/*"
-                        multiple
-                        onChange={handleFileUpload}
-                      />
-                    </label>
-                  </div>
+                  <>
+                    <div className={cn(isDragging ? "col-span-5" : "col-span-1 aspect-square")}>
+                      <label
+                        htmlFor="element-upload"
+                        className={cn(
+                          "flex flex-col items-center justify-center w-full h-full border-2 border-dashed rounded-lg cursor-pointer transition-all duration-200 ease-in-out",
+                          "border-primary/50 hover:bg-primary/5 hover:border-primary bg-muted/30"
+                        )}
+                      >
+                        <div className="flex flex-col items-center justify-center pt-5 pb-6">
+                          {!isDragging && <PlusIcon className="w-8 h-8 text-primary" />}
+                          <span className="text-xs text-muted-foreground">
+                            {isDragging ? "Drop images here" : ""}
+                          </span>
+                        </div>
+                        <input
+                          id="element-upload"
+                          type="file"
+                          className="hidden"
+                          accept="image/*"
+                          multiple
+                          onChange={handleFileUpload}
+                        />
+                      </label>
+                    </div>
+                    <div className={cn("text-sm mt-2", isDragging || uploadedElements.length > 0 ? "hidden" : "col-span-4")} >Upload Ref images</div>
+
+                  </>
                 )}
 
                 {/* Uploaded Elements */}
@@ -1835,13 +1924,20 @@ function MainComponent() {
                       className="relative w-full h-full"
                     >
                       {image.isLoading ? (
-                        <div className="absolute inset-0 flex items-center justify-center bg-gray-100">
-                          <Loader2Icon className="w-6 h-6 text-gray-400 animate-spin" />
+                        <div className="absolute inset-0 flex items-center justify-center bg-gray-100 overflow-hidden">
+                          <div className="absolute inset-0 rounded-lg animate-rainbow-border" style={{
+                            background: 'linear-gradient(90deg, #FFB3BA, #FFDFBA, #FFFFBA, #BAFFC9, #BAE1FF, #E0BBE4, #FEC8D8, #FFB3BA)',
+                            backgroundSize: '400% 400%',
+                            animation: 'rainbow-move 3s linear infinite',
+                          }} />
+                          <div className="absolute inset-[3px] bg-gray-100 rounded-md flex items-center justify-center">
+                            <Loader2Icon className="w-6 h-6 text-gray-400 animate-spin" />
+                          </div>
                         </div>
                       ) :
                         (<img
                           src={image.url}
-                          alt={image.name}
+                          alt={image.name || ""}
                           className="w-full h-full object-cover"
                           {...(!isSelectionMode && {
                             'data-fancybox': 'gallery',
