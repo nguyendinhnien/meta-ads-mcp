@@ -5,6 +5,7 @@ export interface UploadedElement {
   name: string;
   file?: File;
   base64?: string;
+  isUploading?: boolean;
 }
 
 export interface GalleryImage {
