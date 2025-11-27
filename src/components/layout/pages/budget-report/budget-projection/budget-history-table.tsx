@@ -1,0 +1,170 @@
+"use client";
+
+import {
+    Dialog,
+    DialogContent,
+    DialogHeader,
+    DialogTitle,
+} from "@/components/ui/dialog";
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from "@/components/ui/table";
+import { cn } from "@/lib/utils";
+import { useEffect, useState } from "react";
+import { useApiBudgetReport } from "../hooks/use-api-budget-report";
+import { formatPageCurrency, formatPagePercentage } from "./budget-table.extensions";
+import { BudgetMetadata, ReportIdentifier, ReportResponse } from "./types-budget-report";
+
+interface BudgetApprovedDialogProps {
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
+    reportIdentifier: ReportIdentifier | null;
+    metadata: BudgetMetadata;
+}
+
+export function BudgetApprovedDialog({
+    open,
+    onOpenChange,
+    reportIdentifier,
+    metadata,
+}: BudgetApprovedDialogProps) {
+    const { getApprovedHistory } = useApiBudgetReport();
+    const [historyData, setHistoryData] = useState<ReportResponse[]>([]);
+    const [loading, setLoading] = useState(false);
+
+    useEffect(() => {
+        if (open && reportIdentifier) {
+            const fetchHistory = async () => {
+                setLoading(true);
+                try {
+                    const data = await getApprovedHistory(reportIdentifier);
+                    const sortedData = data.sort((a, b) => {
+                        const [dateA, counterA] = a.version.split('.').map(Number);
+                        const [dateB, counterB] = b.version.split('.').map(Number);
+
+                        if (dateA !== dateB) {
+                            return dateB - dateA;
+                        }
+                        return (counterB || 0) - (counterA || 0);
+                    });
+                    setHistoryData(sortedData);
+                } catch (error) {
+                    console.error("Failed to fetch history:", error);
+                } finally {
+                    setLoading(false);
+                }
+            };
+            fetchHistory();
+        }
+    }, [open, reportIdentifier, getApprovedHistory]);
+
+    // Helper to format currency
+    const formatVal = (val: number | string) => formatPageCurrency(val)
+
+    // Helper to format percentage
+    const formatPct = (val: number | string) => formatPagePercentage(val)
+
+    // Helper to check if value changed from previous version (next in list)
+    const isChanged = (currentVal: number, nextVal: number | undefined) => {
+        if (nextVal === undefined) return false;
+        return currentVal !== nextVal;
+    };
+
+    const getHighlightClass = (changed: boolean) => changed ? "bg-yellow-100 dark:bg-yellow-900/30" : "";
+
+    return (
+        <Dialog open={open} onOpenChange={onOpenChange}>
+            <DialogContent className="w-full max-w-[1400px] sm:max-w-[1400px] max-h-[90vh] overflow-y-auto"
+                style={{ margin: 'auto' }}>
+                <DialogHeader>
+                    <DialogTitle>
+                        Change History - {reportIdentifier?.portal} | {reportIdentifier?.platform}
+                    </DialogTitle>
+                </DialogHeader>
+
+                <div className="mt-4">
+                    {loading ? (
+                        <div className="text-center py-8">Loading history...</div>
+                    ) : (
+                        <Table>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead>Version</TableHead>
+                                    <TableHead>Gross Rev (VND)</TableHead>
+                                    <TableHead>Net Rev (VND)</TableHead>
+                                    {/* Dynamic Marketing Fields */}
+                                    {Object.entries(metadata.mkt_fields).map(([key, label]) => (
+                                        <TableHead key={key}>{label} (VND)</TableHead>
+                                    ))}
+                                    <TableHead>Total MKT (VND)</TableHead>
+                                    <TableHead>% Diff Last Month</TableHead>
+                                    <TableHead>MKT / Net Rev (%)</TableHead>
+                                    <TableHead>Profit (VND)</TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {historyData.map((report, index) => {
+                                    const prevReport = historyData[index + 1]; // Previous version is the next item in the list
+
+                                    // Compare values
+                                    const grossRevChanged = isChanged(report.gross_rev, prevReport?.gross_rev);
+                                    const netRevChanged = isChanged(report.net_rev, prevReport?.net_rev);
+                                    const totalMktChanged = isChanged(report.total_mkt, prevReport?.total_mkt);
+                                    const profitChanged = isChanged(report.profit, prevReport?.profit);
+                                    const pctDiffChanged = isChanged(report.pct_diff_last_month || 0, prevReport?.pct_diff_last_month);
+                                    const mktNetRevRatioChanged = isChanged(report.mkt_net_rev_ratio || 0, prevReport?.mkt_net_rev_ratio);
+
+                                    return (
+                                        <TableRow key={report.version}>
+                                            <TableCell>
+                                                <div className="font-medium">{report.version}</div>
+                                                {/* Date is not in ReportResponse, assuming it might be added later or we just show version */}
+                                                {/* <div className="text-xs text-muted-foreground">{format(new Date(), "MM/dd/yyyy")}</div> */}
+                                            </TableCell>
+                                            <TableCell className={cn(getHighlightClass(grossRevChanged))}>
+                                                {formatVal(report.gross_rev)}
+                                            </TableCell>
+                                            <TableCell className={cn(getHighlightClass(netRevChanged))}>
+                                                {formatVal(report.net_rev)}
+                                            </TableCell>
+
+                                            {/* Dynamic Marketing Fields */}
+                                            {Object.keys(metadata.mkt_fields).map((key) => {
+                                                const val = report.mkt?.[key] || 0;
+                                                const prevVal = prevReport?.mkt?.[key];
+                                                const changed = isChanged(val, prevVal);
+                                                return (
+                                                    <TableCell key={key} className={cn(getHighlightClass(changed))}>
+                                                        {formatVal(val)}
+                                                    </TableCell>
+                                                );
+                                            })}
+
+                                            <TableCell className={cn(getHighlightClass(totalMktChanged))}>
+                                                {formatVal(report.total_mkt)}
+                                            </TableCell>
+                                            <TableCell className={cn(getHighlightClass(pctDiffChanged), "text-green-600")}>
+                                                {report.pct_diff_last_month ? formatPct(report.pct_diff_last_month) : "-"}
+                                            </TableCell>
+                                            <TableCell className={cn(getHighlightClass(mktNetRevRatioChanged))}>
+                                                {report.mkt_net_rev_ratio ? formatPct(report.mkt_net_rev_ratio * 100) : "-"}
+                                            </TableCell>
+                                            <TableCell className={cn(getHighlightClass(profitChanged))}>
+                                                {formatVal(report.profit)}
+                                            </TableCell>
+                                        </TableRow>
+                                    );
+                                })}
+                            </TableBody>
+                        </Table>
+                    )}
+                </div>
+            </DialogContent>
+        </Dialog>
+    );
+}

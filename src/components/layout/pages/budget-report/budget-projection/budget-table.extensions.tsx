@@ -1,5 +1,5 @@
-import type { BudgetMetadata, ReportIdentifier, ReportResponse } from "@/components/layout/pages/budget-report/types-budget-report";
 import { cn, formatCurrency } from "@/lib/utils";
+import type { BudgetMetadata, ReportIdentifier, ReportResponse } from "./types-budget-report";
 
 // Column group configuration
 export interface ColumnGroup {

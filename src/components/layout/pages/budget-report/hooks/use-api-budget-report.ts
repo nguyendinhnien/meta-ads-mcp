@@ -1,13 +1,13 @@
+import axiosInstance from "@/lib/axios-instance";
+import { generateBaseOptimizerUrl } from "@/lib/utils";
+import { useCallback } from "react";
 import {
   BudgetMetadata,
   CreateOrUpdateReportRequest,
   ReportIdentifier,
   ReportResponse,
   RequestApproveChanges,
-} from "@/components/layout/pages/budget-report/types-budget-report";
-import axiosInstance from "@/lib/axios-instance";
-import { generateBaseOptimizerUrl } from "@/lib/utils";
-import { useCallback } from "react";
+} from "../budget-projection/types-budget-report";
 
 export interface BudgetReportFilter {
   country?: string[];
@@ -54,6 +54,32 @@ export const useApiBudgetReport = () => {
   );
 
   /**
+   * Get budget reports approved history
+   * @param params - Required: Report identifier
+   */
+  const getApprovedHistory = useCallback(
+    async (params: ReportIdentifier): Promise<ReportResponse[]> => {
+      const queryParams: any = {
+        portal: params.portal,
+        platform: params.platform,
+        report_month: params.report_month,
+      };
+
+      const response = await axiosInstance.get(
+        `${generateBaseOptimizerUrl()}/budget_report/approved-history`,
+        {
+          params: queryParams,
+        },
+      );
+
+      // Backend returns { items: [...] } without pagination metadata
+      const items = response.data.items || [];
+      return items;
+    },
+    [],
+  );
+
+  /**
    * Get all available metadata for filtering and creating reports
    * Returns countries, game_groups, portals, and platforms
    */
@@ -61,6 +87,16 @@ export const useApiBudgetReport = () => {
     const response = await axiosInstance.get(
       `${generateBaseOptimizerUrl()}/budget_report/metadata`,
     );
+    return response.data;
+  }, []);
+
+  /**
+   * Try clone last month's report
+   */
+  const cloneLastMonthReport = useCallback(async (report_month: string): Promise<any> => {
+    const response = await axiosInstance.post(`${generateBaseOptimizerUrl()}/budget_report/clone`, {
+      report_month: report_month,
+    });
     return response.data;
   }, []);
 
@@ -142,7 +178,9 @@ export const useApiBudgetReport = () => {
 
   return {
     getBudgetReports,
+    getApprovedHistory,
     getMetadata,
+    cloneLastMonthReport,
     createOrUpdateReport,
     approveReports,
     declineReports,

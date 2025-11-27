@@ -1,14 +1,16 @@
 "use client";
 
-import type { BudgetMetadata, CreateOrUpdateReportRequest, ReportIdentifier, ReportResponse } from "@/components/layout/pages/budget-report/types-budget-report";
 import { Button } from "@/components/ui/button";
+import { capitalizeFirstLetter } from "@/lib/utils";
 import { format, subYears } from "date-fns";
-import { CheckIcon, PlusIcon, SlidersHorizontalIcon, TrashIcon, XIcon } from "lucide-react";
+import { CheckIcon, CopyIcon, PlusIcon, SlidersHorizontalIcon, TrashIcon, XIcon } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { BudgetFilterGroup, BudgetFilterOptions, BudgetFilterState, BudgetFilterType, createDefaultFilters } from "../components/budget-filter";
 import { useApiBudgetReport, type BudgetReportFilter } from "../hooks/use-api-budget-report";
+import { BudgetApprovedDialog } from "./budget-history-table";
 import { BudgetTable } from "./budget-table";
 import { getReportIdentifier, getRowId } from "./budget-table.extensions";
+import type { BudgetMetadata, CreateOrUpdateReportRequest, ReportIdentifier, ReportResponse } from "./types-budget-report";
 
 function convertGroupBy(filters: BudgetFilterState): string[] {
   return filters.groupBy || [];
@@ -70,6 +72,7 @@ export function BudgetProjectionSection() {
   const {
     getBudgetReports,
     getMetadata,
+    cloneLastMonthReport,
     createOrUpdateReport,
     approveReports,
     declineReports,
@@ -87,6 +90,10 @@ export function BudgetProjectionSection() {
   const [loading, setLoading] = useState(false);
 
   const [selectedRows, setSelectedRows] = useState<Set<string>>(new Set());
+
+  // State for history dialog
+  const [historyDialogOpen, setHistoryDialogOpen] = useState(false);
+  const [selectedHistoryReport, setSelectedHistoryReport] = useState<ReportIdentifier | null>(null);
 
   const [showFilters, setShowFilters] = useState(true);
 
@@ -177,7 +184,7 @@ export function BudgetProjectionSection() {
     ],
     gameGroupOptions: metadata?.game_groups.map((game_group: string) => ({
       value: game_group,
-      label: game_group
+      label: capitalizeFirstLetter(game_group)
     })),
     portalOptions: metadata?.portals.map((portal: string) => ({
       value: portal,
@@ -316,16 +323,20 @@ export function BudgetProjectionSection() {
       const updatedReports = await declineReports(identifiers);
 
       // Update state using updatedReports
-      setData(prevData => prevData.map(report => {
-        // Find the original report inlcude in updatedReports
-        const matchesReport = updatedReports.find(updatedReport =>
-          report.portal === updatedReport.portal &&
-          report.platform === updatedReport.platform &&
-          report.report_month === updatedReport.report_month
-        );
+      setData(prevData => {
+        const getReportKey = (r: any) =>
+          `${r.portal}-${r.platform}-${r.report_month}`;
 
-        return matchesReport ? matchesReport : report;
-      }));
+        const declinedKeys = new Set(identifiers.map(getReportKey));
+        const updatedKeys = new Set(updatedReports.map(getReportKey));
+        const filteredPrevData = prevData.filter(report => {
+          const key = getReportKey(report);
+          // Keep the report if it was not declined AND the API didn't return an updated version of it.
+          return !declinedKeys.has(key) && !updatedKeys.has(key);
+        });
+
+        return [...filteredPrevData, ...updatedReports];
+      });
       alert("Report declined successfully!");
     } catch (error) {
       console.error("Failed to decline report:", error);
@@ -406,6 +417,20 @@ export function BudgetProjectionSection() {
     }
   }, [data, selectedRows]);
 
+  //  Handle clone last month
+  const handleCloneLastMonth = useCallback(async () => {
+    try {
+      setLoading(true);
+      await cloneLastMonthReport(filters.month);
+      alert("Last month cloned successfully!");
+    } catch (error) {
+      console.error("Failed to clone last month:", error);
+      alert("Failed to clone last month. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  }, [cloneLastMonthReport, filters.month]);
+
   // Handler for creating a new MKT field
   const handleCreateMktField = useCallback(async () => {
     const fieldKey = prompt("Enter the key for the new Marketing Field (e.g., 'paid_cost'):");
@@ -428,7 +453,7 @@ export function BudgetProjectionSection() {
     } finally {
       setLoading(false);
     }
-  }, [fetchMetadata]);
+  }, [fetchMetadata, updateMktField]);
 
   // Placeholder handler for deleting an MKT field
   const handleDeleteMktField = useCallback(async () => {
@@ -468,6 +493,12 @@ export function BudgetProjectionSection() {
     }
   }, [updateMktField, fetchMetadata, metadata.mkt_fields]);
 
+  // Handle show history
+  const handleShowHistory = useCallback((identifier: ReportIdentifier) => {
+    setSelectedHistoryReport(identifier);
+    setHistoryDialogOpen(true);
+  }, []);
+
   return (
     <div className="py-6 px-6 max-h-dvh">
       {/* Header */}
@@ -500,10 +531,18 @@ export function BudgetProjectionSection() {
 
       {/* Action Buttons */}
       <div className="flex justify-end items-center gap-2 mb-4">
+        {/* Clone last month button */}
+        <Button
+          onClick={handleCloneLastMonth}
+          disabled={loading}>
+          <CopyIcon className="mr-2 h-4 w-4" />
+          Clone Last Month
+        </Button>
+
         <Button
           onClick={handleCreateMktField}
           disabled={loading}
-           className="bg-green-600 hover:bg-green-700 text-white disabled:bg-gray-400 disabled:text-gray-200"
+          className="bg-green-600 hover:bg-green-700 text-white disabled:bg-gray-400 disabled:text-gray-200"
         >
           <PlusIcon className="mr-2 h-4 w-4" />
           Create Mkt Field
@@ -552,9 +591,17 @@ export function BudgetProjectionSection() {
           onDecideChanges={handleDeclineChanges}
           currentMonth={filters.month}
           onCreateReport={handleCreateReport}
+          onShowHistory={handleShowHistory}
         />
       )
       }
+
+      <BudgetApprovedDialog
+        open={historyDialogOpen}
+        onOpenChange={setHistoryDialogOpen}
+        reportIdentifier={selectedHistoryReport}
+        metadata={metadata}
+      />
     </div >
   );
 }

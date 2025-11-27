@@ -1,6 +1,5 @@
 "use client";
 
-import type { BudgetMetadata, CreateOrUpdateReportRequest, ReportIdentifier, ReportResponse } from "@/components/layout/pages/budget-report/types-budget-report";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -26,6 +25,7 @@ import {
   getReportIdentifier,
   getRowId,
 } from "./budget-table.extensions";
+import type { BudgetMetadata, CreateOrUpdateReportRequest, ReportIdentifier, ReportResponse } from "./types-budget-report";
 
 interface BudgetTableProps {
   data: ReportResponse[];
@@ -42,6 +42,7 @@ interface BudgetTableProps {
   onDecideChanges?: (identifiers: ReportIdentifier[]) => Promise<void>;
   currentMonth?: string;
   onCreateReport?: (data: CreateOrUpdateReportRequest) => Promise<void>;
+  onShowHistory?: (identifier: ReportIdentifier) => void;
 }
 
 export function BudgetTable({
@@ -56,6 +57,7 @@ export function BudgetTable({
   metadata,
   currentMonth,
   onCreateReport,
+  onShowHistory,
 }: BudgetTableProps) {
   // Calculate dynamic column groups once based on metadata
   const dynamicColumnGroups = useMemo(
@@ -529,6 +531,7 @@ export function BudgetTable({
                               size="sm"
                               className="h-8 w-8 p-0"
                               title="Information"
+                              onClick={() => onShowHistory?.(getReportIdentifier(row))}
                             >
                               <InfoIcon className="h-4 w-4 text-muted-foreground" />
                             </Button>

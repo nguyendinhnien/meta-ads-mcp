@@ -19,6 +19,7 @@ export interface BudgetFilterState {
     portal: string[];
     platform: string[];
     version: string[];
+    channel: string[];
 }
 
 export type BudgetFilterType =
@@ -28,7 +29,8 @@ export type BudgetFilterType =
     | 'portal'
     | 'platform'
     | 'month'
-    | 'version';
+    | 'version'
+    | 'channel';
 
 
 export interface BudgetFilterOptions {
@@ -39,6 +41,7 @@ export interface BudgetFilterOptions {
     platformOptions?: FilterOption[];
     monthOptions?: FilterOption[];
     versionOptions?: FilterOption[];
+    channelOptions?: FilterOption[];
     [key: string]: FilterOption[] | undefined;
 }
 
@@ -84,6 +87,12 @@ const FILTER_CONFIGS: Record<BudgetFilterType, FilterConfig> = {
         placeholder: 'Select versions',
         optionsKey: 'versionOptions',
         type: 'select'
+    },
+    channel: {
+        label: 'Channel',
+        placeholder: 'Select channels',
+        optionsKey: 'channelOptions',
+        type: 'select'
     }
 };
 
@@ -124,6 +133,7 @@ export const createDefaultFilters = (overrides?: Partial<BudgetFilterState>): Bu
         portal: [],
         platform: [],
         version: [],
+        channel: [],
         ...overrides
     };
 };
