@@ -6,6 +6,8 @@ export interface UploadedElement {
   file?: File;
   base64?: string;
   isUploading?: boolean;
+  fileCode?: string;
+  path?: string;
 }
 
 export interface GalleryImage {
@@ -13,6 +15,7 @@ export interface GalleryImage {
   url: string;
   file_path_full?: string;
   thumb_path_full?: string;
+  fileCode?: string;
   name?: string;
   selected?: boolean;
   isLoading?: boolean;
@@ -53,6 +56,7 @@ export interface CreativeNode {
   recommendedText?: string;
   // generatedImages?: string[];
   generatedImage?: string;
+  fileCode?: string;
   status?: "waiting" | "pending" | "loading" | "success" | "failed" | "cooldown";
   retryCount?: number; // Track number of retries for rate limiting
   selected: boolean;

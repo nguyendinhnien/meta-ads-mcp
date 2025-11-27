@@ -11,7 +11,7 @@ import { GenerateBar } from './generate-bar';
 import { EyeIcon, PlusIcon, Loader2Icon, CheckCircle2Icon, DatabaseIcon, Trash2Icon, ImageIcon, SaveIcon, UploadIcon, SendIcon } from "lucide-react"
 import { Switch } from "@/components/ui/switch"
 import { Badge } from "@/components/ui/badge"
-import { cn } from "@/lib/utils"
+import { cn, generateBaseApiUrl } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import StrategyTree from './StrategyTree';
 import { UploadedElement, GalleryImage, ProjectOptions, CreativeNode, GameInfo, ProjectSaveData } from "./types";
@@ -314,7 +314,7 @@ function MainComponent() {
           }
         });
 
-        console.log('✅ Fancybox binding completed');
+        // console.log('✅ Fancybox binding completed');
       }, 100); // Small delay to ensure DOM is updated
     } else {
       console.log('⏸️ Skipping Fancybox binding - isSelectionMode:', isSelectionMode, 'promptGallery.length:', promptGallery.length);
@@ -437,7 +437,15 @@ function MainComponent() {
       return;
     }
 
-    fileArray.forEach(async (file, index) => {
+    // Generate unique IDs upfront before any async operations
+    const batchTimestamp = Date.now();
+    const filesWithIds = fileArray.map((file, index) => ({
+      file,
+      uniqueId: `upload-${batchTimestamp}-${index}-${Math.random().toString(36).substring(2, 9)}`,
+    }));
+
+    // Use Promise.all with map instead of forEach for proper async handling
+    await Promise.all(filesWithIds.map(async ({ file, uniqueId }) => {
       try {
         if (!file.type.startsWith('image/')) {
           toast.error(`${file.name} is not a valid image file`);
@@ -450,8 +458,6 @@ function MainComponent() {
           return;
         }
 
-        // toast.info(`Processing ${file.name}...`, { duration: 2000 });
-
         const resizedImageUrl = await resizeImageToJPG(file);
 
         if (!resizedImageUrl || !resizedImageUrl.startsWith('blob:')) {
@@ -462,7 +468,7 @@ function MainComponent() {
         addBlobUrlRef(resizedImageUrl);
 
         const newElement: UploadedElement = {
-          id: `upload-${Date.now()}-${index}`,
+          id: uniqueId,
           url: resizedImageUrl,
           name: file.name,
           isUploading: true,
@@ -473,37 +479,42 @@ function MainComponent() {
         const uploadedElementsWithBase64 = await convertBlobToBase64([newElement]);
         const base64Strings = uploadedElementsWithBase64.map(el => el ? el.base64 : null);
 
-        console.log("ID: " + newElement.id);
         // Upload API call
         const res = await doUploadFile({ files: base64Strings });
-        if (res.result == "success") {
+        if (res.result === "success") {
           if (res.files && res.files.length > 0) {
-            const file = res.files[0];
+            const uploadedFile = res.files[0];
 
-            // replace url and update isUploading = false to newElement in uploadedElements
             setUploadedElements(prev => prev.map(el => {
-              console.log(el.id + "  === " + newElement.id);
-              if (el.id === newElement.id) {
-                // Remove old blob URL reference
+              if (el.id === uniqueId) { // Use uniqueId from closure, not newElement.id
                 removeBlobUrlRef(el.url);
                 return {
                   ...el,
-                  url: file.thumbPathFull,
+                  url: uploadedFile.thumbPathFull,
+                  path: uploadedFile.thumbPath,
                   isUploading: false,
+                  fileCode: uploadedFile.fileCode,
                 };
               }
               return el;
             }));
-
           }
+        } else {
+          // Handle upload failure - remove the element or mark as failed
+          setUploadedElements(prev => prev.filter(el => el.id !== uniqueId));
+          removeBlobUrlRef(resizedImageUrl);
+          toast.error(`Failed to upload ${file.name}`);
         }
 
       } catch (error) {
         console.error(`Error processing ${file.name}:`, error);
         toast.error(`Failed to process ${file.name}`);
+        // Clean up on error
+        setUploadedElements(prev => prev.filter(el => el.id !== uniqueId));
       }
-    });
-  }, [uploadedElements, resizeImageToJPG, addBlobUrlRef]);
+    }));
+  }, [uploadedElements, resizeImageToJPG, addBlobUrlRef, removeBlobUrlRef, doUploadFile]);
+
 
   // Drag and drop handlers
   const handleDragOver = useCallback((e: React.DragEvent) => {
@@ -634,6 +645,7 @@ function MainComponent() {
           selected.push({
             id: node.id,
             url: node.generatedImage,
+            fileCode: node.fileCode,
             name: node.title || 'Generated Image',
             selected: true
           });
@@ -699,16 +711,17 @@ function MainComponent() {
         // promptInstructionWithOptions += '. Phân tích bố cục các hình đính kèm, tạo hình mới có các thành phần và style tương tự';
       }
 
-      console.log('User text input:', userTextInput);
+      /* console.log('User text input:', userTextInput);
       console.log('Selected images:', selectedImages);
       console.log('Uploaded elements:', uploadedElementsWithBase64);
-      console.log('Instruction:', promptInstructionWithOptions);
+      console.log('Instruction:', promptInstructionWithOptions); */
 
       // toast.success('Generation started!');
 
-      const images = uploadedElementsWithBase64.length > 0
+      /* const images = uploadedElementsWithBase64.length > 0
         ? uploadedElementsWithBase64.map(img => img.base64).filter((base64): base64 is string => base64 !== null)
-        : [];
+        : []; */
+      const images = uploadedElements.map(img => img.fileCode).filter((fileCode): fileCode is string => (fileCode !== undefined && fileCode !== ""));
 
       const chartRandom = Math.random();
 
@@ -780,10 +793,11 @@ function MainComponent() {
           const generatedFiles = files.map((f: any) => ({
             id: `${chartRandom}_${batchIndex}`,
             url: f.thumb_path_full,
-            file_path: f.file_path,
-            file_path_full: f.file_path_full,
-            thumb_path: f.thumb_path,
-            thumb_path_full: f.thumb_path_full,
+            filePath: f.file_path,
+            filePathFull: f.file_path_full,
+            thumbPath: f.thumb_path,
+            thumbPathFull: f.thumb_path_full,
+            fileCode: f.file_code,
             selected: false
           }));
 
@@ -824,10 +838,10 @@ function MainComponent() {
       toast.error('Please enter an introduction for generation');
       return;
     }
-
+    console.log(uploadedElements);
     try {
       // Convert uploaded elements to include base64 data
-      const uploadedElementsWithBase64 = await Promise.all(
+      /* const uploadedElementsWithBase64 = await Promise.all(
         uploadedElements.map(async (el) => {
           try {
             const base64 = await imageUrlToBase64(el.url);
@@ -844,10 +858,10 @@ function MainComponent() {
           }
         })
       );
-
       const images = uploadedElementsWithBase64.length > 0
-        ? uploadedElementsWithBase64.map(img => img.base64).filter((base64): base64 is string => base64 !== null)
-        : [];
+        ? uploadedElementsWithBase64.map(img => img.base64).filter((base64): base64 is string => (base64 !== null && base64 !== ""))
+        : []; */
+      const images = uploadedElements.map(img => img.fileCode).filter((fileCode): fileCode is string => (fileCode !== undefined && fileCode !== ""));
 
       let creativeIntroductionWithOptions = gameInfo.introduction.trim();
 
@@ -943,9 +957,10 @@ function MainComponent() {
         })
       );
 
-      const imagesRef = uploadedElementsWithBase64.length > 0
+      /* const imagesRef = uploadedElementsWithBase64.length > 0
         ? uploadedElementsWithBase64.map(img => img.base64).filter((base64): base64 is string => base64 !== null)
-        : [];
+        : []; */
+      const imagesRef = uploadedElements.map(img => img.fileCode).filter((fileCode): fileCode is string => (fileCode !== undefined && fileCode !== ""));
 
       // Process all nodes in batch in parallel
       await Promise.all(
@@ -970,10 +985,12 @@ function MainComponent() {
 
             // const imagesGenerated = images?.files?.map((f: any) => f.thumb_path_full) || [];
             const imageGenerated = images?.files?.map((f: any) => f.thumb_path_full)[0] || '';
+            const fileCode = images?.files?.map((f: any) => f.file_code)[0] || '';
 
             if (isMountedRef.current) {
               updateNodeData(node.id, {
                 generatedImage: imageGenerated,
+                fileCode,
                 status: 'success',
                 selected: false,
               });
@@ -1154,6 +1171,8 @@ function MainComponent() {
       localStorage.removeItem('project-autosave');
       toast.success('Project saved!');
 
+      console.log(creativeTrees);
+
       // Save to API
 
       const payload = {
@@ -1167,7 +1186,7 @@ function MainComponent() {
         promptInstruction,
         latestTaskPrompt: userTextInput,
         promptTags: selectedTags,
-        // ref_images: session.refImages,
+        refImages: validElements.filter(el => el.fileCode).map(el => el.fileCode),
       };
 
       let response;
@@ -1642,8 +1661,9 @@ function MainComponent() {
                   <div key={element.id} className="group relative aspect-square bg-background rounded-lg border overflow-hidden shadow-sm hover:shadow-md transition-all">
                     <img
                       src={element.url}
+                      // src={element.path ? generateBaseApiUrl() + "/v1/file?path=" + element.path : element.url}
                       alt={element.name}
-                      className="w-full h-full object-cover"
+                      className="w-full h-full object-fill"
                     />
                     {element.isUploading && (
                       <div className="absolute inset-0 bg-black/30 flex items-center justify-center">
@@ -1764,14 +1784,14 @@ function MainComponent() {
                 <div className="space-y-8">
                   {creativeTrees.map((tree, index) => (
                     <div key={index} className="border rounded-lg p-4 bg-white/5">
-                      <div className="mb-4 flex items-center gap-2">
+                      {/* <div className="mb-4 flex items-center gap-2">
                         <h4 className="font-semibold text-sm text-muted-foreground">
                           Creative Tree #{index + 1}
                         </h4>
                         <Badge variant="secondary" className="text-xs">
                           {tree.length} {tree.length === 1 ? 'strategy' : 'strategies'}
                         </Badge>
-                      </div>
+                      </div> */}
                       <StrategyTree
                         roots={tree}
                         onNodeUpdate={updateNodeData}
@@ -1787,7 +1807,7 @@ function MainComponent() {
               )}
               {creatorMode == 'creative' && creativeTrees.length === 0 && (
                 <div className="flex items-center justify-center h-full text-muted-foreground">
-                  <p>No creative trees generated yet. Click "Generate Creative" to start.</p>
+                  <p>No creative trees generated yet. Click "Generate Tree" to start.</p>
                 </div>
               )}
               {creatorMode == 'prompt' && <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-6 gap-3 w-full">
@@ -1931,7 +1951,7 @@ const imageUrlToBase64 = (url: string): Promise<string> => {
     if (url.startsWith('https:')) {
       resolve("");
     } else if (url.startsWith('blob:')) {
-      console.log(`Converting blob URL: ${url}`);
+      // console.log(`Converting blob URL: ${url}`);
       fetch(url)
         .then(response => {
           console.log(`Fetch response status: ${response.status}`);
@@ -1941,7 +1961,7 @@ const imageUrlToBase64 = (url: string): Promise<string> => {
           return response.blob();
         })
         .then(blob => {
-          console.log(`Blob received: type=${blob.type}, size=${blob.size}`);
+          // console.log(`Blob received: type=${blob.type}, size=${blob.size}`);
           if (!blob.type.startsWith('image/')) {
             throw new Error(`Invalid image type: ${blob.type}`);
           }
@@ -1949,7 +1969,7 @@ const imageUrlToBase64 = (url: string): Promise<string> => {
           const reader = new FileReader();
           reader.onloadend = () => {
             const result = reader.result as string;
-            console.log(`FileReader result: ${result ? result.substring(0, 50) + '...' : 'null'}`);
+            // console.log(`FileReader result: ${result ? result.substring(0, 50) + '...' : 'null'}`);
             if (result && result.startsWith('data:image/')) {
               resolve(result);
             } else {
