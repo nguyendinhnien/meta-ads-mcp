@@ -169,7 +169,7 @@ const ResultCard = memo<{
         }
       });
 
-      console.log('✅ Fancybox binding completed');
+      // console.log('✅ Fancybox binding completed');
     }, 100); // Small delay to ensure DOM is updated
   }, [node]);  // Cleanup object URLs on unmount only
 
@@ -180,7 +180,7 @@ const ResultCard = memo<{
         <p className="text-xs line-clamp-1">{node.description}</p>
       </div> */}
 
-      <div className="p-2 space-y-2 flex-1">
+      <div className="p-1 space-y-2 flex-1">
         <div className="grid grid-cols-1 gap-2">
           {/* WAITING STATE */}
           {node.status === 'waiting' && (
@@ -291,7 +291,7 @@ const ResultCard = memo<{
       </div>
 
       {/* Actions Footer */}
-      <div className="p-2 border-t border-slate-300 hidden">
+      <div className="p-1 border-t border-slate-300 hidden">
         <button
           onClick={handleRefine}
           disabled={refining || node.status !== 'success'}
@@ -344,7 +344,7 @@ const TreeNodeRenderer = memo<{
   return (
     <div className="flex flex-col">
       {/* Node Header (Branch) */}
-      {!isLeaf && (
+      {!isLeaf && level === 0 && (
         <div className={`
           mb-1 relative pl-4 border-l-2 border-slate-700
           ${level === 0 ? 'border-brand-500' : ''}
@@ -359,7 +359,7 @@ const TreeNodeRenderer = memo<{
 
       {/* Children Container */}
       <div className={`
-        ${isLeaf ? 'w-full' : 'pl-4 space-y-6'}
+        ${isLeaf ? 'w-full' : 'pl-2 space-y-2'}
       `}>
         {isLeaf ? (
           <ResultCard node={node} overlayFrame={overlayFrame} onUpdate={handleUpdate} onPreview={onPreview} isSelectionMode={isSelectionMode} />
@@ -368,7 +368,7 @@ const TreeNodeRenderer = memo<{
             {/* If next level is leaf, use Grid Layout */}
             {node.children?.[0]?.type === 'leaf' ? (
               /* MODIFIED GRID: Reduced columns to make items 1.5x larger */
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
                 {node.children.map((child) => {
                   // Create stable reference for child update handler
                   const childUpdateHandler = (d: Partial<CreativeNode>) => onUpdate({ ...d, id: child.id });

@@ -84,12 +84,12 @@ export const useApiUpload = () => {
     const progress = Math.round((progressEvent.loaded / (progressEvent.total ?? 0)) * 100);
 
     if (progress === 100) {
-      console.log("Upload complete");
+      // console.log("Upload complete");
       return;
     }
     // console.log(file);
-    console.log(cancelSource);
-    console.log(progress);
+    // console.log(cancelSource);
+    // console.log(progress);
   };
 
   return {
