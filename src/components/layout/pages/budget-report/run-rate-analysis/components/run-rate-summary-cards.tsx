@@ -4,9 +4,10 @@ import { RunRateSummary } from "../types";
 
 interface RunRateSummaryCardsProps {
     data: RunRateSummary;
+    month: string;
 }
 
-export function RunRateSummaryCards({ data }: RunRateSummaryCardsProps) {
+export function RunRateSummaryCards({ data, month }: RunRateSummaryCardsProps) {
     const formatCurrency = (value: number) => {
         return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(value);
     };

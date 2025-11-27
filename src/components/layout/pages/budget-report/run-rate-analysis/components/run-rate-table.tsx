@@ -10,12 +10,14 @@ import {
 } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 import { RunRateTableRow } from "../types";
+import { DateRange } from "react-day-picker";
 
 interface RunRateTableProps {
     data: RunRateTableRow[];
+    dateRange: DateRange;
 }
 
-export function RunRateTable({ data }: RunRateTableProps) {
+export function RunRateTable({ data, dateRange }: RunRateTableProps) {
     const formatCurrency = (value: number) => {
         return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(value);
     };

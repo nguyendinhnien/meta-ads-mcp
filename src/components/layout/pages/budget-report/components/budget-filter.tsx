@@ -3,14 +3,17 @@
 import { FilterConfig, FilterOption, FilterRenderer } from "@/components/custom/campaign-rules/filter-selector";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { format } from "date-fns";
+import { addDays, format } from "date-fns";
 import { SlidersHorizontalIcon } from "lucide-react";
 import { useEffect, useState } from "react";
+import { DateRange } from "react-day-picker";
 
 // Filter types
 export interface BudgetFilterState {
     // Required
     month: string;
+    // For daily chart
+    dateRange: DateRange;
     // Group by values
     groupBy: string[];
     // Filter values
@@ -29,6 +32,7 @@ export type BudgetFilterType =
     | 'portal'
     | 'platform'
     | 'month'
+    | 'dateRange'
     | 'version'
     | 'channel';
 
@@ -40,6 +44,7 @@ export interface BudgetFilterOptions {
     portalOptions?: FilterOption[];
     platformOptions?: FilterOption[];
     monthOptions?: FilterOption[];
+    dateRangeOptions?: FilterOption[];
     versionOptions?: FilterOption[];
     channelOptions?: FilterOption[];
     [key: string]: FilterOption[] | undefined;
@@ -81,6 +86,12 @@ const FILTER_CONFIGS: Record<BudgetFilterType, FilterConfig> = {
         placeholder: 'Select months',
         optionsKey: 'monthOptions',
         type: 'select'
+    },
+    dateRange: {
+        label: 'Date Range',
+        placeholder: 'Select date range',
+        optionsKey: 'emptyOptions',
+        type: 'daterange'
     },
     version: {
         label: 'Version',
@@ -127,6 +138,10 @@ export const createDefaultFilters = (overrides?: Partial<BudgetFilterState>): Bu
 
     return {
         month: currentMonth,
+        dateRange: {
+            from: addDays(new Date(), -30),
+            to: new Date()
+        },
         groupBy: [],
         country: [],
         gameGroup: [],

@@ -3,6 +3,7 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
+import { DateRange } from "react-day-picker";
 import {
     Bar,
     CartesianGrid,
@@ -17,9 +18,10 @@ import { RunRateDailyData } from "../types";
 
 interface RunRateChartProps {
     data: RunRateDailyData[];
+    dateRange: DateRange;
 }
 
-export function RunRateChart({ data }: RunRateChartProps) {
+export function RunRateChart({ data, dateRange }: RunRateChartProps) {
     return (
         <Card>
             <CardHeader className="flex flex-row items-center justify-between pb-2">

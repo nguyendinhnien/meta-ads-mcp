@@ -1,12 +1,12 @@
 "use client";
 
-import { Suspense, useState, useMemo } from "react";
-import { BudgetFilterGroup, BudgetFilterOptions, BudgetFilterState, createDefaultFilters } from "../components/budget-filter";
-import { RunRateSummaryCards } from "./components/run-rate-summary-cards";
+import { format, subYears } from "date-fns";
+import { Suspense, useMemo, useState } from "react";
+import { BudgetFilterGroup, BudgetFilterOptions, BudgetFilterState, BudgetFilterType, createDefaultFilters } from "../components/budget-filter";
 import { RunRateChart } from "./components/run-rate-chart";
+import { RunRateSummaryCards } from "./components/run-rate-summary-cards";
 import { RunRateTable } from "./components/run-rate-table";
 import { useRunRateAnalysis } from "./hooks/use-run-rate-analysis";
-import { format, subYears } from "date-fns";
 
 export const RunRateAnalysisSection = () => {
     return (
@@ -19,10 +19,17 @@ export const RunRateAnalysisSection = () => {
 function MainComponent() {
     const { data, loading } = useRunRateAnalysis();
     const [showFilters, setShowFilters] = useState(true);
-    const [filters, setFilters] = useState<BudgetFilterState>(createDefaultFilters);
 
-    const handleFiltersChange = (newFilters: BudgetFilterState) => {
-        setFilters(newFilters);
+    // Separate filter states
+    const [summaryFilters, setSummaryFilters] = useState<BudgetFilterState>(createDefaultFilters);
+    const [chartTableFilters, setChartTableFilters] = useState<BudgetFilterState>(createDefaultFilters);
+
+    const handleSummaryFiltersChange = (newFilters: BudgetFilterState) => {
+        setSummaryFilters(newFilters);
+    };
+
+    const handleChartTableFiltersChange = (newFilters: BudgetFilterState) => {
+        setChartTableFilters(newFilters);
     };
 
     // Generate month options (reused logic from budget-projection)
@@ -47,24 +54,24 @@ function MainComponent() {
             { value: "game_group", label: "Game Group" },
             { value: "portal", label: "Portal" },
             { value: "platform", label: "Platform" },
-            { value: "channel", label: "Channel" }, // Added Channel based on image
+            { value: "channel", label: "Channel" },
         ],
         countryOptions: [
             { value: "VN", label: "Vietnam" },
             { value: "TH", label: "Thailand" },
             { value: "ID", label: "Indonesia" },
             { value: "PH", label: "Philippines" },
-        ], // Mock options
+        ],
         gameGroupOptions: [
             { value: "casino", label: "Casino" },
             { value: "slots", label: "Slots" },
             { value: "poker", label: "Poker" },
             { value: "bingo", label: "Bingo" },
-        ], // Mock options
+        ],
         portalOptions: [
             { value: "dragon", label: "Portal Dragon" },
             { value: "phoenix", label: "Portal Phoenix" },
-        ], // Mock options
+        ],
         platformOptions: [
             { value: "IOS", label: "iOS" },
             { value: "AND", label: "Android" },
@@ -76,7 +83,8 @@ function MainComponent() {
         ]
     };
 
-    const enabledFilters: BudgetFilterType[] = ['month', 'groupBy', 'country', 'gameGroup', 'portal', 'platform', 'channel'];
+    const summaryEnabledFilters: BudgetFilterType[] = ['month', 'groupBy', 'country', 'gameGroup', 'portal', 'platform',];
+    const chartTableEnabledFilters: BudgetFilterType[] = ['dateRange', 'groupBy', 'country', 'gameGroup', 'portal', 'platform', 'channel'];
 
     if (loading || !data) {
         return <div className="p-6">Loading...</div>;
@@ -86,24 +94,41 @@ function MainComponent() {
         <div className="p-6 space-y-6">
             <div className="flex justify-between items-center">
                 <h1 className="text-2xl font-bold">Run Rate Analysis</h1>
-                {/* Top right controls could go here if needed, e.g. Gross/Net toggle */}
             </div>
 
-            <BudgetFilterGroup
-                filters={filters}
-                onFiltersChange={handleFiltersChange}
-                enabledFilters={enabledFilters}
-                filterOptions={filterOptions}
-                isVisible={showFilters}
-                onToggleVisibility={() => setShowFilters(!showFilters)}
-                className="mb-6"
-            />
+            {/* Summary Filter Group */}
+            <div>
+                <h2 className="text-lg font-semibold mb-2">Summary Filters</h2>
+                <BudgetFilterGroup
+                    filters={summaryFilters}
+                    onFiltersChange={handleSummaryFiltersChange}
+                    enabledFilters={summaryEnabledFilters}
+                    filterOptions={filterOptions}
+                    isVisible={showFilters}
+                    onToggleVisibility={() => setShowFilters(!showFilters)}
+                    className="mb-6"
+                />
+            </div>
 
-            <RunRateSummaryCards data={data.summary} />
+            <RunRateSummaryCards data={data.summary} month={summaryFilters.month} />
 
-            <RunRateChart data={data.daily_data} />
+            {/* Chart/Table Filter Group */}
+            <div>
+                <h2 className="text-lg font-semibold mb-2">Chart & Table Filters</h2>
+                <BudgetFilterGroup
+                    filters={chartTableFilters}
+                    onFiltersChange={handleChartTableFiltersChange}
+                    enabledFilters={chartTableEnabledFilters}
+                    filterOptions={filterOptions}
+                    isVisible={showFilters}
+                    onToggleVisibility={() => setShowFilters(!showFilters)}
+                    className="mb-6"
+                />
+            </div>
 
-            <RunRateTable data={data.table_data} />
+            <RunRateChart data={data.daily_data} dateRange={chartTableFilters.dateRange} />
+
+            <RunRateTable data={data.table_data} dateRange={chartTableFilters.dateRange} />
         </div>
     );
 }
