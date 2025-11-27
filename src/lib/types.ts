@@ -286,6 +286,8 @@ export type FileAssetConfig = {
   fileName: string;
   filePath: string;
   filePathFull: string;
+  thumbPath: string;
+  thumbPathFull: string;
   fbImageHash: string;
   fbVideoId: string;
   videoThumbnailPath: string;
@@ -293,14 +295,19 @@ export type FileAssetConfig = {
   fileType: string;
   imageSize: string;
   createdAt: number;
+  metaData: any;
 };
 /* export type FileConfig = {
-  name: string;
-  size: number;
-  tmp_name: string;
-  type: string;
-  uploaded_file: string;
-  uploaded_file_thumb: string;
+  fileCode: string;
+  fileType: string;
+  fileName: string;
+  filePath: string;
+  filePathFull?: string;
+  thumbPath: string;
+  thumbPathFull?: string;
+  imageSize: string;
+  createdAt: number;
+  metaData: any;
 }; */
 export type AssetConfig = {
   assetCode: string;
