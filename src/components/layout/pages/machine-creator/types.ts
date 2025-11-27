@@ -31,7 +31,7 @@ export interface ProjectSaveData {
   uploadedElements: UploadedElement[];
   promptGallery: GalleryImage[];
   promptInstruction: string;
-  creatorMode?: "prompt" | "creative";
+  creatorMode?: string;
   gameInfo?: GameInfo;
   sessionTitle: string;
   userTextInput: string;
@@ -62,7 +62,6 @@ export interface CreativeNode {
   selected: boolean;
 }
 export interface GameInfo {
-  name: string;
   introduction: string;
   interest: string;
   location: string;

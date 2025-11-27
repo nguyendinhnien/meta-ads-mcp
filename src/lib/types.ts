@@ -196,6 +196,9 @@ export type SessionConfig = {
   latestTaskPrompt: string;
   promptTags: string[];
   refImages: any[];
+  options: any;
+  promptGallery: any[];
+  creativeTrees: any[];
 };
 export type ActivityConfig = {
   platform: string;

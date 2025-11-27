@@ -27,6 +27,8 @@ export const useApiSession = () => {
       latest_task_prompt: session.latestTaskPrompt,
       prompt_tags: session.promptTags,
       ref_images: session.refImages,
+      prompt_gallery: session.promptGallery,
+      creative_trees: session.creativeTrees,
     };
     try {
       const response = await createSessionApi({ payload: formatted });
@@ -68,6 +70,8 @@ export const useApiSession = () => {
       latest_task_prompt: session.latestTaskPrompt,
       prompt_tags: session.promptTags,
       ref_images: session.refImages,
+      prompt_gallery: session.promptGallery,
+      creative_trees: session.creativeTrees,
     };
     try {
       const response = await updateSessionApi({ payload: formatted });
@@ -81,6 +85,7 @@ export const useApiSession = () => {
       }
       return {
         result: response.result,
+        session: formatSession(response.data.session),
       };
     } catch (error) {
       setIsError(true);
@@ -166,17 +171,18 @@ export const useApiSession = () => {
       setIsLoading(false);
     }
   };
-  const viewSession = async ({ session_code }: { session_code: string }) => {
+  const viewSession = async ({ sessionCode }: { sessionCode: string }) => {
     setIsLoading(true);
     try {
       const response = await getSessionApi({
-        session_code,
+        session_code: sessionCode,
       });
       if (response.result != "success") {
         throw new Error(response.errorMessage);
       }
       return {
-        session: formatSession(response.data.records),
+        result: response.result,
+        session: formatSession(response.data),
       };
     } catch (error) {
       setIsError(true);
