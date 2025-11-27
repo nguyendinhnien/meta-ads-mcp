@@ -17,6 +17,7 @@ import StrategyTree from './StrategyTree';
 import { UploadedElement, GalleryImage, ProjectOptions, CreativeNode, GameInfo, ProjectSaveData } from "./types";
 import { TemplateModal } from "./template-modal";
 import { useApiSession } from "@/lib/hooks/use-api-session";
+import { useApiUpload } from "@/lib/hooks/use-api-upload";
 
 
 import {
@@ -60,6 +61,7 @@ function MainComponent() {
   const { isLoadingIdeaTree, doAIMachineGenerate, doAIMachineGenerateIdeaTree } = useApiAI();
 
   const { isLoading, isError, createSession, updateSession, deleteSession, viewSession } = useApiSession();
+  const { isError: isErrorUpload, isLoading: isLoadingUpload, doUploadFile } = useApiUpload();
 
   // Upload state
   const [uploadedElements, setUploadedElements] = useState<UploadedElement[]>([]);
@@ -448,7 +450,7 @@ function MainComponent() {
           return;
         }
 
-        toast.info(`Processing ${file.name}...`, { duration: 2000 });
+        // toast.info(`Processing ${file.name}...`, { duration: 2000 });
 
         const resizedImageUrl = await resizeImageToJPG(file);
 
@@ -463,10 +465,39 @@ function MainComponent() {
           id: `upload-${Date.now()}-${index}`,
           url: resizedImageUrl,
           name: file.name,
-          file: file
+          isUploading: true,
         };
 
         setUploadedElements(prev => [...prev, newElement]);
+
+        const uploadedElementsWithBase64 = await convertBlobToBase64([newElement]);
+        const base64Strings = uploadedElementsWithBase64.map(el => el ? el.base64 : null);
+
+        console.log("ID: " + newElement.id);
+        // Upload API call
+        const res = await doUploadFile({ files: base64Strings });
+        if (res.result == "success") {
+          if (res.files && res.files.length > 0) {
+            const file = res.files[0];
+
+            // replace url and update isUploading = false to newElement in uploadedElements
+            setUploadedElements(prev => prev.map(el => {
+              console.log(el.id + "  === " + newElement.id);
+              if (el.id === newElement.id) {
+                // Remove old blob URL reference
+                removeBlobUrlRef(el.url);
+                return {
+                  ...el,
+                  url: file.thumbPathFull,
+                  isUploading: false,
+                };
+              }
+              return el;
+            }));
+
+          }
+        }
+
       } catch (error) {
         console.error(`Error processing ${file.name}:`, error);
         toast.error(`Failed to process ${file.name}`);
@@ -1083,37 +1114,9 @@ function MainComponent() {
     try {
       setIsSaving(true);
       savingRef.current = true;
-      toast.info('Converting images to base64...', { duration: 2000 });
+      // toast.info('Converting images to base64...', { duration: 2000 });
 
-      const uploadedElementsWithBase64 = await Promise.all(
-        uploadedElements.map(async (el, index) => {
-          try {
-            if (el.url.startsWith('blob:')) {
-              const isValid = await validateBlobUrl(el.url);
-              if (!isValid) {
-                toast.error(`Image ${index + 1} is no longer accessible`);
-                return null;
-              }
-            }
-
-            const base64 = await imageUrlToBase64(el.url);
-            return {
-              ...el,
-              base64: base64,
-              url: el.url.startsWith('blob:') ? '' : el.url
-            };
-          } catch (error) {
-            console.error(`Failed to convert image ${el.id} to base64:`, error);
-            if (el.url.startsWith('blob:')) {
-              return null;
-            }
-            return {
-              ...el,
-              url: el.url
-            };
-          }
-        })
-      );
+      const uploadedElementsWithBase64 = await convertBlobToBase64(uploadedElements);
 
       const validElements = uploadedElementsWithBase64.filter(el => el !== null) as UploadedElement[];
 
@@ -1198,6 +1201,41 @@ function MainComponent() {
       savingRef.current = false;
     }
   }, [uploadedElements, promptInstruction, creatorMode, gameInfo, userTextInput, options, promptGallery, selectedTags, isSaving]);
+
+
+  const convertBlobToBase64 = async (elements: UploadedElement[]): Promise<(UploadedElement & { base64: string | null })[]> => {
+    const results = await Promise.all(
+      elements.map(async (el, index) => {
+        try {
+          if (el.url.startsWith('blob:')) {
+            const isValid = await validateBlobUrl(el.url);
+            if (!isValid) {
+              toast.error(`Image ${index + 1} is no longer accessible`);
+              return null;
+            }
+          }
+
+          const base64 = await imageUrlToBase64(el.url);
+          return {
+            ...el,
+            base64: base64,
+            url: el.url.startsWith('blob:') ? '' : el.url
+          };
+        } catch (error) {
+          console.error(`Failed to convert image ${el.id} to base64:`, error);
+          if (el.url.startsWith('blob:')) {
+            return null;
+          }
+          return {
+            ...el,
+            base64: null,
+            url: el.url
+          };
+        }
+      })
+    );
+    return results.filter((result): result is UploadedElement & { base64: string | null } => result !== null);
+  };
 
   const handleLoadProject = useCallback(() => {
     const input = document.createElement('input');
@@ -1323,6 +1361,7 @@ function MainComponent() {
     setCreatorMode(v as 'prompt' | 'creative');
     clearAllSelections();
   };
+
   // Keyboard shortcuts for save/load
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -1356,6 +1395,11 @@ function MainComponent() {
 
   // Auto-save to localStorage every 30 seconds
   useEffect(() => {
+
+    // Temporary disable Auto-save
+    if (1 != 1) {
+      return;
+    }
     if (!hasUnsavedChanges) return;
 
     const autoSaveInterval = setInterval(async () => {
@@ -1404,7 +1448,7 @@ function MainComponent() {
           savedAt: new Date().toISOString()
         };
 
-        localStorage.setItem('project-autosave', JSON.stringify(autoSaveData));
+        // localStorage.setItem('project-autosave', JSON.stringify(autoSaveData));
         setLastAutoSave(new Date());
       } catch (error) {
         console.error('Auto-save failed:', error);
@@ -1601,6 +1645,11 @@ function MainComponent() {
                       alt={element.name}
                       className="w-full h-full object-cover"
                     />
+                    {element.isUploading && (
+                      <div className="absolute inset-0 bg-black/30 flex items-center justify-center">
+                        <Loader2Icon className="w-6 h-6 text-white animate-spin" />
+                      </div>
+                    )}
                     <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
                       <Button
                         variant="destructive"
@@ -1879,7 +1928,9 @@ const imageUrlToBase64 = (url: string): Promise<string> => {
     }
 
     // For blob URLs, we can directly convert them
-    if (url.startsWith('blob:')) {
+    if (url.startsWith('https:')) {
+      resolve("");
+    } else if (url.startsWith('blob:')) {
       console.log(`Converting blob URL: ${url}`);
       fetch(url)
         .then(response => {
