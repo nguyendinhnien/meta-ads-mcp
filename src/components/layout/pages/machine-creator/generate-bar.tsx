@@ -1,5 +1,6 @@
 'use client'
 
+import { useEffect, useRef, useState } from 'react'
 import { Loader2Icon, SparklesIcon } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -41,6 +42,28 @@ export function GenerateBar({
   onGenerateCreative,
 }: GenerateBarProps) {
   const handleGenerate = creatorMode === 'prompt' ? onGeneratePrompt : onGenerateCreative
+  const [elapsedSeconds, setElapsedSeconds] = useState(0)
+  const timerRef = useRef<NodeJS.Timeout | null>(null)
+
+  useEffect(() => {
+    if (isLoading) {
+      setElapsedSeconds(0)
+      timerRef.current = setInterval(() => {
+        setElapsedSeconds((prev) => prev + 1)
+      }, 1000)
+    } else {
+      if (timerRef.current) {
+        clearInterval(timerRef.current)
+        timerRef.current = null
+      }
+    }
+
+    return () => {
+      if (timerRef.current) {
+        clearInterval(timerRef.current)
+      }
+    }
+  }, [isLoading])
 
   return (
     <div className="p-4 border-t bg-white dark:bg-white/10">
@@ -106,13 +129,14 @@ export function GenerateBar({
           )}
         </div>
 
-        <Button onClick={handleGenerate} disabled={isLoading || isDisabled}>
+        <Button onClick={handleGenerate} disabled={isLoading || isDisabled} className={cn(isLoading && creatorMode === "creative" ? "w-48 items-start" : "")}>
           {isLoading ? (
             <Loader2Icon className="w-3 h-3 animate-spin" />
           ) : (
             <SparklesIcon className="w-4 h-4" />
           )}
-          {creatorMode === 'prompt' ? 'Generate' : 'Generate Creative'}
+          {creatorMode === 'prompt' ? 'Generate' : 'Generate Tree'}
+          {isLoading && <span className="ml-1">({elapsedSeconds}s)</span>}
         </Button>
       </div>
     </div>
