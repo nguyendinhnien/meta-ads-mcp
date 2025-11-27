@@ -693,6 +693,8 @@ export const formatFileAsset = (data: any) => {
     fileName: data.file_name,
     filePath: data.file_path,
     filePathFull: data.file_path_full,
+    thumbPath: data.thumb_path,
+    thumbPathFull: data.thumb_path_full,
     fileType: data.file_type,
     fbImageHash: data.fb_image_hash,
     fbVideoId: data.fb_video_id,
