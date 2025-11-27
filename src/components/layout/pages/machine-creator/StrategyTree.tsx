@@ -192,9 +192,16 @@ const ResultCard = memo<{
 
           {/* LOADING STATE */}
           {node.status === 'loading' && (
-            <div className="aspect-square rounded-lg flex flex-col items-center justify-center text-brand-400 border border-slate-300 col-span-2">
-              <Loader2Icon className="animate-spin mb-2" size={24} />
-              <span className="text-xs font-medium">Generate...</span>
+            <div className="aspect-square rounded-lg flex flex-col items-center justify-center text-brand-400 col-span-2 relative overflow-hidden">
+              <div className="absolute inset-0 rounded-lg" style={{
+                background: 'linear-gradient(90deg, #FFB3BA, #FFDFBA, #FFFFBA, #BAFFC9, #BAE1FF, #E0BBE4, #FEC8D8, #FFB3BA)',
+                backgroundSize: '400% 400%',
+                animation: 'rainbow-move 3s linear infinite',
+              }} />
+              <div className="absolute inset-[3px] bg-white dark:bg-slate-900 rounded-md flex flex-col items-center justify-center">
+                <Loader2Icon className="animate-spin mb-2" size={24} />
+                <span className="text-xs font-medium">Generate...</span>
+              </div>
             </div>
           )}
 
