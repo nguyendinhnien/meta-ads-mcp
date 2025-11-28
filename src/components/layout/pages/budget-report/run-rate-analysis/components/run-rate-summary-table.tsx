@@ -17,7 +17,7 @@ interface RunRateTableProps {
     dateRange: DateRange;
 }
 
-export function RunRateTable({ data, dateRange }: RunRateTableProps) {
+export function RunRateSummaryTable({ data, dateRange }: RunRateTableProps) {
     const formatCurrency = (value: number) => {
         return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(value);
     };

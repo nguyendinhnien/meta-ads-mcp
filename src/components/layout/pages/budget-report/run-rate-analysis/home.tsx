@@ -1,36 +1,42 @@
 "use client";
 
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { capitalizeFirstLetter } from "@/lib/utils";
 import { format, subYears } from "date-fns";
-import { Suspense, useMemo, useState } from "react";
-import { BudgetFilterGroup, BudgetFilterOptions, BudgetFilterState, BudgetFilterType, createDefaultFilters } from "../components/budget-filter";
-import { RunRateChart } from "./components/run-rate-chart";
-import { RunRateSummaryCards } from "./components/run-rate-summary-cards";
-import { RunRateTable } from "./components/run-rate-table";
-import { useRunRateAnalysis } from "./hooks/use-run-rate-analysis";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
-export const RunRateAnalysisSection = () => {
-    return (
-        <Suspense>
-            <MainComponent />
-        </Suspense>
-    );
-};
+import { BudgetMetadata } from "../budget-projection/types-budget-report";
+import { BudgetFilterOptions } from "../components/budget-filter";
+import { useApiBudgetReport } from "../hooks/use-api-budget-report";
+import { useRunRateAnalysis } from "../hooks/use-run-rate-analysis";
+import { RunRateDailySection } from "./components/run-rate-daily-section";
+import { RunRateSummarySection } from "./components/run-rate-summary-section";
 
-function MainComponent() {
-    const { data, loading } = useRunRateAnalysis();
-    const [showFilters, setShowFilters] = useState(true);
+export function RunRateAnalysisSection() {
+    const { getSummaryData, getDailyData } = useRunRateAnalysis();
+    const { getMetadata } = useApiBudgetReport();
+    const [metadata, setMetadata] = useState<BudgetMetadata>({
+        countries: [],
+        game_groups: [],
+        portals: [],
+        platforms: [],
+        mkt_fields: {}
+    });
 
-    // Separate filter states
-    const [summaryFilters, setSummaryFilters] = useState<BudgetFilterState>(createDefaultFilters);
-    const [chartTableFilters, setChartTableFilters] = useState<BudgetFilterState>(createDefaultFilters);
+    const fetchMetadata = useCallback(async () => {
+        try {
+            const meta = await getMetadata();
+            setMetadata(meta);
+        } catch (error) {
+            console.error("Failed to fetch metadata:", error);
+        }
+    }, [getMetadata]);
 
-    const handleSummaryFiltersChange = (newFilters: BudgetFilterState) => {
-        setSummaryFilters(newFilters);
-    };
-
-    const handleChartTableFiltersChange = (newFilters: BudgetFilterState) => {
-        setChartTableFilters(newFilters);
-    };
+    // Fetch metadata on mount
+    useEffect(() => {
+        console.info("Fetching metadata...");
+        fetchMetadata();
+    }, [fetchMetadata]);
 
     // Generate month options (reused logic from budget-projection)
     const monthOptions = useMemo(() => {
@@ -56,39 +62,29 @@ function MainComponent() {
             { value: "platform", label: "Platform" },
             { value: "channel", label: "Channel" },
         ],
-        countryOptions: [
-            { value: "VN", label: "Vietnam" },
-            { value: "TH", label: "Thailand" },
-            { value: "ID", label: "Indonesia" },
-            { value: "PH", label: "Philippines" },
-        ],
-        gameGroupOptions: [
-            { value: "casino", label: "Casino" },
-            { value: "slots", label: "Slots" },
-            { value: "poker", label: "Poker" },
-            { value: "bingo", label: "Bingo" },
-        ],
-        portalOptions: [
-            { value: "dragon", label: "Portal Dragon" },
-            { value: "phoenix", label: "Portal Phoenix" },
-        ],
+        countryOptions: metadata?.countries.map((country: string) => ({
+            value: country,
+            label: country
+        })),
+        gameGroupOptions: metadata?.game_groups.map((game_group: string) => ({
+            value: game_group,
+            label: capitalizeFirstLetter(game_group)
+        })),
+        portalOptions: metadata?.portals.map((portal: string) => ({
+            value: portal,
+            label: portal
+        })),
         platformOptions: [
             { value: "IOS", label: "iOS" },
             { value: "AND", label: "Android" },
             { value: "WEB", label: "Web" },
         ],
         monthOptions,
-        channelOptions: [
-            { value: "all", label: "All" }
-        ]
+        channelOptions: Object.entries(metadata.mkt_fields).map(([key, label]) => ({
+            value: key,
+            label: label
+        }))
     };
-
-    const summaryEnabledFilters: BudgetFilterType[] = ['month', 'groupBy', 'country', 'gameGroup', 'portal', 'platform',];
-    const chartTableEnabledFilters: BudgetFilterType[] = ['dateRange', 'groupBy', 'country', 'gameGroup', 'portal', 'platform', 'channel'];
-
-    if (loading || !data) {
-        return <div className="p-6">Loading...</div>;
-    }
 
     return (
         <div className="p-6 space-y-6">
@@ -96,39 +92,26 @@ function MainComponent() {
                 <h1 className="text-2xl font-bold">Run Rate Analysis</h1>
             </div>
 
-            {/* Summary Filter Group */}
-            <div>
-                <h2 className="text-lg font-semibold mb-2">Summary Filters</h2>
-                <BudgetFilterGroup
-                    filters={summaryFilters}
-                    onFiltersChange={handleSummaryFiltersChange}
-                    enabledFilters={summaryEnabledFilters}
-                    filterOptions={filterOptions}
-                    isVisible={showFilters}
-                    onToggleVisibility={() => setShowFilters(!showFilters)}
-                    className="mb-6"
-                />
-            </div>
+            <Tabs defaultValue="summary" className="w-full">
+                <TabsList>
+                    <TabsTrigger value="summary">Summary</TabsTrigger>
+                    <TabsTrigger value="daily">Daily</TabsTrigger>
+                </TabsList>
 
-            <RunRateSummaryCards data={data.summary} month={summaryFilters.month} />
+                <TabsContent value="summary" className="mt-6">
+                    <RunRateSummarySection
+                        getSummaryData={getSummaryData}
+                        filterOptions={filterOptions}
+                    />
+                </TabsContent>
 
-            {/* Chart/Table Filter Group */}
-            <div>
-                <h2 className="text-lg font-semibold mb-2">Chart & Table Filters</h2>
-                <BudgetFilterGroup
-                    filters={chartTableFilters}
-                    onFiltersChange={handleChartTableFiltersChange}
-                    enabledFilters={chartTableEnabledFilters}
-                    filterOptions={filterOptions}
-                    isVisible={showFilters}
-                    onToggleVisibility={() => setShowFilters(!showFilters)}
-                    className="mb-6"
-                />
-            </div>
-
-            <RunRateChart data={data.daily_data} dateRange={chartTableFilters.dateRange} />
-
-            <RunRateTable data={data.table_data} dateRange={chartTableFilters.dateRange} />
+                <TabsContent value="daily" className="mt-6">
+                    <RunRateDailySection
+                        getDailyData={getDailyData}
+                        filterOptions={filterOptions}
+                    />
+                </TabsContent>
+            </Tabs>
         </div>
     );
 }

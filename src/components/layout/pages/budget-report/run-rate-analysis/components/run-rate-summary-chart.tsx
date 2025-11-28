@@ -3,6 +3,8 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
+import { format } from "date-fns";
+import { useState } from "react";
 import { DateRange } from "react-day-picker";
 import {
     Bar,
@@ -21,13 +23,19 @@ interface RunRateChartProps {
     dateRange: DateRange;
 }
 
-export function RunRateChart({ data, dateRange }: RunRateChartProps) {
+export function RunRateSummaryChart({ data, dateRange }: RunRateChartProps) {
+    const [showLastMonth, setShowLastMonth] = useState(true);
+
     return (
         <Card>
             <CardHeader className="flex flex-row items-center justify-between pb-2">
                 <CardTitle className="text-base font-medium">Daily Performance Comparison</CardTitle>
                 <div className="flex items-center space-x-2">
-                    <Checkbox id="show-last-month" defaultChecked />
+                    <Checkbox
+                        id="show-last-month"
+                        checked={showLastMonth}
+                        onCheckedChange={(checked) => setShowLastMonth(checked as boolean)}
+                    />
                     <Label htmlFor="show-last-month" className="text-sm font-normal">Show Last Month</Label>
                 </div>
             </CardHeader>
@@ -49,6 +57,14 @@ export function RunRateChart({ data, dateRange }: RunRateChartProps) {
                                 tickLine={false}
                                 axisLine={false}
                                 tickMargin={10}
+                                tickFormatter={(value) => {
+                                    // Format date string "YYYY-MM-DD" to "DD" or "MM/DD"
+                                    if (typeof value === 'string') {
+                                        const date = new Date(value);
+                                        return date.getDate().toString();
+                                    }
+                                    return value;
+                                }}
                             />
                             <YAxis
                                 hide={true} // Hide Y Axis labels as per image
@@ -56,21 +72,36 @@ export function RunRateChart({ data, dateRange }: RunRateChartProps) {
                             <Tooltip
                                 contentStyle={{ backgroundColor: 'white', borderRadius: '8px', border: '1px solid #e2e8f0' }}
                                 cursor={{ fill: 'transparent' }}
+                                formatter={(value: number, name: string) => {
+                                    if (name === 'last_month_actual') return [new Intl.NumberFormat('vi-VN').format(value), 'Last Month'];
+                                    if (name === 'actual') return [new Intl.NumberFormat('vi-VN').format(value), 'Actual'];
+                                    return [value, name];
+                                }}
+                                labelFormatter={(label) => {
+                                    if (typeof label === 'string') {
+                                        return format(new Date(label), 'dd/MM/yyyy');
+                                    }
+                                    return label;
+                                }}
                             />
                             <Bar
                                 dataKey="actual"
                                 fill="#3b82f6"
                                 radius={[2, 2, 0, 0]}
                                 barSize={40}
+                                name="actual"
                             />
-                            <Line
-                                type="monotone"
-                                dataKey="run_rate"
-                                stroke="#fbbf24"
-                                strokeWidth={2}
-                                dot={{ r: 3, fill: "#fbbf24", strokeWidth: 0 }}
-                                activeDot={{ r: 5 }}
-                            />
+                            {showLastMonth && (
+                                <Line
+                                    type="monotone"
+                                    dataKey="last_month_actual"
+                                    stroke="#fbbf24"
+                                    strokeWidth={2}
+                                    dot={{ r: 3, fill: "#fbbf24", strokeWidth: 0 }}
+                                    activeDot={{ r: 5 }}
+                                    name="last_month_actual"
+                                />
+                            )}
                         </ComposedChart>
                     </ResponsiveContainer>
                 </div>
