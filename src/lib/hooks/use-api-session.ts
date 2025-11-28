@@ -1,4 +1,4 @@
-import { formatSession } from "@/lib/utils";
+import { formatSession, reFormatFileAsset } from "@/lib/utils";
 import { useState } from "react";
 
 import {
@@ -70,7 +70,7 @@ export const useApiSession = () => {
       latest_task_prompt: session.latestTaskPrompt,
       prompt_tags: session.promptTags,
       ref_images: session.refImages,
-      prompt_gallery: session.promptGallery,
+      prompt_gallery: session.promptGallery.map((img: any) => reFormatFileAsset(img)),
       creative_trees: session.creativeTrees,
     };
     try {
