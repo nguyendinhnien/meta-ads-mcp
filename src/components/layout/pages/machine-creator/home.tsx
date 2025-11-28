@@ -8,7 +8,7 @@ import { Header } from "./header";
 import { PromptForm } from './prompt-form';
 import { CreativeForm } from './creative-form';
 import { GenerateBar } from './generate-bar';
-import { EyeIcon, PlusIcon, Loader2Icon, CheckCircle2Icon, DatabaseIcon, Trash2Icon, ImageIcon, SaveIcon, UploadIcon, SendIcon } from "lucide-react"
+import { EyeIcon, PlusIcon, Loader2Icon, CheckCircle2Icon, DatabaseIcon, Trash2Icon, ImageIcon, SaveIcon, UploadIcon, SendIcon, FilePlus2Icon } from "lucide-react"
 import { Switch } from "@/components/ui/switch"
 import { Badge } from "@/components/ui/badge"
 import { cn, generateBaseApiUrl, debounce } from "@/lib/utils"
@@ -83,6 +83,19 @@ function MainComponent() {
   const [isProcessingQueue, setIsProcessingQueue] = useState(false);
   const [creativeTrees, setCreativeTrees] = useState<CreativeNode[][]>([]);
 
+  // Refs to track latest creative tree state for async operations
+  const creativeTreeRef = useRef<CreativeNode[]>([]);
+  const creativeTreesRef = useRef<CreativeNode[][]>([]);
+
+  // Keep refs in sync with state
+  useEffect(() => {
+    creativeTreeRef.current = creativeTree;
+  }, [creativeTree]);
+
+  useEffect(() => {
+    creativeTreesRef.current = creativeTrees;
+  }, [creativeTrees]);
+
   // Track mounted state to handle long async operations safely
   const isMountedRef = useRef(true);
 
@@ -137,6 +150,7 @@ function MainComponent() {
 
   // Gallery state - Prompt mode
   const [promptGallery, setPromptGallery] = useState<GalleryImage[]>([]);
+  const promptGalleryRef = useRef<GalleryImage[]>([]);
   // Gallery state - Creative mode
   const [creativeGallery, setCreativeGallery] = useState<GalleryImage[]>([]);
 
@@ -314,7 +328,7 @@ function MainComponent() {
 
       const session = responseData.session;
 
-      console.log('Loaded session data:', session);
+      // console.log('Loaded session data:', session);
 
       setUploadedElements(session.refImages || []);
       setPromptInstruction(session.promptInstruction);
@@ -338,7 +352,7 @@ function MainComponent() {
 
       setHasUnsavedChanges(false);
 
-      toast.success('Project loaded successfully!');
+      // toast.success('Project loaded successfully!');
     };
     fetchList();
 
@@ -836,8 +850,8 @@ function MainComponent() {
           if (typeStyles === 'combo') {
             // Combo: use all selected tags
             tagsString = selectedTags.join(', ');
+            promptInstructionWithStyle += '. With style: ' + tagsString;
           }
-          promptInstructionWithStyle += '. With style: ' + tagsString;
         }
         return doAIMachineGenerate({
           action: 'generate',
@@ -851,16 +865,14 @@ function MainComponent() {
         })
       });
 
-      // Execute all API calls and process responses individually as they complete
-      generatePromises.forEach(async (promise, batchIndex) => {
+      // Execute all API calls and collect results
+      const results = await Promise.all(generatePromises.map(async (promise, batchIndex) => {
         try {
           const responseData = await promise;
 
           if (responseData?.error) {
             console.warn(`Generation batch ${batchIndex + 1} failed:`, responseData.error);
-            // Remove the loading placeholder for failed request
-            setPromptGallery((prev) => prev.filter(item => item.id !== `${chartRandom}_${batchIndex}`));
-            return;
+            return { batchIndex, success: false, files: [] };
           }
 
           const files = responseData?.files ?? [];
@@ -875,28 +887,47 @@ function MainComponent() {
             selected: false
           }));
 
-          // Update gallery with new images for this specific response
-          if (generatedFiles.length > 0) {
-            setPromptGallery((prev) => {
-              // Replace the loading placeholder with actual generated files
-              return prev.map(item => {
-                const matchingFile = generatedFiles.find((file: any) => file.id === item.id);
-                return matchingFile || item;
-              });
-            });
-          } else {
-            // Remove loading placeholder if no files were generated
-            setPromptGallery((prev) => prev.filter(item => item.id !== `${chartRandom}_${batchIndex}`));
-          }
+          return { batchIndex, success: true, files: generatedFiles };
 
         } catch (error) {
           console.error(`Error processing generation batch ${batchIndex + 1}:`, error);
-          // Remove the loading placeholder for failed request
-          setPromptGallery((prev) => prev.filter(item => item.id !== `${chartRandom}_${batchIndex}`));
+          return { batchIndex, success: false, files: [] };
         }
+      }));
+
+      // Compute updated gallery with all results
+      const computeUpdatedGallery = (prev: GalleryImage[]) => {
+        let updated = [...prev];
+
+        results.forEach(({ batchIndex, success, files }) => {
+          const placeholderId = `${chartRandom}_${batchIndex}`;
+
+          if (success && files.length > 0) {
+            // Replace the loading placeholder with actual generated files
+            updated = updated.map(item => {
+              const matchingFile = files.find((file: any) => file.id === item.id);
+              return matchingFile || item;
+            });
+          } else {
+            // Remove loading placeholder for failed/empty requests
+            updated = updated.filter(item => item.id !== placeholderId);
+          }
+        });
+
+        return updated;
+      };
+
+      // Update gallery state and ref
+      setPromptGallery((prev) => {
+        const updated = computeUpdatedGallery(prev);
+        promptGalleryRef.current = updated;
+        return updated;
       });
 
-
+      // Auto-save after state update (use setTimeout to ensure state is flushed)
+      setTimeout(() => {
+        handleSaveProject(promptGalleryRef.current, creativeTreesRef.current);
+      }, 100);
       // setIsFloatPromptVisible(false);
       // setGeneratePrompt('');
     } catch (error) {
@@ -1114,6 +1145,11 @@ function MainComponent() {
         await new Promise(r => setTimeout(r, 5000));
         setIsProcessingQueue(false);
       }
+
+      // Auto-save after state update (use setTimeout to ensure state is flushed)
+      setTimeout(() => {
+        handleSaveProject(promptGalleryRef.current, creativeTreesRef.current);
+      }, 100);
     };
 
     processQueue();
@@ -1197,8 +1233,13 @@ function MainComponent() {
   };
 
   // Save/Load handlers
-  const handleSaveProject = useCallback(async () => {
+  const handleSaveProject = useCallback(async (galleryOverride?: GalleryImage[], creativeTreesOverride?: CreativeNode[][]) => {
     if (isSaving || savingRef.current) return;
+
+    // Use provided gallery or fall back to current state
+    const galleryToSave = galleryOverride ?? promptGallery;
+    // Use provided creativeTrees or fall back to ref (latest state) then current state
+    const creativeTreesToSave = creativeTreesOverride ?? creativeTreesRef.current ?? creativeTrees;
 
     try {
       setIsSaving(true);
@@ -1209,39 +1250,43 @@ function MainComponent() {
 
       const validElements = uploadedElementsWithBase64.filter(el => el !== null) as UploadedElement[];
 
-      const saveData: ProjectSaveData = {
-        uploadedElements: validElements,
-        promptGallery,
-        promptInstruction,
-        creatorMode,
-        gameInfo,
-        sessionTitle,
-        userTextInput,
-        selectedTags,
-        aspectRatios,
-        options,
-        typeStyles,
-        creativeTrees,
-        version: '1.0',
-        savedAt: new Date().toISOString()
-      };
+      // Disable local save
+      if (1 != 1) {
+        const saveData: ProjectSaveData = {
+          uploadedElements: validElements,
+          promptGallery: galleryToSave,
+          promptInstruction,
+          creatorMode,
+          gameInfo,
+          sessionTitle,
+          userTextInput,
+          selectedTags,
+          aspectRatios,
+          options,
+          typeStyles,
+          creativeTrees: creativeTreesToSave,
+          version: '1.0',
+          savedAt: new Date().toISOString()
+        };
 
-      const dataStr = JSON.stringify(saveData, null, 2);
-      const blob = new Blob([dataStr], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
+        const dataStr = JSON.stringify(saveData, null, 2);
+        const blob = new Blob([dataStr], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
 
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `project-${new Date().toISOString().split('T')[0]}.json`;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      URL.revokeObjectURL(url);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `project-${new Date().toISOString().split('T')[0]}.json`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
 
-      setHasUnsavedChanges(false);
-      setLastSaveTime(new Date());
-      localStorage.removeItem('project-autosave');
-      toast.success('Project saved locally!');
+        setHasUnsavedChanges(false);
+        setLastSaveTime(new Date());
+        localStorage.removeItem('project-autosave');
+        toast.success('Project saved locally!');
+      }
+
 
       // Save to API
       const payload = {
@@ -1257,8 +1302,8 @@ function MainComponent() {
         latestTaskPrompt: userTextInput,
         promptTags: selectedTags,
         refImages: validElements.filter(el => el.fileCode).map(el => el.fileCode),
-        promptGallery,
-        creativeTrees
+        promptGallery: galleryToSave,
+        creativeTrees: creativeTreesToSave
       };
 
       let response;
@@ -1405,7 +1450,7 @@ function MainComponent() {
           setLastSaveTime(new Date(saveData.savedAt));
           localStorage.removeItem('project-autosave');
 
-          toast.success('Project loaded successfully!');
+          // toast.success('Project loaded successfully!');
         } catch (error) {
           console.error('Error loading project:', error);
           toast.error('Failed to load project');
@@ -1425,8 +1470,8 @@ function MainComponent() {
     } */
 
     showConfirmDialog(
-      'Clear Project',
-      'Are you sure you want to clear the project? This action cannot be undone.',
+      'New Session',
+      'Are you sure you want to make new session?',
       () => {
         uploadedElements.forEach(el => {
           removeBlobUrlRef(el.url);
@@ -1648,18 +1693,55 @@ function MainComponent() {
           <div className="border rounded-lg bg-white dark:bg-white/10 shadow-sm col-span-2 flex flex-col">
             <div className="p-4 border-b">
               <div className="flex items-center gap-2">
-                <ImageIcon className="w-4 h-4" />
-                <h3 className="font-semibold">Creator</h3>
+                <div className="flex items-center w-full justify-between">
+                  <div className="flex gap-2 items-center"><ImageIcon className="w-4 h-4" /><h3 className="font-semibold">Creator</h3></div>
+
+                  <div className="flex gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handleSaveProject()}
+                      className="flex-1X"
+                      title="Save Project (Cmd/Ctrl + S)"
+                      disabled={isSaving || sessionTitle.trim().length === 0}
+                    >
+                      {isSaving ? (
+                        <Loader2Icon className="w-3 h-3 animate-spin" />
+                      ) : (
+                        <SaveIcon className="w-3 h-3" />
+                      )}
+                    </Button>
+                    {/* <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleLoadProject}
+                  className="flex-1X"
+                  title="Load Project (Cmd/Ctrl + O)"
+                >
+                  <UploadIcon className="w-3 h-3" />
+
+                </Button> */}
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={handleClearProject}
+                      className="text-red-600 hover:text-red-700 hover:bg-red-50 dark:text-primary"
+                      title="New session"
+                    >
+                      <FilePlus2Icon className="w-3 h-3" />
+                    </Button>
+                  </div>
+                </div>
                 {hasUnsavedChanges && (
                   <Badge variant="outline" className="text-xs">
                     Unsaved
                   </Badge>
                 )}
-                {lastSaveTime && !hasUnsavedChanges && (
+                {/* {lastSaveTime && !hasUnsavedChanges && (
                   <Badge variant="secondary" className="text-xs">
                     Saved {lastSaveTime.toLocaleTimeString()}
                   </Badge>
-                )}
+                )} */}
                 {/* {lastAutoSave && hasUnsavedChanges && (
                   <Badge variant="outline" className="text-xs">
                     Auto-saved {lastAutoSave.toLocaleTimeString()}
@@ -1667,46 +1749,12 @@ function MainComponent() {
                 )} */}
 
               </div>
-              <p className="text-sm text-muted-foreground mt-1">
+              {/* <p className="text-sm text-muted-foreground">
                 Upload images to include them in your generation
-              </p>
+              </p> */}
 
               {/* Save/Load Controls */}
-              <div className="flex gap-2 mt-3">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={handleSaveProject}
-                  className="flex-1X"
-                  title="Save Project (Cmd/Ctrl + S)"
-                  disabled={isSaving}
-                >
-                  {isSaving ? (
-                    <Loader2Icon className="w-3 h-3 mr-1 animate-spin" />
-                  ) : (
-                    <SaveIcon className="w-3 h-3 mr-1" />
-                  )}
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={handleLoadProject}
-                  className="flex-1X"
-                  title="Load Project (Cmd/Ctrl + O)"
-                >
-                  <UploadIcon className="w-3 h-3 mr-1" />
 
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={handleClearProject}
-                  className="text-red-600 hover:text-red-700 hover:bg-red-50 dark:text-primary"
-                  title="Clear All"
-                >
-                  <Trash2Icon className="w-3 h-3 mr-1" />
-                </Button>
-              </div>
             </div>
 
             <div className="p-4 flex flex-col gap-4 overflow-auto flex-1">
@@ -1820,7 +1868,6 @@ function MainComponent() {
               {/* Second Column - Instructions */}
 
             </div>
-
           </div>
 
 
@@ -2032,7 +2079,7 @@ function MainComponent() {
               }}
               className="bg-red-600 hover:bg-red-700 focus:ring-red-600"
             >
-              Delete
+              Confirm
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
