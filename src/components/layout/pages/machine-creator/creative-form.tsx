@@ -10,7 +10,7 @@ interface GameInfo {
 
 interface CreativeFormProps {
   gameInfo: GameInfo;
-  handleChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => void;
+  handleChange: (e: React.KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>) => void;
 }
 
 export function CreativeForm({ gameInfo, handleChange }: CreativeFormProps) {
@@ -22,8 +22,8 @@ export function CreativeForm({ gameInfo, handleChange }: CreativeFormProps) {
             <Label htmlFor="creative-name">Name</Label>
             <Input
               name="name"
-              value={gameInfo.name}
-              onChange={handleChange}
+              defaultValue={gameInfo.name}
+              onKeyUp={handleChange}
               id="creative-name"
               placeholder="Enter the creative name"
               className="mt-1"
@@ -36,8 +36,8 @@ export function CreativeForm({ gameInfo, handleChange }: CreativeFormProps) {
             <Textarea
               id="creative-introduction"
               name="introduction"
-              value={gameInfo.introduction}
-              onChange={handleChange}
+              defaultValue={gameInfo.introduction}
+              onKeyUp={handleChange}
               placeholder="Enter your detailed instructions here..."
               className="h-[120px]"
             />
@@ -50,8 +50,8 @@ export function CreativeForm({ gameInfo, handleChange }: CreativeFormProps) {
             <Input
               id="creative-interest"
               name="interest"
-              value={gameInfo.interest}
-              onChange={handleChange}
+              defaultValue={gameInfo.interest}
+              onKeyUp={handleChange}
               placeholder="Casino, Poker, Football..."
               className="mt-1"
             />
@@ -61,8 +61,8 @@ export function CreativeForm({ gameInfo, handleChange }: CreativeFormProps) {
             <Input
               id="creative-location"
               name="location"
-              value={gameInfo.location}
-              onChange={handleChange}
+              defaultValue={gameInfo.location}
+              onKeyUp={handleChange}
               placeholder="Vietnam, Thailand, Global..."
               className="mt-1"
             />
