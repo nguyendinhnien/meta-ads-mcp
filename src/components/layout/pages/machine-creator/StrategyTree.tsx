@@ -147,7 +147,7 @@ const ResultCard = memo<{
 
     setTimeout(() => {
       const fancyboxElements = document.querySelectorAll('[data-fancybox="gallery"]');
-      console.log('🔍 Found', fancyboxElements.length, 'elements with data-fancybox="gallery"');
+      // console.log('🔍 Found', fancyboxElements.length, 'elements with data-fancybox="gallery"');
 
       Fancybox.bind('[data-fancybox="gallery"]', {
         Toolbar: {

@@ -151,7 +151,7 @@ export const formatSession = (data: any) => {
     promptInstruction: data.prompt_instruction,
     latestTaskPrompt: data.latest_task_prompt,
     promptTags: data.prompt_tags,
-    refImages: data.ref_images,
+    refImages: data.ref_images.map((img: any) => formatFileAsset(img)),
     options: data.options,
     promptGallery: data.prompt_gallery,
     creativeTrees: data.creative_trees,
@@ -691,6 +691,7 @@ export const formatAdAccount = (data: any) => {
 };
 export const formatFileAsset = (data: any) => {
   const obj = {
+    id: data.file_code,
     fileCode: data.file_code,
     originalName: data.origin_name,
     fileName: data.file_name,
@@ -698,6 +699,7 @@ export const formatFileAsset = (data: any) => {
     filePathFull: data.file_path_full,
     thumbPath: data.thumb_path,
     thumbPathFull: data.thumb_path_full,
+    url: data.thumb_path_full,
     fileType: data.file_type,
     fbImageHash: data.fb_image_hash,
     fbVideoId: data.fb_video_id,
@@ -1674,4 +1676,22 @@ export function formatNumberToBillableUnit(
 
 export function capitalizeFirstLetter(s: string): string {
   return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+export function debounce<T extends (...args: any[]) => any>(
+  func: T,
+  delay: number,
+): (...args: Parameters<T>) => void {
+  let timeoutId: NodeJS.Timeout | null = null;
+
+  return function (...args: Parameters<T>) {
+    if (timeoutId) {
+      clearTimeout(timeoutId);
+    }
+
+    timeoutId = setTimeout(() => {
+      func(...args);
+      timeoutId = null;
+    }, delay);
+  };
 }
