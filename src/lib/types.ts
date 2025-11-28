@@ -284,6 +284,7 @@ export type QueueConfig = {
 };
 
 export type FileAssetConfig = {
+  id: string;
   fileCode: string;
   originalName: string;
   fileName: string;
@@ -291,6 +292,7 @@ export type FileAssetConfig = {
   filePathFull: string;
   thumbPath: string;
   thumbPathFull: string;
+  url: string;
   fbImageHash: string;
   fbVideoId: string;
   videoThumbnailPath: string;
