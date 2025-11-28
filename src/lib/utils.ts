@@ -153,7 +153,7 @@ export const formatSession = (data: any) => {
     promptTags: data.prompt_tags,
     refImages: data.ref_images.map((img: any) => formatFileAsset(img)),
     options: data.options,
-    promptGallery: data.prompt_gallery,
+    promptGallery: data.prompt_gallery.map((img: any) => formatFileAsset(img)),
     creativeTrees: data.creative_trees,
   };
 
@@ -706,6 +706,27 @@ export const formatFileAsset = (data: any) => {
   };
   return obj as FileAssetConfig;
 };
+export const reFormatFileAsset = (data: any) => {
+  const obj = {
+    id: data.id,
+    file_code: data.fileCode,
+    original_name: data.originalName,
+    file_name: data.fileName,
+    file_path: data.filePath,
+    file_path_full: data.filePathFull,
+    thumb_path: data.thumbPath,
+    thumb_path_full: data.thumbPathFull,
+    file_type: data.fileType,
+    fb_image_hash: data.fbImageHash,
+    fb_video_id: data.fbVideoId,
+    video_thumbnail_path: data.videoThumbnailPath,
+    video_thumbnail_path_full: data.videoThumbnailPathFull,
+    image_size: data.imageSize,
+    created_at: data.createdAt,
+  };
+  return obj;
+};
+
 export const formatAsset = (data: any) => {
   const obj = {
     assetCode: data.asset_code,
