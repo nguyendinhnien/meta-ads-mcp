@@ -11,7 +11,7 @@ import { GenerateBar } from './generate-bar';
 import { EyeIcon, PlusIcon, Loader2Icon, CheckCircle2Icon, DatabaseIcon, Trash2Icon, ImageIcon, SaveIcon, UploadIcon, SendIcon } from "lucide-react"
 import { Switch } from "@/components/ui/switch"
 import { Badge } from "@/components/ui/badge"
-import { cn, generateBaseApiUrl } from "@/lib/utils"
+import { cn, generateBaseApiUrl, debounce } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import StrategyTree from './StrategyTree';
 import { UploadedElement, GalleryImage, ProjectOptions, CreativeNode, GameInfo, ProjectSaveData } from "./types";
@@ -267,9 +267,9 @@ function MainComponent() {
   }, [searchParams]);
 
   // Track changes for unsaved work indicator
-  useEffect(() => {
+  /* useEffect(() => {
     setHasUnsavedChanges(true);
-  }, [uploadedElements, promptGallery, promptInstruction, creatorMode, gameInfo, userTextInput, selectedTags, options, typeStyles]);
+  }, [uploadedElements, promptGallery, promptInstruction, creatorMode, gameInfo, sessionTitle, userTextInput, selectedTags, options, typeStyles]); */
 
 
 
@@ -912,7 +912,6 @@ function MainComponent() {
       toast.error('Please enter an introduction for generation');
       return;
     }
-    console.log(uploadedElements);
     try {
       // Convert uploaded elements to include base64 data
       /* const uploadedElementsWithBase64 = await Promise.all(
@@ -1123,12 +1122,12 @@ function MainComponent() {
   }, [creativeTree, isProcessingQueue, gameInfo]);
 
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
-    const value = e.target.type === 'number' || e.target.name === 'variationCount' || e.target.name === 'treeDepth'
-      ? parseInt(e.target.value)
-      : e.target.value;
+  const handleChange = (e: React.KeyboardEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
+    const value = e.currentTarget.type === 'number' || e.currentTarget.name === 'variationCount' || e.currentTarget.name === 'treeDepth'
+      ? parseInt(e.currentTarget.value)
+      : e.currentTarget.value;
 
-    setGameInfo({ ...gameInfo, [e.target.name]: value });
+    setGameInfo({ ...gameInfo, [e.currentTarget.name]: value });
   };
 
   // Helper to find waiting nodes (Up to limit)
@@ -1242,16 +1241,13 @@ function MainComponent() {
       setHasUnsavedChanges(false);
       setLastSaveTime(new Date());
       localStorage.removeItem('project-autosave');
-      toast.success('Project saved!');
-
-      console.log(creativeTrees);
+      toast.success('Project saved locally!');
 
       // Save to API
-
       const payload = {
         sessionCode,
         workspaceCode: workspaceCode,
-        appId: 129, // TODO
+        appId: 0, // TODO
         sessionTitle,
         sessionMode: creatorMode,
         creativeIntroduction: gameInfo.introduction,
@@ -1280,16 +1276,23 @@ function MainComponent() {
         if (response.error) {
           toast.error(response.error);
         } else {
-          toast.error("Failed to create session");
+          toast.error(sessionCode ? "Failed to update session" : "Failed to create session");
         }
       } else {
-        toast.success("Created session successfully");
+        if (sessionCode) {
+          toast.success("Session updated successfully");
+        } else {
+          toast.success("Session created successfully");
+        }
 
-        // remove parameter adIds in url
+
+        // Update URL with session_code
         if (response.session) {
           const url = new URL(window.location.href);
           url.searchParams.set("session_code", response.session.sessionCode);
           window.history.replaceState({}, "", url);
+          // Update params state to reflect new session code
+          setParams(new URLSearchParams(url.searchParams));
         }
       }
 
@@ -1301,7 +1304,7 @@ function MainComponent() {
       setIsSaving(false);
       savingRef.current = false;
     }
-  }, [uploadedElements, promptInstruction, creatorMode, gameInfo, userTextInput, options, promptGallery, selectedTags, isSaving]);
+  }, [uploadedElements, promptInstruction, creatorMode, sessionTitle, gameInfo, userTextInput, options, promptGallery, creativeTrees, selectedTags, aspectRatios, isSaving, sessionCode, workspaceCode, createSession, updateSession, setParams]);
 
 
   const convertBlobToBase64 = async (elements: UploadedElement[]): Promise<(UploadedElement & { base64: string | null })[]> => {
@@ -1478,6 +1481,24 @@ function MainComponent() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [handleSaveProject, handleLoadProject]);
 
+  const debouncedSetTitle = useMemo(
+    () =>
+      debounce((value: string) => {
+        setSessionTitle(value);
+        setHasUnsavedChanges(true);
+      }, 500),
+    []
+  );
+
+  const handleUpdateTitleDebounced = useCallback(
+    (e: React.KeyboardEvent<HTMLInputElement>) => {
+      const value = e.currentTarget.value;
+      debouncedSetTitle(value);
+    },
+    [debouncedSetTitle]
+  );
+
+
   // Warn before leaving with unsaved changes
   /* useEffect(() => {
     const handleBeforeUnload = (e: BeforeUnloadEvent) => {
@@ -1573,7 +1594,7 @@ function MainComponent() {
 
         // Only load auto-save if it's less than 24 hours old
         const hoursDiff = (new Date().getTime() - autoSaveDate.getTime()) / (1000 * 60 * 60);
-        if (hoursDiff < 24 && (saveData.uploadedElements?.length > 0 || saveData.promptGallery?.length > 0 || (saveData as any).galleryImages?.length > 0 || saveData.promptInstruction || (saveData as any).instructionPrompt || saveData.gameInfo?.name || saveData.gameInfo?.introduction || saveData.gameInfo?.interest || saveData.gameInfo?.location || saveData.userTextInput)) {
+        if (hoursDiff < 24 && (saveData.uploadedElements?.length > 0 || saveData.promptGallery?.length > 0 || (saveData as any).galleryImages?.length > 0 || saveData.promptInstruction || (saveData as any).instructionPrompt || saveData.gameInfo?.introduction || saveData.gameInfo?.interest || saveData.gameInfo?.location || saveData.userTextInput)) {
           // window.confirm(`Found auto-saved work from ${autoSaveDate.toLocaleString()}. Would you like to restore it?`)
           if (1 == 1) {
             // Process auto-saved images - use base64 if available, otherwise fallback to URL
@@ -1696,8 +1717,8 @@ function MainComponent() {
                   {/* <GameSelector games={filteredGames} handleChangeGame={handleChangeGame} defaultGameId={gameId} /> */}
                   <Input
                     name="sessionTitle"
-                    value={sessionTitle}
-                    onChange={(e) => setSessionTitle(e.target.value)}
+                    defaultValue={sessionTitle}
+                    onKeyUp={handleUpdateTitleDebounced}
                     id="session-title"
                     placeholder="Title of your creation"
                     required
@@ -2166,3 +2187,4 @@ const imageUrlToBase64 = (url: string): Promise<string> => {
     }
   });
 };
+

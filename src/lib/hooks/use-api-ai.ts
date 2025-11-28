@@ -57,7 +57,9 @@ export const useApiAI = () => {
         ratio,
       });
       if (response.result != "success") {
-        if (response.error) {
+        if (response.error?.description) {
+          toast.error(response.error.description);
+        } else if (response.error) {
           toast.error(response.error);
         } else if (response.message) {
           toast.error(response.message);
@@ -119,7 +121,9 @@ export const useApiAI = () => {
         options,
       });
       if (response.result != "success") {
-        if (response.error) {
+        if (response.error?.description) {
+          toast.error(response.error.description);
+        } else if (response.error) {
           toast.error(response.error);
         } else if (response.message) {
           toast.error(response.message);
