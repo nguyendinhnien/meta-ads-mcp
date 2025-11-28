@@ -354,6 +354,18 @@ export const FormFilter = () => {
             const fromDate = date?.from ? format(date.from, "yyyy-MM-dd") : format(defaultFromDate, "yyyy-MM-dd");
             const toDate = date?.to ? format(date.to, "yyyy-MM-dd") : format(new Date(), "yyyy-MM-dd");
 
+            let adAccountIds: string[] | undefined = undefined;
+            if (typeof window !== 'undefined') {
+                const params = new URLSearchParams(window.location.search);
+                const rawAdAccountId = params.get('adAccountId');
+                if (rawAdAccountId) {
+                    adAccountIds = rawAdAccountId
+                        .split(',')
+                        .map((id) => id.trim())
+                        .filter(Boolean);
+                }
+            }
+
             const response = await getTrackingSummaryApi({
                 startDate: fromDate,
                 endDate: toDate,
@@ -364,6 +376,7 @@ export const FormFilter = () => {
                 country: country === "all" ? undefined : country,
                 deliveryStatus: status === "all" ? undefined : status,
                 campaignNamesContains: campaignNamesContains.length > 0 ? campaignNamesContains : undefined,
+                adAccountIds: adAccountIds,
             });
 
             return response;
@@ -379,6 +392,18 @@ export const FormFilter = () => {
             const fromDate = date?.from ? format(date.from, "yyyy-MM-dd") : format(defaultFromDate, "yyyy-MM-dd");
             const toDate = date?.to ? format(date.to, "yyyy-MM-dd") : format(new Date(), "yyyy-MM-dd");
 
+            let adAccountIds: string[] | undefined = undefined;
+            if (typeof window !== 'undefined') {
+                const params = new URLSearchParams(window.location.search);
+                const rawAdAccountId = params.get('adAccountId');
+                if (rawAdAccountId) {
+                    adAccountIds = rawAdAccountId
+                        .split(',')
+                        .map((id) => id.trim())
+                        .filter(Boolean);
+                }
+            }
+
             const response = await getTrackingCampaignsApi({
                 startDate: fromDate,
                 endDate: toDate,
@@ -391,7 +416,8 @@ export const FormFilter = () => {
                 pageSize: limit,
                 sortBy: sortField,
                 sortOrder: sortDirection,
-                entityTypes: selectedEntityTypes
+                entityTypes: selectedEntityTypes,
+                adAccountIds: adAccountIds,
             });
             console.log("Campaigns Response:", response);
 
@@ -541,6 +567,18 @@ export const FormFilter = () => {
                     const fromDate = date?.from ? format(date.from, "yyyy-MM-dd") : format(defaultFromDate, "yyyy-MM-dd");
                     const toDate = date?.to ? format(date.to, "yyyy-MM-dd") : format(new Date(), "yyyy-MM-dd");
 
+                    let adAccountIds: string[] | undefined = undefined;
+                    if (typeof window !== 'undefined') {
+                        const params = new URLSearchParams(window.location.search);
+                        const rawAdAccountId = params.get('adAccountId');
+                        if (rawAdAccountId) {
+                            adAccountIds = rawAdAccountId
+                                .split(',')
+                                .map((id) => id.trim())
+                                .filter(Boolean);
+                        }
+                    }
+
                     return await getTrackingCampaignsApi({
                         startDate: fromDate,
                         endDate: toDate,
@@ -553,7 +591,8 @@ export const FormFilter = () => {
                         pageSize: limit,
                         sortBy: sortField,
                         sortOrder: sortDirection,
-                        entityTypes: selectedEntityTypes
+                        entityTypes: selectedEntityTypes,
+                        adAccountIds: adAccountIds,
                     });
                 };
 
@@ -597,6 +636,18 @@ export const FormFilter = () => {
                     const fromDate = date?.from ? format(date.from, "yyyy-MM-dd") : format(defaultFromDate, "yyyy-MM-dd");
                     const toDate = date?.to ? format(date.to, "yyyy-MM-dd") : format(new Date(), "yyyy-MM-dd");
 
+                    let adAccountIds: string[] | undefined = undefined;
+                    if (typeof window !== 'undefined') {
+                        const params = new URLSearchParams(window.location.search);
+                        const rawAdAccountId = params.get('adAccountId');
+                        if (rawAdAccountId) {
+                            adAccountIds = rawAdAccountId
+                                .split(',')
+                                .map((id) => id.trim())
+                                .filter(Boolean);
+                        }
+                    }
+
                     return await getTrackingCampaignsApi({
                         startDate: fromDate,
                         endDate: toDate,
@@ -609,7 +660,8 @@ export const FormFilter = () => {
                         pageSize: newLimit,
                         sortBy: sortField,
                         sortOrder: sortDirection,
-                        entityTypes: selectedEntityTypes
+                        entityTypes: selectedEntityTypes,
+                        adAccountIds: adAccountIds,
                     });
                 };
 
@@ -768,8 +820,8 @@ export const FormFilter = () => {
                 <div className="light:bg-white relative w-full rounded-xl p-4 shadow-md">
                     <div className="flex flex-col lg:flex-row gap-4">
                         {/* Metrics Cards - Full width on small screens, half width on large screens */}
-                        <div className="w-full lg:w-1/2">
-                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                        <div className="w-full lg:w-1/3">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 gap-4">
                                 <MetricCard
                                     title="Total Spend"
                                     value={metricsData.metrics.spend.value}
@@ -844,7 +896,7 @@ export const FormFilter = () => {
                         </div>
 
                         {/* Campaign Performance Table Section - Full width on small screens, half width on large screens */}
-                        <div className="w-full lg:w-1/2">
+                        <div className="w-full lg:w-2/3">
                             <div className="light:bg-white relative w-full rounded-xl shadow-md border dark:border-input border-gray-100">
                                 <div className="flex justify-between items-center p-4 border-b rounded-t-md">
                                     <h3 className="text-lg font-semibold text-gray-700 dark:text-gray-200">Campaign Performance</h3>
