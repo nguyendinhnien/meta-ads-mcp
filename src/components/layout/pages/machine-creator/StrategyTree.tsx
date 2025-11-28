@@ -233,7 +233,7 @@ const ResultCard = memo<{
             <div className="relative group col-span-1">
               {/* {node.id} */}
               {/* {node.selected ? 'Selected' : 'Not Selected'} */}
-              <div className={cn("cursor-pointer aspect-square rounded-lg overflow-hidden relative bg-slate-950 shadow-sm border border-slate-700/30",
+              <div className={cn("cursor-pointer aspect-square rounded-lg overflow-hidden relative bg-gray-100 shadow-sm border border-slate-700/30",
                 isSelectionMode && node.selected
                   ? "border-blue-500 ring-3 ring-blue-300"
                   : "border-gray-200 ring-3 ring-white hover:border-gray-300 dark:border-gray-200/30"
