@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { XIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Label } from "@/components/ui/label";
 
 interface PromptFormProps {
   promptInstruction: string;
@@ -23,17 +24,17 @@ export function PromptForm({
 }: PromptFormProps) {
   return (
     <div className="w-full border rounded-lg bg-white dark:bg-white/10 shadow-sm">
-      <div className="p-4 flex flex-col ">
+      <div className="p-4 pt-3 flex flex-col ">
         <div className="flex-1 flex flex-col">
           <div className="flex-1">
-            <div>Instruction Prompt</div>
+            <Label htmlFor="instruction-prompt">Instruction Prompt</Label>
 
             <Textarea
               id="instruction-prompt"
               defaultValue={promptInstruction}
               onKeyUp={(e) => setPromptInstruction(e.currentTarget.value)}
               placeholder="Enter your detailed instructions here..."
-              className="h-[120px]"
+              className="h-[90px]"
             />
           </div>
 
@@ -43,7 +44,7 @@ export function PromptForm({
               {/* Placeholder for future options */}
             </div>
 
-            <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto">
+            <div className="flex flex-wrap gap-1.5 max-h-16 overflow-y-auto">
               <Button
                 variant="outline"
                 size="sm"

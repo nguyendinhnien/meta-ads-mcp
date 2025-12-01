@@ -147,9 +147,8 @@ export const ListQueue = () => {
     e.preventDefault();
     let url = "";
     url = `/machine/creator?sessionCode=${s.sessionCode}&workspaceCode=${workspaceCode}`;
-    if (url) {
-      window.open(url, "_blank");
-    }
+    // go page
+    window.open(url, "_current");
   };
 
   const handleSelect = (action: string, sessionCode: string) => {
