@@ -1774,72 +1774,72 @@ function MainComponent() {
                 </div>
               </div>
 
-
-
-
-              <div className={cn("grid grid-cols-5 gap-4 w-full")}
+              <div
                 onDragOver={uploadedElements.length < 4 ? handleDragOver : undefined}
                 onDragLeave={uploadedElements.length < 4 ? handleDragLeave : undefined}
                 onDrop={uploadedElements.length < 4 ? handleDrop : undefined}
               >
-                {/* Upload Button */}
-                {uploadedElements.length < 4 && (
-                  <>
-                    <div className={cn(isDragging ? "col-span-5" : "col-span-1 aspect-square")}>
-                      <label
-                        htmlFor="element-upload"
-                        className={cn(
-                          "flex flex-col items-center justify-center w-full h-full border-2 border-dashed rounded-lg cursor-pointer transition-all duration-200 ease-in-out",
-                          "border-primary/50 hover:bg-primary/5 hover:border-primary bg-muted/30"
-                        )}
-                      >
-                        <div className="flex flex-col items-center justify-center pt-5 pb-6">
-                          {!isDragging && <PlusIcon className="w-8 h-8 text-primary" />}
-                          <span className="text-xs text-muted-foreground">
-                            {isDragging ? "Drop images here" : ""}
-                          </span>
-                        </div>
-                        <input
-                          id="element-upload"
-                          type="file"
-                          className="hidden"
-                          accept="image/*"
-                          multiple
-                          onChange={handleFileUpload}
-                        />
-                      </label>
-                    </div>
-                    <div className={cn("text-sm mt-2", isDragging || uploadedElements.length > 0 ? "hidden" : "col-span-4")} >Upload Ref images</div>
-
-                  </>
-                )}
-
-                {/* Uploaded Elements */}
-                {!isDragging && uploadedElements.map((element) => (
-                  <div key={element.id} className="group relative aspect-square bg-background rounded-lg border overflow-hidden shadow-sm hover:shadow-md transition-all">
-                    <img
-                      src={element.url}
-                      // src={element.path ? generateBaseApiUrl() + "/v1/file?path=" + element.path : element.url}
-                      alt={element.name}
-                      className="w-full h-full object-fill"
-                    />
-                    {element.isUploading && (
-                      <div className="absolute inset-0 bg-black/30 flex items-center justify-center">
-                        <Loader2Icon className="w-6 h-6 text-white animate-spin" />
+                <Label htmlFor="session-title" className="col-span-5">Reference style</Label>
+                <div className="grid grid-cols-5 gap-4 w-full">
+                  {/* Upload Button */}
+                  {uploadedElements.length < 4 && (
+                    <>
+                      <div className={cn(isDragging ? "col-span-5" : "col-span-1 aspect-square")}>
+                        <label
+                          htmlFor="element-upload"
+                          className={cn(
+                            "flex flex-col items-center justify-center w-full h-full border-2 border-dashed rounded-lg cursor-pointer transition-all duration-200 ease-in-out",
+                            "border-primary/50 hover:bg-primary/5 hover:border-primary bg-muted/30"
+                          )}
+                        >
+                          <div className="flex flex-col items-center justify-center pt-5 pb-6">
+                            {!isDragging && <PlusIcon className="w-8 h-8 text-primary" />}
+                            <span className="text-xs text-muted-foreground">
+                              {isDragging ? "Drop images here" : ""}
+                            </span>
+                          </div>
+                          <input
+                            id="element-upload"
+                            type="file"
+                            className="hidden"
+                            accept="image/*"
+                            multiple
+                            onChange={handleFileUpload}
+                          />
+                        </label>
                       </div>
-                    )}
-                    <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                      <Button
-                        variant="destructive"
-                        size="icon"
-                        className="h-8 w-8 rounded-full"
-                        onClick={() => handleRemoveElement(element.id)}
-                      >
-                        <Trash2Icon className="w-4 h-4" />
-                      </Button>
+                      <div className={cn("text-sm mt-2", isDragging || uploadedElements.length > 0 ? "hidden" : "col-span-4")} >Upload Ref images</div>
+
+                    </>
+                  )}
+
+                  {/* Uploaded Elements */}
+                  {!isDragging && uploadedElements.map((element) => (
+                    <div key={element.id} className="group relative aspect-square bg-background rounded-lg border overflow-hidden shadow-sm hover:shadow-md transition-all">
+                      <img
+                        src={element.url}
+                        // src={element.path ? generateBaseApiUrl() + "/v1/file?path=" + element.path : element.url}
+                        alt={element.name}
+                        className="w-full h-full object-fill"
+                      />
+                      {element.isUploading && (
+                        <div className="absolute inset-0 bg-black/30 flex items-center justify-center">
+                          <Loader2Icon className="w-6 h-6 text-white animate-spin" />
+                        </div>
+                      )}
+                      <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                        <Button
+                          variant="destructive"
+                          size="icon"
+                          className="h-8 w-8 rounded-full"
+                          onClick={() => handleRemoveElement(element.id)}
+                        >
+                          <Trash2Icon className="w-4 h-4" />
+                        </Button>
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  ))}
+                </div>
               </div>
 
               <Tabs value={creatorMode} onValueChange={handleChangeCreatorMode} className="w-full mt-4">
