@@ -176,8 +176,9 @@ export function formatPageCurrency(value: number | string): string {
 // Format percentage values
 export function formatPagePercentage(value: number | string): string {
   const numValue = typeof value === "string" ? parseFloat(value) : value;
+  const percentNum = numValue * 100;
   //const sign = numValue >= 0 ? "+" : "";
-  return `${numValue.toFixed(2)}%`;
+  return `${percentNum.toFixed(2)}%`;
 }
 
 // Format cell value based on type
@@ -207,7 +208,7 @@ export const formatCellValue = (row: ReportResponse, column: any) => {
         </span>
       ) : "-";
     case "percentage-ratio":
-      return value ? formatPagePercentage((value as number) * 100) : "-";
+      return value ? formatPagePercentage((value as number)) : "-";
     case "status":
       return (
         <span
