@@ -2678,6 +2678,7 @@ export async function doAIMachineGenerateApi({
   workspaceCode,
   adAccountId,
   images,
+  imagesIdentity,
   instruction,
   customPrompt,
   options,
@@ -2688,6 +2689,7 @@ export async function doAIMachineGenerateApi({
   adAccountId: string;
   instruction: string;
   images?: string[];
+  imagesIdentity?: string[];
   customPrompt?: string;
   ratio?: string;
   options?: any;
@@ -2698,6 +2700,7 @@ export async function doAIMachineGenerateApi({
     ad_id: adAccountId,
     workspace_code: workspaceCode,
     images,
+    images_identity: imagesIdentity,
     instruction,
     custom_prompt: customPrompt,
     options,
@@ -2828,12 +2831,14 @@ export async function deleteSessionApi({ payload }: { payload: any }) {
   }
 }
 export async function getListSessionsByIdApi({
+  workspaceCode,
   page,
   search,
   from,
   to,
   limit,
 }: {
+  workspaceCode: string;
   page?: number;
   search?: string;
   from?: string;
@@ -2843,12 +2848,13 @@ export async function getListSessionsByIdApi({
   const url = generateBaseApiUrl() + `/v1/sessions/`;
 
   const fields = {
+    workspace_code: workspaceCode,
     page,
     search,
     from,
     to,
     limit,
-    order_by: "name",
+    order_by: "session_title",
     order_type: "asc",
   };
 
