@@ -20,7 +20,7 @@ import {
   TabsTrigger,
 } from "@/components/ui/tabs"
 
-import { GalleryImage } from "./home";
+import { GalleryImage } from "./types";
 import { cn } from "@/lib/utils";
 import { EyeIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";

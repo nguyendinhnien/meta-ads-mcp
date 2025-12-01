@@ -15,7 +15,7 @@ import { cn, generateBaseApiUrl, debounce } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import StrategyTree from './StrategyTree';
 import { UploadedElement, GalleryImage, ProjectOptions, CreativeNode, GameInfo, ProjectSaveData } from "./types";
-import { TemplateModal } from "./template-modal";
+import { PreviewModal } from "./preview-modal";
 import { useApiSession } from "@/lib/hooks/use-api-session";
 import { useApiUpload } from "@/lib/hooks/use-api-upload";
 
@@ -72,7 +72,7 @@ function MainComponent() {
   // Upload state - Reference identity images
   const [uploadedIdentityElements, setUploadedIdentityElements] = useState<UploadedElement[]>([]);
   const [isDraggingIdentity, setIsDraggingIdentity] = useState(false);
-  const [openTemplateModal, setOpenTemplateModal] = useState(false);
+  const [openPreviewModal, setOpenPreviewModal] = useState(false);
   const blobUrlsRef = useRef<Map<string, number>>(new Map()); // Track blob URLs with reference count
   const savingRef = useRef<boolean>(false); // Track if save operation is in progress
 
@@ -88,17 +88,17 @@ function MainComponent() {
   const [creativeTrees, setCreativeTrees] = useState<CreativeNode[][]>([]);
 
   // Refs to track latest creative tree state for async operations
-  const creativeTreeRef = useRef<CreativeNode[]>([]);
-  const creativeTreesRef = useRef<CreativeNode[][]>([]);
+  // const creativeTreeRef = useRef<CreativeNode[]>([]);
+  // const creativeTreesRef = useRef<CreativeNode[][]>([]);
 
   // Keep refs in sync with state
-  useEffect(() => {
+  /* useEffect(() => {
     creativeTreeRef.current = creativeTree;
-  }, [creativeTree]);
+  }, [creativeTree]); */
 
-  useEffect(() => {
+  /* useEffect(() => {
     creativeTreesRef.current = creativeTrees;
-  }, [creativeTrees]);
+  }, [creativeTrees]); */
 
   // Track mounted state to handle long async operations safely
   const isMountedRef = useRef(true);
@@ -185,35 +185,35 @@ function MainComponent() {
     "photorealistic",
     "cartoon",
     "abstract",
-    "minimalist",
+    // "minimalist",
     "vintage",
     "modern",
-    "colorful",
-    "bright",
+    // "colorful",
+    // "bright",
     "casual",
-    "artistic",
-    "commercial",
-    "editorial",
-    "portrait",
-    "landscape",
-    "macro",
-    "wide-angle",
-    "close-up",
-    "high-contrast",
-    "soft-lighting",
-    "natural",
-    "studio",
-    "outdoor",
-    "indoor",
-    "vibrant gradient",
+    // "artistic",
+    // "commercial",
+    // "editorial",
+    // "portrait",
+    // "landscape",
+    // "macro",
+    // "wide-angle",
+    // "close-up",
+    // "high-contrast",
+    // "soft-lighting",
+    // "natural",
+    // "studio",
+    // "outdoor",
+    // "indoor",
+    // "vibrant gradient",
     "isometric",
-    "flat design",
+    // "flat design",
     "neon glow",
-    "watercolor",
-    "retro vintage",
+    // "watercolor",
+    // "retro vintage",
     "cyberpunk",
-    "collage mixed media",
-    "line art illustration",
+    // "collage mixed media",
+    // "line art illustration",
   ]
   );
 
@@ -417,7 +417,7 @@ function MainComponent() {
   useEffect(() => {
     return () => {
       // Cleanup Fancybox
-      Fancybox.destroy();
+      // Fancybox.destroy();
 
       // Cleanup all tracked blob URLs
       blobUrlsRef.current.forEach((count, url) => {
@@ -891,7 +891,7 @@ function MainComponent() {
       toast.error('No images selected');
       return;
     }
-    setOpenTemplateModal(true);
+    setOpenPreviewModal(true);
 
   };
 
@@ -1057,14 +1057,14 @@ function MainComponent() {
       // Update gallery state and ref
       setPromptGallery((prev) => {
         const updated = computeUpdatedGallery(prev);
-        promptGalleryRef.current = updated;
+        // promptGalleryRef.current = updated;
         return updated;
       });
 
       // Auto-save after state update (use setTimeout to ensure state is flushed)
-      setTimeout(() => {
-        handleSaveProject(promptGalleryRef.current, creativeTreesRef.current);
-      }, 100);
+      /* setTimeout(() => {
+        handleSaveProject(promptGallery, creativeTrees);
+      }, 100); */
       // setIsFloatPromptVisible(false);
       // setGeneratePrompt('');
     } catch (error) {
@@ -1072,6 +1072,12 @@ function MainComponent() {
       toast.error('Failed to process canvas images');
     }
   };
+
+  useEffect(() => {
+    if (!sessionCode) return;
+
+    handleSaveProject(promptGallery, creativeTrees);
+  }, [promptGallery, creativeTrees]);
   // Generate handlers
   const handleGenerateCreative = async () => {
 
@@ -1179,7 +1185,7 @@ function MainComponent() {
       setIsProcessingQueue(true);
 
       // Convert uploaded elements to include base64 data (once for all nodes)
-      const uploadedElementsWithBase64 = await Promise.all(
+      /* const uploadedElementsWithBase64 = await Promise.all(
         uploadedElements.map(async (el) => {
           try {
             const base64 = await imageUrlToBase64(el.url);
@@ -1195,7 +1201,7 @@ function MainComponent() {
             };
           }
         })
-      );
+      ); */
 
       /* const imagesRef = uploadedElementsWithBase64.length > 0
         ? uploadedElementsWithBase64.map(img => img.base64).filter((base64): base64 is string => base64 !== null)
@@ -1286,15 +1292,15 @@ function MainComponent() {
       }
 
       // Auto-save after state update (use setTimeout to ensure state is flushed)
-      setTimeout(() => {
-        handleSaveProject(promptGalleryRef.current, creativeTreesRef.current);
-      }, 100);
+      /* setTimeout(() => {
+        handleSaveProject(promptGallery, creativeTrees);
+      }, 100); */
     };
 
     processQueue();
     // We do NOT put a cleanup function that toggles isMounted here,
     // because we want the async closure to persist across re-renders if it's holding the queue lock.
-  }, [creativeTree, isProcessingQueue, gameInfo]);
+  }, [creativeTree, promptGallery, isProcessingQueue, gameInfo]);
 
 
   const handleChange = (e: React.KeyboardEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
@@ -1371,14 +1377,19 @@ function MainComponent() {
     });
   };
 
+  const handleSave = async () => {
+    await handleSaveProject();
+    toast.success('Project saved successfully');
+  };
+
   // Save/Load handlers
-  const handleSaveProject = useCallback(async (galleryOverride?: GalleryImage[], creativeTreesOverride?: CreativeNode[][]) => {
+  const handleSaveProject = async (galleryOverride?: GalleryImage[], creativeTreesOverride?: CreativeNode[][]) => {
     if (isSaving || savingRef.current) return;
 
     // Use provided gallery or fall back to current state
     const galleryToSave = galleryOverride ?? promptGallery;
     // Use provided creativeTrees or fall back to ref (latest state) then current state
-    const creativeTreesToSave = creativeTreesOverride ?? creativeTreesRef.current ?? creativeTrees;
+    const creativeTreesToSave = creativeTreesOverride ?? creativeTrees;
 
     try {
       setIsSaving(true);
@@ -1468,7 +1479,7 @@ function MainComponent() {
         }
       } else {
         if (sessionCode) {
-          toast.success("Session updated successfully");
+          // toast.success("Session updated successfully");
         } else {
           toast.success("Session created successfully");
         }
@@ -1484,6 +1495,8 @@ function MainComponent() {
         }
       }
 
+      setHasUnsavedChanges(false);
+
 
     } catch (error) {
       console.error('Error saving project:', error);
@@ -1492,7 +1505,9 @@ function MainComponent() {
       setIsSaving(false);
       savingRef.current = false;
     }
-  }, [uploadedElements, uploadedIdentityElements, promptInstruction, creatorMode, sessionTitle, gameInfo, userTextInput, options, promptGallery, creativeTrees, selectedTags, aspectRatios, isSaving, sessionCode, workspaceCode, createSession, updateSession, setParams]);
+  };
+
+
 
 
   const convertBlobToBase64 = async (elements: UploadedElement[]): Promise<(UploadedElement & { base64: string | null })[]> => {
@@ -1889,11 +1904,16 @@ function MainComponent() {
                 <div className="flex items-center w-full justify-between">
                   <div className="flex gap-2 items-center"><ImageIcon className="w-4 h-4" /><h3 className="font-semibold">Creator</h3></div>
 
-                  <div className="flex gap-2">
+                  <div className="flex gap-2 items-center">
+                    {hasUnsavedChanges && (
+                      <span className="text-xs italic text-yellow-600">
+                        Unsaved
+                      </span>
+                    )}
                     <Button
                       variant="outline"
                       size="sm"
-                      onClick={() => handleSaveProject()}
+                      onClick={handleSave}
                       className="flex-1X"
                       title="Save Project (Cmd/Ctrl + S)"
                       disabled={isSaving || sessionTitle.trim().length === 0}
@@ -1925,11 +1945,7 @@ function MainComponent() {
                     </Button>
                   </div>
                 </div>
-                {hasUnsavedChanges && (
-                  <Badge variant="outline" className="text-xs">
-                    Unsaved
-                  </Badge>
-                )}
+
                 {/* {lastSaveTime && !hasUnsavedChanges && (
                   <Badge variant="secondary" className="text-xs">
                     Saved {lastSaveTime.toLocaleTimeString()}
@@ -1950,7 +1966,7 @@ function MainComponent() {
 
             </div>
 
-            <div className="p-4 flex flex-col gap-4 overflow-auto flex-1">
+            <div className="p-4 flex flex-col gap-2 overflow-auto flex-1">
 
               <div className="">
                 <Label htmlFor="session-title">Title <span className="text-destructive">*</span></Label>
@@ -2070,7 +2086,7 @@ function MainComponent() {
                           />
                         </label>
                       </div>
-                      <div className={cn("text-sm mt-2", isDraggingIdentity || uploadedIdentityElements.length > 0 ? "hidden" : "col-span-4")} >Upload Identity images</div>
+                      <div className={cn("text-sm mt-2", isDraggingIdentity || uploadedIdentityElements.length > 0 ? "hidden" : "col-span-4")} >{/* Upload Identity images */}</div>
 
                     </>
                   )}
@@ -2103,7 +2119,7 @@ function MainComponent() {
                 </div>
               </div>
 
-              <Tabs value={creatorMode} onValueChange={handleChangeCreatorMode} className="w-full mt-4">
+              <Tabs value={creatorMode} onValueChange={handleChangeCreatorMode} className="w-full mt-2">
                 <TabsList>
                   <TabsTrigger value="prompt">Prompt</TabsTrigger>
                   <TabsTrigger value="creative">Creative</TabsTrigger>
@@ -2224,8 +2240,8 @@ function MainComponent() {
                 </div>
               )}
               {creatorMode == 'creative' && creativeTrees.length === 0 && (
-                <div className="flex items-center justify-center h-full text-muted-foreground">
-                  <p>No creative trees generated yet. Click "Generate Tree" to start.</p>
+                <div className="flex items-center justify-center h-full text-muted-foreground text-center">
+                  <p>No creative trees generated yet<br />Click "Generate Ideas" to start</p>
                 </div>
               )}
               {creatorMode == 'prompt' && <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-6 gap-3 w-full">
@@ -2345,7 +2361,7 @@ function MainComponent() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-      <TemplateModal open={openTemplateModal} setOpen={setOpenTemplateModal} selectedImages={allSelectedImages} />
+      <PreviewModal open={openPreviewModal} setOpen={setOpenPreviewModal} selectedImages={allSelectedImages} />
     </>
   );
 }
