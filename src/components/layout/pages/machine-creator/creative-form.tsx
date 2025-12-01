@@ -16,7 +16,7 @@ interface CreativeFormProps {
 export function CreativeForm({ gameInfo, handleChange }: CreativeFormProps) {
   return (
     <div className="w-full border rounded-lg bg-white dark:bg-white/10 shadow-sm">
-      <div className="p-4 flex flex-col ">
+      <div className="p-4 pt-3 flex flex-col ">
         {/* <div className="flex-1 flex flex-col">
           <div className="flex-1">
             <Label htmlFor="creative-name">Name</Label>
@@ -39,7 +39,7 @@ export function CreativeForm({ gameInfo, handleChange }: CreativeFormProps) {
               defaultValue={gameInfo.introduction}
               onKeyUp={handleChange}
               placeholder="Enter your detailed instructions here..."
-              className="h-[120px]"
+              className="h-[100px]"
             />
           </div>
         </div>

@@ -129,15 +129,34 @@ export function GenerateBar({
           )}
         </div>
 
-        <Button onClick={handleGenerate} disabled={isLoading || isDisabled} className={cn(isLoading && creatorMode === "creative" ? "w-48 items-start" : "")}>
-          {isLoading ? (
-            <Loader2Icon className="w-3 h-3 animate-spin" />
-          ) : (
-            <SparklesIcon className="w-4 h-4" />
+        <div className="relative">
+          {isLoading && (
+            <div
+              className="absolute inset-0 rounded-md animate-rainbow-border"
+              style={{
+                background: 'linear-gradient(90deg, #FFB3BA, #FFDFBA, #FFFFBA, #BAFFC9, #BAE1FF, #E0BBE4, #FEC8D8, #FFB3BA)',
+                backgroundSize: '400% 400%',
+                animation: 'rainbow-move 2s linear infinite',
+              }}
+            />
           )}
-          {creatorMode === 'prompt' ? 'Generate' : 'Generate Tree'}
-          {isLoading && <span className="ml-1">({elapsedSeconds}s)</span>}
-        </Button>
+          <Button
+            onClick={handleGenerate}
+            disabled={isLoading || isDisabled}
+            className={cn(
+              'relative',
+              isLoading && 'm-[2px] w-44'
+            )}
+          >
+            {isLoading ? (
+              <Loader2Icon className="w-3 h-3 animate-spin" />
+            ) : (
+              <SparklesIcon className="w-4 h-4" />
+            )}
+            {creatorMode === 'prompt' ? 'Generate' : 'Generate Ideas'}
+            {isLoading && <span className="ml-1">({elapsedSeconds}s)</span>}
+          </Button>
+        </div>
       </div>
     </div>
   )
