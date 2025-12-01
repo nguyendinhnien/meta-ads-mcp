@@ -741,7 +741,7 @@ export const FormFilter = () => {
                             <label className="text-sm font-medium text-gray-700 dark:text-gray-200">
                                 Time frame
                             </label>
-                            <DatePickerWithRange dateDefault={date} handleDate={handleDate} />
+                            <DatePickerWithRange dateDefault={date} handleDate={handleDate} className="h-full" />
                         </div>
                         <div className="flex flex-col">
                             <label className="text-sm font-medium text-gray-700 dark:text-gray-200">
@@ -754,7 +754,7 @@ export const FormFilter = () => {
                                 Platform
                             </label>
                             <Select value={platform} onValueChange={setPlatform}>
-                                <SelectTrigger className="dark:bg-input/40 dark:border-input">
+                                <SelectTrigger className="dark:bg-input/40 dark:border-input h-full">
                                     <SelectValue placeholder="Select platform" />
                                 </SelectTrigger>
                                 <SelectContent className="dark:bg-background dark:border-input">
@@ -769,7 +769,7 @@ export const FormFilter = () => {
                                 Delivery Status
                             </label>
                             <Select value={status} onValueChange={setStatus}>
-                                <SelectTrigger className="dark:bg-input/40 dark:border-input">
+                                <SelectTrigger className="dark:bg-input/40 dark:border-input h-full">
                                     <SelectValue placeholder="Select status" />
                                 </SelectTrigger>
                                 <SelectContent className="dark:bg-background dark:border-input">
@@ -797,8 +797,8 @@ export const FormFilter = () => {
                                 onChange={(value) => setcampaignNamesContains(value as string[])}
                             />
                         </div>
-                        <div className="flex flex-col min-w-[180px] md:max-w-[320px]">
-                            <label className="text-sm font-medium text-gray-700 dark:text-gray-200">
+                        <div className="flex flex-col min-w-[180px] md:max-w-[320px] h-full">
+                            <label className="text-sm font-medium text-gray-700 dark:text-gray-200 pb-[5px]">
                                 Group by
                             </label>
                             <MultiSelect
@@ -807,11 +807,11 @@ export const FormFilter = () => {
                                 onChange={setSelectedEntityTypes}
                                 placeholder="Select entity types..."
                                 searchPlaceholder="Search entity types..."
-                                className="w-full"
+                                className="w-full h-full"
                             />
                         </div>
                         <div className="flex flex-col min-w-[120px] items-center justify-end">
-                            <Button onClick={handleFilter} className="mt-auto h-10 font-bold">Apply</Button>
+                            <Button onClick={handleFilter} className="h-10 font-bold">Apply</Button>
                         </div>
                     </div>
                 </div>

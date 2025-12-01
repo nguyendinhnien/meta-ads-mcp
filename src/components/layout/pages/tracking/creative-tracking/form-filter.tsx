@@ -155,54 +155,56 @@ export default function CreativeTrackingFilter({
     return (
         <div className="bg-muted/30 mx-4 my-4 flex flex-col gap-4 rounded-xl">
             <div className="light:bg-white relative w-full rounded-xl p-4 shadow-md">
-                <div className="flex flex-wrap gap-4">
+                <div className="flex flex-wrap gap-4 justify-start">
                     {/* Game */}
                     <div className="flex flex-col">
-                        <label className="text-sm font-medium text-gray-700 dark:text-gray-200">
+                        <label className="text-sm font-medium text-gray-700 dark:text-gray-200 pb-[3px]">
                             Game
                         </label>
-                        <GameSelector
-                            games={games}
-                            handleChangeGame={handleChangeGame}
-                            defaultGameId={gameIdSelected}
-                        />
+                        <div className="flex flex-col h-11">
+                            <GameSelector
+                                games={games}
+                                handleChangeGame={handleChangeGame}
+                                defaultGameId={gameIdSelected}
+                            />
+                        </div>
                     </div>
 
                     {/* Campaign tags */}
-                    <div className="flex flex-col min-w-[120px] md:max-w-[300px]">
+                    <div className="flex flex-col min-w-[120px] md:max-w-[300px] h-11">
                         <MultipleStringInput
-                            filterLabel={'Search Campaigns'}
-                            placeholder={'Campaign name contains...'}
+                            filterLabel="Search Campaigns"
+                            placeholder="Campaign name contains..."
                             value={campaignNamesContains as string[]}
                             onChange={(value) => setCampaignNamesContains(value as string[])}
                         />
                     </div>
 
                     {/* Adset tags */}
-                    <div className="flex flex-col min-w-[120px] md:max-w-[300px]">
+                    <div className="flex flex-col min-w-[120px] md:max-w-[300px] h-11">
                         <MultipleStringInput
-                            filterLabel={'Search Adsets'}
-                            placeholder={'Adsets name contains...'}
+                            filterLabel="Search Adsets"
+                            placeholder="Adsets name contains..."
                             value={adsetNamesContains as string[]}
                             onChange={(value) => setAdsetNamesContains(value as string[])}
                         />
                     </div>
 
                     {/* Ad tags */}
-                    <div className="flex flex-col min-w-[120px] md:max-w-[300px]">
+                    <div className="flex flex-col min-w-[120px] md:max-w-[300px] h-11">
                         <MultipleStringInput
-                            filterLabel={'Search Ads'}
-                            placeholder={'Ads name contains...'}
+                            filterLabel="Search Ads"
+                            placeholder="Ads name contains..."
                             value={adNamesContains as string[]}
                             onChange={(value) => setAdNamesContains(value as string[])}
                         />
                     </div>
 
                     {/* Platform */}
-                    <div>
-                        <label className="text-sm font-medium text-gray-700">Platform</label>
+                    <div className="flex flex-col">
+                        <label className="text-sm font-medium text-gray-700 pb-[3px]">Platform</label>
                         <Select value={platformState} onValueChange={handlePlatformChange}>
-                            <SelectTrigger className="bg-white border-gray-200 text-gray-900">
+                            <SelectTrigger className="bg-white border-gray-200 text-gray-900 h-11">
                                 <SelectValue placeholder="Select platform" />
                             </SelectTrigger>
                             <SelectContent>
@@ -214,19 +216,20 @@ export default function CreativeTrackingFilter({
                     </div>
 
                     {/* Date range */}
-                    <div>
-                        <label className="text-sm font-medium text-gray-700">Time range</label>
+                    <div className="flex flex-col">
+                        <label className="text-sm font-medium text-gray-700 pb-[3px]">Time Range</label>
                         <DatePickerWithRange
+                            className="h-11"
                             dateDefault={date}
                             handleDate={handleDateChange}
                         />
                     </div>
 
                     {/* Apply */}
-                    <div className="flex flex-col min-w-[120px] justify-center">
+                    <div className="flex flex-col min-w-[120px] pt-[22px]">
                         <Button
                             onClick={handleApply}
-                            className="bg-[#4A4AFF] hover:bg-[#3A3AFF] text-white w-full"
+                            className="bg-[#4A4AFF] hover:bg-[#3A3AFF] text-white w-full h-11"
                         >
                             Apply
                         </Button>

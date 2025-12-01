@@ -652,6 +652,7 @@ export const CreativeTrackingSection = () => {
 
             const workspaceCode = url.searchParams.get("workspaceCode") ?? "";
             const adAccountId = url.searchParams.get("adAccountId") ?? "";
+            const gameId = url.searchParams.get("gameId") ?? "";
 
             // Format adsets with campaign IDs for ad creation
             const formattedAdsets = selectedAdsetRows.map(row => {
@@ -672,6 +673,11 @@ export const CreativeTrackingSection = () => {
                 if (adAccountId) {
                     qp.push(`adAccountId=${encodeURIComponent(adAccountId)}`);
                 }
+
+                if (gameId) {
+                    qp.push(`games=${encodeURIComponent(gameId)}`);
+                }
+                qp.push(`status=active`);
 
                 // Handle different formats based on action type
                 if (action === "ad") {
