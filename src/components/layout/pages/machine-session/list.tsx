@@ -51,6 +51,7 @@ import { QueueConfig, SessionConfig } from "@/lib/types";
 import { toast } from "sonner";
 import { FeaturesConst } from "@/constants/build-config";
 import { generateCategoricalChart } from "recharts/types/chart/generateCategoricalChart";
+import { SkeletonLoading } from "./SkeletonLoading";
 export const ListQueue = () => {
   const { keys } = useKeys();
 
@@ -178,6 +179,8 @@ export const ListQueue = () => {
           Title
         </div>
       </div>
+
+      {isLoading && <SkeletonLoading />}
 
       {!isLoading && listSession.length == 0 && <div className="p-10">No data found</div>}
       {listSession.map((g, index) => (
