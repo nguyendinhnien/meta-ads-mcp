@@ -10,7 +10,7 @@ import {
     TableRow,
 } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
-import { RunRateDayItemStats } from "../types";
+import { RunRateDayItemStats } from "../run-rate-types";
 import { DateRange } from "react-day-picker";
 
 interface RunRateTableProps {

@@ -7,7 +7,7 @@ import {
   ReportIdentifier,
   ReportResponse,
   RequestApproveChanges,
-} from "../budget-projection/types-budget-report";
+} from "../budget-projection/budget-projection-types";
 
 export interface BudgetReportFilter {
   country?: string[];

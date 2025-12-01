@@ -1,6 +1,6 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
-import { RunRateMonthSummaryStats } from "../types";
+import { RunRateMonthSummaryStats } from "../run-rate-types";
 
 interface RunRateSummaryCardsProps {
     data: RunRateMonthSummaryStats & { forecast: number };
@@ -50,7 +50,6 @@ export function RunRateSummaryCards({ data, month }: RunRateSummaryCardsProps) {
         {
             title: "vs Last Month",
             value: formatPercent(data.vs_last_month),
-            color: data.vs_last_month >= 0 ? "text-red-500" : "text-green-500"
         }
     ];
 

@@ -16,7 +16,7 @@ import {
     XAxis,
     YAxis
 } from "recharts";
-import { RunRateDayItemStats } from "../types";
+import { RunRateDayItemStats } from "../run-rate-types";
 
 interface RunRateChartProps {
     data: RunRateDayItemStats[];

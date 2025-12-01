@@ -6,7 +6,7 @@ import {
     DayStatisticParams,
     MonthStatsListResponse,
     DayStatsListResponse,
-} from "../run-rate-analysis/types";
+} from "../run-rate-analysis/run-rate-types";
 
 export const useRunRateAnalysis = () => {
     /**

@@ -3,7 +3,7 @@
 import { format, startOfMonth } from "date-fns";
 import { useEffect, useState } from "react";
 import { BudgetFilterGroup, BudgetFilterOptions, BudgetFilterState, BudgetFilterType, createDefaultFilters } from "../../components/budget-filter";
-import { DayStatisticParams, DayStatsListResponse, RunRateDayItemStats } from "../types";
+import { DayStatisticParams, DayStatsListResponse, RunRateDayItemStats } from "../run-rate-types";
 import { RunRateDailyChart } from "./run-rate-daily-chart";
 import { RunRateDailyTable } from "./run-rate-daily-table";
 

@@ -1,5 +1,5 @@
 import { cn, formatCurrency } from "@/lib/utils";
-import type { BudgetMetadata, ReportIdentifier, ReportResponse } from "./types-budget-report";
+import type { BudgetMetadata, ReportIdentifier, ReportResponse } from "./budget-projection-types";
 
 // Column group configuration
 export interface ColumnGroup {
@@ -176,8 +176,8 @@ export function formatPageCurrency(value: number | string): string {
 // Format percentage values
 export function formatPagePercentage(value: number | string): string {
   const numValue = typeof value === "string" ? parseFloat(value) : value;
-  const sign = numValue >= 0 ? "+" : "";
-  return `${sign}${numValue.toFixed(1)}%`;
+  //const sign = numValue >= 0 ? "+" : "";
+  return `${numValue.toFixed(2)}%`;
 }
 
 // Format cell value based on type

@@ -18,7 +18,7 @@ import { cn } from "@/lib/utils";
 import { useEffect, useState } from "react";
 import { useApiBudgetReport } from "../hooks/use-api-budget-report";
 import { formatPageCurrency, formatPagePercentage } from "./budget-table.extensions";
-import { BudgetMetadata, ReportIdentifier, ReportResponse } from "./types-budget-report";
+import { BudgetMetadata, ReportIdentifier, ReportResponse } from "./budget-projection-types";
 
 interface BudgetApprovedDialogProps {
     open: boolean;
@@ -152,7 +152,7 @@ export function BudgetApprovedDialog({
                                                 {report.pct_diff_last_month ? formatPct(report.pct_diff_last_month) : "-"}
                                             </TableCell>
                                             <TableCell className={cn(getHighlightClass(mktNetRevRatioChanged))}>
-                                                {report.mkt_net_rev_ratio ? formatPct(report.mkt_net_rev_ratio * 100) : "-"}
+                                                {report.mkt_net_rev_ratio ? formatPct(report.mkt_net_rev_ratio) : "-"}
                                             </TableCell>
                                             <TableCell className={cn(getHighlightClass(profitChanged))}>
                                                 {formatVal(report.profit)}

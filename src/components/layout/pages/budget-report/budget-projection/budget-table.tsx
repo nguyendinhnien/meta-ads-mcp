@@ -15,6 +15,7 @@ import {
 import { cn } from "@/lib/utils";
 import { CheckIcon, EditIcon, InfoIcon, PlusIcon, XIcon } from "lucide-react";
 import { useMemo, useState } from "react";
+import { toast } from "sonner";
 import {
   COLUMN_WIDTHS,
   calculateStickyLeft,
@@ -25,7 +26,7 @@ import {
   getReportIdentifier,
   getRowId,
 } from "./budget-table.extensions";
-import type { BudgetMetadata, CreateOrUpdateReportRequest, ReportIdentifier, ReportResponse } from "./types-budget-report";
+import type { BudgetMetadata, CreateOrUpdateReportRequest, ReportIdentifier, ReportResponse } from "./budget-projection-types";
 
 interface BudgetTableProps {
   data: ReportResponse[];
@@ -43,6 +44,7 @@ interface BudgetTableProps {
   currentMonth?: string;
   onCreateReport?: (data: CreateOrUpdateReportRequest) => Promise<void>;
   onShowHistory?: (identifier: ReportIdentifier) => void;
+  isApproveL2: boolean;
 }
 
 export function BudgetTable({
@@ -58,7 +60,9 @@ export function BudgetTable({
   currentMonth,
   onCreateReport,
   onShowHistory,
+  isApproveL2,
 }: BudgetTableProps) {
+
   // Calculate dynamic column groups once based on metadata
   const dynamicColumnGroups = useMemo(
     () => getColumnGroups(metadata),
@@ -233,7 +237,7 @@ export function BudgetTable({
 
     // Validation
     if (!createFormData.portal || !createFormData.platform) {
-      alert("Please select both Portal and Platform");
+      toast.warning("Please select both Portal and Platform");
       return;
     }
 
@@ -260,10 +264,10 @@ export function BudgetTable({
         mkt: {},
       });
 
-      alert("Report created successfully!");
+      toast.success("Report created successfully!");
     } catch (error) {
       console.error("Failed to create report:", error);
-      alert("Failed to create report. Please try again.");
+      toast.error("Failed to create report. Please try again.");
     } finally {
       setIsCreating(false);
     }
@@ -483,36 +487,40 @@ export function BudgetTable({
                         ) : (
                           <>
                             {/* Approve button */}
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              className="h-8 w-8 p-0"
-                              title="Approve report"
-                              onClick={() => {
-                                if (onApproveChanges) {
-                                  onApproveChanges([getReportIdentifier(row)]);
-                                }
-                              }}
-                              hidden={row.status !== "pending"}
-                            >
-                              <CheckIcon className="h-4 w-4 text-green-600 dark:text-green-400" />
-                            </Button>
+                            {isApproveL2 && (
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="h-8 w-8 p-0"
+                                title="Approve report"
+                                onClick={() => {
+                                  if (onApproveChanges) {
+                                    onApproveChanges([getReportIdentifier(row)]);
+                                  }
+                                }}
+                                hidden={row.status !== "pending"}
+                              >
+                                <CheckIcon className="h-4 w-4 text-green-600 dark:text-green-400" />
+                              </Button>
+                            )}
 
                             {/* Decline button */}
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              className="h-8 w-8 p-0"
-                              title="Decline report"
-                              onClick={() => {
-                                if (onDecideChanges) {
-                                  onDecideChanges([getReportIdentifier(row)]);
-                                }
-                              }}
-                              hidden={row.status !== "pending"}
-                            >
-                              <XIcon className="h-4 w-4 text-red-600 dark:text-red-400" />
-                            </Button>
+                            {isApproveL2 && (
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="h-8 w-8 p-0"
+                                title="Decline report"
+                                onClick={() => {
+                                  if (onDecideChanges) {
+                                    onDecideChanges([getReportIdentifier(row)]);
+                                  }
+                                }}
+                                hidden={row.status !== "pending"}
+                              >
+                                <XIcon className="h-4 w-4 text-red-600 dark:text-red-400" />
+                              </Button>
+                            )}
 
                             {/* Edit button */}
                             <Button

@@ -5,22 +5,32 @@ import { capitalizeFirstLetter } from "@/lib/utils";
 import { format, subYears } from "date-fns";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
-import { BudgetMetadata } from "../budget-projection/types-budget-report";
+import { useKeys } from "@/providers/keys-provider";
+import { BudgetMetadata } from "../budget-projection/budget-projection-types";
 import { BudgetFilterOptions } from "../components/budget-filter";
 import { useApiBudgetReport } from "../hooks/use-api-budget-report";
 import { useRunRateAnalysis } from "../hooks/use-run-rate-analysis";
 import { RunRateDailySection } from "./components/run-rate-daily-section";
 import { RunRateSummarySection } from "./components/run-rate-summary-section";
+import { BUDGET_REPORT_MANAGER_WORKSPACE_CODE, BUDGET_REPORT_STATISTICS_ROLE } from "../budget-report-constants";
 
 export function RunRateAnalysisSection() {
+    const { keys } = useKeys();
     const { getSummaryData, getDailyData } = useRunRateAnalysis();
     const { getMetadata } = useApiBudgetReport();
+
+    // Permission check: Only approverL2 can access this page
+    const userInfo = keys?.userInfo;
+    const role = userInfo?.workspaces?.find((w) => w.workspaceCode === BUDGET_REPORT_MANAGER_WORKSPACE_CODE)?.role ?? "";
+    const hasPermission = BUDGET_REPORT_STATISTICS_ROLE.includes(role);
+
     const [metadata, setMetadata] = useState<BudgetMetadata>({
         countries: [],
         game_groups: [],
         portals: [],
         platforms: [],
-        mkt_fields: {}
+        mkt_fields: {},
+        versions: []
     });
 
     const fetchMetadata = useCallback(async () => {
@@ -77,7 +87,6 @@ export function RunRateAnalysisSection() {
         platformOptions: [
             { value: "IOS", label: "iOS" },
             { value: "AND", label: "Android" },
-            { value: "WEB", label: "Web" },
         ],
         monthOptions,
         channelOptions: Object.entries(metadata.mkt_fields).map(([key, label]) => ({
@@ -85,6 +94,17 @@ export function RunRateAnalysisSection() {
             label: label
         }))
     };
+
+
+    if (!hasPermission) {
+        return (
+            <div className="flex h-full w-full flex-col items-center justify-center p-6 space-y-6">
+                <div className="text-center">
+                    <h1 className="text-2xl font-bold">You do not have permission to access this page.</h1>
+                </div>
+            </div>
+        );
+    }
 
     return (
         <div className="p-6 space-y-6">

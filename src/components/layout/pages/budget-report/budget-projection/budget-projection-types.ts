@@ -37,6 +37,7 @@ export type BudgetMetadata = {
     display_name: string;
   }>;
   mkt_fields: Record<string, string>;
+  versions: string[]; // This month version only
 };
 
 export type CreateOrUpdateReportRequest = {

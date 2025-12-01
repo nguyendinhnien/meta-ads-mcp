@@ -11,7 +11,7 @@ import {
     TableRow,
 } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
-import { RunRateMonthItemStats } from "../types";
+import { RunRateMonthItemStats } from "../run-rate-types";
 
 interface RunRateTableProps {
     data: RunRateMonthItemStats[];

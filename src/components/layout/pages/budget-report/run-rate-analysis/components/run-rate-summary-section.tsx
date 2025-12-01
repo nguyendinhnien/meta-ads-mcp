@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { BudgetFilterGroup, BudgetFilterOptions, BudgetFilterState, BudgetFilterType, createDefaultFilters } from "../../components/budget-filter";
-import { MonthStatisticParams, MonthStatsListResponse, RunRateMonthItemStats, RunRateMonthSummaryStats } from "../types";
+import { MonthStatisticParams, MonthStatsListResponse, RunRateMonthItemStats, RunRateMonthSummaryStats } from "../run-rate-types";
 import { RunRateSummaryCards } from "./run-rate-summary-cards";
 import { RunRateSummaryTable } from "./run-rate-summary-table";
 

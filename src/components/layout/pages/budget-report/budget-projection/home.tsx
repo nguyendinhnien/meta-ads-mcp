@@ -2,15 +2,18 @@
 
 import { Button } from "@/components/ui/button";
 import { capitalizeFirstLetter } from "@/lib/utils";
+import { useKeys } from "@/providers/keys-provider";
 import { format, subYears } from "date-fns";
 import { CheckIcon, CopyIcon, PlusIcon, SlidersHorizontalIcon, TrashIcon, XIcon } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { toast } from "sonner";
+import { BUDGET_REPORT_MANAGER_WORKSPACE_CODE, BUDGET_REPORT_PROJECTION_ROLE } from "../budget-report-constants";
 import { BudgetFilterGroup, BudgetFilterOptions, BudgetFilterState, BudgetFilterType, createDefaultFilters } from "../components/budget-filter";
 import { useApiBudgetReport, type BudgetReportFilter } from "../hooks/use-api-budget-report";
 import { BudgetApprovedDialog } from "./budget-history-table";
 import { BudgetTable } from "./budget-table";
 import { getReportIdentifier, getRowId } from "./budget-table.extensions";
-import type { BudgetMetadata, CreateOrUpdateReportRequest, ReportIdentifier, ReportResponse } from "./types-budget-report";
+import type { BudgetMetadata, CreateOrUpdateReportRequest, ReportIdentifier, ReportResponse } from "./budget-projection-types";
 
 function convertGroupBy(filters: BudgetFilterState): string[] {
   return filters.groupBy || [];
@@ -69,6 +72,7 @@ const compareSelectedFields = (
 };
 
 export function BudgetProjectionSection() {
+  const { keys } = useKeys();
   const {
     getBudgetReports,
     getMetadata,
@@ -79,13 +83,20 @@ export function BudgetProjectionSection() {
     updateMktField,
   } = useApiBudgetReport();
 
+  // Permission check: Only approverL2 can access this page
+  const userInfo = keys?.userInfo;
+  const role = userInfo?.workspaces?.find((w) => w.workspaceCode === BUDGET_REPORT_MANAGER_WORKSPACE_CODE)?.role ?? "";
+  const hasPermission = BUDGET_REPORT_PROJECTION_ROLE.includes(role);
+  const isApproveL2 = role === "approverL2";
+
   const [data, setData] = useState<ReportResponse[]>([]);
   const [metadata, setMetadata] = useState<BudgetMetadata>({
     countries: [],
     game_groups: [],
     portals: [],
     platforms: [],
-    mkt_fields: {}
+    mkt_fields: {},
+    versions: []
   });
   const [loading, setLoading] = useState(false);
 
@@ -115,7 +126,15 @@ export function BudgetProjectionSection() {
         group_by: groupBy,
       });
 
-      setData(response);
+      // Sort by portal then platform
+      const sortedResponse = response.sort((a, b) => {
+        if (a.portal !== b.portal) {
+          return a.portal.localeCompare(b.portal);
+        }
+        return a.platform.localeCompare(b.platform);
+      });
+
+      setData(sortedResponse);
     } catch (error) {
       console.error("Failed to fetch budget reports:", error);
     } finally {
@@ -166,6 +185,28 @@ export function BudgetProjectionSection() {
     return options.reverse(); // Most recent first
   }, []);
 
+  // Compute versionOptions based on selected month
+  const versionOptions = useMemo(() => {
+    const currentMonth = format(new Date(), 'yyyy-MM');
+    const isCurrentMonth = filters.month === currentMonth;
+
+    if (isCurrentMonth) {
+      // Show Latest + metadata versions for current month
+      const latestOption = { value: "*", label: "Latest" };
+      const metadataVersionOptions = (metadata?.versions || [])
+        .map((version: string) => ({
+          value: version,
+          label: version
+        }))
+        .sort((a, b) => -a.label.localeCompare(b.label));
+
+      return [latestOption, ...metadataVersionOptions];
+    } else {
+      // Show only Latest for past months
+      return [{ value: "*", label: "Latest" }];
+    }
+  }, [filters.month, metadata?.versions]);
+
   const filterOptions: BudgetFilterOptions = {
     groupByOptions: [
       { value: "country", label: "Country" },
@@ -180,7 +221,6 @@ export function BudgetProjectionSection() {
     platformOptions: [
       { value: "IOS", label: "iOS" },
       { value: "AND", label: "Android" },
-      { value: "WEB", label: "Web" },
     ],
     gameGroupOptions: metadata?.game_groups.map((game_group: string) => ({
       value: game_group,
@@ -191,11 +231,7 @@ export function BudgetProjectionSection() {
       label: portal
     })),
     monthOptions,
-    versionOptions: [
-      { value: "*", label: "All" },
-      { value: "v1", label: "Version 1" },
-      { value: "v2", label: "Version 2" },
-    ],
+    versionOptions,
   };
 
   const enabledFilters: BudgetFilterType[] = [
@@ -249,7 +285,7 @@ export function BudgetProjectionSection() {
       const hasChanges = comparison.some(diff => diff.delta !== 0);
 
       if (!hasChanges) {
-        alert("No changes detected. Please modify at least one value before updating.");
+        toast.warning("No changes detected. Please modify at least one value before updating.");
         return;
       }
 
@@ -279,7 +315,7 @@ export function BudgetProjectionSection() {
       console.error("Failed to update report:", error);
       throw error; // Re-throw to keep row in edit mode
     }
-  }, [data, createOrUpdateReport]);
+  }, [data, metadata, createOrUpdateReport]);
 
   // Handle individual report approval
   const handleApproveChanges = useCallback(async (
@@ -303,10 +339,10 @@ export function BudgetProjectionSection() {
         return matchesReport ? matchesReport : report;
       }));
 
-      alert("Report approved successfully!");
+      toast.success("Report approved successfully!");
     } catch (error) {
       console.error("Failed to approve report:", error);
-      alert("Failed to approve report. Please try again.");
+      toast.error("Failed to approve report. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -337,10 +373,10 @@ export function BudgetProjectionSection() {
 
         return [...filteredPrevData, ...updatedReports];
       });
-      alert("Report declined successfully!");
+      toast.success("Report declined successfully!");
     } catch (error) {
       console.error("Failed to decline report:", error);
-      alert("Failed to decline report. Please try again.");
+      toast.error("Failed to decline report. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -356,7 +392,7 @@ export function BudgetProjectionSection() {
   // Handler for approve/decline selected reports
   const handleSelectedAction = useCallback(async (isApproved: boolean) => {
     if (selectedRows.size === 0) {
-      alert("Please select at least one report to approve");
+      toast.warning("Please select at least one report to approve");
       return;
     }
 
@@ -365,7 +401,7 @@ export function BudgetProjectionSection() {
     );
 
     if (pendingReports.length === 0) {
-      alert("No pending reports selected");
+      toast.warning("No pending reports selected");
       return;
     }
 
@@ -380,7 +416,7 @@ export function BudgetProjectionSection() {
       setSelectedRows(new Set());
     } catch (error) {
       console.error("Failed to approve reports:", error);
-      alert("Failed to approve reports. Please try again.");
+      toast.error("Failed to approve reports. Please try again.");
     }
   }, [data, handleApproveChanges, handleDeclineChanges, selectedRows.size]);
 
@@ -422,10 +458,10 @@ export function BudgetProjectionSection() {
     try {
       setLoading(true);
       await cloneLastMonthReport(filters.month);
-      alert("Last month cloned successfully!");
+      toast.success("Last month cloned successfully!");
     } catch (error) {
       console.error("Failed to clone last month:", error);
-      alert("Failed to clone last month. Please try again.");
+      toast.error("Failed to clone last month. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -446,10 +482,10 @@ export function BudgetProjectionSection() {
 
       // After successful creation, refresh metadata
       await fetchMetadata();
-      alert(`Marketing Field '${fieldName}' created successfully!`);
+      toast.success(`Marketing Field '${fieldName}' created successfully!`);
     } catch (error) {
       console.error("Failed to create MKT field:", error);
-      alert("Failed to create Marketing Field. Please try again.");
+      toast.error("Failed to create Marketing Field. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -459,7 +495,7 @@ export function BudgetProjectionSection() {
   const handleDeleteMktField = useCallback(async () => {
     const currentFields = Object.keys(metadata.mkt_fields);
     if (currentFields.length === 0) {
-      alert("No marketing fields to delete.");
+      toast.warning("No marketing fields to delete.");
       return;
     }
 
@@ -467,7 +503,7 @@ export function BudgetProjectionSection() {
     if (!fieldToDelete) return;
 
     if (!currentFields.includes(fieldToDelete)) {
-      alert(`Field '${fieldToDelete}' not found.`);
+      toast.warning(`Field '${fieldToDelete}' not found.`);
       return;
     }
 
@@ -484,10 +520,10 @@ export function BudgetProjectionSection() {
 
       // After successful deletion, refresh metadata
       await fetchMetadata();
-      alert(`Marketing Field '${fieldToDelete}' deleted successfully!`);
+      toast.success(`Marketing Field '${fieldToDelete}' deleted successfully!`);
     } catch (error) {
       console.error("Failed to delete MKT field:", error);
-      alert("Failed to delete Marketing Field. Please try again.");
+      toast.error("Failed to delete Marketing Field. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -498,6 +534,16 @@ export function BudgetProjectionSection() {
     setSelectedHistoryReport(identifier);
     setHistoryDialogOpen(true);
   }, []);
+
+  if (!hasPermission) {
+    return (
+      <div className="flex h-full w-full flex-col items-center justify-center py-6 px-6 max-h-dvh">
+        <div className="text-center">
+          <h1 className="text-2xl font-bold">You do not have permission to access this page.</h1>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="py-6 px-6 max-h-dvh">
@@ -530,48 +576,51 @@ export function BudgetProjectionSection() {
       />
 
       {/* Action Buttons */}
-      <div className="flex justify-end items-center gap-2 mb-4">
-        {/* Clone last month button */}
-        <Button
-          onClick={handleCloneLastMonth}
-          disabled={loading}>
-          <CopyIcon className="mr-2 h-4 w-4" />
-          Clone Last Month
-        </Button>
+      {isApproveL2 ? (
+        <div className="flex justify-end items-center gap-2 mb-4">
+          {/* Clone last month button */}
+          <Button
+            onClick={handleCloneLastMonth}
+            disabled={loading}>
+            <CopyIcon className="mr-2 h-4 w-4" />
+            Clone Last Month
+          </Button>
 
-        <Button
-          onClick={handleCreateMktField}
-          disabled={loading}
-          className="bg-green-600 hover:bg-green-700 text-white disabled:bg-gray-400 disabled:text-gray-200"
-        >
-          <PlusIcon className="mr-2 h-4 w-4" />
-          Create Mkt Field
-        </Button>
-        <Button
-          onClick={handleDeleteMktField}
-          disabled={loading || Object.keys(metadata.mkt_fields).length === 0}
-          className="bg-red-600 hover:bg-red-700 text-white disabled:bg-gray-400 disabled:text-gray-200"
-        >
-          <TrashIcon className="mr-2 h-4 w-4" />
-          Delete Mkt Field
-        </Button>
-        <Button
-          onClick={() => handleSelectedAction(true)}
-          disabled={selectedPendingCount === 0 || loading}
-          className="bg-green-600 hover:bg-green-700 text-white disabled:bg-gray-400 disabled:text-gray-200"
-        >
-          <CheckIcon className="mr-2 h-4 w-4" />
-          Approve Selected ({selectedPendingCount})
-        </Button>
-        <Button
-          onClick={() => handleSelectedAction(false)}
-          disabled={selectedPendingCount === 0 || loading}
-          className="bg-red-600 hover:bg-red-700 text-white disabled:bg-gray-400 disabled:text-gray-200"
-        >
-          <XIcon className="mr-2 h-4 w-4" />
-          Decline Selected ({selectedPendingCount})
-        </Button>
-      </div>
+          <Button
+            onClick={handleCreateMktField}
+            disabled={loading}
+            className="bg-green-600 hover:bg-green-700 text-white disabled:bg-gray-400 disabled:text-gray-200"
+          >
+            <PlusIcon className="mr-2 h-4 w-4" />
+            Create Mkt Field
+          </Button>
+          <Button
+            onClick={handleDeleteMktField}
+            disabled={loading || Object.keys(metadata.mkt_fields).length === 0}
+            className="bg-red-600 hover:bg-red-700 text-white disabled:bg-gray-400 disabled:text-gray-200"
+          >
+            <TrashIcon className="mr-2 h-4 w-4" />
+            Delete Mkt Field
+          </Button>
+          <Button
+            onClick={() => handleSelectedAction(true)}
+            disabled={selectedPendingCount === 0 || loading}
+            className="bg-green-600 hover:bg-green-700 text-white disabled:bg-gray-400 disabled:text-gray-200"
+          >
+            <CheckIcon className="mr-2 h-4 w-4" />
+            Approve Selected ({selectedPendingCount})
+          </Button>
+          <Button
+            onClick={() => handleSelectedAction(false)}
+            disabled={selectedPendingCount === 0 || loading}
+            className="bg-red-600 hover:bg-red-700 text-white disabled:bg-gray-400 disabled:text-gray-200"
+          >
+            <XIcon className="mr-2 h-4 w-4" />
+            Decline Selected ({selectedPendingCount})
+          </Button>
+        </div>
+      ) : (<div></div>)
+      }
 
       {/* Budget Table */}
       {loading ? (
@@ -592,6 +641,7 @@ export function BudgetProjectionSection() {
           currentMonth={filters.month}
           onCreateReport={handleCreateReport}
           onShowHistory={handleShowHistory}
+          isApproveL2={isApproveL2}
         />
       )
       }
