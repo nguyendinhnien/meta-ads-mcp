@@ -1379,7 +1379,7 @@ function MainComponent() {
 
   const handleSave = async () => {
     await handleSaveProject();
-    toast.success('Project saved successfully');
+    toast.success('Session saved successfully');
   };
 
   // Save/Load handlers
@@ -1437,7 +1437,7 @@ function MainComponent() {
         setHasUnsavedChanges(false);
         setLastSaveTime(new Date());
         localStorage.removeItem('project-autosave');
-        toast.success('Project saved locally!');
+        // toast.success('Project saved locally!');
       }
 
 
@@ -1481,7 +1481,7 @@ function MainComponent() {
         if (sessionCode) {
           // toast.success("Session updated successfully");
         } else {
-          toast.success("Session created successfully");
+          // toast.success("Session created successfully");
         }
 
 
@@ -1658,6 +1658,7 @@ function MainComponent() {
           removeBlobUrlRef(el.url);
         });
 
+        setSessionTitle('');
         setUploadedElements([]);
         setUploadedIdentityElements([]);
         setPromptInstruction('');
@@ -1679,8 +1680,14 @@ function MainComponent() {
 
         localStorage.removeItem('project-autosave');
 
+        // Remove sessionCode from URL
+        const url = new URL(window.location.href);
+        url.searchParams.delete("sessionCode");
+        window.history.replaceState({}, "", url);
+        setParams(new URLSearchParams(url.searchParams));
 
-        toast.success('Project cleared successfully!');
+
+        toast.success('Session cleared successfully!');
       }
     );
   }, [uploadedElements, uploadedIdentityElements, promptGallery, promptInstruction, gameInfo, userTextInput, showConfirmDialog]);
@@ -2029,7 +2036,7 @@ function MainComponent() {
                         src={element.url}
                         // src={element.path ? generateBaseApiUrl() + "/v1/file?path=" + element.path : element.url}
                         alt={element.name}
-                        className="w-full h-full object-fill"
+                        className="w-full h-full object-contain"
                       />
                       {element.isUploading && (
                         <div className="absolute inset-0 bg-black/30 flex items-center justify-center">
@@ -2097,7 +2104,7 @@ function MainComponent() {
                       <img
                         src={element.url}
                         alt={element.name}
-                        className="w-full h-full object-fill"
+                        className="w-full h-full object-contain"
                       />
                       {element.isUploading && (
                         <div className="absolute inset-0 bg-black/30 flex items-center justify-center">

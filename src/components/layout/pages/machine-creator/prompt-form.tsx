@@ -39,13 +39,13 @@ export function PromptForm({
           </div>
 
           {/* Tags Section */}
-          <div className="mt-4 space-y-3">
+          <div className="mt-2 space-y-3">
             <div className="flex items-center justify-between">
               {/* Placeholder for future options */}
             </div>
 
             <div className="flex flex-wrap gap-1.5 max-h-16 overflow-y-auto">
-              <Button
+              {/* <Button
                 variant="outline"
                 size="sm"
                 onClick={handleClearAllTags}
@@ -54,7 +54,7 @@ export function PromptForm({
               >
                 <XIcon className="w-3 h-3 mr-1" />
                 Clear
-              </Button>
+              </Button> */}
               {availableTags.map((tag) => {
                 const isSelected = selectedTags.includes(tag);
                 return (
