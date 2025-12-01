@@ -152,9 +152,12 @@ export const formatSession = (data: any) => {
     latestTaskPrompt: data.latest_task_prompt,
     promptTags: data.prompt_tags,
     refImages: data.ref_images.map((img: any) => formatFileAsset(img)),
+    refIdentityImages: data.ref_identity_images.map((img: any) => formatFileAsset(img)),
     options: data.options,
     promptGallery: data.prompt_gallery.map((img: any) => formatFileAsset(img)),
     creativeTrees: data.creative_trees,
+    createdTime: data.created_time,
+    username: data.username,
   };
 
   return obj as SessionConfig;
