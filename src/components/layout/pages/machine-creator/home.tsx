@@ -58,16 +58,20 @@ function MainComponent() {
   const [params, setParams] = useState(new URLSearchParams(searchParams));
   const workspaceCode = params.get("workspaceCode") ?? "";
   const adAccountId = params.get("adAccountId") ?? "";
-  const sessionCode = params.get("session_code") ?? "";
+  const sessionCode = params.get("sessionCode") ?? "";
 
   const { isLoadingIdeaTree, doAIMachineGenerate, doAIMachineGenerateIdeaTree } = useApiAI();
 
   const { isLoading, isError, createSession, updateSession, deleteSession, viewSession } = useApiSession();
   const { isError: isErrorUpload, isLoading: isLoadingUpload, doUploadFile } = useApiUpload();
 
-  // Upload state
+  // Upload state - Reference style images
   const [uploadedElements, setUploadedElements] = useState<UploadedElement[]>([]);
   const [isDragging, setIsDragging] = useState(false);
+
+  // Upload state - Reference identity images
+  const [uploadedIdentityElements, setUploadedIdentityElements] = useState<UploadedElement[]>([]);
+  const [isDraggingIdentity, setIsDraggingIdentity] = useState(false);
   const [openTemplateModal, setOpenTemplateModal] = useState(false);
   const blobUrlsRef = useRef<Map<string, number>>(new Map()); // Track blob URLs with reference count
   const savingRef = useRef<boolean>(false); // Track if save operation is in progress
@@ -331,6 +335,7 @@ function MainComponent() {
       // console.log('Loaded session data:', session);
 
       setUploadedElements(session.refImages || []);
+      setUploadedIdentityElements(session.refIdentityImages || []);
       setPromptInstruction(session.promptInstruction);
       setCreatorMode(session.sessionMode);
       setGameInfo({
@@ -375,8 +380,8 @@ function MainComponent() {
     Fancybox.destroy();
 
     // Only bind Fancybox if not in selection mode and gallery has images
-    if (!isSelectionMode && promptGallery.length > 0) {
-      console.log('🎯 Binding Fancybox for gallery with', promptGallery.length, 'images');
+    if (!isSelectionMode && (promptGallery.length > 0 || creativeTrees.length > 0)) {
+      console.log('🎯 Binding Fancybox for gallery with', (promptGallery.length + creativeTrees.length), 'images');
 
       setTimeout(() => {
         const fancyboxElements = document.querySelectorAll('[data-fancybox="gallery"]');
@@ -405,9 +410,9 @@ function MainComponent() {
         // console.log('✅ Fancybox binding completed');
       }, 100); // Small delay to ensure DOM is updated
     } else {
-      console.log('⏸️ Skipping Fancybox binding - isSelectionMode:', isSelectionMode, 'promptGallery.length:', promptGallery.length);
+      console.log('⏸️ Skipping Fancybox binding - isSelectionMode:', isSelectionMode, 'length:', (promptGallery.length + creativeTrees.length));
     }
-  }, [promptGallery, isSelectionMode, inited]);  // Cleanup object URLs on unmount only
+  }, [creativeTrees, promptGallery, isSelectionMode, inited]);  // Cleanup object URLs on unmount only
 
   useEffect(() => {
     return () => {
@@ -603,8 +608,96 @@ function MainComponent() {
     }));
   }, [uploadedElements, resizeImageToJPG, addBlobUrlRef, removeBlobUrlRef, doUploadFile]);
 
+  // Process identity files helper
+  const processIdentityFiles = useCallback(async (files: FileList | File[]) => {
+    const fileArray = Array.from(files);
+    if (fileArray.length === 0) return;
 
-  // Drag and drop handlers
+    if (uploadedIdentityElements.length + fileArray.length > 4) {
+      toast.error('Maximum 4 identity images allowed');
+      return;
+    }
+
+    // Generate unique IDs upfront before any async operations
+    const batchTimestamp = Date.now();
+    const filesWithIds = fileArray.map((file, index) => ({
+      file,
+      uniqueId: `identity-${batchTimestamp}-${index}-${Math.random().toString(36).substring(2, 9)}`,
+    }));
+
+    // Use Promise.all with map instead of forEach for proper async handling
+    await Promise.all(filesWithIds.map(async ({ file, uniqueId }) => {
+      try {
+        if (!file.type.startsWith('image/')) {
+          toast.error(`${file.name} is not a valid image file`);
+          return;
+        }
+
+        const maxSize = 10 * 1024 * 1024; // 10MB
+        if (file.size > maxSize) {
+          toast.error(`${file.name} is too large. Please use files under 10MB.`);
+          return;
+        }
+
+        const resizedImageUrl = await resizeImageToJPG(file);
+
+        if (!resizedImageUrl || !resizedImageUrl.startsWith('blob:')) {
+          toast.error(`Failed to process ${file.name}`);
+          return;
+        }
+
+        addBlobUrlRef(resizedImageUrl);
+
+        const newElement: UploadedElement = {
+          id: uniqueId,
+          url: resizedImageUrl,
+          name: file.name,
+          isUploading: true,
+        };
+
+        setUploadedIdentityElements(prev => [...prev, newElement]);
+
+        const uploadedElementsWithBase64 = await convertBlobToBase64([newElement]);
+        const base64Strings = uploadedElementsWithBase64.map(el => el ? el.base64 : null);
+
+        // Upload API call
+        const res = await doUploadFile({ files: base64Strings });
+        if (res.result === "success") {
+          if (res.files && res.files.length > 0) {
+            const uploadedFile = res.files[0];
+
+            setUploadedIdentityElements(prev => prev.map(el => {
+              if (el.id === uniqueId) {
+                removeBlobUrlRef(el.url);
+                return {
+                  ...el,
+                  url: uploadedFile.thumbPathFull,
+                  path: uploadedFile.thumbPath,
+                  isUploading: false,
+                  fileCode: uploadedFile.fileCode,
+                };
+              }
+              return el;
+            }));
+          }
+        } else {
+          // Handle upload failure - remove the element or mark as failed
+          setUploadedIdentityElements(prev => prev.filter(el => el.id !== uniqueId));
+          removeBlobUrlRef(resizedImageUrl);
+          toast.error(`Failed to upload ${file.name}`);
+        }
+
+      } catch (error) {
+        console.error(`Error processing ${file.name}:`, error);
+        toast.error(`Failed to process ${file.name}`);
+        // Clean up on error
+        setUploadedIdentityElements(prev => prev.filter(el => el.id !== uniqueId));
+      }
+    }));
+  }, [uploadedIdentityElements, resizeImageToJPG, addBlobUrlRef, removeBlobUrlRef, doUploadFile]);
+
+
+  // Drag and drop handlers for style images
   const handleDragOver = useCallback((e: React.DragEvent) => {
     e.preventDefault();
     e.stopPropagation();
@@ -628,7 +721,31 @@ function MainComponent() {
     }
   }, [processFiles]);
 
-  // Upload handlers
+  // Drag and drop handlers for identity images
+  const handleDragOverIdentity = useCallback((e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDraggingIdentity(true);
+  }, []);
+
+  const handleDragLeaveIdentity = useCallback((e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDraggingIdentity(false);
+  }, []);
+
+  const handleDropIdentity = useCallback(async (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDraggingIdentity(false);
+
+    const files = e.dataTransfer.files;
+    if (files && files.length > 0) {
+      await processIdentityFiles(files);
+    }
+  }, [processIdentityFiles]);
+
+  // Upload handlers for style images
   const handleFileUpload = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
     if (files) {
@@ -638,12 +755,30 @@ function MainComponent() {
     e.target.value = '';
   }, [processFiles]);
 
+  // Upload handlers for identity images
+  const handleIdentityFileUpload = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (files) {
+      await processIdentityFiles(files);
+    }
+    // Reset input
+    e.target.value = '';
+  }, [processIdentityFiles]);
+
   const handleRemoveElement = (id: string) => {
     const element = uploadedElements.find(el => el.id === id);
     if (element) {
       removeBlobUrlRef(element.url);
     }
     setUploadedElements(prev => prev.filter(el => el.id !== id));
+  };
+
+  const handleRemoveIdentityElement = (id: string) => {
+    const element = uploadedIdentityElements.find(el => el.id === id);
+    if (element) {
+      removeBlobUrlRef(element.url);
+    }
+    setUploadedIdentityElements(prev => prev.filter(el => el.id !== id));
   };
 
   const handleSelectionMode = (checked: boolean) => {
@@ -810,6 +945,7 @@ function MainComponent() {
         ? uploadedElementsWithBase64.map(img => img.base64).filter((base64): base64 is string => base64 !== null)
         : []; */
       const images = uploadedElements.map(img => img.fileCode).filter((fileCode): fileCode is string => (fileCode !== undefined && fileCode !== ""));
+      const imagesIdentity = uploadedIdentityElements.map(img => img.fileCode).filter((fileCode): fileCode is string => (fileCode !== undefined && fileCode !== ""));
 
       const chartRandom = Math.random();
 
@@ -858,6 +994,7 @@ function MainComponent() {
           workspaceCode,
           adAccountId,
           images,
+          imagesIdentity: imagesIdentity,
           instruction: promptInstructionWithStyle,
           customPrompt: userTextInput,
           options,
@@ -1064,6 +1201,7 @@ function MainComponent() {
         ? uploadedElementsWithBase64.map(img => img.base64).filter((base64): base64 is string => base64 !== null)
         : []; */
       const imagesRef = uploadedElements.map(img => img.fileCode).filter((fileCode): fileCode is string => (fileCode !== undefined && fileCode !== ""));
+      const imagesIdentityRef = uploadedIdentityElements.map(img => img.fileCode).filter((fileCode): fileCode is string => (fileCode !== undefined && fileCode !== ""));
 
       // Process all nodes in batch in parallel
       await Promise.all(
@@ -1083,6 +1221,7 @@ function MainComponent() {
               workspaceCode,
               adAccountId,
               images: imagesRef,
+              imagesIdentity: imagesIdentityRef,
               instruction: node.visualPrompt,
             })
 
@@ -1247,13 +1386,16 @@ function MainComponent() {
       // toast.info('Converting images to base64...', { duration: 2000 });
 
       const uploadedElementsWithBase64 = await convertBlobToBase64(uploadedElements);
+      const uploadedIdentityElementsWithBase64 = await convertBlobToBase64(uploadedIdentityElements);
 
       const validElements = uploadedElementsWithBase64.filter(el => el !== null) as UploadedElement[];
+      const validIdentityElements = uploadedIdentityElementsWithBase64.filter(el => el !== null) as UploadedElement[];
 
       // Disable local save
       if (1 != 1) {
         const saveData: ProjectSaveData = {
           uploadedElements: validElements,
+          uploadedIdentityElements: validIdentityElements,
           promptGallery: galleryToSave,
           promptInstruction,
           creatorMode,
@@ -1302,6 +1444,7 @@ function MainComponent() {
         latestTaskPrompt: userTextInput,
         promptTags: selectedTags,
         refImages: validElements.filter(el => el.fileCode).map(el => el.fileCode),
+        refIdentityImages: validIdentityElements.filter(el => el.fileCode).map(el => el.fileCode),
         promptGallery: galleryToSave,
         creativeTrees: creativeTreesToSave
       };
@@ -1331,10 +1474,10 @@ function MainComponent() {
         }
 
 
-        // Update URL with session_code
+        // Update URL with sessionCode
         if (response.session) {
           const url = new URL(window.location.href);
-          url.searchParams.set("session_code", response.session.sessionCode);
+          url.searchParams.set("sessionCode", response.session.sessionCode);
           window.history.replaceState({}, "", url);
           // Update params state to reflect new session code
           setParams(new URLSearchParams(url.searchParams));
@@ -1349,7 +1492,7 @@ function MainComponent() {
       setIsSaving(false);
       savingRef.current = false;
     }
-  }, [uploadedElements, promptInstruction, creatorMode, sessionTitle, gameInfo, userTextInput, options, promptGallery, creativeTrees, selectedTags, aspectRatios, isSaving, sessionCode, workspaceCode, createSession, updateSession, setParams]);
+  }, [uploadedElements, uploadedIdentityElements, promptInstruction, creatorMode, sessionTitle, gameInfo, userTextInput, options, promptGallery, creativeTrees, selectedTags, aspectRatios, isSaving, sessionCode, workspaceCode, createSession, updateSession, setParams]);
 
 
   const convertBlobToBase64 = async (elements: UploadedElement[]): Promise<(UploadedElement & { base64: string | null })[]> => {
@@ -1410,6 +1553,9 @@ function MainComponent() {
           uploadedElements.forEach(el => {
             removeBlobUrlRef(el.url);
           });
+          uploadedIdentityElements.forEach(el => {
+            removeBlobUrlRef(el.url);
+          });
 
           const processedElements = saveData.uploadedElements
             .map(el => {
@@ -1427,7 +1573,24 @@ function MainComponent() {
             })
             .filter(el => el !== null) as UploadedElement[];
 
+          const processedIdentityElements = (saveData.uploadedIdentityElements || [])
+            .map(el => {
+              const hasValidBase64 = el.base64 && el.base64.startsWith('data:image/');
+              const hasValidUrl = el.url && el.url.length > 0;
+
+              if (!hasValidBase64 && !hasValidUrl) {
+                return null;
+              }
+
+              return {
+                ...el,
+                url: el.base64 || el.url
+              };
+            })
+            .filter(el => el !== null) as UploadedElement[];
+
           setUploadedElements(processedElements);
+          setUploadedIdentityElements(processedIdentityElements);
           setPromptGallery(saveData.promptGallery || (saveData as any).galleryImages || []);
           setPromptInstruction(saveData.promptInstruction || (saveData as any).instructionPrompt || '');
           setCreatorMode(saveData.creatorMode || 'prompt');
@@ -1461,7 +1624,7 @@ function MainComponent() {
     };
 
     input.click();
-  }, [uploadedElements]);
+  }, [uploadedElements, uploadedIdentityElements]);
 
   const handleClearProject = useCallback(() => {
     /* if (uploadedElements.length === 0 && promptGallery.length === 0 && !promptInstruction && !gameInfo.name && !gameInfo.introduction && !gameInfo.interest && !gameInfo.location && !userTextInput) {
@@ -1476,8 +1639,12 @@ function MainComponent() {
         uploadedElements.forEach(el => {
           removeBlobUrlRef(el.url);
         });
+        uploadedIdentityElements.forEach(el => {
+          removeBlobUrlRef(el.url);
+        });
 
         setUploadedElements([]);
+        setUploadedIdentityElements([]);
         setPromptInstruction('');
         setCreatorMode('prompt');
         setGameInfo({
@@ -1501,7 +1668,7 @@ function MainComponent() {
         toast.success('Project cleared successfully!');
       }
     );
-  }, [uploadedElements, promptGallery, promptInstruction, gameInfo, userTextInput, showConfirmDialog]);
+  }, [uploadedElements, uploadedIdentityElements, promptGallery, promptInstruction, gameInfo, userTextInput, showConfirmDialog]);
 
 
   const handleChangeCreatorMode = (v: string) => {
@@ -1596,8 +1763,28 @@ function MainComponent() {
           })
         );
 
+        const uploadedIdentityElementsForAutoSave = await Promise.all(
+          uploadedIdentityElements.map(async (el) => {
+            const elementToSave = { ...el };
+
+            // Only convert blob URLs to base64 for auto-save
+            if (el.url.startsWith('blob:')) {
+              try {
+                const base64 = await imageUrlToBase64(el.url);
+                elementToSave.base64 = base64;
+                elementToSave.url = ''; // Clear blob URL
+              } catch (error) {
+                console.warn(`Auto-save: Failed to convert blob identity image ${el.id} to base64:`, error);
+              }
+            }
+
+            return elementToSave;
+          })
+        );
+
         const autoSaveData: ProjectSaveData = {
           uploadedElements: uploadedElementsForAutoSave,
+          uploadedIdentityElements: uploadedIdentityElementsForAutoSave,
           promptGallery,
           promptInstruction,
           creatorMode,
@@ -1621,7 +1808,7 @@ function MainComponent() {
     }, 30000); // Auto-save every 30 seconds
 
     return () => clearInterval(autoSaveInterval);
-  }, [hasUnsavedChanges, uploadedElements, promptGallery, promptInstruction, creatorMode, gameInfo, userTextInput, selectedTags, options, typeStyles]);
+  }, [hasUnsavedChanges, uploadedElements, uploadedIdentityElements, promptGallery, promptInstruction, creatorMode, gameInfo, userTextInput, selectedTags, options, typeStyles]);
 
 
   // Load auto-save on component mount
@@ -1639,7 +1826,7 @@ function MainComponent() {
 
         // Only load auto-save if it's less than 24 hours old
         const hoursDiff = (new Date().getTime() - autoSaveDate.getTime()) / (1000 * 60 * 60);
-        if (hoursDiff < 24 && (saveData.uploadedElements?.length > 0 || saveData.promptGallery?.length > 0 || (saveData as any).galleryImages?.length > 0 || saveData.promptInstruction || (saveData as any).instructionPrompt || saveData.gameInfo?.introduction || saveData.gameInfo?.interest || saveData.gameInfo?.location || saveData.userTextInput)) {
+        if (hoursDiff < 24 && (saveData.uploadedElements?.length > 0 || (saveData.uploadedIdentityElements?.length ?? 0) > 0 || saveData.promptGallery?.length > 0 || (saveData as any).galleryImages?.length > 0 || saveData.promptInstruction || (saveData as any).instructionPrompt || saveData.gameInfo?.introduction || saveData.gameInfo?.interest || saveData.gameInfo?.location || saveData.userTextInput)) {
           // window.confirm(`Found auto-saved work from ${autoSaveDate.toLocaleString()}. Would you like to restore it?`)
           if (1 == 1) {
             // Process auto-saved images - use base64 if available, otherwise fallback to URL
@@ -1648,10 +1835,16 @@ function MainComponent() {
               url: el.base64 || el.url, // Prefer base64, fallback to original URL
             }));
 
+            const processedAutoSaveIdentityElements = (saveData.uploadedIdentityElements || []).map(el => ({
+              ...el,
+              url: el.base64 || el.url, // Prefer base64, fallback to original URL
+            }));
+
             // Load gallery images from auto-save
             const autoSaveGallery = saveData.promptGallery || (saveData as any).galleryImages || [];
 
             setUploadedElements(processedAutoSaveElements);
+            setUploadedIdentityElements(processedAutoSaveIdentityElements);
             setPromptGallery(autoSaveGallery);
             setPromptInstruction(saveData.promptInstruction || (saveData as any).instructionPrompt || '');
             setCreatorMode(saveData.creatorMode || 'prompt');
@@ -1779,7 +1972,7 @@ function MainComponent() {
                 onDragLeave={uploadedElements.length < 4 ? handleDragLeave : undefined}
                 onDrop={uploadedElements.length < 4 ? handleDrop : undefined}
               >
-                <Label htmlFor="session-title" className="col-span-5">Reference style</Label>
+                <Label htmlFor="session-title" className="col-span-5">Reference style image</Label>
                 <div className="grid grid-cols-5 gap-4 w-full">
                   {/* Upload Button */}
                   {uploadedElements.length < 4 && (
@@ -1833,6 +2026,74 @@ function MainComponent() {
                           size="icon"
                           className="h-8 w-8 rounded-full"
                           onClick={() => handleRemoveElement(element.id)}
+                        >
+                          <Trash2Icon className="w-4 h-4" />
+                        </Button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Reference Identity Image Section */}
+              <div
+                onDragOver={uploadedIdentityElements.length < 4 ? handleDragOverIdentity : undefined}
+                onDragLeave={uploadedIdentityElements.length < 4 ? handleDragLeaveIdentity : undefined}
+                onDrop={uploadedIdentityElements.length < 4 ? handleDropIdentity : undefined}
+              >
+                <Label htmlFor="identity-upload" className="col-span-5">Reference identity image</Label>
+                <div className="grid grid-cols-5 gap-4 w-full">
+                  {/* Upload Button */}
+                  {uploadedIdentityElements.length < 4 && (
+                    <>
+                      <div className={cn(isDraggingIdentity ? "col-span-5" : "col-span-1 aspect-square")}>
+                        <label
+                          htmlFor="identity-upload"
+                          className={cn(
+                            "flex flex-col items-center justify-center w-full h-full border-2 border-dashed rounded-lg cursor-pointer transition-all duration-200 ease-in-out",
+                            "border-primary/50 hover:bg-primary/5 hover:border-primary bg-muted/30"
+                          )}
+                        >
+                          <div className="flex flex-col items-center justify-center pt-5 pb-6">
+                            {!isDraggingIdentity && <PlusIcon className="w-8 h-8 text-primary" />}
+                            <span className="text-xs text-muted-foreground">
+                              {isDraggingIdentity ? "Drop images here" : ""}
+                            </span>
+                          </div>
+                          <input
+                            id="identity-upload"
+                            type="file"
+                            className="hidden"
+                            accept="image/*"
+                            multiple
+                            onChange={handleIdentityFileUpload}
+                          />
+                        </label>
+                      </div>
+                      <div className={cn("text-sm mt-2", isDraggingIdentity || uploadedIdentityElements.length > 0 ? "hidden" : "col-span-4")} >Upload Identity images</div>
+
+                    </>
+                  )}
+
+                  {/* Uploaded Identity Elements */}
+                  {!isDraggingIdentity && uploadedIdentityElements.map((element) => (
+                    <div key={element.id} className="group relative aspect-square bg-background rounded-lg border overflow-hidden shadow-sm hover:shadow-md transition-all">
+                      <img
+                        src={element.url}
+                        alt={element.name}
+                        className="w-full h-full object-fill"
+                      />
+                      {element.isUploading && (
+                        <div className="absolute inset-0 bg-black/30 flex items-center justify-center">
+                          <Loader2Icon className="w-6 h-6 text-white animate-spin" />
+                        </div>
+                      )}
+                      <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                        <Button
+                          variant="destructive"
+                          size="icon"
+                          className="h-8 w-8 rounded-full"
+                          onClick={() => handleRemoveIdentityElement(element.id)}
                         >
                           <Trash2Icon className="w-4 h-4" />
                         </Button>

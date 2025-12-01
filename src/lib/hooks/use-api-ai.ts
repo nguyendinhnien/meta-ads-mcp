@@ -30,6 +30,7 @@ export const useApiAI = () => {
     instruction,
     customPrompt,
     images,
+    imagesIdentity,
     options,
     ratio,
   }: {
@@ -39,6 +40,7 @@ export const useApiAI = () => {
     instruction: string;
     customPrompt?: string;
     images?: string[];
+    imagesIdentity?: string[];
     options?: any;
     ratio?: string;
   }) => {
@@ -53,6 +55,7 @@ export const useApiAI = () => {
         instruction,
         customPrompt,
         images,
+        imagesIdentity,
         options,
         ratio,
       });

@@ -29,6 +29,7 @@ export interface ProjectOptions {
 
 export interface ProjectSaveData {
   uploadedElements: UploadedElement[];
+  uploadedIdentityElements?: UploadedElement[];
   promptGallery: GalleryImage[];
   promptInstruction: string;
   creatorMode?: string;

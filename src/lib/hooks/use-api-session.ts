@@ -27,6 +27,7 @@ export const useApiSession = () => {
       latest_task_prompt: session.latestTaskPrompt,
       prompt_tags: session.promptTags,
       ref_images: session.refImages,
+      ref_identity_images: session.refIdentityImages,
       prompt_gallery: session.promptGallery,
       creative_trees: session.creativeTrees,
     };
@@ -70,6 +71,7 @@ export const useApiSession = () => {
       latest_task_prompt: session.latestTaskPrompt,
       prompt_tags: session.promptTags,
       ref_images: session.refImages,
+      ref_identity_images: session.refIdentityImages,
       prompt_gallery: session.promptGallery.map((img: any) => reFormatFileAsset(img)),
       creative_trees: session.creativeTrees,
     };
@@ -132,12 +134,14 @@ export const useApiSession = () => {
   };
 
   const getListSessions = async ({
+    workspaceCode,
     page,
     search,
     from,
     to,
     limit,
   }: {
+    workspaceCode: string;
     page?: number;
     search?: string;
     from?: string;
@@ -147,6 +151,7 @@ export const useApiSession = () => {
     setIsLoading(true);
     try {
       const response = await getListSessionsByIdApi({
+        workspaceCode,
         page,
         search,
         from,
@@ -165,7 +170,9 @@ export const useApiSession = () => {
     } catch (error) {
       setIsError(true);
       console.error("Error fetch:", error);
-      return {};
+      return {
+        error: "Failed to fetch sessions",
+      };
       // toast.error("Failed to fetch");
     } finally {
       setIsLoading(false);
