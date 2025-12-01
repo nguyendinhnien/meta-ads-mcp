@@ -1,9 +1,9 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
-import { RunRateSummary } from "../types";
+import { RunRateMonthSummaryStats } from "../types";
 
 interface RunRateSummaryCardsProps {
-    data: RunRateSummary;
+    data: RunRateMonthSummaryStats & { forecast: number };
     month: string;
 }
 
@@ -15,6 +15,16 @@ export function RunRateSummaryCards({ data, month }: RunRateSummaryCardsProps) {
     const formatPercent = (value: number) => {
         return `${value > 0 ? '+' : ''}${value.toFixed(1)}%`;
     };
+
+    // Calculate conditional coloring
+    const isForecastHigh = data.forecast > data.projection * 1.2;
+
+    // Calculate expected progress based on days in month
+    const [year, monthNum] = month.split('-').map(Number);
+    const daysInMonth = new Date(year, monthNum, 0).getDate();
+    const currentDay = new Date().getDate();
+    const expectedProgress = (currentDay / daysInMonth) * 100;
+    const isRunRateHigh = data.run_rate > expectedProgress * 1.2;
 
     const cards = [
         {
@@ -30,17 +40,17 @@ export function RunRateSummaryCards({ data, month }: RunRateSummaryCardsProps) {
         {
             title: "Forecast",
             value: formatCurrency(data.forecast),
-            color: "text-red-500"
+            color: isForecastHigh ? "text-red-500" : "text-black dark:text-white"
         },
         {
             title: "Run Rate",
             value: `${data.run_rate.toFixed(1)}%`,
-            color: "text-red-500"
+            color: isRunRateHigh ? "text-red-500" : "text-black dark:text-white"
         },
         {
             title: "vs Last Month",
             value: formatPercent(data.vs_last_month),
-            color: data.vs_last_month >= 0 ? "text-red-500" : "text-green-500" // Based on image, positive seems red? Or maybe it's just red for this specific case. Let's follow image color for now which shows red for +3.2%
+            color: data.vs_last_month >= 0 ? "text-red-500" : "text-green-500"
         }
     ];
 

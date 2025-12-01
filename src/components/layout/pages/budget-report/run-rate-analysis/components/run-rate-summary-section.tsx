@@ -2,10 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { BudgetFilterGroup, BudgetFilterOptions, BudgetFilterState, BudgetFilterType, createDefaultFilters } from "../../components/budget-filter";
+import { MonthStatisticParams, MonthStatsListResponse, RunRateMonthItemStats, RunRateMonthSummaryStats } from "../types";
 import { RunRateSummaryCards } from "./run-rate-summary-cards";
 import { RunRateSummaryTable } from "./run-rate-summary-table";
-import { MonthStatisticParams, MonthStatsListResponse, RunRateSummary, RunRateTableRow } from "../types";
-import { DateRange } from "react-day-picker";
 
 interface RunRateSummarySectionProps {
     getSummaryData: (params: MonthStatisticParams) => Promise<MonthStatsListResponse>;
@@ -19,8 +18,9 @@ export function RunRateSummarySection({
     const [filters, setFilters] = useState<BudgetFilterState>(createDefaultFilters);
     const [showFilters, setShowFilters] = useState(true);
     const [loading, setLoading] = useState(false);
-    const [summaryData, setSummaryData] = useState<RunRateSummary | null>(null);
-    const [tableData, setTableData] = useState<RunRateTableRow[]>([]);
+    const [summaryData, setSummaryData] = useState<RunRateMonthSummaryStats & { forecast: number } | null>(null);
+    const [tableData, setTableData] = useState<RunRateMonthItemStats[]>([]);
+    const [groupBy, setGroupBy] = useState<string[]>([]);
     const enabledFilters: BudgetFilterType[] = ['month', 'groupBy', 'country', 'gameGroup', 'portal', 'platform'];
 
     const handleFiltersChange = (newFilters: BudgetFilterState) => {
@@ -45,46 +45,43 @@ export function RunRateSummarySection({
 
                 const response = await getSummaryData(params);
 
-                // Aggregate data for summary cards
-                const aggregated = response.items.reduce((acc, item) => ({
-                    projection: (acc.projection || 0) + (item.projection || 0),
-                    actual: (acc.actual || 0) + (item.actual || 0),
-                    last_month_actual: (acc.last_month_actual || 0) + (item.last_month_actual || 0),
-                    run_rate: 0, // Will be calculated
-                    vs_last_month: 0, // Will be calculated
-                    forecast: 0, // Will be calculated
-                }), { projection: 0, actual: 0, last_month_actual: 0, run_rate: 0, vs_last_month: 0, forecast: 0 });
+                // Use summary from API response
+                const summary = response.summary;
 
-                // Calculate derived values
-                if (aggregated.projection && aggregated.projection > 0) {
-                    aggregated.run_rate = (aggregated.actual / aggregated.projection) * 100;
-                }
-                if (aggregated.last_month_actual && aggregated.last_month_actual > 0) {
-                    aggregated.vs_last_month = ((aggregated.actual - aggregated.last_month_actual) / aggregated.last_month_actual) * 100;
-                }
-                // Simple forecast calculation (can be adjusted based on business logic)
-                const daysInMonth = new Date(new Date(filters.month).getFullYear(), new Date(filters.month).getMonth() + 1, 0).getDate();
+                // Calculate forecast for summary
+                const [year, month] = filters.month.split('-').map(Number);
+                const daysInMonth = new Date(year, month, 0).getDate();
                 const currentDay = new Date().getDate();
-                if (currentDay > 0) {
-                    aggregated.forecast = (aggregated.actual / currentDay) * daysInMonth;
-                }
+                const forecast = currentDay > 0 ? (summary.actual / currentDay) * daysInMonth : 0;
 
-                setSummaryData(aggregated);
+                // Convert percentages from API (decimal) to display format (percentage)
+                const summaryWithForecast = {
+                    ...summary,
+                    forecast,
+                    run_rate: summary.run_rate * 100,
+                    vs_last_month: summary.vs_last_month * 100,
+                };
+
+                setSummaryData(summaryWithForecast);
 
                 // Transform API response to table data
-                const transformedTableData: RunRateTableRow[] = response.items.map(item => ({
-                    country: item.portal, // Using portal as identifier for now
-                    portal: item.portal,
-                    platform: item.platform,
-                    projected: item.projection || 0,
-                    actual: item.actual || 0,
-                    forecast: item.projection || 0, // Can be calculated based on business logic
-                    run_rate: item.run_rate,
-                    vs_last_month: item.vs_last_month,
-                    last_month_actual: item.last_month_actual || 0,
-                }));
+                const transformedTableData: RunRateMonthItemStats[] = response.items.map(item => {
+                    return {
+                        country: item.country,
+                        game_group: item.game_group,
+                        portal: item.portal,
+                        platform: item.platform,
+                        report_month: item.report_month,
+                        projection: item.projection,
+                        actual: item.actual,
+                        last_month_actual: item.last_month_actual,
+                        run_rate: item.run_rate * 100, // Convert to percentage
+                        vs_last_month: item.vs_last_month * 100, // Convert to percentage
+                    };
+                });
 
                 setTableData(transformedTableData);
+                setGroupBy(response.group_by);
             } catch (error) {
                 console.error("Failed to fetch summary data:", error);
             } finally {
@@ -94,12 +91,6 @@ export function RunRateSummarySection({
 
         fetchData();
     }, [filters, getSummaryData]);
-
-    // Create a dummy date range for the table based on the selected month
-    const dateRange: DateRange = {
-        from: new Date(filters.month + "-01"),
-        to: new Date(new Date(filters.month + "-01").getFullYear(), new Date(filters.month + "-01").getMonth() + 1, 0)
-    };
 
     if (loading) {
         return <div className="p-6">Loading summary data...</div>;
@@ -124,7 +115,7 @@ export function RunRateSummarySection({
 
             <div className="mt-6">
                 <h3 className="text-lg font-semibold mb-4">Summary Data</h3>
-                <RunRateSummaryTable data={tableData} dateRange={dateRange} />
+                <RunRateSummaryTable data={tableData} groupBy={groupBy} month={filters.month} />
             </div>
         </div>
     );

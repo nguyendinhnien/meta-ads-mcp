@@ -16,10 +16,10 @@ import {
     XAxis,
     YAxis
 } from "recharts";
-import { RunRateDailyData } from "../types";
+import { RunRateDayItemStats } from "../types";
 
 interface RunRateChartProps {
-    data: RunRateDailyData[];
+    data: RunRateDayItemStats[];
     dateRange: DateRange;
 }
 
@@ -53,7 +53,7 @@ export function RunRateSummaryChart({ data, dateRange }: RunRateChartProps) {
                         >
                             <CartesianGrid vertical={false} strokeDasharray="3 3" />
                             <XAxis
-                                dataKey="day"
+                                dataKey="report_day"
                                 tickLine={false}
                                 axisLine={false}
                                 tickMargin={10}

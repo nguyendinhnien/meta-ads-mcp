@@ -16,10 +16,10 @@ import {
     XAxis,
     YAxis
 } from "recharts";
-import { RunRateDailyData } from "../types";
+import { RunRateDayItemStats } from "../types";
 
 interface RunRateChartProps {
-    data: RunRateDailyData[];
+    data: RunRateDayItemStats[];
     dateRange: DateRange;
 }
 
@@ -53,7 +53,7 @@ export function RunRateDailyChart({ data, dateRange }: RunRateChartProps) {
                         >
                             <CartesianGrid vertical={false} strokeDasharray="3 3" />
                             <XAxis
-                                dataKey="day"
+                                dataKey="report_day"
                                 tickLine={false}
                                 axisLine={false}
                                 tickMargin={10}
@@ -72,9 +72,21 @@ export function RunRateDailyChart({ data, dateRange }: RunRateChartProps) {
                             <Tooltip
                                 contentStyle={{ backgroundColor: 'white', borderRadius: '8px', border: '1px solid #e2e8f0' }}
                                 cursor={{ fill: 'transparent' }}
-                                formatter={(value: number, name: string) => {
+                                formatter={(value: number, name: string, props: any) => {
                                     if (name === 'last_month_actual') return [new Intl.NumberFormat('vi-VN').format(value), 'Last Month'];
-                                    if (name === 'actual') return [new Intl.NumberFormat('vi-VN').format(value), 'Actual'];
+                                    if (name === 'actual') {
+                                        const vsLastMonth = props.payload.vs_last_month;
+                                        const vsLastMonthFormatted = `${vsLastMonth > 0 ? '+' : ''}${(vsLastMonth * 100).toFixed(1)}%`;
+                                        return [
+                                            <div key="actual" className="flex flex-col gap-1">
+                                                <span>{new Intl.NumberFormat('vi-VN').format(value)}</span>
+                                                <span className={vsLastMonth >= 0 ? "text-green-500" : "text-red-500"}>
+                                                    ({vsLastMonthFormatted} vs LM)
+                                                </span>
+                                            </div>,
+                                            'Actual'
+                                        ];
+                                    }
                                     return [value, name];
                                 }}
                                 labelFormatter={(label) => {

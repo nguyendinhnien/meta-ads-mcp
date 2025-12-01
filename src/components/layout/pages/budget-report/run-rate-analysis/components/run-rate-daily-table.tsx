@@ -1,5 +1,6 @@
 "use client";
 
+import React from "react";
 import {
     Table,
     TableBody,
@@ -9,25 +10,48 @@ import {
     TableRow,
 } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
-import { RunRateTableRow } from "../types";
+import { RunRateDayItemStats } from "../types";
 import { DateRange } from "react-day-picker";
 
 interface RunRateTableProps {
-    data: RunRateTableRow[];
+    data: RunRateDayItemStats[];
     dateRange: DateRange;
+    groupBy: string[];
 }
 
-export function RunRateDailyTable({ data, dateRange }: RunRateTableProps) {
-    const formatCurrency = (value: number) => {
+export function RunRateDailyTable({ data, dateRange, groupBy }: RunRateTableProps) {
+    const formatCurrency = (value: number | null) => {
+        if (value === null) return '-';
         return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(value);
     };
 
-    const formatPercent = (value: number) => {
-        return `${value.toFixed(1)}%`;
+    const formatDiff = (value: number) => {
+        return `${value > 0 ? '+' : ''}${(value * 100).toFixed(1)}%`;
     };
 
-    const formatDiff = (value: number) => {
-        return `${value > 0 ? '+' : ''}${value.toFixed(1)}%`;
+    // Determine visible columns based on group_by
+    const visibleColumns = groupBy.length > 0
+        ? groupBy
+        : ['portal', 'platform', 'country', 'game_group'];
+
+    // Column configuration
+    const columnConfig: Record<string, { label: string; render: (row: RunRateDayItemStats) => React.ReactNode }> = {
+        country: {
+            label: "Country",
+            render: (row) => <TableCell className="font-medium">{row.country || '-'}</TableCell>
+        },
+        game_group: {
+            label: "Game Group",
+            render: (row) => <TableCell>{row.game_group || '-'}</TableCell>
+        },
+        portal: {
+            label: "Portal",
+            render: (row) => <TableCell>{row.portal || '-'}</TableCell>
+        },
+        platform: {
+            label: "Platform",
+            render: (row) => <TableCell>{row.platform || '-'}</TableCell>
+        }
     };
 
     return (
@@ -35,10 +59,9 @@ export function RunRateDailyTable({ data, dateRange }: RunRateTableProps) {
             <Table>
                 <TableHeader>
                     <TableRow className="bg-muted/50">
-                        <TableHead className="w-[100px]">Country</TableHead>
-                        <TableHead>Game Group</TableHead>
-                        <TableHead>Portal</TableHead>
-                        <TableHead>Platform</TableHead>
+                        {visibleColumns.map((col) => (
+                            <TableHead key={col}>{columnConfig[col]?.label || col}</TableHead>
+                        ))}
                         <TableHead className="text-right">Actual</TableHead>
                         <TableHead className="text-right">vs Last Month</TableHead>
                     </TableRow>
@@ -46,12 +69,13 @@ export function RunRateDailyTable({ data, dateRange }: RunRateTableProps) {
                 <TableBody>
                     {data.map((row, index) => (
                         <TableRow key={index}>
-                            <TableCell className="font-medium">{row.country}</TableCell>
-                            <TableCell>{row.game_group}</TableCell>
-                            <TableCell>{row.portal}</TableCell>
-                            <TableCell>{row.platform}</TableCell>
+                            {visibleColumns.map((col) => (
+                                <React.Fragment key={col}>
+                                    {columnConfig[col]?.render(row)}
+                                </React.Fragment>
+                            ))}
                             <TableCell className="text-right">{formatCurrency(row.actual)}</TableCell>
-                            <TableCell className={cn("text-right", row.vs_last_month >= 0 ? "text-red-500" : "text-green-500")}>
+                            <TableCell className={cn("text-right", row.vs_last_month >= 0 ? "text-green-500" : "text-red-500")}>
                                 {formatDiff(row.vs_last_month)}
                             </TableCell>
                         </TableRow>

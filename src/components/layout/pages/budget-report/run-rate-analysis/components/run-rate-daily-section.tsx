@@ -3,7 +3,7 @@
 import { format, startOfMonth } from "date-fns";
 import { useEffect, useState } from "react";
 import { BudgetFilterGroup, BudgetFilterOptions, BudgetFilterState, BudgetFilterType, createDefaultFilters } from "../../components/budget-filter";
-import { DayStatisticParams, DayStatsListResponse, RunRateDailyData, RunRateTableRow } from "../types";
+import { DayStatisticParams, DayStatsListResponse, RunRateDayItemStats } from "../types";
 import { RunRateDailyChart } from "./run-rate-daily-chart";
 import { RunRateDailyTable } from "./run-rate-daily-table";
 
@@ -24,8 +24,9 @@ export function RunRateDailySection({
     }));
     const [showFilters, setShowFilters] = useState(true);
     const [loading, setLoading] = useState(false);
-    const [dailyData, setDailyData] = useState<RunRateDailyData[]>([]);
-    const [tableData, setTableData] = useState<RunRateTableRow[]>([]);
+    const [dailyData, setDailyData] = useState<RunRateDayItemStats[]>([]);
+    const [tableData, setTableData] = useState<RunRateDayItemStats[]>([]);
+    const [groupBy, setGroupBy] = useState<string[]>([]);
     const enabledFilters: BudgetFilterType[] = ['dateRange', 'groupBy', 'country', 'gameGroup', 'portal', 'platform'];
 
     const handleFiltersChange = (newFilters: BudgetFilterState) => {
@@ -55,32 +56,23 @@ export function RunRateDailySection({
 
                 const response = await getDailyData(params);
 
-                // Transform API response to chart data
-                const transformedDailyData: RunRateDailyData[] = response.items.map(item => ({
-                    day: item.report_day,
-                    actual: item.actual || 0,
-                    last_month_actual: item.last_month_actual,
-                    run_rate: 0, // Not provided by API for daily data
-                }));
+                // Use response items directly for chart data
+                setDailyData(response.items);
 
-                setDailyData(transformedDailyData);
-
-                // For table, we can aggregate by portal/platform if needed
-                // For now, just transform the daily data to table format
-                const transformedTableData: RunRateTableRow[] = response.items.map(item => ({
+                // Transform API response to table data
+                const transformedTableData: RunRateDayItemStats[] = response.items.map(item => ({
+                    report_day: item.report_day,
                     portal: item.portal,
                     platform: item.platform,
-                    projected: 0, // Not available in daily data
-                    actual: item.actual || 0,
-                    forecast: 0, // Not available in daily data
-                    run_rate: 0, // Not available in daily data
-                    vs_last_month: item.last_month_actual
-                        ? ((item.actual || 0) - item.last_month_actual) / item.last_month_actual * 100
-                        : 0,
-                    last_month_actual: item.last_month_actual || 0,
+                    country: item.country,
+                    game_group: item.game_group,
+                    actual: item.actual,
+                    last_month_actual: item.last_month_actual,
+                    vs_last_month: item.vs_last_month * 100, // Convert to percentage
                 }));
 
                 setTableData(transformedTableData);
+                setGroupBy(response.group_by);
             } catch (error) {
                 console.error("Failed to fetch daily data:", error);
             } finally {
@@ -112,7 +104,7 @@ export function RunRateDailySection({
 
             <RunRateDailyChart data={dailyData} dateRange={filters.dateRange} />
 
-            <RunRateDailyTable data={tableData} dateRange={filters.dateRange} />
+            <RunRateDailyTable data={tableData} dateRange={filters.dateRange} groupBy={groupBy} />
         </div>
     );
 }
