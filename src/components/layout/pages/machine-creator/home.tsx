@@ -751,6 +751,131 @@ function MainComponent() {
     }
   }, [processIdentityFiles]);
 
+
+  // Save/Load handlers
+  const handleSaveProject = async (galleryOverride?: GalleryImage[], creativeTreesOverride?: CreativeNode[][]) => {
+    if (isSaving || savingRef.current || isLoading) return;
+
+    // Use provided gallery or fall back to current state
+    const galleryToSave = galleryOverride ?? promptGallery;
+    // Use provided creativeTrees or fall back to ref (latest state) then current state
+    const creativeTreesToSave = creativeTreesOverride ?? creativeTrees;
+
+    try {
+      setIsSaving(true);
+      savingRef.current = true;
+      // toast.info('Converting images to base64...', { duration: 2000 });
+
+      const uploadedElementsWithBase64 = await convertBlobToBase64(uploadedElements);
+      const uploadedIdentityElementsWithBase64 = await convertBlobToBase64(uploadedIdentityElements);
+
+      const validElements = uploadedElementsWithBase64.filter(el => el !== null) as UploadedElement[];
+      const validIdentityElements = uploadedIdentityElementsWithBase64.filter(el => el !== null) as UploadedElement[];
+
+      // Disable local save
+      if (1 != 1) {
+        const saveData: ProjectSaveData = {
+          uploadedElements: validElements,
+          uploadedIdentityElements: validIdentityElements,
+          promptGallery: galleryToSave,
+          promptInstruction,
+          creatorMode,
+          gameInfo,
+          sessionTitle,
+          userTextInput,
+          selectedTags,
+          aspectRatios,
+          options,
+          typeStyles,
+          creativeTrees: creativeTreesToSave,
+          version: '1.0',
+          savedAt: new Date().toISOString()
+        };
+
+        const dataStr = JSON.stringify(saveData, null, 2);
+        const blob = new Blob([dataStr], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `project-${new Date().toISOString().split('T')[0]}.json`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+
+        setHasUnsavedChanges(false);
+        setLastSaveTime(new Date());
+        localStorage.removeItem('project-autosave');
+        // toast.success('Project saved locally!');
+      }
+
+
+      // Save to API
+      const payload = {
+        sessionCode,
+        workspaceCode: workspaceCode,
+        appId: 0, // TODO
+        sessionTitle,
+        sessionMode: creatorMode,
+        creativeIntroduction: gameInfo.introduction,
+        creativeInterest: gameInfo.interest,
+        creativeLocation: gameInfo.location,
+        promptInstruction,
+        latestTaskPrompt: userTextInput,
+        promptTags: selectedTags,
+        refImages: validElements.filter(el => el.fileCode).map(el => el.fileCode),
+        refIdentityImages: validIdentityElements.filter(el => el.fileCode).map(el => el.fileCode),
+        promptGallery: galleryToSave,
+        creativeTrees: creativeTreesToSave
+      };
+
+      let response;
+      // Update Session
+      if (sessionCode) {
+        response = await updateSession({
+          ...payload,
+        });
+      } else {
+        response = await createSession({
+          ...payload,
+        });
+      }
+      if (response.result !== "success") {
+        if (response.error) {
+          toast.error(response.error);
+        } else {
+          toast.error(sessionCode ? "Failed to update session" : "Failed to create session");
+        }
+      } else {
+        if (sessionCode) {
+          // toast.success("Session updated successfully");
+        } else {
+          // toast.success("Session created successfully");
+        }
+
+
+        // Update URL with sessionCode
+        if (response.session) {
+          const url = new URL(window.location.href);
+          url.searchParams.set("sessionCode", response.session.sessionCode);
+          window.history.replaceState({}, "", url);
+          // Update params state to reflect new session code
+          setParams(new URLSearchParams(url.searchParams));
+        }
+      }
+
+      setHasUnsavedChanges(false);
+
+    } catch (error) {
+      console.error('Error saving project:', error);
+      toast.error('Failed to save project');
+    } finally {
+      setIsSaving(false);
+      savingRef.current = false;
+    }
+  };
+
   // Upload handlers for style images
   const handleFileUpload = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
@@ -759,7 +884,7 @@ function MainComponent() {
     }
     // Reset input
     e.target.value = '';
-  }, [processFiles]);
+  }, [processFiles, handleSaveProject]);
 
   // Upload handlers for identity images
   const handleIdentityFileUpload = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -767,9 +892,10 @@ function MainComponent() {
     if (files) {
       await processIdentityFiles(files);
     }
+
     // Reset input
     e.target.value = '';
-  }, [processIdentityFiles]);
+  }, [processIdentityFiles, handleSaveProject]);
 
   const handleRemoveElement = (id: string) => {
     const element = uploadedElements.find(el => el.id === id);
@@ -1089,7 +1215,7 @@ function MainComponent() {
     if (!sessionCode) return;
 
     handleSaveProject(promptGallery, creativeTrees);
-  }, [promptGallery, creativeTrees]);
+  }, [promptGallery, creativeTrees, uploadedElements, uploadedIdentityElements]);
   // Generate handlers
   const handleGenerateCreative = async () => {
 
@@ -1438,131 +1564,6 @@ function MainComponent() {
       copyingRef.current = false;
     }
   }
-
-  // Save/Load handlers
-  const handleSaveProject = async (galleryOverride?: GalleryImage[], creativeTreesOverride?: CreativeNode[][]) => {
-    if (isSaving || savingRef.current || isLoading) return;
-
-    // Use provided gallery or fall back to current state
-    const galleryToSave = galleryOverride ?? promptGallery;
-    // Use provided creativeTrees or fall back to ref (latest state) then current state
-    const creativeTreesToSave = creativeTreesOverride ?? creativeTrees;
-
-    try {
-      setIsSaving(true);
-      savingRef.current = true;
-      // toast.info('Converting images to base64...', { duration: 2000 });
-
-      const uploadedElementsWithBase64 = await convertBlobToBase64(uploadedElements);
-      const uploadedIdentityElementsWithBase64 = await convertBlobToBase64(uploadedIdentityElements);
-
-      const validElements = uploadedElementsWithBase64.filter(el => el !== null) as UploadedElement[];
-      const validIdentityElements = uploadedIdentityElementsWithBase64.filter(el => el !== null) as UploadedElement[];
-
-      // Disable local save
-      if (1 != 1) {
-        const saveData: ProjectSaveData = {
-          uploadedElements: validElements,
-          uploadedIdentityElements: validIdentityElements,
-          promptGallery: galleryToSave,
-          promptInstruction,
-          creatorMode,
-          gameInfo,
-          sessionTitle,
-          userTextInput,
-          selectedTags,
-          aspectRatios,
-          options,
-          typeStyles,
-          creativeTrees: creativeTreesToSave,
-          version: '1.0',
-          savedAt: new Date().toISOString()
-        };
-
-        const dataStr = JSON.stringify(saveData, null, 2);
-        const blob = new Blob([dataStr], { type: 'application/json' });
-        const url = URL.createObjectURL(blob);
-
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = `project-${new Date().toISOString().split('T')[0]}.json`;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        URL.revokeObjectURL(url);
-
-        setHasUnsavedChanges(false);
-        setLastSaveTime(new Date());
-        localStorage.removeItem('project-autosave');
-        // toast.success('Project saved locally!');
-      }
-
-
-      // Save to API
-      const payload = {
-        sessionCode,
-        workspaceCode: workspaceCode,
-        appId: 0, // TODO
-        sessionTitle,
-        sessionMode: creatorMode,
-        creativeIntroduction: gameInfo.introduction,
-        creativeInterest: gameInfo.interest,
-        creativeLocation: gameInfo.location,
-        promptInstruction,
-        latestTaskPrompt: userTextInput,
-        promptTags: selectedTags,
-        refImages: validElements.filter(el => el.fileCode).map(el => el.fileCode),
-        refIdentityImages: validIdentityElements.filter(el => el.fileCode).map(el => el.fileCode),
-        promptGallery: galleryToSave,
-        creativeTrees: creativeTreesToSave
-      };
-
-      let response;
-      // Update Session
-      if (sessionCode) {
-        response = await updateSession({
-          ...payload,
-        });
-      } else {
-        response = await createSession({
-          ...payload,
-        });
-      }
-      if (response.result !== "success") {
-        if (response.error) {
-          toast.error(response.error);
-        } else {
-          toast.error(sessionCode ? "Failed to update session" : "Failed to create session");
-        }
-      } else {
-        if (sessionCode) {
-          // toast.success("Session updated successfully");
-        } else {
-          // toast.success("Session created successfully");
-        }
-
-
-        // Update URL with sessionCode
-        if (response.session) {
-          const url = new URL(window.location.href);
-          url.searchParams.set("sessionCode", response.session.sessionCode);
-          window.history.replaceState({}, "", url);
-          // Update params state to reflect new session code
-          setParams(new URLSearchParams(url.searchParams));
-        }
-      }
-
-      setHasUnsavedChanges(false);
-
-
-    } catch (error) {
-      console.error('Error saving project:', error);
-      toast.error('Failed to save project');
-    } finally {
-      setIsSaving(false);
-      savingRef.current = false;
-    }
-  };
 
 
 
