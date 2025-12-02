@@ -1,6 +1,5 @@
 "use client";
 
-import React from "react";
 import {
     Table,
     TableBody,
@@ -10,8 +9,10 @@ import {
     TableRow,
 } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
-import { RunRateDayItemStats } from "../run-rate-types";
+import React from "react";
 import { DateRange } from "react-day-picker";
+import { formatPageCurrency } from "../../budget-projection/budget-table.extensions";
+import { RunRateDayItemStats } from "../run-rate-types";
 
 interface RunRateTableProps {
     data: RunRateDayItemStats[];
@@ -22,7 +23,7 @@ interface RunRateTableProps {
 export function RunRateDailyTable({ data, dateRange, groupBy }: RunRateTableProps) {
     const formatCurrency = (value: number | null) => {
         if (value === null) return '-';
-        return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(value);
+        return formatPageCurrency(value);
     };
 
     const formatDiff = (value: number) => {
