@@ -292,7 +292,7 @@ const ResultCard = memo<{
         {false && node.recommendedText && (
           <div className="p-2 rounded border border-slate-700/50">
             {/* <p className="text-[10px] text-slate-500 mb-0.5 uppercase font-semibold">Headline</p> */}
-            <p className="text-xs  italic leading-relaxed line-clamp-3">"{node.recommendedText}"</p>
+            <p className="text-xs  italic leading-relaxed line-clamp-3">{node.recommendedText}</p>
           </div>
         )}
       </div>
