@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 import { RunRateMonthItemStats } from "../run-rate-types";
+import { formatPageCurrency, formatPagePercentage } from "../../budget-projection/budget-table.extensions";
 
 interface RunRateTableProps {
     data: RunRateMonthItemStats[];
@@ -22,11 +23,11 @@ interface RunRateTableProps {
 export function RunRateSummaryTable({ data, groupBy, month }: RunRateTableProps) {
     const formatCurrency = (value: number | null) => {
         if (value === null) return '-';
-        return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(value);
+        return formatPageCurrency(value);
     };
 
     const formatPercent = (value: number) => {
-        return `${value.toFixed(1)}%`;
+        return formatPagePercentage(value);
     };
 
     const formatDiff = (value: number) => {
