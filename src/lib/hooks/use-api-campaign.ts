@@ -507,14 +507,12 @@ export const useApiCampaign = () => {
     getAsset = false,
     campaignId,
     adId,
-    getAsset,
   }: {
     workspaceCode: string;
     adAccountId: string;
     getAsset?: boolean;
     campaignId?: string;
     adId?: string;
-    getAsset?: boolean;
   }) => {
     if (!campaignId && !adId) {
       toast.error("Please provide campaignId or adId");

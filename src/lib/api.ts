@@ -900,7 +900,6 @@ export async function getFbListAdsApi({
   adAccountId,
   getAsset,
   campaignId,
-  getAsset,
   adId,
 }: {
   workspaceCode: string;
