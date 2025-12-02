@@ -931,7 +931,7 @@ function MainComponent() {
 
 
 
-      let promptInstructionWithOptions = promptInstruction.trim();
+      const promptInstructionWithOptions = promptInstruction.trim();
 
 
       if (options.referenceExtractCanvasLayout) {
@@ -1114,7 +1114,7 @@ function MainComponent() {
         : []; */
       const images = uploadedElements.map(img => img.fileCode).filter((fileCode): fileCode is string => (fileCode !== undefined && fileCode !== ""));
 
-      let creativeIntroductionWithOptions = gameInfo.introduction.trim();
+      const creativeIntroductionWithOptions = gameInfo.introduction.trim();
 
 
       console.log('User text input:', userTextInput);
@@ -2320,7 +2320,7 @@ function MainComponent() {
               )}
               {creatorMode == 'creative' && creativeTrees.length === 0 && (
                 <div className="flex items-center justify-center h-full text-muted-foreground text-center">
-                  <p>No creative trees generated yet<br />Click "Generate Ideas" to start</p>
+                  <p>No creative trees generated yet<br />Click &quot;Generate Ideas&quot; to start</p>
                 </div>
               )}
               {creatorMode == 'prompt' && <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-6 gap-3 w-full">
