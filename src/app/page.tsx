@@ -12,6 +12,7 @@ import { WorkspaceConfig } from "@/lib/types";
 import { useApiWorkspace } from "@/lib/hooks/use-api-workspace";
 import { cn } from "@/lib/utils";
 import BlurText from "@/components/reactBits/BlurText";
+import WorkspaceSwitcher from "@/components/custom/workspace-switcher";
 import {
   Tooltip,
   TooltipContent,
@@ -120,6 +121,11 @@ function MainComponent() {
     }
   }, [inited, workspaceCode]);
 
+  const handleSignOut = () => {
+    signOut();
+    router.push("/login");
+  };
+
 
   if (!inited) return;
 
@@ -152,6 +158,9 @@ function MainComponent() {
             direction="top"
             className="text-2xl mb-8 text-center"
           />
+        </div>
+        <div>
+          <WorkspaceSwitcher />
         </div>
 
         <div className="w-full flex flex-row justify-center items-center gap-4">
@@ -202,6 +211,9 @@ function MainComponent() {
           >
             Admin Panel
           </Link>)}
+        </div>
+        <div>
+          <Button variant={"outline"} onClick={handleSignOut}>Logout</Button>
         </div>
       </main>
       <footer className="row-start-3 flex flex-col flex-wrap items-center justify-center gap-2">
