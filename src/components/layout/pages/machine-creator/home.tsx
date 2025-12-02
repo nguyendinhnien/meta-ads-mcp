@@ -44,6 +44,8 @@ import { useApiAI } from "@/lib/hooks/use-api-ai";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { GameSelector } from "@/components/custom/game-selector";
+import { AILoadingMessages } from "./ai-loading-messages";
+import { AILoadingMessagesGenerate } from "./ai-loading-messages-gallery";
 
 export const MachineCreatorSection = () => {
   return (
@@ -53,6 +55,7 @@ export const MachineCreatorSection = () => {
   );
 };
 
+
 function MainComponent() {
   const searchParams = useSearchParams();
   const [params, setParams] = useState(new URLSearchParams(searchParams));
@@ -60,7 +63,7 @@ function MainComponent() {
   const adAccountId = params.get("adAccountId") ?? "";
   const sessionCode = params.get("sessionCode") ?? "";
 
-  const { isLoadingIdeaTree, doAIMachineGenerate, doAIMachineGenerateIdeaTree } = useApiAI();
+  const { isLoadingIdeaTree, isLoadingGenerate, doAIMachineGenerate, doAIMachineGenerateIdeaTree } = useApiAI();
 
   const { isLoading, isError, createSession, updateSession, deleteSession, viewSession, copySession } = useApiSession();
   const { isError: isErrorUpload, isLoading: isLoadingUpload, doUploadFile } = useApiUpload();
@@ -68,6 +71,7 @@ function MainComponent() {
   // Upload state - Reference style images
   const [uploadedElements, setUploadedElements] = useState<UploadedElement[]>([]);
   const [isDragging, setIsDragging] = useState(false);
+  const [isLoadingGenerateAll, setIsLoadingGenerateAll] = useState(false);
 
   // Upload state - Reference identity images
   const [uploadedIdentityElements, setUploadedIdentityElements] = useState<UploadedElement[]>([]);
@@ -151,7 +155,7 @@ function MainComponent() {
   // Instruction state
   const [promptInstruction, setPromptInstruction] = useState<string>('');
   const [creatorMode, setCreatorMode] = useState<string>('prompt');
-  const [imageCount, setImageCount] = useState<number>(3);
+  const [imageCount, setImageCount] = useState<number>(4);
 
   // Gallery state - Prompt mode
   const [promptGallery, setPromptGallery] = useState<GalleryImage[]>([]);
@@ -974,6 +978,8 @@ function MainComponent() {
       // Initialize shared state for tag selection based on availability
       const shuffledTags = [...selectedTags].sort(() => Math.random() - 0.5); // Shuffle tags for randomness
 
+      setIsLoadingGenerateAll(true);
+
       const generatePromises = Array.from({ length: imageCount }, (_, index) => {
         let promptInstructionWithStyle = promptInstructionWithOptions;
         if (selectedTags.length > 0) {
@@ -1035,6 +1041,8 @@ function MainComponent() {
           return { batchIndex, success: false, files: [] };
         }
       }));
+
+      setIsLoadingGenerateAll(false);
 
       // Compute updated gallery with all results
       const computeUpdatedGallery = (prev: GalleryImage[]) => {
@@ -2293,6 +2301,11 @@ function MainComponent() {
             </div>
 
             <div className="p-4 h-[400px] grow overflow-auto ">
+              {creatorMode == 'creative' && isLoadingIdeaTree && (
+                <div className="flex items-center justify-center py-10 text-muted-foreground text-center animate-in fade-in zoom-in duration-300">
+                  <AILoadingMessages />
+                </div>
+              )}
               {creatorMode == 'creative' && creativeTrees.length > 0 && (
                 <div className="space-y-8">
                   {creativeTrees.map((tree, index) => (
@@ -2318,9 +2331,20 @@ function MainComponent() {
                   ))}
                 </div>
               )}
-              {creatorMode == 'creative' && creativeTrees.length === 0 && (
+              {creatorMode == 'creative' && creativeTrees.length === 0 && !isLoadingIdeaTree && (
                 <div className="flex items-center justify-center h-full text-muted-foreground text-center">
                   <p>No creative trees generated yet<br />Click &quot;Generate Ideas&quot; to start</p>
+                </div>
+              )}
+
+              {creatorMode == 'prompt' && isLoadingGenerateAll && (
+                <div className="flex items-center justify-center py-10 text-muted-foreground text-center animate-in fade-in zoom-in duration-300">
+                  <AILoadingMessagesGenerate />
+                </div>
+              )}
+              {creatorMode == 'prompt' && promptGallery.length === 0 && !isLoadingGenerateAll && (
+                <div className="flex items-center justify-center h-full text-muted-foreground text-center">
+                  <p>No images generated yet<br />Click &quot;Generate&quot; to start</p>
                 </div>
               )}
               {creatorMode == 'prompt' && <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-6 gap-3 w-full">
