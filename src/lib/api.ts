@@ -2772,6 +2772,7 @@ export async function doAIMachineGenerateIdeaTreeApi({
 }
 
 // Session
+
 export async function createSessionApi({ payload }: { payload: any }) {
   const url = generateBaseApiUrl() + "/v1/sessions/";
   const fields = {
@@ -2809,6 +2810,24 @@ export async function updateSessionApi({ payload }: { payload: any }) {
     return data;
   } catch (error) {
     console.error("updateSessionApi Error:", error);
+    throw error;
+  }
+}
+export async function copySessionApi({ session_code }: { session_code: string }) {
+  const url = generateBaseApiUrl() + `/v1/sessions/copy/${session_code}`;
+  const fields = {};
+
+  try {
+    const response = await axiosInstance.post(url, fields, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("createSessionApi Error:", error);
     throw error;
   }
 }

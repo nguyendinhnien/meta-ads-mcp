@@ -8,7 +8,7 @@ import { Header } from "./header";
 import { PromptForm } from './prompt-form';
 import { CreativeForm } from './creative-form';
 import { GenerateBar } from './generate-bar';
-import { EyeIcon, PlusIcon, Loader2Icon, CheckCircle2Icon, DatabaseIcon, Trash2Icon, ImageIcon, SaveIcon, UploadIcon, SendIcon, FilePlus2Icon } from "lucide-react"
+import { EyeIcon, PlusIcon, Loader2Icon, CheckCircle2Icon, DatabaseIcon, Trash2Icon, ImageIcon, SaveIcon, UploadIcon, SendIcon, FilePlus2Icon, CopyIcon } from "lucide-react"
 import { Switch } from "@/components/ui/switch"
 import { Badge } from "@/components/ui/badge"
 import { cn, generateBaseApiUrl, debounce } from "@/lib/utils"
@@ -62,7 +62,7 @@ function MainComponent() {
 
   const { isLoadingIdeaTree, doAIMachineGenerate, doAIMachineGenerateIdeaTree } = useApiAI();
 
-  const { isLoading, isError, createSession, updateSession, deleteSession, viewSession } = useApiSession();
+  const { isLoading, isError, createSession, updateSession, deleteSession, viewSession, copySession } = useApiSession();
   const { isError: isErrorUpload, isLoading: isLoadingUpload, doUploadFile } = useApiUpload();
 
   // Upload state - Reference style images
@@ -75,6 +75,7 @@ function MainComponent() {
   const [openPreviewModal, setOpenPreviewModal] = useState(false);
   const blobUrlsRef = useRef<Map<string, number>>(new Map()); // Track blob URLs with reference count
   const savingRef = useRef<boolean>(false); // Track if save operation is in progress
+  const copyingRef = useRef<boolean>(false); // Track if copy operation is in progress
 
   // Creative
   // Lifted state to preserve inputs
@@ -177,6 +178,7 @@ function MainComponent() {
   const [lastSaveTime, setLastSaveTime] = useState<Date | null>(null);
   const [lastAutoSave, setLastAutoSave] = useState<Date | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const [isCopying, setIsCopying] = useState(false);
 
   // Tag-related state
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
@@ -899,6 +901,8 @@ function MainComponent() {
   // Generate handlers
   const handleGeneratePrompt = async () => {
 
+    await handleSaveProject();
+
     // validate
     if (promptInstruction.trim().length === 0) {
       toast.error('Please enter an instruction for generation');
@@ -950,7 +954,7 @@ function MainComponent() {
       const chartRandom = Math.random();
 
       // Remove all images have isLoading = true before adding new placeholders
-      setPromptGallery((prev) => prev.filter(item => !item.isLoading));
+      // setPromptGallery((prev) => prev.filter(item => !item.isLoading));
 
       for (let i = 0; i < imageCount; i++) {
         const placeholderId = `${chartRandom}_${i}`;
@@ -1303,12 +1307,12 @@ function MainComponent() {
   }, [creativeTree, promptGallery, isProcessingQueue, gameInfo]);
 
 
-  const handleChange = (e: React.KeyboardEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
-    const value = e.currentTarget.type === 'number' || e.currentTarget.name === 'variationCount' || e.currentTarget.name === 'treeDepth'
-      ? parseInt(e.currentTarget.value)
-      : e.currentTarget.value;
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
+    const value = e.target.type === 'number' || e.target.name === 'variationCount' || e.target.name === 'treeDepth'
+      ? parseInt(e.target.value)
+      : e.target.value;
 
-    setGameInfo({ ...gameInfo, [e.currentTarget.name]: value });
+    setGameInfo({ ...gameInfo, [e.target.name]: value });
   };
 
   // Helper to find waiting nodes (Up to limit)
@@ -1381,10 +1385,55 @@ function MainComponent() {
     await handleSaveProject();
     toast.success('Session saved successfully');
   };
+  const handleCopy = async () => {
+    await handleCopyProject();
+  };
+
+  const handleCopyProject = async () => {
+
+    if (isCopying || copyingRef.current) return;
+    // Save first to ensure latest data
+    try {
+      setIsCopying(true);
+      copyingRef.current = true;
+
+      // Copy Session API call
+      const response = await copySession({
+        sessionCode,
+      });
+
+      if (response.result !== "success") {
+        if (response.error) {
+          toast.error(response.error);
+        } else {
+          toast.error("Failed to copy session");
+        }
+      } else {
+        toast.success("Session copied successfully");
+
+        // Update URL with new sessionCode
+        if (response.session) {
+          const url = new URL(window.location.href);
+          url.searchParams.set("sessionCode", response.session.sessionCode);
+          window.history.replaceState({}, "", url);
+          // Update params state to reflect new session code
+          setParams(new URLSearchParams(url.searchParams));
+          // reload page to load new session
+          // window.location.reload();
+        }
+      }
+    } catch (error) {
+      console.error('Error copying project:', error);
+      toast.error('Failed to copy project');
+    } finally {
+      setIsCopying(false);
+      copyingRef.current = false;
+    }
+  }
 
   // Save/Load handlers
   const handleSaveProject = async (galleryOverride?: GalleryImage[], creativeTreesOverride?: CreativeNode[][]) => {
-    if (isSaving || savingRef.current) return;
+    if (isSaving || savingRef.current || isLoading) return;
 
     // Use provided gallery or fall back to current state
     const galleryToSave = galleryOverride ?? promptGallery;
@@ -1725,11 +1774,20 @@ function MainComponent() {
   );
 
   const handleUpdateTitleDebounced = useCallback(
-    (e: React.KeyboardEvent<HTMLInputElement>) => {
-      const value = e.currentTarget.value;
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      const value = e.target.value;
       debouncedSetTitle(value);
     },
     [debouncedSetTitle]
+  );
+
+  const handleUpdateTitle = useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      const value = e.target.value;
+      setSessionTitle(value);
+      setHasUnsavedChanges(true);
+    },
+    []
   );
 
 
@@ -1931,6 +1989,20 @@ function MainComponent() {
                         <SaveIcon className="w-3 h-3" />
                       )}
                     </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={handleCopy}
+                      className="flex-1X"
+                      title="Save Project (Cmd/Ctrl + S)"
+                      disabled={isSaving || sessionTitle.trim().length === 0}
+                    >
+                      {isSaving ? (
+                        <Loader2Icon className="w-3 h-3 animate-spin" />
+                      ) : (
+                        <CopyIcon className="w-3 h-3" />
+                      )}
+                    </Button>
                     {/* <Button
                   variant="outline"
                   size="sm"
@@ -1981,8 +2053,8 @@ function MainComponent() {
                   {/* <GameSelector games={filteredGames} handleChangeGame={handleChangeGame} defaultGameId={gameId} /> */}
                   <Input
                     name="sessionTitle"
-                    defaultValue={sessionTitle}
-                    onKeyUp={handleUpdateTitleDebounced}
+                    value={sessionTitle}
+                    onChange={handleUpdateTitle}
                     id="session-title"
                     placeholder="Title of your creation"
                     required
@@ -2024,7 +2096,7 @@ function MainComponent() {
                           />
                         </label>
                       </div>
-                      <div className={cn("text-sm mt-2", isDragging || uploadedElements.length > 0 ? "hidden" : "col-span-4")} >Upload Ref images</div>
+                      {/* <div className={cn("text-sm mt-2", isDragging || uploadedElements.length > 0 ? "hidden" : "col-span-4")} >Upload Ref images</div> */}
 
                     </>
                   )}

@@ -595,6 +595,7 @@ export const NavMain = ({ userInfo }: { userInfo?: UserConfig }) => {
                   <SidebarMenuSubButton
                     asChild
                     isActive={pathname.startsWith("/machine/creator")}
+                    className="mb-0.5"
                   >
                     <Link
                       href={`/machine/creator?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
