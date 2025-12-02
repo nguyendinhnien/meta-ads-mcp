@@ -31,8 +31,8 @@ export function PromptForm({
 
             <Textarea
               id="instruction-prompt"
-              defaultValue={promptInstruction}
-              onKeyUp={(e) => setPromptInstruction(e.currentTarget.value)}
+              value={promptInstruction}
+              onChange={(e) => setPromptInstruction(e.target.value)}
               placeholder="Enter your detailed instructions here..."
               className="h-[90px]"
             />
