@@ -7,6 +7,7 @@ import {
   updateSessionApi,
   deleteSessionApi,
   getSessionApi,
+  copySessionApi,
 } from "@/lib/api";
 
 export const useApiSession = () => {
@@ -132,6 +133,34 @@ export const useApiSession = () => {
       setIsLoading(false);
     }
   };
+  const copySession = async ({ sessionCode }: { sessionCode: string }) => {
+    setIsLoading(true);
+    try {
+      const response = await copySessionApi({ session_code: sessionCode });
+      if (response.result != "success") {
+        if (response.error) {
+          return {
+            error: response.error.description,
+          };
+        }
+        throw new Error(response.errorMessage);
+      }
+      return {
+        result: response.result,
+        session: formatSession(response.data.session),
+      };
+    } catch (error) {
+      setIsError(true);
+      console.error("Error fetch:", error);
+      // toast.error("Failed to create session");
+      return {
+        result: "error",
+        message: error,
+      };
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   const getListSessions = async ({
     workspaceCode,
@@ -209,5 +238,6 @@ export const useApiSession = () => {
     updateSession,
     deleteSession,
     viewSession,
+    copySession,
   };
 };
